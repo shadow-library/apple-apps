@@ -39,10 +39,17 @@ public enum CommandIssueError: ShadowError {
 public struct CommandIssuer: Sendable {
   public let clock: IssueClock
   private let wallClock: @Sendable () -> Date
+  private let commandID: @Sendable (Date) -> UUID
 
   public init(clock: IssueClock, wallClock: @escaping @Sendable () -> Date = { Date() }) {
+    self.init(clock: clock, wallClock: wallClock) { UUID.v7(at: $0) }
+  }
+
+  /// For seeds that must write the same log on every run: `commandID` gives each command's version 7 id at its instant.
+  init(clock: IssueClock, wallClock: @escaping @Sendable () -> Date, commandID: @escaping @Sendable (Date) -> UUID) {
     self.clock = clock
     self.wallClock = wallClock
+    self.commandID = commandID
   }
 
   /// The account's day at this issuer's instant: the zone's date, or the open day while a backward zone change keeps it ahead.
@@ -67,7 +74,7 @@ public struct CommandIssuer: Sendable {
     }
     do throws(MemoirCommandError) {
       return try MemoirCommand(
-        id: UUID.v7(at: now), body: body, instantMillis: stamp.instantMillis, utcOffsetMinutes: stamp.utcOffsetMinutes, issuedOn: stamp.issuedOn,
+        id: commandID(now), body: body, instantMillis: stamp.instantMillis, utcOffsetMinutes: stamp.utcOffsetMinutes, issuedOn: stamp.issuedOn,
         rulesetVersion: Ruleset.current.version)
     } catch {
       if case .body(let refusal) = error { throw .refused(refusal) }
