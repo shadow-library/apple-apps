@@ -13,7 +13,7 @@ struct WeightView: View {
 
   var body: some View {
     @Bindable var model = model
-    LogLoadable(state: model.overview.state, failureTitle: Text("Weight couldn’t be loaded", tableName: "Log")) { overview in
+    LogLoadable(state: model.overview.state, failureTitle: Text("Weight couldn’t be loaded", tableName: "Log"), failureID: LogAccessibilityID.weightLoadFailure) { overview in
       ScrollView {
         ShadowAdaptiveColumns {
           VStack(alignment: .leading, spacing: Spacing.space4) {
@@ -47,11 +47,13 @@ struct WeightView: View {
       } label: {
         Text("Replace", tableName: "Log")
       }
+      .accessibilityIdentifier(LogAccessibilityID.weightReplace)
       Button(role: .cancel) {
         model.cancelReplacement()
       } label: {
         Text("Cancel", tableName: "Log")
       }
+      .accessibilityIdentifier(LogAccessibilityID.weightReplaceCancel)
     } message: { replacement in
       Text(
         "Today already carries \(LogFormat.weight(replacement.existing.kilograms, in: model.unit)). Saving \(LogFormat.weight(replacement.kilograms, in: model.unit)) replaces it.",
@@ -68,6 +70,7 @@ struct WeightView: View {
             Text("Today", tableName: "Log").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
             Text(verbatim: overview.today.map { LogFormat.weight($0.kilograms, in: model.unit) } ?? "—")
               .shadowFont(.largeTitle).foregroundStyle(ShadowColor.textPrimary)
+              .accessibilityIdentifier(LogAccessibilityID.weightToday)
             Text(verbatim: todayNote(overview)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
           }
           Spacer()
@@ -78,6 +81,7 @@ struct WeightView: View {
           }
           .pickerStyle(.segmented)
           .fixedSize()
+          .accessibilityIdentifier(LogAccessibilityID.weightUnit)
         }
         ShadowStatisticGrid {
           if let average = overview.sevenDayAverage.flatMap({ LogFormat.weight($0, in: model.unit) }) {
@@ -92,6 +96,7 @@ struct WeightView: View {
             Text("Weight in \(LogFormat.unitSymbol(model.unit))", tableName: "Log")
           }
           .shadowField()
+          .accessibilityIdentifier(LogAccessibilityID.weightInput)
           #if os(iOS)
             .keyboardType(.decimalPad)
           #endif
@@ -104,10 +109,13 @@ struct WeightView: View {
           }
           .buttonStyle(.shadowFilled)
           .disabled(model.isSaving || model.input.isEmpty)
+          .accessibilityIdentifier(LogAccessibilityID.weightSave)
         }
         Text("One value a day. Saving again replaces today’s.", tableName: "Log").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
-        LogSaveFeedback(failureTitle: Text("Weight not saved", tableName: "Log"), failure: model.failure, confirmation: model.confirmation)
-        EntryCapNote(advisory: model.advisory)
+        LogSaveFeedback(
+          failureTitle: Text("Weight not saved", tableName: "Log"), failure: model.failure, confirmation: model.confirmation,
+          failureID: LogAccessibilityID.weightSaveFailure, confirmationID: LogAccessibilityID.weightSaveConfirmation)
+        EntryCapNote(advisory: model.advisory, id: LogAccessibilityID.weightCapNote)
       }
     }
   }
@@ -126,7 +134,9 @@ struct WeightView: View {
         Text("Trend", tableName: "Log").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         if overview.trend.isEmpty {
           ShadowContentUnavailable(
-            Text("No trend yet", tableName: "Log"), message: Text("Weights from the last 90 days draw the trend once there is one.", tableName: "Log"))
+            Text("No trend yet", tableName: "Log"), message: Text("Weights from the last 90 days draw the trend once there is one.", tableName: "Log")
+          )
+          .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.weightEmptyTrend)
         } else {
           let points = overview.trend.compactMap { record in
             WeightConversion.convert(record.kilograms, from: .kilograms, to: model.unit).flatMap(LogFormat.decimal).map {
@@ -151,6 +161,7 @@ struct WeightView: View {
         Text("Entries", tableName: "Log").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         if overview.entries.isEmpty {
           ShadowContentUnavailable(Text("No entries yet", tableName: "Log"), message: Text("Step on the scale when it suits you. Missing days are fine.", tableName: "Log"))
+            .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.weightEmptyEntries)
         }
         ForEach(overview.entries, id: \.date) { entry in
           HStack {
@@ -162,6 +173,7 @@ struct WeightView: View {
             Text(verbatim: LogFormat.weight(entry.kilograms, in: model.unit)).shadowFont(.body).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
           }
           .accessibilityElement(children: .combine)
+          .accessibilityIdentifier(LogAccessibilityID.weightEntry(String(entry.date.daysSinceEpoch)))
         }
       }
     }

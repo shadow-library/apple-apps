@@ -12,7 +12,8 @@ struct SideQuestsView: View {
   }
 
   var body: some View {
-    LogLoadable(state: model.overview.state, failureTitle: Text("Side quests couldn’t be loaded", tableName: "Log")) { overview in
+    LogLoadable(state: model.overview.state, failureTitle: Text("Side quests couldn’t be loaded", tableName: "Log"), failureID: LogAccessibilityID.sideQuestsLoadFailure) {
+      overview in
       ScrollView {
         ShadowAdaptiveColumns {
           VStack(alignment: .leading, spacing: Spacing.space4) {
@@ -39,6 +40,7 @@ struct SideQuestsView: View {
           .shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
         TextField(text: $model.name, prompt: Text("Fixed the bike light", tableName: "Log")) { Text("What you did", tableName: "Log") }
           .shadowField()
+          .accessibilityIdentifier(LogAccessibilityID.sideQuestsName)
           .onSubmit { Task { await model.save() } }
         HStack(spacing: Spacing.space3) {
           Picker(selection: $model.stat) {
@@ -47,6 +49,7 @@ struct SideQuestsView: View {
             Text("Stat", tableName: "Log")
           }
           .fixedSize()
+          .accessibilityIdentifier(LogAccessibilityID.sideQuestsStat)
           Button {
             Task { await model.save() }
           } label: {
@@ -54,6 +57,7 @@ struct SideQuestsView: View {
           }
           .buttonStyle(.shadowFilled)
           .disabled(!model.canSave)
+          .accessibilityIdentifier(LogAccessibilityID.sideQuestsSave)
         }
         Group {
           if remaining > 0 {
@@ -63,8 +67,10 @@ struct SideQuestsView: View {
           }
         }
         .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
-        LogSaveFeedback(failureTitle: Text("Side quest not logged", tableName: "Log"), failure: model.failure, confirmation: model.confirmation)
-        EntryCapNote(advisory: model.advisory)
+        LogSaveFeedback(
+          failureTitle: Text("Side quest not logged", tableName: "Log"), failure: model.failure, confirmation: model.confirmation,
+          failureID: LogAccessibilityID.sideQuestsSaveFailure, confirmationID: LogAccessibilityID.sideQuestsSaveConfirmation)
+        EntryCapNote(advisory: model.advisory, id: LogAccessibilityID.sideQuestsCapNote)
       }
     }
   }
@@ -86,12 +92,16 @@ struct SideQuestsView: View {
         .shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         TextField(text: $model.search, prompt: Text("Search", tableName: "Log")) { Text("Search side quests", tableName: "Log") }
           .shadowField()
+          .accessibilityIdentifier(LogAccessibilityID.sideQuestsSearch)
         if items.isEmpty {
           if query.isEmpty {
             ShadowContentUnavailable(Text("Nothing logged yet", tableName: "Log"), message: Text("The small things count here.", tableName: "Log"))
+              .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.sideQuestsEmpty)
           } else {
             ShadowContentUnavailable(
-              Text("Nothing matches “\(query)”", tableName: "Log"), kind: .noResults, message: Text("Try a different search.", tableName: "Log"))
+              Text("Nothing matches “\(query)”", tableName: "Log"), kind: .noResults, message: Text("Try a different search.", tableName: "Log")
+            )
+            .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.sideQuestsNoMatches)
           }
         }
         ForEach(visible, id: \.sideQuest.id) { item in
@@ -105,6 +115,7 @@ struct SideQuestsView: View {
               .accessibilityLabel(item.reward.map { Text("\($0.xp) XP", tableName: "Log") } ?? Text("No reward", tableName: "Log"))
           }
           .accessibilityElement(children: .combine)
+          .accessibilityIdentifier(LogAccessibilityID.sideQuest(item.sideQuest.id.uuidString))
         }
         if items.count > visible.count {
           Button {
@@ -113,6 +124,7 @@ struct SideQuestsView: View {
             Text("Show more", tableName: "Log")
           }
           .buttonStyle(.shadowBordered)
+          .accessibilityIdentifier(LogAccessibilityID.sideQuestsShowMore)
         }
       }
     }

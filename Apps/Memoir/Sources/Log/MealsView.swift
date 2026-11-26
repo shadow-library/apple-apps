@@ -14,7 +14,7 @@ struct MealsView: View {
   }
 
   var body: some View {
-    LogLoadable(state: model.overview.state, failureTitle: Text("Meals couldn’t be loaded", tableName: "Log")) { overview in
+    LogLoadable(state: model.overview.state, failureTitle: Text("Meals couldn’t be loaded", tableName: "Log"), failureID: LogAccessibilityID.mealsLoadFailure) { overview in
       ScrollView {
         ShadowAdaptiveColumns {
           VStack(alignment: .leading, spacing: Spacing.space4) {
@@ -58,10 +58,13 @@ struct MealsView: View {
           }
           .buttonStyle(.shadowFilled)
           .keyboardShortcut("n", modifiers: .command)
+          .accessibilityIdentifier(LogAccessibilityID.mealsAdd)
         }
         if overview.meals.isEmpty {
           ShadowContentUnavailable(
-            Text("Nothing logged today", tableName: "Log"), message: Text("A blank day stays blank — it is not a zero, and it costs nothing.", tableName: "Log"))
+            Text("Nothing logged today", tableName: "Log"), message: Text("A blank day stays blank — it is not a zero, and it costs nothing.", tableName: "Log")
+          )
+          .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.mealsEmpty)
         }
         ForEach(overview.meals, id: \.id) { meal in
           HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
@@ -73,9 +76,12 @@ struct MealsView: View {
             Text(verbatim: LogFormat.calories(meal.calories)).shadowFont(.body).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
           }
           .accessibilityElement(children: .combine)
+          .accessibilityIdentifier(LogAccessibilityID.meal(meal.id.uuidString))
         }
-        LogSaveFeedback(failureTitle: Text("Not saved", tableName: "Log"), failure: model.failure, confirmation: model.confirmation)
-        EntryCapNote(advisory: model.advisory)
+        LogSaveFeedback(
+          failureTitle: Text("Not saved", tableName: "Log"), failure: model.failure, confirmation: model.confirmation,
+          failureID: LogAccessibilityID.mealsSaveFailure, confirmationID: LogAccessibilityID.mealsSaveConfirmation)
+        EntryCapNote(advisory: model.advisory, id: LogAccessibilityID.mealsCapNote)
       }
     }
   }
@@ -129,10 +135,12 @@ struct MealsView: View {
             Text("New preset", tableName: "Log")
           }
           .buttonStyle(.shadowBordered)
+          .accessibilityIdentifier(LogAccessibilityID.mealsNewPreset)
         }
         if overview.presets.isEmpty {
           Text("No presets on this account yet. Meals you type still log in one step with Add meal.", tableName: "Log")
             .shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+            .accessibilityIdentifier(LogAccessibilityID.mealsPresetsEmpty)
         } else {
           ForEach(overview.presets, id: \.preset.id) { usage in
             HStack(spacing: Spacing.space3) {
@@ -152,6 +160,7 @@ struct MealsView: View {
                     Image(systemName: "pencil")
                   }
                 }
+                .accessibilityIdentifier(LogAccessibilityID.mealsPresetEdit)
                 Button(role: .destructive) {
                   Task { await model.deletePreset(usage.preset) }
                 } label: {
@@ -161,14 +170,18 @@ struct MealsView: View {
                     Image(systemName: "trash")
                   }
                 }
+                .accessibilityIdentifier(LogAccessibilityID.mealsPresetDelete)
               } label: {
                 Image(systemName: "ellipsis.circle").accessibilityLabel(Text("More for \(usage.preset.name)", tableName: "Log"))
               }
               .menuStyle(.borderlessButton)
               .fixedSize()
+              .accessibilityIdentifier(LogAccessibilityID.mealPresetMenu(usage.preset.id.uuidString))
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(LogAccessibilityID.mealPreset(usage.preset.id.uuidString))
           }
-          PresetChips(model: model, presets: Array(overview.presets.prefix(4).map(\.preset)))
+          PresetChips(model: model, presets: Array(overview.presets.prefix(4).map(\.preset)), chipID: LogAccessibilityID.mealPresetChip)
           Text("A logged meal keeps the numbers it was logged with. Editing a preset later never changes a past meal.", tableName: "Log")
             .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         }
@@ -187,6 +200,7 @@ private struct PresetEditing: Identifiable {
 struct PresetChips: View {
   let model: MealsModel
   let presets: [MealPresetRecord]
+  let chipID: (String) -> String
   var logged: () -> Void = {}
 
   var body: some View {
@@ -200,11 +214,13 @@ struct PresetChips: View {
           }
           .buttonStyle(model.confirmingPreset == preset.id ? .shadowFilled : .shadowBordered)
           .disabled(model.loggingPreset != nil)
+          .accessibilityIdentifier(chipID(preset.id.uuidString))
         }
       }
       if let confirming = presets.first(where: { $0.id == model.confirmingPreset }) {
         Text("Just logged. Select \(confirming.name) again to log a second one.", tableName: "Log")
           .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+          .accessibilityIdentifier(LogAccessibilityID.mealsRelogNote)
       }
     }
   }
@@ -219,12 +235,17 @@ struct MealEntrySheet: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space4) {
-        MealDraftFields(draft: $model.draft, namePrompt: Text("Oats, berries, skyr", tableName: "Log"))
-        if let failure = model.failure { ShadowCallout(Text("Meal not saved", tableName: "Log"), message: failure.text, intent: .danger) }
-        EntryCapNote(advisory: model.advisory)
+        MealDraftFields(
+          draft: $model.draft, namePrompt: Text("Oats, berries, skyr", tableName: "Log"),
+          ids: MealFieldIDs(name: LogAccessibilityID.mealEntryName, calories: LogAccessibilityID.mealEntryCalories, kind: LogAccessibilityID.mealEntryKind))
+        if let failure = model.failure {
+          ShadowCallout(Text("Meal not saved", tableName: "Log"), message: failure.text, intent: .danger)
+            .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.mealEntryFailure)
+        }
+        EntryCapNote(advisory: model.advisory, id: LogAccessibilityID.mealEntryCapNote)
         if !presets.isEmpty {
           Text("Your presets", tableName: "Log").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
-          PresetChips(model: model, presets: presets) { dismiss() }
+          PresetChips(model: model, presets: presets, chipID: LogAccessibilityID.mealEntryPresetChip) { dismiss() }
         }
       }
       .padding(Spacing.space4)
@@ -253,8 +274,13 @@ struct MealPresetSheet: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space4) {
-        MealDraftFields(draft: $draft, namePrompt: Text("Porridge", tableName: "Log"))
-        if let failure = model.failure { ShadowCallout(Text("Preset not saved", tableName: "Log"), message: failure.text, intent: .danger) }
+        MealDraftFields(
+          draft: $draft, namePrompt: Text("Porridge", tableName: "Log"),
+          ids: MealFieldIDs(name: LogAccessibilityID.mealPresetName, calories: LogAccessibilityID.mealPresetCalories, kind: LogAccessibilityID.mealPresetKind))
+        if let failure = model.failure {
+          ShadowCallout(Text("Preset not saved", tableName: "Log"), message: failure.text, intent: .danger)
+            .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.mealPresetFailure)
+        }
       }
       .padding(Spacing.space4)
     }
@@ -268,17 +294,26 @@ struct MealPresetSheet: View {
   }
 }
 
+private struct MealFieldIDs {
+  let name: String
+  let calories: String
+  let kind: String
+}
+
 private struct MealDraftFields: View {
   @Binding var draft: MealDraft
   let namePrompt: Text
+  let ids: MealFieldIDs
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
       TextField(text: $draft.name, prompt: namePrompt) { Text("What was it", tableName: "Log") }
         .shadowField()
+        .accessibilityIdentifier(ids.name)
       VStack(alignment: .leading, spacing: Spacing.space1) {
         TextField(value: $draft.calories, format: .number) { Text("Calories", tableName: "Log") }
           .shadowField()
+          .accessibilityIdentifier(ids.calories)
           #if os(iOS)
             .keyboardType(.numberPad)
           #endif
@@ -292,6 +327,7 @@ private struct MealDraftFields: View {
         Text("Kind", tableName: "Log")
       }
       .pickerStyle(.segmented)
+      .accessibilityIdentifier(ids.kind)
     }
   }
 }

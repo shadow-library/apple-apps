@@ -17,16 +17,18 @@ struct HealthSection: View {
         Text("Apple Health", tableName: "Health").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         switch model.availability {
         case .available: metrics
-        case .otherPlatform: note(Text("Health data is read on your iPhone or iPad.", tableName: "Health"))
-        case .notEntitled: note(Text("This build of Memoir can’t read Apple Health. Type your metrics by hand.", tableName: "Health"))
-        case .unavailableOnDevice: note(Text("Health data isn’t available on this device. Type your metrics by hand.", tableName: "Health"))
-        case .demo: note(Text("The demo never reads Apple Health. Type your metrics by hand.", tableName: "Health"))
+        case .otherPlatform: note(Text("Health data is read on your iPhone or iPad.", tableName: "Health"), id: HealthAccessibilityID.note)
+        case .notEntitled: note(Text("This build of Memoir can’t read Apple Health. Type your metrics by hand.", tableName: "Health"), id: HealthAccessibilityID.note)
+        case .unavailableOnDevice:
+          note(Text("Health data isn’t available on this device. Type your metrics by hand.", tableName: "Health"), id: HealthAccessibilityID.note)
+        case .demo: note(Text("The demo never reads Apple Health. Type your metrics by hand.", tableName: "Health"), id: HealthAccessibilityID.note)
         }
         if let reader = model.otherReader {
-          note(Text("\(reader.name) reads Apple Health for this vault.", tableName: "Health"))
+          note(Text("\(reader.name) reads Apple Health for this vault.", tableName: "Health"), id: HealthAccessibilityID.otherReader)
         }
         if let failure = model.failure {
           ShadowCallout(Text("Health settings not changed", tableName: "Health"), message: failure.text, intent: .danger)
+            .accessibilityElement(children: .contain).accessibilityIdentifier(HealthAccessibilityID.failure)
         }
       }
     }
@@ -39,11 +41,13 @@ struct HealthSection: View {
       } label: {
         Text("Read here instead", tableName: "Health")
       }
+      .accessibilityIdentifier(HealthAccessibilityID.takeoverConfirm)
       Button(role: .cancel) {
         model.cancelTakeover()
       } label: {
         Text("Cancel", tableName: "Health")
       }
+      .accessibilityIdentifier(HealthAccessibilityID.takeoverCancel)
     } message: { takeover in
       Text("\(takeover.current.name) reads Apple Health for this vault. Reading here stops it there; what it already imported stays.", tableName: "Health")
     }
@@ -58,6 +62,7 @@ struct HealthSection: View {
           Text(verbatim: MetricFormat.name(metric))
         }
         .disabled(model.busy != nil)
+        .accessibilityIdentifier(HealthAccessibilityID.metric(metric.rawValue))
       }
       if model.isThisDeviceReader, !model.reading.isEmpty {
         HStack {
@@ -68,32 +73,35 @@ struct HealthSection: View {
           }
           .buttonStyle(.shadowBordered)
           .disabled(model.isImporting)
+          .accessibilityIdentifier(HealthAccessibilityID.readNow)
           if model.isImporting { ProgressView().controlSize(.small) }
         }
         if case .imported(let report) = model.outcome, !report.failed.isEmpty {
           if report.failed.values.allSatisfy({ $0 == .protectedDataUnavailable }) {
-            note(Text("Health can’t be read while the device is locked. Memoir reads it again when you unlock.", tableName: "Health"))
+            note(Text("Health can’t be read while the device is locked. Memoir reads it again when you unlock.", tableName: "Health"), id: HealthAccessibilityID.importProblem)
           } else {
-            note(Text("Some metrics couldn’t be read from Health. Memoir tries again next time it opens.", tableName: "Health"))
+            note(Text("Some metrics couldn’t be read from Health. Memoir tries again next time it opens.", tableName: "Health"), id: HealthAccessibilityID.importProblem)
           }
         }
       }
     }
   }
 
-  private func note(_ text: Text) -> some View {
-    text.shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+  private func note(_ text: Text, id: String) -> some View {
+    text.shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(id)
   }
 }
 
 /// HealthKit hides a refusal: a metric read from Health with nothing imported may have been refused, so the owner is pointed to the settings and keeps
 /// manual entry.
 struct HealthNoDataNote: View {
+  let metric: BuiltinMetric
   @Environment(\.openURL) private var openURL
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       Text("No Health data yet", tableName: "Health").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
+        .accessibilityIdentifier(HealthAccessibilityID.noData(metric.rawValue))
       Text("If you didn’t allow Memoir to read it, change that in Settings. You can still type values here.", tableName: "Health")
         .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       #if os(iOS)
@@ -104,6 +112,7 @@ struct HealthNoDataNote: View {
             Text("Open Health settings", tableName: "Health")
           }
           .buttonStyle(.shadowBordered)
+          .accessibilityIdentifier(HealthAccessibilityID.openSettings(metric.rawValue))
         }
       #endif
     }

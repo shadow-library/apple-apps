@@ -68,13 +68,17 @@ private struct HistoryScreen: View {
         ForEach(model.filters, id: \.self) { kind in
           ShadowTag(
             Text(verbatim: kind.map(ReflectCopy.kind) ?? ReflectCopy.everything),
-            isSelected: Binding(get: { model.kind == kind }, set: { if $0 { model.filter(kind) } }))
+            isSelected: Binding(get: { model.kind == kind }, set: { if $0 { model.filter(kind) } })
+          )
+          .accessibilityIdentifier(kind.map { ReflectAccessibilityID.historyFilter($0.rawValue) } ?? ReflectAccessibilityID.historyFilterAll)
         }
       }
       .accessibilityElement(children: .contain)
       .accessibilityLabel(Text("Record type", tableName: "Reflect"))
+      .accessibilityIdentifier(ReflectAccessibilityID.historyFilters)
       if model.kindIsNotHeld {
         ShadowCallout(Text("Not kept on this device", tableName: "Reflect"), message: Text(verbatim: ReflectCopy.missingClasses(model.bodyClasses).joined(separator: " ")))
+          .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.historyNotHeld)
       }
     }
   }
@@ -83,6 +87,7 @@ private struct HistoryScreen: View {
   private var stream: some View {
     if let failure = model.day.failure {
       ShadowContentUnavailable(Text("History couldn’t be loaded", tableName: "Reflect"), kind: .error, message: failure.text)
+        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.historyLoadFailure)
     } else {
       switch model.history.state {
       case .loading:
@@ -95,11 +100,15 @@ private struct HistoryScreen: View {
             Text("Try again", tableName: "Reflect")
           }
           .buttonStyle(.shadowBordered)
+          .accessibilityIdentifier(ReflectAccessibilityID.historyRetry)
         }
+        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.historyLoadFailure)
       case .loaded where model.recordCount == 0:
         ShadowContentUnavailable(
           Text("Nothing logged yet", tableName: "Reflect"), systemImage: MemoirDestination.history.systemImage,
-          message: Text(verbatim: ReflectCopy.historyEmpty(model.modules)))
+          message: Text(verbatim: ReflectCopy.historyEmpty(model.modules))
+        )
+        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.historyEmpty)
       case .loaded(let page):
         records(page)
       }
@@ -127,7 +136,9 @@ private struct HistoryScreen: View {
           Text("Clear the filters", tableName: "Reflect")
         }
         .buttonStyle(.shadowBordered)
+        .accessibilityIdentifier(ReflectAccessibilityID.historyClearFilters)
       }
+      .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.historyNoMatches)
     } else {
       ForEach(model.groups) { group in
         VStack(alignment: .leading, spacing: Spacing.space2) {
@@ -159,11 +170,13 @@ private struct HistoryScreen: View {
       }
       .buttonStyle(.shadowRow)
       .accessibilityAddTraits(model.selection == row.id ? .isSelected : [])
+      .accessibilityIdentifier(ReflectAccessibilityID.historyRow(row.id))
     } else {
       NavigationLink(value: MemoirRoute.reflect(.record(row.id))) {
         HistoryRow(row: row, isSelected: false)
       }
       .buttonStyle(.shadowRow)
+      .accessibilityIdentifier(ReflectAccessibilityID.historyRow(row.id))
     }
   }
 
@@ -181,11 +194,13 @@ private struct HistoryScreen: View {
           }
         }
         .disabled(model.page <= 1)
+        .accessibilityIdentifier(ReflectAccessibilityID.historyPreviousPage)
         Spacer(minLength: Spacing.space2)
         Text("Page \(model.page) of \(model.pageCount)", tableName: "Reflect")
           .shadowFont(.footnote)
           .monospacedDigit()
           .foregroundStyle(ShadowColor.textSecondary)
+          .accessibilityIdentifier(ReflectAccessibilityID.historyPage)
         Spacer(minLength: Spacing.space2)
         Button {
           model.go(to: model.page + 1)
@@ -196,6 +211,7 @@ private struct HistoryScreen: View {
           }
         }
         .disabled(model.page >= model.pageCount)
+        .accessibilityIdentifier(ReflectAccessibilityID.historyNextPage)
       }
       .buttonStyle(.shadowBordered)
     }
@@ -211,11 +227,14 @@ private struct HistoryScreen: View {
             bodyClasses: model.bodyClasses, modules: model.modules
           )
           .id(PaneKey(id: selection, kind: model.kind))
+          .accessibilityElement(children: .contain)
+          .accessibilityIdentifier(ReflectAccessibilityID.historyDetail)
         } else {
           Text("Select a record to see its details.", tableName: "Reflect")
             .shadowFont(.subheadline)
             .foregroundStyle(ShadowColor.textSecondary)
             .shadowCard()
+            .accessibilityIdentifier(ReflectAccessibilityID.historyDetailEmpty)
         }
       }
       totals
@@ -235,6 +254,8 @@ private struct HistoryScreen: View {
         }
       }
       .shadowCard()
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(ReflectAccessibilityID.historyTotals)
     }
   }
 
@@ -300,6 +321,7 @@ private struct HistoryRecordPane: View {
     Group {
       if let failure = model.day.failure {
         ShadowContentUnavailable(Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: failure.text)
+          .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.historyDetailFailure)
       } else if let listed {
         HistoryRecordDetail(presentation: listed, today: model.day.day?.today)
       } else {
@@ -308,10 +330,12 @@ private struct HistoryRecordPane: View {
           ProgressView().frame(maxWidth: .infinity)
         case .failed(let error):
           ShadowContentUnavailable(Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: error.text)
+            .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.historyDetailFailure)
         case .missing:
           Text("This record doesn’t match the current filter or search.", tableName: "Reflect")
             .shadowFont(.subheadline)
             .foregroundStyle(ShadowColor.textSecondary)
+            .accessibilityIdentifier(ReflectAccessibilityID.historyDetailMissing)
         case .found(let presentation):
           HistoryRecordDetail(presentation: presentation, today: model.day.day?.today)
         }
@@ -369,6 +393,7 @@ struct HistoryRecordDetail: View {
           Text("Open in \(presentation.link.section)", tableName: "Reflect")
         }
         .buttonStyle(.shadowBordered)
+        .accessibilityIdentifier(ReflectAccessibilityID.historyDetailOpen)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

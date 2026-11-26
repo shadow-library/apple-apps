@@ -40,6 +40,7 @@ private struct InsightsScreen: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        .accessibilityIdentifier(ReflectAccessibilityID.insightsPeriod)
         Text(verbatim: InsightsPresentation.periodNote(model.period))
           .shadowFont(.footnote)
           .foregroundStyle(ShadowColor.textSecondary)
@@ -61,6 +62,7 @@ private struct InsightsScreen: View {
             }
           }
           .shadowBarItem()
+          .accessibilityIdentifier(ReflectAccessibilityID.insightsAsk)
         }
       }
     }
@@ -75,6 +77,7 @@ private struct InsightsScreen: View {
   private var content: some View {
     if let failure = model.day.failure {
       ShadowContentUnavailable(Text("Insights couldn’t be loaded", tableName: "Reflect"), kind: .error, message: failure.text)
+        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.insightsLoadFailure)
     } else if case .failed(let error) = model.statistics.state {
       ShadowContentUnavailable(Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: error.text) {
         Button {
@@ -83,7 +86,9 @@ private struct InsightsScreen: View {
           Text("Try again", tableName: "Reflect")
         }
         .buttonStyle(.shadowBordered)
+        .accessibilityIdentifier(ReflectAccessibilityID.insightsRetry)
       }
+      .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.insightsLoadFailure)
     } else if let statistics = model.shown {
       InsightsContent(statistics: statistics, lookups: model.lookups.state.value, bodyClasses: model.bodyClasses, modules: model.modules)
     } else {
@@ -110,7 +115,9 @@ private struct InsightsContent: View {
       if sections.isEmpty {
         ShadowContentUnavailable(
           Text("Nothing to chart yet", tableName: "Reflect"), systemImage: MemoirDestination.insights.systemImage,
-          message: Text("Statistics cover quests, hero, money and body. Turn one of them on in Settings to see them here.", tableName: "Reflect"))
+          message: Text("Statistics cover quests, hero, money and body. Turn one of them on in Settings to see them here.", tableName: "Reflect")
+        )
+        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.insightsEmpty)
       } else {
         ShadowStatisticGrid(minimumWidth: 160) {
           ForEach(InsightsPresentation.kpis(statistics, streak: lookups?.longestStreak, modules: modules)) { kpi in
@@ -127,7 +134,7 @@ private struct InsightsContent: View {
         if sections.quests { reasons }
         if sections.money { spending }
         if sections.body { bodyAndHealth }
-        InsightCard(title: Text("These numbers are yours alone", tableName: "Reflect")) {
+        InsightCard(title: Text("These numbers are yours alone", tableName: "Reflect"), id: ReflectAccessibilityID.insightsCardYoursAlone) {
           Text(
             "Every comparison here is you against your own history, and every one of them is optional to look at. Nothing on this screen is shared, published or ranked.",
             tableName: "Reflect"
@@ -141,7 +148,7 @@ private struct InsightsContent: View {
 
   private var byQuest: some View {
     let bars = InsightsPresentation.byQuest(statistics)
-    return InsightCard(title: Text("Adherence by quest", tableName: "Reflect")) {
+    return InsightCard(title: Text("Adherence by quest", tableName: "Reflect"), id: ReflectAccessibilityID.insightsCardByQuest) {
       Text("Share of scheduled occurrences kept. Partials count as half.", tableName: "Reflect").insightNote()
       if bars.isEmpty {
         Text("No quests logged in this period yet.", tableName: "Reflect").insightNote()
@@ -153,7 +160,7 @@ private struct InsightsContent: View {
 
   private var byWeekday: some View {
     let bars = InsightsPresentation.byWeekday(statistics)
-    return InsightCard(title: Text("Adherence by weekday", tableName: "Reflect")) {
+    return InsightCard(title: Text("Adherence by weekday", tableName: "Reflect"), id: ReflectAccessibilityID.insightsCardByWeekday) {
       Text(verbatim: InsightsPresentation.weekdayNote(statistics)).insightNote()
       if bars.contains(where: \.hasEntries) {
         InsightColumns(
@@ -165,7 +172,7 @@ private struct InsightsContent: View {
 
   private var byMonth: some View {
     let bars = InsightsPresentation.byMonth(statistics)
-    return InsightCard(title: Text("Experience earned, by month", tableName: "Reflect")) {
+    return InsightCard(title: Text("Experience earned, by month", tableName: "Reflect"), id: ReflectAccessibilityID.insightsCardByMonth) {
       if bars.contains(where: \.hasEntries) {
         InsightColumns(
           bars: bars, title: String(localized: "Experience earned, by month", table: "Reflect"), xTitle: String(localized: "Month", table: "Reflect"),
@@ -177,7 +184,7 @@ private struct InsightsContent: View {
 
   private var reasons: some View {
     let bars = InsightsPresentation.reasons(statistics)
-    return InsightCard(title: Text("Reasons given on missed and partial days", tableName: "Reflect")) {
+    return InsightCard(title: Text("Reasons given on missed and partial days", tableName: "Reflect"), id: ReflectAccessibilityID.insightsCardReasons) {
       InsightMeters(bars: bars, maximum: max(1, bars.map(\.value).max() ?? 1))
       Text(verbatim: InsightsPresentation.reasonsNote(statistics)).insightNote()
     }
@@ -185,7 +192,7 @@ private struct InsightsContent: View {
 
   private var spending: some View {
     let bars = InsightsPresentation.spending(statistics, lookups: lookups)
-    return InsightCard(title: Text("Spending by category", tableName: "Reflect")) {
+    return InsightCard(title: Text("Spending by category", tableName: "Reflect"), id: ReflectAccessibilityID.insightsCardSpending) {
       InsightMeters(bars: bars, maximum: max(1, bars.map(\.value).max() ?? 1))
       Text(verbatim: InsightsPresentation.spendingNote(statistics, lookups: lookups)).insightNote()
       if let pending = statistics.spent.flatMap({ ReflectCopy.pending($0.pending) }) {
@@ -195,7 +202,7 @@ private struct InsightsContent: View {
   }
 
   private var bodyAndHealth: some View {
-    InsightCard(title: Text("Body and health", tableName: "Reflect")) {
+    InsightCard(title: Text("Body and health", tableName: "Reflect"), id: ReflectAccessibilityID.insightsCardBody) {
       if statistics.body.isEmpty {
         Text("Not enough weight or health entries yet to show a trend.", tableName: "Reflect").insightNote()
       } else {
@@ -221,11 +228,13 @@ private struct InsightTile: View {
       caption: Text(verbatim: kpi.caption)
     )
     .shadowCard()
+    .accessibilityIdentifier(ReflectAccessibilityID.insightsKPI(kpi.kind.rawValue))
   }
 }
 
 struct InsightCard<Content: View>: View {
   let title: Text
+  let id: String
   @ViewBuilder let content: Content
 
   var body: some View {
@@ -237,6 +246,8 @@ struct InsightCard<Content: View>: View {
       content
     }
     .shadowCard()
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(id)
   }
 }
 

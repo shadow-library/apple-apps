@@ -13,7 +13,7 @@ struct JournalView: View {
   }
 
   var body: some View {
-    LogLoadable(state: model.overview.state, failureTitle: Text("The journal couldn’t be loaded", tableName: "Log")) { overview in
+    LogLoadable(state: model.overview.state, failureTitle: Text("The journal couldn’t be loaded", tableName: "Log"), failureID: LogAccessibilityID.journalLoadFailure) { overview in
       ScrollView {
         ShadowAdaptiveColumns {
           VStack(alignment: .leading, spacing: Spacing.space4) {
@@ -44,6 +44,7 @@ struct JournalView: View {
           .shadowField()
           .disabled(model.isSaving)
           .accessibilityLabel(Text("Journal entry", tableName: "Log"))
+          .accessibilityIdentifier(LogAccessibilityID.journalEditor)
           .overlay(alignment: .topLeading) {
             if model.text.isEmpty {
               Text("Write as much or as little as you like. One line counts.", tableName: "Log")
@@ -59,6 +60,7 @@ struct JournalView: View {
           .buttonStyle(.shadowFilled)
           .disabled(!model.canSave)
           .keyboardShortcut(.return, modifiers: .command)
+          .accessibilityIdentifier(LogAccessibilityID.journalSave)
           Group {
             if let mood = model.mood {
               Text("Mood: \(LogFormat.moodLabel(mood))", tableName: "Log")
@@ -68,8 +70,10 @@ struct JournalView: View {
           }
           .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         }
-        LogSaveFeedback(failureTitle: Text("Entry not saved", tableName: "Log"), failure: model.failure, confirmation: model.confirmation)
-        EntryCapNote(advisory: model.advisory)
+        LogSaveFeedback(
+          failureTitle: Text("Entry not saved", tableName: "Log"), failure: model.failure, confirmation: model.confirmation,
+          failureID: LogAccessibilityID.journalSaveFailure, confirmationID: LogAccessibilityID.journalSaveConfirmation)
+        EntryCapNote(advisory: model.advisory, id: LogAccessibilityID.journalCapNote)
       }
     }
   }
@@ -91,6 +95,7 @@ struct JournalView: View {
         .disabled(model.isSaving)
         .accessibilityLabel(Text(verbatim: LogFormat.moodLabel(mood)))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier(LogAccessibilityID.journalMood(String(mood)))
       }
     }
     .accessibilityElement(children: .contain)
@@ -108,6 +113,7 @@ struct JournalView: View {
         .buttonStyle(.shadowBordered)
         .disabled(model.isSaving)
         .accessibilityLabel(Text(verbatim: tool.label))
+        .accessibilityIdentifier(LogAccessibilityID.journalTool(tool.rawValue))
       }
       Text("Markdown-lite · **bold**, _italic_, lists, quotes", tableName: "Log").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
     }
@@ -143,12 +149,16 @@ struct JournalView: View {
         .shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         TextField(text: $model.search, prompt: Text("Search entries", tableName: "Log")) { Text("Search journal entries", tableName: "Log") }
           .shadowField()
+          .accessibilityIdentifier(LogAccessibilityID.journalSearch)
         if matching.isEmpty {
           if query.isEmpty {
             ShadowContentUnavailable(Text("No entries yet", tableName: "Log"), message: Text("The first one can be a single line.", tableName: "Log"))
+              .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.journalEmpty)
           } else {
             ShadowContentUnavailable(
-              Text("Nothing matches “\(query)”", tableName: "Log"), kind: .noResults, message: Text("Try a shorter word.", tableName: "Log"))
+              Text("Nothing matches “\(query)”", tableName: "Log"), kind: .noResults, message: Text("Try a shorter word.", tableName: "Log")
+            )
+            .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.journalNoMatches)
           }
         }
         ForEach(visible, id: \.entry.id) { summary in
@@ -159,6 +169,7 @@ struct JournalView: View {
               .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
           }
           .accessibilityElement(children: .combine)
+          .accessibilityIdentifier(LogAccessibilityID.journalEntry(summary.entry.id.uuidString))
           Divider()
         }
         if matching.count > visible.count {
@@ -168,10 +179,12 @@ struct JournalView: View {
             Text("Show more", tableName: "Log")
           }
           .buttonStyle(.shadowBordered)
+          .accessibilityIdentifier(LogAccessibilityID.journalShowMore)
         }
         if overview.unreadable > 0 {
           Text("\(overview.unreadable) entries were written by a newer version of Memoir and can’t be shown here.", tableName: "Log")
             .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+            .accessibilityIdentifier(LogAccessibilityID.journalUnreadable)
         }
       }
     }

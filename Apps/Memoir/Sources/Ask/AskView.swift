@@ -55,7 +55,10 @@ struct AskScreen: View {
         } label: {
           Text("Try Again", tableName: "Ask")
         }
+        .accessibilityIdentifier(AskAccessibilityID.retry)
       }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(AskAccessibilityID.loadFailure)
       .fillingSurface()
       .shadowScreen(.root)
     case .loaded(let board):
@@ -103,10 +106,15 @@ struct AskProviderCallout: View {
     ) {
       ShadowFlowLayout(spacing: Spacing.space3) {
         AISettingsButton(store: store) { _ in EmptyView() }
+          .accessibilityIdentifier(AskAccessibilityID.providerSettings)
         Button(action: recheck) { Text("Check Again", tableName: "Ask") }
+          .accessibilityIdentifier(AskAccessibilityID.providerRecheck)
         TryDemoButton()
+          .accessibilityIdentifier(AskAccessibilityID.providerDemo)
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(AskAccessibilityID.providerCallout)
   }
 }
 
@@ -127,6 +135,7 @@ struct AskConsentCard: View {
             }
           }
           .disabled(model.setup == .checking || model.setup == .noProvider)
+          .accessibilityIdentifier(AskAccessibilityID.consent(kind.identifier))
         }
       }
     } header: {
@@ -142,6 +151,14 @@ struct AskConsentCard: View {
 }
 
 extension AskConsentKind {
+  var identifier: String {
+    switch self {
+    case .call: "call"
+    case .journal: "journal"
+    case .health: "health"
+    }
+  }
+
   var title: Text {
     switch self {
     case .call: Text("Your quests, progress and logs", tableName: "Ask")
@@ -175,6 +192,7 @@ struct AskComposer: View {
         }
         .disabled(model.isSubmitting)
         .accessibilityLabel(Text("Your question", tableName: "Ask"))
+        .accessibilityIdentifier(AskAccessibilityID.question)
         HStack(spacing: Spacing.space3) {
           Button {
             Task { await model.submit() }
@@ -184,12 +202,14 @@ struct AskComposer: View {
           .buttonStyle(.borderedProminent)
           .keyboardShortcut(.return, modifiers: .command)
           .disabled(!model.canSubmit)
+          .accessibilityIdentifier(AskAccessibilityID.submit)
           Button {
             model.question = ""
           } label: {
             Text("Clear", tableName: "Ask")
           }
           .disabled(model.isSubmitting || model.question.isEmpty)
+          .accessibilityIdentifier(AskAccessibilityID.clear)
         }
         Text("What Memoir may read is decided by your consents, not by this question.", tableName: "Ask")
           .shadowFont(.footnote)
@@ -201,11 +221,23 @@ struct AskComposer: View {
   }
 }
 
+extension AskNotice {
+  fileprivate var isFailure: Bool {
+    if case .failure = self { return true }
+    return false
+  }
+}
+
 struct AskNoticeView: View {
   let notice: AskNotice
   let dismiss: () -> Void
 
   var body: some View {
+    banner.accessibilityElement(children: .contain).accessibilityIdentifier(notice.isFailure ? AskAccessibilityID.noticeFailure : AskAccessibilityID.notice)
+  }
+
+  @ViewBuilder
+  private var banner: some View {
     switch notice {
     case .queued:
       ShadowCallout(Text("Asked. The answer will be here when it’s ready.", tableName: "Ask"), intent: .success, dismiss: dismissal) { EmptyView() }
@@ -231,7 +263,7 @@ struct AskActiveCard: View {
     ShadowCard {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         HStack(spacing: Spacing.space2) {
-          ShadowBadge(AskCopy.label(request.status), intent: AskCopy.intent(request.status))
+          ShadowBadge(AskCopy.label(request.status), intent: AskCopy.intent(request.status)).accessibilityIdentifier(AskAccessibilityID.activeStatus)
           if request.status == .running { ProgressView().controlSize(.small) }
         }
         AskCopy.title(request).shadowFont(.headline)
@@ -242,6 +274,8 @@ struct AskActiveCard: View {
         actions
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(AskAccessibilityID.activeCard)
   }
 
   @ViewBuilder
@@ -268,6 +302,7 @@ struct AskActiveCard: View {
     } label: {
       Text("Cancel the Request", tableName: "Ask")
     }
+    .accessibilityIdentifier(AskAccessibilityID.activeStop)
   }
 
   /// A queued request whose attempt ran on a device that went away starts here once its lease has lapsed.
@@ -278,6 +313,7 @@ struct AskActiveCard: View {
       Text("Ask It Again", tableName: "Ask")
     }
     .buttonStyle(.borderedProminent)
+    .accessibilityIdentifier(AskAccessibilityID.activeRetry)
   }
 }
 
@@ -294,11 +330,15 @@ struct AskSpendCard: View {
             .shadowFont(.footnote)
             .foregroundStyle(ShadowColor.textSecondary)
         }
-        if spend.decision != .allowed { Self.capText(spend.decision).shadowFont(.footnote).foregroundStyle(ShadowColor.warningText) }
+        if spend.decision != .allowed {
+          Self.capText(spend.decision).shadowFont(.footnote).foregroundStyle(ShadowColor.warningText).accessibilityIdentifier(AskAccessibilityID.spendCap)
+        }
       }
     } header: {
       AskCardHeader(Text("AI spend", tableName: "Ask"))
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(AskAccessibilityID.spendCard)
   }
 
   private func row(_ title: Text, spent: Cost, limit: Cost?) -> some View {
@@ -351,6 +391,8 @@ struct AskResultCard: View {
         (request.map(AskCopy.title) ?? Text(verbatim: result.question)).shadowFont(.headline)
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(AskAccessibilityID.result(result.id.uuidString))
   }
 
   private var meta: AttributedString {
@@ -379,6 +421,7 @@ struct AskResultCard: View {
           NavigationLink(value: AskSuggestionLink.route(for: suggestion)) {
             AskSuggestionLink.label(for: suggestion)
           }
+          .accessibilityIdentifier(AskAccessibilityID.suggestion("\(result.id.uuidString)-\(suggestion.quest.uuidString)-\(suggestion.kind.rawValue)"))
         }
       }
     }
@@ -428,6 +471,7 @@ struct AskHistoryCard: View {
             }
           }
           .accessibilityElement(children: .combine)
+          .accessibilityIdentifier(AskAccessibilityID.history(request.job.key.rawValue))
         }
         if requests.count > Self.preview {
           Button {
@@ -435,6 +479,7 @@ struct AskHistoryCard: View {
           } label: {
             expanded ? Text("Show the latest \(Self.preview)", tableName: "Ask") : Text("Show all \(requests.count)", tableName: "Ask")
           }
+          .accessibilityIdentifier(AskAccessibilityID.historyToggle)
         }
       }
     } header: {
@@ -454,7 +499,7 @@ struct AskScheduleCard: View {
     ShadowCard {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         if let schedule, schedule.active, !editing {
-          Text(verbatim: schedule.question)
+          Text(verbatim: schedule.question).accessibilityIdentifier(AskAccessibilityID.scheduleQuestion)
           Text("Asked every night at \(Self.timeText(schedule.minuteOfDay)), the next time Memoir is open after it.", tableName: "Ask")
             .shadowFont(.footnote)
             .foregroundStyle(ShadowColor.textSecondary)
@@ -464,15 +509,19 @@ struct AskScheduleCard: View {
             } label: {
               Text("Change", tableName: "Ask")
             }
+            .accessibilityIdentifier(AskAccessibilityID.scheduleChange)
             Button(role: .destructive) {
               Task { await model.clearSchedule() }
             } label: {
               Text("Turn Off", tableName: "Ask")
             }
+            .accessibilityIdentifier(AskAccessibilityID.scheduleTurnOff)
           }
         } else if editing {
           TextField(text: $question, axis: .vertical) { Text("The question to ask every night", tableName: "Ask") }
+            .accessibilityIdentifier(AskAccessibilityID.scheduleQuestion)
           DatePicker(selection: $time, displayedComponents: .hourAndMinute) { Text("Time", tableName: "Ask") }
+            .accessibilityIdentifier(AskAccessibilityID.scheduleTime)
           HStack(spacing: Spacing.space3) {
             Button {
               Task {
@@ -482,11 +531,13 @@ struct AskScheduleCard: View {
               Text("Save", tableName: "Ask")
             }
             .disabled(!(1...InsightQuestion.maximumLength).contains(question.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count))
+            .accessibilityIdentifier(AskAccessibilityID.scheduleSave)
             Button {
               editing = false
             } label: {
               Text("Cancel", tableName: "Ask")
             }
+            .accessibilityIdentifier(AskAccessibilityID.scheduleCancel)
           }
         } else {
           Text("Ask one standing question every night, answered the next time Memoir is open on any of your devices.", tableName: "Ask")
@@ -497,11 +548,14 @@ struct AskScheduleCard: View {
           } label: {
             Text("Set a Nightly Question", tableName: "Ask")
           }
+          .accessibilityIdentifier(AskAccessibilityID.scheduleSet)
         }
       }
     } header: {
       AskCardHeader(Text("Nightly summary", tableName: "Ask"))
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(AskAccessibilityID.scheduleCard)
   }
 
   private func start(from schedule: InsightScheduleRecord?) {

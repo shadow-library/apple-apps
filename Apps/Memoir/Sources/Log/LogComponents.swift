@@ -7,10 +7,11 @@ import SwiftUI
 /// One quiet line under a form (`EntryCapNote`): the allowance is advisory, so nothing here blocks a save.
 struct EntryCapNote: View {
   let advisory: EntryCapAdvisory?
+  let id: String
 
   var body: some View {
     if let note = LogFormat.capNote(advisory) {
-      Text(verbatim: note).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+      Text(verbatim: note).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(id)
     }
   }
 }
@@ -20,12 +21,15 @@ struct LogSaveFeedback: View {
   let failureTitle: Text
   let failure: PresentedError?
   let confirmation: String?
+  let failureID: String
+  let confirmationID: String
 
   var body: some View {
     if let failure {
-      ShadowCallout(failureTitle, message: failure.text, intent: .danger)
+      ShadowCallout(failureTitle, message: failure.text, intent: .danger).accessibilityElement(children: .contain).accessibilityIdentifier(failureID)
     } else if let confirmation {
       Text(verbatim: confirmation).shadowFont(.footnote).foregroundStyle(ShadowColor.successText).accessibilityAddTraits(.updatesFrequently)
+        .accessibilityIdentifier(confirmationID)
     }
   }
 }
@@ -99,12 +103,14 @@ extension LogDayChart.Point {
 struct LogLoadable<Value: Sendable & Equatable, Content: View>: View {
   let state: Loadable<Value>
   let failureTitle: Text
+  let failureID: String
   @ViewBuilder let content: (Value) -> Content
 
   var body: some View {
     switch state {
     case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-    case .failed(let error): ShadowContentUnavailable(failureTitle, kind: .error, message: error.text)
+    case .failed(let error):
+      ShadowContentUnavailable(failureTitle, kind: .error, message: error.text).accessibilityElement(children: .contain).accessibilityIdentifier(failureID)
     case .loaded(let value): content(value)
     }
   }

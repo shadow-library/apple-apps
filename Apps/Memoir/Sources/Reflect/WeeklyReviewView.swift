@@ -56,6 +56,7 @@ private struct WeeklyReviewScreen: View {
   private var content: some View {
     if let failure = model.day.failure {
       ShadowContentUnavailable(Text("The review couldn’t be loaded", tableName: "Reflect"), kind: .error, message: failure.text)
+        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.reviewLoadFailure)
     } else {
       switch model.review.state {
       case .loading:
@@ -68,7 +69,9 @@ private struct WeeklyReviewScreen: View {
             Text("Try again", tableName: "Reflect")
           }
           .buttonStyle(.shadowBordered)
+          .accessibilityIdentifier(ReflectAccessibilityID.reviewRetry)
         }
+        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.reviewLoadFailure)
       case .loaded(let review):
         if sizeClass == .compact {
           main(review)
@@ -88,6 +91,7 @@ private struct WeeklyReviewScreen: View {
     ReviewStepBar(model: model, review: review)
     if let failure = model.failure {
       ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger)
+        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.reviewFailure)
     }
     switch model.step {
     case .kept: ReviewKeptStep(review: review)
@@ -100,18 +104,19 @@ private struct WeeklyReviewScreen: View {
 
   @ViewBuilder
   private func aside(_ review: WeeklyReview) -> some View {
-    InsightCard(title: Text("Week at a glance", tableName: "Reflect")) {
+    InsightCard(title: Text("Week at a glance", tableName: "Reflect"), id: ReflectAccessibilityID.reviewGlance) {
       ForEach(WeeklyReviewPresentation.glance(review, modules: model.modules), id: \.self) { line in
         Text(verbatim: line).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
       }
     }
     if modules?.shows(.destination(.planningBoard)) ?? true {
-      InsightCard(title: Text("Carried into planning", tableName: "Reflect")) {
+      InsightCard(title: Text("Carried into planning", tableName: "Reflect"), id: ReflectAccessibilityID.reviewPlanning) {
         Text("Anything you decide here reaches the Planning Board as a suggestion. The board never rewrites itself.", tableName: "Reflect")
           .shadowFont(.subheadline)
           .foregroundStyle(ShadowColor.textSecondary)
         NavigationLink(value: MemoirRoute.destination(.planningBoard)) { Text("Open the board", tableName: "Reflect") }
           .buttonStyle(.shadowBordered)
+          .accessibilityIdentifier(ReflectAccessibilityID.reviewOpenBoard)
       }
     }
   }
@@ -178,11 +183,13 @@ private struct ReviewStepBar: View {
       }
       .buttonStyle(.shadowBordered)
       .disabled(index == 0)
+      .accessibilityIdentifier(ReflectAccessibilityID.reviewBack)
       if model.step == .done {
         if model.isComplete {
           if modules?.shows(.destination(.planningBoard)) ?? true {
             NavigationLink(value: MemoirRoute.destination(.planningBoard)) { Text("Plan next week", tableName: "Reflect") }
               .buttonStyle(.shadowFilled)
+              .accessibilityIdentifier(ReflectAccessibilityID.reviewPlanNextWeek)
           }
         } else {
           Button {
@@ -191,6 +198,7 @@ private struct ReviewStepBar: View {
             Text("Back to reflection", tableName: "Reflect")
           }
           .buttonStyle(.shadowFilled)
+          .accessibilityIdentifier(ReflectAccessibilityID.reviewBackToReflection)
         }
       } else {
         Button {
@@ -202,6 +210,7 @@ private struct ReviewStepBar: View {
         .shadowLoading(model.isFinishing)
         .disabled(model.isFinishing)
         .keyboardShortcut(.return, modifiers: .command)
+        .accessibilityIdentifier(ReflectAccessibilityID.reviewContinue)
       }
     }
   }
@@ -211,7 +220,7 @@ private struct ReviewKeptStep: View {
   let review: WeeklyReview
 
   var body: some View {
-    InsightCard(title: Text("What you kept", tableName: "Reflect")) {
+    InsightCard(title: Text("What you kept", tableName: "Reflect"), id: ReflectAccessibilityID.reviewStep(ReviewStep.kept.rawValue)) {
       Text(verbatim: WeeklyReviewPresentation.keptHeadline(review.kept)).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
       ShadowFlowLayout(spacing: Spacing.space3, lineSpacing: Spacing.space1) {
         ForEach([ReviewDayOutcome.kept, .partial, .missed, .none], id: \.self) { outcome in
@@ -237,7 +246,9 @@ private struct ReviewKeptStep: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-          Text("\(ReflectCopy.questName(row.name)): \(WeeklyReviewPresentation.result(row)) across the week", tableName: "Reflect"))
+          Text("\(ReflectCopy.questName(row.name)): \(WeeklyReviewPresentation.result(row)) across the week", tableName: "Reflect")
+        )
+        .accessibilityIdentifier(ReflectAccessibilityID.reviewKeptQuest(row.quest.uuidString))
       }
       Text(verbatim: WeeklyReviewPresentation.keptPattern(review.kept)).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
     }
@@ -286,9 +297,10 @@ private struct ReviewMoneyStep: View {
   @Environment(\.locale) private var locale
 
   var body: some View {
-    InsightCard(title: Text("Money", tableName: "Reflect")) {
+    InsightCard(title: Text("Money", tableName: "Reflect"), id: ReflectAccessibilityID.reviewStep(ReviewStep.money.rawValue)) {
       Text(verbatim: WeeklyReviewPresentation.moneyHeadline(review.money)).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
       ReviewFacts(facts: WeeklyReviewPresentation.moneyFacts(review.money, lookups: lookups))
+        .accessibilityIdentifier(ReflectAccessibilityID.reviewMoneyFacts)
       if let note = WeeklyReviewPresentation.moneyNote(review.money, lookups: lookups) {
         Text(verbatim: note).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
       }
@@ -306,7 +318,7 @@ private struct ReviewGoalCard: View {
   let goal: ReviewGoal
 
   var body: some View {
-    InsightCard(title: Text("Savings goal", tableName: "Reflect")) {
+    InsightCard(title: Text("Savings goal", tableName: "Reflect"), id: ReflectAccessibilityID.reviewGoal) {
       HStack(spacing: Spacing.space3) {
         GoalRing(symbol: goal.symbol, thousandths: goal.thousandths)
         VStack(alignment: .leading, spacing: Spacing.space05) {
@@ -332,11 +344,12 @@ private struct ReviewBodyStep: View {
   let bodyClasses: Set<SyncClass>
 
   var body: some View {
-    InsightCard(title: Text("Body", tableName: "Reflect")) {
+    InsightCard(title: Text("Body", tableName: "Reflect"), id: ReflectAccessibilityID.reviewStep(ReviewStep.body.rawValue)) {
       Text(verbatim: WeeklyReviewPresentation.bodyHeadline(review.body)).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
       ReviewFacts(facts: WeeklyReviewPresentation.bodyFacts(review.body))
       if let gap = WeeklyReviewPresentation.bodyGap(review.body) {
         ShadowCallout(Text(verbatim: gap.title), message: Text(verbatim: gap.message), intent: .info)
+          .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.reviewBodyGap)
       }
       ForEach(ReflectCopy.missingClasses(bodyClasses), id: \.self) { note in
         Text(verbatim: note).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
@@ -350,7 +363,7 @@ private struct ReviewReflectStep: View {
   @FocusState private var focused: ReviewPrompt?
 
   var body: some View {
-    InsightCard(title: Text("Your reflection", tableName: "Reflect")) {
+    InsightCard(title: Text("Your reflection", tableName: "Reflect"), id: ReflectAccessibilityID.reviewStep(ReviewStep.reflect.rawValue)) {
       Text("Three prompts, all optional. What you write stays on this device, alongside the rest of this week’s review.", tableName: "Reflect")
         .shadowFont(.body)
         .foregroundStyle(ShadowColor.textPrimary)
@@ -370,6 +383,7 @@ private struct ReviewReflectStep: View {
           }
           .focused($focused, equals: prompt)
           .accessibilityLabel(Text(verbatim: WeeklyReviewPresentation.question(prompt)))
+          .accessibilityIdentifier(ReflectAccessibilityID.reviewAnswer(prompt.rawValue))
         }
       }
     }
@@ -398,17 +412,22 @@ private struct ReviewDoneStep: View {
       if model.isComplete {
         ShadowCallout(
           Text(verbatim: WeeklyReviewPresentation.completionTitle(review)),
-          message: Text("Kept on this device. It stays here, but does not follow you to another device.", tableName: "Reflect"), intent: .success)
+          message: Text("Kept on this device. It stays here, but does not follow you to another device.", tableName: "Reflect"), intent: .success
+        )
+        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.reviewDoneComplete)
         VStack(alignment: .leading, spacing: Spacing.space2) {
           ForEach(WeeklyReviewPresentation.summary(review, modules: model.modules), id: \.self) { line in
             Text(verbatim: line).shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
           }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(ReflectAccessibilityID.reviewSummary)
       } else {
         ShadowCallout(
           Text("Not finished yet", tableName: "Reflect"), message: Text("The week closes once you finish the reflection step.", tableName: "Reflect"),
-          intent: .info)
+          intent: .info
+        )
+        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.reviewDoneIncomplete)
       }
     }
     .shadowCard()
