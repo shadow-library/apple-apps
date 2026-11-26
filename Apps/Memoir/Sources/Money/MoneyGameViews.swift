@@ -37,29 +37,34 @@ struct MoneyGameStatus: View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       if snapshot.hasActivity {
         Text(verbatim: MoneyGameCopy.streak(standing.weekStreak)).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
-        if let week = standing.week { progress(week, text: MoneyGameCopy.week(week)) }
-        if let settling = standing.settlingWeek { progress(settling, text: MoneyGameCopy.settling(settling)) }
-        if standing.savingStreak > 0 { MoneyProse(Text(verbatim: MoneyGameCopy.savingStreak(standing.savingStreak))) }
+          .accessibilityIdentifier(MoneyAccessibilityID.gameStreak)
+        if let week = standing.week { progress(week, text: MoneyGameCopy.week(week), identifier: MoneyAccessibilityID.gameWeek) }
+        if let settling = standing.settlingWeek { progress(settling, text: MoneyGameCopy.settling(settling), identifier: MoneyAccessibilityID.gameSettling) }
+        if standing.savingStreak > 0 {
+          MoneyProse(Text(verbatim: MoneyGameCopy.savingStreak(standing.savingStreak))).accessibilityIdentifier(MoneyAccessibilityID.gameSavingStreak)
+        }
       } else {
-        MoneyProse(Text(verbatim: MoneyGameCopy.notStarted))
+        MoneyProse(Text(verbatim: MoneyGameCopy.notStarted)).accessibilityIdentifier(MoneyAccessibilityID.gameNotStarted)
       }
       ShadowFlowLayout(spacing: Spacing.space2) {
         if let debuff = standing.debuff {
           ShadowBadge(Text(verbatim: MoneyGameCopy.debuff(debuff, locale: locale)), intent: .warning, systemImage: "arrow.down.circle")
+            .accessibilityIdentifier(MoneyAccessibilityID.gameDebuff)
         }
         if let home = snapshot.homeInDanger {
           let content = BudgetRowContent(home, locale: locale)
           ShadowBadge(Text(verbatim: MoneyGameCopy.home(home, locale: locale)), intent: content.tone.badgeIntent, systemImage: content.tone.symbol)
+            .accessibilityIdentifier(MoneyAccessibilityID.gameHomeInDanger)
         }
       }
     }
   }
 
-  private func progress(_ week: MoneyWeekProgress, text: String) -> some View {
+  private func progress(_ week: MoneyWeekProgress, text: String, identifier: String) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       ProgressView(value: Double(min(week.covered.count, week.required)), total: Double(max(week.required, 1))).progressViewStyle(.shadowLinear)
         .accessibilityHidden(true)
-      Text(verbatim: text).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
+      Text(verbatim: text).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(identifier)
     }
   }
 }
@@ -79,6 +84,7 @@ struct MoneyCloseResults: View {
         Text("Got it", tableName: "Money")
       }
       .buttonStyle(.shadowBordered)
+      .accessibilityIdentifier(MoneyAccessibilityID.gameGotIt)
     }
   }
 
@@ -99,6 +105,7 @@ struct MoneyCloseResults: View {
       }
     }
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier(MoneyAccessibilityID.gameClose(budget: close.key.budget, periodStart: close.key.periodStart.description))
   }
 }
 
@@ -125,6 +132,7 @@ struct NoSpendControl: View {
         }
         .buttonStyle(.shadowFilled)
         .disabled(model.logging != nil)
+        .accessibilityIdentifier(MoneyAccessibilityID.gameNoSpend)
       } else if showsCovered, let covered = MoneyGameCopy.covered(snapshot.standing.today?.coverage) {
         Label {
           Text(verbatim: covered)
@@ -133,6 +141,7 @@ struct NoSpendControl: View {
         }
         .shadowFont(.subheadline)
         .foregroundStyle(ShadowColor.successText)
+        .accessibilityIdentifier(MoneyAccessibilityID.gameCovered)
       }
       if !snapshot.noSpendBackFill.isEmpty {
         ShadowFlowLayout(spacing: Spacing.space2) {
@@ -144,11 +153,12 @@ struct NoSpendControl: View {
             }
             .buttonStyle(.shadowBordered)
             .disabled(model.logging != nil)
+            .accessibilityIdentifier(MoneyAccessibilityID.gameNoSpendDay(day.date.description))
           }
         }
       }
       if let problem = model.problem {
-        Text(verbatim: problem).shadowFont(.caption).foregroundStyle(ShadowColor.dangerText)
+        Text(verbatim: problem).shadowFont(.caption).foregroundStyle(ShadowColor.dangerText).accessibilityIdentifier(MoneyAccessibilityID.gameProblem)
       }
     }
   }

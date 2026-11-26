@@ -46,7 +46,9 @@ struct SavingsDrawSection: View {
 
   var body: some View {
     Section {
-      MoneyAmountField(text: $form.fromSavingsText, currency: form.currency, issue: form.fromSavingsIssue, label: Text("From savings", tableName: "Money"))
+      MoneyAmountField(
+        text: $form.fromSavingsText, currency: form.currency, issue: form.fromSavingsIssue, identifier: MoneyAccessibilityID.expenseFormFromSavings,
+        issueIdentifier: MoneyAccessibilityID.expenseFormFromSavingsIssue, label: Text("From savings", tableName: "Money"))
       Picker(selection: $form.goal) {
         Text("No goal", tableName: "Money").tag(UUID?.none)
         ForEach(form.goalChoices) { choice in Text(verbatim: choice.name).tag(Optional(choice.id)) }
@@ -54,11 +56,14 @@ struct SavingsDrawSection: View {
         Text("Buys a goal", tableName: "Money")
       }
       .pickerStyle(.menu)
+      .accessibilityIdentifier(MoneyAccessibilityID.expenseFormGoal)
     } header: {
       Text("Pay part from savings", tableName: "Money")
     } footer: {
       VStack(alignment: .leading, spacing: Spacing.space1) {
-        ForEach(form.savingsNotes(locale: locale), id: \.self) { note in Text(verbatim: note) }
+        ForEach(form.savingsNotes(locale: locale), id: \.self) { note in
+          Text(verbatim: note).accessibilityIdentifier(MoneyAccessibilityID.expenseFormSavingsNote)
+        }
       }
     }
   }

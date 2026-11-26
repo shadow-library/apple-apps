@@ -74,7 +74,7 @@ private struct BudgetFormFields: View {
   var body: some View {
     Form {
       if let failure = form.failure {
-        Section { ShadowValidationMessage(failure.text) }
+        Section { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.budgetFormFailure) }
       }
       if form.canChangeKindAndCurrency {
         Section {
@@ -85,6 +85,7 @@ private struct BudgetFormFields: View {
             Text("Kind", tableName: "Money")
           }
           .pickerStyle(.segmented)
+          .accessibilityIdentifier(MoneyAccessibilityID.budgetFormKind)
         } footer: {
           kindFooter
         }
@@ -99,11 +100,13 @@ private struct BudgetFormFields: View {
         } else {
           VStack(alignment: .leading, spacing: Spacing.space1) {
             TextField(text: $form.name, prompt: namePrompt) { Text("Name", tableName: "Money") }
-            if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue)) }
+              .accessibilityIdentifier(MoneyAccessibilityID.budgetFormName)
+            if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue)).accessibilityIdentifier(MoneyAccessibilityID.budgetFormNameIssue) }
           }
         }
         if form.isMonthlyUnavailable {
           NavigationLink(value: MemoirRoute.settings(.currencies)) { Text("Turn on another currency", tableName: "Money") }
+            .accessibilityIdentifier(MoneyAccessibilityID.budgetFormTurnOnCurrency)
         } else {
           Picker(selection: Binding(get: { form.currency }, set: { form.select($0) })) {
             ForEach(form.currencies, id: \.self) { code in Text(verbatim: MoneyText.currencyName(code, locale: locale)).tag(code) }
@@ -111,6 +114,7 @@ private struct BudgetFormFields: View {
             Text("Currency", tableName: "Money")
           }
           .disabled(!form.canChangeKindAndCurrency)
+          .accessibilityIdentifier(MoneyAccessibilityID.budgetFormCurrency)
         }
       } footer: {
         if !form.canChangeKindAndCurrency {
@@ -119,10 +123,13 @@ private struct BudgetFormFields: View {
       }
       if form.kind == .trip {
         Section {
-          LocalDatePicker(title: Text("First day", tableName: "Money"), date: $form.from, earliest: form.earliestStart, latest: nil)
-            .disabled(form.isStartFixed)
-          LocalDatePicker(title: Text("Last day", tableName: "Money"), date: $form.through, earliest: form.from, latest: nil)
-          if let issue = form.datesIssue { ShadowValidationMessage(Text(verbatim: issue)) }
+          LocalDatePicker(
+            title: Text("First day", tableName: "Money"), identifier: MoneyAccessibilityID.budgetFormFrom, date: $form.from, earliest: form.earliestStart, latest: nil
+          )
+          .disabled(form.isStartFixed)
+          LocalDatePicker(
+            title: Text("Last day", tableName: "Money"), identifier: MoneyAccessibilityID.budgetFormThrough, date: $form.through, earliest: form.from, latest: nil)
+          if let issue = form.datesIssue { ShadowValidationMessage(Text(verbatim: issue)).accessibilityIdentifier(MoneyAccessibilityID.budgetFormDatesIssue) }
         } header: {
           Text("Dates", tableName: "Money")
         } footer: {
@@ -134,10 +141,13 @@ private struct BudgetFormFields: View {
         }
       }
       Section {
-        MoneyAmountField(text: $form.limitText, currency: form.currency, issue: form.limitIssue, label: Text("Limit", tableName: "Money"))
+        MoneyAmountField(
+          text: $form.limitText, currency: form.currency, issue: form.limitIssue, identifier: MoneyAccessibilityID.budgetFormLimit,
+          issueIdentifier: MoneyAccessibilityID.budgetFormLimitIssue, label: Text("Limit", tableName: "Money"))
         if let note = form.limitNote {
           let refused = form.refusal != nil
           Text(verbatim: note).shadowFont(.footnote).foregroundStyle(refused ? ShadowColor.dangerText : ShadowColor.textSecondary)
+            .accessibilityIdentifier(MoneyAccessibilityID.budgetFormLimitNote)
         }
       } header: {
         Text("Limit", tableName: "Money")
@@ -145,8 +155,12 @@ private struct BudgetFormFields: View {
         limitFooter
       }
       Section {
-        MoneyAmountField(text: $form.oneOffText, currency: form.currency, issue: form.oneOffIssue, label: Text("One-off from", tableName: "Money"))
-        if let note = form.thresholdNote { Text(verbatim: note).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary) }
+        MoneyAmountField(
+          text: $form.oneOffText, currency: form.currency, issue: form.oneOffIssue, identifier: MoneyAccessibilityID.budgetFormOneOff,
+          issueIdentifier: MoneyAccessibilityID.budgetFormOneOffIssue, label: Text("One-off from", tableName: "Money"))
+        if let note = form.thresholdNote {
+          Text(verbatim: note).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(MoneyAccessibilityID.budgetFormThresholdNote)
+        }
       } header: {
         Text("One-off purchases", tableName: "Money")
       } footer: {
@@ -163,6 +177,7 @@ private struct BudgetFormFields: View {
           } label: {
             Text("Delete budget", tableName: "Money")
           }
+          .accessibilityIdentifier(MoneyAccessibilityID.budgetFormDelete)
         }
       }
     }
@@ -175,6 +190,7 @@ private struct BudgetFormFields: View {
         } label: {
           Text("Cancel", tableName: "Money")
         }
+        .accessibilityIdentifier(MoneyAccessibilityID.budgetFormCancel)
       }
       ToolbarItem(placement: .confirmationAction) {
         Button {
@@ -184,6 +200,7 @@ private struct BudgetFormFields: View {
         }
         .disabled(!form.canSave)
         .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier(MoneyAccessibilityID.budgetFormSave)
       }
     }
     .confirmationDialog(Text("Delete this budget?", tableName: "Money"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
@@ -193,10 +210,13 @@ private struct BudgetFormFields: View {
         Text("Delete budget", tableName: "Money")
       }
       .shadowDestructiveDialogAction()
+      .accessibilityIdentifier(MoneyAccessibilityID.budgetFormDeleteConfirm)
       Button(role: .cancel) {
       } label: {
         Text("Cancel", tableName: "Money")
-      }.shadowDialogCancelAction()
+      }
+      .shadowDialogCancelAction()
+      .accessibilityIdentifier(MoneyAccessibilityID.budgetFormDeleteCancel)
     } message: {
       Text("Its expenses go back to counting in Home or the monthly budget of their currency, months not yet closed included.", tableName: "Money")
     }

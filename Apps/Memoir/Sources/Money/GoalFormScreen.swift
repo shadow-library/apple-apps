@@ -82,10 +82,11 @@ private struct GoalFormFields: View {
   var body: some View {
     Form {
       if let failure = form.failure {
-        Section { ShadowValidationMessage(failure.text) }
+        Section { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.goalFormFailure) }
       }
       Section {
         TextField(text: $form.name, prompt: Text("New bike", tableName: "Money")) { Text("Name", tableName: "Money") }
+          .accessibilityIdentifier(MoneyAccessibilityID.goalFormName)
       }
       Section {
         GoalSymbolPicker(symbols: form.symbols, selection: $form.symbol)
@@ -93,10 +94,14 @@ private struct GoalFormFields: View {
         Text("Symbol", tableName: "Money")
       }
       Section {
-        MoneyAmountField(text: $form.targetText, currency: form.currency, issue: form.targetIssue, label: Text("Target", tableName: "Money"))
+        MoneyAmountField(
+          text: $form.targetText, currency: form.currency, issue: form.targetIssue, identifier: MoneyAccessibilityID.goalFormTarget,
+          issueIdentifier: MoneyAccessibilityID.goalFormTargetIssue, label: Text("Target", tableName: "Money"))
         Toggle(isOn: $form.hasTargetDate) { Text("Target date", tableName: "Money") }
+          .accessibilityIdentifier(MoneyAccessibilityID.goalFormHasDate)
         if form.hasTargetDate {
-          LocalDatePicker(title: Text("By", tableName: "Money"), date: $form.targetDate, earliest: form.today, latest: nil)
+          LocalDatePicker(
+            title: Text("By", tableName: "Money"), identifier: MoneyAccessibilityID.goalFormDate, date: $form.targetDate, earliest: form.today, latest: nil)
         }
       } header: {
         Text("Target", tableName: "Money")
@@ -120,6 +125,7 @@ private struct GoalFormFields: View {
         } label: {
           Text("Cancel", tableName: "Money")
         }
+        .accessibilityIdentifier(MoneyAccessibilityID.goalFormCancel)
       }
       ToolbarItem(placement: .confirmationAction) {
         Button {
@@ -129,6 +135,7 @@ private struct GoalFormFields: View {
         }
         .disabled(!form.canSave)
         .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier(MoneyAccessibilityID.goalFormSave)
       }
     }
     .navigationBarBackButtonHidden(dismissGuard.hasUnsavedChanges)
@@ -164,6 +171,7 @@ private struct GoalSymbolPicker: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: GoalCopy.symbolName(symbol)))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier(MoneyAccessibilityID.goalFormSymbol(symbol))
       }
     }
     .padding(.vertical, Spacing.space1)

@@ -48,26 +48,32 @@ private struct ExpenseFormFields: View {
   var body: some View {
     Form {
       if let failure = form.failure {
-        Section { ShadowValidationMessage(failure.text) }
+        Section { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.expenseFormFailure) }
       }
       Section {
-        MoneyAmountField(text: $form.amountText, currency: form.currency, issue: form.amountIssue)
+        MoneyAmountField(
+          text: $form.amountText, currency: form.currency, issue: form.amountIssue, identifier: MoneyAccessibilityID.expenseFormAmount,
+          issueIdentifier: MoneyAccessibilityID.expenseFormAmountIssue)
         Picker(selection: Binding(get: { form.currency }, set: { form.select($0) })) {
           ForEach(form.currencies, id: \.self) { code in Text(verbatim: MoneyText.currencyName(code, locale: locale)).tag(code) }
         } label: {
           Text("Currency", tableName: "Money")
         }
         .disabled(!form.canChangeCurrency)
+        .accessibilityIdentifier(MoneyAccessibilityID.expenseFormCurrency)
       } footer: {
         if !form.canChangeCurrency {
           Text("A saved expense keeps its currency. To use another, delete it and add it again.", tableName: "Money")
+            .accessibilityIdentifier(MoneyAccessibilityID.expenseFormCurrencyLocked)
         } else if let preview = form.preview(locale: locale) {
-          Text(verbatim: preview)
+          Text(verbatim: preview).accessibilityIdentifier(MoneyAccessibilityID.expenseFormPreview)
         }
       }
       if form.offersRate, let home = form.options.home {
         Section {
-          MoneyRateField(text: $form.rateText, currency: form.currency, home: home, issue: form.rateIssue)
+          MoneyRateField(
+            text: $form.rateText, currency: form.currency, home: home, issue: form.rateIssue, identifier: MoneyAccessibilityID.expenseFormRate,
+            issueIdentifier: MoneyAccessibilityID.expenseFormRateIssue)
         } header: {
           Text("Exchange rate", tableName: "Money")
         } footer: {
@@ -81,9 +87,13 @@ private struct ExpenseFormFields: View {
         } label: {
           Text("Category", tableName: "Money")
         }
-        LocalDatePicker(title: Text("Date", tableName: "Money"), date: $form.occurredOn, earliest: nil, latest: form.latestDate)
+        .accessibilityIdentifier(MoneyAccessibilityID.expenseFormCategory)
+        LocalDatePicker(
+          title: Text("Date", tableName: "Money"), identifier: MoneyAccessibilityID.expenseFormDate, date: $form.occurredOn, earliest: nil, latest: form.latestDate)
       } footer: {
-        if form.isEditing, let preview = form.preview(locale: locale) { Text(verbatim: preview) }
+        if form.isEditing, let preview = form.preview(locale: locale) {
+          Text(verbatim: preview).accessibilityIdentifier(MoneyAccessibilityID.expenseFormDatePreview)
+        }
       }
       if let pick = form.budget {
         BudgetChipSection(
@@ -95,7 +105,9 @@ private struct ExpenseFormFields: View {
       }
       Section {
         TextField(text: $form.note, prompt: Text("What was it for?", tableName: "Money")) { Text("Note", tableName: "Money") }
+          .accessibilityIdentifier(MoneyAccessibilityID.expenseFormNote)
         TextField(text: $form.merchant, prompt: Text("Optional", tableName: "Money")) { Text("Merchant", tableName: "Money") }
+          .accessibilityIdentifier(MoneyAccessibilityID.expenseFormMerchant)
       }
       ReceiptFormSection(form: form)
     }
@@ -108,6 +120,7 @@ private struct ExpenseFormFields: View {
         } label: {
           Text("Cancel", tableName: "Money")
         }
+        .accessibilityIdentifier(MoneyAccessibilityID.expenseFormCancel)
       }
       ToolbarItem(placement: .confirmationAction) {
         Button {
@@ -117,6 +130,7 @@ private struct ExpenseFormFields: View {
         }
         .disabled(!form.canSave)
         .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier(MoneyAccessibilityID.expenseFormSave)
       }
     }
     .navigationBarBackButtonHidden(dismissGuard.hasUnsavedChanges)

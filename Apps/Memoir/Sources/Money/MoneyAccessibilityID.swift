@@ -1,0 +1,412 @@
+import Foundation
+
+nonisolated enum MoneyAccessibilityID {
+  static let overviewSpent = "memoir.money.overview.spent"
+  static let overviewBudgetsSummary = "memoir.money.overview.budgets-summary"
+  static let overviewSubscriptionsMonthly = "memoir.money.overview.subscriptions-monthly"
+  static let overviewAverageDay = "memoir.money.overview.average-day"
+  static let stateFailed = "memoir.money.state.failed"
+  static let overviewAddExpense = "memoir.money.overview.add-expense"
+  static let overviewOpenSettings = "memoir.money.overview.open-settings"
+  static let stateLoading = "memoir.money.state.loading"
+  static let overviewPendingNote = "memoir.money.overview.pending-note"
+  static let overviewUnreadableNote = "memoir.money.overview.unreadable-note"
+  static let overviewBudgetsManage = "memoir.money.overview.budgets-manage"
+  static let overviewBudgetsUnreadable = "memoir.money.overview.budgets-unreadable"
+  static let overviewConsolidatedToggle = "memoir.money.overview.consolidated-toggle"
+  static let overviewConsolidated = "memoir.money.overview.consolidated"
+  static let overviewRange = "memoir.money.overview.range"
+  static let overviewCategoryFilter = "memoir.money.overview.category-filter"
+  static let overviewCategoriesManage = "memoir.money.overview.categories-manage"
+  static let overviewSubscriptionsAll = "memoir.money.overview.subscriptions-all"
+
+  static let budgetsAdd = "memoir.money.budgets.add"
+  static let budgetsFailure = "memoir.money.budgets.failure"
+  static let budgetsUnreadable = "memoir.money.budgets.unreadable"
+  static let budgetsHomeCurrencyNote = "memoir.money.budgets.home-currency-note"
+  static let budgetsConsolidated = "memoir.money.budgets.consolidated"
+  static let budgetsDeleteConfirm = "memoir.money.budgets.delete-confirm"
+  static let budgetsDeleteCancel = "memoir.money.budgets.delete-cancel"
+
+  static let budgetFormFailure = "memoir.money.budget-form.failure"
+  static let budgetFormKind = "memoir.money.budget-form.kind"
+  static let budgetFormName = "memoir.money.budget-form.name"
+  static let budgetFormNameIssue = "memoir.money.budget-form.name-issue"
+  static let budgetFormCurrency = "memoir.money.budget-form.currency"
+  static let budgetFormTurnOnCurrency = "memoir.money.budget-form.turn-on-currency"
+  static let budgetFormFrom = "memoir.money.budget-form.from"
+  static let budgetFormThrough = "memoir.money.budget-form.through"
+  static let budgetFormDatesIssue = "memoir.money.budget-form.dates-issue"
+  static let budgetFormLimit = "memoir.money.budget-form.limit"
+  static let budgetFormLimitIssue = "memoir.money.budget-form.limit-issue"
+  static let budgetFormLimitNote = "memoir.money.budget-form.limit-note"
+  static let budgetFormOneOff = "memoir.money.budget-form.one-off"
+  static let budgetFormOneOffIssue = "memoir.money.budget-form.one-off-issue"
+  static let budgetFormThresholdNote = "memoir.money.budget-form.threshold-note"
+  static let budgetFormDelete = "memoir.money.budget-form.delete"
+  static let budgetFormDeleteConfirm = "memoir.money.budget-form.delete-confirm"
+  static let budgetFormDeleteCancel = "memoir.money.budget-form.delete-cancel"
+  static let budgetFormCancel = "memoir.money.budget-form.cancel"
+  static let budgetFormSave = "memoir.money.budget-form.save"
+
+  static let budgetChipPicker = "memoir.money.budget-chip.picker"
+  static let budgetChipReason = "memoir.money.budget-chip.reason"
+
+  static let expensesRange = "memoir.money.expenses.range"
+  static let expensesCategoryFilter = "memoir.money.expenses.category-filter"
+  static let expensesAddEmpty = "memoir.money.expenses.add-empty"
+  static let expensesShowAll = "memoir.money.expenses.show-all"
+  static let expensesShowMore = "memoir.money.expenses.show-more"
+  static let expensesCount = "memoir.money.expenses.count"
+
+  static let expenseFormFailure = "memoir.money.expense-form.failure"
+  static let expenseFormAmount = "memoir.money.expense-form.amount"
+  static let expenseFormAmountIssue = "memoir.money.expense-form.amount-issue"
+  static let expenseFormCurrency = "memoir.money.expense-form.currency"
+  static let expenseFormCurrencyLocked = "memoir.money.expense-form.currency-locked"
+  static let expenseFormPreview = "memoir.money.expense-form.preview"
+  static let expenseFormRate = "memoir.money.expense-form.rate"
+  static let expenseFormRateIssue = "memoir.money.expense-form.rate-issue"
+  static let expenseFormCategory = "memoir.money.expense-form.category"
+  static let expenseFormDate = "memoir.money.expense-form.date"
+  static let expenseFormDatePreview = "memoir.money.expense-form.date-preview"
+  static let expenseFormNote = "memoir.money.expense-form.note"
+  static let expenseFormMerchant = "memoir.money.expense-form.merchant"
+  static let expenseFormFromSavings = "memoir.money.expense-form.from-savings"
+  static let expenseFormFromSavingsIssue = "memoir.money.expense-form.from-savings-issue"
+  static let expenseFormSavingsNote = "memoir.money.expense-form.savings-note"
+  static let expenseFormGoal = "memoir.money.expense-form.goal"
+  static let expenseFormCancel = "memoir.money.expense-form.cancel"
+  static let expenseFormSave = "memoir.money.expense-form.save"
+
+  static let expenseEdit = "memoir.money.expense.edit"
+  static let expenseRefund = "memoir.money.expense.refund"
+  static let expenseDelete = "memoir.money.expense.delete"
+  static let expenseDeleteConfirm = "memoir.money.expense.delete-confirm"
+  static let expenseDeleteCancel = "memoir.money.expense.delete-cancel"
+  static let expenseFailure = "memoir.money.expense.failure"
+  static let expenseSummary = "memoir.money.expense.summary"
+  static let expenseRateLine = "memoir.money.expense.rate-line"
+  static let expenseRefundedBadge = "memoir.money.expense.refunded-badge"
+  static let expenseRefundNote = "memoir.money.expense.refund-note"
+  static let expenseEnterRate = "memoir.money.expense.enter-rate"
+  static let expenseCategory = "memoir.money.expense.category"
+  static let expenseReceiptBadge = "memoir.money.expense.receipt-badge"
+  static let expenseScannedBadge = "memoir.money.expense.scanned-badge"
+  static let expenseNote = "memoir.money.expense.note"
+  static let expenseMerchant = "memoir.money.expense.merchant"
+  static let expenseDate = "memoir.money.expense.date"
+  static let expenseAmount = "memoir.money.expense.amount"
+  static let expenseConverted = "memoir.money.expense.converted"
+  static let expenseHistoryEmpty = "memoir.money.expense.history-empty"
+  static let expenseUndo = "memoir.money.expense.undo"
+  static let expenseBack = "memoir.money.expense.back"
+
+  static let refundFailure = "memoir.money.refund.failure"
+  static let refundMode = "memoir.money.refund.mode"
+  static let refundAmount = "memoir.money.refund.amount"
+  static let refundAmountIssue = "memoir.money.refund.amount-issue"
+  static let refundReturnedNote = "memoir.money.refund.returned-note"
+  static let refundCancel = "memoir.money.refund.cancel"
+  static let refundSave = "memoir.money.refund.save"
+
+  static let categoriesFailure = "memoir.money.categories.failure"
+  static let categoriesNotice = "memoir.money.categories.notice"
+  static let categoriesCategoriseNow = "memoir.money.categories.categorise-now"
+
+  static let subscriptionsAdd = "memoir.money.subscriptions.add"
+  static let subscriptionsAddEmpty = "memoir.money.subscriptions.add-empty"
+  static let subscriptionsFailure = "memoir.money.subscriptions.failure"
+  static let subscriptionsNotice = "memoir.money.subscriptions.notice"
+  static let subscriptionsUnconvertedNote = "memoir.money.subscriptions.unconverted-note"
+
+  static let subscriptionFormFailure = "memoir.money.subscription-form.failure"
+  static let subscriptionFormReadOnly = "memoir.money.subscription-form.read-only"
+  static let subscriptionFormName = "memoir.money.subscription-form.name"
+  static let subscriptionFormNameIssue = "memoir.money.subscription-form.name-issue"
+  static let subscriptionFormAmount = "memoir.money.subscription-form.amount"
+  static let subscriptionFormAmountIssue = "memoir.money.subscription-form.amount-issue"
+  static let subscriptionFormCurrency = "memoir.money.subscription-form.currency"
+  static let subscriptionFormFrequency = "memoir.money.subscription-form.frequency"
+  static let subscriptionFormCustomInterval = "memoir.money.subscription-form.custom-interval"
+  static let subscriptionFormNextDue = "memoir.money.subscription-form.next-due"
+  static let subscriptionFormDueIssue = "memoir.money.subscription-form.due-issue"
+  static let subscriptionFormCategory = "memoir.money.subscription-form.category"
+  static let subscriptionFormReminder = "memoir.money.subscription-form.reminder"
+  static let subscriptionFormReminderLead = "memoir.money.subscription-form.reminder-lead"
+  static let subscriptionFormDelete = "memoir.money.subscription-form.delete"
+  static let subscriptionFormDeleteConfirm = "memoir.money.subscription-form.delete-confirm"
+  static let subscriptionFormDeleteCancel = "memoir.money.subscription-form.delete-cancel"
+  static let subscriptionFormCancel = "memoir.money.subscription-form.cancel"
+  static let subscriptionFormSave = "memoir.money.subscription-form.save"
+
+  static let goalsAdd = "memoir.money.goals.add"
+  static let goalsFailure = "memoir.money.goals.failure"
+  static let goalsNotice = "memoir.money.goals.notice"
+  static let goalsEmpty = "memoir.money.goals.empty"
+  static let goalsCardManage = "memoir.money.goals.card-manage"
+  static let goalsCardAdd = "memoir.money.goals.card-add"
+
+  static let goalEdit = "memoir.money.goal.edit"
+  static let goalFailure = "memoir.money.goal.failure"
+  static let goalNotice = "memoir.money.goal.notice"
+  static let goalProgress = "memoir.money.goal.progress"
+  static let goalHeld = "memoir.money.goal.held"
+  static let goalTargetDate = "memoir.money.goal.target-date"
+  static let goalForecast = "memoir.money.goal.forecast"
+  static let goalNeed = "memoir.money.goal.need"
+  static let goalRewards = "memoir.money.goal.rewards"
+  static let goalMarkBought = "memoir.money.goal.mark-bought"
+  static let goalSetAside = "memoir.money.goal.set-aside"
+  static let goalDelete = "memoir.money.goal.delete"
+  static let goalConfirm = "memoir.money.goal.confirm"
+  static let goalConfirmCancel = "memoir.money.goal.confirm-cancel"
+
+  static let goalFormFailure = "memoir.money.goal-form.failure"
+  static let goalFormName = "memoir.money.goal-form.name"
+  static let goalFormTarget = "memoir.money.goal-form.target"
+  static let goalFormTargetIssue = "memoir.money.goal-form.target-issue"
+  static let goalFormHasDate = "memoir.money.goal-form.has-date"
+  static let goalFormDate = "memoir.money.goal-form.date"
+  static let goalFormCancel = "memoir.money.goal-form.cancel"
+  static let goalFormSave = "memoir.money.goal-form.save"
+
+  static let savingsStanding = "memoir.money.savings.balance"
+  static let savingsPace = "memoir.money.savings.pace"
+  static let savingsLiveMonth = "memoir.money.savings.live-month"
+  static let savingsLiveMonthPending = "memoir.money.savings.live-month-pending"
+  static let savingsBorrowing = "memoir.money.savings.borrowing"
+
+  static let gameStreak = "memoir.money.game.streak"
+  static let gameWeek = "memoir.money.game.week"
+  static let gameSettling = "memoir.money.game.settling"
+  static let gameSavingStreak = "memoir.money.game.saving-streak"
+  static let gameNotStarted = "memoir.money.game.not-started"
+  static let gameDebuff = "memoir.money.game.debuff"
+  static let gameHomeInDanger = "memoir.money.game.home-in-danger"
+  static let gameGotIt = "memoir.money.game.got-it"
+  static let gameNoSpend = "memoir.money.game.no-spend"
+  static let gameCovered = "memoir.money.game.covered"
+  static let gameProblem = "memoir.money.game.problem"
+
+  static let fixed: [String] = [
+    overviewSpent,
+    overviewBudgetsSummary,
+    overviewSubscriptionsMonthly,
+    overviewAverageDay,
+    stateFailed,
+    overviewAddExpense,
+    overviewOpenSettings,
+    stateLoading,
+    overviewPendingNote,
+    overviewUnreadableNote,
+    overviewBudgetsManage,
+    overviewBudgetsUnreadable,
+    overviewConsolidatedToggle,
+    overviewConsolidated,
+    overviewRange,
+    overviewCategoryFilter,
+    overviewCategoriesManage,
+    overviewSubscriptionsAll,
+    budgetsAdd,
+    budgetsFailure,
+    budgetsUnreadable,
+    budgetsHomeCurrencyNote,
+    budgetsConsolidated,
+    budgetsDeleteConfirm,
+    budgetsDeleteCancel,
+    budgetFormFailure,
+    budgetFormKind,
+    budgetFormName,
+    budgetFormNameIssue,
+    budgetFormCurrency,
+    budgetFormTurnOnCurrency,
+    budgetFormFrom,
+    budgetFormThrough,
+    budgetFormDatesIssue,
+    budgetFormLimit,
+    budgetFormLimitIssue,
+    budgetFormLimitNote,
+    budgetFormOneOff,
+    budgetFormOneOffIssue,
+    budgetFormThresholdNote,
+    budgetFormDelete,
+    budgetFormDeleteConfirm,
+    budgetFormDeleteCancel,
+    budgetFormCancel,
+    budgetFormSave,
+    budgetChipPicker,
+    budgetChipReason,
+    expensesRange,
+    expensesCategoryFilter,
+    expensesAddEmpty,
+    expensesShowAll,
+    expensesShowMore,
+    expensesCount,
+    expenseFormFailure,
+    expenseFormAmount,
+    expenseFormAmountIssue,
+    expenseFormCurrency,
+    expenseFormCurrencyLocked,
+    expenseFormPreview,
+    expenseFormRate,
+    expenseFormRateIssue,
+    expenseFormCategory,
+    expenseFormDate,
+    expenseFormDatePreview,
+    expenseFormNote,
+    expenseFormMerchant,
+    expenseFormFromSavings,
+    expenseFormFromSavingsIssue,
+    expenseFormSavingsNote,
+    expenseFormGoal,
+    expenseFormCancel,
+    expenseFormSave,
+    expenseEdit,
+    expenseRefund,
+    expenseDelete,
+    expenseDeleteConfirm,
+    expenseDeleteCancel,
+    expenseFailure,
+    expenseSummary,
+    expenseRateLine,
+    expenseRefundedBadge,
+    expenseRefundNote,
+    expenseEnterRate,
+    expenseCategory,
+    expenseReceiptBadge,
+    expenseScannedBadge,
+    expenseNote,
+    expenseMerchant,
+    expenseDate,
+    expenseAmount,
+    expenseConverted,
+    expenseHistoryEmpty,
+    expenseUndo,
+    expenseBack,
+    refundFailure,
+    refundMode,
+    refundAmount,
+    refundAmountIssue,
+    refundReturnedNote,
+    refundCancel,
+    refundSave,
+    categoriesFailure,
+    categoriesNotice,
+    categoriesCategoriseNow,
+    subscriptionsAdd,
+    subscriptionsAddEmpty,
+    subscriptionsFailure,
+    subscriptionsNotice,
+    subscriptionsUnconvertedNote,
+    subscriptionFormFailure,
+    subscriptionFormReadOnly,
+    subscriptionFormName,
+    subscriptionFormNameIssue,
+    subscriptionFormAmount,
+    subscriptionFormAmountIssue,
+    subscriptionFormCurrency,
+    subscriptionFormFrequency,
+    subscriptionFormCustomInterval,
+    subscriptionFormNextDue,
+    subscriptionFormDueIssue,
+    subscriptionFormCategory,
+    subscriptionFormReminder,
+    subscriptionFormReminderLead,
+    subscriptionFormDelete,
+    subscriptionFormDeleteConfirm,
+    subscriptionFormDeleteCancel,
+    subscriptionFormCancel,
+    subscriptionFormSave,
+    goalsAdd,
+    goalsFailure,
+    goalsNotice,
+    goalsEmpty,
+    goalsCardManage,
+    goalsCardAdd,
+    goalEdit,
+    goalFailure,
+    goalNotice,
+    goalProgress,
+    goalHeld,
+    goalTargetDate,
+    goalForecast,
+    goalNeed,
+    goalRewards,
+    goalMarkBought,
+    goalSetAside,
+    goalDelete,
+    goalConfirm,
+    goalConfirmCancel,
+    goalFormFailure,
+    goalFormName,
+    goalFormTarget,
+    goalFormTargetIssue,
+    goalFormHasDate,
+    goalFormDate,
+    goalFormCancel,
+    goalFormSave,
+    savingsStanding,
+    savingsPace,
+    savingsLiveMonth,
+    savingsLiveMonthPending,
+    savingsBorrowing,
+    gameStreak,
+    gameWeek,
+    gameSettling,
+    gameSavingStreak,
+    gameNotStarted,
+    gameDebuff,
+    gameHomeInDanger,
+    gameGotIt,
+    gameNoSpend,
+    gameCovered,
+    gameProblem,
+  ]
+
+  static func overviewBudget(_ id: UUID) -> String { "memoir.money.overview.budget.row.\(key(id))" }
+  static func overviewCategory(_ category: String) -> String { "memoir.money.overview.category.row.\(key(category))" }
+  static func overviewCurrency(_ code: String) -> String { "memoir.money.overview.currency.row.\(key(code))" }
+  static func budgetRow(_ id: UUID) -> String { "memoir.money.budgets.row.\(key(id))" }
+  static func budgetRowDelete(_ id: UUID) -> String { "memoir.money.budgets.row.\(key(id)).delete" }
+  static func expenseRow(_ id: UUID) -> String { "memoir.money.expenses.row.\(key(id))" }
+  static func expenseRowEnterRate(_ id: UUID) -> String { "memoir.money.expenses.row.\(key(id)).enter-rate" }
+  static func expenseRowRefund(_ id: UUID) -> String { "memoir.money.expenses.row.\(key(id)).refund" }
+  static func expenseHistoryLine(_ id: String) -> String { "memoir.money.expense.history-line.row.\(key(id))" }
+  static func categoryRowMenu(_ category: String) -> String { "memoir.money.categories.row.\(key(category)).menu" }
+  static func categoryRowEssential(_ category: String) -> String { "memoir.money.categories.row.\(key(category)).essential" }
+  static func categoryRowDefault(_ category: String) -> String { "memoir.money.categories.row.\(key(category)).default" }
+  static func categoryRowArchive(_ category: String) -> String { "memoir.money.categories.row.\(key(category)).archive" }
+  static func subscriptionRow(_ id: UUID) -> String { "memoir.money.subscriptions.row.\(key(id))" }
+  static func subscriptionRowConfirm(_ id: UUID) -> String { "memoir.money.subscriptions.row.\(key(id)).confirm" }
+  static func subscriptionRowPause(_ id: UUID) -> String { "memoir.money.subscriptions.row.\(key(id)).pause" }
+  static func goalRow(_ id: UUID) -> String { "memoir.money.goals.row.\(key(id))" }
+  static func goalRowFillSooner(_ id: UUID) -> String { "memoir.money.goals.row.\(key(id)).fill-sooner" }
+  static func goalRowFillLater(_ id: UUID) -> String { "memoir.money.goals.row.\(key(id)).fill-later" }
+  static func goalSettledRow(_ id: UUID) -> String { "memoir.money.goals.settled.row.\(key(id))" }
+  static func goalChip(_ id: UUID) -> String { "memoir.money.goals.chip.row.\(key(id))" }
+  static func goalFormSymbol(_ symbol: String) -> String { "memoir.money.goal-form.symbol.row.\(key(symbol))" }
+  static func savingsMonth(_ month: String) -> String { "memoir.money.savings.month.row.\(key(month))" }
+  static func gameClose(budget: UUID, periodStart: String) -> String { "memoir.money.game.close.row.\(key(budget)).\(key(periodStart))" }
+  static func gameNoSpendDay(_ date: String) -> String { "memoir.money.game.no-spend.row.\(key(date))" }
+
+  static func rows(id: UUID) -> [String] {
+    [
+      overviewBudget(id), budgetRow(id), budgetRowDelete(id), expenseRow(id), expenseRowEnterRate(id), expenseRowRefund(id), subscriptionRow(id),
+      subscriptionRowConfirm(id), subscriptionRowPause(id), goalRow(id), goalRowFillSooner(id), goalRowFillLater(id), goalSettledRow(id), goalChip(id),
+    ]
+  }
+
+  static func rows(key text: String) -> [String] {
+    [
+      overviewCategory(text), overviewCurrency(text), expenseHistoryLine(text), categoryRowMenu(text), categoryRowEssential(text), categoryRowDefault(text),
+      categoryRowArchive(text), goalFormSymbol(text), savingsMonth(text), gameNoSpendDay(text),
+    ]
+  }
+
+  private static func key(_ id: UUID) -> String { id.uuidString.lowercased() }
+
+  private static func key(_ text: String) -> String {
+    text.lowercased().replacingOccurrences(of: ".", with: "-dot-").replacingOccurrences(of: "_", with: "-und-")
+  }
+}

@@ -108,9 +108,11 @@ struct BudgetChipSection: View {
         Text("Budget", tableName: "Money")
       }
       .pickerStyle(.menu)
+      .accessibilityIdentifier(MoneyAccessibilityID.budgetChipPicker)
     } footer: {
       VStack(alignment: .leading, spacing: Spacing.space1) {
         Text(verbatim: pick.explanation(currency: currency, on: date, subscriptionOverride: subscriptionOverride, locale: locale))
+          .accessibilityIdentifier(MoneyAccessibilityID.budgetChipReason)
         if let footnote { footnote }
       }
     }

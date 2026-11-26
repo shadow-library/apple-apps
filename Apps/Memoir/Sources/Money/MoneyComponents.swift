@@ -61,9 +61,11 @@ struct MoneyLoadState<Value: Sendable & Equatable, Content: View>: View {
     switch state {
     case .loading:
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).accessibilityLabel(Text("Loading", tableName: "Money"))
+        .accessibilityIdentifier(MoneyAccessibilityID.stateLoading)
     case .failed(let error):
       ShadowContentUnavailable(Text(verbatim: error.headline), kind: .error, message: error.detail.map { Text(verbatim: $0) })
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityIdentifier(MoneyAccessibilityID.stateFailed)
     case .loaded(let value):
       content(value)
     }
@@ -139,12 +141,13 @@ struct ExpenseRowView: View {
 /// A day picked in the device's calendar and kept as the civil date.
 struct LocalDatePicker: View {
   let title: Text
+  let identifier: String
   @Binding var date: LocalDate
   let earliest: LocalDate?
   let latest: LocalDate?
 
   var body: some View {
-    DatePicker(selection: binding, in: range, displayedComponents: .date) { title }
+    DatePicker(selection: binding, in: range, displayedComponents: .date) { title }.accessibilityIdentifier(identifier)
   }
 
   private var binding: Binding<Date> {
@@ -163,6 +166,8 @@ struct MoneyAmountField: View {
   @Binding var text: String
   let currency: CurrencyCode
   let issue: String?
+  let identifier: String
+  let issueIdentifier: String
   var label = Text("Amount", tableName: "Money")
 
   var body: some View {
@@ -174,7 +179,8 @@ struct MoneyAmountField: View {
           .keyboardType(.decimalPad)
         #endif
         .accessibilityHint(Text(verbatim: currency.code))
-      if let issue { ShadowValidationMessage(Text(verbatim: issue)) }
+        .accessibilityIdentifier(identifier)
+      if let issue { ShadowValidationMessage(Text(verbatim: issue)).accessibilityIdentifier(issueIdentifier) }
     }
   }
 }
@@ -185,6 +191,8 @@ struct MoneyRateField: View {
   let currency: CurrencyCode
   let home: CurrencyCode
   let issue: String?
+  let identifier: String
+  let issueIdentifier: String
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
@@ -194,13 +202,14 @@ struct MoneyRateField: View {
           .multilineTextAlignment(.trailing)
           .monospacedDigit()
           .autocorrectionDisabled()
+          .accessibilityIdentifier(identifier)
           #if os(iOS)
             .keyboardType(.decimalPad)
           #endif
       } label: {
         label
       }
-      if let issue { ShadowValidationMessage(Text(verbatim: issue)) }
+      if let issue { ShadowValidationMessage(Text(verbatim: issue)).accessibilityIdentifier(issueIdentifier) }
     }
   }
 

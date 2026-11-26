@@ -42,6 +42,7 @@ struct MoneyView: View {
         .keyboardShortcut("n", modifiers: [.command])
         .disabled(model.overview.state.value == .some(nil))
         .shadowBarItem()
+        .accessibilityIdentifier(MoneyAccessibilityID.overviewAddExpense)
       }
     }
     .shadowScreen(.root)
@@ -70,6 +71,7 @@ private struct MoneyNoCurrency: View {
     ) {
       NavigationLink(value: MemoirRoute.destination(.settings)) { Text("Open Settings", tableName: "Money") }
         .buttonStyle(.borderedProminent)
+        .accessibilityIdentifier(MoneyAccessibilityID.overviewOpenSettings)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
@@ -88,20 +90,28 @@ private struct MoneyOverviewContent: View {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let note = MoneyNotes.pending(spend.spent.pending) {
           ShadowCallout(Text(verbatim: note), intent: .warning, systemImage: "clock.badge.questionmark")
+            .accessibilityIdentifier(MoneyAccessibilityID.overviewPendingNote)
         }
         if overview.unreadable > 0 {
           ShadowCallout(
             Text("Some money records can’t be read", tableName: "Money"),
-            message: Text("They were written by a newer version of Memoir. Update the app to see them.", tableName: "Money"), intent: .warning)
+            message: Text("They were written by a newer version of Memoir. Update the app to see them.", tableName: "Money"), intent: .warning
+          )
+          .accessibilityIdentifier(MoneyAccessibilityID.overviewUnreadableNote)
         }
         ShadowStatisticGrid {
           ShadowStatistic(
-            Text(verbatim: MoneyLabels.spentTitle(model.range)), value: money(spend.spent.totalMinor), caption: Text(verbatim: MoneyLabels.comparison(spend)))
+            Text(verbatim: MoneyLabels.spentTitle(model.range)), value: money(spend.spent.totalMinor), caption: Text(verbatim: MoneyLabels.comparison(spend))
+          )
+          .accessibilityIdentifier(MoneyAccessibilityID.overviewSpent)
           budgetStatistic
           ShadowStatistic(
             Text("Subscriptions a month", tableName: "Money"), value: money(overview.subscriptions.monthlyMinor),
-            caption: Text(verbatim: MoneyNotes.subscriptions(overview, name: model.subscriptionName, locale: locale)))
+            caption: Text(verbatim: MoneyNotes.subscriptions(overview, name: model.subscriptionName, locale: locale))
+          )
+          .accessibilityIdentifier(MoneyAccessibilityID.overviewSubscriptionsMonthly)
           ShadowStatistic(Text("Average day", tableName: "Money"), value: money(spend.averagePerDayMinor), caption: Text(verbatim: MoneyNotes.daysLogged(spend.daysLogged)))
+            .accessibilityIdentifier(MoneyAccessibilityID.overviewAverageDay)
         }
         ShadowAdaptiveColumns {
           if let game { MoneyGameCard(model: game) }
@@ -128,6 +138,7 @@ private struct MoneyOverviewContent: View {
   private var budgetStatistic: some View {
     let summary = BudgetSummary(overview.budgets)
     return ShadowStatistic(Text("Budgets", tableName: "Money"), value: Text(verbatim: summary.value), caption: Text(verbatim: summary.caption))
+      .accessibilityIdentifier(MoneyAccessibilityID.overviewBudgetsSummary)
   }
 }
 
@@ -140,21 +151,25 @@ private struct BudgetsRail: View {
   var body: some View {
     MoneyCard(Text("Budgets", tableName: "Money")) {
       NavigationLink(value: MemoirRoute.money(.budgets)) { Text("Manage", tableName: "Money") }
+        .accessibilityIdentifier(MoneyAccessibilityID.overviewBudgetsManage)
     } content: {
       if standings.unreadableBudgets > 0 {
         Text("Some budgets can’t be read until Memoir is updated.", tableName: "Money").shadowFont(.caption).foregroundStyle(ShadowColor.warningText)
+          .accessibilityIdentifier(MoneyAccessibilityID.overviewBudgetsUnreadable)
       }
       if standings.offersConsolidated {
         Toggle(isOn: $model.showsConsolidated) { Text("Add up in \(standings.home.code)", tableName: "Money") }
+          .accessibilityIdentifier(MoneyAccessibilityID.overviewConsolidatedToggle)
       }
       if model.showsConsolidated && standings.offersConsolidated {
-        ConsolidatedView(content: ConsolidatedContent(standings.consolidated, locale: locale))
+        ConsolidatedView(content: ConsolidatedContent(standings.consolidated, locale: locale), identifier: MoneyAccessibilityID.overviewConsolidated)
       } else {
         ForEach(standings.shownOnRail) { standing in
           NavigationLink(value: MemoirRoute.money(.budget(standing.id))) {
             BudgetRowView(content: BudgetRowContent(standing, locale: locale)).contentShape(Rectangle())
           }
           .buttonStyle(.plain)
+          .accessibilityIdentifier(MoneyAccessibilityID.overviewBudget(standing.id))
         }
       }
     }
@@ -176,9 +191,11 @@ private struct ExpensesCard: View {
       }
       .pickerStyle(.segmented)
       .labelsHidden()
+      .accessibilityIdentifier(MoneyAccessibilityID.overviewRange)
     } content: {
       if let category = list.category {
         ShadowTag(Text(verbatim: MoneyLabels.categoryName(category)), removeLabel: Text("Remove the category filter", tableName: "Money")) { list.category = nil }
+          .accessibilityIdentifier(MoneyAccessibilityID.overviewCategoryFilter)
       }
       MoneyLoadState(list.listing.state) { listing in
         ExpenseRows(listing: listing, list: list, locale: locale)
@@ -197,6 +214,7 @@ private struct BreakdownCard: View {
   var body: some View {
     MoneyCard(Text("Where it went", tableName: "Money")) {
       NavigationLink(value: MemoirRoute.money(.categories)) { Text("Manage categories", tableName: "Money") }
+        .accessibilityIdentifier(MoneyAccessibilityID.overviewCategoriesManage)
     } content: {
       if spend.categories.isEmpty {
         MoneyProse(Text("Nothing logged in this range yet.", tableName: "Money"))
@@ -220,6 +238,7 @@ private struct BreakdownCard: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(MoneyAccessibilityID.overviewCategory(slice.category.key))
       }
     }
   }
@@ -232,6 +251,7 @@ private struct SubscriptionsRail: View {
   var body: some View {
     MoneyCard(Text("Subscriptions", tableName: "Money")) {
       NavigationLink(value: MemoirRoute.money(.subscriptions)) { Text("All \(overview.subscriptions.activeCount)", tableName: "Money") }
+        .accessibilityIdentifier(MoneyAccessibilityID.overviewSubscriptionsAll)
     } content: {
       let monthly = MoneyText.formatted(overview.subscriptions.monthlyMinor, overview.home, locale: locale)
       MoneyProse(
@@ -263,6 +283,7 @@ private struct CurrenciesRail: View {
           }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(MoneyAccessibilityID.overviewCurrency(total.currency.code))
       }
     }
   }

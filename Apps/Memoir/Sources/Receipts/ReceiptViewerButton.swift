@@ -19,6 +19,7 @@ struct ReceiptViewerButton: View {
       Label(title: { Text("View receipt", tableName: "Receipts") }, icon: { Image(systemName: "doc.text.image") })
     }
     .buttonStyle(.bordered)
+    .accessibilityIdentifier(ReceiptsAccessibilityID.viewerOpen)
     .sheet(isPresented: $isViewing) {
       let main = context.stores.main
       ReceiptViewer(model: ReceiptViewerModel(receiptID: receipt, main: main, blobs: .live(main: main, sync: sync)), subject: subject)

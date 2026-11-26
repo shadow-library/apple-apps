@@ -30,6 +30,7 @@ struct GoalsView: View {
         .keyboardShortcut("n", modifiers: [.command])
         .disabled(!(model.savings.value?.canAddGoal ?? false))
         .shadowBarItem()
+        .accessibilityIdentifier(MoneyAccessibilityID.goalsAdd)
       }
     }
     .shadowScreen(.pushed)
@@ -53,13 +54,13 @@ private struct GoalsList: View {
   var body: some View {
     List {
       if let failure = model.failure {
-        Section { ShadowValidationMessage(failure.text) }
+        Section { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.goalsFailure) }
       } else if let notice = model.notice {
-        Section { Text(verbatim: GoalCopy.notice(notice)).foregroundStyle(ShadowColor.successText) }
+        Section { Text(verbatim: GoalCopy.notice(notice)).foregroundStyle(ShadowColor.successText).accessibilityIdentifier(MoneyAccessibilityID.goalsNotice) }
       }
       Section {
         if snapshot.active.isEmpty {
-          Text("No goal is filling yet.", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
+          Text("No goal is filling yet.", tableName: "Money").foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(MoneyAccessibilityID.goalsEmpty)
         }
         ForEach(Array(snapshot.active.enumerated()), id: \.element.id) { index, share in
           GoalRow(share: share, snapshot: snapshot)
@@ -106,6 +107,7 @@ private struct GoalsList: View {
       } label: {
         Label(title: { Text("Fill sooner", tableName: "Money") }, icon: { Image(systemName: "arrow.up") })
       }
+      .accessibilityIdentifier(MoneyAccessibilityID.goalRowFillSooner(snapshot.active[index].id))
     }
     if index + 1 < snapshot.active.count {
       Button {
@@ -113,6 +115,7 @@ private struct GoalsList: View {
       } label: {
         Label(title: { Text("Fill later", tableName: "Money") }, icon: { Image(systemName: "arrow.down") })
       }
+      .accessibilityIdentifier(MoneyAccessibilityID.goalRowFillLater(snapshot.active[index].id))
     }
   }
 }
@@ -141,6 +144,7 @@ private struct GoalRow: View {
       .padding(.vertical, Spacing.space1)
     }
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier(MoneyAccessibilityID.goalRow(share.id))
   }
 }
 
@@ -156,6 +160,7 @@ private struct SettledGoalRow: View {
         ShadowSymbolTile(systemImage: goal.symbol, tint: .neutral)
       }
     }
+    .accessibilityIdentifier(MoneyAccessibilityID.goalSettledRow(goal.id))
   }
 }
 
@@ -186,6 +191,7 @@ struct GoalView: View {
       if model.savings.value?.goal(id) != nil {
         ToolbarItem {
           NavigationLink(value: MemoirRoute.money(.editGoal(id))) { Text("Edit", tableName: "Money") }.shadowBarItem()
+            .accessibilityIdentifier(MoneyAccessibilityID.goalEdit)
         }
       }
     }
@@ -221,23 +227,25 @@ private struct GoalDetail: View {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let failure = model.failure {
           ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger)
+            .accessibilityIdentifier(MoneyAccessibilityID.goalFailure)
         } else if let notice = model.notice {
-          ShadowCallout(Text(verbatim: GoalCopy.notice(notice)), intent: .success)
+          ShadowCallout(Text(verbatim: GoalCopy.notice(notice)), intent: .success).accessibilityIdentifier(MoneyAccessibilityID.goalNotice)
         }
         ShadowAdaptiveColumns {
           MoneyCard(Text("Progress", tableName: "Money")) { progress }
           if let forecast {
             MoneyCard(Text("Forecast", tableName: "Money")) {
-              MoneyProse(Text(verbatim: snapshot.forecastLine(forecast, locale: locale)))
+              MoneyProse(Text(verbatim: snapshot.forecastLine(forecast, locale: locale))).accessibilityIdentifier(MoneyAccessibilityID.goalForecast)
               if let need = forecast.need, need.perMonthMinor > 0 {
                 Text(verbatim: GoalCopy.need(need, home: snapshot.home, locale: locale)).shadowFont(.caption).monospacedDigit()
                   .foregroundStyle(ShadowColor.textSecondary)
+                  .accessibilityIdentifier(MoneyAccessibilityID.goalNeed)
               }
             }
           }
           if showsRewards, let eligibility = snapshot.overview.rewards[goal.id] {
             MoneyCard(Text("Rewards", tableName: "Money")) {
-              MoneyProse(Text(verbatim: GoalCopy.eligibility(eligibility, home: snapshot.home, locale: locale)))
+              MoneyProse(Text(verbatim: GoalCopy.eligibility(eligibility, home: snapshot.home, locale: locale))).accessibilityIdentifier(MoneyAccessibilityID.goalRewards)
             }
           }
           actions
@@ -253,11 +261,13 @@ private struct GoalDetail: View {
         confirmation == .abandon ? Text("Set aside", tableName: "Money") : Text("Delete goal", tableName: "Money")
       }
       .shadowDestructiveDialogAction()
+      .accessibilityIdentifier(MoneyAccessibilityID.goalConfirm)
       Button(role: .cancel) {
       } label: {
         Text("Cancel", tableName: "Money")
       }
       .shadowDialogCancelAction()
+      .accessibilityIdentifier(MoneyAccessibilityID.goalConfirmCancel)
     } message: { confirmation in
       switch confirmation {
       case .abandon: Text("What it holds goes back to savings for the goals after it. You can’t pick it up again.", tableName: "Money")
@@ -283,11 +293,12 @@ private struct GoalDetail: View {
       }
     }
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier(MoneyAccessibilityID.goalProgress)
     if let share, isFilling, let held = GoalCopy.held(share, locale: locale) {
-      Text(verbatim: held).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
+      Text(verbatim: held).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(MoneyAccessibilityID.goalHeld)
     }
     if let date = GoalCopy.targetDate(goal, locale: locale) {
-      Text(verbatim: date).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
+      Text(verbatim: date).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(MoneyAccessibilityID.goalTargetDate)
     }
   }
 
@@ -310,6 +321,7 @@ private struct GoalDetail: View {
         Text("Delete goal", tableName: "Money")
       }
       .buttonStyle(.shadowPlain)
+      .accessibilityIdentifier(MoneyAccessibilityID.goalDelete)
     }
   }
 
@@ -321,12 +333,14 @@ private struct GoalDetail: View {
       Text("Mark as bought", tableName: "Money")
     }
     .buttonStyle(.shadowFilled)
+    .accessibilityIdentifier(MoneyAccessibilityID.goalMarkBought)
     Button {
       confirming = .abandon
     } label: {
       Text("Set aside", tableName: "Money")
     }
     .buttonStyle(.shadowBordered)
+    .accessibilityIdentifier(MoneyAccessibilityID.goalSetAside)
   }
 
   private var isConfirming: Binding<Bool> {

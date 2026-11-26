@@ -22,15 +22,18 @@ struct ReceiptPickers: View {
         } label: {
           Label(title: { Text("Scan Receipt", tableName: "Receipts") }, icon: { Image(systemName: "doc.viewfinder") })
         }
+        .accessibilityIdentifier(ReceiptsAccessibilityID.formScan)
       }
       PhotosPicker(selection: $libraryItem, matching: .images, photoLibrary: .shared()) {
         Label(title: { Text("Choose Photo", tableName: "Receipts") }, icon: { Image(systemName: "photo.on.rectangle") })
       }
+      .accessibilityIdentifier(ReceiptsAccessibilityID.formChoosePhoto)
       Button {
         isImporting = true
       } label: {
         Label(title: { Text("Choose File", tableName: "Receipts") }, icon: { Image(systemName: "folder") })
       }
+      .accessibilityIdentifier(ReceiptsAccessibilityID.formChooseFile)
     }
     .onChange(of: libraryItem) { _, item in
       guard let item else { return }

@@ -34,8 +34,9 @@ struct CategoriesView: View {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let failure = model.failure {
           ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger)
+            .accessibilityIdentifier(MoneyAccessibilityID.categoriesFailure)
         } else if let notice = model.notice {
-          ShadowCallout(Text(verbatim: notice), intent: .success)
+          ShadowCallout(Text(verbatim: notice), intent: .success).accessibilityIdentifier(MoneyAccessibilityID.categoriesNotice)
         }
         ShadowAdaptiveColumns {
           MoneyCard(Text("Every category", tableName: "Money")) {
@@ -56,6 +57,7 @@ struct CategoriesView: View {
             MoneyCard(Text("Uncategorised", tableName: "Money")) {
               MoneyProse(Text(verbatim: uncategorisedText(uncategorised)))
               NavigationLink(value: MemoirRoute.money(.expenses(ExpenseListScope(category: uncategorised.category)))) { Text("Categorise now", tableName: "Money") }
+                .accessibilityIdentifier(MoneyAccessibilityID.categoriesCategoriseNow)
             }
           }
         }
@@ -84,12 +86,14 @@ struct CategoriesView: View {
               Toggle(isOn: Binding(get: { entry.essential.isEssential }, set: { essential in Task { await model.setEssential(entry.key, essential) } })) {
                 Text("Essential", tableName: "Money")
               }
+              .accessibilityIdentifier(MoneyAccessibilityID.categoryRowEssential(entry.key.key))
               if case .byOwner = entry.essential {
                 Button {
                   Task { await model.setEssential(entry.key, nil) }
                 } label: {
                   Text("Use the default", tableName: "Money")
                 }
+                .accessibilityIdentifier(MoneyAccessibilityID.categoryRowDefault(entry.key.key))
               }
             }
             if !entry.isPermanent {
@@ -98,12 +102,14 @@ struct CategoriesView: View {
               } label: {
                 entry.isArchived ? Text("Restore", tableName: "Money") : Text("Archive", tableName: "Money")
               }
+              .accessibilityIdentifier(MoneyAccessibilityID.categoryRowArchive(entry.key.key))
             }
           } label: {
             Image(systemName: "ellipsis.circle")
           }
           .menuIndicator(.hidden)
           .accessibilityLabel(Text("Actions for \(name)", tableName: "Money"))
+          .accessibilityIdentifier(MoneyAccessibilityID.categoryRowMenu(entry.key.key))
           .disabled(model.working.contains(entry.key))
         }
       }

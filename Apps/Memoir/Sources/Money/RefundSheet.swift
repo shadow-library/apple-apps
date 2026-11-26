@@ -15,7 +15,7 @@ struct RefundSheet: View {
   var body: some View {
     Form {
       if let failure = model.failure {
-        Section { ShadowValidationMessage(failure.text) }
+        Section { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.refundFailure) }
       }
       Section {
         Picker(selection: $model.mode) {
@@ -25,14 +25,18 @@ struct RefundSheet: View {
           Text("Refund", tableName: "Money")
         }
         .pickerStyle(.segmented)
+        .accessibilityIdentifier(MoneyAccessibilityID.refundMode)
         if model.mode == .partial {
-          MoneyAmountField(text: $model.amountText, currency: model.currency, issue: model.amountIssue, label: Text("Amount refunded", tableName: "Money"))
+          MoneyAmountField(
+            text: $model.amountText, currency: model.currency, issue: model.amountIssue, identifier: MoneyAccessibilityID.refundAmount,
+            issueIdentifier: MoneyAccessibilityID.refundAmountIssue, label: Text("Amount refunded", tableName: "Money"))
         }
       } footer: {
         VStack(alignment: .leading, spacing: Spacing.space1) {
           Text("The expense stays in your history with what was refunded.", tableName: "Money")
           if let returned = model.returnedToSavings {
             Text("\(MoneyText.formatted(returned, model.currency, locale: model.locale)) goes back to savings.", tableName: "Money")
+              .accessibilityIdentifier(MoneyAccessibilityID.refundReturnedNote)
           }
         }
       }
@@ -47,6 +51,7 @@ struct RefundSheet: View {
         } label: {
           Text("Cancel", tableName: "Money")
         }
+        .accessibilityIdentifier(MoneyAccessibilityID.refundCancel)
       }
       ToolbarItem(placement: .confirmationAction) {
         Button {
@@ -56,6 +61,7 @@ struct RefundSheet: View {
         }
         .disabled(!model.canSave)
         .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier(MoneyAccessibilityID.refundSave)
       }
     }
   }

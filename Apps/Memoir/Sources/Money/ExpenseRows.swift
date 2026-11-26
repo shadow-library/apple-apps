@@ -17,12 +17,16 @@ struct ExpenseRows: View {
         Text(verbatim: emptyTitle).shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
         MoneyProse(emptyMessage)
         NavigationLink(value: MemoirRoute.money(.newExpense)) { Text("Add expense", tableName: "Money") }
+          .accessibilityIdentifier(MoneyAccessibilityID.expensesAddEmpty)
       }
     } else {
       VStack(spacing: 0) {
         ForEach(listing.rows.items, id: \.expense.id) { row in
           let content = ExpenseRowContent(row, home: listing.home, categoryName: { MoneyLabels.categoryName($0) }, locale: locale)
-          let link = NavigationLink(value: MemoirRoute.money(.expense(row.expense.id))) { ExpenseRowView(content: content) }.buttonStyle(.plain)
+          let key = row.expense.id
+          let link = NavigationLink(value: MemoirRoute.money(.expense(row.expense.id))) { ExpenseRowView(content: content) }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(MoneyAccessibilityID.expenseRow(key))
           let canRefund = row.expense.amountMinor > 0
           if content.isRatePending || canRefund {
             link.contextMenu {
@@ -32,6 +36,7 @@ struct ExpenseRows: View {
                 } label: {
                   Label(title: { Text("Enter the rate", tableName: "Money") }, icon: { Image(systemName: "arrow.left.arrow.right") })
                 }
+                .accessibilityIdentifier(MoneyAccessibilityID.expenseRowEnterRate(key))
               }
               if canRefund {
                 Button {
@@ -39,6 +44,7 @@ struct ExpenseRows: View {
                 } label: {
                   Label(title: { Text("Refund", tableName: "Money") }, icon: { Image(systemName: "arrow.uturn.backward") })
                 }
+                .accessibilityIdentifier(MoneyAccessibilityID.expenseRowRefund(key))
               }
             }
           } else {
@@ -59,16 +65,19 @@ struct ExpenseRows: View {
       HStack {
         Text("Showing \(listing.rows.items.count) of \(listing.rows.total)", tableName: "Money")
           .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+          .accessibilityIdentifier(MoneyAccessibilityID.expensesCount)
         Spacer()
         if listing.rows.hasMore {
           if list.limit <= ExpenseListModel.overviewPageSize {
             NavigationLink(value: MemoirRoute.money(.expenses(list.scope))) { Text("Show all", tableName: "Money") }
+              .accessibilityIdentifier(MoneyAccessibilityID.expensesShowAll)
           } else {
             Button {
               list.showMore()
             } label: {
               Text("Show more", tableName: "Money")
             }
+            .accessibilityIdentifier(MoneyAccessibilityID.expensesShowMore)
           }
         }
       }

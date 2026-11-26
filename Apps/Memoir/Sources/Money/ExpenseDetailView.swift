@@ -44,6 +44,7 @@ struct ExpenseDetailView: View {
           }
           .keyboardShortcut("e", modifiers: [.command])
           .shadowBarItem()
+          .accessibilityIdentifier(MoneyAccessibilityID.expenseEdit)
         }
         if model.canRefund {
           ToolbarItem {
@@ -54,6 +55,7 @@ struct ExpenseDetailView: View {
             }
             .disabled(model.isWorking)
             .shadowBarItem()
+            .accessibilityIdentifier(MoneyAccessibilityID.expenseRefund)
           }
         }
         ToolbarItem {
@@ -64,6 +66,7 @@ struct ExpenseDetailView: View {
           }
           .disabled(model.isWorking)
           .shadowBarItem()
+          .accessibilityIdentifier(MoneyAccessibilityID.expenseDelete)
           .confirmationDialog(Text("Delete this expense?", tableName: "Money"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
             Button(role: .destructive) {
               Task { await model.delete() }
@@ -71,10 +74,13 @@ struct ExpenseDetailView: View {
               Text("Delete expense", tableName: "Money")
             }
             .shadowDestructiveDialogAction()
+            .accessibilityIdentifier(MoneyAccessibilityID.expenseDeleteConfirm)
             Button(role: .cancel) {
             } label: {
               Text("Cancel", tableName: "Money")
-            }.shadowDialogCancelAction()
+            }
+            .shadowDialogCancelAction()
+            .accessibilityIdentifier(MoneyAccessibilityID.expenseDeleteCancel)
           } message: {
             Text(verbatim: deleteDescription(expense))
           }
@@ -98,7 +104,7 @@ struct ExpenseDetailView: View {
   private func content(_ expense: ExpenseRecord) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
-        if let failure = model.failure { ShadowValidationMessage(failure.text) }
+        if let failure = model.failure { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.expenseFailure) }
         ShadowAdaptiveColumns {
           summary(expense)
           details(expense)
@@ -122,10 +128,13 @@ struct ExpenseDetailView: View {
     let shown = model.home.flatMap { home in model.inHome?.minor.map { MoneyText.formatted($0, home, locale: locale) } } ?? typed
     return ShadowCard {
       Text(verbatim: shown).shadowFont(.largeTitle).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
-      MoneyProse(Text(verbatim: rateLine(expense, typed: typed)))
+        .accessibilityIdentifier(MoneyAccessibilityID.expenseSummary)
+      MoneyProse(Text(verbatim: rateLine(expense, typed: typed))).accessibilityIdentifier(MoneyAccessibilityID.expenseRateLine)
       if let refund = model.refund, let before = model.amountBeforeRefund {
         ShadowBadge(Text(verbatim: RefundLabels.badge(refund, currency: expense.currency, locale: locale)), systemImage: "arrow.uturn.backward")
+          .accessibilityIdentifier(MoneyAccessibilityID.expenseRefundedBadge)
         MoneyProse(Text("Was \(MoneyText.formatted(before, expense.currency, locale: locale)), now \(typed).", tableName: "Money"))
+          .accessibilityIdentifier(MoneyAccessibilityID.expenseRefundNote)
       }
       if model.isAwaitingRate {
         Button {
@@ -134,11 +143,17 @@ struct ExpenseDetailView: View {
           Label(title: { Text("Enter the rate", tableName: "Money") }, icon: { Image(systemName: "arrow.left.arrow.right") })
         }
         .buttonStyle(.bordered)
+        .accessibilityIdentifier(MoneyAccessibilityID.expenseEnterRate)
       }
       ShadowFlowLayout {
         ShadowTag(Text(verbatim: model.categoryName(expense.category)), systemImage: MoneyLabels.categorySymbol(expense.category))
-        if expense.receipt != nil { ShadowBadge(Text("Receipt attached", tableName: "Money"), systemImage: "doc.text.image") }
-        if model.source == .ocr { ShadowBadge(Text("Receipt scanned", tableName: "Money"), intent: .info) }
+          .accessibilityIdentifier(MoneyAccessibilityID.expenseCategory)
+        if expense.receipt != nil {
+          ShadowBadge(Text("Receipt attached", tableName: "Money"), systemImage: "doc.text.image").accessibilityIdentifier(MoneyAccessibilityID.expenseReceiptBadge)
+        }
+        if model.source == .ocr {
+          ShadowBadge(Text("Receipt scanned", tableName: "Money"), intent: .info).accessibilityIdentifier(MoneyAccessibilityID.expenseScannedBadge)
+        }
       }
       if let receipt = expense.receipt {
         ReceiptViewerButton(receipt: receipt, subject: "\(title(expense)) · \(MoneyDates.text(expense.occurredOn, locale: locale))", context: model.context)
@@ -153,26 +168,31 @@ struct ExpenseDetailView: View {
       } label: {
         Text("Note", tableName: "Money")
       }
+      .accessibilityIdentifier(MoneyAccessibilityID.expenseNote)
       LabeledContent {
         Text(verbatim: expense.merchant ?? "—")
       } label: {
         Text("Merchant", tableName: "Money")
       }
+      .accessibilityIdentifier(MoneyAccessibilityID.expenseMerchant)
       LabeledContent {
         Text(verbatim: MoneyDates.text(expense.occurredOn, locale: locale))
       } label: {
         Text("Date", tableName: "Money")
       }
+      .accessibilityIdentifier(MoneyAccessibilityID.expenseDate)
       LabeledContent {
         Text(verbatim: MoneyText.formatted(expense.amountMinor, expense.currency, locale: locale)).monospacedDigit()
       } label: {
         Text("Amount as entered", tableName: "Money")
       }
+      .accessibilityIdentifier(MoneyAccessibilityID.expenseAmount)
       LabeledContent {
         Text(verbatim: converted(expense))
       } label: {
         Text("Converted", tableName: "Money")
       }
+      .accessibilityIdentifier(MoneyAccessibilityID.expenseConverted)
     }
   }
 
@@ -180,7 +200,7 @@ struct ExpenseDetailView: View {
     MoneyCard(Text("Edit history", tableName: "Money")) {
       let lines = model.historyLines(locale: locale)
       if lines.isEmpty {
-        MoneyProse(Text("No changes recorded yet.", tableName: "Money"))
+        MoneyProse(Text("No changes recorded yet.", tableName: "Money")).accessibilityIdentifier(MoneyAccessibilityID.expenseHistoryEmpty)
       }
       ForEach(lines) { line in
         VStack(alignment: .leading, spacing: Spacing.space05) {
@@ -188,6 +208,7 @@ struct ExpenseDetailView: View {
           Text(verbatim: line.when).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(MoneyAccessibilityID.expenseHistoryLine(line.id))
       }
     }
   }
@@ -198,7 +219,7 @@ struct ExpenseDetailView: View {
       message: deletion.canUndo ? nil : Text("An expense with a receipt or from a subscription can’t be brought back.", tableName: "Money")
     ) {
       VStack(spacing: Spacing.space2) {
-        if let failure = model.failure { ShadowValidationMessage(failure.text) }
+        if let failure = model.failure { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.expenseFailure) }
         if deletion.canUndo {
           Button {
             Task { await model.undo() }
@@ -207,12 +228,14 @@ struct ExpenseDetailView: View {
           }
           .buttonStyle(.borderedProminent)
           .disabled(model.isWorking)
+          .accessibilityIdentifier(MoneyAccessibilityID.expenseUndo)
         }
         Button {
           dismiss()
         } label: {
           Text("Back to Money", tableName: "Money")
         }
+        .accessibilityIdentifier(MoneyAccessibilityID.expenseBack)
       }
     }
   }

@@ -58,26 +58,32 @@ private struct SubscriptionFormFields: View {
   var body: some View {
     Form {
       if let failure = form.failure {
-        Section { ShadowValidationMessage(failure.text) }
+        Section { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormFailure) }
       }
       if form.isReadOnly {
         Section {
           ShadowCallout(
             Text("This subscription was set up in a newer version of Memoir", tableName: "Money"),
-            message: Text("Update the app to change it.", tableName: "Money"), intent: .warning)
+            message: Text("Update the app to change it.", tableName: "Money"), intent: .warning
+          )
+          .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormReadOnly)
         }
       }
       Section {
         VStack(alignment: .leading, spacing: Spacing.space1) {
           TextField(text: $form.name, prompt: Text("Streaming, gym, cloud storage…", tableName: "Money")) { Text("Name", tableName: "Money") }
-          if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue)) }
+            .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormName)
+          if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue)).accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormNameIssue) }
         }
-        MoneyAmountField(text: $form.amountText, currency: form.currency, issue: form.amountIssue)
+        MoneyAmountField(
+          text: $form.amountText, currency: form.currency, issue: form.amountIssue, identifier: MoneyAccessibilityID.subscriptionFormAmount,
+          issueIdentifier: MoneyAccessibilityID.subscriptionFormAmountIssue)
         Picker(selection: $form.currency) {
           ForEach(form.currencies, id: \.self) { code in Text(verbatim: MoneyText.currencyName(code, locale: locale)).tag(code) }
         } label: {
           Text("Currency", tableName: "Money")
         }
+        .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormCurrency)
       }
       .disabled(form.isReadOnly)
       Section {
@@ -86,18 +92,23 @@ private struct SubscriptionFormFields: View {
         } label: {
           Text("Frequency", tableName: "Money")
         }
+        .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormFrequency)
         if form.frequency == .custom {
           Stepper(value: $form.customIntervalDays, in: SubscriptionForm.customDays) {
             Text("Every \(form.customIntervalDays) days", tableName: "Money")
           }
+          .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormCustomInterval)
         }
-        LocalDatePicker(title: Text("Next due date", tableName: "Money"), date: $form.nextDue, earliest: form.earliestDue, latest: nil)
-        if let issue = form.dueIssue { ShadowValidationMessage(Text(verbatim: issue)) }
+        LocalDatePicker(
+          title: Text("Next due date", tableName: "Money"), identifier: MoneyAccessibilityID.subscriptionFormNextDue, date: $form.nextDue, earliest: form.earliestDue,
+          latest: nil)
+        if let issue = form.dueIssue { ShadowValidationMessage(Text(verbatim: issue)).accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormDueIssue) }
         Picker(selection: $form.category) {
           ForEach(form.categories, id: \.key) { entry in Text(verbatim: form.options.name(of: entry.key)).tag(entry.key) }
         } label: {
           Text("Category", tableName: "Money")
         }
+        .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormCategory)
       }
       .disabled(form.isReadOnly)
       if let pick = form.budget {
@@ -109,12 +120,14 @@ private struct SubscriptionFormFields: View {
       }
       Section {
         Toggle(isOn: $form.reminderEnabled) { Text("Remind me", tableName: "Money") }
+          .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormReminder)
         if form.reminderEnabled {
           Picker(selection: $form.reminderLead) {
             ForEach(SubscriptionReminderLead.allCases, id: \.self) { lead in Text(verbatim: MoneyLabels.reminderLead(lead)).tag(lead) }
           } label: {
             Text("When", tableName: "Money")
           }
+          .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormReminderLead)
         }
       } footer: {
         Text("Nothing is ever charged for you — each cycle waits for your confirmation.", tableName: "Money")
@@ -127,6 +140,7 @@ private struct SubscriptionFormFields: View {
           } label: {
             Text("Delete subscription", tableName: "Money")
           }
+          .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormDelete)
         }
       }
     }
@@ -139,6 +153,7 @@ private struct SubscriptionFormFields: View {
         } label: {
           Text("Cancel", tableName: "Money")
         }
+        .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormCancel)
       }
       ToolbarItem(placement: .confirmationAction) {
         Button {
@@ -148,6 +163,7 @@ private struct SubscriptionFormFields: View {
         }
         .disabled(!form.canSave)
         .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormSave)
       }
     }
     .confirmationDialog(Text("Delete this subscription?", tableName: "Money"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
@@ -157,10 +173,13 @@ private struct SubscriptionFormFields: View {
         Text("Delete subscription", tableName: "Money")
       }
       .shadowDestructiveDialogAction()
+      .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormDeleteConfirm)
       Button(role: .cancel) {
       } label: {
         Text("Cancel", tableName: "Money")
-      }.shadowDialogCancelAction()
+      }
+      .shadowDialogCancelAction()
+      .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormDeleteCancel)
     } message: {
       Text("Its confirmed charges stay in Money as expenses.", tableName: "Money")
     }

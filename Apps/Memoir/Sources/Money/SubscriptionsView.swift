@@ -33,6 +33,7 @@ struct SubscriptionsView: View {
         .keyboardShortcut("n", modifiers: [.command])
         .disabled(model.overview.state.value == .some(nil))
         .shadowBarItem()
+        .accessibilityIdentifier(MoneyAccessibilityID.subscriptionsAdd)
       }
     }
     .shadowScreen(.pushed)
@@ -50,19 +51,23 @@ struct SubscriptionsView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let note = MoneyNotes.unconvertedSubscriptions(overview.totals.pending) {
-          ShadowCallout(Text(verbatim: note), intent: .warning)
+          ShadowCallout(Text(verbatim: note), intent: .warning).accessibilityIdentifier(MoneyAccessibilityID.subscriptionsUnconvertedNote)
         }
         if let failure = model.failure {
           ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger)
+            .accessibilityIdentifier(MoneyAccessibilityID.subscriptionsFailure)
         } else if let notice = model.notice {
           ShadowCallout(
-            Text(verbatim: notice), intent: .success, dismiss: ShadowCalloutDismiss(Text("Dismiss", tableName: "Money")) { model.dismissNotice() })
+            Text(verbatim: notice), intent: .success, dismiss: ShadowCalloutDismiss(Text("Dismiss", tableName: "Money")) { model.dismissNotice() }
+          )
+          .accessibilityIdentifier(MoneyAccessibilityID.subscriptionsNotice)
         }
         ShadowAdaptiveColumns {
           MoneyCard(Text("Recurring charges", tableName: "Money")) {
             if overview.items.isEmpty {
               MoneyProse(Text("Add one and Memoir will prepare its expense for you to confirm when the cycle comes due.", tableName: "Money"))
               NavigationLink(value: MemoirRoute.money(.newSubscription)) { Text("Add one", tableName: "Money") }
+                .accessibilityIdentifier(MoneyAccessibilityID.subscriptionsAddEmpty)
             }
             ForEach(overview.items, id: \.subscription.id) { standing in
               SubscriptionRow(standing: standing, home: overview.home, model: model)
@@ -140,6 +145,7 @@ private struct SubscriptionRow: View {
         }
       }
       .buttonStyle(.plain)
+      .accessibilityIdentifier(MoneyAccessibilityID.subscriptionRow(subscription.id))
       HStack(spacing: Spacing.space2) {
         if standing.dueState == .due || standing.dueState == .overdue {
           Button {
@@ -148,6 +154,7 @@ private struct SubscriptionRow: View {
             Text("Confirm charge", tableName: "Money")
           }
           .buttonStyle(.bordered)
+          .accessibilityIdentifier(MoneyAccessibilityID.subscriptionRowConfirm(subscription.id))
         }
         Button {
           Task { await model.setActive(subscription.id, !subscription.active) }
@@ -155,6 +162,7 @@ private struct SubscriptionRow: View {
           subscription.active ? Text("Pause", tableName: "Money") : Text("Resume", tableName: "Money")
         }
         .buttonStyle(.borderless)
+        .accessibilityIdentifier(MoneyAccessibilityID.subscriptionRowPause(subscription.id))
       }
       .disabled(model.working.contains(subscription.id))
       .padding(.leading, Spacing.space4)

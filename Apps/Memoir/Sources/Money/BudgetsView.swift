@@ -32,6 +32,7 @@ struct BudgetsView: View {
         .keyboardShortcut("n", modifiers: [.command])
         .disabled(model.standings.state.value == .some(nil))
         .shadowBarItem()
+        .accessibilityIdentifier(MoneyAccessibilityID.budgetsAdd)
       }
     }
     .shadowScreen(.pushed)
@@ -43,11 +44,14 @@ struct BudgetsView: View {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let failure = model.failure {
           ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger)
+            .accessibilityIdentifier(MoneyAccessibilityID.budgetsFailure)
         }
         if standings.unreadableBudgets > 0 {
           ShadowCallout(
             Text("Some budgets can’t be read", tableName: "Money"),
-            message: Text("They were written by a newer version of Memoir. Update the app to see them.", tableName: "Money"), intent: .warning)
+            message: Text("They were written by a newer version of Memoir. Update the app to see them.", tableName: "Money"), intent: .warning
+          )
+          .accessibilityIdentifier(MoneyAccessibilityID.budgetsUnreadable)
         }
         if let currency = model.homeCurrencyDiffers {
           ShadowCallout(
@@ -55,7 +59,9 @@ struct BudgetsView: View {
             message: Text(
               "Home kept the currency it was first set up in on another device, so its limit and spending are in \(currency.code), not \(standings.home.code).",
               tableName: "Money"),
-            intent: .neutral, systemImage: "info.circle")
+            intent: .neutral, systemImage: "info.circle"
+          )
+          .accessibilityIdentifier(MoneyAccessibilityID.budgetsHomeCurrencyNote)
         }
         ShadowAdaptiveColumns {
           MoneyCard(Text("Your budgets", tableName: "Money")) {
@@ -66,7 +72,7 @@ struct BudgetsView: View {
           }
           if standings.offersConsolidated {
             MoneyCard(Text("Added up", tableName: "Money")) {
-              ConsolidatedView(content: ConsolidatedContent(standings.consolidated, locale: locale))
+              ConsolidatedView(content: ConsolidatedContent(standings.consolidated, locale: locale), identifier: MoneyAccessibilityID.budgetsConsolidated)
             }
           }
           MoneyCard(Text("Where an expense counts", tableName: "Money")) {
@@ -94,6 +100,7 @@ private struct BudgetLink: View {
       BudgetRowView(content: content).contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .accessibilityIdentifier(MoneyAccessibilityID.budgetRow(content.id))
     .contextMenu {
       if !isHome {
         Button(role: .destructive) {
@@ -101,6 +108,7 @@ private struct BudgetLink: View {
         } label: {
           Label(title: { Text("Delete budget", tableName: "Money") }, icon: { Image(systemName: "trash") })
         }
+        .accessibilityIdentifier(MoneyAccessibilityID.budgetRowDelete(content.id))
       }
     }
     .confirmationDialog(Text("Delete this budget?", tableName: "Money"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
@@ -110,10 +118,13 @@ private struct BudgetLink: View {
         Text("Delete budget", tableName: "Money")
       }
       .shadowDestructiveDialogAction()
+      .accessibilityIdentifier(MoneyAccessibilityID.budgetsDeleteConfirm)
       Button(role: .cancel) {
       } label: {
         Text("Cancel", tableName: "Money")
-      }.shadowDialogCancelAction()
+      }
+      .shadowDialogCancelAction()
+      .accessibilityIdentifier(MoneyAccessibilityID.budgetsDeleteCancel)
     } message: {
       Text("Its expenses go back to counting in Home or the monthly budget of their currency, months not yet closed included.", tableName: "Money")
     }
@@ -166,6 +177,7 @@ struct BudgetRowView: View {
 /// The budgets under way added up in the home currency, said to be approximate when anything converts.
 struct ConsolidatedView: View {
   let content: ConsolidatedContent
+  let identifier: String
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
@@ -185,6 +197,7 @@ struct ConsolidatedView: View {
       }
     }
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier(identifier)
   }
 }
 

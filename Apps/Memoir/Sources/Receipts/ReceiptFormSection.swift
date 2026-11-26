@@ -20,6 +20,7 @@ struct ReceiptFormSection: View {
         } label: {
           Text("Receipt photo", tableName: "Receipts")
         }
+        .accessibilityIdentifier(ReceiptsAccessibilityID.formStatus)
       } footer: {
         Text("A receipt photo can only be added while an expense is first saved.", tableName: "Receipts")
       }
@@ -48,17 +49,19 @@ private struct ReceiptDraftSection: View {
             Text("Cancel", tableName: "Receipts")
           }
           .buttonStyle(.borderless)
+          .accessibilityIdentifier(ReceiptsAccessibilityID.formPreparingCancel)
         }
       case .ready(let photo):
         ReceiptPhotoRow(photo: photo) { draft.remove() }
         reading
       case .failed(let error):
-        ShadowValidationMessage(Text(verbatim: ReceiptCopy.photoIssue(error)))
+        ShadowValidationMessage(Text(verbatim: ReceiptCopy.photoIssue(error))).accessibilityIdentifier(ReceiptsAccessibilityID.formPhotoIssue)
         Button(role: .destructive) {
           draft.remove()
         } label: {
           Text("Remove Photo", tableName: "Receipts")
         }
+        .accessibilityIdentifier(ReceiptsAccessibilityID.formRemoveFailed)
       }
     } header: {
       Text("Receipt photo", tableName: "Receipts")
@@ -87,19 +90,21 @@ private struct ReceiptDraftSection: View {
           Label(title: { Text("Read Receipt", tableName: "Receipts") }, icon: { Image(systemName: "text.viewfinder") })
         }
         .disabled(!draft.canRead)
+        .accessibilityIdentifier(ReceiptsAccessibilityID.formRead)
       }
     case .recognizing:
       progress(Text("Reading the text on this device…", tableName: "Receipts"))
     case .structuring:
       progress(Text("Filling in the details…", tableName: "Receipts"))
     case .failed(let failure):
-      ShadowValidationMessage(failure.text)
+      ShadowValidationMessage(failure.text).accessibilityIdentifier(ReceiptsAccessibilityID.formReadIssue)
       Button {
         Task { await draft.read() }
       } label: {
         Text("Try Again", tableName: "Receipts")
       }
       .disabled(!draft.canRead)
+      .accessibilityIdentifier(ReceiptsAccessibilityID.formTryAgain)
     }
   }
 
@@ -109,6 +114,7 @@ private struct ReceiptDraftSection: View {
       text.foregroundStyle(ShadowColor.textSecondary)
     }
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier(ReceiptsAccessibilityID.formReading)
   }
 }
 
@@ -138,6 +144,7 @@ private struct ReceiptPhotoRow: View {
         Label(title: { Text("Remove Photo", tableName: "Receipts") }, icon: { Image(systemName: "trash") }).labelStyle(.iconOnly)
       }
       .buttonStyle(.borderless)
+      .accessibilityIdentifier(ReceiptsAccessibilityID.formRemove)
     }
     .task(id: photo.data) { preview = ReceiptImages.decode(photo.data, longestSide: 240) }
   }
@@ -154,24 +161,33 @@ private struct ReceiptSuggestionSection: View {
     Section {
       if suggestion.isEmpty {
         Text("Nothing read from this receipt fits this expense.", tableName: "Receipts").foregroundStyle(ShadowColor.textSecondary)
+          .accessibilityIdentifier(ReceiptsAccessibilityID.suggestionEmpty)
       }
       if let amount = suggestion.amount {
-        row(Text("Amount", tableName: "Receipts"), MoneyText.formatted(amount, locale: locale))
+        row(Text("Amount", tableName: "Receipts"), MoneyText.formatted(amount, locale: locale), identifier: ReceiptsAccessibilityID.suggestionAmount)
       } else if let currency = suggestion.unusableCurrency {
         Text("The receipt is in \(currency.code), which this expense can’t use, so its total is left out.", tableName: "Receipts")
           .foregroundStyle(ShadowColor.warningText)
+          .accessibilityIdentifier(ReceiptsAccessibilityID.suggestionAmountRefused)
       } else {
         Text("The receipt’s total doesn’t fit this expense’s currency, so it is left out.", tableName: "Receipts").foregroundStyle(ShadowColor.warningText)
+          .accessibilityIdentifier(ReceiptsAccessibilityID.suggestionAmountRefused)
       }
-      if let merchant = suggestion.merchant { row(Text("Merchant", tableName: "Receipts"), merchant) }
-      if let date = suggestion.occurredOn { row(Text("Date", tableName: "Receipts"), MoneyDates.text(date, locale: locale)) }
-      if let category = suggestion.category { row(Text("Category", tableName: "Receipts"), form.options.name(of: category)) }
+      if let merchant = suggestion.merchant { row(Text("Merchant", tableName: "Receipts"), merchant, identifier: ReceiptsAccessibilityID.suggestionMerchant) }
+      if let date = suggestion.occurredOn {
+        row(Text("Date", tableName: "Receipts"), MoneyDates.text(date, locale: locale), identifier: ReceiptsAccessibilityID.suggestionDate)
+      }
+      if let category = suggestion.category {
+        row(Text("Category", tableName: "Receipts"), form.options.name(of: category), identifier: ReceiptsAccessibilityID.suggestionCategory)
+      }
       HStack {
         Button(action: dismiss) { Text("Dismiss", tableName: "Receipts") }
+          .accessibilityIdentifier(ReceiptsAccessibilityID.suggestionDismiss)
         Spacer()
         Button(action: use) { Text("Use These Values", tableName: "Receipts") }
           .buttonStyle(.borderedProminent)
           .disabled(suggestion.isEmpty)
+          .accessibilityIdentifier(ReceiptsAccessibilityID.suggestionUse)
       }
       .buttonStyle(.borderless)
     } header: {
@@ -183,7 +199,7 @@ private struct ReceiptSuggestionSection: View {
     }
   }
 
-  private func row(_ label: Text, _ value: String) -> some View {
+  private func row(_ label: Text, _ value: String, identifier: String) -> some View {
     LabeledContent {
       HStack(spacing: Spacing.space1) {
         Text(verbatim: value)
@@ -192,6 +208,7 @@ private struct ReceiptSuggestionSection: View {
     } label: {
       label
     }
+    .accessibilityIdentifier(identifier)
   }
 }
 

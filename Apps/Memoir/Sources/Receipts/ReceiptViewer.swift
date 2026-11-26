@@ -30,6 +30,7 @@ struct ReceiptViewer: View {
             } label: {
               Text("Done", tableName: "Receipts")
             }
+            .accessibilityIdentifier(ReceiptsAccessibilityID.viewerDone)
           }
           if case .shown(let shown) = model.state {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -40,6 +41,7 @@ struct ReceiptViewer: View {
               }
               .keyboardShortcut("-", modifiers: [.command])
               .disabled(!zoom.canZoomOut)
+              .accessibilityIdentifier(ReceiptsAccessibilityID.viewerZoomOut)
               Button {
                 zoom.zoomIn()
               } label: {
@@ -47,7 +49,9 @@ struct ReceiptViewer: View {
               }
               .keyboardShortcut("+", modifiers: [.command])
               .disabled(!zoom.canZoomIn)
+              .accessibilityIdentifier(ReceiptsAccessibilityID.viewerZoomIn)
               ShareLink(item: ReceiptFile(file: shown.file), preview: SharePreview(Text("Receipt photo", tableName: "Receipts"), image: Image(decorative: shown.image, scale: 1)))
+                .accessibilityIdentifier(ReceiptsAccessibilityID.viewerShare)
             }
           }
         }
@@ -58,11 +62,12 @@ struct ReceiptViewer: View {
   @ViewBuilder private var content: some View {
     switch model.state {
     case .loading:
-      ProgressView { Text("Loading the receipt photo", tableName: "Receipts") }
+      ProgressView { Text("Loading the receipt photo", tableName: "Receipts") }.accessibilityIdentifier(ReceiptsAccessibilityID.viewerLoading)
     case .downloading:
-      ProgressView { Text("Downloading the receipt photo…", tableName: "Receipts") }
+      ProgressView { Text("Downloading the receipt photo…", tableName: "Receipts") }.accessibilityIdentifier(ReceiptsAccessibilityID.viewerLoading)
     case .shown(let shown):
       ReceiptZoomableImage(image: shown.image, label: Text("Receipt for \(subject)", tableName: "Receipts"), zoom: $zoom)
+        .accessibilityIdentifier(ReceiptsAccessibilityID.viewerImage)
     case .missing:
       unavailable(
         Text("Receipt photo not found", tableName: "Receipts"), systemImage: "photo.badge.exclamationmark",
@@ -102,6 +107,7 @@ struct ReceiptViewer: View {
         } label: {
           Text("Try Again", tableName: "Receipts")
         }
+        .accessibilityIdentifier(ReceiptsAccessibilityID.viewerTryAgain)
       }
     }
   }

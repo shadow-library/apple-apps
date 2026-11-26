@@ -44,6 +44,7 @@ struct GoalChip: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: GoalCopy.accessibilityLabel(share, forecast: forecast, locale: locale)))
     .accessibilityAddTraits(.isLink)
+    .accessibilityIdentifier(MoneyAccessibilityID.goalChip(share.id))
   }
 }
 
@@ -67,11 +68,13 @@ struct GoalsCard: View {
   var body: some View {
     MoneyCard(Text("Goals", tableName: "Money")) {
       NavigationLink(value: MemoirRoute.money(.goals)) { Text("Manage", tableName: "Money") }
+        .accessibilityIdentifier(MoneyAccessibilityID.goalsCardManage)
     } content: {
       if snapshot.active.isEmpty {
         MoneyProse(Text("Name something to save towards, and what your budgets leave unspent fills it month by month.", tableName: "Money"))
         if snapshot.canAddGoal {
           NavigationLink(value: MemoirRoute.money(.newGoal)) { Text("Add a goal", tableName: "Money") }.buttonStyle(.shadowBordered)
+            .accessibilityIdentifier(MoneyAccessibilityID.goalsCardAdd)
         }
       } else {
         GoalChips(snapshot: snapshot)
@@ -106,17 +109,20 @@ struct SavingsCard: View {
           Text(verbatim: SavingsCopy.available(balance, locale: locale)).shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(MoneyAccessibilityID.savingsStanding)
         MoneyProse(Text(verbatim: SavingsCopy.explanation))
         ForEach(SavingsCopy.notes(balance), id: \.self) { note in
           Text(verbatim: note).shadowFont(.caption).foregroundStyle(ShadowColor.warningText).fixedSize(horizontal: false, vertical: true)
         }
         Divider()
         Text(verbatim: SavingsCopy.pace(overview.pace, home: overview.home, locale: locale)).shadowFont(.subheadline)
+          .accessibilityIdentifier(MoneyAccessibilityID.savingsPace)
         if let live = overview.liveMonth {
           VStack(alignment: .leading, spacing: Spacing.space05) {
             Text(verbatim: SavingsCopy.liveMonth(live, home: overview.home, locale: locale)).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+              .accessibilityIdentifier(MoneyAccessibilityID.savingsLiveMonth)
             if let pending = SavingsCopy.liveMonthPending(live) {
-              Text(verbatim: pending).shadowFont(.caption).foregroundStyle(ShadowColor.warningText)
+              Text(verbatim: pending).shadowFont(.caption).foregroundStyle(ShadowColor.warningText).accessibilityIdentifier(MoneyAccessibilityID.savingsLiveMonthPending)
             }
           }
         }
@@ -130,11 +136,13 @@ struct SavingsCard: View {
                 Text(verbatim: row.amount).shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textSecondary)
               }
               .accessibilityElement(children: .combine)
+              .accessibilityIdentifier(MoneyAccessibilityID.savingsMonth(month.month.description))
             }
           }
         }
         Text(verbatim: SavingsCopy.borrowing(balance, locale: locale)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
+          .accessibilityIdentifier(MoneyAccessibilityID.savingsBorrowing)
       }
     }
   }
