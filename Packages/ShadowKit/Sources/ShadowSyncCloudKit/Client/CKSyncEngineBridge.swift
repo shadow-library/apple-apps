@@ -53,8 +53,16 @@ final class CKSyncEngineBridge: CKSyncEngineDelegate {
 
   func nextFetchChangesOptions(_ context: CKSyncEngine.FetchChangesContext, syncEngine: CKSyncEngine) async -> CKSyncEngine.FetchChangesOptions {
     var options = context.options
-    options.scope = .allExcluding([zoneID])
+    options.scope = Self.fetchScope(excluding: zoneID)
     return options
+  }
+
+  static func fetchScope(excluding zoneID: CKRecordZone.ID) -> CKSyncEngine.FetchChangesOptions.Scope {
+    #if DEBUG
+      UITestZoneGuard.current.fetchScope(excluding: zoneID)
+    #else
+      .allExcluding([zoneID])
+    #endif
   }
 
   private func hint() {

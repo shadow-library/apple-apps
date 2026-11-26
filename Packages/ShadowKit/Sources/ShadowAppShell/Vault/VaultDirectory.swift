@@ -1,4 +1,5 @@
 import Foundation
+import ShadowCore
 import ShadowSyncRuntime
 
 /// Where an app keeps its vault: `<Application Support>/<bundle id>/Vaults/Default/`, with sync's own files beside it (`SyncPaths`).
@@ -15,14 +16,14 @@ public nonisolated enum VaultDirectory {
     }
   }
 
-  /// Debug builds only: runs the app as XCTest hosts it (its vault in memory, sync inert, the demo in a temporary directory), as a UI test launches it.
-  public static let uiTestLaunchArgument = "-ShadowUITest"
+  /// Debug builds only: runs the app as XCTest hosts it (its vault in memory, sync inert, the demo in a temporary directory), as a UI test launches it; see
+  /// `UITestMode` for the rest of what it isolates.
+  public static let uiTestLaunchArgument = UITestLaunchOptions.flag
 
   public static var isHostedByTests: Bool {
-    let process = ProcessInfo.processInfo
-    guard process.environment["XCTestConfigurationFilePath"] == nil else { return true }
+    guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return true }
     #if DEBUG
-      return process.arguments.contains(uiTestLaunchArgument)
+      return UITestMode.current != nil
     #else
       return false
     #endif

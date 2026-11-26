@@ -62,6 +62,7 @@ public enum CloudKitErrorMap {
     case .limitExceeded: 5
     case .storage: 6
     case .recordChanged, .recordMissing: 7
+    case .zoneOutsideUITest: 8
     }
   }
 }

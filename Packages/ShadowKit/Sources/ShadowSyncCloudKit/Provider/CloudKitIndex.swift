@@ -426,6 +426,7 @@ actor CloudKitIndex {
     case .storage(let error): error
     case .zoneMissing(let loss): CloudKitStorageCondition.zoneLost(loss).error
     case .changeTokenExpired, .recordChanged, .recordMissing, .limitExceeded: .underlying(error.errorDescription ?? error.code)
+    case .zoneOutsideUITest: .unavailable(error.errorDescription ?? error.code)
     }
   }
 }

@@ -73,6 +73,9 @@ public final class SyncRuntimes {
   }
 
   public static func live(identity: AppIdentity) -> SyncRuntimes {
+    #if DEBUG
+      if let refusal = uiTestRefusal(in: UITestMode.current) { fatalError(UITestMode.failureMessage(refusal)) }
+    #endif
     guard !VaultDirectory.isHostedByTests else { return SyncRuntimes(identity: identity, factory: nil) }
     let wiring: SyncWiring
     do throws(VaultOpenError) {
@@ -92,6 +95,17 @@ public final class SyncRuntimes {
         }
       }, wiring: wiring)
   }
+
+  #if DEBUG
+    nonisolated static func uiTestRefusal(in mode: UITestMode?) -> UITestModeError? {
+      do throws(UITestModeError) {
+        try mode?.requireInertSync()
+        return nil
+      } catch {
+        return error
+      }
+    }
+  #endif
 
   /// A vault of one store, with no routes.
   public func launch(_ store: VaultStore?, trustedClock: TrustedClock) async {

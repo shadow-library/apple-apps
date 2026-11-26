@@ -8,7 +8,21 @@ struct RecoveryPhraseRecord {
   private let declinedPrefix: String
   private let defaults: UserDefaults
 
-  init(identity: AppIdentity, defaults: UserDefaults = .standard) {
+  init(identity: AppIdentity, defaults: UserDefaults? = nil) {
+    #if DEBUG
+      self.init(identity: identity, defaults: defaults, in: UITestMode.current)
+    #else
+      self.init(identity: identity, resolved: AppDefaults.resolve(defaults, for: identity))
+    #endif
+  }
+
+  #if DEBUG
+    init(identity: AppIdentity, defaults: UserDefaults?, in mode: UITestMode?) {
+      self.init(identity: identity, resolved: AppDefaults.resolve(defaults, for: identity, in: mode))
+    }
+  #endif
+
+  private init(identity: AppIdentity, resolved defaults: UserDefaults) {
     keyPrefix = identity.recoveryRecipientKeyPrefix
     declinedPrefix = identity.recoveryOfferDeclinedKeyPrefix
     self.defaults = defaults

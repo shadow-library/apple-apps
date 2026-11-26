@@ -46,9 +46,23 @@ nonisolated struct SyncWiring: Sendable {
   ) throws(VaultOpenError) -> SyncWiring {
     let paths = try SyncPaths.live(bundleIdentifier: bundleIdentifier)
     return SyncWiring(
-      identity: identity, paths: paths, stores: .keychain(app: identity.id, sharedAccessGroup: capabilities.sharedKeychainGroup),
+      identity: identity, paths: paths, stores: secureStores(app: identity.id, sharedAccessGroup: capabilities.sharedKeychainGroup),
       cloudKit: capabilities.cloudKit.map { CloudKitAccess.live(configuration: $0, paths: paths) }, device: thisDevice())
   }
+
+  private static func secureStores(app: String, sharedAccessGroup: String?) -> SyncSecureStores {
+    #if DEBUG
+      secureStores(app: app, sharedAccessGroup: sharedAccessGroup, in: UITestMode.current)
+    #else
+      .keychain(app: app, sharedAccessGroup: sharedAccessGroup)
+    #endif
+  }
+
+  #if DEBUG
+    static func secureStores(app: String, sharedAccessGroup: String?, in mode: UITestMode?) -> SyncSecureStores {
+      mode?.syncSecureStores(app: app) ?? .keychain(app: app, sharedAccessGroup: sharedAccessGroup)
+    }
+  #endif
 
   func locationStore() throws(SyncLocationError) -> SyncLocationStore {
     try SyncLocationStore(url: paths.location, outside: [paths.vaultDirectory])

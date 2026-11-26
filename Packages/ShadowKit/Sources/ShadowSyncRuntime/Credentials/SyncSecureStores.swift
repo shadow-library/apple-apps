@@ -17,6 +17,7 @@ public struct SyncSecureStores: Sendable, CustomStringConvertible, CustomDebugSt
 
   /// `app` is the app's bundle id; `sharedAccessGroup` is the expanded shared group (team prefix included), or nil for the app's default group.
   /// A nil group on a device store means the app's first keychain access group, which `Project.app` lists as the app's own.
+  /// In a Debug build launched for a UI test every call on these stores is refused (`SecureStoreError.refusedInUITest`).
   public static func keychain(app: String, sharedAccessGroup: String?) -> SyncSecureStores {
     SyncSecureStores(
       ring: KeychainStore(service: "\(app).sync", accessGroup: sharedAccessGroup, scope: .synced(.afterFirstUnlock)),

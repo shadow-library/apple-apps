@@ -11,6 +11,8 @@ public enum CloudKitZoneError: ShadowError, Equatable {
   case recordMissing
   /// The request carried too many records or too many bytes.
   case limitExceeded
+  /// A Debug build launched for a UI test named a zone outside `uitest-` (`UITestZoneGuard`).
+  case zoneOutsideUITest(String)
 
   public var code: String {
     switch self {
@@ -20,6 +22,7 @@ public enum CloudKitZoneError: ShadowError, Equatable {
     case .recordChanged: "cloudkit.record_changed"
     case .recordMissing: "cloudkit.record_missing"
     case .limitExceeded: "cloudkit.limit_exceeded"
+    case .zoneOutsideUITest: "cloudkit.zone_outside_uitest"
     }
   }
 
@@ -31,6 +34,7 @@ public enum CloudKitZoneError: ShadowError, Equatable {
     case .recordChanged: "A CloudKit record of that name already exists."
     case .recordMissing: "The CloudKit record does not exist."
     case .limitExceeded: "The CloudKit request was too large."
+    case .zoneOutsideUITest(let name): uiTestRefusal(name)
     }
   }
 }

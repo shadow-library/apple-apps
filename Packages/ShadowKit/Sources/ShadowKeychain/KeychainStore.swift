@@ -58,6 +58,7 @@ public struct KeychainStore: SecureStore {
   }
 
   public func data(forKey key: String) throws(SecureStoreError) -> Data? {
+    try refuseInUITest()
     var query = itemQuery(forKey: key)
     query[kSecReturnData as String] = true
     query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -70,6 +71,7 @@ public struct KeychainStore: SecureStore {
   }
 
   public func setData(_ data: Data, forKey key: String) throws(SecureStoreError) {
+    try refuseInUITest()
     let query = itemQuery(forKey: key)
     let attributes = writeAttributes(for: data)
 
@@ -82,6 +84,7 @@ public struct KeychainStore: SecureStore {
   }
 
   public func insertData(_ data: Data, forKey key: String) throws(SecureStoreError) -> Bool {
+    try refuseInUITest()
     let status = SecItemAdd(itemQuery(forKey: key).merging(writeAttributes(for: data)) { $1 } as CFDictionary, nil)
     if status == errSecDuplicateItem { return false }
     guard status == errSecSuccess else { throw .unexpectedStatus(status) }
@@ -89,11 +92,13 @@ public struct KeychainStore: SecureStore {
   }
 
   public func removeValue(forKey key: String) throws(SecureStoreError) {
+    try refuseInUITest()
     let status = SecItemDelete(itemQuery(forKey: key) as CFDictionary)
     guard status == errSecSuccess || status == errSecItemNotFound else { throw .unexpectedStatus(status) }
   }
 
   public func allKeys() throws(SecureStoreError) -> [String] {
+    try refuseInUITest()
     var query = scopeQuery()
     query[kSecReturnAttributes as String] = true
     query[kSecMatchLimit as String] = kSecMatchLimitAll
@@ -104,6 +109,12 @@ public struct KeychainStore: SecureStore {
     guard status == errSecSuccess else { throw .unexpectedStatus(status) }
     guard let items = result as? [[String: Any]] else { throw .decoding("The keychain returned an unexpected attribute list") }
     return items.compactMap { $0[kSecAttrAccount as String] as? String }.sorted()
+  }
+
+  private func refuseInUITest() throws(SecureStoreError) {
+    #if DEBUG
+      guard !UITestKeychainGuard.isEnforced else { throw .refusedInUITest }
+    #endif
   }
 
   private func writeAttributes(for data: Data) -> [String: Any] {

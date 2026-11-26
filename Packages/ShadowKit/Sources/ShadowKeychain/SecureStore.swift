@@ -2,16 +2,19 @@ import Foundation
 import Security
 import ShadowCore
 
-public enum SecureStoreError: ShadowError {
+public enum SecureStoreError: ShadowError, Equatable {
   case unexpectedStatus(OSStatus)
   case encoding(String)
   case decoding(String)
+  /// A Debug build launched for a UI test makes no keychain call (`UITestKeychainGuard`).
+  case refusedInUITest
 
   public var code: String {
     switch self {
     case .unexpectedStatus: "secure_store.unexpected_status"
     case .encoding: "secure_store.encoding"
     case .decoding: "secure_store.decoding"
+    case .refusedInUITest: "secure_store.refused_in_uitest"
     }
   }
 
@@ -20,6 +23,7 @@ public enum SecureStoreError: ShadowError {
     case .unexpectedStatus(let status): SecCopyErrorMessageString(status, nil) as String? ?? "Keychain error \(status)"
     case .encoding(let reason): "The value could not be encoded: \(reason)"
     case .decoding(let reason): "The stored value could not be decoded: \(reason)"
+    case .refusedInUITest: "A UI test may not use the keychain."
     }
   }
 

@@ -24,7 +24,7 @@ struct DiagnosticsBuilder {
     DiagnosticsBuilder(
       identity: identity, version: version, sources: sources, archives: .live(identity: identity),
       subsystems: Set([identity.id, Bundle.main.bundleIdentifier].compactMap(\.self)), log: DiagnosticsLog.unifiedLog,
-      vaults: try? VaultDirectory.default().deletingLastPathComponent(), capabilities: capabilities(in: Bundle.main.infoDictionary), system: system(),
+      vaults: ownerVaults(), capabilities: capabilities(in: Bundle.main.infoDictionary), system: system(),
       now: { Date() })
   }
 
@@ -56,6 +56,22 @@ struct DiagnosticsBuilder {
       system: system, capabilities: capabilities, sync: sync, ai: ai, storage: DiagnosticsSummary.Storage(vaultsBytes: bytes, registryVersions: registries),
       details: details)
   }
+
+  /// A UI test's bundle measures none of the owner's files.
+  nonisolated private static func ownerVaults() -> URL? {
+    #if DEBUG
+      ownerVaults(in: UITestMode.current, bundleIdentifier: Bundle.main.bundleIdentifier)
+    #else
+      try? VaultDirectory.default().deletingLastPathComponent()
+    #endif
+  }
+
+  #if DEBUG
+    nonisolated static func ownerVaults(in mode: UITestMode?, bundleIdentifier: String?) -> URL? {
+      guard mode == nil else { return nil }
+      return try? VaultDirectory.default(bundleIdentifier: bundleIdentifier).deletingLastPathComponent()
+    }
+  #endif
 
   /// The `ShadowCapabilities` Info.plist dictionary as flags: a string counts as set unless it is empty, `NO` or a build variable Xcode left unexpanded.
   nonisolated static func capabilities(in info: [String: Any]?) -> [String: Bool] {

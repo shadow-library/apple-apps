@@ -37,7 +37,7 @@ public nonisolated struct AISettingsStore {
 }
 
 public nonisolated struct ProviderKeys: ModelCredentialSource {
-  private let store: any SecureStore
+  let store: any SecureStore
   private let origins: [ModelProviderKind: URL]
 
   public init(store: any SecureStore, origins: [ModelProviderKind: URL]) {
@@ -213,16 +213,41 @@ public final class AIServices {
     keysRevision += 1
   }
 
+  /// The real keychain store; in a Debug build launched for a UI test every call on it is refused (`SecureStoreError.refusedInUITest`).
   public nonisolated static func keychain(identity: AppIdentity) -> KeychainStore { KeychainStore(service: identity.aiKeychainService, scope: .synced()) }
 
+  /// `defaults` nil is `AppDefaults.suite(for:)`. Under a UI test the keys are in memory, the defaults are the `.uitest` suite and nothing is sent.
   public static func live(
     identity: AppIdentity, disclosures: [ConsentDisclosure], requestGuard: @escaping RequestGuard, offersUnrestrictedModel: Bool = false,
-    defaults: UserDefaults = .standard
+    defaults: UserDefaults? = nil
   ) -> AIServices {
-    AIServices(
-      identity: identity, keys: .standard(store: keychain(identity: identity)), settingsStore: AISettingsStore(identity: identity, defaults: defaults),
-      transport: URLSessionTransport(), disclosures: disclosures, requestGuard: requestGuard, offersUnrestrictedModel: offersUnrestrictedModel)
+    #if DEBUG
+      live(identity: identity, disclosures: disclosures, requestGuard: requestGuard, offersUnrestrictedModel: offersUnrestrictedModel, defaults: defaults, in: .current)
+    #else
+      AIServices(
+        identity: identity, keys: .standard(store: keychain(identity: identity)),
+        settingsStore: AISettingsStore(identity: identity, defaults: AppDefaults.resolve(defaults, for: identity)), transport: URLSessionTransport(),
+        disclosures: disclosures, requestGuard: requestGuard, offersUnrestrictedModel: offersUnrestrictedModel)
+    #endif
   }
+
+  #if DEBUG
+    static func live(
+      identity: AppIdentity, disclosures: [ConsentDisclosure], requestGuard: @escaping RequestGuard, offersUnrestrictedModel: Bool, defaults: UserDefaults?,
+      in mode: UITestMode?
+    ) -> AIServices {
+      guard let mode else {
+        return AIServices(
+          identity: identity, keys: .standard(store: keychain(identity: identity)),
+          settingsStore: AISettingsStore(identity: identity, defaults: defaults ?? .standard), transport: URLSessionTransport(), disclosures: disclosures,
+          requestGuard: requestGuard, offersUnrestrictedModel: offersUnrestrictedModel)
+      }
+      return AIServices(
+        identity: identity, keys: .standard(store: mode.secureStore(service: identity.aiKeychainService)),
+        settingsStore: AISettingsStore(identity: identity, defaults: mode.defaults(for: identity)), transport: OfflineTransport(),
+        disclosures: disclosures, requestGuard: requestGuard, offersUnrestrictedModel: offersUnrestrictedModel)
+    }
+  #endif
 
   public func router(store: VaultStore) -> TaskRouter {
     router(store: store, requestGuard: requestGuard)

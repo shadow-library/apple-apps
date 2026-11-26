@@ -129,7 +129,7 @@ public final class KeyRing: Sendable {
       if error.isMissingEntitlement { throw .keychainUnavailable }
       switch error {
       case .unexpectedStatus(let status): throw .store("\(error.code) \(status)")
-      case .encoding, .decoding: throw .store(error.code)
+      case .encoding, .decoding, .refusedInUITest: throw .store(error.code)
       }
     }
   }

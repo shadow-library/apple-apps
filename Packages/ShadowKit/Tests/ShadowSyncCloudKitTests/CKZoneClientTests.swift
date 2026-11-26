@@ -16,7 +16,7 @@ struct CKZoneClientTests {
     let page: [CKRecord.ID: Result<CKRecord, any Error>] = [
       good: .success(CKRecord(recordType: CloudKitRecordLayout.recordType, recordID: good)), broken: .failure(CKError(.serverRejectedRequest)),
     ]
-    #expect(throws: CloudKitZoneError.storage(.underlying("CloudKit refused the request (error 15)."))) { try CKZoneClient.feedChanges(page) }
+    #expect(throws: CloudKitZoneError.storage(.underlying("CloudKit refused the request (error 15)."))) { try CKZoneConnection.feedChanges(page) }
   }
 
   @Test("should skip records of another type and report a vault record without its fields as deleted")
@@ -26,7 +26,7 @@ struct CKZoneClientTests {
     let page: [CKRecord.ID: Result<CKRecord, any Error>] = [
       foreign: .success(CKRecord(recordType: "Other", recordID: foreign)), hollow: .success(CKRecord(recordType: CloudKitRecordLayout.recordType, recordID: hollow)),
     ]
-    let changes = try CKZoneClient.feedChanges(page)
+    let changes = try CKZoneConnection.feedChanges(page)
     #expect(changes.changed.isEmpty)
     #expect(changes.deleted == [CloudKitRecordName("o-3")])
   }

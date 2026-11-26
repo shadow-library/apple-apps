@@ -110,6 +110,29 @@ let apps = [
   App(name: "Catalog", displayName: "Catalog", category: nil, pushes: false, accentColor: true),
 ]
 
+let iCloudEnvironmentKey = "com.apple.developer.icloud-container-environment"
+
+/// Where a manifest sets the iCloud container environment, or any entitlement under any key (a `$(…)` one included), to Production: as an entitlement, a
+/// build setting or inside an entitlements plist a setting carries (`CODE_SIGN_ENTITLEMENTS_CONTENTS`). UI tests rely on every configuration reaching only
+/// CloudKit's development environment.
+func productionEntitlements(in node: Node, at path: String = "", entitlement: Bool = false) -> [String] {
+  if let text = node.value as? String {
+    let production = text.range(of: "production", options: .caseInsensitive) != nil
+    let plistValue = text.range(of: #"<string>\s*production\s*</string>"#, options: [.regularExpression, .caseInsensitive]) != nil
+    let flagged =
+      (entitlement && text.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("Production") == .orderedSame) || plistValue
+      || (production && text.contains(iCloudEnvironmentKey))
+    return flagged ? [path] : []
+  }
+  if let array = node.raw as? [Any] { return array.indices.flatMap { productionEntitlements(in: node[$0], at: "\(path)[\($0)]", entitlement: entitlement) } }
+  guard let dictionary = node.raw as? [String: Any] else { return [] }
+  return dictionary.keys.sorted().flatMap { key -> [String] in
+    let child = node[key]
+    let isEntitlement = entitlement || key == "entitlements" || key.hasPrefix(iCloudEnvironmentKey)
+    return productionEntitlements(in: child, at: "\(path).\(key)", entitlement: isEntitlement)
+  }
+}
+
 let storeBuild = ["TUIST_DEVELOPMENT_TEAM": "ABCDE12345", "TUIST_USES_NON_EXEMPT_ENCRYPTION": "false", "TUIST_MARKETING_VERSION": "1.2.3", "TUIST_BUILD_NUMBER": "42"]
 
 let checker = Checker()
@@ -133,11 +156,24 @@ for app in apps {
     checker.expectEqual(project["targets"][1]["settings"]["base"]["ASSETCATALOG_COMPILER_APPICON_NAME"].value, nil, "\(context) tests ASSETCATALOG_COMPILER_APPICON_NAME")
     checker.expectEqual(base["ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME"].value, app.accentColor ? nil : "", "\(context) ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME")
 
+    checker.expectEqual(productionEntitlements(in: project).joined(separator: ", "), "", "\(context) entitlement set to Production")
+
     let pushes = signed && app.pushes
     let entitlements = target["entitlements"].value as? [String: Any]
     checker.expectEqual(entitlements?["$(SHADOW_APS_ENVIRONMENT_KEY)"], pushes ? "development" : nil, "\(context) aps-environment entitlement")
   }
 }
+
+let productionSample = Node(raw: [
+  "entitlements": ["dictionary": ["_0": [iCloudEnvironmentKey: ["string": ["_0": "Production"]], "$(SHADOW_ENVIRONMENT_KEY)": ["string": ["_0": "production"]]]]],
+  "settings": ["configurations": [["settings": ["CODE_SIGN_ENTITLEMENTS_CONTENTS": "<key>$(SHADOW_X)</key><string>Production</string>"]]]],
+])
+checker.expectEqual(productionEntitlements(in: productionSample).count, 3, "the Production entitlement check finding every kind of setting")
+let developmentSample = Node(raw: [
+  "entitlements": ["dictionary": ["_0": [iCloudEnvironmentKey: ["string": ["_0": "Development"]], "aps-environment": ["string": ["_0": "development"]]]]],
+  "settings": ["base": ["CONFIGURATION_NAME": "Production"]],
+])
+checker.expectEqual(productionEntitlements(in: developmentSample).count, 0, "the Production entitlement check passing Development and non-entitlements")
 
 if let novelForge = checker.load(.project, at: "Apps/NovelForge", ["TUIST_USES_NON_EXEMPT_ENCRYPTION": "true"]) {
   let encryption = novelForge["targets"][0]["infoPlist"]["extendingDefault"]["with"]["ITSAppUsesNonExemptEncryption"].value
