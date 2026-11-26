@@ -1,0 +1,16 @@
+{"schemaVersion":1,"app":"Memoir","flowID":"memoir.onboarding.money-only","title":"Money-only onboarding","checklist":["12.1"],"tags":["onboarding"],
+ "scenario":"fresh","device":{"kind":"phone","model":"iPhone 17","os":"iOS 27.2"},"testIdentifier":"OnboardingFlows/testShouldOnboardForMoneyOnly",
+ "runID":"20261126-101500-f042187","startedAt":"2026-11-26T06:15:00Z","endedAt":"2026-11-26T06:15:42Z","outcome":"failed",
+ "steps":[
+  {"index":1,"title":"Choose Money","expected":"The steps are day, home currency, Home's limit, ready.","outcome":"passed","failure":null,
+   "startedAt":"2026-11-26T06:15:01Z","endedAt":"2026-11-26T06:15:04Z","offsetStart":1.2,"offsetEnd":4.8,
+   "screenshot":"memoir.onboarding.money-only/01-choose-money.png","audit":[{"kind":"contrast","description":"Low contrast","element":"Button Next"}],
+   "missingIdentifiers":[]},
+  {"index":2,"title":"Enter the limit","expected":"The limit field takes 150.","outcome":"failed",
+   "failure":{"message":"XCTAssertTrue failed - the limit field is missing","file":"OnboardingFlows.swift","line":12},
+   "startedAt":"2026-11-26T06:15:05Z","endedAt":"2026-11-26T06:15:20Z","offsetStart":5.0,"offsetEnd":20.0,"screenshot":null,
+   "audit":[{"kind":"audit-unavailable","description":"The audit did not run","element":null}],"missingIdentifiers":["Button “Done”"]},
+  {"index":3,"title":"Finish","expected":"Today shows.","outcome":"skipped","failure":null,"startedAt":null,"endedAt":null,"offsetStart":null,"offsetEnd":null,
+   "screenshot":null,"audit":[],"missingIdentifiers":[]}
+ ],
+ "rendezvous":[]}

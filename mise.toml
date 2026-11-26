@@ -27,7 +27,12 @@ run = "swift Scripts/generate-placeholder-icons.swift"
 
 [tasks."test:packages"]
 description = "Run every package's tests with SwiftPM"
-run = ["swift test --package-path Packages/ShadowKit", "swift test --package-path Packages/NovelForgeKit", "swift test --package-path Packages/MemoirKit"]
+run = [
+  "swift test --package-path Packages/ShadowKit",
+  "swift test --package-path Packages/NovelForgeKit",
+  "swift test --package-path Packages/MemoirKit",
+  "swift test --package-path Scripts/UITestReport",
+]
 
 [tasks."test:apps"]
 description = "Run the app test targets"
@@ -61,7 +66,15 @@ run = ['tuist scaffold app --name "$usage_name" --platform "$usage_platform"', "
 
 [tasks.clean]
 description = "Remove generated projects and build artifacts"
-run = "tuist clean && rm -rf Derived Packages/ShadowKit/.build Packages/NovelForgeKit/.build Packages/MemoirKit/.build"
+run = "tuist clean && rm -rf Derived Packages/ShadowKit/.build Packages/NovelForgeKit/.build Packages/MemoirKit/.build Scripts/UITestReport/.build"
+
+[tasks.uitest]
+description = "Run an app's UI-test flows on the iPhone 17 simulator and this Mac and build the review report (see --help)"
+run = "Scripts/ui-test-run.sh run"
+
+[tasks."uitest:report"]
+description = "Rebuild the review report of an earlier UI-test run (see Scripts/ui-test-run.sh --help)"
+run = "Scripts/ui-test-run.sh report"
 
 [tasks.screenshots]
 description = "Capture Catalog pages on iPhone, iPad and Mac (see --help)"

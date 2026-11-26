@@ -1,0 +1,17 @@
+[
+  {
+    "testIdentifier" : "OnboardingFlows/testShouldOnboardForMoneyOnly()",
+    "testIdentifierURL" : "test://com.apple.xcode/Sample/SampleUITests/OnboardingFlows/testShouldOnboardForMoneyOnly",
+    "attachments" : [
+      {"exportedFileName" : "AAAAAAAA-0000-0000-0000-000000000001.mp4", "suggestedHumanReadableName" : "Screen Recording 2026-11-26 at 10.15.00.mp4",
+       "timestamp" : 1795673700.0, "deviceName" : "iPhone 17", "deviceId" : "00000000-0000-0000-0000-000000000001", "configurationName" : "Test Scheme Action",
+       "isAssociatedWithFailure" : false},
+      {"exportedFileName" : "AAAAAAAA-0000-0000-0000-000000000002.png",
+       "suggestedHumanReadableName" : "memoir.onboarding.money-only_01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png",
+       "timestamp" : 1795673702.0, "isAssociatedWithFailure" : false},
+      {"exportedFileName" : "AAAAAAAA-0000-0000-0000-000000000003.json",
+       "suggestedHumanReadableName" : "flow-manifest_0_7A2B1C43-1B6E-4C35-9F0E-0D4C2C2E7A12.json",
+       "timestamp" : 1795673740.0, "isAssociatedWithFailure" : false}
+    ]
+  }
+]
