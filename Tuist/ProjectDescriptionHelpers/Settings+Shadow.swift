@@ -30,6 +30,9 @@ extension SettingsDictionary {
   /// `SHADOW_UNRESTRICTED` compiles unrestricted writing into NovelForgeCore, whose `UnrestrictedWriting.isAvailable` is the only reader.
   public static let novelForgeCore: SettingsDictionary =
     BuildEnvironment.unrestricted ? ["SWIFT_ACTIVE_COMPILATION_CONDITIONS": ["$(inherited)", "SHADOW_UNRESTRICTED"]] : [:]
+
+  /// A framework outside a test bundle finds XCTest only on the testing search paths.
+  public static let uiTesting: SettingsDictionary = ["ENABLE_TESTING_SEARCH_PATHS": "YES"]
 }
 
 extension Settings {

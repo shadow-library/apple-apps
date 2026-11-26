@@ -1,0 +1,90 @@
+import CoreGraphics
+import Foundation
+import Testing
+
+@testable import ShadowUITesting
+
+@Suite("IdentifierCoverage", TestTimeLimit.quick)
+struct IdentifierCoverageTests {
+  private static let screen = CGRect(x: 0, y: 0, width: 400, height: 800)
+  private static let spot = CGRect(x: 10, y: 10, width: 40, height: 20)
+
+  private static func app(_ children: [UIElementNode]) -> UIElementNode { UIElementNode(role: .application, frame: screen, children: children) }
+
+  @Test("should list every interactive role without an identifier", arguments: UIElementRole.interactive.sorted { $0.rawValue < $1.rawValue })
+  func shouldListEveryInteractiveRole(role: UIElementRole) {
+    let missing = IdentifierCoverage.missingIdentifiers(in: Self.app([UIElementNode(role: role, label: "Name", frame: Self.spot)]), exemptions: [])
+    #expect(missing == ["\(role.displayName) “Name”"])
+  }
+
+  @Test("should ignore elements that are not interactive", arguments: [UIElementRole.other, .window, .alert, .keyboard, .application])
+  func shouldIgnoreNonInteractiveElements(role: UIElementRole) {
+    #expect(IdentifierCoverage.missingIdentifiers(in: Self.app([UIElementNode(role: role, label: "Name", frame: Self.spot)]), exemptions: []).isEmpty)
+  }
+
+  @Test("should accept any identifier but a blank or AppKit-generated one")
+  func shouldAcceptRealIdentifiersOnly() {
+    let tree = Self.app([
+      UIElementNode(role: .button, identifier: "memoir.a", label: "A", frame: Self.spot),
+      UIElementNode(role: .button, identifier: "_XCUI:CloseWindow", label: "Close", frame: Self.spot),
+      UIElementNode(role: .button, identifier: "  ", label: "Blank", frame: Self.spot),
+      UIElementNode(role: .button, identifier: "_NS:12", label: "Generated", frame: Self.spot),
+    ])
+    #expect(IdentifierCoverage.missingIdentifiers(in: tree) == ["Button “Blank”", "Button “Generated”"])
+  }
+
+  @Test("should skip elements with no frame or outside their window")
+  func shouldSkipElementsThatAreNotOnScreen() {
+    let window = UIElementNode(
+      role: .window, frame: CGRect(x: 0, y: 0, width: 200, height: 200),
+      children: [
+        UIElementNode(role: .button, label: "Off", frame: CGRect(x: 0, y: 900, width: 40, height: 20)),
+        UIElementNode(role: .button, label: "Empty", frame: .zero),
+        UIElementNode(role: .button, label: "Right of the window", frame: CGRect(x: 300, y: 10, width: 40, height: 20)),
+        UIElementNode(role: .button, label: "On", frame: Self.spot),
+      ])
+    #expect(IdentifierCoverage.missingIdentifiers(in: Self.app([window])) == ["Button “On”"])
+  }
+
+  @Test("should leave the keyboard, a segmented control's segments and a radio group's buttons out by default")
+  func shouldExemptKeyboardSegmentsAndRadioButtonsByDefault() {
+    let tree = Self.app([
+      UIElementNode(role: .keyboard, frame: Self.spot, children: [UIElementNode(role: .button, label: "shift", frame: Self.spot)]),
+      UIElementNode(
+        role: .segmentedControl, identifier: "memoir.pace", frame: Self.spot, children: [UIElementNode(role: .button, label: "Fast", frame: Self.spot)]),
+      UIElementNode(
+        role: .radioGroup, identifier: "memoir.period", frame: Self.spot, children: [UIElementNode(role: .radioButton, label: "Monthly", frame: Self.spot)]),
+    ])
+    #expect(IdentifierCoverage.missingIdentifiers(in: tree).isEmpty)
+    #expect(IdentifierCoverage.missingIdentifiers(in: tree, exemptions: []) == ["Button “shift”", "Button “Fast”", "Radio button “Monthly”"])
+  }
+
+  @Test("should list a radio button outside a radio group")
+  func shouldListLooseRadioButton() {
+    let tree = Self.app([UIElementNode(role: .radioButton, label: "Monthly", frame: Self.spot)])
+    #expect(IdentifierCoverage.missingIdentifiers(in: tree) == ["Radio button “Monthly”"])
+  }
+
+  @Test("should describe an element by label, then title, then position, once each")
+  func shouldDescribeElements() {
+    let tree = Self.app([
+      UIElementNode(role: .button, label: "Done", frame: Self.spot),
+      UIElementNode(role: .button, label: "Done", frame: CGRect(x: 10, y: 50, width: 40, height: 20)),
+      UIElementNode(role: .popUpButton, title: "Currency", frame: Self.spot),
+      UIElementNode(role: .textField, frame: CGRect(x: 12.7, y: 30, width: 40, height: 20)),
+    ])
+    #expect(IdentifierCoverage.missingIdentifiers(in: tree) == ["Button “Done”", "Pop-up button “Currency”", "Text field without a label at (12, 30)"])
+  }
+
+  @Test("should list the identifiers on screen for a failure message")
+  func shouldListVisibleIdentifiers() {
+    let tree = Self.app([
+      UIElementNode(role: .other, identifier: "memoir.today", frame: Self.spot),
+      UIElementNode(role: .button, identifier: "memoir.today", frame: Self.spot),
+      UIElementNode(role: .button, identifier: "memoir.hidden", frame: .zero),
+      UIElementNode(role: .button, identifier: "memoir.add", frame: Self.spot),
+    ])
+    #expect(tree.visibleIdentifiers() == ["memoir.today", "memoir.add"])
+    #expect(tree.visibleIdentifiers(limit: 1) == ["memoir.today"])
+  }
+}

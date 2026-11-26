@@ -30,6 +30,7 @@ let package = Package(
     .library(name: "ShadowDesignSystem", targets: ["ShadowDesignSystem"]),
     .library(name: "ShadowAppShell", targets: ["ShadowAppShell"]),
     .library(name: "ShadowTestSupport", targets: ["ShadowTestSupport"]),
+    .library(name: "ShadowUITesting", targets: ["ShadowUITesting"]),
   ],
   dependencies: [
     .package(url: "https://github.com/groue/GRDB.swift.git", exact: "7.11.1")
@@ -67,6 +68,7 @@ let package = Package(
     .target(
       name: "ShadowTestSupport", dependencies: ["ShadowCore", "ShadowNetworking", "ShadowKeychain", "ShadowStore", "ShadowSync", "ShadowSyncCloudKit", "ShadowAI", "ShadowText"],
       swiftSettings: swiftSettings),
+    .target(name: "ShadowUITesting", dependencies: ["ShadowCore"], swiftSettings: swiftSettings),
 
     .testTarget(name: "ShadowCoreTests", dependencies: ["ShadowCore", "ShadowTestSupport"], swiftSettings: swiftSettings),
     .testTarget(name: "ShadowNetworkingTests", dependencies: ["ShadowNetworking", "ShadowTestSupport"], swiftSettings: swiftSettings),
@@ -83,5 +85,6 @@ let package = Package(
     .testTarget(name: "ShadowJobsTests", dependencies: ["ShadowJobs", "ShadowTestSupport"], swiftSettings: swiftSettings),
     .testTarget(name: "ShadowDesignSystemTests", dependencies: ["ShadowDesignSystem"], swiftSettings: swiftSettings),
     .testTarget(name: "ShadowAppShellTests", dependencies: ["ShadowAppShell", "ShadowTestSupport"], swiftSettings: swiftSettings),
+    .testTarget(name: "ShadowUITestingTests", dependencies: ["ShadowUITesting", "ShadowCore", "ShadowDesignSystem"], swiftSettings: swiftSettings),
   ]
 )

@@ -17,6 +17,7 @@ public enum SharedModule: String, CaseIterable {
   case designSystem = "ShadowDesignSystem"
   case appShell = "ShadowAppShell"
   case testSupport = "ShadowTestSupport"
+  case uiTesting = "ShadowUITesting"
 }
 
 extension TargetDependency {
