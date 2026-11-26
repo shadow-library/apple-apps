@@ -1,0 +1,46 @@
+{
+  "app" : "Memoir",
+  "checklist" : [
+
+  ],
+  "device" : {
+    "kind" : "phone",
+    "model" : "iPhone 17",
+    "os" : "iOS 27.2"
+  },
+  "endedAt" : "2026-11-26T21:03:31Z",
+  "flowID" : "memoir.smoke.launch",
+  "outcome" : "passed",
+  "rendezvous" : [
+
+  ],
+  "runID" : "g5-smoke",
+  "scenario" : null,
+  "schemaVersion" : 1,
+  "startedAt" : "2026-11-26T21:03:25Z",
+  "steps" : [
+    {
+      "audit" : [
+
+      ],
+      "endedAt" : "2026-11-26T21:03:31Z",
+      "expected" : "Memoir opens its first window on its first screen.",
+      "failure" : null,
+      "index" : 1,
+      "missingIdentifiers" : [
+
+      ],
+      "offsetEnd" : 6.251,
+      "offsetStart" : 4.58,
+      "outcome" : "passed",
+      "screenshot" : "memoir.smoke.launch/01-launch.png",
+      "startedAt" : "2026-11-26T21:03:29Z",
+      "title" : "Launch"
+    }
+  ],
+  "tags" : [
+    "smoke"
+  ],
+  "testIdentifier" : "MemoirSmokeFlows/testShouldLaunch()",
+  "title" : "Memoir launches"
+}

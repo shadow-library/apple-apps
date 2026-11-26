@@ -140,4 +140,18 @@ struct VideoSeekCalculatorTests {
     #expect(VideoSeekCalculator.seek(stepStart: start, stepOffset: 1, flowStart: start, videos: []) == nil)
     #expect(VideoSeekCalculator.seek(stepStart: nil, stepOffset: nil, flowStart: start, videos: [start]) == nil)
   }
+
+  @Test func shouldJoinTheScreenshotOfARealXcresulttoolExport() throws {
+    let attachments = try AttachmentManifestEntry.decode(Fixture.data("real-attachments-manifest.json"))
+    let manifest = try FlowManifestRecord.decode(Fixture.data("real-flow-manifest.json"))
+    let export = DeviceExport(
+      kind: .phone, tests: [], attachments: attachments, manifests: ["MemoirSmokeFlows/testShouldLaunch()": manifest], bundleDevice: nil, withholdsVideo: false)
+
+    let joined = DeviceJoiner.join(export)
+    let flow = try #require(joined.flows.first { $0.key == "memoir.smoke.launch" })
+
+    #expect(flow.steps.map(\.screenshot) == ["shots/phone/memoir.smoke.launch/01-launch.png"])
+    #expect(joined.copies.contains(FileCopy(source: "D507727C-862B-40D7-9118-D08D7996DFBF.png", destination: "shots/phone/memoir.smoke.launch/01-launch.png")))
+    #expect(!joined.warnings.contains { $0.contains("screenshot") })
+  }
 }

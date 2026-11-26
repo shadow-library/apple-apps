@@ -78,7 +78,11 @@ struct InputsTests {
     ("memoir.onboarding.money-only/01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
     ("memoir.onboarding.money-only_01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
     ("memoir.onboarding.money-only/01-choose-money.png_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
-    ("01-choose-money.png", true),
+    ("memoir.onboarding.money-only01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
+    ("memoir.onboarding.money-only-01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
+    ("01-choose-money.png", false),
+    ("memoir.onboarding.money-only101-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", false),
+    ("other.flow01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", false),
     ("memoir.onboarding.money-only/101-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", false),
     ("memoir.onboarding.money-only/01-choose-money-twice_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", false),
   ])

@@ -50,13 +50,20 @@ public struct AttachmentManifestEntry: Decodable, Equatable, Sendable {
 
     public func isScreenshot(named name: String) -> Bool {
       guard kind == .image else { return false }
-      let stem = URL(filePath: name).deletingPathExtension().lastPathComponent
-      var base = baseName
-      for suffix in [".png", ".jpg", ".jpeg"] where base.lowercased().hasSuffix(suffix) { base = String(base.dropLast(suffix.count)) }
-      guard base.hasSuffix(stem) else { return false }
-      let prefix = base.dropLast(stem.count)
-      guard let last = prefix.last else { return true }
-      return !last.isLetter && !last.isNumber
+      let base = Self.droppingImageExtension(baseName)
+      let expected = Self.droppingImageExtension(name)
+      guard let slash = expected.lastIndex(of: "/") else { return base == expected }
+      let folder = expected[..<slash]
+      let step = expected[expected.index(after: slash)...]
+      return Self.folderSeparators.contains { base == "\(folder)\($0)\(step)" }
+    }
+
+    private static let folderSeparators = ["", "/", "_", "-", " ", ":"]
+    private static let imageExtensions = [".png", ".jpg", ".jpeg"]
+
+    private static func droppingImageExtension(_ name: String) -> String {
+      guard let suffix = imageExtensions.first(where: { name.lowercased().hasSuffix($0) }) else { return name }
+      return String(name.dropLast(suffix.count))
     }
   }
 

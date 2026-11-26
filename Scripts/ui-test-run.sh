@@ -9,6 +9,7 @@ readonly DERIVED_DATA="$REPO_ROOT/scratch-pad/uitest-derived-data"
 readonly REPORT_PACKAGE="$REPO_ROOT/Scripts/UITestReport"
 readonly REPORT_BUILD="$REPO_ROOT/scratch-pad/uitest-report-build"
 readonly LOCK_FILE="$REPO_ROOT/scratch-pad/uitest-run.lock"
+readonly BUILD_CONFIGURATION=Debug
 readonly SIMULATOR_NAME="iPhone 17"
 readonly SIMULATOR_RUNTIME_MAJOR=27
 readonly MINIMUM_XCODE_MAJOR=27
@@ -51,6 +52,8 @@ Usage: mise run uitest -- --app <App> [options]
        mise run uitest -- --app <App> --accept <run-id>
        mise run uitest:report -- --app <App> [--run <run-id>] [--against <run-id>] [--no-open]
 
+Runs always build the Debug configuration; there is no option to change it, and CONFIGURATION or XCODE_XCCONFIG_FILE set in the environment is refused.
+
 Options:
   --app <App>                  App whose <App>UITests (iPhone) and <App>MacUITests (Mac) schemes run, e.g. Memoir
   --device phone|mac|both      Devices to run on (default: both; the iPhone first, then the Mac, never in parallel)
@@ -92,7 +95,15 @@ fail() {
 utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 info() { printf '%s=%s\n' "$1" "$2" >>"$info_file"; }
 
+refuse_other_configurations() {
+  local name
+  for name in CONFIGURATION XCODE_XCCONFIG_FILE; do
+    [[ -z "${!name:-}" ]] || fail "$name is set, which could change the build configuration: UI tests run only in $BUILD_CONFIGURATION (a Release build launched with -ShadowUITest has none of the UI-test isolation). Unset it and try again"
+  done
+}
+
 parse_arguments() {
+  refuse_other_configurations
   if (($# > 0)); then
     case "$1" in
       run | report) mode="$1"; shift ;;
@@ -115,6 +126,7 @@ parse_arguments() {
       --timeout) timeout="${2:?--timeout needs a value}"; shift 2 ;;
       --no-open) open_report=false; shift ;;
       -h | --help) usage; exit 0 ;;
+      -configuration | --configuration | --configuration=* | -configuration=*) fail "UI tests run only in $BUILD_CONFIGURATION: a Release build launched with -ShadowUITest has none of the UI-test isolation" ;;
       --) shift ;;
       *) fail "unknown option '$1' (see --help)" ;;
     esac
@@ -375,7 +387,7 @@ run_device() {
   log "Testing $scheme on $device (log: ${run_dir#"$REPO_ROOT/"}/logs/$device-xcodebuild.log)..."
   set +e
   run_bounded "$timeout" "$CANCEL_GRACE" "$TIMED_OUT" env "${environment[@]}" \
-    xcodebuild test -workspace "$WORKSPACE" -scheme "$scheme" -configuration Debug -destination "$destination" -derivedDataPath "$DERIVED_DATA" \
+    xcodebuild test -workspace "$WORKSPACE" -scheme "$scheme" -configuration "$BUILD_CONFIGURATION" -destination "$destination" -derivedDataPath "$DERIVED_DATA" \
     -resultBundlePath "$run_dir/result-$device.xcresult" "${only_testing[@]+"${only_testing[@]}"}" 2>&1 |
     {
       trap '' INT

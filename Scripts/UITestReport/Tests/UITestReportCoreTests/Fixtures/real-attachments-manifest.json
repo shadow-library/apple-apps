@@ -1,0 +1,35 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Default",
+        "deviceId" : "3995ABEC-7C99-4749-962B-D5D228314604",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "CF0EFCD5-61C5-4117-8648-9B7EAE8EDC8F.json",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "flow-manifest_0_5412A8CA-4870-4DD3-B04D-9C9A9A5215F7.json",
+        "timestamp" : 1795727011.341
+      },
+      {
+        "configurationName" : "Default",
+        "deviceId" : "3995ABEC-7C99-4749-962B-D5D228314604",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "D507727C-862B-40D7-9118-D08D7996DFBF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "memoir.smoke.launch01-launch_0_094922DC-0DD2-4845-A5CC-D43B8F837BDB.png",
+        "timestamp" : 1795727011.21
+      },
+      {
+        "configurationName" : "Default",
+        "deviceId" : "3995ABEC-7C99-4749-962B-D5D228314604",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "0BBB6624-38EB-48EA-8250-BEB144FB5BC8.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-11-27 at 01.03.25 AM.mp4",
+        "timestamp" : 1795727005.085
+      }
+    ],
+    "testIdentifier" : "MemoirSmokeFlows/testShouldLaunch()",
+    "testIdentifierURL" : "test://com.apple.xcode/Memoir/MemoirUITests/MemoirSmokeFlows/testShouldLaunch"
+  }
+]
