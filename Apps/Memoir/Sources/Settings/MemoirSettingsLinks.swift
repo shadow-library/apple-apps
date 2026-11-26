@@ -22,8 +22,10 @@ struct MemoirFeaturesLink: View {
       } label: {
         label
       }
+      .accessibilityIdentifier(SettingsAccessibilityID.rootFeatures)
     #else
       NavigationLink(value: MemoirRoute.settings(.features)) { label }
+        .accessibilityIdentifier(SettingsAccessibilityID.rootFeatures)
     #endif
   }
 
@@ -58,22 +60,26 @@ struct MemoirSettingsLinks: View {
       } label: {
         syncLabel
       }
+      .accessibilityIdentifier(SettingsAccessibilityID.rootSync)
       Button {
         open(.ai)
       } label: {
         aiLabel
       }
+      .accessibilityIdentifier(SettingsAccessibilityID.rootAi)
     #else
       NavigationLink {
         SyncSettingsView(sync: sync).navigationTitle(Text("Sync", tableName: "Sync"))
       } label: {
         syncLabel
       }
+      .accessibilityIdentifier(SettingsAccessibilityID.rootSync)
       NavigationLink {
         AISettingsView(services: services, store: stores.main).navigationTitle(Text("AI Settings", tableName: "AI"))
       } label: {
         aiLabel
       }
+      .accessibilityIdentifier(SettingsAccessibilityID.rootAi)
     #endif
     if let reminders {
       NavigationLink {
@@ -81,6 +87,7 @@ struct MemoirSettingsLinks: View {
       } label: {
         remindersLabel
       }
+      .accessibilityIdentifier(SettingsAccessibilityID.rootReminders)
     }
   }
 

@@ -18,10 +18,11 @@ struct RestoreConfirmation: View {
               ProgressView()
               Text("Restoring your records.", tableName: "Data")
             }
+            .accessibilityIdentifier(DataAccessibilityID.restoreRestoring)
           }
         case .failed(let error):
           Section {
-            ShadowCallout(Text("Nothing was restored", tableName: "Data"), message: error.text, intent: .warning)
+            ShadowCallout(Text("Nothing was restored", tableName: "Data"), message: error.text, intent: .warning).accessibilityIdentifier(DataAccessibilityID.restoreFailed)
           }
         case .idle, .reading:
           EmptyView()
@@ -37,6 +38,7 @@ struct RestoreConfirmation: View {
             if case .failed = model.stage { Text("Close", tableName: "Data") } else { Text("Cancel", tableName: "Data") }
           }
           .disabled(model.stage == .restoring)
+          .accessibilityIdentifier(DataAccessibilityID.restoreCancel)
         }
         if case .confirming = model.stage {
           ToolbarItem(placement: .confirmationAction) {
@@ -45,6 +47,7 @@ struct RestoreConfirmation: View {
             } label: {
               Text("Restore", tableName: "Data")
             }
+            .accessibilityIdentifier(DataAccessibilityID.restoreConfirm)
           }
         }
       }

@@ -13,6 +13,7 @@ struct HeroCosmeticsSection: View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
       VStack(alignment: .leading, spacing: Spacing.space1) {
         Text(verbatim: HeroCopy.coins(deck.coins)).shadowFont(.title3).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
+          .accessibilityIdentifier(HeroAccessibilityID.cosmeticsCoins)
         Text("Coins come from kept quests and crowns. They cannot be bought, and nothing here changes how the game plays.", tableName: "Hero")
           .shadowFont(.footnote)
           .foregroundStyle(ShadowColor.textSecondary)
@@ -26,7 +27,9 @@ struct HeroCosmeticsSection: View {
         ShadowCallout(
           Text("Couldn’t unlock ‘\(HeroCatalogue.name(of: withdrawn.cosmetic))’ — undone", tableName: "Hero"),
           message: WritingErrors.headline(for: withdrawn.refusal).map { Text(verbatim: $0) }, intent: .warning,
-          dismiss: ShadowCalloutDismiss(Text("Dismiss", tableName: "Hero")) { model.acknowledge(withdrawn) })
+          dismiss: ShadowCalloutDismiss(Text("Dismiss", tableName: "Hero")) { model.acknowledge(withdrawn) }
+        )
+        .accessibilityIdentifier(HeroAccessibilityID.cosmeticsWithdrawn(withdrawn.cosmetic.rawValue))
       }
       ShadowAdaptiveColumns {
         ForEach(offers, id: \.standing.id) { item in card(item.standing, offer: item.offer) }
@@ -40,10 +43,12 @@ struct HeroCosmeticsSection: View {
       } label: {
         Text("Unlock", tableName: "Hero")
       }
+      .accessibilityIdentifier(HeroAccessibilityID.cosmeticsUnlockDialogUnlock)
       Button(role: .cancel) {
       } label: {
         Text("Cancel", tableName: "Hero")
       }
+      .accessibilityIdentifier(HeroAccessibilityID.cosmeticsUnlockDialogCancel)
     } message: { cosmetic in
       Text("Unlock \(HeroCatalogue.name(of: cosmetic)) for \(HeroCopy.coins(cosmetic.priceCoins ?? 0))? You have \(deck.coins).", tableName: "Hero")
     }
@@ -63,10 +68,13 @@ struct HeroCosmeticsSection: View {
             .foregroundStyle(owned ? ShadowColor.accentText : ShadowColor.textTertiary)
             .accessibilityHidden(true)
           Text(verbatim: HeroCatalogue.name(of: standing.id)).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
-          if offer == .equipped || offer == .starter(equipped: true) { ShadowBadge(Text("Equipped", tableName: "Hero"), intent: .info) }
+          if offer == .equipped || offer == .starter(equipped: true) {
+            ShadowBadge(Text("Equipped", tableName: "Hero"), intent: .info).accessibilityIdentifier(HeroAccessibilityID.cosmeticsEquipped(standing.id.rawValue))
+          }
         }
         Text(verbatim: HeroCatalogue.note(of: standing.id)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
         action(standing.id, offer: offer)
+          .accessibilityIdentifier(HeroAccessibilityID.cosmeticsAction(standing.id.rawValue))
       }
     }
   }

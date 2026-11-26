@@ -25,15 +25,17 @@ struct EnabledCurrenciesView: View {
               Text(verbatim: SettingsCurrencies.label(currency))
             }
             .disabled(currency == account.defaultCurrency || model.saving.contains(.currencies))
+            .accessibilityIdentifier(SettingsAccessibilityID.currenciesToggle(currency.code))
           }
         } footer: {
           Text("Your home currency is always on. Spend in another currency keeps its own and converts to your home currency.", tableName: "Settings")
         }
         if let error = model.failure(for: .currencies) {
-          Section { ShadowValidationMessage(error.text) }
+          Section { ShadowValidationMessage(error.text).accessibilityIdentifier(SettingsAccessibilityID.currenciesFailure) }
         }
       } else if case .failed(let error) = model.snapshot.state {
         ShadowCallout(Text("Your settings couldn’t be loaded", tableName: "Settings"), message: error.text, intent: .danger)
+          .accessibilityIdentifier(SettingsAccessibilityID.currenciesLoadFailed)
       }
     }
     .navigationTitle(Text("Currencies", tableName: "Settings"))

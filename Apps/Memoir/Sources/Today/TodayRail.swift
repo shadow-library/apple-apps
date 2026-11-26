@@ -64,10 +64,12 @@ struct TodayRail: View {
       HStack {
         Text("Streaks", tableName: "Today").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).accessibilityAddTraits(.isHeader)
         Spacer()
-        ModuleLink(MemoirRoute.destination(.insights)) { Text("All", tableName: "Today") }.buttonStyle(.shadowPlain)
+        ModuleLink(MemoirRoute.destination(.insights)) { Text("All", tableName: "Today") }
+          .buttonStyle(.shadowPlain)
+          .accessibilityIdentifier(TodayAccessibilityID.railStreaksAll)
       }
       if snapshot.streaks.entries.isEmpty {
-        Text("No streaks yet. One starts the first day you keep a quest.", tableName: "Today").todayNote()
+        Text("No streaks yet. One starts the first day you keep a quest.", tableName: "Today").todayNote().accessibilityIdentifier(TodayAccessibilityID.railStreaksEmpty)
       } else {
         ForEach(snapshot.streaks.entries) { entry in
           TodayStreakRow(entry: entry, today: snapshot.streaks.date)
@@ -83,7 +85,7 @@ struct TodayRail: View {
       Text("Coming up", tableName: "Today").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).accessibilityAddTraits(.isHeader)
       let entries = snapshot.upcoming
       if entries.isEmpty {
-        Text("Nothing else is scheduled yet.", tableName: "Today").todayNote()
+        Text("Nothing else is scheduled yet.", tableName: "Today").todayNote().accessibilityIdentifier(TodayAccessibilityID.railUpcomingEmpty)
       } else {
         ForEach(entries) { entry in
           HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
@@ -94,6 +96,7 @@ struct TodayRail: View {
             }
           }
           .accessibilityElement(children: .combine)
+          .accessibilityIdentifier(TodayAccessibilityID.railUpcoming(entry.id))
         }
       }
     }
@@ -122,6 +125,7 @@ struct TodayStreakRow: View {
       if let note { Text(verbatim: note).todayNote() }
     }
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier(TodayAccessibilityID.railStreak(entry.quest.uuidString))
   }
 
   /// `streakLabel` (`fixture-provider.ts:361-364`).

@@ -27,6 +27,7 @@ struct QuestsView: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        .accessibilityIdentifier(QuestsAccessibilityID.listFilter)
         content
       }
       .padding(Spacing.space4)
@@ -41,6 +42,7 @@ struct QuestsView: View {
           Label(title: { Text("New quest", tableName: "Quests") }, icon: { Image(systemName: "plus") })
         }
         .keyboardShortcut("n", modifiers: [.command, .shift])
+        .accessibilityIdentifier(QuestsAccessibilityID.listNewQuest)
         .shadowBarItem()
       }
     }
@@ -54,14 +56,18 @@ struct QuestsView: View {
     case .loading:
       ProgressView().frame(maxWidth: .infinity)
     case .failed(let error):
-      ShadowContentUnavailable(Text("Quests couldn’t be loaded", tableName: "Quests"), kind: .error, message: error.text)
+      ShadowContentUnavailable(Text("Quests couldn’t be loaded", tableName: "Quests"), kind: .error, message: error.text).accessibilityIdentifier(QuestsAccessibilityID.listFailed)
     case .loaded(let listing) where listing.all.entries.isEmpty:
       ShadowContentUnavailable(
         Text("No quests yet", tableName: "Quests"), systemImage: MemoirDestination.quests.systemImage,
         message: Text("A quest is a promise you make to yourself, kept one day at a time.", tableName: "Quests")
       ) {
-        NavigationLink(value: MemoirRoute.quest(.new)) { Text("Create your first quest", tableName: "Quests") }.buttonStyle(.shadowFilled)
+        NavigationLink(value: MemoirRoute.quest(.new)) { Text("Create your first quest", tableName: "Quests") }
+          .buttonStyle(.shadowFilled)
+          .accessibilityIdentifier(QuestsAccessibilityID.listEmptyCreate)
       }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(QuestsAccessibilityID.listEmpty)
     case .loaded(let listing):
       library(listing)
     }
@@ -69,12 +75,13 @@ struct QuestsView: View {
 
   @ViewBuilder
   private func library(_ listing: QuestListing) -> some View {
-    filterNote(listing).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+    filterNote(listing).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(QuestsAccessibilityID.listFilterNote)
     if !listing.shown.entries.isEmpty {
       VStack(spacing: 0) {
         ForEach(listing.shown.entries) { summary in
           NavigationLink(value: MemoirRoute.quest(.detail(summary.id))) { QuestListRow(summary: summary) }
             .buttonStyle(.shadowRow)
+            .accessibilityIdentifier(QuestsAccessibilityID.listRow(summary.id.uuidString))
           if summary.id != listing.shown.entries.last?.id { Divider() }
         }
       }
@@ -88,17 +95,23 @@ struct QuestsView: View {
           model.search = ""
         } label: {
           Text("Clear search", tableName: "Quests")
-        }.buttonStyle(.shadowBordered)
+        }
+        .buttonStyle(.shadowBordered)
+        .accessibilityIdentifier(QuestsAccessibilityID.listClearSearch)
       }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(QuestsAccessibilityID.listNoMatches)
     } else {
-      emptyFilter(listing.shown.filter)
+      emptyFilter(listing.shown.filter).accessibilityIdentifier(QuestsAccessibilityID.listEmptyFilter)
     }
     if listing.shown.filter != .active {
       ShadowCallout(
         Text("Inactive quests keep their history", tableName: "Quests"),
         message: Text(
           "Pausing or archiving a quest never removes its XP, its streak record or its entries. Reactivating starts a new streak and leaves the old one in History as a closed record.",
-          tableName: "Quests"), intent: .info)
+          tableName: "Quests"), intent: .info
+      )
+      .accessibilityIdentifier(QuestsAccessibilityID.listInactiveNote)
     }
   }
 
@@ -148,7 +161,10 @@ private struct QuestListRow: View {
           Text(verbatim: QuestsCopy.name(summary.quest.name)).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
           ShadowTag(Text(verbatim: QuestsCopy.stat(summary.quest.statAffinity)))
           ShadowBadge(Text(verbatim: QuestsCopy.strictness(summary.quest.strictness)))
-          if summary.lockedToday { ShadowBadge(Text("Locked plan", tableName: "Quests"), intent: .info, systemImage: "lock") }
+          if summary.lockedToday {
+            ShadowBadge(Text("Locked plan", tableName: "Quests"), intent: .info, systemImage: "lock").accessibilityIdentifier(
+              QuestsAccessibilityID.listRowLocked(summary.id.uuidString))
+          }
         }
         Text(verbatim: QuestsCopy.meta(summary)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }

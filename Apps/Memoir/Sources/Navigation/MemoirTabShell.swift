@@ -22,6 +22,7 @@ struct MemoirTabShell: View {
           } label: {
             Label(title: { Text(navigator.map.title(of: tab)) }, icon: { Image(systemName: navigator.map.systemImage(of: tab)) })
           }
+          .accessibilityIdentifier(NavigationAccessibilityID.tab(tab.rawValue))
         }
       }
     } else {
@@ -63,6 +64,7 @@ struct MemoirTabShell: View {
       } label: {
         Label(title: { Text(destination.title) }, icon: { Image(systemName: destination.systemImage) })
       }
+      .accessibilityIdentifier(NavigationAccessibilityID.toolbarLink(destination.rawValue))
     case .menu(let section, let destinations):
       Menu {
         ForEach(destinations) { destination in
@@ -71,10 +73,12 @@ struct MemoirTabShell: View {
           } label: {
             Label(title: { Text(destination.title) }, icon: { Image(systemName: destination.systemImage) })
           }
+          .accessibilityIdentifier(NavigationAccessibilityID.toolbarMenuItem(destination.rawValue))
         }
       } label: {
         Label(title: { section.title.map { Text($0) } }, icon: { Image(systemName: section.systemImage) })
       }
+      .accessibilityIdentifier(NavigationAccessibilityID.toolbarMenu(section.rawValue))
     }
   }
 }

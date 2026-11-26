@@ -23,6 +23,7 @@ struct ComingBackView: View {
         } label: {
           Text("OK", tableName: "Hero")
         }
+        .accessibilityIdentifier(HeroAccessibilityID.comingBackAlertOk)
       } message: { failure in
         failure.error.text
       }
@@ -40,8 +41,11 @@ struct ComingBackView: View {
         } label: {
           Text("Try Again", tableName: "Hero")
         }
+        .accessibilityIdentifier(HeroAccessibilityID.comingBackRetry)
       }
       .fillingSurface()
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(HeroAccessibilityID.comingBackFailed)
       .shadowScreen(.pushed)
     case .loaded(let value):
       loaded(value)
@@ -65,6 +69,8 @@ struct ComingBackView: View {
                   .foregroundStyle(ShadowColor.textSecondary)
               }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(HeroAccessibilityID.comingBackNotNowCard)
           } else if !value.choices.isEmpty {
             choices(value)
           }
@@ -98,6 +104,8 @@ struct ComingBackView: View {
         }
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(HeroAccessibilityID.comingBackSummary)
   }
 
   @ViewBuilder
@@ -146,6 +154,7 @@ struct ComingBackView: View {
               Text(verbatim: copy.action)
             }
             .buttonStyle(.shadowBordered)
+            .accessibilityIdentifier(HeroAccessibilityID.comingBackChoice(String(describing: choice)))
           }
           .padding(.top, Spacing.space1)
         }
@@ -155,6 +164,7 @@ struct ComingBackView: View {
           Text("Not now", tableName: "Hero")
         }
         .buttonStyle(.shadowPlain)
+        .accessibilityIdentifier(HeroAccessibilityID.comingBackNotNow)
       }
     }
   }
@@ -173,6 +183,7 @@ struct ComingBackView: View {
             ShadowBadge(quest.allShielded ? Text("Shielded", tableName: "Hero") : Text("Missed", tableName: "Hero"), intent: quest.allShielded ? .info : .neutral)
           }
           .accessibilityElement(children: .combine)
+          .accessibilityIdentifier(HeroAccessibilityID.comingBackMissed(quest.quest.uuidString))
         }
       }
     }
@@ -219,6 +230,7 @@ struct ComingBackIntensityCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Intensity", tableName: "Hero"))
+        .accessibilityIdentifier(HeroAccessibilityID.comingBackIntensityCard)
         if let staged = model.stagedIntensity {
           Text("\(HeroCopy.intensity(staged)) from your next rollover — \(HeroCopy.intensity(value.intensityMode)) stays active today.", tableName: "Hero")
             .shadowFont(.footnote)
@@ -240,7 +252,9 @@ struct ComingBackIntensityCard: View {
         VStack(alignment: .leading, spacing: Spacing.space05) {
           HStack(spacing: Spacing.space2) {
             Text(verbatim: HeroCopy.intensity(mode)).shadowFont(.subheadline).fontWeight(.semibold).foregroundStyle(ShadowColor.textPrimary)
-            if model.stagedIntensity == mode { ShadowBadge(Text("From tomorrow", tableName: "Hero"), intent: .info) }
+            if model.stagedIntensity == mode {
+              ShadowBadge(Text("From tomorrow", tableName: "Hero"), intent: .info).accessibilityIdentifier(HeroAccessibilityID.comingBackIntensityStaged(mode.rawValue))
+            }
             if model.pendingIntensity == mode { Text("Saving…", tableName: "Hero").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary) }
           }
           Text(verbatim: HeroCopy.intensityDescription(mode)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
@@ -252,6 +266,7 @@ struct ComingBackIntensityCard: View {
     .buttonStyle(.plain)
     .disabled(model.pendingIntensity != nil)
     .accessibilityAddTraits(inForce ? .isSelected : [])
+    .accessibilityIdentifier(HeroAccessibilityID.comingBackIntensity(mode.rawValue))
   }
 }
 

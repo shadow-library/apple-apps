@@ -13,9 +13,10 @@ struct LogHub: View {
           NavigationLink(value: MemoirRoute.destination(destination)) {
             ShadowListRow(title: Text(destination.title)) { ShadowSymbolTile(systemImage: destination.systemImage) }
           }
+          .accessibilityIdentifier(NavigationAccessibilityID.logHubRow(destination.rawValue))
         }
       } footer: {
-        Text(Self.footer(listing: destinations))
+        Text(Self.footer(listing: destinations)).accessibilityIdentifier(NavigationAccessibilityID.logHubFooter)
       }
     }
     .navigationTitle(Text("Quick log", tableName: "Navigation"))

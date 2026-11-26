@@ -113,10 +113,10 @@ enum OnboardingCopy {
     OnboardingDraft.moduleOrder.filter(modules.contains).map(module).formatted(.list(type: .and))
   }
 
-  static let examples = [
-    String(localized: "Read 10 pages", table: "Onboarding"), String(localized: "Walk 20 minutes", table: "Onboarding"),
-    String(localized: "No takeaway today", table: "Onboarding"), String(localized: "Write one line", table: "Onboarding"),
-    String(localized: "Bed by 22:30", table: "Onboarding"),
+  static let examples: [(key: String, text: String)] = [
+    ("read-pages", String(localized: "Read 10 pages", table: "Onboarding")), ("walk", String(localized: "Walk 20 minutes", table: "Onboarding")),
+    ("no-takeaway", String(localized: "No takeaway today", table: "Onboarding")), ("write-line", String(localized: "Write one line", table: "Onboarding")),
+    ("bed-early", String(localized: "Bed by 22:30", table: "Onboarding")),
   ]
 
   /// `STATS` (`onboarding-screen.tsx:64-69`).

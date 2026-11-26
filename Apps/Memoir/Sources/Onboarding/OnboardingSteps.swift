@@ -14,13 +14,15 @@ struct OnboardingDayStep: View {
           tableName: "Onboarding"))
       OnboardingField(label: Text("Wake time", tableName: "Onboarding"), helper: wakeHelper) {
         DatePicker(selection: minute(\.wakeMinute), displayedComponents: .hourAndMinute) { Text("Wake time", tableName: "Onboarding") }.labelsHidden()
+          .accessibilityIdentifier(OnboardingAccessibilityID.dayWake)
       }
       OnboardingField(
         label: Text("Sleep time", tableName: "Onboarding"),
         helper: Text("Your day closes here — logs after it still belong to today.", tableName: "Onboarding"),
-        problem: model.problem.map { OnboardingCopy.problem($0, in: model.draft) }
+        problem: model.problem.map { OnboardingCopy.problem($0, in: model.draft) }, problemID: OnboardingAccessibilityID.daySleepProblem
       ) {
         DatePicker(selection: minute(\.sleepMinute), displayedComponents: .hourAndMinute) { Text("Sleep time", tableName: "Onboarding") }.labelsHidden()
+          .accessibilityIdentifier(OnboardingAccessibilityID.daySleep)
       }
       OnboardingField(label: Text("Time zone", tableName: "Onboarding"), helper: zoneHelper) {
         NavigationLink {
@@ -37,6 +39,7 @@ struct OnboardingDayStep: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(OnboardingAccessibilityID.dayTimeZone)
       }
       Text(
         "Everything else here can be changed in Settings, including after a year of history. Changing your wake window never rewrites past days.",
@@ -77,11 +80,13 @@ struct OnboardingPurposeStep: View {
           tableName: "Onboarding"))
       VStack(spacing: Spacing.space3) {
         ForEach(OnboardingPreset.allCases, id: \.self) { preset in
-          OnboardingChoice(isSelected: model.draft.purpose == .preset(preset), action: { model.choose(preset) }) {
+          OnboardingChoice(
+            id: OnboardingAccessibilityID.purposePreset(String(describing: preset)), isSelected: model.draft.purpose == .preset(preset), action: { model.choose(preset) }
+          ) {
             choice(Text(verbatim: OnboardingCopy.preset(preset)), Text(verbatim: OnboardingCopy.presetDescription(preset)))
           }
         }
-        OnboardingChoice(isSelected: customModules != nil, action: { model.chooseCustom() }) {
+        OnboardingChoice(id: OnboardingAccessibilityID.purposeCustom, isSelected: customModules != nil, action: { model.chooseCustom() }) {
           choice(Text("Choose for myself", tableName: "Onboarding"), Text("Pick the parts you want, one by one.", tableName: "Onboarding"))
         }
       }
@@ -91,10 +96,13 @@ struct OnboardingPurposeStep: View {
             Toggle(isOn: Binding(get: { modules.contains(module) }, set: { model.setModule(module, enabled: $0) })) {
               choice(Text(verbatim: OnboardingCopy.module(module)), Text(verbatim: OnboardingCopy.moduleDescription(module)))
             }
+            .accessibilityIdentifier(OnboardingAccessibilityID.purposeModule(module.rawValue))
           }
         }
       }
-      if let problem = model.shownProblem { ShadowValidationMessage(Text(verbatim: OnboardingCopy.problem(problem, in: model.draft))) }
+      if let problem = model.shownProblem {
+        ShadowValidationMessage(Text(verbatim: OnboardingCopy.problem(problem, in: model.draft))).accessibilityIdentifier(OnboardingAccessibilityID.purposeProblem)
+      }
       Text("Settings can turn any part on or off later. Turning one off hides it and keeps everything it holds.", tableName: "Onboarding")
         .shadowFont(.footnote)
         .foregroundStyle(ShadowColor.textSecondary)
@@ -137,6 +145,7 @@ struct OnboardingCurrencyStep: View {
           Text("Home currency", tableName: "Onboarding")
         }
         .labelsHidden()
+        .accessibilityIdentifier(OnboardingAccessibilityID.currencyHome)
       }
     }
   }
@@ -156,7 +165,7 @@ struct OnboardingBudgetStep: View {
       OnboardingField(
         label: Text("Monthly limit", tableName: "Onboarding"),
         helper: Text("Lowering the limit applies to this month at once; raising it waits for the next month.", tableName: "Onboarding"),
-        problem: model.shownProblem.map { OnboardingCopy.problem($0, in: model.draft) }
+        problem: model.shownProblem.map { OnboardingCopy.problem($0, in: model.draft) }, problemID: OnboardingAccessibilityID.budgetProblem
       ) {
         HStack(spacing: Spacing.space2) {
           TextField(
@@ -172,6 +181,7 @@ struct OnboardingBudgetStep: View {
             .keyboardType(.decimalPad)
           #endif
           .accessibilityHint(Text(verbatim: currency.code))
+          .accessibilityIdentifier(OnboardingAccessibilityID.budgetLimit)
           .onSubmit { model.advance() }
           Text(verbatim: currency.code).shadowFont(.body).foregroundStyle(ShadowColor.textSecondary).accessibilityHidden(true)
         }
@@ -192,7 +202,8 @@ struct OnboardingQuestStep: View {
       OnboardingField(
         label: Text("What is the promise?", tableName: "Onboarding"),
         helper: Text("Concrete beats ambitious: read ten pages keeps better than read more.", tableName: "Onboarding"),
-        problem: model.shownProblem == .nameRequired ? String(localized: "Name the promise — for example, read 10 pages.", table: "Onboarding") : nil
+        problem: model.shownProblem == .nameRequired ? String(localized: "Name the promise — for example, read 10 pages.", table: "Onboarding") : nil,
+        problemID: OnboardingAccessibilityID.questNameProblem
       ) {
         TextField(
           text: Binding(get: { model.draft.name }, set: { model.setName($0) }), prompt: Text("e.g. Read 10 pages", tableName: "Onboarding")
@@ -200,18 +211,19 @@ struct OnboardingQuestStep: View {
           Text("What is the promise?", tableName: "Onboarding")
         }
         .shadowField()
+        .accessibilityIdentifier(OnboardingAccessibilityID.questName)
         .onSubmit { model.advance() }
       }
       ShadowFlowLayout {
-        ForEach(OnboardingCopy.examples, id: \.self) { example in
-          ShadowTag(Text(verbatim: example)) { model.setName(example) }
+        ForEach(OnboardingCopy.examples, id: \.key) { example in
+          ShadowTag(Text(verbatim: example.text)) { model.setName(example.text) }.accessibilityIdentifier(OnboardingAccessibilityID.questExample(example.key))
         }
       }
       VStack(alignment: .leading, spacing: Spacing.space3) {
         Text("Which part of you does it grow?", tableName: "Onboarding").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: Spacing.space3)], spacing: Spacing.space3) {
           ForEach(OnboardingDraft.statOrder, id: \.self) { stat in
-            OnboardingChoice(isSelected: model.draft.stat == stat, action: { model.draft.stat = stat }) {
+            OnboardingChoice(id: OnboardingAccessibilityID.questStat(stat.rawValue), isSelected: model.draft.stat == stat, action: { model.draft.stat = stat }) {
               VStack(alignment: .leading, spacing: Spacing.space1) {
                 Text(verbatim: QuestsCopy.stat(stat)).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
                 Text(verbatim: OnboardingCopy.statDescription(stat)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
@@ -241,6 +253,7 @@ struct OnboardingScheduleStep: View {
       }
       .pickerStyle(.segmented)
       .labelsHidden()
+      .accessibilityIdentifier(OnboardingAccessibilityID.scheduleRecurrence)
       switch model.draft.recurrence {
       case .daily:
         EmptyView()
@@ -248,18 +261,21 @@ struct OnboardingScheduleStep: View {
         VStack(alignment: .leading, spacing: Spacing.space2) {
           ShadowFlowLayout {
             ForEach(OnboardingDraft.weekdays, id: \.self) { day in
-              ShadowTag(Text(verbatim: QuestsCopy.weekday(day)), isSelected: chosen(day))
+              ShadowTag(Text(verbatim: QuestsCopy.weekday(day)), isSelected: chosen(day)).accessibilityIdentifier(OnboardingAccessibilityID.scheduleDay(String(describing: day)))
             }
           }
           .accessibilityElement(children: .contain)
           .accessibilityLabel(Text("Days of the week", tableName: "Onboarding"))
-          if model.problem == .noDays { ShadowValidationMessage(Text(verbatim: OnboardingCopy.problem(.noDays, in: model.draft))) }
+          if model.problem == .noDays {
+            ShadowValidationMessage(Text(verbatim: OnboardingCopy.problem(.noDays, in: model.draft))).accessibilityIdentifier(OnboardingAccessibilityID.scheduleDaysProblem)
+          }
         }
       case .count:
         OnboardingField(label: Text("How many days a week?", tableName: "Onboarding")) {
           Stepper(value: $model.draft.timesPerWeek, in: OnboardingDraft.timesPerWeek) {
             Text(verbatim: OnboardingCopy.days(model.draft.timesPerWeek)).monospacedDigit()
           }
+          .accessibilityIdentifier(OnboardingAccessibilityID.scheduleTimesPerWeek)
           Group {
             if days.count == OnboardingDraft.weekdays.count {
               Text("That is every day of the week.", tableName: "Onboarding")
@@ -329,7 +345,9 @@ struct OnboardingStrictnessStep: View {
       }
       VStack(spacing: Spacing.space3) {
         ForEach(OnboardingDraft.strictnessOrder, id: \.self) { strictness in
-          OnboardingChoice(isSelected: model.draft.strictness == strictness, action: { model.draft.strictness = strictness }) {
+          OnboardingChoice(
+            id: OnboardingAccessibilityID.strictnessOption(strictness.rawValue), isSelected: model.draft.strictness == strictness, action: { model.draft.strictness = strictness }
+          ) {
             VStack(alignment: .leading, spacing: Spacing.space1) {
               HStack(alignment: .firstTextBaseline) {
                 Text(verbatim: QuestsCopy.strictness(strictness)).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
@@ -355,7 +373,8 @@ struct OnboardingStrictnessStep: View {
     OnboardingField(
       label: Text("Start time", tableName: "Onboarding"),
       helper: Text("Anchor quests happen at a fixed time each day, with thirty minutes of grace.", tableName: "Onboarding"),
-      problem: model.shownProblem == .anchorNeedsTime ? String(localized: "Choose a start time to continue.", table: "Onboarding") : nil
+      problem: model.shownProblem == .anchorNeedsTime ? String(localized: "Choose a start time to continue.", table: "Onboarding") : nil,
+      problemID: OnboardingAccessibilityID.strictnessStartTimeProblem
     ) {
       if let minute = model.draft.startMinute {
         DatePicker(
@@ -364,6 +383,7 @@ struct OnboardingStrictnessStep: View {
           Text("Start time", tableName: "Onboarding")
         }
         .labelsHidden()
+        .accessibilityIdentifier(OnboardingAccessibilityID.strictnessStartTime)
       } else {
         Button {
           model.setStartMinute(OnboardingDraft.standardAnchorStart)
@@ -371,6 +391,7 @@ struct OnboardingStrictnessStep: View {
           Text("Choose a start time", tableName: "Onboarding")
         }
         .buttonStyle(.shadowBordered)
+        .accessibilityIdentifier(OnboardingAccessibilityID.strictnessChooseStartTime)
       }
     }
   }
@@ -388,7 +409,7 @@ struct OnboardingReadyStep: View {
       if hasQuest {
         VStack(alignment: .leading, spacing: Spacing.space2) {
           Text("Your first quest", tableName: "Onboarding").shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
-          Text(verbatim: draft.trimmedName).shadowFont(.title3).foregroundStyle(ShadowColor.textPrimary)
+          Text(verbatim: draft.trimmedName).shadowFont(.title3).foregroundStyle(ShadowColor.textPrimary).accessibilityIdentifier(OnboardingAccessibilityID.readyQuestName)
           ShadowFlowLayout {
             ShadowTag(Text(verbatim: QuestsCopy.stat(draft.stat)))
             ShadowBadge(Text(verbatim: QuestsCopy.strictness(draft.strictness)), intent: .neutral)
@@ -402,15 +423,17 @@ struct OnboardingReadyStep: View {
             Text("First occurrence", tableName: "Onboarding"),
             model.startsToday
               ? Text("Today · it goes on your Today screen as soon as you start", tableName: "Onboarding")
-              : Text("Starts \(starts) · your Today screen stays clear until then", tableName: "Onboarding"))
-          row(Text("Reward", tableName: "Onboarding"), Text("Experience when kept · \(QuestsCopy.stat(draft.stat)) up one", tableName: "Onboarding"))
-          row(Text("If you miss it", tableName: "Onboarding"), Text(verbatim: QuestsCopy.strictnessRule(draft.strictness)))
+              : Text("Starts \(starts) · your Today screen stays clear until then", tableName: "Onboarding"), id: OnboardingAccessibilityID.readyFirstOccurrence)
+          row(
+            Text("Reward", tableName: "Onboarding"), Text("Experience when kept · \(QuestsCopy.stat(draft.stat)) up one", tableName: "Onboarding"),
+            id: OnboardingAccessibilityID.readyReward)
+          row(Text("If you miss it", tableName: "Onboarding"), Text(verbatim: QuestsCopy.strictnessRule(draft.strictness)), id: OnboardingAccessibilityID.readyIfYouMiss)
         }
-        row(Text("What shows", tableName: "Onboarding"), Text(verbatim: OnboardingCopy.modules(draft.modules)))
+        row(Text("What shows", tableName: "Onboarding"), Text(verbatim: OnboardingCopy.modules(draft.modules)), id: OnboardingAccessibilityID.readyWhatShows)
         row(
           Text("Home currency", tableName: "Onboarding"),
-          Text("\(draft.currency.code) · fixed from here, so your totals stay comparable", tableName: "Onboarding"))
-        if model.path.contains(.budget) { row(Text("Home budget", tableName: "Onboarding"), budget) }
+          Text("\(draft.currency.code) · fixed from here, so your totals stay comparable", tableName: "Onboarding"), id: OnboardingAccessibilityID.readyHomeCurrency)
+        if model.path.contains(.budget) { row(Text("Home budget", tableName: "Onboarding"), budget, id: OnboardingAccessibilityID.readyHomeBudget) }
       }
       Group {
         if !hasQuest {
@@ -448,7 +471,9 @@ struct OnboardingReadyStep: View {
             Text("Try again", tableName: "Onboarding")
           }
           .disabled(model.isSaving)
+          .accessibilityIdentifier(OnboardingAccessibilityID.readyRetry)
         }
+        .accessibilityIdentifier(OnboardingAccessibilityID.readyFailure)
       }
     }
   }
@@ -460,7 +485,7 @@ struct OnboardingReadyStep: View {
     return Text("\(MoneyText.formatted(limit, model.draft.currency, locale: locale)) a month", tableName: "Onboarding")
   }
 
-  private func row(_ term: Text, _ value: Text) -> some View {
+  private func row(_ term: Text, _ value: Text, id: String) -> some View {
     ViewThatFits(in: .horizontal) {
       HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
         term.shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary).frame(width: 150, alignment: .leading)
@@ -472,6 +497,7 @@ struct OnboardingReadyStep: View {
       }
     }
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier(id)
   }
 }
 
@@ -513,6 +539,7 @@ struct OnboardingSyncLink: View {
           label
         }
         .buttonStyle(.shadowBordered)
+        .accessibilityIdentifier(OnboardingAccessibilityID.syncLinkSetUpSync)
       #else
         NavigationLink {
           SyncSettingsView(sync: sync).navigationTitle(Text("Sync", tableName: "Onboarding"))
@@ -520,6 +547,7 @@ struct OnboardingSyncLink: View {
           label
         }
         .buttonStyle(.shadowBordered)
+        .accessibilityIdentifier(OnboardingAccessibilityID.syncLinkSetUpSync)
       #endif
     }
   }

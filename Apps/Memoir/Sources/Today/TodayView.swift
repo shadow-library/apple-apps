@@ -56,7 +56,10 @@ private struct TodayScreen: View {
           } label: {
             Text("Try Again", tableName: "Today")
           }
+          .accessibilityIdentifier(TodayAccessibilityID.screenRetry)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(TodayAccessibilityID.screenFailed)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       case .loaded(let snapshot):
         loaded(snapshot)
@@ -98,6 +101,7 @@ private struct TodayScreen: View {
     let minutesLeft = model.minutesUntilSleep()
     return VStack(alignment: .leading, spacing: Spacing.space4) {
       Text(verbatim: TodayFormat.dayName(snapshot.today.date)).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+        .accessibilityIdentifier(TodayAccessibilityID.screenDayName)
       ForEach(snapshot.notices, id: \.self) { TodayNoticeView(notice: $0) }
       TodayHeroCard(
         hero: snapshot.hero, summary: board.summary, comingBack: board.comingBack, showsCrown: snapshot.hasActiveQuests, money: game?.snapshot)

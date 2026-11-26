@@ -19,6 +19,7 @@ struct RemindersSettingsView: View {
           Toggle(isOn: Binding(get: { scheduler.isOnThisDevice }, set: { scheduler.setOnThisDevice($0) })) {
             Text("Remind me on this device", tableName: "Reminders")
           }
+          .accessibilityIdentifier(RemindersAccessibilityID.settingsToggle)
           .padding(Spacing.space3)
         } footer: {
           VStack(alignment: .leading, spacing: Spacing.space2) {
@@ -58,17 +59,22 @@ struct RemindersSettingsView: View {
             Text("Open Settings", tableName: "Reminders")
           }
           .buttonStyle(.shadowBordered)
+          .accessibilityIdentifier(RemindersAccessibilityID.settingsOpenSystemSettings)
         }
       }
+      .accessibilityIdentifier(RemindersAccessibilityID.settingsDenied)
     case .notDetermined:
       ShadowCallout(
         Text("Memoir asks first", tableName: "Reminders"),
         message: Text("Memoir asks to send notifications once it has a reminder to schedule.", tableName: "Reminders"), intent: .neutral,
-        systemImage: "bell")
+        systemImage: "bell"
+      )
+      .accessibilityIdentifier(RemindersAccessibilityID.settingsNotDetermined)
     case .allowed:
       Text("\(scheduler.upcoming) reminders are set on this device for the coming week.", tableName: "Reminders")
         .shadowFont(.subheadline)
         .foregroundStyle(ShadowColor.textSecondary)
+        .accessibilityIdentifier(RemindersAccessibilityID.settingsScheduledCount)
     case nil:
       EmptyView()
     }
@@ -78,7 +84,9 @@ struct RemindersSettingsView: View {
         message: Text(
           "Another device recorded something this version can’t read. Quest reminders resume once Memoir is updated; subscription reminders still arrive.",
           tableName: "Reminders"),
-        intent: .warning, systemImage: "arrow.down.app")
+        intent: .warning, systemImage: "arrow.down.app"
+      )
+      .accessibilityIdentifier(RemindersAccessibilityID.settingsQuestsPaused)
     }
     if scheduler.omitted > 0 {
       ShadowCallout(
@@ -86,7 +94,9 @@ struct RemindersSettingsView: View {
         message: Text(
           "\(scheduler.omitted) more reminders this week don’t fit yet. Memoir schedules them the next time it’s open after earlier ones have arrived.",
           tableName: "Reminders"),
-        intent: .info, systemImage: "clock")
+        intent: .info, systemImage: "clock"
+      )
+      .accessibilityIdentifier(RemindersAccessibilityID.settingsOmitted)
     }
   }
 

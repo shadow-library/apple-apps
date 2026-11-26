@@ -39,6 +39,7 @@ struct TimeZoneList: View {
       }
       .buttonStyle(.plain)
       .accessibilityAddTraits(identifier == selected ? .isSelected : [])
+      .accessibilityIdentifier(SettingsAccessibilityID.timeZoneRow(identifier))
     }
     .searchable(text: $query, prompt: Text("Search time zones", tableName: "Settings"))
     .navigationTitle(Text("Time zone", tableName: "Settings"))
@@ -66,6 +67,7 @@ struct SettingsTimeZoneView: View {
       .safeAreaInset(edge: .bottom) {
         if let error = model.failure(for: .timeZone) {
           ShadowCallout(Text("The time zone wasn’t changed", tableName: "Settings"), message: error.text, intent: .danger).padding(Spacing.space4)
+            .accessibilityIdentifier(SettingsAccessibilityID.timeZoneFailure)
         }
       }
       .task { await model.run() }

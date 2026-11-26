@@ -34,6 +34,7 @@ struct OnboardingView: View {
               )
               .shadowFont(.footnote)
               .foregroundStyle(ShadowColor.textSecondary)
+              .accessibilityIdentifier(OnboardingAccessibilityID.restoreOfferWaitingForSync)
             }
           }
           ShadowCard {
@@ -65,9 +66,12 @@ struct OnboardingView: View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
       ShadowSteps(
         current: model.path.firstIndex(of: model.step) ?? 0, titles: model.path.map { Text(verbatim: OnboardingCopy.title($0)) },
-        position: { position in Text("Step \(position.number) of \(position.count)", tableName: "Onboarding") })
+        position: { position in Text("Step \(position.number) of \(position.count)", tableName: "Onboarding") }
+      )
+      .accessibilityIdentifier(OnboardingAccessibilityID.headerSteps)
       VStack(alignment: .leading, spacing: Spacing.space1) {
         Text(verbatim: OnboardingCopy.title(model.step)).shadowFont(.title2).foregroundStyle(ShadowColor.textPrimary).accessibilityAddTraits(.isHeader)
+          .accessibilityIdentifier(OnboardingAccessibilityID.headerTitle)
         Text(
           verbatim: OnboardingCopy.subtitle(
             model.step, startsOn: model.firstDay?.weekday, startsToday: model.startsToday, hasQuest: model.path.contains(.quest))
@@ -101,6 +105,7 @@ struct OnboardingView: View {
         } label: {
           Text("Back", tableName: "Onboarding")
         }
+        .accessibilityIdentifier(OnboardingAccessibilityID.footerBack)
         .buttonStyle(.shadowBordered)
         .disabled(model.previous == nil || model.isSaving)
         Spacer()
@@ -114,6 +119,7 @@ struct OnboardingView: View {
           .shadowLoading(model.isSaving)
           .disabled(model.isSaving || model.syncHold != nil || restore.isUnfinished)
           .keyboardShortcut(.defaultAction)
+          .accessibilityIdentifier(OnboardingAccessibilityID.footerCreate)
         } else {
           Button {
             model.advance()
@@ -122,11 +128,13 @@ struct OnboardingView: View {
           }
           .buttonStyle(.shadowFilled)
           .keyboardShortcut(.defaultAction)
+          .accessibilityIdentifier(OnboardingAccessibilityID.footerContinue)
         }
       }
       Text(verbatim: OnboardingCopy.footNote(model.step, problem: model.problem, in: model.draft))
         .shadowFont(.footnote)
         .foregroundStyle(ShadowColor.textSecondary)
+        .accessibilityIdentifier(OnboardingAccessibilityID.footerNote)
     }
   }
 }
@@ -141,12 +149,16 @@ struct OnboardingSyncHoldNotice: View {
       ShadowCallout(
         Text("Your other device’s data is still arriving", tableName: "Onboarding"),
         message: Text("Memoir opens with it as soon as sync finishes, so there may be nothing to set up here. Wait a moment before creating anything.", tableName: "Onboarding"),
-        intent: .info, systemImage: "arrow.triangle.2.circlepath")
+        intent: .info, systemImage: "arrow.triangle.2.circlepath"
+      )
+      .accessibilityIdentifier(OnboardingAccessibilityID.syncHoldArriving)
     case .awaitingKey:
       ShadowCallout(
         Text("This device is waiting for your data’s key", tableName: "Onboarding"),
         message: Text("Your other device’s data is still arriving. Finish adding this device in Sync, and Memoir opens with your data instead.", tableName: "Onboarding"),
-        intent: .warning, systemImage: "key")
+        intent: .warning, systemImage: "key"
+      )
+      .accessibilityIdentifier(OnboardingAccessibilityID.syncHoldAwaitingKey)
     }
   }
 }
@@ -164,7 +176,7 @@ struct OnboardingDemoOffer: View {
           tableName: "Onboarding"),
         intent: .info, systemImage: "play.circle"
       ) {
-        TryDemoButton()
+        TryDemoButton().accessibilityIdentifier(OnboardingAccessibilityID.demoOfferTryDemo)
       }
     }
   }
@@ -199,7 +211,8 @@ struct OnboardingUnfinishedRestore: View {
         .buttonStyle(.shadowBordered)
         .shadowLoading(model.isErasing)
         .disabled(model.isErasing || deletion == nil)
-        if let failure = model.eraseFailure { ShadowValidationMessage(failure.text) }
+        .accessibilityIdentifier(OnboardingAccessibilityID.unfinishedRestoreErase)
+        if let failure = model.eraseFailure { ShadowValidationMessage(failure.text).accessibilityIdentifier(OnboardingAccessibilityID.unfinishedRestoreFailure) }
       }
     }
   }
@@ -224,6 +237,7 @@ struct OnboardingRestoreOffer: View {
       .buttonStyle(.shadowBordered)
       .shadowLoading(model.stage == .reading)
       .disabled(model.stage == .reading)
+      .accessibilityIdentifier(OnboardingAccessibilityID.restoreOfferRestore)
     }
   }
 }
@@ -233,6 +247,7 @@ struct OnboardingField<Content: View>: View {
   let label: Text
   var helper: Text?
   var problem: String?
+  var problemID: String?
   @ViewBuilder let content: Content
 
   var body: some View {
@@ -240,7 +255,7 @@ struct OnboardingField<Content: View>: View {
       label.shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
       content
       if let problem {
-        ShadowValidationMessage(Text(verbatim: problem))
+        ShadowValidationMessage(Text(verbatim: problem)).accessibilityIdentifier(problemID ?? OnboardingAccessibilityID.fieldProblem)
       } else if let helper {
         helper.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
@@ -250,6 +265,7 @@ struct OnboardingField<Content: View>: View {
 
 /// A choice drawn as a card, as the reference's card radio groups.
 struct OnboardingChoice<Label: View>: View {
+  let id: String
   let isSelected: Bool
   let action: () -> Void
   @ViewBuilder let label: Label
@@ -265,6 +281,7 @@ struct OnboardingChoice<Label: View>: View {
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
+    .accessibilityIdentifier(id)
   }
 }
 

@@ -19,10 +19,11 @@ struct DeleteVaultView: View {
       Section {
         Text("This erases everything Memoir keeps on this device and turns sync off.", tableName: "Data").shadowFont(.subheadline)
         if model.stopped {
-          ShadowCallout(Text("Stopped. Nothing was started and nothing was erased.", tableName: "Data"), intent: .neutral)
+          ShadowCallout(Text("Stopped. Nothing was started and nothing was erased.", tableName: "Data"), intent: .neutral).accessibilityIdentifier(
+            DataAccessibilityID.deleteStopped)
         }
         if let failure = model.failure {
-          ShadowCallout(Text("The deletion did not start", tableName: "Data"), message: failure.text, intent: .danger)
+          ShadowCallout(Text("The deletion did not start", tableName: "Data"), message: failure.text, intent: .danger).accessibilityIdentifier(DataAccessibilityID.deleteFailure)
         }
       }
       switch model.stage {
@@ -34,6 +35,7 @@ struct DeleteVaultView: View {
             ProgressView()
             Text("Deleting…", tableName: "Data")
           }
+          .accessibilityIdentifier(DataAccessibilityID.deleteDeleting)
         }
       }
       if model.stage == .acknowledging {
@@ -53,12 +55,14 @@ struct DeleteVaultView: View {
         Text("Delete everything", tableName: "Data")
       }
       .shadowDestructiveDialogAction()
+      .accessibilityIdentifier(DataAccessibilityID.deleteDialogDelete)
       Button(role: .cancel) {
         model.isAskingToDelete = false
       } label: {
         Text("Keep my data", tableName: "Data")
       }
       .shadowDialogCancelAction()
+      .accessibilityIdentifier(DataAccessibilityID.deleteDialogKeep)
     } message: {
       Text(
         "This erases your quests and history, your money, your journal, your body and health records and your coaching results from this device, and turns sync off. It starts the moment you confirm, and it cannot be stopped or undone.",
@@ -70,12 +74,14 @@ struct DeleteVaultView: View {
       } label: {
         Text("Stop here", tableName: "Data")
       }
+      .accessibilityIdentifier(DataAccessibilityID.deleteStopDialogStop)
       Button(role: .cancel) {
         model.isAskingToStop = false
       } label: {
         Text("Keep going", tableName: "Data")
       }
       .shadowDialogCancelAction()
+      .accessibilityIdentifier(DataAccessibilityID.deleteStopDialogKeepGoing)
     } message: {
       Text(
         "Nothing has started and nothing is erased. The two statements you ticked are cleared, so starting again begins from the top.", tableName: "Data")
@@ -92,6 +98,7 @@ struct DeleteVaultView: View {
         ) {
           Text(verbatim: DataCopy.acknowledgement(acknowledgement))
         }
+        .accessibilityIdentifier(DataAccessibilityID.deleteAcknowledge(String(describing: acknowledgement)))
       }
       Button(role: .destructive) {
         model.continueToConfirmation()
@@ -99,9 +106,11 @@ struct DeleteVaultView: View {
         Text("Continue to confirmation", tableName: "Data")
       }
       .disabled(!model.canContinue)
+      .accessibilityIdentifier(DataAccessibilityID.deleteContinue)
       NavigationLink(value: MemoirRoute.settings(.export)) {
         Text("Export first", tableName: "Data")
       }
+      .accessibilityIdentifier(DataAccessibilityID.deleteExportFirst)
     } header: {
       Text("How it works", tableName: "Data")
     } footer: {
@@ -120,6 +129,7 @@ struct DeleteVaultView: View {
         Text("Type \(DataCopy.typedConfirmation) to confirm", tableName: "Data")
       }
       .focused($typing)
+      .accessibilityIdentifier(DataAccessibilityID.deleteTyped)
       .autocorrectionDisabled()
       #if os(iOS)
         .textInputAutocapitalization(.characters)
@@ -132,11 +142,13 @@ struct DeleteVaultView: View {
         Text("Delete everything…", tableName: "Data")
       }
       .disabled(!model.canDelete || deletion == nil)
+      .accessibilityIdentifier(DataAccessibilityID.deleteConfirm)
       Button {
         model.askToStop()
       } label: {
         Text("Stop here", tableName: "Data")
       }
+      .accessibilityIdentifier(DataAccessibilityID.deleteStop)
     } header: {
       Text("Confirm the deletion", tableName: "Data")
     }

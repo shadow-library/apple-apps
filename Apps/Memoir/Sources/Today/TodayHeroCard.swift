@@ -30,6 +30,7 @@ struct TodayHeroCard: View {
             .shadowFont(.subheadline)
             .foregroundStyle(ShadowColor.textSecondary)
             .accessibilityLabel(Text("\(hero.coins) coins", tableName: "Today"))
+            .accessibilityIdentifier(TodayAccessibilityID.heroCardCoins)
           }
           levelProgress
         }
@@ -37,16 +38,22 @@ struct TodayHeroCard: View {
       ShadowFlowLayout(spacing: Spacing.space3) {
         if let hp = summary?.hp, hp.hpMax > 0 { hpMeter(hp) }
         if showsCrown, let crown = summary?.crown { crownText(crown) }
-        if let momentum { Text("Momentum \(momentum)", tableName: "Today").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary) }
+        if let momentum {
+          Text("Momentum \(momentum)", tableName: "Today").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+            .accessibilityIdentifier(TodayAccessibilityID.heroCardMomentum)
+        }
         if let money { moneyLines(money) }
         ModuleLink(MemoirRoute.destination(.hero)) {
           Text("Hero", tableName: "Today")
         }
         .buttonStyle(.shadowPlain)
+        .accessibilityIdentifier(TodayAccessibilityID.heroCardHeroLink)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .shadowCard()
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(TodayAccessibilityID.heroCardCard)
   }
 
   private var crest: some View {
@@ -58,6 +65,7 @@ struct TodayHeroCard: View {
     .background(ShadowColor.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("Level \(hero.level.level)", tableName: "Today"))
+    .accessibilityIdentifier(TodayAccessibilityID.heroCardLevel)
   }
 
   @ViewBuilder
@@ -105,6 +113,7 @@ struct TodayHeroCard: View {
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("HP \(hp.hpEnd) of \(hp.hpMax)", tableName: "Today"))
+    .accessibilityIdentifier(TodayAccessibilityID.heroCardHp)
   }
 
   /// `crownProgress` (`hero-card.tsx:24-27`).
@@ -117,6 +126,7 @@ struct TodayHeroCard: View {
     }
     .shadowFont(.footnote)
     .foregroundStyle(ShadowColor.textSecondary)
+    .accessibilityIdentifier(TodayAccessibilityID.heroCardCrown)
   }
 
   /// `momentumLabel` (`hero-card.tsx:18-22`): a day not yet opened is a start, and a return is framed as one; without an active quest none is shown,
@@ -140,19 +150,24 @@ struct TodayHeroCard: View {
     let standing = money.standing
     if money.hasActivity {
       Text(verbatim: TodayMoneyCopy.streak(standing.weekStreak, week: standing.week)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        .accessibilityIdentifier(TodayAccessibilityID.heroCardMoneyStreak)
       if let settling = standing.settlingWeek, !settling.isAccounted {
         Text(verbatim: TodayMoneyCopy.settling(settling)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+          .accessibilityIdentifier(TodayAccessibilityID.heroCardSettling)
       }
     }
     if standing.savingStreak > 0 {
       Text(verbatim: TodayMoneyCopy.savingStreak(standing.savingStreak)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        .accessibilityIdentifier(TodayAccessibilityID.heroCardSavingStreak)
     }
     if let debuff = standing.debuff {
       ShadowBadge(Text(verbatim: TodayMoneyCopy.debuff(debuff, locale: locale)), intent: .warning, systemImage: "arrow.down.circle")
+        .accessibilityIdentifier(TodayAccessibilityID.heroCardDebuff)
     }
     if let home = money.homeInDanger {
       let content = BudgetRowContent(home, locale: locale)
       ShadowBadge(Text(verbatim: TodayMoneyCopy.home(content.status)), intent: content.tone.badgeIntent, systemImage: content.tone.symbol)
+        .accessibilityIdentifier(TodayAccessibilityID.heroCardHomeDanger)
     }
   }
 

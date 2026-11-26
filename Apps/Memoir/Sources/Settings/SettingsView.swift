@@ -23,6 +23,7 @@ struct SettingsView: View {
       case .failed(let error):
         Section {
           ShadowCallout(Text("Your settings couldn’t be loaded", tableName: "Settings"), message: error.text, intent: .danger)
+            .accessibilityIdentifier(SettingsAccessibilityID.rootLoadFailed)
         }
       case .loaded(let snapshot):
         if model.showsHero { SettingsProfileSection(model: model, snapshot: snapshot) }
@@ -44,6 +45,7 @@ struct SettingsView: View {
               .foregroundStyle(ShadowColor.textSecondary)
           }
         }
+        .accessibilityIdentifier(SettingsAccessibilityID.rootAbout)
       } header: {
         Text("About", tableName: "Settings")
       }
@@ -61,7 +63,7 @@ private struct SettingsDemoSection: View {
       Text("See Memoir at work on a sample week, with answers scripted on this device. No key is used, and your own data is not touched.", tableName: "Demo")
         .shadowFont(.subheadline)
         .foregroundStyle(ShadowColor.textSecondary)
-      TryDemoButton()
+      TryDemoButton().accessibilityIdentifier(SettingsAccessibilityID.rootTryDemo)
     } header: {
       Text("Try the demo", tableName: "Demo")
     }
@@ -84,7 +86,8 @@ private struct SettingsProfileSection: View {
         Text("Displayed title", tableName: "Settings")
       }
       .disabled(snapshot.earnedTitles.isEmpty || model.saving.contains(.title))
-      SettingsFailureRow(error: model.failure(for: .title))
+      .accessibilityIdentifier(SettingsAccessibilityID.profileDisplayedTitle)
+      SettingsFailureRow(error: model.failure(for: .title), id: SettingsAccessibilityID.failureTitle)
     } header: {
       Text("Profile", tableName: "Settings")
     } footer: {
@@ -106,7 +109,9 @@ private struct SettingsDaySection: View {
         ShadowCallout(
           Text("Your day and money settings couldn’t be read", tableName: "Settings"),
           message: Text("Another device saved them in a form this version can’t read. Update Memoir to change them here.", tableName: "Settings"),
-          intent: .warning)
+          intent: .warning
+        )
+        .accessibilityIdentifier(SettingsAccessibilityID.dayUnreadable)
       }
       schedule
       Picker(selection: Binding(get: { WeekStart(stored: model.account?.weekStart ?? 1) }, set: { start in Task { await model.setWeekStart(start) } })) {
@@ -115,7 +120,8 @@ private struct SettingsDaySection: View {
         Text("Week starts on", tableName: "Settings")
       }
       .disabled(model.account == nil)
-      SettingsFailureRow(error: model.failure(for: .weekStart))
+      .accessibilityIdentifier(SettingsAccessibilityID.dayWeekStart)
+      SettingsFailureRow(error: model.failure(for: .weekStart), id: SettingsAccessibilityID.failureWeekStart)
       timeZone
       if model.showsHero { intensity }
     } header: {
@@ -135,6 +141,7 @@ private struct SettingsDaySection: View {
       Text("Wake time", tableName: "Settings")
     }
     .disabled(model.account == nil)
+    .accessibilityIdentifier(SettingsAccessibilityID.dayWake)
     DatePicker(
       selection: Binding(get: { QuestCalendar.time(shown.sleep) }, set: { date in Task { await model.setSleep(QuestCalendar.minute(of: date)) } }),
       displayedComponents: .hourAndMinute
@@ -142,10 +149,11 @@ private struct SettingsDaySection: View {
       Text("Sleep time", tableName: "Settings")
     }
     .disabled(model.account == nil)
+    .accessibilityIdentifier(SettingsAccessibilityID.daySleep)
     if let problem = model.scheduleProblem {
-      ShadowValidationMessage(Text(verbatim: problem.message))
+      ShadowValidationMessage(Text(verbatim: problem.message)).accessibilityIdentifier(SettingsAccessibilityID.dayScheduleProblem)
     }
-    SettingsFailureRow(error: model.failure(for: .schedule))
+    SettingsFailureRow(error: model.failure(for: .schedule), id: SettingsAccessibilityID.failureSchedule)
   }
 
   @ViewBuilder
@@ -160,7 +168,8 @@ private struct SettingsDaySection: View {
         zoneHelp.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
     }
-    SettingsFailureRow(error: model.failure(for: .timeZone))
+    .accessibilityIdentifier(SettingsAccessibilityID.dayTimeZone)
+    SettingsFailureRow(error: model.failure(for: .timeZone), id: SettingsAccessibilityID.failureTimeZone)
   }
 
   private var zoneHelp: Text {
@@ -182,6 +191,7 @@ private struct SettingsDaySection: View {
         Text("Intensity", tableName: "Settings")
       }
       .disabled(model.saving.contains(.intensity))
+      .accessibilityIdentifier(SettingsAccessibilityID.dayIntensity)
       Group {
         if let pending = snapshot.pendingIntensity {
           Text(verbatim: SettingsCopy.pending(HeroCopy.intensity(pending), active: HeroCopy.intensity(snapshot.intensity)))
@@ -192,7 +202,7 @@ private struct SettingsDaySection: View {
       .shadowFont(.footnote)
       .foregroundStyle(ShadowColor.textSecondary)
     }
-    SettingsFailureRow(error: model.failure(for: .intensity))
+    SettingsFailureRow(error: model.failure(for: .intensity), id: SettingsAccessibilityID.failureIntensity)
   }
 }
 
@@ -213,6 +223,7 @@ private struct SettingsMoneySection: View {
                 .foregroundStyle(ShadowColor.textSecondary)
             }
           }
+          .accessibilityIdentifier(SettingsAccessibilityID.moneyBudgets)
         }
         NavigationLink(value: MemoirRoute.settings(.currencies)) {
           LabeledContent {
@@ -221,7 +232,8 @@ private struct SettingsMoneySection: View {
             Text("Currencies", tableName: "Settings")
           }
         }
-        SettingsFailureRow(error: model.failure(for: .currencies))
+        .accessibilityIdentifier(SettingsAccessibilityID.moneyCurrencies)
+        SettingsFailureRow(error: model.failure(for: .currencies), id: SettingsAccessibilityID.failureCurrencies)
       }
       SettingsRatesRow()
     } header: {
@@ -242,9 +254,11 @@ private struct SettingsMoneySection: View {
       } label: {
         Text("Home currency", tableName: "Settings")
       }
+      .accessibilityIdentifier(SettingsAccessibilityID.moneyHomeCurrency)
     case .unset:
       HomeCurrencyPicker(isSaving: model.saving.contains(.homeCurrency)) { code in Task { await model.setHomeCurrency(code) } }
-      SettingsFailureRow(error: model.failure(for: .homeCurrency))
+        .accessibilityIdentifier(SettingsAccessibilityID.moneyHomeCurrency)
+      SettingsFailureRow(error: model.failure(for: .homeCurrency), id: SettingsAccessibilityID.failureHomeCurrency)
     case .unreadable:
       EmptyView()
     }
@@ -268,6 +282,7 @@ private struct SettingsRatesRow: View {
           .foregroundStyle(ShadowColor.textSecondary)
         }
       }
+      .accessibilityIdentifier(SettingsAccessibilityID.moneyFetchRates)
     }
   }
 }
@@ -284,7 +299,9 @@ private struct SettingsUnknownZone: View {
           "Memoir keeps counting the account’s days at \(SettingsCopy.offset(minutes: $0)), the last offset recorded for it, until this device’s time zone data is updated.",
           tableName: "Settings")
       } ?? Text("Memoir counts the account’s days in this device’s time zone until its time zone data is updated.", tableName: "Settings"),
-      intent: .neutral, systemImage: "globe")
+      intent: .neutral, systemImage: "globe"
+    )
+    .accessibilityIdentifier(SettingsAccessibilityID.dayUnknownZone)
   }
 }
 
@@ -311,9 +328,10 @@ struct HomeCurrencyPicker: View {
 
 struct SettingsFailureRow: View {
   let error: PresentedError?
+  let id: String
 
   var body: some View {
-    if let error { ShadowValidationMessage(error.text) }
+    if let error { ShadowValidationMessage(error.text).accessibilityIdentifier(id) }
   }
 }
 

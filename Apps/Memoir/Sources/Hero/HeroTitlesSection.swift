@@ -17,6 +17,8 @@ struct HeroTitlesSection: View {
             "Titles arrive by themselves, from patterns you keep rather than goals you set. There is nothing to unlock and nothing to aim at, so this stays quiet until the first one appears.",
             tableName: "Hero"))
       }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(HeroAccessibilityID.titlesEmpty)
     } else {
       VStack(alignment: .leading, spacing: Spacing.space4) {
         ShadowAdaptiveColumns {
@@ -38,6 +40,7 @@ struct HeroTitlesSection: View {
           }
           .buttonStyle(.shadowPlain)
           .disabled(model.pending != nil)
+          .accessibilityIdentifier(HeroAccessibilityID.titlesClear)
         }
       }
     }
@@ -48,8 +51,8 @@ struct HeroTitlesSection: View {
     return ShadowCard {
       VStack(alignment: .leading, spacing: Spacing.space2) {
         HStack(spacing: Spacing.space2) {
-          Text(verbatim: name).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
-          if title.isDisplayed { ShadowBadge(Text("Displayed", tableName: "Hero"), intent: .info) }
+          Text(verbatim: name).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).accessibilityIdentifier(HeroAccessibilityID.titlesTitle(title.id.rawValue))
+          if title.isDisplayed { ShadowBadge(Text("Displayed", tableName: "Hero"), intent: .info).accessibilityIdentifier(HeroAccessibilityID.titlesDisplayed(title.id.rawValue)) }
         }
         if let earnedOn = title.earnedOn {
           Text("\(HeroCatalogue.earnedFrom(title.id)) · earned \(HeroDates.text(earnedOn))", tableName: "Hero")
@@ -63,7 +66,10 @@ struct HeroTitlesSection: View {
         }
         .buttonStyle(ShadowButtonStyle(title.isDisplayed ? .plain : .bordered))
         .disabled(title.isDisplayed || model.pending != nil)
+        .accessibilityIdentifier(HeroAccessibilityID.titlesDisplay(title.id.rawValue))
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(HeroAccessibilityID.titlesCard(title.id.rawValue))
   }
 }

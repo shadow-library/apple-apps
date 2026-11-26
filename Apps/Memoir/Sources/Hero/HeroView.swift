@@ -56,6 +56,7 @@ struct HeroView: View {
         } label: {
           Text("OK", tableName: "Hero")
         }
+        .accessibilityIdentifier(HeroAccessibilityID.screenAlertOk)
       } message: { failure in
         failure.error.text
       }
@@ -73,8 +74,11 @@ struct HeroView: View {
         } label: {
           Text("Try Again", tableName: "Hero")
         }
+        .accessibilityIdentifier(HeroAccessibilityID.screenRetry)
       }
       .fillingSurface()
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(HeroAccessibilityID.screenFailed)
       .shadowScreen(.root)
     case .loaded(let deck):
       loaded(deck)
@@ -91,7 +95,9 @@ struct HeroView: View {
           ShadowCallout(
             Text("Memoir needs updating", tableName: "Hero"),
             message: Text("A change from another device needs a newer version of Memoir. Your hero shows everything up to it until you update.", tableName: "Hero"),
-            intent: .warning)
+            intent: .warning
+          )
+          .accessibilityIdentifier(HeroAccessibilityID.screenHalt)
         }
         HeroCrestCard(deck: deck)
         HeroStatsGrid(stats: deck.stats)
@@ -116,6 +122,7 @@ struct HeroView: View {
         NavigationLink(value: MemoirRoute.hero(.comingBack)) {
           Label(title: { Text("Coming back", tableName: "Hero") }, icon: { Image(systemName: "arrow.uturn.backward.circle") })
         }
+        .accessibilityIdentifier(HeroAccessibilityID.screenComingBackLink)
         .shadowBarItem()
       }
     }
@@ -151,6 +158,7 @@ struct HeroTabPicker: View {
       Text("Hero sections", tableName: "Hero")
     }
     .labelsHidden()
+    .accessibilityIdentifier(HeroAccessibilityID.screenTabs)
   }
 }
 

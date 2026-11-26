@@ -21,19 +21,21 @@ struct ActivitySyncSection: View {
   var body: some View {
     ShadowGroupedSection {
       VStack(alignment: .leading, spacing: Spacing.space3) {
-        if let failure = model.failure { ShadowValidationMessage(failure.text) }
+        if let failure = model.failure { ShadowValidationMessage(failure.text).accessibilityIdentifier(SyncAccessibilityID.activityFailure) }
         switch model.state {
         case .loading:
           ProgressView().frame(maxWidth: .infinity)
         case .bodyOff:
           Text("Activity syncs only while Body is on. Turn it on in Settings › Features.", tableName: "Sync").foregroundStyle(ShadowColor.textSecondary)
+            .accessibilityIdentifier(SyncAccessibilityID.activityBodyOff)
         case .unreadable(let error):
-          error.text.foregroundStyle(ShadowColor.textSecondary)
+          error.text.foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(SyncAccessibilityID.activityUnreadable)
         case .loaded:
           Toggle(isOn: Binding(get: { model.isOn }, set: { isOn in Task { await model.set(isOn) } })) {
             Text("Sync Activity Through iCloud", tableName: "Sync")
           }
           .disabled(model.isSaving)
+          .accessibilityIdentifier(SyncAccessibilityID.activityToggle)
         }
       }
       .padding(Spacing.space3)

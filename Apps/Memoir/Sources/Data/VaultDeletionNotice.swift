@@ -18,6 +18,7 @@ private struct VaultDeletionNotice: ViewModifier {
       } label: {
         Text("OK", tableName: "Data")
       }
+      .accessibilityIdentifier(DataAccessibilityID.noticeOk)
     } message: {
       message
     }

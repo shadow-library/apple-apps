@@ -54,6 +54,7 @@ struct HeroAchievementsSection: View {
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
+    .accessibilityIdentifier(HeroAccessibilityID.achievementsTile(achievement.id.rawValue))
   }
 
   private func detail(_ achievement: AchievementStanding) -> some View {
@@ -99,5 +100,7 @@ struct HeroAchievementsSection: View {
         .foregroundStyle(ShadowColor.textSecondary)
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(HeroAccessibilityID.achievementsDetail)
   }
 }

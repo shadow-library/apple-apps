@@ -20,7 +20,7 @@ struct PlanningBoardView: View {
         controls
         lockControl
         if let failure = model.failure {
-          ShadowCallout(Text("The plan wasn’t changed", tableName: "Plan"), message: failure.text, intent: .danger)
+          ShadowCallout(Text("The plan wasn’t changed", tableName: "Plan"), message: failure.text, intent: .danger).accessibilityIdentifier(PlanAccessibilityID.failureCard)
         }
         content
       }
@@ -29,7 +29,9 @@ struct PlanningBoardView: View {
     .navigationTitle(Text("Planning Board", tableName: "Plan"))
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
-        NavigationLink(value: MemoirRoute.destination(.weeklyReview)) { Text("Weekly review", tableName: "Plan") }.shadowBarItem()
+        NavigationLink(value: MemoirRoute.destination(.weeklyReview)) { Text("Weekly review", tableName: "Plan") }
+          .accessibilityIdentifier(PlanAccessibilityID.toolbarWeeklyReview)
+          .shadowBarItem()
       }
     }
     .shadowScreen(.root)
@@ -49,6 +51,7 @@ struct PlanningBoardView: View {
       .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
+      .accessibilityIdentifier(PlanAccessibilityID.controlsScope)
       HStack(spacing: Spacing.space2) {
         Button {
           model.step(-1)
@@ -56,6 +59,7 @@ struct PlanningBoardView: View {
           Label(title: { Text("Previous period", tableName: "Plan") }, icon: { Image(systemName: "chevron.left") }).labelStyle(.iconOnly)
         }
         .keyboardShortcut(.leftArrow, modifiers: .command)
+        .accessibilityIdentifier(PlanAccessibilityID.controlsPrevious)
         periodLabel.shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).monospacedDigit()
         Button {
           model.step(1)
@@ -63,12 +67,14 @@ struct PlanningBoardView: View {
           Label(title: { Text("Next period", tableName: "Plan") }, icon: { Image(systemName: "chevron.right") }).labelStyle(.iconOnly)
         }
         .keyboardShortcut(.rightArrow, modifiers: .command)
+        .accessibilityIdentifier(PlanAccessibilityID.controlsNext)
         Button {
           model.showToday()
         } label: {
           Text("Today", tableName: "Plan")
         }
         .keyboardShortcut("t", modifiers: .command)
+        .accessibilityIdentifier(PlanAccessibilityID.controlsToday)
       }
       .buttonStyle(.shadowPlain)
     }
@@ -95,14 +101,16 @@ struct PlanningBoardView: View {
       EmptyView()
     case .notThisWeek:
       Text("Only today’s plan can be locked.", tableName: "Plan").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        .accessibilityIdentifier(PlanAccessibilityID.lockNotThisWeek)
     case .lock(let quests, let availability, let capacity):
       VStack(alignment: .leading, spacing: Spacing.space1) {
         lockButton(Text("Lock today’s plan", tableName: "Plan"), availability: availability)
         if case .unavailable(let block) = availability, let reason = QuestsCopy.block(block) {
-          Text(verbatim: reason).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+          Text(verbatim: reason).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(PlanAccessibilityID.lockReason)
         } else if let capacity, capacity.warning != .none {
           Text("Today’s plan has \(quests.count) quests; your recent days hold about \(capacity.capacity.capacity).", tableName: "Plan")
             .shadowFont(.footnote).foregroundStyle(ShadowColor.warningText)
+            .accessibilityIdentifier(PlanAccessibilityID.lockCapacityWarning)
         }
       }
     case .unlock(let availability):
@@ -118,6 +126,7 @@ struct PlanningBoardView: View {
     }
     .buttonStyle(.shadowBordered)
     .disabled(availability != .available || model.isLocking)
+    .accessibilityIdentifier(PlanAccessibilityID.lockToggle)
   }
 
   @ViewBuilder
@@ -125,19 +134,24 @@ struct PlanningBoardView: View {
     switch model.snapshot.state {
     case .loading:
       if let failure = model.dayFailure {
-        ShadowContentUnavailable(Text("The plan couldn’t be loaded", tableName: "Plan"), kind: .error, message: failure.text)
+        ShadowContentUnavailable(Text("The plan couldn’t be loaded", tableName: "Plan"), kind: .error, message: failure.text).accessibilityIdentifier(
+          PlanAccessibilityID.loadFailed)
       } else {
         ProgressView().frame(maxWidth: .infinity)
       }
     case .failed(let error):
-      ShadowContentUnavailable(Text("The plan couldn’t be loaded", tableName: "Plan"), kind: .error, message: error.text)
+      ShadowContentUnavailable(Text("The plan couldn’t be loaded", tableName: "Plan"), kind: .error, message: error.text).accessibilityIdentifier(PlanAccessibilityID.loadFailed)
     case .loaded(let snapshot) where snapshot.isEmpty:
       ShadowContentUnavailable(
         Text("Nothing planned yet", tableName: "Plan"), systemImage: MemoirDestination.planningBoard.systemImage,
         message: Text("Create your first quest and it will show up here.", tableName: "Plan")
       ) {
-        NavigationLink(value: MemoirRoute.quest(.new)) { Text("New quest", tableName: "Plan") }.buttonStyle(.shadowFilled)
+        NavigationLink(value: MemoirRoute.quest(.new)) { Text("New quest", tableName: "Plan") }
+          .buttonStyle(.shadowFilled)
+          .accessibilityIdentifier(PlanAccessibilityID.emptyNewQuest)
       }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(PlanAccessibilityID.emptyState)
     case .loaded(let snapshot):
       board(snapshot.board)
     }
@@ -172,8 +186,11 @@ struct PlanningBoardView: View {
         "\(name) was scheduled and not completed. Its best run, \(carryOver.longestDays) days, stays in History. Review the quest, or leave it.", tableName: "Plan")
       : Text("\(name) was scheduled and not completed. The record stays in History. Review the quest, or leave it.", tableName: "Plan")
     return ShadowCallout(title, message: message, intent: .warning) {
-      NavigationLink(value: MemoirRoute.quest(.detail(carryOver.quest))) { Text("Review the quest", tableName: "Plan") }.buttonStyle(.shadowBordered)
+      NavigationLink(value: MemoirRoute.quest(.detail(carryOver.quest))) { Text("Review the quest", tableName: "Plan") }
+        .buttonStyle(.shadowBordered)
+        .accessibilityIdentifier(PlanAccessibilityID.carryOverReview)
     }
+    .accessibilityIdentifier(PlanAccessibilityID.carryOverCard)
   }
 
   /// `crownSummary` (`features/planning/index.tsx:238-242`).
@@ -199,6 +216,8 @@ struct PlanningBoardView: View {
         .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(PlanAccessibilityID.crownCard)
   }
 
   /// `rescheduleSummary` (`features/planning/index.tsx:244-248`).
@@ -223,6 +242,8 @@ struct PlanningBoardView: View {
         .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(PlanAccessibilityID.rescheduleCard)
   }
 
   /// `glance` (`fixture-provider.ts:493-505`).
@@ -246,6 +267,8 @@ struct PlanningBoardView: View {
         .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(PlanAccessibilityID.glanceCard)
   }
 }
 
@@ -265,7 +288,9 @@ private struct PlanDayCard: View {
             loadSummary.shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
           }
           Spacer()
-          if day.lock == .active { ShadowBadge(Text("locked", tableName: "Plan"), intent: .info, systemImage: "lock") }
+          if day.lock == .active {
+            ShadowBadge(Text("locked", tableName: "Plan"), intent: .info, systemImage: "lock").accessibilityIdentifier(PlanAccessibilityID.dayLocked(day.date.description))
+          }
         }
         QuestLoadBar(minutes: day.load.minutes)
         ForEach(scheduled) { occurrence in
@@ -280,6 +305,7 @@ private struct PlanDayCard: View {
             .contentShape(Rectangle())
           }
           .buttonStyle(.shadowRow)
+          .accessibilityIdentifier(PlanAccessibilityID.dayQuest("\(day.date.description)-\(occurrence.quest.id.uuidString)"))
         }
         if let note = day.lockNote {
           Group {
@@ -297,6 +323,8 @@ private struct PlanDayCard: View {
         RoundedRectangle(cornerRadius: ShadowCardMetrics().cornerRadius, style: .continuous).strokeBorder(ShadowColor.accent)
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(PlanAccessibilityID.dayCard(day.date.description))
   }
 
   private var loadSummary: Text {
@@ -337,6 +365,7 @@ private struct PlanMonthGrid: View {
               }
               .buttonStyle(.plain)
               .accessibilityLabel(label(cell))
+              .accessibilityIdentifier(PlanAccessibilityID.monthCell(cell.date.description))
             } else {
               Color.clear.frame(minHeight: Spacing.space10).accessibilityHidden(true)
             }

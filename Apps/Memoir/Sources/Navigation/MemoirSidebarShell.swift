@@ -18,7 +18,9 @@ struct MemoirSidebarShell: View {
         ForEach(navigator.map.sections) { section in
           Section {
             ForEach(navigator.map.destinations(in: section)) { destination in
-              ShadowSidebarLabel(Text(destination.title), systemImage: destination.systemImage).tag(destination)
+              ShadowSidebarLabel(Text(destination.title), systemImage: destination.systemImage)
+                .tag(destination)
+                .accessibilityIdentifier(NavigationAccessibilityID.sidebarRow(destination.rawValue))
             }
           } header: {
             if let title = section.title { ShadowSidebarHeader(Text(title)) }

@@ -26,6 +26,7 @@
         } label: {
           MemoirFeaturesLink.label
         }
+        .accessibilityIdentifier(SettingsAccessibilityID.windowTabFeatures)
         Tab(value: SettingsTabs.Tab.ai) {
           AISettingsScene(services: services, store: vault.opened?.stores.main)
         } label: {
@@ -35,6 +36,7 @@
             Image(systemName: "sparkles")
           }
         }
+        .accessibilityIdentifier(SettingsAccessibilityID.windowTabAi)
         Tab(value: SettingsTabs.Tab.sync) {
           NavigationStack {
             SyncSettingsView(sync: sync, keysRoute: $tabs.syncKeys)
@@ -50,6 +52,7 @@
             Image(systemName: "arrow.triangle.2.circlepath")
           }
         }
+        .accessibilityIdentifier(SettingsAccessibilityID.windowTabSync)
       }
       .onDisappear { tabs.syncKeys = nil }
     }

@@ -25,11 +25,13 @@ struct QuestDetailView: View {
         } label: {
           Text("Delete quest", tableName: "Quests")
         }
+        .accessibilityIdentifier(QuestsAccessibilityID.detailDeleteDialogConfirm)
         Button(role: .cancel) {
           model.cancelDelete()
         } label: {
           Text("Cancel", tableName: "Quests")
         }
+        .accessibilityIdentifier(QuestsAccessibilityID.detailDeleteDialogCancel)
       } message: {
         Text("It moves to Inactive. Its XP, streak record and entries stay in History.", tableName: "Quests")
       }
@@ -46,7 +48,8 @@ struct QuestDetailView: View {
     case .loading:
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     case .failed(let error):
-      ShadowContentUnavailable(Text("This quest couldn’t be loaded", tableName: "Quests"), kind: .error, message: error.text)
+      ShadowContentUnavailable(Text("This quest couldn’t be loaded", tableName: "Quests"), kind: .error, message: error.text).accessibilityIdentifier(
+        QuestsAccessibilityID.detailFailed)
     case .loaded(let detail):
       if let summary = detail.summary {
         page(detail, summary: summary)
@@ -59,8 +62,12 @@ struct QuestDetailView: View {
             dismiss()
           } label: {
             Text("Back to Quests", tableName: "Quests")
-          }.buttonStyle(.shadowBordered)
+          }
+          .buttonStyle(.shadowBordered)
+          .accessibilityIdentifier(QuestsAccessibilityID.detailNotFoundBack)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(QuestsAccessibilityID.detailNotFound)
       }
     }
   }
@@ -69,7 +76,7 @@ struct QuestDetailView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let failure = model.failure {
-          ShadowCallout(Text("Quest not deleted", tableName: "Quests"), message: failure.text, intent: .danger)
+          ShadowCallout(Text("Quest not deleted", tableName: "Quests"), message: failure.text, intent: .danger).accessibilityIdentifier(QuestsAccessibilityID.detailFailure)
         }
         ShadowAdaptiveColumns {
           standing(detail, summary: summary)
@@ -78,7 +85,9 @@ struct QuestDetailView: View {
           if detail.scheduleEdit == .unavailable(.lockedInTodaysPlan) {
             ShadowCallout(
               Text("Two fields are read-only today", tableName: "Quests"),
-              message: Text("Today’s plan is locked, so schedule and strictness can’t change until tomorrow.", tableName: "Quests"), intent: .info)
+              message: Text("Today’s plan is locked, so schedule and strictness can’t change until tomorrow.", tableName: "Quests"), intent: .info
+            )
+            .accessibilityIdentifier(QuestsAccessibilityID.detailLockedNote)
           }
           if let load = detail.load { loadCard(load, quest: summary.quest) }
           totals(detail.totals)
@@ -99,8 +108,13 @@ struct QuestDetailView: View {
           ShadowBadge(Text(verbatim: QuestsCopy.strictness(quest.strictness)))
           ShadowBadge(Text(verbatim: QuestsCopy.schedule(quest)))
           if streak.shields > 0 { ShadowBadge(Text(verbatim: QuestsCopy.shields(streak.shields))) }
-          if !quest.isActive { ShadowBadge(Text("Kept as history", tableName: "Quests"), intent: .neutral, systemImage: "archivebox") }
-          if summary.lockedToday { ShadowBadge(Text("Locked plan", tableName: "Quests"), intent: .info, systemImage: "lock") }
+          if !quest.isActive {
+            ShadowBadge(Text("Kept as history", tableName: "Quests"), intent: .neutral, systemImage: "archivebox").accessibilityIdentifier(
+              QuestsAccessibilityID.detailKeptAsHistory)
+          }
+          if summary.lockedToday {
+            ShadowBadge(Text("Locked plan", tableName: "Quests"), intent: .info, systemImage: "lock").accessibilityIdentifier(QuestsAccessibilityID.detailLockedPlan)
+          }
         }
         if let notes = quest.notes, !notes.isEmpty {
           Text(verbatim: notes).shadowFont(.body).foregroundStyle(ShadowColor.textSecondary)
@@ -128,6 +142,7 @@ struct QuestDetailView: View {
       ShadowBadge(Text(verbatim: QuestsCopy.status(occurrence.status)), intent: intent(of: occurrence.effectiveState))
     }
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier(QuestsAccessibilityID.detailTodayStatus)
   }
 
   private func history(_ detail: QuestDetail, summary: QuestSummary) -> some View {
@@ -156,6 +171,7 @@ struct QuestDetailView: View {
             note(entry.log).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
           }
           .accessibilityElement(children: .combine)
+          .accessibilityIdentifier(QuestsAccessibilityID.detailHistory(entry.date.description))
         }
       }
     }
@@ -191,9 +207,11 @@ struct QuestDetailView: View {
             NavigationLink(value: MemoirRoute.quest(.edit(quest.id))) { Text("Edit quest", tableName: "Quests") }
               .buttonStyle(.shadowBordered)
               .keyboardShortcut("e", modifiers: .command)
+              .accessibilityIdentifier(QuestsAccessibilityID.detailEdit)
           }
           NavigationLink(value: MemoirRoute.quest(.duplicate(quest.id))) { Text("Duplicate as a new quest", tableName: "Quests") }
             .buttonStyle(.shadowBordered)
+            .accessibilityIdentifier(QuestsAccessibilityID.detailDuplicate)
           if quest.isActive {
             Button(role: .destructive) {
               model.requestDelete()
@@ -202,6 +220,7 @@ struct QuestDetailView: View {
             }
             .buttonStyle(.shadowPlain)
             .disabled(!model.canDelete)
+            .accessibilityIdentifier(QuestsAccessibilityID.detailDelete)
           }
         }
       }

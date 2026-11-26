@@ -37,6 +37,8 @@ struct HeroCrestCard: View {
         }
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(HeroAccessibilityID.crestCard)
   }
 
   private var crest: some View {
@@ -48,6 +50,7 @@ struct HeroCrestCard: View {
     .background(ShadowColor.accentSoft, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("Level \(deck.level.level)", tableName: "Hero"))
+    .accessibilityIdentifier(HeroAccessibilityID.crestLevel)
   }
 
   @ViewBuilder
@@ -55,12 +58,15 @@ struct HeroCrestCard: View {
     HeroTally(label: Text("Coins", tableName: "Hero")) {
       Text(deck.coins, format: .number).shadowFont(.headline).monospacedDigit()
     }
+    .accessibilityIdentifier(HeroAccessibilityID.crestCoins)
     HeroTally(label: Text("HP", tableName: "Hero"), note: Text(verbatim: HeroCopy.hpNote(deck.hp))) {
       HeroHPTally(hp: deck.hp)
     }
+    .accessibilityIdentifier(HeroAccessibilityID.crestHp)
     HeroTally(label: Text("Shields", tableName: "Hero")) {
       Text(verbatim: HeroCopy.shields(deck.shields)).shadowFont(.headline).monospacedDigit()
     }
+    .accessibilityIdentifier(HeroAccessibilityID.crestShields)
   }
 }
 
@@ -149,6 +155,7 @@ struct HeroStatsGrid: View {
             .progressViewStyle(.shadowLinear)
             .accessibilityLabel(Text("\(name) against your strongest stat", tableName: "Hero"))
         }
+        .accessibilityIdentifier(HeroAccessibilityID.crestStat(String(describing: stat.stat)))
       }
     }
   }
@@ -189,6 +196,8 @@ struct HeroOverviewSection: View {
         }
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(HeroAccessibilityID.overviewProgression)
   }
 
   private func event(_ entry: ProgressionEntry) -> some View {
@@ -232,6 +241,8 @@ struct HeroOverviewSection: View {
         }
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(HeroAccessibilityID.overviewCrown)
   }
 
   /// The money streak once there is money activity, with this week's logging and last week's while it is still open, the saving streak, a debuff in
@@ -243,6 +254,7 @@ struct HeroOverviewSection: View {
         HeroCardTitle(Text("Money", tableName: "Hero"))
         if money.hasActivity {
           Text(verbatim: HeroMoneyCopy.streak(standing.weekStreak)).shadowFont(.title3).foregroundStyle(ShadowColor.textPrimary)
+            .accessibilityIdentifier(HeroAccessibilityID.overviewMoneyStreak)
           if let week = standing.week { weekProgress(week, text: HeroMoneyCopy.week(week)) }
           if let settling = standing.settlingWeek { weekProgress(settling, text: HeroMoneyCopy.settling(settling)) }
         } else {
@@ -254,10 +266,12 @@ struct HeroOverviewSection: View {
         ShadowFlowLayout(spacing: Spacing.space2) {
           if let debuff = standing.debuff {
             ShadowBadge(Text(verbatim: HeroMoneyCopy.debuff(debuff, locale: locale)), intent: .warning, systemImage: "arrow.down.circle")
+              .accessibilityIdentifier(HeroAccessibilityID.overviewDebuff)
           }
           if let home = money.homeInDanger {
             let content = BudgetRowContent(home, locale: locale)
             ShadowBadge(Text(verbatim: HeroMoneyCopy.home(content.status)), intent: content.tone.badgeIntent, systemImage: content.tone.symbol)
+              .accessibilityIdentifier(HeroAccessibilityID.overviewHomeDanger)
           }
         }
         if let week = standing.week {
@@ -267,6 +281,8 @@ struct HeroOverviewSection: View {
         }
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(HeroAccessibilityID.overviewMoneyCard)
   }
 
   private func weekProgress(_ week: MoneyWeekProgress, text: String) -> some View {
@@ -282,7 +298,7 @@ struct HeroOverviewSection: View {
     ShadowCard {
       VStack(alignment: .leading, spacing: Spacing.space2) {
         HeroCardTitle(Text("Momentum", tableName: "Hero"))
-        Text(verbatim: momentum).shadowFont(.title3).foregroundStyle(ShadowColor.textPrimary)
+        Text(verbatim: momentum).shadowFont(.title3).foregroundStyle(ShadowColor.textPrimary).accessibilityIdentifier(HeroAccessibilityID.overviewMomentum)
         Text("Momentum describes the last two weeks. It is not a currency and it cannot go negative.", tableName: "Hero")
           .shadowFont(.subheadline)
           .foregroundStyle(ShadowColor.textSecondary)

@@ -26,6 +26,7 @@ struct QuestBuilderView: View {
           }
           .disabled(!model.canSave)
           .keyboardShortcut("s", modifiers: .command)
+          .accessibilityIdentifier(QuestsAccessibilityID.builderSave)
         }
       }
       .task { await model.load() }
@@ -38,7 +39,8 @@ struct QuestBuilderView: View {
     case .loading:
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     case .failed(let error):
-      ShadowContentUnavailable(Text("This quest couldn’t be loaded", tableName: "Quests"), kind: .error, message: error.text)
+      ShadowContentUnavailable(Text("This quest couldn’t be loaded", tableName: "Quests"), kind: .error, message: error.text).accessibilityIdentifier(
+        QuestsAccessibilityID.builderFailed)
     case .missing:
       ShadowContentUnavailable(
         Text("This quest isn’t here", tableName: "Quests"), kind: .noResults, message: Text("It may have been removed, or the link is wrong.", tableName: "Quests")
@@ -47,8 +49,12 @@ struct QuestBuilderView: View {
           dismiss()
         } label: {
           Text("Back to Quests", tableName: "Quests")
-        }.buttonStyle(.shadowBordered)
+        }
+        .buttonStyle(.shadowBordered)
+        .accessibilityIdentifier(QuestsAccessibilityID.builderNotFoundBack)
       }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(QuestsAccessibilityID.builderNotFound)
     case .ready:
       ScrollView {
         ShadowAdaptiveColumns {
@@ -74,6 +80,7 @@ struct QuestBuilderView: View {
               Text("Category", tableName: "Quests")
             }
             .labelsHidden()
+            .accessibilityIdentifier(QuestsAccessibilityID.builderCategory)
           }
           timeField
           durationField
@@ -90,19 +97,24 @@ struct QuestBuilderView: View {
               }
             }
           }
+          .accessibilityIdentifier(QuestsAccessibilityID.builderThreshold)
           reminderField
         }
       }
       if model.isThresholdPending {
         ShadowCallout(
           Text("Quest created, but its health threshold wasn’t saved.", tableName: "Quests"),
-          message: Text("Save again to add it.", tableName: "Quests") + (model.failure.map { Text(verbatim: "\n") + $0.text } ?? Text(verbatim: "")), intent: .warning)
+          message: Text("Save again to add it.", tableName: "Quests") + (model.failure.map { Text(verbatim: "\n") + $0.text } ?? Text(verbatim: "")), intent: .warning
+        )
+        .accessibilityIdentifier(QuestsAccessibilityID.builderThresholdPending)
       } else if let failure = model.failure {
         ShadowCallout(
-          model.isEditing ? Text("Changes not saved", tableName: "Quests") : Text("Quest not created", tableName: "Quests"), message: failure.text, intent: .danger)
+          model.isEditing ? Text("Changes not saved", tableName: "Quests") : Text("Quest not created", tableName: "Quests"), message: failure.text, intent: .danger
+        )
+        .accessibilityIdentifier(QuestsAccessibilityID.builderFailure)
       }
       if let issue = model.issues.first {
-        blocked(issue).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        blocked(issue).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(QuestsAccessibilityID.builderIssue)
       }
     }
   }
@@ -128,6 +140,7 @@ struct QuestBuilderView: View {
     ) {
       TextField(text: $model.form.name, prompt: Text("Read 20 pages", tableName: "Quests")) { Text("Quest name", tableName: "Quests") }
         .shadowField()
+        .accessibilityIdentifier(QuestsAccessibilityID.builderName)
         .shadowValidation(missing ? Text("Give the quest a name.", tableName: "Quests") : nil)
         .onChange(of: model.form.name) { model.nameTouched = true }
     }
@@ -142,13 +155,17 @@ struct QuestBuilderView: View {
       label: Text("Time of day", tableName: "Quests"), helper: scheduleHelper(Text("Optional. An untimed quest is judged on the day, not the hour.", tableName: "Quests"))
     ) {
       HStack(spacing: Spacing.space3) {
-        Toggle(isOn: hasTime) { Text("At a set time", tableName: "Quests") }
+        Toggle(isOn: hasTime) { Text("At a set time", tableName: "Quests") }.accessibilityIdentifier(QuestsAccessibilityID.builderAtSetTime)
         if model.values.startMinute != nil {
-          DatePicker(selection: time, displayedComponents: .hourAndMinute) { Text("Time of day", tableName: "Quests") }.labelsHidden()
+          DatePicker(selection: time, displayedComponents: .hourAndMinute) { Text("Time of day", tableName: "Quests") }
+            .labelsHidden()
+            .accessibilityIdentifier(QuestsAccessibilityID.builderTime)
         }
       }
       .disabled(model.isScheduleLocked)
-      if model.issues.contains(.draft(.anchorNeedsStartTime)) { ShadowValidationMessage(Text("An Anchor quest needs a start time.", tableName: "Quests")) }
+      if model.issues.contains(.draft(.anchorNeedsStartTime)) {
+        ShadowValidationMessage(Text("An Anchor quest needs a start time.", tableName: "Quests")).accessibilityIdentifier(QuestsAccessibilityID.builderAnchorProblem)
+      }
     }
   }
 
@@ -160,12 +177,15 @@ struct QuestBuilderView: View {
         TextField(value: $model.form.durationMinutes, format: .number) { Text("Usual length in minutes", tableName: "Quests") }
           .shadowField()
           .frame(maxWidth: 120)
+          .accessibilityIdentifier(QuestsAccessibilityID.builderDuration)
         Text("min", tableName: "Quests").foregroundStyle(ShadowColor.textSecondary)
         Stepper(value: $model.form.durationMinutes, in: range, step: QuestForm.durationStep) { Text("Usual length in minutes", tableName: "Quests") }
           .labelsHidden()
+          .accessibilityIdentifier(QuestsAccessibilityID.builderDurationStepper)
       }
       if model.issues.contains(where: { if case .draft(.durationOutOfRange) = $0 { true } else { false } }) {
-        ShadowValidationMessage(Text("Between \(range.lowerBound) and \(range.upperBound) minutes.", tableName: "Quests"))
+        ShadowValidationMessage(Text("Between \(range.lowerBound) and \(range.upperBound) minutes.", tableName: "Quests")).accessibilityIdentifier(
+          QuestsAccessibilityID.builderDurationProblem)
       }
     }
   }
@@ -191,6 +211,7 @@ struct QuestBuilderView: View {
           }
           .buttonStyle(.plain)
           .accessibilityAddTraits(selected ? .isSelected : [])
+          .accessibilityIdentifier(QuestsAccessibilityID.builderStrictness(level.rawValue))
         }
       }
       .disabled(model.isScheduleLocked)
@@ -212,26 +233,34 @@ struct QuestBuilderView: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .disabled(!editable)
+        .accessibilityIdentifier(QuestsAccessibilityID.builderRepeats)
         switch model.values.repeats {
         case .everyNDays:
           HStack(spacing: Spacing.space3) {
             TextField(value: $model.form.interval, format: .number) { Text("Repeat every N days", tableName: "Quests") }
               .shadowField()
               .frame(maxWidth: 120)
-            Stepper(value: $model.form.interval, in: interval) { Text("Repeat every N days", tableName: "Quests") }.labelsHidden()
+              .accessibilityIdentifier(QuestsAccessibilityID.builderInterval)
+            Stepper(value: $model.form.interval, in: interval) { Text("Repeat every N days", tableName: "Quests") }
+              .labelsHidden()
+              .accessibilityIdentifier(QuestsAccessibilityID.builderIntervalStepper)
           }
           .disabled(!editable)
         case .weekly:
           ShadowFlowLayout {
             ForEach(QuestCalendar.week(from: .monday), id: \.self) { day in
-              ShadowTag(Text(verbatim: QuestsCopy.weekday(day)), isSelected: weekdayBinding(day))
+              ShadowTag(Text(verbatim: QuestsCopy.weekday(day)), isSelected: weekdayBinding(day)).accessibilityIdentifier(
+                QuestsAccessibilityID.builderWeekday(String(describing: day)))
             }
           }
           .disabled(!editable)
         }
-        if model.issues.contains(.noWeekdays) { ShadowValidationMessage(Text("Pick at least one day.", tableName: "Quests")) }
+        if model.issues.contains(.noWeekdays) {
+          ShadowValidationMessage(Text("Pick at least one day.", tableName: "Quests")).accessibilityIdentifier(QuestsAccessibilityID.builderWeekdaysProblem)
+        }
         if model.issues.contains(where: { if case .draft(.intervalOutOfRange) = $0 { true } else { false } }) {
           ShadowValidationMessage(Text("Repeat every \(interval.lowerBound) to \(interval.upperBound) days.", tableName: "Quests"))
+            .accessibilityIdentifier(QuestsAccessibilityID.builderIntervalProblem)
         }
       }
     }
@@ -282,6 +311,7 @@ struct QuestBuilderView: View {
     ) {
       Toggle(isOn: $model.form.reminderEnabled) { Text("Remind me before it starts", tableName: "Quests") }
         .disabled(!timed)
+        .accessibilityIdentifier(QuestsAccessibilityID.builderReminder)
       if timed && model.form.reminderEnabled {
         Picker(selection: $model.form.reminderLeadMinutes) {
           ForEach(QuestForm.reminderLeads, id: \.self) { lead in
@@ -294,6 +324,7 @@ struct QuestBuilderView: View {
         } label: {
           Text("When", tableName: "Quests")
         }
+        .accessibilityIdentifier(QuestsAccessibilityID.builderReminderLead)
       }
     }
   }
@@ -303,15 +334,21 @@ struct QuestBuilderView: View {
     if model.scheduleEdit == .unavailable(.questInactive) {
       ShadowCallout(
         Text("This quest is kept as history", tableName: "Quests"),
-        message: Text("Its time of day, repeats and strictness stay as they were. Name, category and usual length can change.", tableName: "Quests"), intent: .info)
+        message: Text("Its time of day, repeats and strictness stay as they were. Name, category and usual length can change.", tableName: "Quests"), intent: .info
+      )
+      .accessibilityIdentifier(QuestsAccessibilityID.builderInactive)
     } else if model.isScheduleLocked {
       ShadowCallout(
         Text("Schedule and strictness are read-only today", tableName: "Quests"),
         message: Text(
           "Today’s plan is locked, so the time of day, repeats and strictness can’t change until tomorrow. Name, category and usual length can.", tableName: "Quests"),
-        intent: .info)
+        intent: .info
+      )
+      .accessibilityIdentifier(QuestsAccessibilityID.builderScheduleLocked)
     } else if let preview = model.preview {
       QuestWeekEffect(preview: preview, interval: model.values.interval)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(QuestsAccessibilityID.builderWeekEffect)
     }
   }
 
@@ -385,7 +422,9 @@ private struct QuestWeekEffect: View {
           Text("One day would carry more than usual", tableName: "Quests"),
           message: Text(
             "\(Self.label(overload)) would be the heaviest day — about \(QuestsCopy.duration(overload.minutes)), above your usual load. This is a note, not a limit.",
-            tableName: "Quests"), intent: .warning)
+            tableName: "Quests"), intent: .warning
+        )
+        .accessibilityIdentifier(QuestsAccessibilityID.builderOverload)
       }
     }
   }

@@ -55,9 +55,10 @@ struct TodayQuestList: View {
       }
       .shadowFont(.headline)
       .foregroundStyle(ShadowColor.textPrimary)
+      .accessibilityIdentifier(TodayAccessibilityID.questsTally)
       Spacer(minLength: Spacing.space2)
       if let wakeNote {
-        Text(verbatim: wakeNote).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        Text(verbatim: wakeNote).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(TodayAccessibilityID.questsWakeNote)
       }
     }
   }
@@ -69,8 +70,9 @@ struct TodayQuestList: View {
     if summary.state != .none || summary.capacity != nil {
       HStack(spacing: Spacing.space2) {
         switch summary.state {
-        case .active: ShadowBadge(Text("Plan locked", tableName: "Today"), intent: .accent, systemImage: "lock.fill")
-        case .broken: ShadowBadge(Text("Lock broken", tableName: "Today"), intent: .warning, systemImage: "lock.open")
+        case .active: ShadowBadge(Text("Plan locked", tableName: "Today"), intent: .accent, systemImage: "lock.fill").accessibilityIdentifier(TodayAccessibilityID.questsLockActive)
+        case .broken:
+          ShadowBadge(Text("Lock broken", tableName: "Today"), intent: .warning, systemImage: "lock.open").accessibilityIdentifier(TodayAccessibilityID.questsLockBroken)
         case .none: EmptyView()
         }
         if let capacity = summary.capacity {
@@ -83,6 +85,7 @@ struct TodayQuestList: View {
           }
           .shadowFont(.footnote)
           .foregroundStyle(ShadowColor.textSecondary)
+          .accessibilityIdentifier(TodayAccessibilityID.questsCapacity)
         }
       }
     }
@@ -112,23 +115,26 @@ struct TodayQuestRow: View {
       .buttonStyle(.plain)
       .disabled(isBusy || !occurrence.actions.complete.isPossible(at: nowMillis))
       .accessibilityLabel(Text(verbatim: checkLabel))
+      .accessibilityIdentifier(TodayAccessibilityID.questsRowCheck(occurrence.quest.id.uuidString))
       NavigationLink(value: MemoirRoute.quest(.detail(occurrence.quest.id))) {
         VStack(alignment: .leading, spacing: Spacing.space05) {
           Text(verbatim: name).shadowFont(.body).foregroundStyle(tone == .closed ? ShadowColor.textSecondary : ShadowColor.textPrimary)
           Text(verbatim: TodayQuestRow.meta(occurrence)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
           if isUnsaved {
             Text(verbatim: QuestActionCopy.unsaved).shadowFont(.footnote).foregroundStyle(ShadowColor.dangerText)
+              .accessibilityIdentifier(TodayAccessibilityID.questsRowUnsaved(occurrence.quest.id.uuidString))
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      .accessibilityIdentifier(TodayAccessibilityID.questsRowOpen(occurrence.quest.id.uuidString))
       if tone == .closed, let state = occurrence.effectiveState {
-        ShadowBadge(Text(verbatim: QuestActionCopy.state(state)))
+        ShadowBadge(Text(verbatim: QuestActionCopy.state(state))).accessibilityIdentifier(TodayAccessibilityID.questsRowState(occurrence.quest.id.uuidString))
       }
       if occurrence.locked {
-        ShadowBadge(Text("Locked", tableName: "Today"))
+        ShadowBadge(Text("Locked", tableName: "Today")).accessibilityIdentifier(TodayAccessibilityID.questsRowLocked(occurrence.quest.id.uuidString))
       }
       Button(action: openActions) {
         Image(systemName: "ellipsis.circle").frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget)
@@ -136,10 +142,12 @@ struct TodayQuestRow: View {
       .buttonStyle(.plain)
       .foregroundStyle(ShadowColor.textSecondary)
       .accessibilityLabel(Text("Actions for \(name)", tableName: "Today"))
+      .accessibilityIdentifier(TodayAccessibilityID.questsRowActions(occurrence.quest.id.uuidString))
     }
     .padding(.horizontal, Spacing.space2)
     .contextMenu {
       Button(action: openActions) { Text("Actions for \(name)", tableName: "Today") }
+        .accessibilityIdentifier(TodayAccessibilityID.questsRowContextActions(occurrence.quest.id.uuidString))
     }
   }
 

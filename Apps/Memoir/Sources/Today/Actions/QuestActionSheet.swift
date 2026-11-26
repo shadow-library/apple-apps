@@ -70,17 +70,21 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
   var body: some View {
     if let occurrence = host.occurrence(occurrenceID) {
       content(occurrence)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(TodayAccessibilityID.actionSheetStep(String(describing: step)))
         .confirmationDialog(capTitle(occurrence), isPresented: $confirmingCap, titleVisibility: .visible) {
           Button {
             submit(.reschedule(occurrenceID, toMinute: Self.minute(of: time), acceptBeyondCap: true), occurrence)
           } label: {
             Text("Move it anyway", tableName: "Today")
           }
+          .accessibilityIdentifier(TodayAccessibilityID.actionSheetCapMoveAnyway)
           Button(role: .cancel) {
           } label: {
             Text("Keep the plan", tableName: "Today")
           }
           .shadowDialogCancelAction()
+          .accessibilityIdentifier(TodayAccessibilityID.actionSheetCapKeepPlan)
         } message: {
           Text(verbatim: capMessage(occurrence))
         }
@@ -88,6 +92,7 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
       ShadowContentUnavailable(
         Text("That quest isn’t in your plan any more.", tableName: "Today"), systemImage: "flag.slash"
       )
+      .accessibilityIdentifier(TodayAccessibilityID.actionSheetMissing)
       .shadowSheetHeader(Text("Quest", tableName: "Today"), cancel: ShadowSheetCancel(Text("Close", tableName: "Today")) { dismiss() })
     }
   }
@@ -168,7 +173,7 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
       content()
       if let problem {
-        ShadowCallout(Text(verbatim: problem), intent: .danger)
+        ShadowCallout(Text(verbatim: problem), intent: .danger).accessibilityIdentifier(TodayAccessibilityID.actionSheetProblem)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -196,9 +201,10 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
         }
         .buttonStyle(.shadowCard)
         .disabled(disabled != nil || isBusy)
+        .accessibilityIdentifier(TodayAccessibilityID.actionSheetMenu(kind.rawValue))
       }
       if let problem {
-        ShadowCallout(Text(verbatim: problem), intent: .danger)
+        ShadowCallout(Text(verbatim: problem), intent: .danger).accessibilityIdentifier(TodayAccessibilityID.actionSheetProblem)
       }
     }
     .padding(Spacing.space4)
@@ -244,6 +250,7 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
       ShadowFlowLayout {
         ForEach(ReasonTag.allCases, id: \.self) { tag in
           ShadowTag(Text(verbatim: QuestActionCopy.reason(tag)), isSelected: Binding(get: { reason == tag }, set: { reason = $0 ? tag : nil }))
+            .accessibilityIdentifier(TodayAccessibilityID.actionSheetReason(tag.rawValue))
         }
       }
       ShadowTextEditor(
@@ -253,6 +260,7 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
         Text("\(count.count) of \(QuestActionReason.noteLimit)", tableName: "Today")
       }
       .accessibilityLabel(Text("Reason note", tableName: "Today"))
+      .accessibilityIdentifier(TodayAccessibilityID.actionSheetNote)
     }
   }
 
@@ -271,6 +279,7 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
       Text("Move to", tableName: "Today")
     }
     .environment(\.timeZone, Self.utc)
+    .accessibilityIdentifier(TodayAccessibilityID.actionSheetTime)
     .onChange(of: time) { problem = nil }
     if case .needsConfirmation(.rescheduleBecomesPostpone) = occurrence.actions.reschedule {
       QuestActionFact(term: Text("Reschedule cap", tableName: "Today"), value: Text("Reached — this move is recorded as a postpone", tableName: "Today"))

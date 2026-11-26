@@ -19,6 +19,7 @@ struct FeaturesView: View {
       case .failed(let error):
         Section {
           ShadowCallout(Text("Your features couldn’t be loaded", tableName: "Settings"), message: error.text, intent: .danger)
+            .accessibilityIdentifier(SettingsAccessibilityID.featuresLoadFailed)
         }
       case .loaded(.unset):
         FeaturesHomeCurrencySection(model: model)
@@ -27,7 +28,9 @@ struct FeaturesView: View {
           ShadowCallout(
             Text("Your features couldn’t be read", tableName: "Settings"),
             message: Text("Another device saved your settings in a form this version can’t read. Update Memoir to change them here.", tableName: "Settings"),
-            intent: .warning)
+            intent: .warning
+          )
+          .accessibilityIdentifier(SettingsAccessibilityID.featuresUnreadable)
         }
       case .loaded(.set):
         FeaturesToggles(model: model)
@@ -46,11 +49,13 @@ struct FeaturesView: View {
       } label: {
         Text("Pause and Turn Off", tableName: "Settings")
       }
+      .accessibilityIdentifier(SettingsAccessibilityID.featuresPauseConfirm)
       Button(role: .cancel) {
         model.cancelConfirmation()
       } label: {
         Text("Cancel", tableName: "Settings")
       }
+      .accessibilityIdentifier(SettingsAccessibilityID.featuresPauseCancel)
     } message: { _ in
       Text(
         "Turning Quests off pauses every active quest, and turning it back on doesn’t restart them. If today’s plan is locked, its reward for today is lost.",
@@ -78,8 +83,9 @@ private struct FeaturesToggles: View {
           }
         }
         .disabled(!model.canChange)
+        .accessibilityIdentifier(SettingsAccessibilityID.featuresToggle(module.rawValue))
       }
-      SettingsFailureRow(error: model.failure)
+      SettingsFailureRow(error: model.failure, id: SettingsAccessibilityID.featuresFailure)
     } footer: {
       Text(
         "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
@@ -99,7 +105,8 @@ private struct FeaturesHomeCurrencySection: View {
         message: Text("Features are chosen once Memoir knows your home currency. It’s set once and stays fixed.", tableName: "Settings"),
         intent: .neutral, systemImage: "dollarsign.circle")
       HomeCurrencyPicker(isSaving: model.isSaving) { code in Task { await model.setHomeCurrency(code) } }
-      SettingsFailureRow(error: model.failure)
+        .accessibilityIdentifier(SettingsAccessibilityID.featuresHomeCurrency)
+      SettingsFailureRow(error: model.failure, id: SettingsAccessibilityID.featuresFailure)
     }
   }
 }

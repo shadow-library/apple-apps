@@ -53,18 +53,19 @@ struct ExportView: View {
     Section {
       switch model.stage {
       case .idle:
-        prepareButton(Text("Prepare the export", tableName: "Data"))
+        prepareButton(Text("Prepare the export", tableName: "Data"), id: DataAccessibilityID.exportPrepare)
         Text("Usually under a minute.", tableName: "Data").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       case .preparing:
         HStack(spacing: Spacing.space3) {
           ProgressView()
           Text("Collecting your records.", tableName: "Data")
         }
+        .accessibilityIdentifier(DataAccessibilityID.exportPreparing)
       case .ready(let archive):
         ready(archive)
       case .failed(let error):
-        ShadowCallout(Text("Did not finish", tableName: "Data"), message: error.text, intent: .warning)
-        prepareButton(Text("Try again", tableName: "Data"))
+        ShadowCallout(Text("Did not finish", tableName: "Data"), message: error.text, intent: .warning).accessibilityIdentifier(DataAccessibilityID.exportFailed)
+        prepareButton(Text("Try again", tableName: "Data"), id: DataAccessibilityID.exportTryAgain)
       }
     } header: {
       Text("Export everything", tableName: "Data")
@@ -74,7 +75,7 @@ struct ExportView: View {
   @ViewBuilder
   private func ready(_ archive: MemoirExportArchive) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
-      ShadowBadge(Text("Ready", tableName: "Data"), intent: .success)
+      ShadowBadge(Text("Ready", tableName: "Data"), intent: .success).accessibilityIdentifier(DataAccessibilityID.exportReady)
       Text("A zip archive: your records as JSON, with your receipt images as files.", tableName: "Data")
       Text(verbatim: archive.fileName).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).textSelection(.enabled)
     }
@@ -89,6 +90,7 @@ struct ExportView: View {
             .foregroundStyle(ShadowColor.textSecondary)
         }
       }
+      .accessibilityIdentifier(DataAccessibilityID.exportMissingImages)
     }
     Button {
       model.isSaving = true
@@ -96,26 +98,30 @@ struct ExportView: View {
       Text("Save the archive…", tableName: "Data")
     }
     .buttonStyle(.shadowFilled)
+    .accessibilityIdentifier(DataAccessibilityID.exportSave)
     if let file = model.file {
       ShareLink(item: file, preview: SharePreview(Text(verbatim: archive.fileName))) {
         Text("Share…", tableName: "Data")
       }
+      .accessibilityIdentifier(DataAccessibilityID.exportShare)
     }
-    if let failure = model.saveFailure { ShadowValidationMessage(failure.text) }
+    if let failure = model.saveFailure { ShadowValidationMessage(failure.text).accessibilityIdentifier(DataAccessibilityID.exportSaveFailure) }
     Button(role: .destructive) {
       model.clear()
     } label: {
       Text("Clear", tableName: "Data")
     }
+    .accessibilityIdentifier(DataAccessibilityID.exportClear)
   }
 
-  private func prepareButton(_ title: Text) -> some View {
+  private func prepareButton(_ title: Text, id: String) -> some View {
     Button {
       Task { await model.prepare() }
     } label: {
       title
     }
     .buttonStyle(.shadowFilled)
+    .accessibilityIdentifier(id)
   }
 }
 

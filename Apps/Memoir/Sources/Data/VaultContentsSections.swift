@@ -13,7 +13,9 @@ struct VaultContentsSections: View {
       Section {
         ShadowCallout(
           Text("What this covers couldn’t be counted", tableName: "Data"),
-          message: Text("Everything is still included; only the counts are missing.", tableName: "Data"), intent: .warning)
+          message: Text("Everything is still included; only the counts are missing.", tableName: "Data"), intent: .warning
+        )
+        .accessibilityIdentifier(DataAccessibilityID.contentsFailed)
       }
     case .loaded(let contents):
       ForEach(VaultContents.Area.allCases, id: \.self) { area in
@@ -24,6 +26,7 @@ struct VaultContentsSections: View {
             } label: {
               Text(verbatim: DataCopy.item(item))
             }
+            .accessibilityIdentifier(DataAccessibilityID.contentsItem(String(describing: item)))
           }
         } header: {
           Text(verbatim: DataCopy.area(area))

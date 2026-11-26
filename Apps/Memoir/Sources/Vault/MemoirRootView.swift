@@ -33,10 +33,11 @@ struct MemoirVaultFailureView: View {
       Text("Your data could not be opened", tableName: "Vault"), kind: .error,
       message: Text("Nothing was changed. Try again, or restart the app.", tableName: "Vault")
     ) {
-      Button(action: retry) { Text("Try Again", tableName: "Vault") }
+      Button(action: retry) { Text("Try Again", tableName: "Vault") }.accessibilityIdentifier(VaultAccessibilityID.failureTryAgain)
     }
     .overlay(alignment: .bottom) {
       Text(verbatim: error.localizedDescription)
+        .accessibilityIdentifier(VaultAccessibilityID.failureDetail)
         .shadowFont(.caption)
         .foregroundStyle(ShadowColor.textSecondary)
         .textSelection(.enabled)
@@ -55,7 +56,7 @@ struct MemoirVaultLockedView: View {
       Text("Unlock this device to open your data", tableName: "Vault"), systemImage: "lock",
       message: Text("Memoir opens your data as soon as this device has been unlocked once since it restarted.", tableName: "Vault")
     ) {
-      Button(action: retry) { Text("Try Again", tableName: "Vault") }
+      Button(action: retry) { Text("Try Again", tableName: "Vault") }.accessibilityIdentifier(VaultAccessibilityID.lockedTryAgain)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(ShadowColor.surfaceApp)
