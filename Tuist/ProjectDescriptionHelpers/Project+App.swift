@@ -11,6 +11,8 @@ extension Project {
     dependencies: [TargetDependency] = [],
     testDependencies: [TargetDependency] = [],
     includesUITests: Bool = false,
+    macUITests: Bool = false,
+    uiTestSharedSources: [String] = ["Sources/**/*AccessibilityID.swift"],
     accentColor: Bool = false,
     infoPlist: [String: Plist.Value] = [:],
     capabilities: [AppCapability] = []
@@ -53,36 +55,25 @@ extension Project {
       settings: .shadow(.shadowApp)
     )
 
+    precondition(!macUITests || platform.destinations.contains(.mac), "macUITests needs an app with a Mac destination")
     let uiTestDestinations = platform.destinations.intersection([.iPhone, .iPad])
-    let hasUITests = includesUITests && !uiTestDestinations.isEmpty
+    var uiTestKinds: [UITestKind] = []
+    if includesUITests, !uiTestDestinations.isEmpty {
+      uiTestKinds.append(
+        UITestKind(
+          name: "\(name)UITests", bundleId: "\(bundleId).uitests", destinations: uiTestDestinations, deploymentTargets: .iOS(Organization.minimumOSVersion), settings: .shadowApp,
+          tags: []))
+    }
+    if macUITests {
+      uiTestKinds.append(
+        UITestKind(
+          name: "\(name)MacUITests", bundleId: "\(bundleId).macuitests", destinations: [.mac], deploymentTargets: .macOS(Organization.minimumOSVersion),
+          settings: .shadowMacUITests,
+          tags: [UITestKind.macTag]))
+    }
 
-    let uiTests: [Target] =
-      hasUITests
-      ? [
-        .target(
-          name: "\(name)UITests",
-          destinations: uiTestDestinations,
-          product: .uiTests,
-          bundleId: "\(bundleId).uitests",
-          deploymentTargets: .iOS(Organization.minimumOSVersion),
-          infoPlist: .default,
-          buildableFolders: ["UITests"],
-          dependencies: [.target(name: name)],
-          settings: .shadow(.shadowApp)
-        )
-      ]
-      : []
-
-    let uiTestSchemes: [Scheme] =
-      hasUITests
-      ? [
-        .scheme(
-          name: "\(name)UITests",
-          buildAction: .buildAction(targets: [.target(name)]),
-          testAction: .targets([.testableTarget(target: .target("\(name)UITests"))], configuration: .debug)
-        )
-      ]
-      : []
+    let uiTests = uiTestKinds.map { $0.target(testing: name, sharedSources: uiTestSharedSources) }
+    let uiTestSchemes = uiTestKinds.map { $0.scheme(testing: name) }
 
     return Project(
       name: name,
@@ -101,6 +92,44 @@ extension Project {
           analyzeAction: .analyzeAction(configuration: .debug)
         )
       ] + uiTestSchemes
+    )
+  }
+}
+
+/// A UI-test target, its scheme and its test plan share one name: the runner addresses tests as `-only-testing:<scheme>/<suite>`.
+private struct UITestKind {
+  /// The workspace scheme lists every test target, so CI's iOS job skips the Mac runners with `tuist test --skip-test-targets tag:mac-ui-tests`.
+  static let macTag = "mac-ui-tests"
+
+  let name: String
+  let bundleId: String
+  let destinations: Destinations
+  let deploymentTargets: DeploymentTargets
+  let settings: SettingsDictionary
+  let tags: [String]
+
+  func target(testing app: String, sharedSources: [String]) -> Target {
+    .target(
+      name: name,
+      destinations: destinations,
+      product: .uiTests,
+      bundleId: bundleId,
+      deploymentTargets: deploymentTargets,
+      infoPlist: .default,
+      sources: .sourceFilesList(globs: sharedSources),
+      buildableFolders: ["UITests"],
+      dependencies: [.target(name: app), .shared(.uiTesting)],
+      settings: .shadow(settings),
+      metadata: .metadata(tags: tags)
+    )
+  }
+
+  /// The plan is committed beside Project.swift because Tuist's generated plans cannot keep screenshots and video for passing tests.
+  func scheme(testing app: String) -> Scheme {
+    .scheme(
+      name: name,
+      buildAction: .buildAction(targets: [.target(app)]),
+      testAction: .testPlans([.relativeToManifest("\(name).xctestplan")], configuration: .debug)
     )
   }
 }

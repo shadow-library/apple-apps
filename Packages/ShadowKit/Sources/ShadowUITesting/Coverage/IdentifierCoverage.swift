@@ -99,8 +99,12 @@ public enum CoverageExemption: Sendable, Equatable {
 }
 
 public enum IdentifierCoverage {
-  /// The keyboard is the system's, and the segments of a segmented control or the buttons of a radio group (a Mac picker) take the control's own identifier.
-  public static let defaultExemptions: [CoverageExemption] = [.descendants(of: .keyboard), .descendants(of: .segmentedControl), .descendants(of: .radioGroup)]
+  /// The keyboard is the system's, the segments of a segmented control or the buttons of a radio group (a Mac picker) take the control's own identifier, and
+  /// SwiftUI's `.searchable` field takes none, nor do the buttons inside it (iOS's clear button, the Mac's search and cancel buttons); flows find it as
+  /// `searchFields`.
+  public static let defaultExemptions: [CoverageExemption] = [
+    .descendants(of: .keyboard), .descendants(of: .segmentedControl), .descendants(of: .radioGroup), .role(.searchField), .descendants(of: .searchField),
+  ]
 
   /// AppKit gives some controls an `_NS:<n>` identifier of its own, which changes between builds.
   static let generatedIdentifierPrefix = "_NS:"

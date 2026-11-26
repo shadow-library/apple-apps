@@ -12,6 +12,8 @@ let project = Project.app(
     .product(.memoirCore), .shared(.core), .shared(.store), .shared(.ai), .shared(.sync), .shared(.syncRuntime), .shared(.keychain), .shared(.testSupport),
     .shared(.appShell),
   ],
+  includesUITests: true,
+  macUITests: true,
   capabilities: [
     .iCloud(),
     .pushNotifications,

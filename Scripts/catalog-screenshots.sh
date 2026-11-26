@@ -10,8 +10,8 @@ readonly DERIVED_DATA="$REPO_ROOT/scratch-pad/derived-data"
 readonly LOG_DIR="$DERIVED_DATA/logs"
 readonly SIM_APP="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Catalog.app"
 readonly MAC_APP="$DERIVED_DATA/Build/Products/Debug/Catalog.app"
-readonly SIM_RUNTIME="${CATALOG_SIM_RUNTIME:-iOS 26.5}"
-readonly IPHONE_NAME="${CATALOG_IPHONE:-iPhone 17 Pro}"
+readonly SIM_RUNTIME="${CATALOG_SIM_RUNTIME:-iOS 27}"
+readonly IPHONE_NAME="${CATALOG_IPHONE:-iPhone 17}"
 readonly IPAD_NAME="${CATALOG_IPAD:-iPad Pro 13-inch (M5)}"
 readonly MAC_TIMEOUT=30
 readonly SIM_SETTLE=0.6
@@ -20,7 +20,7 @@ readonly SIM_PRESENT_SETTLE=2.5
 readonly SIM_POLL=0.3
 readonly SIM_MAX_POLLS=10
 
-platforms="all"
+platforms="iphone,macos"
 components="all"
 appearances="both"
 scrolls="0"
@@ -35,6 +35,7 @@ present=false
 iphone_udid=""
 ipad_udid=""
 booted_by_us=()
+created_ipad_udid=""
 job_pids=()
 run_dir=""
 
@@ -46,7 +47,7 @@ Usage: mise run screenshots -- [options]
        Scripts/catalog-screenshots.sh [options]
 
 Options:
-  --platform iphone|ipad|macos|all     Platforms to capture, comma-separated (default: all)
+  --platform iphone|ipad|macos|all     Platforms to capture, comma-separated (default: iphone,macos)
   --component <id>[,<id>...]|all       Page ids, case-insensitive (default: all). Ids come from the app: Catalog -list-components
   --appearance light|dark|both         Appearances to capture (default: both)
   --scroll <f>[,<f>...]                Scroll positions from 0 (top) to 1 (bottom) for scrolling pages (default: 0).
@@ -61,15 +62,17 @@ Options:
   --present                            Launch with -present so presentation pages open their primary sample (sheet, alert,
                                        popover, toast, palette) before the shot; files get a -presented suffix
   --skip-build                         Reuse the last build in scratch-pad/derived-data
-  --keep-booted                        Leave the simulators booted (faster reruns); otherwise those booted here are shut down
+  --keep-booted                        Leave the iPhone simulator booted (faster reruns); otherwise one booted here is shut down.
+                                       The temporary iPad is deleted either way
   -h, --help                           Show this help
 
 Output: <out>/<platform>/<id>-<appearance>[-s<percent>][-<screen>][-presented][-landscape].png
         (-s<percent> for each non-zero --scroll position, -<screen> with --screen, -presented with --present, -landscape on iPad)
 
 How each platform is captured:
-  iphone  $IPHONE_NAME ($SIM_RUNTIME), portrait, via simctl io screenshot.
-  ipad    $IPAD_NAME ($SIM_RUNTIME), portrait by default. iPadOS 26 windowing refuses programmatic rotation, so --orientation landscape rotates the
+  iphone  The existing $IPHONE_NAME simulator ($SIM_RUNTIME or a $SIM_RUNTIME.x runtime), portrait, via simctl io screenshot.
+  ipad    A temporary $IPAD_NAME simulator on the newest $SIM_RUNTIME runtime, created for the run and deleted when it ends; no other
+          simulator is created, erased or deleted. Portrait by default. iPadOS windowing refuses programmatic rotation, so --orientation landscape rotates the
           device from an iOS UI test (no Accessibility or Screen Recording permission involved).
           The grey arc at the bottom-right is the iPadOS window-resize grabber (system UI, also shown over Settings).
   macos   The app captures its own 1280x820 window (-snapshot <png>) with CGWindowListCreateImage, which needs no Screen
@@ -79,7 +82,8 @@ How each platform is captured:
 Every shot is retaken until two consecutive frames match, so pages are captured once they have settled.
 Simulators get a 9:41 status bar, full battery and wifi, default text size and the shot's appearance.
 
-Environment overrides: CATALOG_SIM_RUNTIME, CATALOG_IPHONE, CATALOG_IPAD.
+Environment overrides: CATALOG_SIM_RUNTIME (a runtime name such as "iOS 27" or "iOS 27.2"), CATALOG_IPHONE (an existing simulator's name),
+CATALOG_IPAD (the device type of the temporary iPad).
 simctl, xcodebuild and the Mac capture need the window server and CoreSimulator: run outside any command sandbox.
 EOF
 }
@@ -172,13 +176,46 @@ build_for() {
 }
 
 device_udid() {
-  xcrun simctl list devices available | awk -v runtime="-- $SIM_RUNTIME --" -v name="$1" '
-    /^-- / { in_runtime = ($0 == runtime); next }
+  xcrun simctl list devices available | awk -v runtime="$SIM_RUNTIME" -v name="$1" '
+    /^-- / {
+      header = $0
+      gsub(/^-- | --$/, "", header)
+      in_runtime = (header == runtime || index(header, runtime ".") == 1)
+      next
+    }
     in_runtime {
       line = $0
       sub(/^ +/, "", line)
       if (index(line, name " (") == 1 && match(line, /\([0-9A-F-]{36}\)/)) { print substr(line, RSTART + 1, RLENGTH - 2); exit }
     }'
+}
+
+newest_runtime_identifier() {
+  xcrun simctl list runtimes available | awk -v runtime="$SIM_RUNTIME" '
+    index($0, runtime " (") == 1 || index($0, runtime ".") == 1 { identifier = $NF }
+    END { if (identifier != "") print identifier }'
+}
+
+device_type_identifier() {
+  xcrun simctl list devicetypes | awk -v name="$1" '
+    index($0, name " (com.apple.") == 1 { identifier = substr($0, length(name) + 3); sub(/\)$/, "", identifier); print identifier; exit }'
+}
+
+create_ipad() {
+  local runtime device_type
+  runtime="$(newest_runtime_identifier)"
+  [[ -n "$runtime" ]] || fail "no available $SIM_RUNTIME simulator runtime for the iPad"
+  device_type="$(device_type_identifier "$IPAD_NAME")"
+  [[ -n "$device_type" ]] || fail "no simulator device type named '$IPAD_NAME'"
+  log "Creating a temporary $IPAD_NAME simulator..."
+  created_ipad_udid="$(xcrun simctl create "Catalog Screenshots $IPAD_NAME $$" "$device_type" "$runtime")" || fail "could not create the $IPAD_NAME simulator"
+  ipad_udid="$created_ipad_udid"
+}
+
+delete_created_ipad() {
+  [[ -n "$created_ipad_udid" ]] || return 0
+  xcrun simctl shutdown "$created_ipad_udid" >/dev/null 2>&1 || true
+  xcrun simctl delete "$created_ipad_udid" >/dev/null 2>&1 || printf 'warning: could not delete the temporary iPad simulator %s\n' "$created_ipad_udid" >&2
 }
 
 is_booted() { xcrun simctl list devices | grep -F "($1)" | grep -q "(Booted)"; }
@@ -439,6 +476,7 @@ cleanup() {
   pkill -f -- "-snapshot $(regex_escape "$out_dir/macos/")" 2>/dev/null || true
   [[ -d "$out_dir" ]] && find "$out_dir" \( -name '*.previous.png' -o -name '*.current.png' -o -name '*.png.stderr' \) -delete
   [[ -n "$run_dir" ]] && rm -rf "$run_dir"
+  delete_created_ipad
   [[ "$keep_booted" == true ]] && return
   for udid in "${booted_by_us[@]+"${booted_by_us[@]}"}"; do
     xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
@@ -456,7 +494,10 @@ main() {
   [[ "$skip_build" == true ]] || build
 
   wants iphone && iphone_udid="$(device_udid "$IPHONE_NAME")" && simulators+=(iphone)
-  wants ipad && ipad_udid="$(device_udid "$IPAD_NAME")" && simulators+=(ipad)
+  if wants ipad; then
+    create_ipad
+    simulators+=(ipad)
+  fi
   for platform in "${simulators[@]+"${simulators[@]}"}"; do
     udid="$(udid_for "$platform")"
     [[ -n "$udid" ]] || fail "no available '$(device_name_for "$platform")' simulator on $SIM_RUNTIME"

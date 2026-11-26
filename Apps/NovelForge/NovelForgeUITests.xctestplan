@@ -1,0 +1,29 @@
+{
+  "configurations" : [
+    {
+      "id" : "745CEF92-A540-43BE-940E-A74B8F5A00C4",
+      "name" : "Default",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "language" : "en",
+    "preferredScreenCaptureFormat" : "screenRecording",
+    "region" : "US",
+    "systemAttachmentLifetime" : "keepAlways",
+    "uiTestingScreenshotsLifetime" : "keepAlways",
+    "userAttachmentLifetime" : "keepAlways"
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:NovelForge.xcodeproj",
+        "identifier" : "2FDF8C82EC7F16F5919D87C1",
+        "name" : "NovelForgeUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

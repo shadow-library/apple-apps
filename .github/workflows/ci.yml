@@ -60,7 +60,7 @@ jobs:
         include:
           - platform: iOS
             scheme: ""
-            testFlags: ""
+            testFlags: --skip-test-targets tag:mac-ui-tests
           - platform: macOS
             scheme: ""
             testFlags: --skip-ui-tests

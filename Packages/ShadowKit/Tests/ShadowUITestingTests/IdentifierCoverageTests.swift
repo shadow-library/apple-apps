@@ -46,6 +46,23 @@ struct IdentifierCoverageTests {
     #expect(IdentifierCoverage.missingIdentifiers(in: Self.app([window])) == ["Button “On”"])
   }
 
+  @Test("should leave a search field and the buttons inside it out by default, but not a text field")
+  func shouldExemptSearchFieldsOnlyByDefault() {
+    let search = UIElementNode(
+      role: .searchField, label: "Search", frame: Self.spot,
+      children: [
+        UIElementNode(role: .button, label: "Clear text", frame: Self.spot), UIElementNode(role: .button, label: "search", frame: Self.spot),
+        UIElementNode(role: .button, label: "cancel", frame: Self.spot),
+      ])
+    let tree = Self.app([
+      search, UIElementNode(role: .textField, label: "Note", frame: Self.spot, children: [UIElementNode(role: .button, label: "Clear Note", frame: Self.spot)]),
+      UIElementNode(role: .secureTextField, label: "Key", frame: Self.spot),
+    ])
+    #expect(IdentifierCoverage.missingIdentifiers(in: tree) == ["Text field “Note”", "Button “Clear Note”", "Secure field “Key”"])
+    #expect(
+      IdentifierCoverage.missingIdentifiers(in: tree, exemptions: []).prefix(4) == ["Search field “Search”", "Button “Clear text”", "Button “search”", "Button “cancel”"])
+  }
+
   @Test("should leave the keyboard, a segmented control's segments and a radio group's buttons out by default")
   func shouldExemptKeyboardSegmentsAndRadioButtonsByDefault() {
     let tree = Self.app([

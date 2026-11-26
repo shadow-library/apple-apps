@@ -1,0 +1,29 @@
+{
+  "configurations" : [
+    {
+      "id" : "5A3585C2-47FC-4963-AB15-85D091FC356F",
+      "name" : "Default",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "language" : "en",
+    "preferredScreenCaptureFormat" : "screenshots",
+    "region" : "US",
+    "systemAttachmentLifetime" : "keepAlways",
+    "uiTestingScreenshotsLifetime" : "keepAlways",
+    "userAttachmentLifetime" : "keepAlways"
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:Memoir.xcodeproj",
+        "identifier" : "306E2EF25119908D5C01F760",
+        "name" : "MemoirMacUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

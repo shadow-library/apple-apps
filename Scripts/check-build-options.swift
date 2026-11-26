@@ -175,6 +175,50 @@ let developmentSample = Node(raw: [
 ])
 checker.expectEqual(productionEntitlements(in: developmentSample).count, 0, "the Production entitlement check passing Development and non-entitlements")
 
+/// UI-test targets are found in each project: a `*MacUITests` target runs on the Mac, every other one on the app's iPhone and iPad destinations.
+for app in apps {
+  for (label, environment) in [("default", [String: String]()), ("store", storeBuild)] {
+    guard let project = checker.load(.project, at: "Apps/\(app.name)", environment) else { continue }
+    let targets = (project["targets"].raw as? [Any] ?? []).map { Node(raw: $0) }
+    let schemes = (project["schemes"].raw as? [Any] ?? []).map { Node(raw: $0) }
+    let appDestinations = Set(targets.first?["destinations"].raw as? [String] ?? [])
+    for target in targets where target["product"].raw as? String == "ui_tests" {
+      let name = target["name"].raw as? String ?? ""
+      let context = "\(name) (\(label))"
+      let isMac = name.hasSuffix("MacUITests")
+      let dependencies = (target["dependencies"].raw as? [Any] ?? []).compactMap { Node(raw: $0)["external"]["name"].raw as? String }
+      let destinations = isMac ? ["mac"] : appDestinations.intersection(["iPhone", "iPad"])
+      checker.expect(dependencies.contains("ShadowUITesting"), "\(context) does not link ShadowUITesting")
+      checker.expectEqual(Set(target["destinations"].raw as? [String] ?? []) as NSSet, destinations as NSSet, "\(context) destinations")
+      let identity: String? = isMac ? (label == "default" ? "-" : "Apple Development") : nil
+      checker.expectEqual(target["settings"]["base"]["CODE_SIGN_IDENTITY"].value, identity, "\(context) CODE_SIGN_IDENTITY")
+      let tags = target["metadata"]["tags"].raw as? [String] ?? []
+      checker.expect(tags.contains("mac-ui-tests") == isMac, "\(context) tag mac-ui-tests, which CI's iOS job skips: expected \(isMac), found \(tags)")
+      checker.expectEqual(target["settings"]["base"]["ENABLE_HARDENED_RUNTIME"].value, isMac ? "NO" : "YES", "\(context) ENABLE_HARDENED_RUNTIME")
+      let scheme = schemes.first { $0["name"].raw as? String == name }
+      checker.expectEqual(scheme?["testAction"]["testPlans"][0]["path"]["_0"]["pathString"].raw, "\(name).xctestplan", "\(context) scheme test plan")
+      if label == "default" { checkTestPlan(app: app.name, target: name, isMac: isMac) }
+    }
+  }
+}
+
+func checkTestPlan(app: String, target name: String, isMac: Bool) {
+  let path = "Apps/\(app)/\(name).xctestplan"
+  guard let data = FileManager.default.contents(atPath: path), let plan = (try? JSONSerialization.jsonObject(with: data)).map({ Node(raw: $0) }) else {
+    checker.expect(false, "\(path) is missing or not JSON")
+    return
+  }
+  let options = plan["defaultOptions"]
+  checker.expectEqual(plan["testTargets"][0]["target"]["name"].raw, name, "\(path) test target")
+  checker.expectEqual(plan["testTargets"][0]["target"]["containerPath"].raw, "container:\(app).xcodeproj", "\(path) container")
+  checker.expectEqual(options["preferredScreenCaptureFormat"].raw, isMac ? "screenshots" : "screenRecording", "\(path) preferredScreenCaptureFormat")
+  for lifetime in ["uiTestingScreenshotsLifetime", "systemAttachmentLifetime", "userAttachmentLifetime"] {
+    checker.expectEqual(options[lifetime].raw, "keepAlways", "\(path) \(lifetime)")
+  }
+  checker.expectEqual(options["language"].raw, "en", "\(path) language")
+  checker.expectEqual(options["region"].raw, "US", "\(path) region")
+}
+
 if let novelForge = checker.load(.project, at: "Apps/NovelForge", ["TUIST_USES_NON_EXEMPT_ENCRYPTION": "true"]) {
   let encryption = novelForge["targets"][0]["infoPlist"]["extendingDefault"]["with"]["ITSAppUsesNonExemptEncryption"].value
   checker.expectEqual(encryption, true, "TUIST_USES_NON_EXEMPT_ENCRYPTION=true")

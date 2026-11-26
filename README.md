@@ -540,7 +540,7 @@ Output goes to `scratch-pad/shots/latest/<platform>/<id>-<appearance>[-s<percent
 
 | Option                             | Effect                                                                                                       |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `--platform iphone,ipad,macos`     | Platforms to capture (default all)                                                                           |
+| `--platform iphone,ipad,macos,all` | Platforms to capture (default `iphone,macos`; `all` adds the iPad)                                           |
 | `--component <id>,…`               | Page ids from `Catalog -list-components` (default all)                                                       |
 | `--appearance light,dark,both`     | Appearances (default both)                                                                                   |
 | `--scroll <f>,…`                   | Scroll positions from 0 to 1 on scrolling pages, for example `0,0.5,1`                                       |
@@ -549,11 +549,14 @@ Output goes to `scratch-pad/shots/latest/<platform>/<id>-<appearance>[-s<percent
 | `--orientation portrait,landscape` | iPad orientation. Landscape runs a UI test (`CatalogUITests/CatalogShotTests`)                               |
 | `--content-size <name>`            | Simulator Dynamic Type size, such as `accessibility-extra-extra-extra-large`; the next default run resets it |
 | `--out <dir>`                      | Output directory                                                                                             |
-| `--skip-build`, `--keep-booted`    | Reuse the last build in `scratch-pad/derived-data`; leave simulators booted                                  |
+| `--skip-build`, `--keep-booted`    | Reuse the last build in `scratch-pad/derived-data`; leave the iPhone simulator booted                        |
 
 How it captures:
 
-- iPhone and iPad use `simctl io screenshot` on iOS 26.5 simulators. Each shot is retaken until two consecutive frames match.
+- iPhone and iPad use `simctl io screenshot` on iOS 27 simulators. Each shot is retaken until two consecutive frames match.
+- The iPhone is the existing `iPhone 17` simulator. `--platform ipad` creates a temporary `iPad Pro 13-inch (M5)` simulator on the newest iOS 27
+  runtime and deletes it when the run ends, even after a failure or with `--keep-booted`; no other simulator is created, erased or deleted.
+  `CATALOG_SIM_RUNTIME`, `CATALOG_IPHONE` and `CATALOG_IPAD` override the runtime, the iPhone's name and the iPad's device type.
 - iPad landscape runs the iOS UI test, which rotates the device and screenshots with `XCUIScreen`. The harness writes the shot list to a file and passes its path in `CATALOG_SHOT_PLAN`; the test skips when the variable is absent.
 - Mac needs no permission: the app composites its own windows into a PNG (`-snapshot <png>`), without Screen Recording access.
 
@@ -576,7 +579,7 @@ tuist test Memoir --platform macOS --no-selective-testing
 - What only real devices can show is checked by hand: Novel Forge's continued processing, Mac worker and phone and Mac hand-off with `Docs/hardware-checklist-phase8.md`, and Memoir's onboarding, sync routes, Health, reminders, receipts, insights, export and deletion with `Docs/hardware-checklist-memoir.md`; each lists its known follow-ups.
 - Pass `--no-selective-testing` when verifying a change: Tuist otherwise skips targets it considers unchanged.
 - `NovelForgeUITests` (iPhone, its own scheme: `tuist test NovelForgeUITests --platform iOS`) walks the demo to the done-when: launched with `-ShadowDemo` and `-ShadowUITest` (`VaultDirectory.uiTestLaunchArgument`, honoured in Debug builds only, which runs the app as XCTest hosts it: the owner's vault in memory, sync inert, the demo in a temporary directory), it opens the sample novel's chapter 1, generates it, allows the demo's consent and approves the draft.
-- CI runs `swift test` for the packages, then `tuist test` per platform: iOS with UI tests, macOS with `--skip-ui-tests`, and visionOS with `--skip-ui-tests` on `Catalog` only (the new apps have no visionOS destination).
+- CI runs `swift test` for the packages, then `tuist test` per platform: iOS with UI tests (but `--skip-test-targets tag:mac-ui-tests`, since the workspace scheme also lists the Mac UI-test runners), macOS with `--skip-ui-tests`, and visionOS with `--skip-ui-tests` on `Catalog` only (the new apps have no visionOS destination).
 - Swift Testing tests that resolve `Color` or `Font` must be `@MainActor`.
 
 ## Store builds

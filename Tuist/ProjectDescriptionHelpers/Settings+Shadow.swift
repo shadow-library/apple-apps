@@ -21,6 +21,14 @@ extension SettingsDictionary {
     "ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS": "YES",
   ]) { $1 }
 
+  /// A Mac test bundle can be signed to run locally (ad hoc) without a team, which an iOS one cannot; Tuist writes that identity on every Mac-only target, so a
+  /// team's identity is named, or macOS's automation and Accessibility grants would not survive a rebuild. Its runner is never shipped, and the hardened
+  /// runtime would ignore the `DYLD_FRAMEWORK_PATH` Xcode launches it with.
+  static let shadowMacUITests: SettingsDictionary = shadowApp.merging([
+    "ENABLE_HARDENED_RUNTIME": "NO",
+    "CODE_SIGN_IDENTITY": .string(Organization.developmentTeam.isEmpty ? "-" : "Apple Development"),
+  ]) { $1 }
+
   static func shadowAppBundle(accentColor: Bool) -> SettingsDictionary {
     var settings = shadowApp.merging(["ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon"]) { $1 }
     if !accentColor { settings["ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME"] = "" }

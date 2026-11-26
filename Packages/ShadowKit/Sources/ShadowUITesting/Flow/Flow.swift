@@ -61,10 +61,12 @@ public struct Flow {
     if let skip = sequencer.run() { throw skip }
   }
 
-  /// Everything that can stop a flow before XCUI is touched: the runner gate, the run id a disk vault or CloudKit needs, the flow's shape and its launch options.
+  /// Everything that can stop a flow before XCUI is touched: the runner gate, the runner's flow selection, the run id a disk vault or CloudKit needs, the flow's shape and
+  /// its launch options.
   @discardableResult
   func prepare(environment: UITestEnvironment) throws -> UITestLaunchOptions {
     try environment.requireRun()
+    try environment.requireSelected(flowID: id, tags: tags)
     if launch.needsRunID, environment.runID == nil {
       throw XCTSkip("A disk vault or CloudKit needs the runner's run id (\(UITestEnvironment.runIDVariable)); this flow runs only from Scripts/ui-test-run.sh")
     }

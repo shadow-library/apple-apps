@@ -108,6 +108,40 @@ struct UITestEnvironmentTests {
     #expect(empty.runID == nil && empty.rendezvousDirectory == nil)
   }
 
+  @Test("should select every flow when the runner named none", arguments: [[:], ["SHADOW_UITEST_FLOWS": ""], ["SHADOW_UITEST_FLOWS": " , ,"]])
+  func shouldSelectEveryFlowWithoutList(variables: [String: String]) throws {
+    let environment = UITestEnvironment(variables: variables)
+    #expect(environment.selectedFlows.isEmpty)
+    #expect(environment.selects(flowID: "memoir.smoke.launch", tags: []))
+    try environment.requireSelected(flowID: "memoir.smoke.launch", tags: ["smoke"])
+  }
+
+  @Test("should select a flow by its exact id or any of its tags")
+  func shouldSelectFlowByIDOrTag() throws {
+    let environment = UITestEnvironment(variables: ["SHADOW_UITEST_FLOWS": " memoir.onboarding.money-only , money,"])
+    #expect(environment.selectedFlows == ["memoir.onboarding.money-only", "money"])
+    #expect(environment.selects(flowID: "memoir.onboarding.money-only", tags: []))
+    #expect(environment.selects(flowID: "memoir.budgets.create", tags: ["budgets", "money"]))
+    #expect(!environment.selects(flowID: "memoir.onboarding", tags: ["onboarding"]))
+    #expect(!environment.selects(flowID: "memoir.onboarding.money-only.extra", tags: ["Money"]))
+    try environment.requireSelected(flowID: "memoir.budgets.create", tags: ["money"])
+  }
+
+  @Test("should skip a flow the runner did not select, naming the selection, the id and the tags")
+  func shouldSkipUnselectedFlow() {
+    let environment = UITestEnvironment(variables: ["SHADOW_UITEST_FLOWS": "money"])
+    do {
+      try environment.requireSelected(flowID: "memoir.smoke.launch", tags: ["smoke", "launch"])
+      Issue.record("an unselected flow ran")
+    } catch let skip as XCTSkip {
+      let message = skip.message ?? ""
+      #expect(message.contains("money") && message.contains("SHADOW_UITEST_FLOWS") && message.contains("memoir.smoke.launch") && message.contains("smoke, launch"))
+    } catch {
+      Issue.record("expected a skip, not \(error)")
+    }
+    #expect(throws: XCTSkip.self) { try environment.requireSelected(flowID: "memoir.smoke.launch", tags: []) }
+  }
+
   @Test("should refuse a malformed run id")
   func shouldRefuseMalformedRunID() {
     #expect(throws: FlowError.invalidRunID("Run 1")) { try UITestEnvironment(variables: ["SHADOW_UITEST_RUN": "1", "SHADOW_UITEST_RUN_ID": "Run 1"]).requireRun() }
@@ -217,6 +251,16 @@ struct FlowTests {
     #expect(throws: XCTSkip.self) { try Self.flow(launch: launch).prepare(environment: UITestEnvironment(variables: [:])) }
     #expect(throws: XCTSkip.self) { try Self.flow(launch: launch).prepare(environment: UITestEnvironment(variables: ["SHADOW_UITEST_RUN": "1"])) }
     #expect(try Self.flow(launch: launch).prepare(environment: Self.running).runID == "r1")
+  }
+
+  @Test("should skip a flow the runner did not select before validating it, and prepare one selected by id or by tag")
+  func shouldSkipUnselectedFlowBeforeValidatingIt() throws {
+    let selecting = UITestEnvironment(variables: ["SHADOW_UITEST_RUN": "1", "SHADOW_UITEST_FLOWS": "smoke"])
+    #expect(throws: FlowError.self) { try Self.flow(id: "Bad").prepare(environment: Self.running) }
+    #expect(throws: XCTSkip.self) { try Self.flow(id: "Bad").prepare(environment: selecting) }
+    let byID = UITestEnvironment(variables: ["SHADOW_UITEST_RUN": "1", "SHADOW_UITEST_FLOWS": "memoir.smoke"])
+    #expect(try Self.flow(id: "memoir.smoke").prepare(environment: byID).scenario == "fresh")
+    #expect(try Flow(id: "memoir.other", title: "Other", app: "Memoir", tags: ["smoke"], steps: [Step("One", expected: "1") { _ in }]).prepare(environment: selecting).runID == nil)
   }
 
   @Test("should run an in-memory flow without a run id")
