@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import ShadowCore
 import ShadowDesignSystem
@@ -339,5 +340,46 @@ struct XCUIElementTreeTests {
       .segmentedControl, .slider, .radioGroup, .radioButton, .comboBox,
     ]
     #expect(Set(types.map(XCUIElementTree.role(of:))) == UIElementRole.interactive)
+  }
+}
+
+@Suite("RevealPolicy", TestTimeLimit.quick)
+struct RevealPolicyTests {
+  private static let area = CGRect(x: 0, y: 100, width: 400, height: 600)
+
+  private static func frame(midY: Double) -> CGRect { CGRect(x: 0, y: midY - 20, width: 100, height: 40) }
+
+  @Test(
+    "should accept an element only when its centre is inside the uncovered area",
+    arguments: [(101.0, true), (400.0, true), (699.0, true), (99.0, false), (701.0, false), (900.0, false)])
+  func shouldRequireCentreInsideArea(midY: Double, isClear: Bool) {
+    #expect(RevealPolicy.isClear(Self.frame(midY: midY), in: Self.area) == isClear)
+  }
+
+  @Test("should not accept an empty frame")
+  func shouldRejectEmptyFrame() {
+    #expect(!RevealPolicy.isClear(.zero, in: Self.area))
+  }
+
+  @Test("should scroll towards the end for an element below the middle and back for one above it")
+  func shouldChooseDirectionFromFrame() {
+    #expect(RevealPolicy.direction(of: Self.frame(midY: 900), in: Self.area, searchingTowardsEnd: false) == .towardsEnd)
+    #expect(RevealPolicy.direction(of: Self.frame(midY: 50), in: Self.area, searchingTowardsEnd: true) == .towardsStart)
+  }
+
+  @Test("should search in the requested direction while the element is missing", arguments: [true, false])
+  func shouldSearchWhileMissing(towardsEnd: Bool) {
+    #expect(RevealPolicy.direction(of: nil, in: Self.area, searchingTowardsEnd: towardsEnd) == (towardsEnd ? .towardsEnd : .towardsStart))
+  }
+}
+
+@Suite("FlowError", TestTimeLimit.quick)
+struct FlowErrorTests {
+  @Test("should name the direction and whether the element ever appeared")
+  func shouldDescribeNotRevealed() {
+    let missing = FlowError.elementNotRevealed(identifier: "memoir.a", direction: .towardsEnd, existed: false)
+    #expect(missing.errorDescription == "“memoir.a” could not be scrolled into view (last scrolled towards the end): it never appeared in the scrolled content.")
+    #expect(FlowError.elementNotRevealed(identifier: "memoir.a", direction: nil, existed: true).errorDescription?.hasSuffix("it exists but is covered or not hittable.") == true)
+    #expect(FlowError.elementDisabled(identifier: "memoir.a", timeout: 30).code == "uitest-flow.element-disabled")
   }
 }

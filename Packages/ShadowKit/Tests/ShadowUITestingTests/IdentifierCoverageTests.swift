@@ -76,6 +76,28 @@ struct IdentifierCoverageTests {
     #expect(IdentifierCoverage.missingIdentifiers(in: tree, exemptions: []) == ["Button “shift”", "Button “Fast”", "Radio button “Monthly”"])
   }
 
+  @Test("should leave out the switch nested inside a SwiftUI toggle's identified switch")
+  func shouldExemptSwitchNestedInToggle() {
+    let toggle = UIElementNode(
+      role: .switch, identifier: "memoir.remind", label: "Remind me", frame: Self.spot, children: [UIElementNode(role: .switch, frame: Self.spot)])
+    let tree = Self.app([toggle])
+    #expect(IdentifierCoverage.missingIdentifiers(in: tree).isEmpty)
+    #expect(IdentifierCoverage.missingIdentifiers(in: tree, exemptions: []) == ["Switch without a label at (10, 10)"])
+  }
+
+  @Test("should still list a button inside a toggle's switch")
+  func shouldListButtonInsideSwitch() {
+    let toggle = UIElementNode(
+      role: .switch, identifier: "memoir.remind", label: "Remind me", frame: Self.spot, children: [UIElementNode(role: .button, label: "Info", frame: Self.spot)])
+    #expect(IdentifierCoverage.missingIdentifiers(in: Self.app([toggle])) == ["Button “Info”"])
+  }
+
+  @Test("should still list a top-level switch without an identifier")
+  func shouldListBareTopLevelSwitch() {
+    let tree = Self.app([UIElementNode(role: .switch, label: "Remind me", frame: Self.spot)])
+    #expect(IdentifierCoverage.missingIdentifiers(in: tree) == ["Switch “Remind me”"])
+  }
+
   @Test("should list a radio button outside a radio group")
   func shouldListLooseRadioButton() {
     let tree = Self.app([UIElementNode(role: .radioButton, label: "Monthly", frame: Self.spot)])

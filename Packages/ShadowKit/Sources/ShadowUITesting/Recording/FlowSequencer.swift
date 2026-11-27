@@ -136,7 +136,7 @@ struct FlowSequencer {
   }
 
   static func failure(from error: any Error, in step: SequencedStep) -> StepFailure {
-    if let located = error as? FlowStepError { return StepFailure(message: located.description, filePath: located.file, line: located.line) }
+    if let located = error as? any LocatedFlowFailure { return StepFailure(message: located.message, filePath: located.file, line: located.line) }
     let message = (error as? any LocalizedError)?.errorDescription ?? String(describing: error)
     return StepFailure(message: message, filePath: step.file, line: step.line)
   }

@@ -95,15 +95,18 @@ public struct UIElementNode: Sendable, Equatable {
 public enum CoverageExemption: Sendable, Equatable {
   case descendants(of: UIElementRole)
   case role(UIElementRole)
+  case nested(UIElementRole, in: UIElementRole)
   case label(String)
 }
 
 public enum IdentifierCoverage {
   /// The keyboard is the system's, the segments of a segmented control or the buttons of a radio group (a Mac picker) take the control's own identifier, and
   /// SwiftUI's `.searchable` field takes none, nor do the buttons inside it (iOS's clear button, the Mac's search and cancel buttons); flows find it as
-  /// `searchFields`.
+  /// `searchFields`. SwiftUI's `Toggle` is an outer switch carrying the identifier, label and value, with the UIKit switch nested inside it bare; a switch with
+  /// no identifier of its own that is not inside another switch is still listed.
   public static let defaultExemptions: [CoverageExemption] = [
     .descendants(of: .keyboard), .descendants(of: .segmentedControl), .descendants(of: .radioGroup), .role(.searchField), .descendants(of: .searchField),
+    .nested(.switch, in: .switch),
   ]
 
   /// AppKit gives some controls an `_NS:<n>` identifier of its own, which changes between builds.
@@ -147,6 +150,7 @@ public enum IdentifierCoverage {
       switch exemption {
       case .descendants(let role): ancestors.contains(role)
       case .role(let role): node.role == role
+      case .nested(let role, let container): node.role == role && ancestors.contains(container)
       case .label(let label): node.label == label
       }
     }

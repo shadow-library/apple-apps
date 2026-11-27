@@ -8,6 +8,8 @@ public enum FlowError: ShadowError, Equatable {
   case elementMissing(identifier: String, timeout: TimeInterval, onScreen: [String])
   case elementNotHittable(identifier: String, timeout: TimeInterval)
   case elementStillPresent(identifier: String, timeout: TimeInterval)
+  case elementDisabled(identifier: String, timeout: TimeInterval)
+  case elementNotRevealed(identifier: String, direction: RevealDirection?, existed: Bool)
   case elementsUnreadable(String)
   case rendezvousUnavailable
   case invalidMarker(String)
@@ -24,6 +26,8 @@ public enum FlowError: ShadowError, Equatable {
     case .elementMissing: "uitest-flow.element-missing"
     case .elementNotHittable: "uitest-flow.element-not-hittable"
     case .elementStillPresent: "uitest-flow.element-still-present"
+    case .elementDisabled: "uitest-flow.element-disabled"
+    case .elementNotRevealed: "uitest-flow.element-not-revealed"
     case .elementsUnreadable: "uitest-flow.elements-unreadable"
     case .rendezvousUnavailable: "uitest-flow.rendezvous-unavailable"
     case .invalidMarker: "uitest-flow.invalid-marker"
@@ -43,6 +47,10 @@ public enum FlowError: ShadowError, Equatable {
       "“\(identifier)” did not appear within \(Self.seconds(timeout)). " + (onScreen.isEmpty ? "No identifiers are on screen." : "On screen: \(onScreen.joined(separator: ", ")).")
     case .elementNotHittable(let identifier, let timeout): "“\(identifier)” exists but could not be tapped within \(Self.seconds(timeout)): it is hidden, covered or off screen."
     case .elementStillPresent(let identifier, let timeout): "“\(identifier)” was still on screen after \(Self.seconds(timeout))."
+    case .elementDisabled(let identifier, let timeout): "“\(identifier)” stayed disabled for \(Self.seconds(timeout))."
+    case .elementNotRevealed(let identifier, let direction, let existed):
+      "“\(identifier)” could not be scrolled into view" + (direction.map { " (last scrolled \($0 == .towardsEnd ? "towards the end" : "towards the start"))" } ?? "")
+        + (existed ? ": it exists but is covered or not hittable." : ": it never appeared in the scrolled content.")
     case .elementsUnreadable(let reason): "The app's elements could not be read (\(reason))."
     case .rendezvousUnavailable: "This run has no rendezvous directory (\(UITestEnvironment.rendezvousVariable)); only CloudKit runs hand over between devices."
     case .invalidMarker(let name): "The marker “\(name)” is not 1 to 40 of a-z, 0-9 and -."
@@ -57,7 +65,7 @@ public enum FlowError: ShadowError, Equatable {
 }
 
 /// A helper's failure with the flow line that called it, so the report points at the step's code rather than the library's.
-public struct FlowStepError: Error, CustomStringConvertible {
+public struct FlowStepError: LocatedFlowFailure, CustomStringConvertible {
   public let error: FlowError
   public let file: String
   public let line: Int
@@ -68,5 +76,26 @@ public struct FlowStepError: Error, CustomStringConvertible {
     self.line = Int(line)
   }
 
-  public var description: String { error.errorDescription ?? error.code }
+  public var message: String { error.errorDescription ?? error.code }
+  public var description: String { message }
+}
+
+public protocol LocatedFlowFailure: Error {
+  var message: String { get }
+  var file: String { get }
+  var line: Int { get }
+}
+
+public struct FlowExpectationFailure: LocatedFlowFailure, CustomStringConvertible {
+  public let message: String
+  public let file: String
+  public let line: Int
+
+  public init(_ message: String, file: StaticString = #filePath, line: UInt = #line) {
+    self.message = message
+    self.file = "\(file)"
+    self.line = Int(line)
+  }
+
+  public var description: String { message }
 }

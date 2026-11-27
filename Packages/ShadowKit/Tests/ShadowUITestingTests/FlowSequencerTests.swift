@@ -147,6 +147,15 @@ struct FlowSequencerTests {
     #expect(failure?.message == "“memoir.today” did not appear within 30 s. On screen: memoir.a.")
   }
 
+  @Test("should record a located flow failure at its own file and line")
+  func shouldRecordLocatedFailureAtItsOwnLocation() {
+    let harness = Self.harness(steps: 1)
+    _ = harness.run([Self.step(1) { throw FlowExpectationFailure("Expected 3 rows, found 2", file: "/repo/Helpers.swift", line: 77) }])
+    let failure = harness.manifest().steps[0].failure
+    #expect(failure == FlowManifest.Failure(message: "Expected 3 rows, found 2", file: "Helpers.swift", line: 77))
+    #expect(harness.driver.reported == [StepFailure(message: "Expected 3 rows, found 2", filePath: "/repo/Helpers.swift", line: 77)])
+  }
+
   @Test("should put a launch failure on the first step and run no step")
   func shouldPutLaunchFailureOnFirstStep() {
     let harness = Self.harness(steps: 2)
