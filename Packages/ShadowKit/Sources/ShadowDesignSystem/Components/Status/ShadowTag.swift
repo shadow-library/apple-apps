@@ -10,48 +10,54 @@ public struct ShadowTag: View {
 
   let title: Text
   private let systemImage: String?
+  private let identifier: String?
   private let mode: Mode
 
-  public init(_ titleKey: LocalizedStringKey, systemImage: String? = nil) {
-    self.init(title: Text(titleKey), systemImage: systemImage, mode: .plain)
+  public init(_ titleKey: LocalizedStringKey, systemImage: String? = nil, identifier: String? = nil) {
+    self.init(title: Text(titleKey), systemImage: systemImage, identifier: identifier, mode: .plain)
   }
 
-  public init(_ titleKey: LocalizedStringKey, systemImage: String? = nil, isSelected: Binding<Bool>) {
-    self.init(title: Text(titleKey), systemImage: systemImage, mode: .filter(isSelected))
+  public init(_ titleKey: LocalizedStringKey, systemImage: String? = nil, identifier: String? = nil, isSelected: Binding<Bool>) {
+    self.init(title: Text(titleKey), systemImage: systemImage, identifier: identifier, mode: .filter(isSelected))
   }
 
-  public init(_ titleKey: LocalizedStringKey, systemImage: String? = nil, action: @escaping () -> Void) {
-    self.init(title: Text(titleKey), systemImage: systemImage, mode: .action(action))
+  public init(_ titleKey: LocalizedStringKey, systemImage: String? = nil, identifier: String? = nil, action: @escaping () -> Void) {
+    self.init(title: Text(titleKey), systemImage: systemImage, identifier: identifier, mode: .action(action))
   }
 
-  public init(_ titleKey: LocalizedStringKey, systemImage: String? = nil, removeLabel: LocalizedStringKey, remove: @escaping () -> Void) {
-    self.init(title: Text(titleKey), systemImage: systemImage, mode: .removable(isSelected: false, select: nil, remove: remove, removeLabel: Text(removeLabel)))
+  public init(_ titleKey: LocalizedStringKey, systemImage: String? = nil, identifier: String? = nil, removeLabel: LocalizedStringKey, remove: @escaping () -> Void) {
+    self.init(
+      title: Text(titleKey), systemImage: systemImage, identifier: identifier,
+      mode: .removable(isSelected: false, select: nil, remove: remove, removeLabel: Text(removeLabel)))
   }
 
-  public init(_ title: Text, systemImage: String? = nil) {
-    self.init(title: title, systemImage: systemImage, mode: .plain)
+  public init(_ title: Text, systemImage: String? = nil, identifier: String? = nil) {
+    self.init(title: title, systemImage: systemImage, identifier: identifier, mode: .plain)
   }
 
-  public init(_ title: Text, systemImage: String? = nil, isSelected: Binding<Bool>) {
-    self.init(title: title, systemImage: systemImage, mode: .filter(isSelected))
+  public init(_ title: Text, systemImage: String? = nil, identifier: String? = nil, isSelected: Binding<Bool>) {
+    self.init(title: title, systemImage: systemImage, identifier: identifier, mode: .filter(isSelected))
   }
 
-  public init(_ title: Text, systemImage: String? = nil, action: @escaping () -> Void) {
-    self.init(title: title, systemImage: systemImage, mode: .action(action))
+  public init(_ title: Text, systemImage: String? = nil, identifier: String? = nil, action: @escaping () -> Void) {
+    self.init(title: title, systemImage: systemImage, identifier: identifier, mode: .action(action))
   }
 
-  public init(_ title: Text, systemImage: String? = nil, removeLabel: Text, remove: @escaping () -> Void) {
-    self.init(title: title, systemImage: systemImage, mode: .removable(isSelected: false, select: nil, remove: remove, removeLabel: removeLabel))
+  public init(_ title: Text, systemImage: String? = nil, identifier: String? = nil, removeLabel: Text, remove: @escaping () -> Void) {
+    self.init(
+      title: title, systemImage: systemImage, identifier: identifier, mode: .removable(isSelected: false, select: nil, remove: remove, removeLabel: removeLabel))
   }
 
   init(verbatim title: String, isSelected: Bool, removeLabel: Text, select: @escaping () -> Void, remove: @escaping () -> Void) {
     self.init(
-      title: Text(verbatim: title), systemImage: nil, mode: .removable(isSelected: isSelected, select: select, remove: remove, removeLabel: removeLabel))
+      title: Text(verbatim: title), systemImage: nil, identifier: nil,
+      mode: .removable(isSelected: isSelected, select: select, remove: remove, removeLabel: removeLabel))
   }
 
-  private init(title: Text, systemImage: String?, mode: Mode) {
+  private init(title: Text, systemImage: String?, identifier: String?, mode: Mode) {
     self.title = title
     self.systemImage = systemImage
+    self.identifier = identifier
     self.mode = mode
   }
 
@@ -59,14 +65,16 @@ public struct ShadowTag: View {
     switch mode {
     case .plain:
       ShadowTagChrome(appearance: .quiet, interaction: nil) { label }
+        .shadowIdentifier(identifier)
     case .filter(let isSelected):
       Toggle(isOn: isSelected) { label }
-        .toggleStyle(ShadowTagToggleStyle())
+        .toggleStyle(ShadowTagToggleStyle(identifier: identifier))
     case .action(let action):
       Button(action: action) { label }
         .buttonStyle(ShadowTagButtonStyle(appearance: .outlined))
+        .shadowIdentifier(identifier)
     case .removable(let isSelected, let select, let remove, let removeLabel):
-      ShadowRemovableTag(label: label, isSelected: isSelected, select: select, remove: remove, removeLabel: removeLabel)
+      ShadowRemovableTag(label: label, identifier: identifier, isSelected: isSelected, select: select, remove: remove, removeLabel: removeLabel)
     }
   }
 
@@ -164,6 +172,8 @@ private struct ShadowTagButtonStyle: ButtonStyle {
 }
 
 private struct ShadowTagToggleStyle: ToggleStyle {
+  let identifier: String?
+
   func makeBody(configuration: Configuration) -> some View {
     Button {
       configuration.isOn.toggle()
@@ -172,11 +182,13 @@ private struct ShadowTagToggleStyle: ToggleStyle {
     }
     .buttonStyle(ShadowTagButtonStyle(appearance: configuration.isOn ? .selected : .outlined))
     .accessibilityAddTraits(configuration.isOn ? [.isToggle, .isSelected] : .isToggle)
+    .shadowIdentifier(identifier)
   }
 }
 
 private struct ShadowRemovableTag<Label: View>: View {
   let label: Label
+  let identifier: String?
   let isSelected: Bool
   let select: (() -> Void)?
   let remove: () -> Void
@@ -203,9 +215,11 @@ private struct ShadowRemovableTag<Label: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(removeLabel)
+        .shadowIdentifier(ShadowIdentifier.child(identifier, .remove))
       }
     }
     .onTapGesture { if isEnabled { select?() } }
     .accessibilityElement(children: .contain)
+    .shadowIdentifier(identifier)
   }
 }

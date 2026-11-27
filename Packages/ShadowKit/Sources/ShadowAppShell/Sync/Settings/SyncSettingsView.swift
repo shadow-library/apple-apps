@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import ShadowSync
 import ShadowSyncRuntime
@@ -65,6 +66,7 @@ public struct SyncSettingsView: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      .shellID(.syncSettingsKeys)
       .padding(Spacing.space3)
     } header: {
       Text("Keys", tableName: "SyncSettings", bundle: .module).shadowFont(.headline)
@@ -83,7 +85,8 @@ private struct TeamlessCallout: View {
       Text(verbatim: SyncSettingsErrors(app: app).teamlessHeadline),
       message: Text(
         "Sync keeps your \(app.vaultNoun)'s keys in the keychain, and the system refuses the keychain to a build signed without a development team. Use a build signed with a team to sync on this device.",
-        tableName: "SyncSettings", bundle: .module), intent: .danger, systemImage: "lock.trianglebadge.exclamationmark"
+        tableName: "SyncSettings", bundle: .module), intent: .danger, systemImage: "lock.trianglebadge.exclamationmark",
+      identifier: ShellAccessibilityID.syncSettingsTeamlessNotice.id
     ) { EmptyView() }
   }
 }
@@ -95,7 +98,7 @@ private struct SyncLocationSection: View {
   var body: some View {
     ShadowGroupedSection {
       VStack(alignment: .leading, spacing: Spacing.space3) {
-        if let failure = model.failure { ShadowValidationMessage(failure.text) }
+        if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.syncSettingsFailure.id) }
         if let notice = model.notice { NoticeCallout(notice: notice) }
         content
         if let work = model.work { WorkingRow(text: text(for: work)) }
@@ -128,6 +131,7 @@ private struct SyncLocationSection: View {
           }
           .buttonStyle(.shadowFilled)
           .disabled(!model.canChangeLocation)
+          .shellID(.syncSettingsTurnOn)
         }
       }
     case .attached(let location, let phase):
@@ -186,6 +190,7 @@ private struct AttachedSummary: View {
             }
             .buttonStyle(.shadowBordered)
             .disabled(!model.canChangeLocation)
+            .shellID(.syncSettingsMove)
           }
           Button(role: .destructive) {
             model.confirm(.disconnect)
@@ -194,6 +199,7 @@ private struct AttachedSummary: View {
           }
           .buttonStyle(.shadowBordered)
           .disabled(model.work != nil)
+          .shellID(.syncSettingsDisconnect)
         }
       }
     }
@@ -238,6 +244,7 @@ private struct MovingSummary: View {
           }
           .buttonStyle(.shadowBordered)
           .disabled(model.work != nil)
+          .shellID(.syncSettingsAbandonMove)
           if journal != nil {
             Button {
               Task { await model.continueMove() }
@@ -246,6 +253,7 @@ private struct MovingSummary: View {
             }
             .buttonStyle(.shadowFilled)
             .disabled(model.work != nil || model.isKeychainRefused)
+            .shellID(.syncSettingsContinueMove)
           }
         }
       }
@@ -273,7 +281,8 @@ private struct MoveNoticeSection: View {
       Text(verbatim: headline),
       message: Text(
         "This device sends nothing more here. Follow the move to keep syncing with your other devices, or stay here; a device that stays no longer sees their changes.",
-        tableName: "SyncSettings", bundle: .module), intent: .warning, systemImage: "arrow.right.circle"
+        tableName: "SyncSettings", bundle: .module), intent: .warning, systemImage: "arrow.right.circle",
+      identifier: ShellAccessibilityID.syncSettingsMoveNotice.id
     ) {
       if model.confirmation == nil {
         Button {
@@ -282,12 +291,14 @@ private struct MoveNoticeSection: View {
           Text("Follow Move", tableName: "SyncSettings", bundle: .module)
         }
         .disabled(!model.canChangeLocation || !model.sync.canMoveVault)
+        .shellID(.syncSettingsFollowMove)
         Button {
           model.confirm(.stayAfterMove)
         } label: {
           Text("Stay Here…", tableName: "SyncSettings", bundle: .module)
         }
         .disabled(model.work != nil)
+        .shellID(.syncSettingsStayHere)
       }
     }
   }
@@ -304,17 +315,19 @@ private struct ConfirmationCallout: View {
   let confirmation: SyncSettingsModel.Confirmation
 
   var body: some View {
-    ShadowCallout(title, message: message, intent: .warning, systemImage: "questionmark.circle") {
+    ShadowCallout(title, message: message, intent: .warning, systemImage: "questionmark.circle", identifier: ShellAccessibilityID.syncSettingsConfirmation.id) {
       Button {
         model.confirmation = nil
       } label: {
         Text("Cancel", tableName: "SyncSettings", bundle: .module)
       }
+      .shellID(.syncSettingsConfirmationCancel)
       Button(role: .destructive) {
         Task { await act() }
       } label: {
         confirmLabel
       }
+      .shellID(.syncSettingsConfirmationConfirm)
     }
   }
 
@@ -365,7 +378,7 @@ private struct NoticeCallout: View {
   let notice: SyncSettingsModel.Notice
 
   var body: some View {
-    ShadowCallout(text, intent: .success, systemImage: "checkmark.circle") { EmptyView() }
+    ShadowCallout(text, intent: .success, systemImage: "checkmark.circle", identifier: ShellAccessibilityID.syncSettingsNotice.id) { EmptyView() }
   }
 
   private var text: Text {

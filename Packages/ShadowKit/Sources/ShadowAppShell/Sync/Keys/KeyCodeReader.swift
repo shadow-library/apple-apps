@@ -1,4 +1,5 @@
 import AVFoundation
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
@@ -71,7 +72,7 @@ struct KeyCodeReader: View {
       Text("Or paste the code's text", tableName: "SyncKeys", bundle: .module).shadowFont(.subheadline)
       HStack(spacing: Spacing.space2) {
         TextField(text: $pasted, prompt: Text(verbatim: "SLX1:…")) { Text("Code text", tableName: "SyncKeys", bundle: .module) }
-          .shadowField()
+          .shadowField(identifier: ShellAccessibilityID.syncKeysPastedField.id)
           .autocorrectionDisabled()
           #if os(iOS)
             .textInputAutocapitalization(.characters)
@@ -84,11 +85,13 @@ struct KeyCodeReader: View {
           }
         }
         .labelStyle(.iconOnly)
+        .shellID(.syncKeysPasteButton)
         Button(action: usePasted) {
           Text("Use", tableName: "SyncKeys", bundle: .module)
         }
         .buttonStyle(.shadowBordered)
         .disabled(pasted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .shellID(.syncKeysUsePasted)
       }
     }
     .disabled(!isEnabled)

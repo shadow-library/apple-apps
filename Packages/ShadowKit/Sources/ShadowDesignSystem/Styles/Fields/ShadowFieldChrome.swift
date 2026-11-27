@@ -6,9 +6,11 @@ struct ShadowFieldChrome<Leading: View, Trailing: View>: ViewModifier {
   let trailing: Trailing
   var isInvalid = false
   var externalFocus: Bool?
+  var identifier: String?
 
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.shadowValidationMessage) private var message
+  @Environment(\.shadowValidationIdentifier) private var messageIdentifier
   @Environment(\.shadowPreviewFieldFocus) private var previewFocus
   @FocusState private var isFocused: Bool
 
@@ -22,7 +24,7 @@ struct ShadowFieldChrome<Leading: View, Trailing: View>: ViewModifier {
   func body(content: Content) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       field(content)
-      if let message { ShadowValidationMessage(message) }
+      if let message { ShadowValidationMessage(message, identifier: messageIdentifier) }
     }
   }
 
@@ -34,6 +36,7 @@ struct ShadowFieldChrome<Leading: View, Trailing: View>: ViewModifier {
         .textFieldStyle(.roundedBorder)
         .controlSize(.large)
         .modifier(ShadowOwnFocus(isExternal: externalFocus != nil, binding: $isFocused))
+        .shadowIdentifier(identifier)
         .overlay { if phase.isInvalid { invalidRing(metrics) } }
     } else {
       HStack(alignment: kind == .multiline ? .top : .center, spacing: metrics.accessorySpacing) {
@@ -42,6 +45,7 @@ struct ShadowFieldChrome<Leading: View, Trailing: View>: ViewModifier {
           .textFieldStyle(.plain)
           .modifier(ShadowOwnFocus(isExternal: externalFocus != nil, binding: $isFocused))
           .frame(maxWidth: .infinity, alignment: .leading)
+          .shadowIdentifier(identifier)
         trailing.foregroundStyle(ShadowColor.textSecondary)
       }
       .padding(.horizontal, metrics.horizontalPadding)
@@ -79,20 +83,21 @@ private struct ShadowOwnFocus: ViewModifier {
 }
 
 extension View {
-  public func shadowField(isFocused: Bool? = nil) -> some View {
-    modifier(ShadowFieldChrome(kind: .text, leading: EmptyView(), trailing: EmptyView(), externalFocus: isFocused))
+  public func shadowField(isFocused: Bool? = nil, identifier: String? = nil) -> some View {
+    modifier(ShadowFieldChrome(kind: .text, leading: EmptyView(), trailing: EmptyView(), externalFocus: isFocused, identifier: identifier))
   }
 
-  public func shadowField<Trailing: View>(isFocused: Bool? = nil, @ViewBuilder trailing: () -> Trailing) -> some View {
-    modifier(ShadowFieldChrome(kind: .text, leading: EmptyView(), trailing: trailing(), externalFocus: isFocused))
+  public func shadowField<Trailing: View>(isFocused: Bool? = nil, identifier: String? = nil, @ViewBuilder trailing: () -> Trailing) -> some View {
+    modifier(ShadowFieldChrome(kind: .text, leading: EmptyView(), trailing: trailing(), externalFocus: isFocused, identifier: identifier))
   }
 
   public func shadowField<Leading: View, Trailing: View>(
     isFocused: Bool? = nil,
+    identifier: String? = nil,
     @ViewBuilder leading: () -> Leading,
     @ViewBuilder trailing: () -> Trailing
   ) -> some View {
-    modifier(ShadowFieldChrome(kind: .text, leading: leading(), trailing: trailing(), externalFocus: isFocused))
+    modifier(ShadowFieldChrome(kind: .text, leading: leading(), trailing: trailing(), externalFocus: isFocused, identifier: identifier))
   }
 
   func shadowFieldChrome<Leading: View, Trailing: View>(kind: ShadowFieldKind, leading: Leading, trailing: Trailing, isInvalid: Bool = false) -> some View {

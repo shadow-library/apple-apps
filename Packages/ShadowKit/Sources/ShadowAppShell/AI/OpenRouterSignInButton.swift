@@ -1,5 +1,6 @@
 import AuthenticationServices
 import ShadowAI
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
@@ -20,6 +21,7 @@ struct OpenRouterSignInButton: View {
           }
         }
         .disabled(model.signIn == .signingIn)
+        .shellID(.aiSignInOpenRouter)
         if model.signIn == .signingIn {
           ProgressView {
             Text("Signing in with OpenRouter", tableName: "AISettings", bundle: .module)
@@ -28,7 +30,7 @@ struct OpenRouterSignInButton: View {
           .controlSize(.small)
         }
       }
-      if case .failed(let error) = model.signIn { ShadowValidationMessage(error.text) }
+      if case .failed(let error) = model.signIn { ShadowValidationMessage(error.text, identifier: ShellAccessibilityID.aiSignInFailure.id) }
       Text("Or paste a key you made on OpenRouter's site.", tableName: "AISettings", bundle: .module)
         .shadowFont(.footnote)
         .foregroundStyle(ShadowColor.textSecondary)

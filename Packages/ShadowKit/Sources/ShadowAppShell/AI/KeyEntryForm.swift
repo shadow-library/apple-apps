@@ -1,4 +1,5 @@
 import ShadowAI
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
@@ -11,7 +12,7 @@ struct KeyEntryForm: View {
       SecureField(text: draft, prompt: keyPrompt) {
         Text("API key", tableName: "AISettings", bundle: .module)
       }
-      .shadowField()
+      .shadowField(identifier: ShellAccessibilityID.aiKeyField.row(provider.rawValue))
       .textContentType(.password)
       .autocorrectionDisabled()
       .disabled(model.entry(provider) == .checking)
@@ -26,6 +27,7 @@ struct KeyEntryForm: View {
           Text("Check and Save", tableName: "AISettings", bundle: .module)
         }
         .disabled(!model.canSubmitKey(provider))
+        .shellID(.aiKeySave, row: provider.rawValue)
       }
     }
   }
@@ -48,16 +50,18 @@ struct KeyEntryForm: View {
   private var feedback: some View {
     switch model.entry(provider) {
     case .idle, .checking: EmptyView()
-    case .rejected(let error), .failed(let error): ShadowValidationMessage(error.text)
+    case .rejected(let error), .failed(let error): ShadowValidationMessage(error.text, identifier: ShellAccessibilityID.aiKeyFailure.row(provider.rawValue))
     case .unverified(let error):
       ShadowCallout(
-        Text("The key could not be checked.", tableName: "AISettings", bundle: .module), message: error.text, intent: .warning, systemImage: "exclamationmark.triangle"
+        Text("The key could not be checked.", tableName: "AISettings", bundle: .module), message: error.text, intent: .warning, systemImage: "exclamationmark.triangle",
+        identifier: ShellAccessibilityID.aiKeyUnverified.row(provider.rawValue)
       ) {
         Button {
           Task { await model.saveUnverified(for: provider) }
         } label: {
           Text("Save Anyway", tableName: "AISettings", bundle: .module)
         }
+        .shellID(.aiKeySaveAnyway, row: provider.rawValue)
       }
     }
   }

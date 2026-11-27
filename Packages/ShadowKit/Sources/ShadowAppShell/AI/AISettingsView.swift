@@ -1,4 +1,5 @@
 import ShadowAI
+import ShadowCore
 import ShadowDesignSystem
 import ShadowStore
 import SwiftUI
@@ -55,6 +56,7 @@ public struct AISettingsView: View {
       } label: {
         Text("OK", tableName: "AISettings", bundle: .module)
       }
+      .shellID(.aiSettingsFailureDismiss)
     } message: { failure in
       failure.text
     }
@@ -64,7 +66,7 @@ public struct AISettingsView: View {
     ShadowGroupedSection {
       ShadowCallout(
         Text("This is the demo. Its answers come from a script on this device; no key is used and nothing is sent.", tableName: "AISettings", bundle: .module),
-        intent: .info, systemImage: "play.circle"
+        intent: .info, systemImage: "play.circle", identifier: ShellAccessibilityID.aiSettingsDemoNotice.id
       ) { EmptyView() }
       .padding(Spacing.space3)
     } header: {
@@ -81,13 +83,18 @@ public struct AISettingsView: View {
           Text("Provider", tableName: "AISettings", bundle: .module)
         }
         .pickerStyle(.segmented)
+        .shellID(.aiSettingsProviderPicker)
         if !model.storedKeys.contains(model.provider) {
           ShadowCallout(
-            Text("Add your \(model.provider.displayName) key below to use it.", tableName: "AISettings", bundle: .module), intent: .warning, systemImage: "key"
+            Text("Add your \(model.provider.displayName) key below to use it.", tableName: "AISettings", bundle: .module), intent: .warning, systemImage: "key",
+            identifier: ShellAccessibilityID.aiSettingsMissingKeyNotice.id
           ) { EmptyView() }
         }
         if !model.missingModelPaces.isEmpty {
-          ShadowCallout(Text("Choose a model for each pace below.", tableName: "AISettings", bundle: .module), intent: .warning, systemImage: "slider.horizontal.3") { EmptyView() }
+          ShadowCallout(
+            Text("Choose a model for each pace below.", tableName: "AISettings", bundle: .module), intent: .warning, systemImage: "slider.horizontal.3",
+            identifier: ShellAccessibilityID.aiSettingsMissingModelsNotice.id
+          ) { EmptyView() }
         }
       }
       .padding(Spacing.space3)
@@ -122,6 +129,7 @@ private struct KeySection: View {
             } label: {
               Text("Remove Key", tableName: "AISettings", bundle: .module)
             }
+            .shellID(.aiKeyRemove, row: provider.rawValue)
           }
         }
         if provider == .openRouter { OpenRouterSignInButton(model: model) }
@@ -141,7 +149,7 @@ struct ModelsSection: View {
     ShadowGroupedSection {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         ForEach(Pace.allCases, id: \.self) { pace in paceRow(pace) }
-        if let failure = model.modelsFailure { ShadowValidationMessage(failure.text) }
+        if let failure = model.modelsFailure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.aiModelsFailure.id) }
         HStack {
           if model.isLoadingModels { ProgressView().controlSize(.small) }
           Spacer(minLength: Spacing.space3)
@@ -151,6 +159,7 @@ struct ModelsSection: View {
             Text("Save Models", tableName: "AISettings", bundle: .module)
           }
           .disabled(!model.canSaveModels)
+          .shellID(.aiModelsSave)
         }
       }
       .padding(Spacing.space3)
@@ -174,7 +183,7 @@ struct ModelsSection: View {
         ) {
           Text(verbatim: pace.displayName)
         }
-        .shadowField()
+        .shadowField(identifier: ShellAccessibilityID.aiModelField.row(pace.rawValue))
         .autocorrectionDisabled()
         #if os(iOS)
           .textInputAutocapitalization(.never)
@@ -193,10 +202,12 @@ struct ModelsSection: View {
           }
           .menuStyle(.button)
           .fixedSize()
+          .shellID(.aiModelChoose, row: pace.rawValue)
         }
       }
       if model.modelIssue(pace) != nil {
-        ShadowValidationMessage(Text("A model identifier has no spaces.", tableName: "AISettings", bundle: .module))
+        ShadowValidationMessage(
+          Text("A model identifier has no spaces.", tableName: "AISettings", bundle: .module), identifier: ShellAccessibilityID.aiModelIssue.row(pace.rawValue))
       } else if let draft = model.modelDrafts[pace], !draft.isEmpty, !model.listedModels.isEmpty,
         !model.listedModels.contains(where: { $0.id == draft.trimmingCharacters(in: .whitespaces) })
       {
@@ -213,8 +224,11 @@ private struct CapsSection: View {
     @Bindable var model = model
     ShadowGroupedSection {
       VStack(alignment: .leading, spacing: Spacing.space3) {
-        capField(Text("Daily cap (USD)", tableName: "AISettings", bundle: .module), text: $model.dailyText, issue: model.dailyIssue)
-        capField(Text("Monthly cap (USD)", tableName: "AISettings", bundle: .module), text: $model.monthlyText, issue: model.monthlyIssue)
+        capField(
+          Text("Daily cap (USD)", tableName: "AISettings", bundle: .module), text: $model.dailyText, issue: model.dailyIssue, field: .aiCapDailyField, issueID: .aiCapDailyIssue)
+        capField(
+          Text("Monthly cap (USD)", tableName: "AISettings", bundle: .module), text: $model.monthlyText, issue: model.monthlyIssue, field: .aiCapMonthlyField,
+          issueID: .aiCapMonthlyIssue)
         HStack {
           Spacer(minLength: Spacing.space3)
           Button {
@@ -223,6 +237,7 @@ private struct CapsSection: View {
             Text("Save Caps", tableName: "AISettings", bundle: .module)
           }
           .disabled(!model.canSaveCaps)
+          .shellID(.aiCapsSave)
         }
       }
       .padding(Spacing.space3)
@@ -235,16 +250,16 @@ private struct CapsSection: View {
     }
   }
 
-  private func capField(_ title: Text, text: Binding<String>, issue: SpendCapIssue?) -> some View {
+  private func capField(_ title: Text, text: Binding<String>, issue: SpendCapIssue?, field: ShellAccessibilityID, issueID: ShellAccessibilityID) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       title.shadowFont(.subheadline)
       TextField(text: text, prompt: Text("No cap", tableName: "AISettings", bundle: .module)) { title }
-        .shadowField()
+        .shadowField(identifier: field.id)
         .autocorrectionDisabled()
         #if os(iOS)
           .keyboardType(.decimalPad)
         #endif
-      if let issue { ShadowValidationMessage(Self.message(for: issue)) }
+      if let issue { ShadowValidationMessage(Self.message(for: issue), identifier: issueID.id) }
     }
   }
 
@@ -289,6 +304,7 @@ private struct ConsentSection: View {
             } label: {
               Text("Revoke", tableName: "AISettings", bundle: .module)
             }
+            .shellID(.aiConsentRevoke, row: consent.id)
           }
         }
       }

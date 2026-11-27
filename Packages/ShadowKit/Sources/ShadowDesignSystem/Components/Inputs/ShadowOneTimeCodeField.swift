@@ -22,6 +22,7 @@ public struct ShadowOneTimeCodeField: View {
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.shadowValidationMessage) private var message
+  @Environment(\.shadowValidationIdentifier) private var messageIdentifier
   @Environment(\.shadowVerifyingLabel) private var verifyingLabel
   @Environment(\.shadowPreviewFieldFocus) private var previewFocus
   @FocusState private var isFocused: Bool
@@ -194,7 +195,7 @@ public struct ShadowOneTimeCodeField: View {
       .foregroundStyle(ShadowColor.textSecondary)
       .accessibilityElement(children: .combine)
     } else if let message {
-      ShadowValidationMessage(message)
+      ShadowValidationMessage(message, identifier: messageIdentifier)
     }
   }
 

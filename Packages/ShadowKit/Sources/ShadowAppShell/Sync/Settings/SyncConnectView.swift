@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import ShadowSync
 import ShadowSyncRuntime
@@ -13,7 +14,7 @@ struct SyncConnectView: View {
     @Bindable var model = model
     ShadowGroupedSection {
       VStack(alignment: .leading, spacing: Spacing.space3) {
-        if let failure = model.failure { ShadowValidationMessage(failure.text) }
+        if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.syncConnectFailure.id) }
         content
         footer
       }
@@ -81,6 +82,7 @@ struct SyncConnectView: View {
           Text("Back", tableName: "SyncSettings", bundle: .module)
         }
         .buttonStyle(.shadowBordered)
+        .shellID(.syncConnectBack)
       }
       Spacer(minLength: Spacing.space3)
       if Self.isFinished(model.step) {
@@ -88,12 +90,14 @@ struct SyncConnectView: View {
           Text("Done", tableName: "SyncSettings", bundle: .module)
         }
         .buttonStyle(.shadowFilled)
+        .shellID(.syncConnectDone)
       } else {
         Button(action: close) {
           Text("Cancel", tableName: "SyncSettings", bundle: .module)
         }
         .buttonStyle(.shadowBordered)
         .disabled(model.isWorking)
+        .shellID(.syncConnectCancel)
       }
     }
   }
@@ -141,6 +145,7 @@ private struct ProviderRow: View {
     }
     .buttonStyle(.plain)
     .disabled(!option.isAvailable)
+    .shellID(.syncConnectProvider, row: option.kind.rawValue)
     .accessibilityHint(option.reason(app: app).map { Text(verbatim: $0) } ?? Text(verbatim: option.summary))
   }
 }
@@ -162,6 +167,7 @@ private struct FollowHint: View {
             Text("Choose Folder…", tableName: "SyncSettings", bundle: .module)
           }
           .buttonStyle(.shadowFilled)
+          .shellID(.syncConnectChooseFolder)
         }
       }
     }
@@ -182,26 +188,26 @@ private struct DiscoveryView: View {
           Text("This storage cannot refuse a second writer.", tableName: "SyncSettings", bundle: .module),
           message: Text(
             "Turn on sync on one device at a time here, so two devices never set up a \(app.vaultNoun) at the same moment.", tableName: "SyncSettings", bundle: .module),
-          intent: .warning
+          intent: .warning, identifier: ShellAccessibilityID.syncConnectConditionalNotice.id
         ) { EmptyView() }
       }
       switch discovery {
       case .empty:
         Text("No \(app.vaultNoun) syncs here yet. Create one with the \(app.vaultNoun) on this device.", tableName: "SyncSettings", bundle: .module)
-        action(Text("Create a Vault Here", tableName: "SyncSettings", bundle: .module)) { await model.attach(.create) }
+        action(Text("Create a Vault Here", tableName: "SyncSettings", bundle: .module), id: .syncConnectCreate) { await model.attach(.create) }
       case .found(let vault):
         Text("A synced \(app.vaultNoun) is already here. Joining it merges your \(app.vaultNoun) on this device into it.", tableName: "SyncSettings", bundle: .module)
         Text(verbatim: vault.rawValue).shadowFont(.caption).monospaced().foregroundStyle(ShadowColor.textSecondary).textSelection(.enabled)
-        action(Text("Join the Vault Found Here", tableName: "SyncSettings", bundle: .module)) { await model.attach(.join(vault)) }
+        action(Text("Join the Vault Found Here", tableName: "SyncSettings", bundle: .module), id: .syncConnectJoin) { await model.attach(.join(vault)) }
       case .newerFormat:
-        ShadowValidationMessage(Text(verbatim: SyncSettingsErrors(app: app).newerFormatHeadline))
+        ShadowValidationMessage(Text(verbatim: SyncSettingsErrors(app: app).newerFormatHeadline), identifier: ShellAccessibilityID.syncConnectDiscoveryFailure.id)
       case .unrecognized:
-        ShadowValidationMessage(Text(verbatim: SyncSettingsErrors(app: app).unrecognizedHeadline))
+        ShadowValidationMessage(Text(verbatim: SyncSettingsErrors(app: app).unrecognizedHeadline), identifier: ShellAccessibilityID.syncConnectDiscoveryFailure.id)
       }
     }
   }
 
-  private func action(_ label: Text, _ perform: @escaping () async -> Void) -> some View {
+  private func action(_ label: Text, id: ShellAccessibilityID, _ perform: @escaping () async -> Void) -> some View {
     HStack {
       Spacer(minLength: Spacing.space3)
       Button {
@@ -210,6 +216,7 @@ private struct DiscoveryView: View {
         label
       }
       .buttonStyle(.shadowFilled)
+      .shellID(id)
     }
   }
 }
@@ -226,7 +233,8 @@ private struct MoveConfirmation: View {
       if model.conditionalWritesUnsupported {
         ShadowCallout(
           Text("This storage cannot refuse a second writer.", tableName: "SyncSettings", bundle: .module),
-          message: Text("Move from one device only, and let the others follow.", tableName: "SyncSettings", bundle: .module), intent: .warning
+          message: Text("Move from one device only, and let the others follow.", tableName: "SyncSettings", bundle: .module), intent: .warning,
+          identifier: ShellAccessibilityID.syncConnectConditionalNotice.id
         ) { EmptyView() }
       }
       Text(
@@ -242,6 +250,7 @@ private struct MoveConfirmation: View {
           Text("Move \(app.vaultTitle)", tableName: "SyncSettings", bundle: .module)
         }
         .buttonStyle(.shadowFilled)
+        .shellID(.syncConnectMove)
       }
     }
   }
@@ -252,7 +261,9 @@ private struct FinishedView: View {
   let finish: SyncConnectModel.Finish
 
   var body: some View {
-    ShadowCallout(text, intent: intent, systemImage: intent == .success ? "checkmark.circle" : "arrow.right.circle") { EmptyView() }
+    ShadowCallout(text, intent: intent, systemImage: intent == .success ? "checkmark.circle" : "arrow.right.circle", identifier: ShellAccessibilityID.syncConnectFinished.id) {
+      EmptyView()
+    }
   }
 
   private var intent: ShadowIntent {

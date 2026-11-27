@@ -21,6 +21,7 @@ public struct ShadowCallout<Action: View>: View {
   private let intent: ShadowIntent
   private let systemImage: String
   private let dismiss: ShadowCalloutDismiss?
+  private let identifier: String?
   private let action: Action
 
   public init(
@@ -29,9 +30,10 @@ public struct ShadowCallout<Action: View>: View {
     intent: ShadowIntent = .info,
     systemImage: String? = nil,
     dismiss: ShadowCalloutDismiss? = nil,
+    identifier: String? = nil,
     @ViewBuilder action: () -> Action
   ) {
-    self.init(Text(titleKey), message: message.map { Text($0) }, intent: intent, systemImage: systemImage, dismiss: dismiss, action: action)
+    self.init(Text(titleKey), message: message.map { Text($0) }, intent: intent, systemImage: systemImage, dismiss: dismiss, identifier: identifier, action: action)
   }
 
   public init(
@@ -40,6 +42,7 @@ public struct ShadowCallout<Action: View>: View {
     intent: ShadowIntent = .info,
     systemImage: String? = nil,
     dismiss: ShadowCalloutDismiss? = nil,
+    identifier: String? = nil,
     @ViewBuilder action: () -> Action
   ) {
     self.title = title
@@ -47,6 +50,7 @@ public struct ShadowCallout<Action: View>: View {
     self.intent = intent
     self.systemImage = systemImage ?? intent.systemImage
     self.dismiss = dismiss
+    self.identifier = identifier
     self.action = action()
   }
 
@@ -84,6 +88,7 @@ public struct ShadowCallout<Action: View>: View {
     .background(intent.background, in: shape)
     .overlay { shape.strokeBorder(intent.border, lineWidth: 1) }
     .accessibilityElement(children: .contain)
+    .shadowIdentifier(identifier)
   }
 
   private func dismissButton(_ dismiss: ShadowCalloutDismiss) -> some View {
@@ -96,6 +101,7 @@ public struct ShadowCallout<Action: View>: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel(dismiss.label)
+    .shadowIdentifier(ShadowIdentifier.child(identifier, .dismiss))
     .padding(-(Spacing.space2 + Spacing.space3 / 2))
   }
 }
@@ -103,13 +109,15 @@ public struct ShadowCallout<Action: View>: View {
 extension ShadowCallout where Action == EmptyView {
   public init(
     _ titleKey: LocalizedStringKey, message: LocalizedStringKey? = nil, intent: ShadowIntent = .info, systemImage: String? = nil,
-    dismiss: ShadowCalloutDismiss? = nil
+    dismiss: ShadowCalloutDismiss? = nil, identifier: String? = nil
   ) {
-    self.init(titleKey, message: message, intent: intent, systemImage: systemImage, dismiss: dismiss) { EmptyView() }
+    self.init(titleKey, message: message, intent: intent, systemImage: systemImage, dismiss: dismiss, identifier: identifier) { EmptyView() }
   }
 
-  public init(_ title: Text, message: Text? = nil, intent: ShadowIntent = .info, systemImage: String? = nil, dismiss: ShadowCalloutDismiss? = nil) {
-    self.init(title, message: message, intent: intent, systemImage: systemImage, dismiss: dismiss) { EmptyView() }
+  public init(
+    _ title: Text, message: Text? = nil, intent: ShadowIntent = .info, systemImage: String? = nil, dismiss: ShadowCalloutDismiss? = nil, identifier: String? = nil
+  ) {
+    self.init(title, message: message, intent: intent, systemImage: systemImage, dismiss: dismiss, identifier: identifier) { EmptyView() }
   }
 }
 

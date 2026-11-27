@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
@@ -25,7 +26,7 @@ struct RecoveryPhraseSetupView: View {
         Text("Your recovery phrase is set up.", tableName: "SyncKeys", bundle: .module),
         message: Text(
           "With it, any device can open your \(app.vaultNoun)'s keys, even when none of your devices is at hand. Keep it somewhere safe.", tableName: "SyncKeys", bundle: .module),
-        intent: .success, systemImage: "checkmark.shield"
+        intent: .success, systemImage: "checkmark.shield", identifier: ShellAccessibilityID.syncKeysFlowFinished.id
       ) { EmptyView() }
       if !isComplete {
         Text("A few of its copies finish the next time this device syncs.", tableName: "SyncKeys", bundle: .module)
@@ -44,12 +45,14 @@ struct RecoveryPhraseSetupView: View {
         Text("I Wrote Them Down", tableName: "SyncKeys", bundle: .module)
       }
       .buttonStyle(.shadowFilled)
+      .shellID(.syncKeysWroteDown)
     case .confirming, .saving:
       Button(action: model.showWordsAgain) {
         Text("Show the Words Again", tableName: "SyncKeys", bundle: .module)
       }
       .buttonStyle(.shadowBordered)
       .disabled(model.step == .saving)
+      .shellID(.syncKeysShowWordsAgain)
       Spacer(minLength: Spacing.space3)
       cancel.disabled(model.step == .saving)
       Button {
@@ -59,12 +62,14 @@ struct RecoveryPhraseSetupView: View {
       }
       .buttonStyle(.shadowFilled)
       .disabled(!model.canConfirm)
+      .shellID(.syncKeysSavePhrase)
     case .finished:
       Spacer(minLength: Spacing.space3)
       Button(action: close) {
         Text("Done", tableName: "SyncKeys", bundle: .module)
       }
       .buttonStyle(.shadowFilled)
+      .shellID(.syncKeysFlowDone)
     }
   }
 
@@ -73,6 +78,7 @@ struct RecoveryPhraseSetupView: View {
       Text("Cancel", tableName: "SyncKeys", bundle: .module)
     }
     .buttonStyle(.shadowBordered)
+    .shellID(.syncKeysFlowCancel)
   }
 }
 
@@ -114,7 +120,7 @@ private struct PhraseConfirmation: View {
         VStack(alignment: .leading, spacing: Spacing.space1) {
           Text("Word \(position)", tableName: "SyncKeys", bundle: .module).shadowFont(.subheadline)
           TextField(text: entry(position)) { Text("Word \(position)", tableName: "SyncKeys", bundle: .module) }
-            .shadowField()
+            .shadowField(identifier: ShellAccessibilityID.syncKeysWordField.row(String(position)))
             .autocorrectionDisabled()
             #if os(iOS)
               .textInputAutocapitalization(.never)
@@ -122,7 +128,8 @@ private struct PhraseConfirmation: View {
             .privacySensitive()
             .onSubmit { Task { await model.confirm() } }
           if model.mismatched.contains(position) {
-            ShadowValidationMessage(Text("This is not word \(position).", tableName: "SyncKeys", bundle: .module))
+            ShadowValidationMessage(
+              Text("This is not word \(position).", tableName: "SyncKeys", bundle: .module), identifier: ShellAccessibilityID.syncKeysWordIssue.row(String(position)))
           }
         }
       }

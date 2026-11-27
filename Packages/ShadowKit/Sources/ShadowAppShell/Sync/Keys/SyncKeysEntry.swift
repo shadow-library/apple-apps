@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import ShadowSyncRuntime
 import SwiftUI
@@ -38,14 +39,23 @@ struct SyncKeysButton: View {
       } label: {
         label
       }
+      .shellID(buttonID)
     #else
       Button {
         isPresented = true
       } label: {
         label
       }
+      .shellID(buttonID)
       .sheet(isPresented: $isPresented) { SyncKeysSheet(sync: sync, start: start) }
     #endif
+  }
+
+  private var buttonID: ShellAccessibilityID {
+    switch start {
+    case .overview: .syncKeysButtonOverview
+    case .phraseSetup: .syncKeysButtonPhraseSetup
+    }
   }
 
   @ViewBuilder
@@ -83,6 +93,7 @@ struct SyncKeysButton: View {
               } label: {
                 Text("Done", tableName: "SyncKeys", bundle: .module)
               }
+              .shellID(.syncKeysSheetDone)
             }
           }
       }
@@ -98,11 +109,13 @@ struct SyncKeysWaitingCallout: View {
   var body: some View {
     ShadowCallout(
       Text("Waiting for this \(app.vaultNoun)'s key from your other devices", tableName: "SyncKeys", bundle: .module),
-      message: Text("Enter your recovery phrase, or scan from another device, to bring it here now.", tableName: "SyncKeys", bundle: .module), intent: .info, systemImage: "key"
+      message: Text("Enter your recovery phrase, or scan from another device, to bring it here now.", tableName: "SyncKeys", bundle: .module), intent: .info, systemImage: "key",
+      identifier: ShellAccessibilityID.syncSettingsWaitingNotice.id
     ) {
       Button(action: open) {
         Text("Bring the Key Here", tableName: "SyncKeys", bundle: .module)
       }
+      .shellID(.syncSettingsWaitingOpen)
     }
   }
 }

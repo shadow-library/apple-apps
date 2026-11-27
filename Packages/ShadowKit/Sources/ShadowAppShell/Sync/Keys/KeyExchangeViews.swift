@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
@@ -29,7 +30,7 @@ struct KeyRequestView: View {
         Text("Type the six-digit code your other device shows. If it is not the code you expected, cancel.", tableName: "SyncKeys", bundle: .module)
           .foregroundStyle(ShadowColor.textSecondary)
         TextField(text: $model.code, prompt: Text(verbatim: "000000")) { Text("Code from the other device", tableName: "SyncKeys", bundle: .module) }
-          .shadowField()
+          .shadowField(identifier: ShellAccessibilityID.syncKeysCodeField.id)
           .monospacedDigit()
           .autocorrectionDisabled()
           #if os(iOS)
@@ -40,9 +41,12 @@ struct KeyRequestView: View {
           .disabled(model.step == .adding)
         if model.step == .adding { KeyFlowProgress(text: Text("Adding the key…", tableName: "SyncKeys", bundle: .module)) }
       case .finished:
-        ShadowCallout(Text("Your \(app.vaultNoun)'s key is on this device.", tableName: "SyncKeys", bundle: .module), intent: .success, systemImage: "key") { EmptyView() }
+        ShadowCallout(
+          Text("Your \(app.vaultNoun)'s key is on this device.", tableName: "SyncKeys", bundle: .module), intent: .success, systemImage: "key",
+          identifier: ShellAccessibilityID.syncKeysFlowFinished.id
+        ) { EmptyView() }
       case .ended(let reason):
-        ShadowCallout(Text(verbatim: reason.headline), intent: .warning, systemImage: "xmark.octagon") { EmptyView() }
+        ShadowCallout(Text(verbatim: reason.headline), intent: .warning, systemImage: "xmark.octagon", identifier: ShellAccessibilityID.syncKeysFlowEnded.id) { EmptyView() }
       }
     } footer: {
       footer
@@ -59,6 +63,7 @@ struct KeyRequestView: View {
         isScanning ? Text("Show This Device's Code", tableName: "SyncKeys", bundle: .module) : Text("Next: Scan Their Code", tableName: "SyncKeys", bundle: .module)
       }
       .buttonStyle(isScanning ? .shadowBordered : .shadowFilled)
+      .shellID(.syncKeysToggleScan)
       Spacer(minLength: Spacing.space3)
       cancel
     case .enteringCode, .adding:
@@ -71,12 +76,14 @@ struct KeyRequestView: View {
       }
       .buttonStyle(.shadowFilled)
       .disabled(!model.canAdd)
+      .shellID(.syncKeysAdd)
     case .finished, .ended:
       Spacer(minLength: Spacing.space3)
       Button(action: close) {
         Text("Done", tableName: "SyncKeys", bundle: .module)
       }
       .buttonStyle(.shadowFilled)
+      .shellID(.syncKeysFlowDone)
     }
   }
 
@@ -85,6 +92,7 @@ struct KeyRequestView: View {
       Text("Cancel", tableName: "SyncKeys", bundle: .module)
     }
     .buttonStyle(.shadowBordered)
+    .shellID(.syncKeysFlowCancel)
   }
 }
 
@@ -124,12 +132,14 @@ struct KeyResponseView: View {
           Text("The Other Device Scanned It", tableName: "SyncKeys", bundle: .module)
         }
         .buttonStyle(.shadowFilled)
+        .shellID(.syncKeysOtherDeviceScanned)
       case .showingCode:
         Spacer(minLength: Spacing.space3)
         Button(action: close) {
           Text("Done", tableName: "SyncKeys", bundle: .module)
         }
         .buttonStyle(.shadowFilled)
+        .shellID(.syncKeysFlowDone)
       case .awaitingRequest, .answering:
         Spacer(minLength: Spacing.space3)
         cancel.disabled(model.step == .answering)
@@ -142,6 +152,7 @@ struct KeyResponseView: View {
       Text("Cancel", tableName: "SyncKeys", bundle: .module)
     }
     .buttonStyle(.shadowBordered)
+    .shellID(.syncKeysFlowCancel)
   }
 
   private static func grouped(_ code: String) -> String {

@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
@@ -67,6 +68,7 @@ struct KeyCodeCopyButton: View {
       }
     }
     .buttonStyle(.shadowBordered)
+    .shellID(.syncKeysCopyCode)
   }
 }
 
@@ -79,7 +81,7 @@ struct KeyFlowSection<Content: View, Footer: View>: View {
   var body: some View {
     ShadowGroupedSection {
       VStack(alignment: .leading, spacing: Spacing.space3) {
-        if let failure { ShadowValidationMessage(failure.text) }
+        if let failure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.syncKeysFlowFailure.id) }
         content
         HStack(spacing: Spacing.space2) { footer }
       }

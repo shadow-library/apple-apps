@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
@@ -75,7 +76,7 @@ struct DiagnosticsView: View {
       message: Text(
         "The file describes the demo's \(identity.vaultNoun), not yours, but its log lines are all of \(identity.displayName)'s since it last opened, with personal values hidden.",
         tableName: "Diagnostics", bundle: .module),
-      intent: .info, systemImage: "play.circle")
+      intent: .info, systemImage: "play.circle", identifier: ShellAccessibilityID.diagnosticsDemoNotice.id)
   }
 
   private func line(_ systemImage: String, _ text: Text) -> some View {
@@ -91,7 +92,7 @@ struct DiagnosticsView: View {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         switch model.stage {
         case .idle:
-          prepareButton(Text("Prepare the File", tableName: "Diagnostics", bundle: .module))
+          prepareButton(Text("Prepare the File", tableName: "Diagnostics", bundle: .module), id: .diagnosticsPrepare)
         case .preparing:
           HStack(spacing: Spacing.space3) {
             ProgressView()
@@ -100,8 +101,10 @@ struct DiagnosticsView: View {
         case .ready(let archive):
           ready(archive)
         case .failed(let error):
-          ShadowCallout(Text("Did not finish", tableName: "Diagnostics", bundle: .module), message: error.text, intent: .warning)
-          prepareButton(Text("Try Again", tableName: "Diagnostics", bundle: .module))
+          ShadowCallout(
+            Text("Did not finish", tableName: "Diagnostics", bundle: .module), message: error.text, intent: .warning,
+            identifier: ShellAccessibilityID.diagnosticsFailureNotice.id)
+          prepareButton(Text("Try Again", tableName: "Diagnostics", bundle: .module), id: .diagnosticsTryAgain)
         }
       }
       .padding(Spacing.space3)
@@ -117,6 +120,7 @@ struct DiagnosticsView: View {
   @ViewBuilder
   private func ready(_ archive: DiagnosticsArchive) -> some View {
     ShadowBadge(Text("Ready", tableName: "Diagnostics", bundle: .module), intent: .success)
+      .shellID(.diagnosticsReady)
     Text(verbatim: archive.fileName).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).textSelection(.enabled)
     HStack(spacing: Spacing.space3) {
       Button {
@@ -125,13 +129,15 @@ struct DiagnosticsView: View {
         Text("Save…", tableName: "Diagnostics", bundle: .module)
       }
       .buttonStyle(.shadowFilled)
+      .shellID(.diagnosticsSave)
       if let file = model.file {
         ShareLink(item: file, preview: SharePreview(Text(verbatim: archive.fileName))) {
           Text("Share…", tableName: "Diagnostics", bundle: .module)
         }
+        .shellID(.diagnosticsShare)
       }
     }
-    if let failure = model.saveFailure { ShadowValidationMessage(failure.text) }
+    if let failure = model.saveFailure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.diagnosticsSaveFailure.id) }
     DisclosureGroup(isExpanded: $showsSummary) {
       Text(verbatim: archive.summary)
         .shadowFont(.monoBody)
@@ -140,20 +146,23 @@ struct DiagnosticsView: View {
     } label: {
       Text("Show the Summary", tableName: "Diagnostics", bundle: .module)
     }
+    .shellID(.diagnosticsSummary)
     Button(role: .destructive) {
       model.clear()
     } label: {
       Text("Clear", tableName: "Diagnostics", bundle: .module)
     }
+    .shellID(.diagnosticsClear)
   }
 
-  private func prepareButton(_ title: Text) -> some View {
+  private func prepareButton(_ title: Text, id: ShellAccessibilityID) -> some View {
     Button {
       Task { await model.prepare() }
     } label: {
       title
     }
     .buttonStyle(.shadowFilled)
+    .shellID(id)
   }
 }
 
@@ -173,6 +182,7 @@ struct DiagnosticsAboutSection: View {
         }
       }
       .buttonStyle(.shadowRow)
+      .shellID(.aboutDiagnostics)
     } footer: {
       Text(
         "A file of technical details to send with a support request. It never holds your \(identity.vaultNoun)'s content, your keys or anything that names you.",

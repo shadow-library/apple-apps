@@ -1,3 +1,4 @@
+import ShadowCore
 import SwiftUI
 
 struct SyncSettingsButton: View {
@@ -18,12 +19,14 @@ struct SyncSettingsButton: View {
       } label: {
         label
       }
+      .shellID(.syncSettingsButton)
     #else
       Button {
         isPresented = true
       } label: {
         label
       }
+      .shellID(.syncSettingsButton)
       .sheet(isPresented: $isPresented) { SyncSettingsSheet(sync: sync) }
     #endif
   }
@@ -53,6 +56,7 @@ struct SyncSettingsButton: View {
               } label: {
                 Text("Done", tableName: "SyncSettings", bundle: .module)
               }
+              .shellID(.syncSettingsSheetDone)
             }
           }
       }

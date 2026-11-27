@@ -23,10 +23,12 @@ nonisolated public enum ShadowToastPlacement: Hashable, Sendable, CaseIterable {
 
 nonisolated public struct ShadowToastButton: Sendable {
   public let title: LocalizedStringResource
+  public let identifier: String?
   public let perform: @MainActor @Sendable () -> Void
 
-  public init(_ title: LocalizedStringResource, perform: @escaping @MainActor @Sendable () -> Void) {
+  public init(_ title: LocalizedStringResource, identifier: String? = nil, perform: @escaping @MainActor @Sendable () -> Void) {
     self.title = title
+    self.identifier = identifier
     self.perform = perform
   }
 }

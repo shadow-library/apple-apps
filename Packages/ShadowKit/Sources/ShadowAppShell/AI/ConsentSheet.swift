@@ -1,5 +1,6 @@
 import Observation
 import ShadowAI
+import ShadowCore
 import ShadowDesignSystem
 import ShadowStore
 import SwiftUI
@@ -54,7 +55,7 @@ struct ConsentSheet: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space4) {
-        if let failure = model.failure { ShadowValidationMessage(failure.text) }
+        if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.consentFailure.id) }
         destination
         explanation
         Text("You can revoke this at any time in AI settings.", tableName: "AISettings", bundle: .module).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
@@ -66,8 +67,11 @@ struct ConsentSheet: View {
       model.request.provider == .demo
         ? Text("Let the demo use this?", tableName: "AISettings", bundle: .module)
         : Text("Send this to \(model.request.provider.displayName)?", tableName: "AISettings", bundle: .module),
-      cancel: ShadowSheetCancel(Text("Don't Allow", tableName: "AISettings", bundle: .module), isDisabled: model.isBusy, action: onDeclined),
-      confirm: ShadowSheetConfirm(Text("Allow", tableName: "AISettings", bundle: .module), isDisabled: !model.canAllow, submitShortcut: true) {
+      cancel: ShadowSheetCancel(
+        Text("Don't Allow", tableName: "AISettings", bundle: .module), isDisabled: model.isBusy, identifier: ShellAccessibilityID.consentDeny.id, action: onDeclined),
+      confirm: ShadowSheetConfirm(
+        Text("Allow", tableName: "AISettings", bundle: .module), isDisabled: !model.canAllow, submitShortcut: true, identifier: ShellAccessibilityID.consentAllow.id
+      ) {
         Task {
           if await model.allow() { onAllowed() }
         }
@@ -99,7 +103,7 @@ struct ConsentSheet: View {
       ShadowCallout(
         Text("This request needs a newer version of \(model.appName).", tableName: "AISettings", bundle: .module),
         message: Text("It describes data this version cannot explain, so nothing can be allowed here.", tableName: "AISettings", bundle: .module), intent: .warning,
-        systemImage: "exclamationmark.triangle"
+        systemImage: "exclamationmark.triangle", identifier: ShellAccessibilityID.consentUnsupportedNotice.id
       ) { EmptyView() }
     }
   }

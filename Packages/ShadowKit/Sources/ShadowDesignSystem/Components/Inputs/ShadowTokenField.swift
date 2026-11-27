@@ -21,6 +21,7 @@ public struct ShadowTokenField<Value: Hashable & Sendable>: View {
 
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.shadowValidationMessage) private var message
+  @Environment(\.shadowValidationIdentifier) private var messageIdentifier
   @Environment(\.shadowPreviewFieldFocus) private var previewFocus
   @Environment(\.shadowPreviewTokenSelection) private var previewSelection
   @FocusState private var isFocused: Bool
@@ -64,7 +65,7 @@ public struct ShadowTokenField<Value: Hashable & Sendable>: View {
         ShadowTokenSuggestions(values: matches, label: rules.label, highlighted: highlighted, choose: choose)
           .padding(.top, Spacing.space1)
       }
-      if let message { ShadowValidationMessage(message) }
+      if let message { ShadowValidationMessage(message, identifier: messageIdentifier) }
     }
     .sensoryFeedback(.warning, trigger: rejections)
     .onChange(of: raw) { _, newValue in rawChanged(newValue) }

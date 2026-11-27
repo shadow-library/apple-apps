@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
@@ -11,13 +12,14 @@ struct UnrestrictedModelSection: View {
         TextField(text: $model.unrestrictedDraft, prompt: Text("Model identifier", tableName: "AISettings", bundle: .module)) {
           Text("Unrestricted writing model", tableName: "AISettings", bundle: .module)
         }
-        .shadowField()
+        .shadowField(identifier: ShellAccessibilityID.aiUnrestrictedField.id)
         .autocorrectionDisabled()
         #if os(iOS)
           .textInputAutocapitalization(.never)
         #endif
         if model.unrestrictedIssue != nil {
-          ShadowValidationMessage(Text("A model identifier has no spaces.", tableName: "AISettings", bundle: .module))
+          ShadowValidationMessage(
+            Text("A model identifier has no spaces.", tableName: "AISettings", bundle: .module), identifier: ShellAccessibilityID.aiUnrestrictedIssue.id)
         }
         HStack {
           Spacer(minLength: Spacing.space3)
@@ -27,6 +29,7 @@ struct UnrestrictedModelSection: View {
             Text("Save Model", tableName: "AISettings", bundle: .module)
           }
           .disabled(!model.canSaveUnrestricted)
+          .shellID(.aiUnrestrictedSave)
         }
       }
       .padding(Spacing.space3)

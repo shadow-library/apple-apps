@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import ShadowSyncS3
 import SwiftUI
@@ -23,17 +24,18 @@ struct SyncS3FormView: View {
         Text("Addressing", tableName: "SyncSettings", bundle: .module)
       }
       .pickerStyle(.segmented)
+      .shellID(.syncS3Addressing)
       field(.credentials, title: Text("Access key ID", tableName: "SyncSettings", bundle: .module), text: $model.s3.accessKeyID, prompt: nil, showsIssue: false)
       VStack(alignment: .leading, spacing: Spacing.space1) {
         Text("Secret access key", tableName: "SyncSettings", bundle: .module).shadowFont(.subheadline)
         SecureField(text: edited($model.s3.secretAccessKey)) {
           Text("Secret access key", tableName: "SyncSettings", bundle: .module)
         }
-        .shadowField()
+        .shadowField(identifier: ShellAccessibilityID.syncS3Secret.id)
         .textContentType(.password)
         .autocorrectionDisabled()
         .onSubmit { Task { await model.submitS3() } }
-        if let issue = model.s3Issue, issue.field == .credentials { ShadowValidationMessage(Text(verbatim: issue.message)) }
+        if let issue = model.s3Issue, issue.field == .credentials { ShadowValidationMessage(Text(verbatim: issue.message), identifier: ShellAccessibilityID.syncS3SecretIssue.id) }
       }
       Text(
         "The keys need permission to list, read, write and delete in the bucket. They are kept in your keychain, which shares them with your other devices, and never in the \(app.vaultNoun).",
@@ -49,6 +51,7 @@ struct SyncS3FormView: View {
         }
         .buttonStyle(.shadowFilled)
         .disabled(!model.s3.isComplete)
+        .shellID(.syncS3Submit)
       }
     }
   }
@@ -57,13 +60,15 @@ struct SyncS3FormView: View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       title.shadowFont(.subheadline)
       TextField(text: edited(text), prompt: prompt) { title }
-        .shadowField()
+        .shadowField(identifier: ShellAccessibilityID.syncS3Field.row(field.rawValue))
         .autocorrectionDisabled()
         #if os(iOS)
           .textInputAutocapitalization(.never)
           .keyboardType(field == .endpoint ? .URL : .asciiCapable)
         #endif
-      if showsIssue, let issue = model.s3Issue, issue.field == field { ShadowValidationMessage(Text(verbatim: issue.message)) }
+      if showsIssue, let issue = model.s3Issue, issue.field == field {
+        ShadowValidationMessage(Text(verbatim: issue.message), identifier: ShellAccessibilityID.syncS3FieldIssue.row(field.rawValue))
+      }
     }
   }
 

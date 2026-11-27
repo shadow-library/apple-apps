@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
@@ -23,6 +24,7 @@ public struct SyncStatusIndicator: View {
       }
       .help(Text(verbatim: indicator.headline))
       .accessibilityLabel(Text(verbatim: indicator.accessibilityLabel))
+      .shellID(.syncStatusIndicator)
       .popover(isPresented: $isPresented) { SyncStatusDetail(indicator: indicator).appIdentity(sync.identity) }
     }
   }

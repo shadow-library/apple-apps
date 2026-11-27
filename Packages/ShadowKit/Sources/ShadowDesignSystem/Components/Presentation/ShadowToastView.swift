@@ -128,6 +128,7 @@ public struct ShadowToastView: View {
         .buttonStyle(.plain)
         .foregroundStyle(ShadowColor.accentText)
         .focused($focusedControl, equals: .action)
+        .shadowIdentifier(action.identifier)
       }
       if let dismissLabel = toast.dismissLabel, let onDismiss {
         Button(action: onDismiss) {

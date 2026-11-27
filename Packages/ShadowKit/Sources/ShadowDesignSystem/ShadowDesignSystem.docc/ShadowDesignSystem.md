@@ -21,6 +21,7 @@ The library contains no user-facing strings. Every title, label and message is p
 - <doc:Tokens>
 - <doc:GlassRules>
 - <doc:PlatformBehaviour>
+- <doc:Identifiers>
 
 ### Tokens
 
@@ -163,3 +164,7 @@ The library contains no user-facing strings. Every title, label and message is p
 - ``ShadowAccountMenu``
 - ``ShadowOrganizationSwitcher``
 - ``ShadowOrganization``
+
+### Identifiers
+
+- ``ShadowIdentifier``

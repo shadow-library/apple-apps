@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
@@ -34,6 +35,7 @@ public struct TryDemoButton: View {
         }
       }
       .disabled(entry.isEntering)
+      .shellID(.demoTry)
     }
   }
 }
@@ -102,7 +104,7 @@ public struct DemoBanner: View {
     .background(ShadowColor.surfaceRaised)
     .overlay(alignment: .bottom) { ShadowColor.borderSubtle.frame(height: 1) }
     .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("demo-banner")
+    .shellID(.demoBanner)
     .confirmationDialog(Text("Leave the demo?", tableName: "Demo", bundle: .module), isPresented: $isConfirming, titleVisibility: .visible) {
       Button(role: .destructive, action: leave) {
         Text("Leave Demo", tableName: "Demo", bundle: .module)
@@ -131,6 +133,7 @@ public struct DemoBanner: View {
     }
     .buttonStyle(ShadowButtonStyle(.bordered))
     .controlSize(.small)
+    .shellID(.demoLeave)
   }
 }
 
@@ -176,6 +179,7 @@ private struct DemoSessionChrome<Demo>: ViewModifier {
       } label: {
         Text("OK", tableName: "Demo", bundle: .module)
       }
+      .shellID(.demoFailureDismiss)
     } message: {
       Text(verbatim: session.failure?.localizedDescription ?? "")
     }

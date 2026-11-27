@@ -44,19 +44,18 @@ public struct ShadowSheetCancel {
   let title: Text
   let isDisabled: Bool
   let systemImage: String
+  let identifier: String?
   let perform: () -> Void
 
-  public init(_ title: LocalizedStringKey, systemImage: String = "xmark", isDisabled: Bool = false, action: @escaping () -> Void) {
-    self.title = Text(title)
-    self.isDisabled = isDisabled
-    self.systemImage = systemImage
-    perform = action
+  public init(_ title: LocalizedStringKey, systemImage: String = "xmark", isDisabled: Bool = false, identifier: String? = nil, action: @escaping () -> Void) {
+    self.init(Text(title), systemImage: systemImage, isDisabled: isDisabled, identifier: identifier, action: action)
   }
 
-  public init(_ title: Text, systemImage: String = "xmark", isDisabled: Bool = false, action: @escaping () -> Void) {
+  public init(_ title: Text, systemImage: String = "xmark", isDisabled: Bool = false, identifier: String? = nil, action: @escaping () -> Void) {
     self.title = title
     self.isDisabled = isDisabled
     self.systemImage = systemImage
+    self.identifier = identifier
     perform = action
   }
 }
@@ -68,17 +67,24 @@ public struct ShadowSheetConfirm {
   let systemImage: String
   let isDisabled: Bool
   let submitShortcut: Bool
+  let identifier: String
   let perform: () -> Void
 
-  public init(_ title: LocalizedStringKey, systemImage: String = "checkmark", isDisabled: Bool = false, submitShortcut: Bool = false, action: @escaping () -> Void) {
-    self.init(Text(title), systemImage: systemImage, isDisabled: isDisabled, submitShortcut: submitShortcut, action: action)
+  public init(
+    _ title: LocalizedStringKey, systemImage: String = "checkmark", isDisabled: Bool = false, submitShortcut: Bool = false, identifier: String? = nil,
+    action: @escaping () -> Void
+  ) {
+    self.init(Text(title), systemImage: systemImage, isDisabled: isDisabled, submitShortcut: submitShortcut, identifier: identifier, action: action)
   }
 
-  public init(_ title: Text, systemImage: String = "checkmark", isDisabled: Bool = false, submitShortcut: Bool = false, action: @escaping () -> Void) {
+  public init(
+    _ title: Text, systemImage: String = "checkmark", isDisabled: Bool = false, submitShortcut: Bool = false, identifier: String? = nil, action: @escaping () -> Void
+  ) {
     self.title = title
     self.systemImage = systemImage
     self.isDisabled = isDisabled
     self.submitShortcut = submitShortcut
+    self.identifier = identifier ?? Self.accessibilityIdentifier
     perform = action
   }
 }
@@ -272,6 +278,7 @@ private struct ShadowSheetHeaderModifier: ViewModifier {
       Button(role: .cancel, action: cancel.perform) { ShadowSheetActionLabel(title: cancel.title, systemImage: cancel.systemImage) }
         .disabled(cancel.isDisabled)
         .shadowBarItem()
+        .shadowIdentifier(cancel.identifier)
     }
     if let confirm {
       ToolbarItem(placement: .confirmationAction) {
@@ -279,13 +286,13 @@ private struct ShadowSheetHeaderModifier: ViewModifier {
           Button(action: confirm.perform) { ShadowSheetActionLabel(title: confirm.title, systemImage: confirm.systemImage) }
             .keyboardShortcut(.defaultAction)
             .disabled(confirm.isDisabled)
-            .accessibilityIdentifier(ShadowSheetConfirm.accessibilityIdentifier)
+            .accessibilityIdentifier(confirm.identifier)
         #else
           Button(action: confirm.perform) { ShadowSheetActionLabel(title: confirm.title, systemImage: confirm.systemImage) }
             .shadowToolbarProminent()
             .keyboardShortcut(.defaultAction)
             .disabled(confirm.isDisabled)
-            .accessibilityIdentifier(ShadowSheetConfirm.accessibilityIdentifier)
+            .accessibilityIdentifier(confirm.identifier)
         #endif
       }
     }

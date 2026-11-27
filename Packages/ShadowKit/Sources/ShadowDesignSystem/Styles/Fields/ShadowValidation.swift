@@ -2,12 +2,14 @@ import SwiftUI
 
 extension EnvironmentValues {
   @Entry var shadowValidationMessage: Text?
+  @Entry var shadowValidationIdentifier: String?
   @Entry var shadowPreviewFieldFocus: Bool?
 }
 
 extension View {
-  public func shadowValidation(_ message: Text?) -> some View {
+  public func shadowValidation(_ message: Text?, identifier: String? = nil) -> some View {
     environment(\.shadowValidationMessage, message)
+      .environment(\.shadowValidationIdentifier, identifier)
   }
 
   @_spi(Preview) public func shadowPreviewFieldFocus(_ isFocused: Bool?) -> some View {
@@ -17,9 +19,11 @@ extension View {
 
 public struct ShadowValidationMessage: View {
   private let message: Text
+  private let identifier: String?
 
-  public init(_ message: Text) {
+  public init(_ message: Text, identifier: String? = nil) {
     self.message = message
+    self.identifier = identifier
   }
 
   public var body: some View {
@@ -33,5 +37,6 @@ public struct ShadowValidationMessage: View {
     .shadowFont(.footnote)
     .foregroundStyle(ShadowColor.destructiveLabel)
     .accessibilityElement(children: .combine)
+    .shadowIdentifier(identifier)
   }
 }

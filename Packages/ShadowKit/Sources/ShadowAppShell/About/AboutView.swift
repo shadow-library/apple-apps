@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
@@ -76,6 +77,7 @@ public struct AboutView: View {
           }
         }
         .buttonStyle(.shadowRow)
+        .shellID(Self.id(of: link))
       }
     } header: {
       Text("Privacy and support", tableName: "About", bundle: .module).shadowFont(.headline)
@@ -92,6 +94,7 @@ public struct AboutView: View {
         }
       }
       .buttonStyle(.shadowRow)
+      .shellID(.aboutAcknowledgements)
     } footer: {
       Text("The notices of the third-party work \(identity.displayName) includes.", tableName: "About", bundle: .module)
     }
@@ -102,6 +105,14 @@ public struct AboutView: View {
     case .privacyPolicy: Text("Privacy Policy", tableName: "About", bundle: .module)
     case .support: Text("Support", tableName: "About", bundle: .module)
     case .contact: Text("Contact", tableName: "About", bundle: .module)
+    }
+  }
+
+  private static func id(of link: AboutLink) -> ShellAccessibilityID {
+    switch link {
+    case .privacyPolicy: .aboutPrivacyPolicy
+    case .support: .aboutSupport
+    case .contact: .aboutContact
     }
   }
 

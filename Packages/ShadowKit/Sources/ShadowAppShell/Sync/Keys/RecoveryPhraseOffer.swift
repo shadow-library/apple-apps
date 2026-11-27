@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ShadowCore
 import ShadowDesignSystem
 import ShadowSync
 import ShadowSyncRuntime
@@ -45,18 +46,20 @@ struct RecoveryPhraseOfferCallout: View {
       Text("Set up a recovery phrase", tableName: "SyncKeys", bundle: .module),
       message: Text(
         "If you ever lose all your devices, a recovery phrase is the only way back into your synced \(offer.sync.identity.vaultNoun).", tableName: "SyncKeys", bundle: .module),
-      intent: .info, systemImage: "checkmark.shield"
+      intent: .info, systemImage: "checkmark.shield", identifier: ShellAccessibilityID.syncOfferNotice.id
     ) {
       if let open {
         Button(action: open) {
           Text("Set Up Recovery Phrase", tableName: "SyncKeys", bundle: .module)
         }
+        .shellID(.syncOfferSetUp)
       } else {
         SyncKeysButton(start: .phraseSetup)
       }
       Button(action: offer.decline) {
         Text("Not Now", tableName: "SyncKeys", bundle: .module)
       }
+      .shellID(.syncOfferDecline)
     }
   }
 }

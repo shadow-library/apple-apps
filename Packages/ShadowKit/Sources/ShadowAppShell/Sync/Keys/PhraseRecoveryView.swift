@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import ShadowSync
 import SwiftUI
@@ -13,7 +14,8 @@ struct PhraseRecoveryView: View {
       if case .finished(let added) = model.step {
         ShadowCallout(
           Text("Your \(app.vaultNoun)'s key is on this device.", tableName: "SyncKeys", bundle: .module),
-          message: added > 1 ? Text("\(added) keys were added.", tableName: "SyncKeys", bundle: .module) : nil, intent: .success, systemImage: "key"
+          message: added > 1 ? Text("\(added) keys were added.", tableName: "SyncKeys", bundle: .module) : nil, intent: .success, systemImage: "key",
+          identifier: ShellAccessibilityID.syncKeysFlowFinished.id
         ) { EmptyView() }
       } else {
         Text("Type or paste the 24 words of your recovery phrase, in order. Capitals and extra spaces do not matter.", tableName: "SyncKeys", bundle: .module)
@@ -21,6 +23,7 @@ struct PhraseRecoveryView: View {
         ShadowTextEditor(text: edited($model.text), placeholder: Text("Recovery phrase", tableName: "SyncKeys", bundle: .module), minHeight: 96) { _ in
           Text("\(wordCount) of 24 words", tableName: "SyncKeys", bundle: .module)
         }
+        .shellID(.syncKeysPhraseEditor)
         .autocorrectionDisabled()
         #if os(iOS)
           .textInputAutocapitalization(.never)
@@ -37,12 +40,14 @@ struct PhraseRecoveryView: View {
           Text("Done", tableName: "SyncKeys", bundle: .module)
         }
         .buttonStyle(.shadowFilled)
+        .shellID(.syncKeysFlowDone)
       } else {
         Button(action: close) {
           Text("Cancel", tableName: "SyncKeys", bundle: .module)
         }
         .buttonStyle(.shadowBordered)
         .disabled(model.step == .recovering)
+        .shellID(.syncKeysFlowCancel)
         Button {
           Task { await model.recover() }
         } label: {
@@ -50,6 +55,7 @@ struct PhraseRecoveryView: View {
         }
         .buttonStyle(.shadowFilled)
         .disabled(!model.canRecover)
+        .shellID(.syncKeysRecover)
       }
     }
   }

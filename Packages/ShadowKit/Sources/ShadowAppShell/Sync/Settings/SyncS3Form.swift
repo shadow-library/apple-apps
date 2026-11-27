@@ -3,7 +3,7 @@ import ShadowSyncRuntime
 import ShadowSyncS3
 
 nonisolated struct SyncS3Form: Equatable, Sendable {
-  enum Field: Hashable, Sendable {
+  enum Field: String, CaseIterable, Hashable, Sendable {
     case endpoint
     case region
     case bucket

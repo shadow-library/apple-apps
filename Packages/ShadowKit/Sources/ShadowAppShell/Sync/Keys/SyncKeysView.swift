@@ -16,7 +16,7 @@ struct SyncKeysView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
-        if let failure = model.failure { ShadowValidationMessage(failure.text) }
+        if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.syncKeysFailure.id) }
         if let notice = model.notice { NoticeCallout(notice: notice) }
         switch model.overview {
         case .loading:
@@ -112,6 +112,7 @@ private struct GetKeySection: View {
             }
           }
           .buttonStyle(.shadowBordered)
+          .shellID(.syncKeysEnterPhrase)
           Button {
             Task { await model.startRequest() }
           } label: {
@@ -122,6 +123,7 @@ private struct GetKeySection: View {
             }
           }
           .buttonStyle(.shadowFilled)
+          .shellID(.syncKeysScan)
         }
       }
       .padding(Spacing.space3)
@@ -146,19 +148,21 @@ private struct RecoveryPhraseSection: View {
           ShadowCallout(
             Text("Make a new recovery phrase?", tableName: "SyncKeys", bundle: .module),
             message: Text("The phrase you have now stops working for your \(app.vaultNoun) once the new one is saved.", tableName: "SyncKeys", bundle: .module), intent: .warning,
-            systemImage: "questionmark.circle"
+            systemImage: "questionmark.circle", identifier: ShellAccessibilityID.syncKeysNewPhraseNotice.id
           ) {
             Button {
               isConfirmingNew = false
             } label: {
               Text("Cancel", tableName: "SyncKeys", bundle: .module)
             }
+            .shellID(.syncKeysNewPhraseCancel)
             Button {
               isConfirmingNew = false
               Task { await model.startSetup() }
             } label: {
               Text("Make a New Phrase", tableName: "SyncKeys", bundle: .module)
             }
+            .shellID(.syncKeysNewPhraseConfirm)
           }
         } else if let recovery = keys.recovery {
           HStack {
@@ -170,6 +174,7 @@ private struct RecoveryPhraseSection: View {
                 Text("Set Up Recovery Phrase", tableName: "SyncKeys", bundle: .module)
               }
               .buttonStyle(.shadowFilled)
+              .shellID(.syncKeysSetUpPhrase)
             } else {
               Button {
                 isConfirmingNew = true
@@ -177,6 +182,7 @@ private struct RecoveryPhraseSection: View {
                 Text("Make a New Phrase…", tableName: "SyncKeys", bundle: .module)
               }
               .buttonStyle(.shadowBordered)
+              .shellID(.syncKeysNewPhrase)
             }
           }
         }
@@ -205,7 +211,7 @@ private struct RecoveryPhraseSection: View {
         message: Text(
           "The phrase you wrote down on this device no longer opens your \(app.vaultNoun)'s keys. Use the new phrase, or make a new one here.", tableName: "SyncKeys",
           bundle: .module),
-        intent: .warning, systemImage: "exclamationmark.shield"
+        intent: .warning, systemImage: "exclamationmark.shield", identifier: ShellAccessibilityID.syncKeysPhraseReplacedNotice.id
       ) { EmptyView() }
     case nil:
       if keys.recoveryFailure == nil { ProgressView().frame(maxWidth: .infinity) }
@@ -235,6 +241,7 @@ private struct SendKeySection: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      .shellID(.syncKeysSend)
       .padding(Spacing.space3)
     } header: {
       Text("Other Devices", tableName: "SyncKeys", bundle: .module).shadowFont(.headline)
@@ -321,13 +328,19 @@ private struct NoticeCallout: View {
   var body: some View {
     switch notice {
     case .keyArrived:
-      ShadowCallout(Text("Your \(app.vaultNoun)'s key is on this device. Sync starts now.", tableName: "SyncKeys", bundle: .module), intent: .success, systemImage: "key") {
+      ShadowCallout(
+        Text("Your \(app.vaultNoun)'s key is on this device. Sync starts now.", tableName: "SyncKeys", bundle: .module), intent: .success, systemImage: "key",
+        identifier: ShellAccessibilityID.syncKeysNotice.id
+      ) {
         EmptyView()
       }
     case .phraseSaved:
-      ShadowCallout(Text("Your recovery phrase is saved.", tableName: "SyncKeys", bundle: .module), intent: .success, systemImage: "checkmark.shield") { EmptyView() }
+      ShadowCallout(
+        Text("Your recovery phrase is saved.", tableName: "SyncKeys", bundle: .module), intent: .success, systemImage: "checkmark.shield",
+        identifier: ShellAccessibilityID.syncKeysNotice.id
+      ) { EmptyView() }
     case .flowStopped(let reason):
-      ShadowCallout(Text(verbatim: reason), intent: .warning, systemImage: "exclamationmark.triangle") { EmptyView() }
+      ShadowCallout(Text(verbatim: reason), intent: .warning, systemImage: "exclamationmark.triangle", identifier: ShellAccessibilityID.syncKeysNotice.id) { EmptyView() }
     }
   }
 }

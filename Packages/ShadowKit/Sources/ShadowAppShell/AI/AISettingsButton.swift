@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowStore
 import SwiftUI
 
@@ -26,12 +27,14 @@ public struct AISettingsButton<Links: View>: View {
       } label: {
         label
       }
+      .shellID(.aiSettingsButton)
     #else
       Button {
         isPresented = true
       } label: {
         label
       }
+      .shellID(.aiSettingsButton)
       .sheet(isPresented: $isPresented) { AISettingsSheet(services: services, store: store, links: links(store)) }
     #endif
   }
@@ -68,6 +71,7 @@ public struct AISettingsButton<Links: View>: View {
                   Image(systemName: "arrow.triangle.2.circlepath")
                 }
               }
+              .shellID(.aiSettingsSyncLink)
             }
             ToolbarItem(placement: .topBarLeading) { links }
             ToolbarItem(placement: .confirmationAction) {
@@ -76,6 +80,7 @@ public struct AISettingsButton<Links: View>: View {
               } label: {
                 Text("Done", tableName: "AISettings", bundle: .module)
               }
+              .shellID(.aiSettingsDone)
             }
           }
       }
