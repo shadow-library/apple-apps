@@ -64,8 +64,7 @@ final class FeaturesModel {
     await apply(changes)
   }
 
-  func confirm() async {
-    guard let confirmation else { return }
+  func confirm(_ confirmation: Confirmation) async {
     self.confirmation = nil
     await apply(confirmation.changes)
   }

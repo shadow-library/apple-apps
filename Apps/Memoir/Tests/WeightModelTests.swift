@@ -48,10 +48,13 @@ struct WeightModelTests {
     #expect(asked.existing.kilograms == DecimalText("72.4") && asked.kilograms == DecimalText("72.9"))
     #expect(try await weight(on: TestClock.day0, in: context)?.kilograms == DecimalText("72.4"), "asking writes nothing")
     model.cancelReplacement()
-    #expect(await model.save(confirmingReplacement: true) == false, "a cancelled question confirms nothing")
+    #expect(model.replacement == nil)
     #expect(await model.save() == false)
+    #expect(try await weight(on: TestClock.day0, in: context)?.kilograms == DecimalText("72.4"), "a cancelled question replaces nothing")
 
-    #expect(await model.save(confirmingReplacement: true))
+    let reasked = try #require(model.replacement)
+    model.cancelReplacement()
+    #expect(await model.save(confirming: reasked))
 
     #expect(model.replacement == nil)
     #expect(try await weight(on: TestClock.day0, in: context)?.kilograms == DecimalText("72.9"))

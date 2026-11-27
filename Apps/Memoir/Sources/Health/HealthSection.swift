@@ -35,9 +35,9 @@ struct HealthSection: View {
     .confirmationDialog(
       Text("Read Health on this device instead?", tableName: "Health"),
       isPresented: Binding(get: { model.takeover != nil }, set: { if !$0 { model.cancelTakeover() } }), titleVisibility: .visible, presenting: model.takeover
-    ) { _ in
+    ) { takeover in
       Button {
-        Task { await model.confirmTakeover() }
+        Task { await model.confirmTakeover(takeover) }
       } label: {
         Text("Read here instead", tableName: "Health")
       }

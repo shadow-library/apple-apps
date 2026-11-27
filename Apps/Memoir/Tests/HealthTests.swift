@@ -114,11 +114,13 @@ struct HealthReadingModelTests {
       #expect(try await reader(in: context.stores)?.name == "Phone", "asking changes nothing")
       try await TestClock.until("the other reader shows") { second.otherReader?.name == "Phone" }
       second.cancelTakeover()
-      await second.confirmTakeover()
+      #expect(second.takeover == nil)
       #expect(try await reader(in: context.stores)?.name == "Phone", "a cancelled question takes nothing over")
 
       await second.set(.steps, reading: true)
-      await second.confirmTakeover()
+      let asked = try #require(second.takeover)
+      second.cancelTakeover()
+      await second.confirmTakeover(asked)
 
       #expect(try await reader(in: context.stores)?.name == "Pad")
       try await TestClock.until("the pad reads") { second.isReading(.steps) }
@@ -142,12 +144,12 @@ struct HealthReadingModelTests {
     try await QuestsObservation { await first.observe() }.during {
       try await TestClock.until("the phone reads") { first.isReading(.water) }
       await second.set(.steps, reading: true)
-      await second.confirmTakeover()
+      await second.confirmTakeover(try #require(second.takeover))
       try await TestClock.until("the phone sees the role move") { first.reading.isEmpty }
       #expect(phone.preferences.metrics.isEmpty)
 
       await first.set(.steps, reading: true)
-      await first.confirmTakeover()
+      await first.confirmTakeover(try #require(first.takeover))
 
       try await TestClock.until("the phone reads again") { first.isReading(.steps) }
       #expect(phone.preferences.metrics == [.steps])

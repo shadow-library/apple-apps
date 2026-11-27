@@ -54,15 +54,14 @@ struct PlanStart: View {
       guard (try? await Task.sleep(for: .seconds(delay) + .milliseconds(1))) != nil else { return }
       reread += 1
     }
-    .confirmationDialog(Text("Discard this plan?", tableName: "PlanCard"), isPresented: isDiscarding, titleVisibility: .visible) {
+    .confirmationDialog(Text("Discard this plan?", tableName: "PlanCard"), isPresented: isDiscarding, titleVisibility: .visible, presenting: presenter.discarding) { card in
       Button(role: .destructive) {
-        guard let card = presenter.discarding else { return }
         Task { await card.discard() }
       } label: {
         Text("Discard", tableName: "PlanCard")
       }
       .shadowDestructiveDialogAction()
-    } message: {
+    } message: { _ in
       Text("Nothing in it becomes the chapter's plan. You can plan the chapter again.", tableName: "PlanCard")
     }
     .confirmationDialog(Text("Stop planning?", tableName: "PlanCard"), isPresented: isStopping, presenting: stopping) { line in

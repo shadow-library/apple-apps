@@ -130,12 +130,14 @@ struct FeaturesModelTests {
     #expect(FeaturesView.pauseTitle(1) == "Pause 1 quest?")
 
     model.cancelConfirmation()
-    await model.confirm()
+    #expect(model.confirmation == nil)
     #expect(try await world.record()?.isEnabled(.quests) == true, "a cancelled question changes nothing")
     #expect(try await FeaturesTesting.pauses(in: world.context).isEmpty)
 
     await model.set(.quests, enabled: false)
-    await model.confirm()
+    let asked = try #require(model.confirmation)
+    model.cancelConfirmation()
+    await model.confirm(asked)
 
     #expect(try await world.record()?.isEnabled(.quests) == false)
     #expect(try await FeaturesTesting.activeQuests(in: world.context).isEmpty)

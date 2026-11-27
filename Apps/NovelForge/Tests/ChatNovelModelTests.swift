@@ -47,13 +47,15 @@ struct ChatNovelModelTests {
 
     model.beginRename(session)
     model.renameText = "  Harbour plot  "
-    await model.commitRename()
+    model.renaming = nil
+    await model.commitRename(session)
     try await ChatWait.until("the title changes") { model.title(of: session) == "Harbour plot" }
 
     model.beginRename(session)
     #expect(model.renameText == "Harbour plot")
     model.renameText = "   "
-    await model.commitRename()
+    model.renaming = nil
+    await model.commitRename(session)
     try await ChatWait.until("the title clears") { model.title(of: session) == String(localized: "New chat", table: "Chat") }
 
     await model.setArchived(session, true)
@@ -64,7 +66,8 @@ struct ChatNovelModelTests {
     #expect(model.current == session)
 
     model.deleting = session
-    await model.confirmDelete()
+    model.deleting = nil
+    await model.confirmDelete(session)
     try await ChatWait.until("the chat is gone") { model.overview(of: session) == nil }
     #expect(model.current == older)
     #expect(model.failure == nil)

@@ -15,9 +15,8 @@ private struct StoryPresentations: ViewModifier {
   func body(content: Content) -> some View {
     content
       .sheet(item: binding(\.presenting)) { sheet in sheetContent(sheet) }
-      .confirmationDialog(goalTitle, isPresented: flag(\.confirmingGoalMet), titleVisibility: .visible) {
+      .confirmationDialog(goalTitle, isPresented: flag(\.confirmingGoalMet), titleVisibility: .visible, presenting: model.confirmingGoalMet) { key in
         Button {
-          guard let key = model.confirmingGoalMet else { return }
           Task { await model.markGoalMet(key) }
         } label: {
           Text("Mark Goal Met", tableName: "Story")
@@ -26,12 +25,12 @@ private struct StoryPresentations: ViewModifier {
         } label: {
           Text("Cancel", tableName: "Story")
         }
-      } message: {
+      } message: { _ in
         goalMessage
       }
-      .confirmationDialog(Text("Drop this promise?", tableName: "Story"), isPresented: flag(\.confirmingDrop), titleVisibility: .visible) {
+      .confirmationDialog(Text("Drop this promise?", tableName: "Story"), isPresented: flag(\.confirmingDrop), titleVisibility: .visible, presenting: model.confirmingDrop) {
+        promise in
         Button(role: .destructive) {
-          guard let promise = model.confirmingDrop else { return }
           Task { await model.drop(promise) }
         } label: {
           Text("Drop Promise", tableName: "Story")
@@ -40,7 +39,7 @@ private struct StoryPresentations: ViewModifier {
         } label: {
           Text("Cancel", tableName: "Story")
         }
-      } message: {
+      } message: { _ in
         Text("A dropped promise is given up on and no longer expected to pay off. You can reopen it later.", tableName: "Story")
       }
       .alert(Text("That did not work", tableName: "Story"), isPresented: flag(\.failure), presenting: model.failure) { _ in

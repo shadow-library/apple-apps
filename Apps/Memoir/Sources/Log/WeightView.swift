@@ -41,9 +41,9 @@ struct WeightView: View {
     .confirmationDialog(
       Text("Replace today’s weight?", tableName: "Log"), isPresented: Binding(get: { model.replacement != nil }, set: { if !$0 { model.cancelReplacement() } }),
       titleVisibility: .visible, presenting: model.replacement
-    ) { _ in
+    ) { replacement in
       Button {
-        Task { await model.save(confirmingReplacement: true) }
+        Task { await model.save(confirming: replacement) }
       } label: {
         Text("Replace", tableName: "Log")
       }

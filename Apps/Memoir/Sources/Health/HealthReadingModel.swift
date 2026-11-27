@@ -78,8 +78,8 @@ final class HealthReadingModel {
     }
   }
 
-  func confirmTakeover() async {
-    guard let takeover, environment.canRead, busy == nil else { return }
+  func confirmTakeover(_ takeover: Takeover) async {
+    guard environment.canRead, busy == nil else { return }
     self.takeover = nil
     busy = takeover.metric
     defer { busy = nil }

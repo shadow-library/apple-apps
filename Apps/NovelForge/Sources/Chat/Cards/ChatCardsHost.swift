@@ -56,15 +56,16 @@ private struct ChatCardsHost: ViewModifier {
       .sheet(isPresented: $presenter.isRevertPresented) {
         if let flow = presenter.revert { ChatRevertSheet(flow: flow) }
       }
-      .confirmationDialog(Text("Discard these changes?", tableName: "ChatCards"), isPresented: $presenter.isDiscardPresented, titleVisibility: .visible) {
+      .confirmationDialog(
+        Text("Discard these changes?", tableName: "ChatCards"), isPresented: $presenter.isDiscardPresented, titleVisibility: .visible, presenting: presenter.discarding
+      ) { card in
         Button(role: .destructive) {
-          guard let card = presenter.discarding else { return }
           Task { await card.discard() }
         } label: {
           Text("Discard", tableName: "ChatCards")
         }
         .shadowDestructiveDialogAction()
-      } message: {
+      } message: { _ in
         Text("Nothing on this card is applied. You can ask the chat again later.", tableName: "ChatCards")
       }
   }

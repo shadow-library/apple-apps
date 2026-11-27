@@ -43,9 +43,9 @@ struct FeaturesView: View {
       Text(verbatim: model.confirmation.map { FeaturesView.pauseTitle($0.pausing) } ?? ""),
       isPresented: Binding(get: { model.confirmation != nil }, set: { if !$0 { model.cancelConfirmation() } }), titleVisibility: .visible,
       presenting: model.confirmation
-    ) { _ in
+    ) { confirmation in
       Button(role: .destructive) {
-        Task { await model.confirm() }
+        Task { await model.confirm(confirmation) }
       } label: {
         Text("Pause and Turn Off", tableName: "Settings")
       }

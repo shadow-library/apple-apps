@@ -90,9 +90,8 @@ final class WeightModel {
 
   /// Saving a day that already has a weight asks first; a confirmed save replaces it and earns nothing more.
   @discardableResult
-  func save(confirmingReplacement: Bool = false) async -> Bool {
+  func save(confirming replacing: Replacement? = nil) async -> Bool {
     guard !isSaving else { return false }
-    let replacing = confirmingReplacement ? replacement : nil
     let typed = replacing.map { Result<DecimalText, WeightInputProblem>.success($0.kilograms) } ?? kilograms()
     let kilograms: DecimalText
     switch typed {

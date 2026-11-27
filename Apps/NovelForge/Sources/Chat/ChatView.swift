@@ -182,10 +182,10 @@ private struct ChatSessionDialogs: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .alert(Text("Rename Chat", tableName: "Chat"), isPresented: presented(\.renaming)) {
+      .alert(Text("Rename Chat", tableName: "Chat"), isPresented: presented(\.renaming), presenting: model.renaming) { session in
         TextField(text: $model.renameText, prompt: Text("Chat title", tableName: "Chat")) { Text("Chat title", tableName: "Chat") }
         Button {
-          Task { await model.commitRename() }
+          Task { await model.commitRename(session) }
         } label: {
           Text("Rename", tableName: "Chat")
         }
@@ -194,16 +194,16 @@ private struct ChatSessionDialogs: ViewModifier {
         } label: {
           Text("Cancel", tableName: "Chat")
         }
-      } message: {
+      } message: { _ in
         Text("Leave it empty to use the name Novel Forge gave it.", tableName: "Chat")
       }
-      .confirmationDialog(deleteTitle, isPresented: presented(\.deleting), titleVisibility: .visible) {
+      .confirmationDialog(deleteTitle, isPresented: presented(\.deleting), titleVisibility: .visible, presenting: model.deleting) { session in
         Button(role: .destructive) {
-          Task { await model.confirmDelete() }
+          Task { await model.confirmDelete(session) }
         } label: {
           Text("Delete Chat", tableName: "Chat")
         }
-      } message: {
+      } message: { _ in
         Text("The conversation and its full history are removed on every device. Changes it already made or suggested are kept.", tableName: "Chat")
       }
       .alert(Text("Something went wrong", tableName: "Chat"), isPresented: Binding(get: { isActive && model.failure != nil }, set: { if !$0 { model.failure = nil } })) {
