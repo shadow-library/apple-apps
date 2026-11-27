@@ -32,7 +32,8 @@ public enum AppCapability: Hashable, Sendable {
 }
 
 struct AppCapabilities {
-  static let sharedKeychainAccessGroup = "$(AppIdentifierPrefix)\(Organization.appBundleIdPrefix).shared"
+  /// The groups end in `$(SHADOW_VARIANT_SUFFIX)`, `.uitest` in the `UITest` configuration, so that variant never reaches the owner's keychain items.
+  static let sharedKeychainAccessGroup = "$(AppIdentifierPrefix)\(Organization.appBundleIdPrefix).shared$(SHADOW_VARIANT_SUFFIX)"
   /// The Info.plist dictionary naming the restricted capabilities this build was signed with, so the app never touches one it lacks.
   static let infoPlistKey = "ShadowCapabilities"
 
@@ -69,7 +70,7 @@ struct AppCapabilities {
       case .remoteNotificationBackgroundMode:
         if hasUIKit { backgroundModes.append("remote-notification") }
       case .keychainSharing:
-        entitlements["keychain-access-groups"] = [.string("$(AppIdentifierPrefix)\(bundleId)"), .string(Self.sharedKeychainAccessGroup)]
+        entitlements["keychain-access-groups"] = [.string("$(AppIdentifierPrefix)\(bundleId)$(SHADOW_VARIANT_SUFFIX)"), .string(Self.sharedKeychainAccessGroup)]
         signedWith["SharedKeychainGroup"] = .string(Self.sharedKeychainAccessGroup)
       case .camera(let usage):
         infoPlist["NSCameraUsageDescription"] = .string(usage)

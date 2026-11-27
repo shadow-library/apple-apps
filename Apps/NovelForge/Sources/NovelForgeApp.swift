@@ -16,6 +16,12 @@ struct NovelForgeApp: App {
   @Environment(\.scenePhase) private var scenePhase
   @State private var settingsTabs = SettingsTabs()
 
+  init() {
+    #if DEBUG
+      UITestMode.validateLaunch()
+    #endif
+  }
+
   private var active: NovelForgeRuntimeSet { delegate.windows.active }
 
   var body: some Scene {

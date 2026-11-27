@@ -238,6 +238,9 @@ public enum UITestLaunchError: ShadowError, Equatable {
   case cloudKitWithoutZone
   case cloudKitWithoutRunID
   case diskVaultWithoutRunID
+  case notUITestBundle(String?)
+  case uiTestBundleOutsideUITest(String)
+  case ownerAppHostingTests(String)
 
   public var code: String {
     switch self {
@@ -252,6 +255,9 @@ public enum UITestLaunchError: ShadowError, Equatable {
     case .cloudKitWithoutZone: "uitest-launch.cloudkit-without-zone"
     case .cloudKitWithoutRunID: "uitest-launch.cloudkit-without-run-id"
     case .diskVaultWithoutRunID: "uitest-launch.disk-vault-without-run-id"
+    case .notUITestBundle: "uitest-launch.not-uitest-bundle"
+    case .uiTestBundleOutsideUITest: "uitest-launch.uitest-bundle-outside-uitest"
+    case .ownerAppHostingTests: "uitest-launch.owner-app-hosting-tests"
     }
   }
 
@@ -268,6 +274,12 @@ public enum UITestLaunchError: ShadowError, Equatable {
     case .cloudKitWithoutZone: "CloudKit sync needs -ShadowUITestZone."
     case .cloudKitWithoutRunID: "CloudKit sync needs -ShadowUITestRunID."
     case .diskVaultWithoutRunID: "A disk vault needs -ShadowUITestRunID to know the run's first launch."
+    case .notUITestBundle(let bundleIdentifier):
+      "UI tests run only the app's \(UITestBundle.suffix) variant (the UITest configuration), not “\(bundleIdentifier ?? "an app without a bundle id")”."
+    case .uiTestBundleOutsideUITest(let bundleIdentifier):
+      "“\(bundleIdentifier)” runs only for a UI test (\(UITestLaunchOptions.flag)) or as a test host."
+    case .ownerAppHostingTests(let bundleIdentifier):
+      "Tests are hosted by the owner's app “\(bundleIdentifier)”; run them in the UITest configuration, whose app runs as its \(UITestBundle.suffix) variant."
     }
   }
 }

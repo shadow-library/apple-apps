@@ -83,7 +83,7 @@ final class MemoirAppDelegate: NSObject {
       Task { await demo.launched() }
       observe(NSApplication.didBecomeActiveNotification) { [sync] in await sync.activated() }
       observe(NSWindow.didBecomeMainNotification) { [sync] in await sync.activated() }
-      if SyncCapabilities.current.receivesPushes { NSApplication.shared.registerForRemoteNotifications() }
+      if SyncCapabilities.current.registersForRemoteNotifications { NSApplication.shared.registerForRemoteNotifications() }
     }
 
     func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
@@ -112,7 +112,7 @@ final class MemoirAppDelegate: NSObject {
         await vaultChanged()
         health.foregrounded(vault.opened)
       }
-      if SyncCapabilities.current.receivesPushes { application.registerForRemoteNotifications() }
+      if SyncCapabilities.current.registersForRemoteNotifications { application.registerForRemoteNotifications() }
       return true
     }
 

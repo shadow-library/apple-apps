@@ -1,5 +1,6 @@
 import CloudKit
 import Foundation
+import ShadowCore
 import ShadowSync
 import ShadowTestSupport
 import Testing
@@ -17,7 +18,7 @@ struct UITestZoneGuardTests {
   func shouldRefuseOwnerZonesInUITestMode(arguments: [String]) async throws {
     for zoneName in Self.ownerZones {
       let fake = FakeCloudKitZone(configuration: try CloudKitConfiguration(containerIdentifier: Self.container, zoneName: zoneName))
-      let zone = UITestGuardedZone(fake, zoneGuard: UITestZoneGuard(arguments: arguments))
+      let zone = UITestGuardedZone(fake, zoneGuard: UITestZoneGuard(UITestProcess(arguments: arguments)))
 
       for operation in Self.zoneOperations {
         await #expect(throws: CloudKitZoneError.zoneOutsideUITest(zoneName), "\(operation) of \(zoneName)") { try await Self.call(operation, on: zone) }
@@ -29,7 +30,7 @@ struct UITestZoneGuardTests {
   @Test("should let a uitest- zone through to every operation in UI-test mode")
   func shouldAllowUITestZones() async throws {
     let fake = FakeCloudKitZone(configuration: try CloudKitConfiguration(containerIdentifier: Self.container, zoneName: "uitest-x"))
-    let zone = UITestGuardedZone(fake, zoneGuard: UITestZoneGuard(arguments: ["-ShadowUITest"]))
+    let zone = UITestGuardedZone(fake, zoneGuard: UITestZoneGuard(UITestProcess(arguments: ["-ShadowUITest"])))
 
     for operation in Self.zoneOperations {
       try await Self.call(operation, on: zone)
@@ -40,7 +41,7 @@ struct UITestZoneGuardTests {
   @Test("should change nothing outside UI-test mode")
   func shouldIgnoreOrdinaryLaunches() async throws {
     let fake = FakeCloudKitZone(configuration: try CloudKitConfiguration(containerIdentifier: Self.container))
-    let zone = UITestGuardedZone(fake, zoneGuard: UITestZoneGuard(arguments: ["-ShadowDemo", "-AppleLanguages", "(en)"]))
+    let zone = UITestGuardedZone(fake, zoneGuard: UITestZoneGuard(UITestProcess(arguments: ["-ShadowDemo", "-AppleLanguages", "(en)"])))
 
     for operation in Self.zoneOperations {
       try await Self.call(operation, on: zone)
@@ -48,10 +49,31 @@ struct UITestZoneGuardTests {
     }
   }
 
+  @Test("should refuse the owner's zones in the .uitest bundle without UI-test arguments, as a test host too, and leave the owner's app alone")
+  func shouldGuardTheUITestBundle() async throws {
+    let fake = FakeCloudKitZone(configuration: try CloudKitConfiguration(containerIdentifier: Self.container))
+    let launchedByHand = UITestProcess(arguments: ["/path/to/app"], bundleIdentifier: "com.shadow.apps.guardtest.uitest")
+    let zone = UITestGuardedZone(fake, zoneGuard: UITestZoneGuard(launchedByHand))
+
+    await #expect(throws: CloudKitZoneError.zoneOutsideUITest("vault-default")) { try await zone.ensureZone() }
+    #expect(fake.callCount(.ensureZone) == 0)
+    let testHost = UITestProcess(arguments: [], bundleIdentifier: "com.shadow.apps.guardtest.uitest", isHostedByTests: true)
+    let hostedZone = UITestGuardedZone(fake, zoneGuard: UITestZoneGuard(testHost))
+    await #expect(throws: CloudKitZoneError.zoneOutsideUITest("vault-default")) { try await hostedZone.save([], mode: .ifAbsent) }
+    #expect(fake.callCount(.save) == 0)
+    #expect(throws: CloudKitConfigurationError.clientUnavailableInUITest) {
+      try UITestZoneGuard(testHost).admitClient(for: try CloudKitConfiguration(containerIdentifier: Self.container, zoneName: "uitest-x"))
+    }
+    #expect(!UITestZoneGuard(UITestProcess(arguments: [], bundleIdentifier: "com.shadow.apps.guardtest")).isEnforced)
+    #expect(throws: CloudKitConfigurationError.zoneOutsideUITest("vault-default")) {
+      try UITestZoneGuard.$process.withValue(launchedByHand) { try CloudKitConfiguration(containerIdentifier: Self.container) }
+    }
+  }
+
   @Test("should pass account questions through, since they name no zone")
   func shouldPassAccountCalls() async throws {
     let fake = FakeCloudKitZone(configuration: try CloudKitConfiguration(containerIdentifier: Self.container))
-    let zone = UITestGuardedZone(fake, zoneGuard: UITestZoneGuard(arguments: ["-ShadowUITest"]))
+    let zone = UITestGuardedZone(fake, zoneGuard: UITestZoneGuard(UITestProcess(arguments: ["-ShadowUITest"])))
 
     #expect(try await zone.accountStatus() == .available)
     #expect(try await zone.currentUserRecordName() == "user-1")
@@ -59,7 +81,7 @@ struct UITestZoneGuardTests {
 
   @Test("should refuse to configure a zone outside uitest- in UI-test mode", arguments: uiTestLaunches)
   func shouldRefuseOwnerConfigurations(arguments: [String]) {
-    let zoneGuard = UITestZoneGuard(arguments: arguments)
+    let zoneGuard = UITestZoneGuard(UITestProcess(arguments: arguments))
 
     for zoneName in Self.ownerZones {
       #expect(throws: CloudKitConfigurationError.zoneOutsideUITest(zoneName)) {
@@ -73,8 +95,8 @@ struct UITestZoneGuardTests {
 
   @Test("should configure a uitest- zone in UI-test mode and any zone outside it")
   func shouldAllowConfigurations() throws {
-    let uiTest = try CloudKitConfiguration(containerIdentifier: Self.container, zoneName: "uitest-x", zoneGuard: UITestZoneGuard(arguments: ["-ShadowUITest"]))
-    let ordinary = try CloudKitConfiguration(containerIdentifier: Self.container, zoneName: "vault-default", zoneGuard: UITestZoneGuard(arguments: []))
+    let uiTest = try CloudKitConfiguration(containerIdentifier: Self.container, zoneName: "uitest-x", zoneGuard: UITestZoneGuard(UITestProcess(arguments: ["-ShadowUITest"])))
+    let ordinary = try CloudKitConfiguration(containerIdentifier: Self.container, zoneName: "vault-default", zoneGuard: UITestZoneGuard(UITestProcess(arguments: [])))
 
     #expect(uiTest.zoneName == "uitest-x")
     #expect(ordinary.zoneName == "vault-default")
@@ -83,7 +105,7 @@ struct UITestZoneGuardTests {
   @Test("should check the zone name's format before the guard")
   func shouldValidateBeforeGuarding() {
     #expect(throws: CloudKitConfigurationError.invalidZoneName("")) {
-      try CloudKitConfiguration(containerIdentifier: Self.container, zoneName: "", zoneGuard: UITestZoneGuard(arguments: ["-ShadowUITest"]))
+      try CloudKitConfiguration(containerIdentifier: Self.container, zoneName: "", zoneGuard: UITestZoneGuard(UITestProcess(arguments: ["-ShadowUITest"])))
     }
   }
 
@@ -97,7 +119,7 @@ struct UITestZoneGuardTests {
 
   @Test("should refuse the owner's zone through the public configuration in a UI-test process", arguments: uiTestLaunches)
   func shouldGuardThePublicConfiguration(arguments: [String]) throws {
-    let admitted = try UITestZoneGuard.$arguments.withValue(arguments) {
+    let admitted = try UITestZoneGuard.$process.withValue(UITestProcess(arguments: arguments)) {
       #expect(throws: CloudKitConfigurationError.zoneOutsideUITest("vault-default")) { try CloudKitConfiguration(containerIdentifier: Self.container) }
       return try CloudKitConfiguration(containerIdentifier: Self.container, zoneName: "uitest-x")
     }
@@ -109,7 +131,7 @@ struct UITestZoneGuardTests {
     let owner = try CloudKitConfiguration(containerIdentifier: Self.container)
     let engineState = FileManager.default.temporaryDirectory.appending(path: "UITestZoneGuardTests-\(UUID().uuidString).json")
 
-    try UITestZoneGuard.$arguments.withValue(arguments) {
+    try UITestZoneGuard.$process.withValue(UITestProcess(arguments: arguments)) {
       let uiTest = try CloudKitConfiguration(containerIdentifier: Self.container, zoneName: "uitest-x")
       #expect(throws: CloudKitConfigurationError.clientUnavailableInUITest) { try CKZoneClient(configuration: uiTest, engineStateURL: engineState) }
       #expect(throws: CloudKitConfigurationError.zoneOutsideUITest("vault-default")) { try CKZoneClient(configuration: owner, engineStateURL: engineState) }
@@ -121,23 +143,23 @@ struct UITestZoneGuardTests {
     let fake = FakeCloudKitZone(configuration: try CloudKitConfiguration(containerIdentifier: Self.container))
 
     await #expect(throws: CloudKitZoneError.zoneOutsideUITest("vault-default")) {
-      try await CKZoneClient.guarded(fake, zoneGuard: UITestZoneGuard(arguments: ["-ShadowUITest"])).ensureZone()
+      try await CKZoneClient.guarded(fake, zoneGuard: UITestZoneGuard(UITestProcess(arguments: ["-ShadowUITest"]))).ensureZone()
     }
     #expect(fake.callCount(.ensureZone) == 0)
-    try await CKZoneClient.guarded(fake, zoneGuard: UITestZoneGuard(arguments: [])).ensureZone()
+    try await CKZoneClient.guarded(fake, zoneGuard: UITestZoneGuard(UITestProcess(arguments: []))).ensureZone()
     #expect(fake.callCount(.ensureZone) == 1)
   }
 
   @Test("should let the sync engine fetch only the admitted zone in UI-test mode, never every other zone")
   func shouldNarrowTheEngineScope() {
-    let enforced = UITestZoneGuard(arguments: ["-ShadowUITest"])
+    let enforced = UITestZoneGuard(UITestProcess(arguments: ["-ShadowUITest"]))
     let uiTestZone = CKRecordZone.ID(zoneName: "uitest-x", ownerName: CKCurrentUserDefaultName)
     let ownerZone = CKRecordZone.ID(zoneName: "vault-default", ownerName: CKCurrentUserDefaultName)
 
     #expect(enforced.fetchScope(excluding: uiTestZone) == .zoneIDs([uiTestZone]))
     #expect(enforced.fetchScope(excluding: ownerZone) == .zoneIDs([]))
-    #expect(UITestZoneGuard(arguments: []).fetchScope(excluding: ownerZone) == .allExcluding([ownerZone]))
-    UITestZoneGuard.$arguments.withValue(["-ShadowUITest"]) {
+    #expect(UITestZoneGuard(UITestProcess(arguments: [])).fetchScope(excluding: ownerZone) == .allExcluding([ownerZone]))
+    UITestZoneGuard.$process.withValue(UITestProcess(arguments: ["-ShadowUITest"])) {
       #expect(CKSyncEngineBridge.fetchScope(excluding: uiTestZone) == .zoneIDs([uiTestZone]))
     }
     #expect(CKSyncEngineBridge.fetchScope(excluding: ownerZone) == .allExcluding([ownerZone]))

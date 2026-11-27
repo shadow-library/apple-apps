@@ -67,7 +67,7 @@ final class NovelForgeAppDelegate: NSObject {
         guard worker.isOn else { return }
         await sync.activated()
       }
-      if SyncCapabilities.current.receivesPushes { NSApplication.shared.registerForRemoteNotifications() }
+      if SyncCapabilities.current.registersForRemoteNotifications { NSApplication.shared.registerForRemoteNotifications() }
       worker.follow(jobs)
       guard worker.isOn else { return }
       Task {
@@ -119,7 +119,7 @@ final class NovelForgeAppDelegate: NSObject {
         guard let store = vault.store else { return }
         await sync.launch(store, trustedClock: vault.trustedClock)
       }
-      if SyncCapabilities.current.receivesPushes { application.registerForRemoteNotifications() }
+      if SyncCapabilities.current.registersForRemoteNotifications { application.registerForRemoteNotifications() }
       return true
     }
 

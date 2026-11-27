@@ -3,17 +3,18 @@
   import Foundation
   import ShadowCore
 
-  /// Debug builds only: a process given any `-ShadowUITest*` argument, whether or not its options parse, reaches only zones named `uitest-…`, so a UI test
-  /// can never open the owner's `vault-default` or any other zone of theirs.
+  /// Debug builds only: a process given any `-ShadowUITest*` argument, whether or not its options parse, or any process of the `.uitest` bundle (which
+  /// keeps the owner's container), a test host included, reaches only zones named `uitest-…`, so it can never open the owner's `vault-default` or another
+  /// zone of theirs.
   struct UITestZoneGuard: Sendable {
-    @TaskLocal static var arguments = ProcessInfo.processInfo.arguments
+    @TaskLocal static var process = UITestProcess.current
 
-    static var current: UITestZoneGuard { UITestZoneGuard(arguments: arguments) }
+    static var current: UITestZoneGuard { UITestZoneGuard(process) }
 
     let isEnforced: Bool
 
-    init(arguments: [String]) {
-      isEnforced = arguments.contains { $0.hasPrefix(UITestLaunchOptions.flag) }
+    init(_ process: UITestProcess) {
+      isEnforced = process.reachesOnlyUITestZones
     }
 
     func admits(_ zoneName: String) -> Bool {

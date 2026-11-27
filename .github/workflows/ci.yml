@@ -75,4 +75,4 @@ jobs:
       - uses: jdx/mise-action@v5
       - run: tuist install
       - run: mise run lint:graph
-      - run: tuist test ${{ matrix.scheme }} --platform ${{ matrix.platform }} ${{ matrix.testFlags }}
+      - run: tuist test ${{ matrix.scheme }} --platform ${{ matrix.platform }} --configuration UITest ${{ matrix.testFlags }}

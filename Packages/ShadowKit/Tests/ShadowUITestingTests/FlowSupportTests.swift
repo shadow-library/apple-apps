@@ -181,6 +181,22 @@ struct UITestLaunchTests {
     #expect(throws: UITestLaunchError.diskVaultWithoutRunID) { try UITestLaunch(vault: .disk).options(runID: nil) }
   }
 
+  @Test("should set TZ to the launch's zone and pin LANG, keeping the rest of Xcode's environment")
+  func shouldPinTheZoneAndLocaleInTheEnvironment() throws {
+    let berlin = try #require(TimeZone(identifier: "Europe/Berlin"))
+    let base = ["DYLD_FRAMEWORK_PATH": "/x", "TZ": "America/New_York", "LANG": "de_DE.UTF-8"]
+
+    #expect(UITestLaunch(timeZone: berlin).environment(merging: base) == ["DYLD_FRAMEWORK_PATH": "/x", "TZ": "Europe/Berlin", "LANG": "en_US.UTF-8"])
+    #expect(UITestLaunch().environment(merging: base) == ["DYLD_FRAMEWORK_PATH": "/x", "LANG": "en_US.UTF-8"])
+  }
+
+  @Test("should target the .uitest variant of a named app, and the UI-test target's own application otherwise")
+  func shouldTargetTheUITestVariant() {
+    #expect(UITestLaunch(bundleIdentifier: "com.shadow.apps.memoir").targetBundleIdentifier == "com.shadow.apps.memoir.uitest")
+    #expect(UITestLaunch(bundleIdentifier: "com.shadow.apps.memoir.uitest").targetBundleIdentifier == "com.shadow.apps.memoir.uitest")
+    #expect(UITestLaunch().targetBundleIdentifier == nil)
+  }
+
   @Test("should refuse choices the contract refuses when the flow runs")
   func shouldRefuseInvalidChoicesAtRunTime() {
     #expect(throws: UITestLaunchError.invalidValue(flag: "-ShadowUITestScenario", value: "Fresh")) { try UITestLaunch(scenario: "Fresh").options(runID: nil) }

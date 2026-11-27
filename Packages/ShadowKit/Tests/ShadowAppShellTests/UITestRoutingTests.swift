@@ -130,7 +130,7 @@ struct UITestRoutingTests {
     let stores = SyncSecureStores.keychain(app: identity.id, sharedAccessGroup: nil)
     let real: [any SecureStore] = [AIServices.keychain(identity: identity), stores.ring, stores.credentials, stores.marker, stores.tokens]
 
-    try UITestKeychainGuard.$arguments.withValue(["-ShadowUITest"]) {
+    try UITestKeychainGuard.$process.withValue(UITestProcess(arguments: ["-ShadowUITest"])) {
       for store in real {
         #expect(throws: SecureStoreError.refusedInUITest) { try store.setString("secret", forKey: "item") }
         #expect(throws: SecureStoreError.refusedInUITest) { try store.data(forKey: "item") }

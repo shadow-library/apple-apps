@@ -10,10 +10,17 @@
   /// app's temporary directory. The suites and the disk vault are wiped on the run's first launch: every launch for a memory vault, a launch whose run id
   /// differs from the recorded one for a disk vault.
   public nonisolated final class UITestMode: Sendable {
-    /// Any `-ShadowUITest*` argument asks for UI-test mode, so a launch whose options do not parse stops here rather than running against the owner's data.
-    public static let current: UITestMode? = launched(arguments: ProcessInfo.processInfo.arguments)
+    /// Any `-ShadowUITest*` argument asks for UI-test mode, so a launch whose options do not parse stops here rather than running against the owner's data;
+    /// so does one in the owner's bundle, the `.uitest` bundle run any other way, and the owner's app hosting tests (`UITestProcess.validate`).
+    public static let current: UITestMode? = launched(.current)
 
     public static let defaultsSuffix = ".uitest"
+
+    /// Call first in the app's `init`, which runs before SwiftUI makes its delegate, so a refused process (`UITestProcess.validate`) stops before any
+    /// launch work, the cleanup of the owner's leftovers included.
+    public static func validateLaunch() {
+      _ = current
+    }
     /// A dot keeps it outside the run-id alphabet, so no run directory can take its name.
     static let runMarkerName = ".run-id"
     private static let demoSuffix = ".demo"
@@ -22,14 +29,17 @@
     public let clock: UITestClock
     let keychain = UITestKeychain()
     private let temporaryDirectory: URL
+    private let bundleIdentifier: String?
     private let prepared = Mutex<Set<String>>([])
 
     init?(
-      arguments: [String], temporaryDirectory: URL = FileManager.default.temporaryDirectory, launchedAt: ContinuousClock.Instant = .now
+      arguments: [String], bundleIdentifier: String? = nil, temporaryDirectory: URL = FileManager.default.temporaryDirectory,
+      launchedAt: ContinuousClock.Instant = .now
     ) throws(UITestLaunchError) {
       guard Self.isRequested(by: arguments) else { return nil }
       options = try UITestLaunchOptions(arguments: arguments)
       clock = UITestClock(options.clock, launchedAt: launchedAt)
+      self.bundleIdentifier = bundleIdentifier
       self.temporaryDirectory = temporaryDirectory
     }
 
@@ -37,12 +47,17 @@
       arguments.contains { $0.hasPrefix(UITestLaunchOptions.flag) }
     }
 
-    static func launched(arguments: [String]) -> UITestMode? {
+    static func launched(_ process: UITestProcess) -> UITestMode? {
       do {
-        return try UITestMode(arguments: arguments)
+        return try launch(process)
       } catch {
         fatalError(failureMessage(error))
       }
+    }
+
+    static func launch(_ process: UITestProcess, temporaryDirectory: URL = FileManager.default.temporaryDirectory) throws(UITestLaunchError) -> UITestMode? {
+      try process.validate()
+      return try UITestMode(arguments: process.arguments, bundleIdentifier: process.bundleIdentifier, temporaryDirectory: temporaryDirectory)
     }
 
     static func failureMessage(_ error: some ShadowError) -> String {
@@ -62,9 +77,11 @@
       return defaultsSuiteName(for: identity) + Self.demoSuffix
     }
 
+    /// In the app's `.uitest` bundle the suite is the process's own domain, which `UserDefaults(suiteName:)` refuses to open (it returns nil).
     public func defaults(for identity: AppIdentity) -> UserDefaults {
       prepare(identity)
       let name = defaultsSuiteName(for: identity)
+      if name == bundleIdentifier { return .standard }
       guard let suite = UserDefaults(suiteName: name) else { fatalError("The UI-test defaults suite \(name) cannot be opened.") }
       return suite
     }
@@ -124,7 +141,7 @@
 
     private func clearSuites(of identity: AppIdentity) {
       for name in [defaultsSuiteName(for: identity), defaultsSuiteName(for: identity) + Self.demoSuffix] {
-        UserDefaults(suiteName: name)?.removePersistentDomain(forName: name)
+        UserDefaults.standard.removePersistentDomain(forName: name)
       }
     }
   }

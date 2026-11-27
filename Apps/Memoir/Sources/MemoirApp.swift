@@ -15,6 +15,7 @@ struct MemoirApp: App {
 
   init() {
     #if DEBUG
+      UITestMode.validateLaunch()
       MemoirUITestMode.applyLaunchSettings()
     #endif
   }

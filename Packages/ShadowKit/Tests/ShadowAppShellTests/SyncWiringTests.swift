@@ -1,4 +1,5 @@
 import Foundation
+import ShadowCore
 import ShadowSync
 import ShadowSyncCloudKit
 import ShadowSyncRuntime
@@ -52,6 +53,18 @@ struct SyncWiringTests {
     #expect(signed.receivesPushes)
     #expect(signed.sharedKeychainGroup == "ABCDE12345.com.shadow.apps.shared")
     #expect(withoutPushes.cloudKit == nil)
+  }
+
+  @Test("should register for pushes only with the capability and only in the owner's app launched as itself")
+  func shouldRegisterForPushesOnlyInTheOwnersLaunch() {
+    let signed = SyncCapabilities(infoDictionary: [SyncCapabilities.infoPlistKey: ["PushNotifications": true]])
+    let owner = UITestProcess(arguments: ["/path/to/app"], bundleIdentifier: "com.shadow.apps.shelltest")
+
+    #expect(signed.registersForRemoteNotifications(in: owner))
+    #expect(!SyncCapabilities().registersForRemoteNotifications(in: owner))
+    #expect(!signed.registersForRemoteNotifications(in: UITestProcess(arguments: ["-ShadowUITest"], bundleIdentifier: "com.shadow.apps.shelltest.uitest")))
+    #expect(!signed.registersForRemoteNotifications(in: UITestProcess(arguments: [], bundleIdentifier: "com.shadow.apps.shelltest.uitest", isHostedByTests: true)))
+    #expect(!signed.registersForRemoteNotifications(in: UITestProcess(arguments: [], bundleIdentifier: "com.shadow.apps.shelltest", isHostedByTests: true)))
   }
 
   @Test(arguments: ["$(AppIdentifierPrefix)com.shadow.apps.shared", ".com.shadow.apps.shared", "abcde12345.com.shadow.apps.shared", "ABCDE12345.", "com.shadow.apps.shared"])

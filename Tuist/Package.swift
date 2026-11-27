@@ -16,6 +16,7 @@ import PackageDescription
 
   let packageSettings = PackageSettings(
     productTypes: [:],
+    baseSettings: .shadowPackages,
     targetSettings: Dictionary(
       uniqueKeysWithValues: libraryTargets.map { target in
         let bundleId: SettingsDictionary = ["PRODUCT_BUNDLE_IDENTIFIER": .string("com.shadow.library.\(target.lowercased())")]

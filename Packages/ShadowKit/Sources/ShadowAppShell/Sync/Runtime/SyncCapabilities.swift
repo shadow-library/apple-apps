@@ -1,4 +1,5 @@
 import Foundation
+import ShadowCore
 import ShadowSyncCloudKit
 
 /// The restricted capabilities this build was signed with, read from the `ShadowCapabilities` Info.plist dictionary that `Project.app` writes only for the
@@ -25,6 +26,22 @@ public nonisolated struct SyncCapabilities: Equatable, Sendable {
   }
 
   public static var current: SyncCapabilities { SyncCapabilities(infoDictionary: Bundle.main.infoDictionary) }
+
+  /// Whether the app asks for a device token: only with the push capability, and in a Debug build never under a UI test, in the `.uitest` bundle or as
+  /// a test host (`UITestProcess.registersForRemoteNotifications`).
+  public var registersForRemoteNotifications: Bool {
+    #if DEBUG
+      registersForRemoteNotifications(in: .current)
+    #else
+      receivesPushes
+    #endif
+  }
+
+  #if DEBUG
+    func registersForRemoteNotifications(in process: UITestProcess) -> Bool {
+      receivesPushes && process.registersForRemoteNotifications
+    }
+  #endif
 
   /// iCloud needs the push capability too: `CKZoneClient` runs a sync engine that subscribes to the database.
   public var cloudKit: CloudKitConfiguration? {

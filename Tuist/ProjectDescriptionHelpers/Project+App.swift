@@ -40,7 +40,7 @@ extension Project {
       buildableFolders: ["Sources", "Resources"],
       entitlements: resolved.entitlements,
       dependencies: dependencies,
-      settings: .shadow(.shadowAppBundle(accentColor: accentColor), capabilities: resolved)
+      settings: .shadow(.shadowAppBundle(accentColor: accentColor), capabilities: resolved, uiTestVariant: .uiTestVariant(bundleId: bundleId))
     )
 
     let tests: Target = .target(
@@ -85,7 +85,8 @@ extension Project {
         .scheme(
           name: name,
           buildAction: .buildAction(targets: [.target(name)]),
-          testAction: .targets([.testableTarget(target: .target("\(name)Tests"))], configuration: .debug),
+          // A hosted test launches the app it tests, whose launch work (cleanup of leftovers, defaults) must reach the variant's container, not the owner's.
+          testAction: .targets([.testableTarget(target: .target("\(name)Tests"))], configuration: .uiTest),
           runAction: .runAction(configuration: .debug, executable: .target(name)),
           archiveAction: .archiveAction(configuration: .release),
           profileAction: .profileAction(configuration: .release, executable: .target(name)),
@@ -129,7 +130,7 @@ private struct UITestKind {
     .scheme(
       name: name,
       buildAction: .buildAction(targets: [.target(app)]),
-      testAction: .testPlans([.relativeToManifest("\(name).xctestplan")], configuration: .debug)
+      testAction: .testPlans([.relativeToManifest("\(name).xctestplan")], configuration: .uiTest)
     )
   }
 }

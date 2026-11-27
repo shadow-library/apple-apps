@@ -74,6 +74,32 @@ struct UITestModeTests {
     #expect(UITestMode.failureMessage(UITestLaunchError.diskVaultWithoutRunID).contains("uitest-launch.disk-vault-without-run-id"))
   }
 
+  @Test("should let this ordinary test process through the launch check")
+  func shouldValidateThisLaunch() {
+    UITestMode.validateLaunch()
+    #expect(UITestMode.current == nil)
+  }
+
+  @Test("should start UI-test mode only in the .uitest bundle and stop the .uitest bundle outside it, as current decides at launch")
+  func shouldGateTheLaunchOnTheBundle() throws {
+    let app = UITestApp("bundlegate")
+    defer { app.cleanUp() }
+    let variant = app.identity.id + ".uitest"
+
+    let mode = try #require(try UITestMode.launch(UITestProcess(arguments: ["-ShadowUITest"], bundleIdentifier: variant), temporaryDirectory: app.temporaryDirectory))
+    #expect(mode.options.vault == .memory)
+    #expect(mode.defaults(for: app.identity) === UserDefaults.standard, "the suite is the variant's own domain, which UserDefaults(suiteName:) refuses")
+    #expect(try app.launch(["-ShadowUITest"]).defaults(for: app.identity) !== UserDefaults.standard)
+    #expect(throws: UITestLaunchError.notUITestBundle(app.identity.id)) {
+      try UITestMode.launch(UITestProcess(arguments: ["-ShadowUITest"], bundleIdentifier: app.identity.id), temporaryDirectory: app.temporaryDirectory)
+    }
+    #expect(throws: UITestLaunchError.uiTestBundleOutsideUITest(variant)) {
+      try UITestMode.launch(UITestProcess(arguments: ["/path/to/app"], bundleIdentifier: variant), temporaryDirectory: app.temporaryDirectory)
+    }
+    #expect(try UITestMode.launch(UITestProcess(arguments: [], bundleIdentifier: variant, isHostedByTests: true), temporaryDirectory: app.temporaryDirectory) == nil)
+    #expect(UITestMode.failureMessage(UITestLaunchError.notUITestBundle(app.identity.id)).contains("uitest-launch.not-uitest-bundle"))
+  }
+
   @Test("should map the appearance, the time zone and the clock from the options")
   func shouldMapPresentationOptions() throws {
     let mode = try #require(

@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 readonly REPO_ROOT
+# scratch-pad is shared by every worktree of the repository, and one derived-data folder built from two checkouts fails to resolve modules.
+CHECKOUT_KEY="$(printf '%s' "$REPO_ROOT" | shasum | cut -c1-8)"
+readonly CHECKOUT_KEY
 readonly WORKSPACE="$REPO_ROOT/ShadowLibrary.xcworkspace"
 readonly REPORTS_ROOT="$REPO_ROOT/scratch-pad/ui-reports"
-readonly DERIVED_DATA="$REPO_ROOT/scratch-pad/uitest-derived-data"
+readonly DERIVED_DATA="$REPO_ROOT/scratch-pad/uitest-derived-data-$CHECKOUT_KEY"
 readonly REPORT_PACKAGE="$REPO_ROOT/Scripts/UITestReport"
-readonly REPORT_BUILD="$REPO_ROOT/scratch-pad/uitest-report-build"
+readonly REPORT_BUILD="$REPO_ROOT/scratch-pad/uitest-report-build-$CHECKOUT_KEY"
 readonly LOCK_FILE="$REPO_ROOT/scratch-pad/uitest-run.lock"
-readonly BUILD_CONFIGURATION=Debug
+readonly BUILD_CONFIGURATION=UITest
+readonly CONFIGURATION_RULE="UI tests run only in $BUILD_CONFIGURATION: Release has none of the UI-test isolation, and Debug runs as the owner's bundle id"
 readonly SIMULATOR_NAME="iPhone 17"
 readonly SIMULATOR_RUNTIME_MAJOR=27
 readonly MINIMUM_XCODE_MAJOR=27
@@ -52,15 +56,15 @@ Usage: mise run uitest -- --app <App> [options]
        mise run uitest -- --app <App> --accept <run-id>
        mise run uitest:report -- --app <App> [--run <run-id>] [--against <run-id>] [--no-open]
 
-Runs always build the Debug configuration; there is no option to change it, and CONFIGURATION or XCODE_XCCONFIG_FILE set in the environment is refused.
+Runs always build the $BUILD_CONFIGURATION configuration: Debug, with the app running as <bundle id>.uitest so it never shares the owner's container,
+defaults or keychain groups. There is no option to change it, and CONFIGURATION or XCODE_XCCONFIG_FILE set in the environment is refused.
 
 Options:
   --app <App>                  App whose <App>UITests (iPhone) and <App>MacUITests (Mac) schemes run, e.g. Memoir
   --device phone|mac|both      Devices to run on (default: both; the iPhone first, then the Mac, never in parallel)
   --flows <id|tag>[,...]       Run only some flows. An entry that starts with a capital letter is a test identifier
                                (Suite or Suite/testName) and becomes -only-testing:<scheme>/<entry>; any other entry is a
-                               flow id or tag, passed to the flows as SHADOW_UITEST_FLOWS. Id and tag filters take effect
-                               only once ShadowUITesting reads that variable
+                               flow id or tag, passed to the flows as SHADOW_UITEST_FLOWS
   --sync inert                 Sync mode (default: inert). cloudkit arrives with task C1
   --accept [<run-id>]          Without an id: make this run the accepted run once it has finished.
                                With an id: make that existing run the accepted run and exit without testing
@@ -77,7 +81,9 @@ result-<device>.xcresult and logs/, plus the accepted and latest links. A run id
 is recorded in the report. An app's first run becomes its accepted run once it has results from a device and was neither
 stopped at setup nor interrupted. The last $KEEP_RUNS runs and the accepted one are kept; older runs listed in runs.txt are
 deleted. The report is built even when the build or a test fails, and the script exits with the tests' status. Runs take
-turns through a lock on scratch-pad/uitest-run.lock, since they share the simulator and the derived data.
+turns through a lock on scratch-pad/uitest-run.lock, since they share the simulator. Each checkout (worktree) builds into
+its own scratch-pad/uitest-derived-data-<checkout key> and scratch-pad/uitest-report-build-<checkout key>, the key
+being the first 8 hex digits of the SHA-1 of the checkout's physical path ($CHECKOUT_KEY here).
 
 The $SIMULATOR_NAME simulator is erased at the start of every inert run, so anything on it is lost. A run refuses to start
 while it is booted (something else is using it). It is booted with a 9:41 status bar, full battery, Wi-Fi, light
@@ -98,7 +104,7 @@ info() { printf '%s=%s\n' "$1" "$2" >>"$info_file"; }
 refuse_other_configurations() {
   local name
   for name in CONFIGURATION XCODE_XCCONFIG_FILE; do
-    [[ -z "${!name:-}" ]] || fail "$name is set, which could change the build configuration: UI tests run only in $BUILD_CONFIGURATION (a Release build launched with -ShadowUITest has none of the UI-test isolation). Unset it and try again"
+    [[ -z "${!name:-}" ]] || fail "$name is set, which could change the build configuration. $CONFIGURATION_RULE. Unset it and try again"
   done
 }
 
@@ -126,7 +132,7 @@ parse_arguments() {
       --timeout) timeout="${2:?--timeout needs a value}"; shift 2 ;;
       --no-open) open_report=false; shift ;;
       -h | --help) usage; exit 0 ;;
-      -configuration | --configuration | --configuration=* | -configuration=*) fail "UI tests run only in $BUILD_CONFIGURATION: a Release build launched with -ShadowUITest has none of the UI-test isolation" ;;
+      -configuration | --configuration | --configuration=* | -configuration=*) fail "$CONFIGURATION_RULE" ;;
       --) shift ;;
       *) fail "unknown option '$1' (see --help)" ;;
     esac
@@ -206,14 +212,6 @@ build_report() {
 accept_run() {
   ln -sfn "$1" "$app_dir/accepted"
   log "Accepted run for $app: $1"
-}
-
-warn_flow_filter() {
-  local selected
-  selected="$(flow_filter)"
-  [[ -n "$selected" ]] || return 0
-  printf 'warning: the flow id and tag filters (%s) take effect only once the flows read SHADOW_UITEST_FLOWS (task G5);\n' "$selected" >&2
-  printf 'until then every flow in the scheme runs. Test identifiers (Suite or Suite/testName) filter now.\n' >&2
 }
 
 check_tools() {
@@ -450,7 +448,6 @@ run_tests() {
     accept_run "$id"
     return 0
   fi
-  warn_flow_filter
   check_tools
   check_against
   build_report_tool

@@ -5,6 +5,7 @@ import XCTest
 /// A flow's launch choices. The run id and the CloudKit zone (`uitest-<run id>`) come from the runner when the flow runs, so no flow names them.
 public struct UITestLaunch: Sendable, Equatable {
   public static let localeArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+  public static let localeEnvironment = ["LANG": "en_US.UTF-8"]
 
   public enum Sync: String, Sendable, CaseIterable {
     case inert
@@ -19,7 +20,8 @@ public struct UITestLaunch: Sendable, Equatable {
   public var sync: Sync
   public var appearance: UITestLaunchOptions.Appearance?
   public var animations: UITestLaunchOptions.Animations
-  /// The target application of the UI-test bundle when nil.
+  /// The app whose `.uitest` variant runs (`UITestBundle.identifier(for:)`); nil is the UI-test target's own application, which its scheme builds in the
+  /// `UITest` configuration, launched from the path Xcode built rather than whichever copy of the bundle id Launch Services finds.
   public var bundleIdentifier: String?
 
   public init(
@@ -55,20 +57,34 @@ public struct UITestLaunch: Sendable, Equatable {
 
   public func arguments(runID: String?) throws(UITestLaunchError) -> [String] { try options(runID: runID).arguments + Self.localeArguments }
 
+  /// `TZ` makes the app's `TimeZone.current` the launch's zone, which `-ShadowUITestTimeZone` alone leaves at the device's; without a zone it is removed.
+  public func environment(merging base: [String: String]) -> [String: String] {
+    var environment = base.merging(Self.localeEnvironment) { $1 }
+    environment["TZ"] = timeZone?.identifier
+    return environment
+  }
+
+  public var targetBundleIdentifier: String? { bundleIdentifier.map(UITestBundle.identifier(for:)) }
+
   @MainActor
   public func application(runID: String?) throws(UITestLaunchError) -> XCUIApplication {
-    let app = bundleIdentifier.map { XCUIApplication(bundleIdentifier: $0) } ?? XCUIApplication()
-    app.launchArguments = try arguments(runID: runID)
+    let app = targetBundleIdentifier.map { XCUIApplication(bundleIdentifier: $0) } ?? XCUIApplication()
+    try configure(app, runID: runID)
     return app
   }
 
-  /// Terminates `app` and launches it again with this launch's arguments, as switching to `cloudKitPaused` needs.
+  /// Terminates `app` and launches it again with this launch's arguments and environment, as switching to `cloudKitPaused` needs.
   @MainActor
   public func relaunch(_ app: XCUIApplication, runID: String?) throws(UITestLaunchError) {
-    let arguments = try arguments(runID: runID)
+    try configure(app, runID: runID)
     app.terminate()
-    app.launchArguments = arguments
     app.launch()
+  }
+
+  @MainActor
+  private func configure(_ app: XCUIApplication, runID: String?) throws(UITestLaunchError) {
+    app.launchArguments = try arguments(runID: runID)
+    app.launchEnvironment = environment(merging: app.launchEnvironment)
   }
 
   /// The home button on the phone; on the Mac the app is hidden (Command-H), which takes its windows off screen.
