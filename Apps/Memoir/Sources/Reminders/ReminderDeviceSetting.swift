@@ -21,7 +21,7 @@ struct ReminderDeviceSetting {
   private let defaults: UserDefaults
   private let remindsByDefault: Bool
 
-  init(defaults: UserDefaults = .standard, remindsByDefault: Bool = Self.remindsByDefault) {
+  init(defaults: UserDefaults = MemoirDeviceDefaults.suite, remindsByDefault: Bool = Self.remindsByDefault) {
     self.defaults = defaults
     self.remindsByDefault = remindsByDefault
   }

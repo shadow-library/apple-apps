@@ -12,7 +12,7 @@ struct RatesDeviceSetting {
 
   private let defaults: UserDefaults
 
-  init(defaults: UserDefaults = .standard) {
+  init(defaults: UserDefaults = MemoirDeviceDefaults.suite) {
     self.defaults = defaults
   }
 
@@ -99,7 +99,15 @@ final class MemoirRates {
   }
 
   static func live() -> MemoirRates {
-    MemoirRates(client: FrankfurterRatesClient())
+    MemoirRates(client: liveClient())
+  }
+
+  nonisolated static func liveClient() -> any RatesClient {
+    #if DEBUG
+      liveClient(in: MemoirUITestMode.current)
+    #else
+      FrankfurterRatesClient()
+    #endif
   }
 
   /// Follows the owner's vault; a demo's is never followed, and nil stops.

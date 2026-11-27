@@ -8,6 +8,15 @@ nonisolated struct MemoirDeviceDefaults {
   static let prefix = "\(AppIdentity.memoir.id)."
   static let kept = ["\(AppIdentity.memoir.id).ai.", "\(AppIdentity.memoir.id).sync."]
 
+  /// The owner's defaults (`AppDefaults`), which under a UI test are the app's `.uitest` suite.
+  static var suite: UserDefaults {
+    #if DEBUG
+      suite(in: MemoirUITestMode.current)
+    #else
+      AppDefaults.suite(for: .memoir)
+    #endif
+  }
+
   let defaults: UserDefaults
 
   /// Returns the keys it removed, sorted.

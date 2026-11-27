@@ -68,7 +68,7 @@ final class MemoirVaultDeletion {
     vault: MemoirVaultModel, sync: SyncRuntimes, dayTurns: MemoirDayTurns, reminders: ReminderScheduler, insights: MemoirInsights,
     rates: MemoirRates? = nil, modules: MemoirModuleEffects? = nil, closer: BudgetPeriodCloser? = nil,
     location: @escaping @Sendable () throws(MemoirVaultOpenError) -> MemoirVaultLocation = MemoirVaultOpener.appLocation,
-    defaults: UserDefaults = .standard, exports: MemoirExports = .live, vaultChanged: @escaping @MainActor () async -> Void
+    defaults: UserDefaults = MemoirDeviceDefaults.suite, exports: MemoirExports = .live, vaultChanged: @escaping @MainActor () async -> Void
   ) {
     self.vault = vault
     self.sync = sync

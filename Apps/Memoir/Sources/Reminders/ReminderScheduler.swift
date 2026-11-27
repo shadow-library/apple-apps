@@ -70,8 +70,19 @@ final class ReminderScheduler {
   }
 
   static func live() -> ReminderScheduler {
-    let notifications: any ReminderNotifications = MemoirVaultOpener.isHostedByTests ? InertReminderNotifications() : SystemReminderNotifications()
-    return ReminderScheduler(notifications: notifications, setting: ReminderDeviceSetting())
+    ReminderScheduler(notifications: liveNotifications(), setting: ReminderDeviceSetting())
+  }
+
+  static func liveNotifications() -> any ReminderNotifications {
+    #if DEBUG
+      liveNotifications(in: MemoirUITestMode.current)
+    #else
+      ownerNotifications()
+    #endif
+  }
+
+  static func ownerNotifications() -> any ReminderNotifications {
+    MemoirVaultOpener.isHostedByTests ? InertReminderNotifications() : SystemReminderNotifications()
   }
 
   /// Starts following `opened`, keeps following a vault already followed, and stops when there is none. A closed vault leaves its requests pending:

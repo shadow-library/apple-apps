@@ -43,8 +43,16 @@ nonisolated enum MemoirVaultOpener {
 
   static var isHostedByTests: Bool { VaultDirectory.isHostedByTests }
 
-  /// The app's own vault, or in-memory stores while XCTest hosts the app.
+  /// The app's own vault, or in-memory stores while XCTest hosts the app; under a UI test, `appLocation(in:)`.
   static func appLocation() throws(MemoirVaultOpenError) -> MemoirVaultLocation {
+    #if DEBUG
+      try appLocation(in: MemoirUITestMode.current)
+    #else
+      try ownerLocation()
+    #endif
+  }
+
+  static func ownerLocation() throws(MemoirVaultOpenError) -> MemoirVaultLocation {
     guard !isHostedByTests else { return .inMemory }
     return .vault(try defaultVault())
   }

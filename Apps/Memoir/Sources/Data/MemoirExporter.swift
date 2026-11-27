@@ -25,12 +25,26 @@ nonisolated enum MemoirExportError: ShadowError, Equatable {
   }
 }
 
+/// The names of the folders exports and restores keep files in, in the app's temporary directory; a UI test's are its own, so its launch never clears an
+/// archive of the owner's that waits in the same container.
+nonisolated enum MemoirTemporaryFolder {
+  static func name(_ purpose: String) -> String {
+    #if DEBUG
+      name(purpose, in: MemoirUITestMode.current)
+    #else
+      owner(purpose)
+    #endif
+  }
+
+  static func owner(_ purpose: String) -> String { "\(AppIdentity.memoir.id).\(purpose)" }
+}
+
 /// Where archives wait to be saved or shared: one at a time, in the app's temporary directory, cleared before the next and when the vault is deleted.
 nonisolated struct MemoirExports: Sendable {
   let directory: URL
 
   static var live: MemoirExports {
-    MemoirExports(directory: FileManager.default.temporaryDirectory.appending(path: "\(AppIdentity.memoir.id).exports", directoryHint: .isDirectory))
+    MemoirExports(directory: FileManager.default.temporaryDirectory.appending(path: MemoirTemporaryFolder.name("exports"), directoryHint: .isDirectory))
   }
 
   /// At launch: an archive an earlier run left (quit or stopped before it was cleared) holds health data in plain text.

@@ -7,7 +7,6 @@ import SwiftUI
 struct SettingsView: View {
   let context: MemoirScreenContext
   @State private var model: SettingsModel
-  @Environment(AIServices.self) private var ai: AIServices?
   @Environment(\.demoEntry) private var demoEntry
 
   init(context: MemoirScreenContext) {
@@ -34,7 +33,7 @@ struct SettingsView: View {
         MemoirFeaturesLink()
         MemoirSettingsLinks(stores: context.stores)
       }
-      if ai?.isDemo != true { SettingsDataSection() }
+      if !context.isDemo { SettingsDataSection() }
       if demoEntry != nil { SettingsDemoSection() }
       Section {
         NavigationLink(value: MemoirRoute.settings(.about)) {

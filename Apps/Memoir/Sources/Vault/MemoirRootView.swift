@@ -11,6 +11,9 @@ struct MemoirRootView: View {
       switch vault.state {
       case .opening:
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(ShadowColor.surfaceApp)
+          #if DEBUG
+            .uiTestSeedingPlaceholder()
+          #endif
       case .ready(let opened):
         let context = MemoirScreenContext(opened)
         MemoirOnboardingGate(context: context) { MemoirShell(context: context) }.id(ObjectIdentifier(opened.stores.main))

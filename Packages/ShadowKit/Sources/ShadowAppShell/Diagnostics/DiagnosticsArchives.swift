@@ -18,8 +18,25 @@ public nonisolated struct DiagnosticsArchives: Sendable {
   let directory: URL
 
   static func live(identity: AppIdentity) -> DiagnosticsArchives {
-    DiagnosticsArchives(directory: FileManager.default.temporaryDirectory.appending(path: "\(identity.id).diagnostics", directoryHint: .isDirectory))
+    DiagnosticsArchives(directory: FileManager.default.temporaryDirectory.appending(path: folderName(for: identity), directoryHint: .isDirectory))
   }
+
+  /// A UI test's archives wait in a folder of their own, so its launch never clears the owner's in the same container.
+  static func folderName(for identity: AppIdentity) -> String {
+    #if DEBUG
+      folderName(for: identity, in: UITestMode.current)
+    #else
+      ownFolderName(for: identity)
+    #endif
+  }
+
+  #if DEBUG
+    static func folderName(for identity: AppIdentity, in mode: UITestMode?) -> String {
+      mode.map { "\($0.defaultsSuiteName(for: identity)).diagnostics" } ?? ownFolderName(for: identity)
+    }
+  #endif
+
+  private static func ownFolderName(for identity: AppIdentity) -> String { "\(identity.id).diagnostics" }
 
   /// At launch: an archive an earlier run left (quit or stopped before the screen went away).
   public static func clearLeftovers(identity: AppIdentity) {

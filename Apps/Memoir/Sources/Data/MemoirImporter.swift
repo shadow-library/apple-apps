@@ -51,7 +51,7 @@ nonisolated struct MemoirRestores: Sendable {
   let directory: URL
 
   static var live: MemoirRestores {
-    MemoirRestores(directory: FileManager.default.temporaryDirectory.appending(path: "\(AppIdentity.memoir.id).restores", directoryHint: .isDirectory))
+    MemoirRestores(directory: FileManager.default.temporaryDirectory.appending(path: MemoirTemporaryFolder.name("restores"), directoryHint: .isDirectory))
   }
 
   static func clearLeftovers() {

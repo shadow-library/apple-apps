@@ -21,7 +21,7 @@ final class MemoirDemoEnvironment {
     let currency = SettingsCurrencies.standard(for: locale)
     vault = MemoirVaultModel { wallClock throws(VaultOpenError) in
       do throws(MemoirVaultOpenError) {
-        return try await Self.open(directory, clock: MemoirClock(now: wallClock, deviceZone: deviceZone), currency: currency)
+        return try await Self.open(directory, clock: .launch(wallClock: wallClock, deviceZone: deviceZone), currency: currency)
       } catch {
         throw error.vaultOpenError
       }

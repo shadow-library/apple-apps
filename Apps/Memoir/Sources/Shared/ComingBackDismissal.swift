@@ -9,7 +9,7 @@ struct ComingBackDismissal {
 
   private let defaults: UserDefaults
 
-  init(defaults: UserDefaults = .standard) {
+  init(defaults: UserDefaults) {
     self.defaults = defaults
   }
 

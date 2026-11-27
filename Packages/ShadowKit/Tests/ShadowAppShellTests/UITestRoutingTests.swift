@@ -62,6 +62,13 @@ struct UITestRoutingTests {
     #expect(DemoDefaults.suiteName(for: identity, in: nil) == identity.id + ".demo")
   }
 
+  @Test("should keep diagnostics archives in a .uitest folder in UI-test mode and in the app's own folder otherwise")
+  func shouldRouteDiagnosticsArchives() {
+    #expect(DiagnosticsArchives.folderName(for: identity, in: mode) == identity.id + ".uitest.diagnostics")
+    #expect(DiagnosticsArchives.folderName(for: identity, in: nil) == identity.id + ".diagnostics")
+    #expect(DiagnosticsArchives.live(identity: identity).directory.lastPathComponent == identity.id + ".diagnostics")
+  }
+
   @Test("should keep sync's secure stores in memory in UI-test mode and in the keychain otherwise")
   func shouldRouteSyncSecureStores() throws {
     let uiTest = SyncWiring.secureStores(app: identity.id, sharedAccessGroup: nil, in: mode)

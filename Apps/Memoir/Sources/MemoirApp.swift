@@ -13,6 +13,12 @@ struct MemoirApp: App {
   @Environment(\.scenePhase) private var scenePhase
   @State private var settingsTabs = SettingsTabs()
 
+  init() {
+    #if DEBUG
+      MemoirUITestMode.applyLaunchSettings()
+    #endif
+  }
+
   private var windows: MemoirWindowRuntimes { delegate.windows }
   private var active: MemoirRuntimeSet { windows.active }
 
@@ -35,6 +41,8 @@ struct MemoirApp: App {
         .loadsOpenRouterModels(active.ai)
         .task(id: active.vault.opened.map { ObjectIdentifier($0.stores.main) }) { await windows.activeVaultChanged() }
         .shadowTheme()
+        .appDefaults(.memoir)
+        .uiTestPresentation()
         #if os(macOS)
           .frame(minWidth: 800, minHeight: 560)
         #endif
@@ -48,6 +56,8 @@ struct MemoirApp: App {
           vault: active.vault, services: active.ai, sync: active.sync, effects: windows.isDemo ? nil : delegate.modules, tabs: settingsTabs
         )
         .demoOffer(delegate.demo)
+        .appDefaults(.memoir)
+        .uiTestPresentation()
       }
     #endif
   }

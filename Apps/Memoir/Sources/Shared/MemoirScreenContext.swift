@@ -28,7 +28,7 @@ nonisolated struct MemoirScreenContext: Sendable {
   var clock: MemoirClock { writer.clock }
 
   /// Where this device's own choices about the vault's screens are kept: the demo keeps its in the demo's suite, never in the owner's defaults.
-  var defaults: UserDefaults { isDemo ? DemoDefaults.suite(for: .memoir) : .standard }
+  var defaults: UserDefaults { isDemo ? DemoDefaults.suite(for: .memoir) : MemoirDeviceDefaults.suite }
 
   func today() async throws(MemoirWriteError) -> MemoirToday {
     let zone = try await writer.accountZone()

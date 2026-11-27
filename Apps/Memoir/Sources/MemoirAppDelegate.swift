@@ -17,7 +17,7 @@ final class MemoirAppDelegate: NSObject {
 
   let vault = MemoirVaultModel.live()
   let sync = SyncRuntimes.live(identity: .memoir)
-  let ai = AIServices.memoir()
+  let ai = AIServices.memoirApp()
   let dayTurns = MemoirDayTurns()
   let reminders = ReminderScheduler.live()
   let health = MemoirHealthImports()

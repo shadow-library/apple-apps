@@ -7,14 +7,14 @@ import ShadowAppShell
 nonisolated struct WeightUnitPreference: Sendable {
   static let key = "com.shadow.apps.memoir.weight-unit"
 
-  /// Nil for the app's standard defaults; tests name their own suite.
+  /// Nil for this device's Memoir defaults (`MemoirDeviceDefaults.suite`); the demo and tests name their own suite.
   private let suiteName: String?
 
   init(suiteName: String? = nil) {
     self.suiteName = suiteName
   }
 
-  private var defaults: UserDefaults { suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard }
+  private var defaults: UserDefaults { suiteName.flatMap(UserDefaults.init(suiteName:)) ?? MemoirDeviceDefaults.suite }
 
   var unit: WeightUnit {
     get { defaults.string(forKey: Self.key).flatMap(WeightUnit.init(rawValue:)) ?? (Locale.current.measurementSystem == .us ? .pounds : .kilograms) }

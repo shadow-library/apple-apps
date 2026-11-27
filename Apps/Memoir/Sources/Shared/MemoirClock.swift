@@ -55,6 +55,17 @@ nonisolated struct MemoirClock: Sendable {
   }
 }
 
+nonisolated extension MemoirClock {
+  /// The clock a vault opens with: the trusted wall clock and the device's zone, or under a UI test the launch's (`launch(wallClock:deviceZone:in:)`).
+  static func launch(wallClock: @escaping @Sendable () -> Date, deviceZone: @escaping @Sendable () -> TimeZone = { TimeZone.current }) -> MemoirClock {
+    #if DEBUG
+      launch(wallClock: wallClock, deviceZone: deviceZone, in: MemoirUITestMode.current)
+    #else
+      MemoirClock(now: wallClock, deviceZone: deviceZone)
+    #endif
+  }
+}
+
 /// The account's day as a screen shows it, with where its clock came from so a screen can say when this device does not know the account's zone.
 nonisolated struct MemoirToday: Sendable, Hashable {
   let date: LocalDate

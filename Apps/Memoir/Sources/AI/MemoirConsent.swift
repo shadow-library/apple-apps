@@ -42,7 +42,16 @@ extension ConsentDisclosure {
 
 extension AIServices {
   /// MemoirCore screens no request, so no route gets a request guard; its insights check what comes back.
-  static func memoir(defaults: UserDefaults = .standard) -> AIServices {
+  static func memoir(defaults: UserDefaults? = nil) -> AIServices {
     live(identity: .memoir, disclosures: ConsentDisclosure.memoir, requestGuard: { _ in nil }, defaults: defaults)
+  }
+
+  /// The app's own: the owner's live services, or under a UI test the demo's (`memoirApp(in:defaults:)`).
+  static func memoirApp() -> AIServices {
+    #if DEBUG
+      memoirApp(in: MemoirUITestMode.current)
+    #else
+      memoir()
+    #endif
   }
 }

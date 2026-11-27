@@ -32,14 +32,14 @@ nonisolated enum HealthAvailability: Equatable, Sendable {
 nonisolated struct HealthPreferences: Sendable {
   static let key = "com.shadow.apps.memoir.health.read-metrics"
 
-  /// Nil for the app's standard defaults; tests name their own suite.
+  /// Nil for this device's Memoir defaults (`MemoirDeviceDefaults.suite`); the demo and tests name their own suite.
   private let suiteName: String?
 
   init(suiteName: String? = nil) {
     self.suiteName = suiteName
   }
 
-  private var defaults: UserDefaults { suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard }
+  private var defaults: UserDefaults { suiteName.flatMap(UserDefaults.init(suiteName:)) ?? MemoirDeviceDefaults.suite }
 
   var metrics: Set<BuiltinMetric> {
     get { Set((defaults.stringArray(forKey: Self.key) ?? []).compactMap(BuiltinMetric.init(rawValue:))) }
@@ -57,6 +57,15 @@ nonisolated struct HealthEnvironment: Sendable {
 
   @MainActor
   static func live() -> HealthEnvironment {
+    #if DEBUG
+      live(in: MemoirUITestMode.current)
+    #else
+      device()
+    #endif
+  }
+
+  @MainActor
+  static func device() -> HealthEnvironment {
     #if os(iOS)
       let availability = HealthAvailability.resolve(
         isPhoneOrPad: true, infoDictionary: Bundle.main.infoDictionary, isHealthDataAvailable: { HealthKitSampleSource.isHealthDataAvailable })
