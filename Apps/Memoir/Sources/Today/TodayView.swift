@@ -162,7 +162,7 @@ enum TodayToasts {
       let message = QuestActionCopy.success(request, for: before)
       let undo =
         offersUndo
-        ? ShadowToastButton(LocalizedStringResource("Undo", table: "Today")) {
+        ? ShadowToastButton(LocalizedStringResource("Undo", table: "Today"), identifier: TodayAccessibilityID.toastUndo) {
           let undo = QuestActionRequest.undo(request.occurrence)
           Task { report(await model.perform(undo), of: undo, before: before, model: model, toasts: toasts) }
         } : nil

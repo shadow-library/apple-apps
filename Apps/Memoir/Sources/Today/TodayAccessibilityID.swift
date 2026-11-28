@@ -49,6 +49,7 @@ nonisolated enum TodayAccessibilityID {
   static let actionSheetCapMoveAnyway = "memoir.today.action-sheet.cap-move-anyway"
   static let actionSheetCapKeepPlan = "memoir.today.action-sheet.cap-keep-plan"
   static let actionSheetMissing = "memoir.today.action-sheet.missing"
+  static let toastUndo = "memoir.today.toast.undo"
 
   static func comingBackCard(_ key: String) -> String { "memoir.today.coming-back.card.row.\(SharedAccessibilityID.slug(key))" }
   static func questsRowCheck(_ key: String) -> String { "memoir.today.quests.check.row.\(SharedAccessibilityID.slug(key))" }
@@ -113,5 +114,6 @@ nonisolated enum TodayAccessibilityID {
     actionSheetCapMoveAnyway,
     actionSheetCapKeepPlan,
     actionSheetMissing,
+    toastUndo,
   ]
 }
