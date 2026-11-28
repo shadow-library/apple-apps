@@ -17,7 +17,7 @@ public struct UITestLaunchOptions: Sendable, Equatable {
 
   public enum Vault: String, Sendable, CaseIterable {
     case memory
-    /// A temporary directory wiped on the run's first launch and kept across relaunches of the same run id.
+    /// A temporary directory wiped on the first launch of its run id and vault key, and kept across relaunches with the same two.
     case disk
   }
 
@@ -49,26 +49,31 @@ public struct UITestLaunchOptions: Sendable, Equatable {
   public let timeZone: TimeZone?
   public let vault: Vault
   public let runID: String?
+  /// Names one of a run's disk vaults, so flows of one run each open their own; nil is the run's single vault.
+  public let vaultKey: String?
   public let sync: Sync
   public let appearance: Appearance?
   public let animations: Animations
 
   public init(
-    scenario: String? = nil, clock: Clock = .system, timeZone: TimeZone? = nil, vault: Vault = .memory, runID: String? = nil, sync: Sync = .inert,
-    appearance: Appearance? = nil, animations: Animations = .off
+    scenario: String? = nil, clock: Clock = .system, timeZone: TimeZone? = nil, vault: Vault = .memory, runID: String? = nil, vaultKey: String? = nil,
+    sync: Sync = .inert, appearance: Appearance? = nil, animations: Animations = .off
   ) throws(UITestLaunchError) {
     if let scenario, !UITestName.isValid(scenario) { throw .invalidValue(flag: Flag.scenario.rawValue, value: scenario) }
     if case .fixed(let now, _) = clock, Self.instant(from: Self.text(of: now)) != now { throw .invalidValue(flag: Flag.now.rawValue, value: Self.text(of: now)) }
     if let timeZone, !Self.isIANA(timeZone.identifier) { throw .invalidValue(flag: Flag.timeZone.rawValue, value: timeZone.identifier) }
     if let runID, !UITestName.isValid(runID) { throw .invalidValue(flag: Flag.runID.rawValue, value: runID) }
+    if let vaultKey, !UITestVaultKey.isValid(vaultKey) { throw .invalidValue(flag: Flag.vaultKey.rawValue, value: vaultKey) }
     if let zone = sync.zone { try Self.validate(zone: zone) }
     if sync != .inert, runID == nil { throw .cloudKitWithoutRunID }
     if vault == .disk, runID == nil { throw .diskVaultWithoutRunID }
+    if vaultKey != nil, vault != .disk { throw .vaultKeyWithoutDiskVault }
     self.scenario = scenario
     self.clock = clock
     self.timeZone = timeZone
     self.vault = vault
     self.runID = runID
+    self.vaultKey = vaultKey
     self.sync = sync
     self.appearance = appearance
     self.animations = animations
@@ -97,6 +102,7 @@ public struct UITestLaunchOptions: Sendable, Equatable {
       timeZone: timeZone,
       vault: try values[.vault].map { value throws(UITestLaunchError) in try Self.parse(Vault.self, value, for: .vault) } ?? .memory,
       runID: values[.runID],
+      vaultKey: values[.vaultKey],
       sync: try Self.sync(mode: values[.sync], zone: values[.zone]),
       appearance: try values[.appearance].map { value throws(UITestLaunchError) in try Self.parse(Appearance.self, value, for: .appearance) },
       animations: try values[.animations].map { value throws(UITestLaunchError) in try Self.parse(Animations.self, value, for: .animations) } ?? .off
@@ -112,6 +118,7 @@ public struct UITestLaunchOptions: Sendable, Equatable {
     if let timeZone { arguments += [Flag.timeZone.rawValue, timeZone.identifier] }
     arguments += [Flag.vault.rawValue, vault.rawValue]
     if let runID { arguments += [Flag.runID.rawValue, runID] }
+    if let vaultKey { arguments += [Flag.vaultKey.rawValue, vaultKey] }
     arguments += [Flag.sync.rawValue, Self.syncText(sync)]
     if let zone = sync.zone { arguments += [Flag.zone.rawValue, zone] }
     if let appearance { arguments += [Flag.appearance.rawValue, appearance.rawValue] }
@@ -127,6 +134,7 @@ public struct UITestLaunchOptions: Sendable, Equatable {
     case timeZone = "-ShadowUITestTimeZone"
     case vault = "-ShadowUITestVault"
     case runID = "-ShadowUITestRunID"
+    case vaultKey = "-ShadowUITestVaultKey"
     case sync = "-ShadowUITestSync"
     case zone = "-ShadowUITestZone"
     case appearance = "-ShadowUITestAppearance"
@@ -213,6 +221,18 @@ public struct UITestLaunchOptions: Sendable, Equatable {
   }
 }
 
+/// A disk vault's key within its run, such as a flow id: 1 to 96 of `a-z`, `0-9`, `.` and `-`, starting with a letter or a digit, so it cannot read as a flag
+/// or name a hidden or parent directory.
+public enum UITestVaultKey {
+  public static let maximumLength = 96
+
+  public static func isValid(_ key: String) -> Bool {
+    let scalars = key.unicodeScalars
+    guard (1...maximumLength).contains(scalars.count), let first = scalars.first, UITestName.isAllowed(first), first != "-" else { return false }
+    return scalars.allSatisfy { UITestName.isAllowed($0) || $0 == "." }
+  }
+}
+
 /// A scenario, run id or marker name: 1 to 40 of `a-z`, `0-9` and `-`, never starting with `-`, so it cannot read as a flag.
 public enum UITestName {
   public static let maximumLength = 40
@@ -238,6 +258,7 @@ public enum UITestLaunchError: ShadowError, Equatable {
   case cloudKitWithoutZone
   case cloudKitWithoutRunID
   case diskVaultWithoutRunID
+  case vaultKeyWithoutDiskVault
   case notUITestBundle(String?)
   case uiTestBundleOutsideUITest(String)
   case ownerAppHostingTests(String)
@@ -255,6 +276,7 @@ public enum UITestLaunchError: ShadowError, Equatable {
     case .cloudKitWithoutZone: "uitest-launch.cloudkit-without-zone"
     case .cloudKitWithoutRunID: "uitest-launch.cloudkit-without-run-id"
     case .diskVaultWithoutRunID: "uitest-launch.disk-vault-without-run-id"
+    case .vaultKeyWithoutDiskVault: "uitest-launch.vault-key-without-disk-vault"
     case .notUITestBundle: "uitest-launch.not-uitest-bundle"
     case .uiTestBundleOutsideUITest: "uitest-launch.uitest-bundle-outside-uitest"
     case .ownerAppHostingTests: "uitest-launch.owner-app-hosting-tests"
@@ -274,6 +296,7 @@ public enum UITestLaunchError: ShadowError, Equatable {
     case .cloudKitWithoutZone: "CloudKit sync needs -ShadowUITestZone."
     case .cloudKitWithoutRunID: "CloudKit sync needs -ShadowUITestRunID."
     case .diskVaultWithoutRunID: "A disk vault needs -ShadowUITestRunID to know the run's first launch."
+    case .vaultKeyWithoutDiskVault: "-ShadowUITestVaultKey names a disk vault, so it needs -ShadowUITestVault disk."
     case .notUITestBundle(let bundleIdentifier):
       "UI tests run only the app's \(UITestBundle.suffix) variant (the UITest configuration), not “\(bundleIdentifier ?? "an app without a bundle id")”."
     case .uiTestBundleOutsideUITest(let bundleIdentifier):

@@ -8,7 +8,7 @@
   /// Debug builds only: the process was launched by a UI test (`-ShadowUITest`, `UITestLaunchOptions`). The shell then keeps the owner's data out of reach:
   /// defaults go to the app's `.uitest` suites, every keychain store is in memory, live AI sends nothing, sync stays inert, and a disk vault lives in the
   /// app's temporary directory. The suites and the disk vault are wiped on the run's first launch: every launch for a memory vault, a launch whose run id
-  /// differs from the recorded one for a disk vault.
+  /// or vault key differs from the recorded one for a disk vault.
   public nonisolated final class UITestMode: Sendable {
     /// Any `-ShadowUITest*` argument asks for UI-test mode, so a launch whose options do not parse stops here rather than running against the owner's data;
     /// so does one in the owner's bundle, the `.uitest` bundle run any other way, and the owner's app hosting tests (`UITestProcess.validate`).
@@ -86,11 +86,12 @@
       return suite
     }
 
-    /// Nil for a memory vault; for a disk vault, `<temporary directory>/<app id>.uitest/<run id>/`, which outlives relaunches of the same run.
+    /// Nil for a memory vault; for a disk vault, `<temporary directory>/<app id>.uitest/<run id>/`, or `…/<run id>/<vault key>/` for a keyed one, which
+    /// outlives relaunches with the same run id and key.
     public func vaultDirectory(for identity: AppIdentity) throws(VaultOpenError) -> URL? {
       guard options.vault == .disk, let runID = options.runID else { return nil }
       prepare(identity)
-      let directory = runDirectory(for: identity, runID: runID)
+      let directory = diskVaultDirectory(for: identity, runID: runID)
       guard FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)) else {
         throw .locationUnavailable("The UI-test vault directory could not be made in the temporary directory.")
       }
@@ -115,8 +116,15 @@
       guard options.sync == .inert else { throw .cloudKitSyncUnavailable }
     }
 
-    private func runDirectory(for identity: AppIdentity, runID: String) -> URL {
-      root(for: identity).appending(path: runID, directoryHint: .isDirectory)
+    private func diskVaultDirectory(for identity: AppIdentity, runID: String) -> URL {
+      let run = root(for: identity).appending(path: runID, directoryHint: .isDirectory)
+      guard let vaultKey = options.vaultKey else { return run }
+      return run.appending(path: vaultKey, directoryHint: .isDirectory)
+    }
+
+    /// Neither a run id nor a key holds a slash, so each marker names one vault.
+    private func diskMarker(runID: String) -> String {
+      options.vaultKey.map { "\(runID)/\($0)" } ?? runID
     }
 
     private func prepare(_ identity: AppIdentity) {
@@ -127,16 +135,18 @@
       }
     }
 
-    /// The marker is written last, so a launch that stopped part way wipes again next time.
+    /// The marker is written last, so a launch that stopped part way wipes again next time. A new key wipes the vault the run's previous key left, so flows
+    /// run one after another each start from nothing.
     private func prepareDisk(_ identity: AppIdentity, runID: String) {
       let root = root(for: identity)
       let marker = root.appending(path: Self.runMarkerName)
-      guard (try? String(contentsOf: marker, encoding: .utf8)) != runID else { return }
+      let recorded = diskMarker(runID: runID)
+      guard (try? String(contentsOf: marker, encoding: .utf8)) != recorded else { return }
       let files = FileManager.default
       if files.fileExists(atPath: root.path(percentEncoded: false)) { try? files.removeItem(at: root) }
       clearSuites(of: identity)
-      guard (try? files.createDirectory(at: runDirectory(for: identity, runID: runID), withIntermediateDirectories: true)) != nil else { return }
-      try? Data(runID.utf8).write(to: marker, options: .atomic)
+      guard (try? files.createDirectory(at: diskVaultDirectory(for: identity, runID: runID), withIntermediateDirectories: true)) != nil else { return }
+      try? Data(recorded.utf8).write(to: marker, options: .atomic)
     }
 
     private func clearSuites(of identity: AppIdentity) {

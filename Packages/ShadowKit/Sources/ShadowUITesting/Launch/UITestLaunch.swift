@@ -2,7 +2,8 @@ import Foundation
 import ShadowCore
 import XCTest
 
-/// A flow's launch choices. The run id and the CloudKit zone (`uitest-<run id>`) come from the runner when the flow runs, so no flow names them.
+/// A flow's launch choices. The run id and the CloudKit zone (`uitest-<run id>`) come from the runner when the flow runs, and a disk vault's key from the
+/// flow, so no flow names them.
 public struct UITestLaunch: Sendable, Equatable {
   public static let localeArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
   public static let localeEnvironment = ["LANG": "en_US.UTF-8"]
@@ -43,7 +44,8 @@ public struct UITestLaunch: Sendable, Equatable {
 
   public static func zone(forRunID runID: String) -> String { UITestLaunchOptions.zonePrefix + runID }
 
-  public func options(runID: String?) throws(UITestLaunchError) -> UITestLaunchOptions {
+  /// `vaultKey` names a disk vault (the flow's id, so each flow of a run has its own); a memory vault takes none.
+  public func options(runID: String?, vaultKey: String? = nil) throws(UITestLaunchError) -> UITestLaunchOptions {
     let sync: UITestLaunchOptions.Sync
     switch (self.sync, runID) {
     case (.inert, _): sync = .inert
@@ -52,10 +54,13 @@ public struct UITestLaunch: Sendable, Equatable {
     case (.cloudKit, nil), (.cloudKitPaused, nil): throw .cloudKitWithoutRunID
     }
     return try UITestLaunchOptions(
-      scenario: scenario, clock: clock, timeZone: timeZone, vault: vault, runID: runID, sync: sync, appearance: appearance, animations: animations)
+      scenario: scenario, clock: clock, timeZone: timeZone, vault: vault, runID: runID, vaultKey: vault == .disk ? vaultKey : nil, sync: sync,
+      appearance: appearance, animations: animations)
   }
 
-  public func arguments(runID: String?) throws(UITestLaunchError) -> [String] { try options(runID: runID).arguments + Self.localeArguments }
+  public func arguments(runID: String?, vaultKey: String? = nil) throws(UITestLaunchError) -> [String] {
+    try options(runID: runID, vaultKey: vaultKey).arguments + Self.localeArguments
+  }
 
   /// `TZ` makes the app's `TimeZone.current` the launch's zone, which `-ShadowUITestTimeZone` alone leaves at the device's; without a zone it is removed.
   public func environment(merging base: [String: String]) -> [String: String] {
@@ -67,23 +72,23 @@ public struct UITestLaunch: Sendable, Equatable {
   public var targetBundleIdentifier: String? { bundleIdentifier.map(UITestBundle.identifier(for:)) }
 
   @MainActor
-  public func application(runID: String?) throws(UITestLaunchError) -> XCUIApplication {
+  public func application(runID: String?, vaultKey: String? = nil) throws(UITestLaunchError) -> XCUIApplication {
     let app = targetBundleIdentifier.map { XCUIApplication(bundleIdentifier: $0) } ?? XCUIApplication()
-    try configure(app, runID: runID)
+    try configure(app, runID: runID, vaultKey: vaultKey)
     return app
   }
 
   /// Terminates `app` and launches it again with this launch's arguments and environment, as switching to `cloudKitPaused` needs.
   @MainActor
-  public func relaunch(_ app: XCUIApplication, runID: String?) throws(UITestLaunchError) {
-    try configure(app, runID: runID)
+  public func relaunch(_ app: XCUIApplication, runID: String?, vaultKey: String? = nil) throws(UITestLaunchError) {
+    try configure(app, runID: runID, vaultKey: vaultKey)
     app.terminate()
     app.launch()
   }
 
   @MainActor
-  private func configure(_ app: XCUIApplication, runID: String?) throws(UITestLaunchError) {
-    app.launchArguments = try arguments(runID: runID)
+  private func configure(_ app: XCUIApplication, runID: String?, vaultKey: String?) throws(UITestLaunchError) {
+    app.launchArguments = try arguments(runID: runID, vaultKey: vaultKey)
     app.launchEnvironment = environment(merging: app.launchEnvironment)
   }
 

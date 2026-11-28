@@ -11,13 +11,15 @@ public final class FlowContext {
   public let device: UITestDevice
   public let environment: UITestEnvironment
   public private(set) var launch: UITestLaunch
+  private let vaultKey: String
   private let recorder: FlowRecorder
 
-  init(app: XCUIApplication, device: UITestDevice, environment: UITestEnvironment, launch: UITestLaunch, recorder: FlowRecorder) {
+  init(app: XCUIApplication, device: UITestDevice, environment: UITestEnvironment, launch: UITestLaunch, vaultKey: String, recorder: FlowRecorder) {
     self.app = app
     self.device = device
     self.environment = environment
     self.launch = launch
+    self.vaultKey = vaultKey
     self.recorder = recorder
   }
 
@@ -107,11 +109,12 @@ public final class FlowContext {
     try tapWhenHittable(button, identifier: confirm, timeout: timeout, file: file, line: line)
   }
 
-  /// The run id stays the runner's, so a relaunch with a changed launch (such as `sync = .cloudKitPaused`) opens the same vault and zone.
+  /// The run id stays the runner's and the vault key the flow's, so a relaunch with a changed launch (such as `sync = .cloudKitPaused` or a later clock) opens
+  /// the same vault and zone.
   public func relaunch(with launch: UITestLaunch? = nil, file: StaticString = #filePath, line: UInt = #line) throws(FlowStepError) {
     let next = launch ?? self.launch
     do {
-      try next.relaunch(app, runID: environment.runID)
+      try next.relaunch(app, runID: environment.runID, vaultKey: vaultKey)
     } catch {
       throw FlowStepError(.launchOptions(error), file: file, line: line)
     }

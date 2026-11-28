@@ -172,6 +172,16 @@ struct UITestLaunchTests {
     #expect(try UITestLaunch().options(runID: Self.runID).sync == .inert)
   }
 
+  @Test("should name a disk vault by the key it is given and a memory vault by none")
+  func shouldKeyOnlyADiskVault() throws {
+    let disk = try UITestLaunch(vault: .disk).options(runID: Self.runID, vaultKey: "memoir.close.relaunch")
+    #expect(disk.vaultKey == "memoir.close.relaunch")
+    #expect(try UITestLaunch(vault: .disk).arguments(runID: Self.runID, vaultKey: "memoir.a").contains("-ShadowUITestVaultKey"))
+    #expect(try UITestLaunch(vault: .disk).options(runID: Self.runID).vaultKey == nil)
+    #expect(try UITestLaunch().options(runID: Self.runID, vaultKey: "memoir.a").vaultKey == nil)
+    #expect(try !UITestLaunch().arguments(runID: Self.runID, vaultKey: "memoir.a").contains("-ShadowUITestVaultKey"))
+  }
+
   @Test("should need a run id only for a disk vault or CloudKit")
   func shouldNeedRunIDOnlyForDiskOrCloudKit() {
     #expect(!UITestLaunch().needsRunID)
@@ -278,6 +288,20 @@ struct FlowTests {
     let byID = UITestEnvironment(variables: ["SHADOW_UITEST_RUN": "1", "SHADOW_UITEST_FLOWS": "memoir.smoke"])
     #expect(try Self.flow(id: "memoir.smoke").prepare(environment: byID).scenario == "fresh")
     #expect(try Flow(id: "memoir.other", title: "Other", app: "Memoir", tags: ["smoke"], steps: [Step("One", expected: "1") { _ in }]).prepare(environment: selecting).runID == nil)
+  }
+
+  @Test("should key a disk-vault flow's vault by its id, so each flow of a run opens its own")
+  func shouldKeyDiskVaultByFlow() throws {
+    let first = try Self.flow(id: "memoir.close.a", launch: UITestLaunch(vault: .disk)).prepare(environment: Self.running)
+    let second = try Self.flow(id: "memoir.close.b", launch: UITestLaunch(vault: .disk)).prepare(environment: Self.running)
+    #expect(first.vaultKey == "memoir.close.a")
+    #expect(second.vaultKey == "memoir.close.b")
+    #expect(first.runID == second.runID)
+    #expect(try Self.flow(id: "memoir.close.a").prepare(environment: Self.running).vaultKey == nil)
+    let long = "memoir." + String(repeating: "a", count: 90)
+    #expect(throws: UITestLaunchError.invalidValue(flag: "-ShadowUITestVaultKey", value: long)) {
+      try Self.flow(id: long, launch: UITestLaunch(vault: .disk)).prepare(environment: Self.running)
+    }
   }
 
   @Test("should run an in-memory flow without a run id")

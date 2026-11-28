@@ -41,7 +41,7 @@ public struct Flow {
     testCase.continueAfterFailure = true
     let device = UITestDevice.current
     let recorder = FlowRecorder(header: header(device: device, testCase: testCase, environment: environment), steps: steps.map(\.plan), startedAt: Date())
-    let app = try launch.application(runID: environment.runID)
+    let app = try launch.application(runID: environment.runID, vaultKey: id)
     let driver = XCUIFlowDriver(app: app, device: device, testCase: testCase)
     let observer = FlowIssueObserver(recorder: recorder, testCase: testCase)
     XCTestObservationCenter.shared.addTestObserver(observer)
@@ -55,14 +55,14 @@ public struct Flow {
       recorder.skipAll(reason)
       throw XCTSkip(reason)
     }
-    let context = FlowContext(app: app, device: device, environment: environment, launch: launch, recorder: recorder)
+    let context = FlowContext(app: app, device: device, environment: environment, launch: launch, vaultKey: id, recorder: recorder)
     let sequencer = FlowSequencer(
       flowID: id, steps: steps.map { $0.sequenced(in: context) }, recorder: recorder, driver: driver, auditPolicy: audit, exemptions: coverageExemptions, now: Date.init)
     if let skip = sequencer.run() { throw skip }
   }
 
   /// Everything that can stop a flow before XCUI is touched: the runner gate, the runner's flow selection, the run id a disk vault or CloudKit needs, the flow's shape and
-  /// its launch options.
+  /// its launch options. A disk vault is keyed by the flow's id, so each flow of a run opens its own.
   @discardableResult
   func prepare(environment: UITestEnvironment) throws -> UITestLaunchOptions {
     try environment.requireRun()
@@ -71,7 +71,7 @@ public struct Flow {
       throw XCTSkip("A disk vault or CloudKit needs the runner's run id (\(UITestEnvironment.runIDVariable)); this flow runs only from Scripts/ui-test-run.sh")
     }
     try validate()
-    return try launch.options(runID: environment.runID)
+    return try launch.options(runID: environment.runID, vaultKey: id)
   }
 
   func validate() throws(FlowError) {
