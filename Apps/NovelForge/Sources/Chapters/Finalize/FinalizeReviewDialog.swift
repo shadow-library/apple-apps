@@ -38,7 +38,9 @@ struct FinalizeReviewDialog: View {
     }
     .shadowSheetHeader(
       title(presentation), subtitle: subtitle(presentation),
-      cancel: ShadowSheetCancel(Text("Back to the Chapter", tableName: "Finalize"), isDisabled: model.finalizing) { requestClose() },
+      cancel: ShadowSheetCancel(Text("Back to the Chapter", tableName: "Finalize"), isDisabled: model.finalizing, identifier: ChapterAccessibilityID.finalizeCancel) {
+        requestClose()
+      },
       confirm: confirm(presentation)
     )
     .shadowSheetStyle(.full)
@@ -107,7 +109,9 @@ struct FinalizeReviewDialog: View {
   private func confirm(_ presentation: FinalizePresentation?) -> ShadowSheetConfirm? {
     guard let presentation, presentation.offersFinalize else { return nil }
     let enabled = presentation.finalizeEnabled(deciding: model.deciding, finalizing: model.finalizing, formOpen: model.isFormOpen)
-    return ShadowSheetConfirm(Text(verbatim: FinalizeReviewDisplay.finalizeTitle(kept: presentation.kept)), isDisabled: !enabled, submitShortcut: true) {
+    return ShadowSheetConfirm(
+      Text(verbatim: FinalizeReviewDisplay.finalizeTitle(kept: presentation.kept)), isDisabled: !enabled, submitShortcut: true, identifier: ChapterAccessibilityID.finalizeConfirm
+    ) {
       Task { await model.finalize() }
     }
   }

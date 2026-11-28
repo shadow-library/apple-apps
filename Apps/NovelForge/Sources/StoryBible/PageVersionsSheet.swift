@@ -15,7 +15,7 @@ struct PageVersionsSheet: View {
     List(versions, id: \.revision) { version in row(version) }
       .shadowSheetHeader(
         Text("Versions", tableName: "StoryBible"), subtitle: Text(verbatim: title),
-        cancel: ShadowSheetCancel(Text("Done", tableName: "StoryBible"), systemImage: "checkmark") { dismiss() }
+        cancel: ShadowSheetCancel(Text("Done", tableName: "StoryBible"), systemImage: "checkmark", identifier: StoryBibleAccessibilityID.pageVersionsDone) { dismiss() }
       )
       .shadowSheetStyle(.form)
       .overlay {

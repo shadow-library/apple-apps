@@ -35,7 +35,7 @@ struct CompareVersionsSheet: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .shadowSheetHeader(
       Text("Compare Versions", tableName: "Generation"), subtitle: Text("Chapter \(chapter)", tableName: "Generation"),
-      cancel: ShadowSheetCancel(Text("Done", tableName: "Generation"), systemImage: "checkmark") { dismiss() }
+      cancel: ShadowSheetCancel(Text("Done", tableName: "Generation"), systemImage: "checkmark", identifier: ChapterAccessibilityID.compareDone) { dismiss() }
     )
     .shadowSheetStyle(.full)
     .task(id: [older, newer]) { await model.load(older: sorted.older, newer: sorted.newer) }

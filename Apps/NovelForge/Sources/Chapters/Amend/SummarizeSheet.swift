@@ -23,8 +23,11 @@ struct SummarizeSheet: View {
     content($model)
       .shadowSheetHeader(
         Text("Summary of Chapter \(model.chapter)", tableName: "Amend"), subtitle: subtitle,
-        cancel: ShadowSheetCancel(Text("Cancel", tableName: "Amend"), isDisabled: model.phase == .saving, action: requestDismiss),
-        confirm: ShadowSheetConfirm(Text("Save Summary", tableName: "Amend"), isDisabled: !model.canSave, submitShortcut: true) { Task { await model.save() } }
+        cancel: ShadowSheetCancel(
+          Text("Cancel", tableName: "Amend"), isDisabled: model.phase == .saving, identifier: ChapterAccessibilityID.summarizeCancel, action: requestDismiss),
+        confirm: ShadowSheetConfirm(
+          Text("Save Summary", tableName: "Amend"), isDisabled: !model.canSave, submitShortcut: true, identifier: ChapterAccessibilityID.summarizeConfirm
+        ) { Task { await model.save() } }
       )
       .shadowSheetStyle(.full)
       .shadowDismissGuard(

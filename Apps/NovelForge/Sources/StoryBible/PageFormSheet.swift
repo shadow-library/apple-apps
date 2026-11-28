@@ -22,7 +22,7 @@ struct PageFormSheet: View {
     @Bindable var form = form
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space4) {
-        if let failure = form.failure { ShadowValidationMessage(failure.text) }
+        if let failure = form.failure { ShadowValidationMessage(failure.text, identifier: StoryBibleAccessibilityID.pageFormFailure) }
         if form.isCreating { sectionPicker($form.section) }
         titleField($form.title)
         if form.isCreating { slugField() }
@@ -33,8 +33,11 @@ struct PageFormSheet: View {
     .scrollBounceBehavior(.basedOnSize)
     .shadowSheetHeader(
       Text(form.isCreating ? "New Page" : "Edit Page", tableName: "StoryBible"),
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "StoryBible"), isDisabled: form.isSubmitting, action: requestDismiss),
-      confirm: ShadowSheetConfirm(Text(form.isCreating ? "Create" : "Save", tableName: "StoryBible"), isDisabled: !form.canSubmit, submitShortcut: true) {
+      cancel: ShadowSheetCancel(
+        Text("Cancel", tableName: "StoryBible"), isDisabled: form.isSubmitting, identifier: StoryBibleAccessibilityID.pageFormCancel, action: requestDismiss),
+      confirm: ShadowSheetConfirm(
+        Text(form.isCreating ? "Create" : "Save", tableName: "StoryBible"), isDisabled: !form.canSubmit, submitShortcut: true, identifier: StoryBibleAccessibilityID.pageFormConfirm
+      ) {
         Task { await submit() }
       }
     )
@@ -79,7 +82,7 @@ struct PageFormSheet: View {
         text: Binding(get: { form.slugEdited ? form.slug : form.suggestedSlug }, set: { form.editSlug($0) }), prompt: Text("page-address", tableName: "StoryBible")
       ) { Text("Address", tableName: "StoryBible") }
       .shadowField()
-      .shadowValidation(form.slugIssue.map { Text(verbatim: $0) })
+      .shadowValidation(form.slugIssue.map { Text(verbatim: $0) }, identifier: StoryBibleAccessibilityID.pageFormSlugIssue)
       .autocorrectionDisabled()
     }
   }

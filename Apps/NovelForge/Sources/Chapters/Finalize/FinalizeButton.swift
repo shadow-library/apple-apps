@@ -100,7 +100,7 @@ struct FinalizeAcknowledgements {
 
   /// This device's, or the demo's in its own defaults.
   static func device(isDemo: Bool) -> FinalizeAcknowledgements {
-    FinalizeAcknowledgements(defaults: isDemo ? DemoDefaults.suite(for: .novelForge) : .standard)
+    FinalizeAcknowledgements(defaults: isDemo ? DemoDefaults.suite(for: .novelForge) : AppDefaults.suite(for: .novelForge))
   }
 
   func isAcknowledged(_ sets: FinalizePresentation.TwoSets, novel: UUID, chapter: Int) -> Bool {

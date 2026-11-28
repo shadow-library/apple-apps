@@ -20,8 +20,8 @@ struct AdultConfirmationSheet: View {
     .scrollBounceBehavior(.basedOnSize)
     .shadowSheetHeader(
       Text("Confirm Your Age", tableName: "AgeGate"),
-      cancel: ShadowSheetCancel(Text("Not Now", tableName: "AgeGate")) { dismiss() },
-      confirm: ShadowSheetConfirm(Text("I'm 18 or Older", tableName: "AgeGate")) {
+      cancel: ShadowSheetCancel(Text("Not Now", tableName: "AgeGate"), identifier: SettingsAccessibilityID.adultCancel) { dismiss() },
+      confirm: ShadowSheetConfirm(Text("I'm 18 or Older", tableName: "AgeGate"), identifier: SettingsAccessibilityID.adultConfirm) {
         adult.confirm()
         confirmed()
         dismiss()

@@ -33,7 +33,7 @@ private struct ChatChangesList: View {
     .shadowSheetHeader(
       Text("Change history", tableName: "ChatChanges"),
       subtitle: Text("Everything the chats changed, newest first. Undo one change, or roll the novel back to a point.", tableName: "ChatChanges"),
-      cancel: ShadowSheetCancel(Text("Close", tableName: "ChatChanges"), isDisabled: model.isLocked, action: { dismiss() })
+      cancel: ShadowSheetCancel(Text("Close", tableName: "ChatChanges"), isDisabled: model.isLocked, identifier: ChatAccessibilityID.changesClose, action: { dismiss() })
     )
     .shadowSheetStyle(.form)
     .chatRevertFlow(model.revert)

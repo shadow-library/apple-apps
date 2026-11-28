@@ -27,8 +27,9 @@ struct NovelFormSheet: View {
     }
     .scrollBounceBehavior(.basedOnSize)
     .shadowSheetHeader(
-      Text(heading), subtitle: subtitle.map { Text($0) }, cancel: ShadowSheetCancel(Text("Cancel", tableName: "Library"), isDisabled: form.isSubmitting, action: requestDismiss),
-      confirm: ShadowSheetConfirm(confirmTitle, isDisabled: !form.canSubmit, submitShortcut: true) { Task { await submit() } }
+      Text(heading), subtitle: subtitle.map { Text($0) },
+      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Library"), isDisabled: form.isSubmitting, identifier: LibraryAccessibilityID.novelFormCancel, action: requestDismiss),
+      confirm: ShadowSheetConfirm(confirmTitle, isDisabled: !form.canSubmit, submitShortcut: true, identifier: LibraryAccessibilityID.novelFormConfirm) { Task { await submit() } }
     )
     .shadowSheetStyle(.form)
     .shadowDismissGuard(

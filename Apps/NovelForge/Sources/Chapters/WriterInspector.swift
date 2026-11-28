@@ -393,7 +393,7 @@ struct ChapterDetailsSheet: View {
     }
     .shadowSheetHeader(
       Text("Chapter details", tableName: "Costs"), subtitle: Text("Chapter \(chapter)", tableName: "Costs"),
-      cancel: ShadowSheetCancel(Text("Done", tableName: "Costs"), systemImage: "checkmark") { dismiss() }
+      cancel: ShadowSheetCancel(Text("Done", tableName: "Costs"), systemImage: "checkmark", identifier: ChapterAccessibilityID.costsDone) { dismiss() }
     )
     .shadowSheetStyle(.full)
   }

@@ -49,7 +49,7 @@ struct NotebookNotesScreen: View {
         }
         .disabled(notes.isSaving)
         footer
-        if let failure = notes.saveFailure { ShadowValidationMessage(failure.text) }
+        if let failure = notes.saveFailure { ShadowValidationMessage(failure.text, identifier: NotebookAccessibilityID.notesSaveFailure) }
         HStack(spacing: Spacing.space2) {
           Spacer()
           Button {

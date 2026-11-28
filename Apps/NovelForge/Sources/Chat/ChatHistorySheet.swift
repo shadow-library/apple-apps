@@ -30,7 +30,7 @@ struct ChatHistorySheet: View {
     }
     .shadowSheetHeader(
       Text("History", tableName: "Chat"), subtitle: Text("Every conversation with Forge about this novel.", tableName: "Chat"),
-      cancel: ShadowSheetCancel(Text("Close", tableName: "Chat"), action: { dismiss() })
+      cancel: ShadowSheetCancel(Text("Close", tableName: "Chat"), identifier: ChatAccessibilityID.historyClose, action: { dismiss() })
     )
     .shadowSheetStyle(.form)
     .chatSessionDialogs(model, isActive: true)

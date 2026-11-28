@@ -51,8 +51,11 @@ struct NotebookEntrySheet: View {
     .scrollBounceBehavior(.basedOnSize)
     .shadowSheetHeader(
       Text(heading), subtitle: subtitle.map { Text($0) },
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Notebook"), isDisabled: form.isSubmitting, action: requestDismiss),
-      confirm: ShadowSheetConfirm(form.isRewrite ? Text("Save", tableName: "Notebook") : Text("Add", tableName: "Notebook"), isDisabled: !form.canSubmit, submitShortcut: true) {
+      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Notebook"), isDisabled: form.isSubmitting, identifier: NotebookAccessibilityID.noteFormCancel, action: requestDismiss),
+      confirm: ShadowSheetConfirm(
+        form.isRewrite ? Text("Save", tableName: "Notebook") : Text("Add", tableName: "Notebook"), isDisabled: !form.canSubmit, submitShortcut: true,
+        identifier: NotebookAccessibilityID.noteFormConfirm
+      ) {
         Task { await submit() }
       }
     )
@@ -154,8 +157,10 @@ struct NotebookWithdrawSheet: View {
     .scrollBounceBehavior(.basedOnSize)
     .shadowSheetHeader(
       Text("Withdraw Entry", tableName: "Notebook"), subtitle: Text("It leaves the active Notebook and stays in its history.", tableName: "Notebook"),
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Notebook"), isDisabled: form.isSubmitting, action: requestDismiss),
-      confirm: ShadowSheetConfirm(Text("Withdraw", tableName: "Notebook"), isDisabled: !form.canSubmit, submitShortcut: true) { Task { await submit() } }
+      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Notebook"), isDisabled: form.isSubmitting, identifier: NotebookAccessibilityID.withdrawCancel, action: requestDismiss),
+      confirm: ShadowSheetConfirm(
+        Text("Withdraw", tableName: "Notebook"), isDisabled: !form.canSubmit, submitShortcut: true, identifier: NotebookAccessibilityID.withdrawConfirm
+      ) { Task { await submit() } }
     )
     .shadowSheetStyle(.form)
     .shadowDismissGuard(

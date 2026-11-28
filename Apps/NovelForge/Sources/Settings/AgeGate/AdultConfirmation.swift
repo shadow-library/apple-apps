@@ -41,7 +41,7 @@ final class AdultConfirmationModel {
   }
 
   static func live() -> AdultConfirmationModel {
-    AdultConfirmationModel(store: AdultConfirmationStore(defaults: .standard))
+    AdultConfirmationModel(store: AdultConfirmationStore(defaults: AppDefaults.suite(for: .novelForge)))
   }
 
   /// The demo's, in the demo's own defaults, so it never reads or writes the owner's confirmation; the demo offers no way to confirm.

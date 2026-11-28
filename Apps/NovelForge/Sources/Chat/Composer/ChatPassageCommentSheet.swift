@@ -23,8 +23,10 @@ struct ChatPassageCommentSheet: View {
     content
       .shadowSheetHeader(
         Text("Comment on a Passage", tableName: "ChatComposer"), subtitle: Text("Chapter \(chapter)", tableName: "ChatComposer"),
-        cancel: ShadowSheetCancel(Text("Cancel", tableName: "ChatComposer"), action: requestDismiss),
-        confirm: ShadowSheetConfirm(Text("Add to Chat", tableName: "ChatComposer"), isDisabled: !canAdd, submitShortcut: true) { Task { await add() } }
+        cancel: ShadowSheetCancel(Text("Cancel", tableName: "ChatComposer"), identifier: ChatAccessibilityID.passageCommentCancel, action: requestDismiss),
+        confirm: ShadowSheetConfirm(
+          Text("Add to Chat", tableName: "ChatComposer"), isDisabled: !canAdd, submitShortcut: true, identifier: ChatAccessibilityID.passageCommentConfirm
+        ) { Task { await add() } }
       )
       .shadowSheetStyle(.form)
       .shadowDismissGuard(

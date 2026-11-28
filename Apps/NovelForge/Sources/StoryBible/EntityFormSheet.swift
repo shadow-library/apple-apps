@@ -20,7 +20,7 @@ struct EntityFormSheet: View {
     @Bindable var form = form
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space4) {
-        if let failure = form.failure { ShadowValidationMessage(failure.text) }
+        if let failure = form.failure { ShadowValidationMessage(failure.text, identifier: StoryBibleAccessibilityID.entityFormFailure) }
         typePicker($form.type)
         textField(Text("Name", tableName: "StoryBible"), $form.name, prompt: Text("Name", tableName: "StoryBible"))
         if form.isCreating { keyField() }
@@ -36,8 +36,11 @@ struct EntityFormSheet: View {
     .scrollBounceBehavior(.basedOnSize)
     .shadowSheetHeader(
       heading,
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "StoryBible"), isDisabled: form.isSubmitting, action: requestDismiss),
-      confirm: ShadowSheetConfirm(confirmTitle, isDisabled: !form.canSubmit, submitShortcut: true) { Task { await submit() } }
+      cancel: ShadowSheetCancel(
+        Text("Cancel", tableName: "StoryBible"), isDisabled: form.isSubmitting, identifier: StoryBibleAccessibilityID.entityFormCancel, action: requestDismiss),
+      confirm: ShadowSheetConfirm(confirmTitle, isDisabled: !form.canSubmit, submitShortcut: true, identifier: StoryBibleAccessibilityID.entityFormConfirm) {
+        Task { await submit() }
+      }
     )
     .shadowSheetStyle(.form)
     .shadowDismissGuard(
@@ -85,7 +88,7 @@ struct EntityFormSheet: View {
         text: Binding(get: { form.keyEdited ? form.key : BibleKey.slug(from: form.name) }, set: { form.editKey($0) }), prompt: Text("entry-key", tableName: "StoryBible")
       ) { Text("Key", tableName: "StoryBible") }
       .shadowField()
-      .shadowValidation(form.keyIssue.map { Text(verbatim: $0) })
+      .shadowValidation(form.keyIssue.map { Text(verbatim: $0) }, identifier: StoryBibleAccessibilityID.entityFormKeyIssue)
       .autocorrectionDisabled()
       Text("Identifies the entry in plans and facts. It cannot be changed later.", tableName: "StoryBible").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
     }

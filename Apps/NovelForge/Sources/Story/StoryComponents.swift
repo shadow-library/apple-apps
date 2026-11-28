@@ -99,7 +99,7 @@ struct StoryFormScaffold<Content: View>: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space4) {
-        if let error { ShadowValidationMessage(error.text) }
+        if let error { ShadowValidationMessage(error.text, identifier: StoryAccessibilityID.formFailure) }
         content
       }
       .padding(.bottom, Spacing.space1)
@@ -107,8 +107,10 @@ struct StoryFormScaffold<Content: View>: View {
     }
     .scrollBounceBehavior(.basedOnSize)
     .shadowSheetHeader(
-      Text(heading), cancel: ShadowSheetCancel(Text("Cancel", tableName: "Story"), isDisabled: isSubmitting, action: requestDismiss),
-      confirm: ShadowSheetConfirm(confirmTitle, isDisabled: !canSubmit || isSubmitting, submitShortcut: true) { Task { await perform() } }
+      Text(heading), cancel: ShadowSheetCancel(Text("Cancel", tableName: "Story"), isDisabled: isSubmitting, identifier: StoryAccessibilityID.formCancel, action: requestDismiss),
+      confirm: ShadowSheetConfirm(confirmTitle, isDisabled: !canSubmit || isSubmitting, submitShortcut: true, identifier: StoryAccessibilityID.formConfirm) {
+        Task { await perform() }
+      }
     )
     .shadowSheetStyle(.form)
     .shadowDismissGuard(

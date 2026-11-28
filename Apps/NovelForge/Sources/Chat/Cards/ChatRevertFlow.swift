@@ -285,8 +285,11 @@ struct ChatRevertSheet: View {
     .padding(Spacing.space4)
     .frame(maxWidth: .infinity, alignment: .leading)
     .shadowSheetHeader(
-      title, subtitle: subtitle, cancel: ShadowSheetCancel(Text("Keep It", tableName: "ChatCards"), isDisabled: flow.isRunning) { flow.cancel() },
-      confirm: ShadowSheetConfirm(confirmTitle, systemImage: "arrow.uturn.backward", isDisabled: !flow.canConfirm, submitShortcut: true) {
+      title, subtitle: subtitle,
+      cancel: ShadowSheetCancel(Text("Keep It", tableName: "ChatCards"), isDisabled: flow.isRunning, identifier: ChatAccessibilityID.revertCancel) { flow.cancel() },
+      confirm: ShadowSheetConfirm(
+        confirmTitle, systemImage: "arrow.uturn.backward", isDisabled: !flow.canConfirm, submitShortcut: true, identifier: ChatAccessibilityID.revertConfirm
+      ) {
         Task { await flow.confirm() }
       }
     )

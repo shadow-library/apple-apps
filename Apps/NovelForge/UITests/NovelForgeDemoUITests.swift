@@ -15,8 +15,8 @@ nonisolated final class NovelForgeDemoUITests: XCTestCase {
     tap(app, app.buttons["Chapters"].firstMatch)
     tap(app, app.buttons["chapter-1"])
     tap(app, app.buttons["generate-chapter"])
-    tap(app, Self.sheetConfirm(in: app, titled: "Generate Chapter"))
-    tap(app, Self.sheetConfirm(in: app, titled: "Let the demo use this?"))
+    tap(app, Self.sheetConfirm(in: app, titled: "Generate Chapter", identifier: "novelforge.chapters.generation.confirm"))
+    tap(app, Self.sheetConfirm(in: app, titled: "Let the demo use this?", identifier: "shadow-sheet-confirm"))
 
     let approve = app.buttons["approve-chapter"]
     XCTAssertTrue(approve.waitForExistence(timeout: Self.generationTimeout), "The draft did not arrive")
@@ -27,9 +27,9 @@ nonisolated final class NovelForgeDemoUITests: XCTestCase {
 
   /// A sheet's confirm button sits in its navigation bar on most iPhones but not on every device, so it is found by identifier under the sheet's title.
   @MainActor
-  private static func sheetConfirm(in app: XCUIApplication, titled title: String) -> XCUIElement {
+  private static func sheetConfirm(in app: XCUIApplication, titled title: String, identifier: String) -> XCUIElement {
     _ = app.navigationBars[title].waitForExistence(timeout: 30)
-    return app.buttons.matching(identifier: "shadow-sheet-confirm").firstMatch
+    return app.buttons.matching(identifier: identifier).firstMatch
   }
 
   @MainActor

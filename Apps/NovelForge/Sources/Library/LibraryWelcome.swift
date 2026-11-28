@@ -34,7 +34,7 @@ final class LibraryWelcomeModel {
   }
 
   static func live() -> LibraryWelcomeModel {
-    LibraryWelcomeModel(store: LibraryWelcomeStore(defaults: .standard))
+    LibraryWelcomeModel(store: LibraryWelcomeStore(defaults: AppDefaults.suite(for: .novelForge)))
   }
 
   /// A library with archived novels, or novels this version cannot read, is not empty.

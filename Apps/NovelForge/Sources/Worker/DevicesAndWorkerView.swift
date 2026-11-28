@@ -175,7 +175,9 @@ private struct DeviceRow: View {
     let dismiss: () -> Void
 
     var body: some View {
-      ShadowCallout(text, intent: .warning, dismiss: ShadowCalloutDismiss(Text("Dismiss", tableName: "Worker"), action: dismiss)) { EmptyView() }
+      ShadowCallout(text, intent: .warning, dismiss: ShadowCalloutDismiss(Text("Dismiss", tableName: "Worker"), action: dismiss), identifier: WorkerAccessibilityID.notice) {
+        EmptyView()
+      }
     }
 
     private var text: Text {
@@ -203,7 +205,8 @@ private struct DeviceRow: View {
       case .status(.requiresApproval):
         ShadowCallout(
           Text("Allow Novel Forge in Login Items", tableName: "Worker"),
-          message: Text("Novel Forge opens when you log in only once you allow it in System Settings.", tableName: "Worker"), intent: .warning
+          message: Text("Novel Forge opens when you log in only once you allow it in System Settings.", tableName: "Worker"), intent: .warning,
+          identifier: WorkerAccessibilityID.loginItemApproval
         ) {
           Button {
             worker.openLoginItemsSettings()
@@ -225,11 +228,12 @@ private struct DeviceRow: View {
         ShadowCallout(
           Text("This build can't open at login", tableName: "Worker"),
           message: Text("Opening at login needs a build signed with a development team. Worker mode runs while Novel Forge is open.", tableName: "Worker"),
-          intent: .warning
+          intent: .warning, identifier: WorkerAccessibilityID.loginItemUnsigned
         ) { EmptyView() }
       case .refused(let error):
         ShadowCallout(
-          Text("Novel Forge couldn't be added to Login Items", tableName: "Worker"), message: Text(verbatim: error.code), intent: .warning
+          Text("Novel Forge couldn't be added to Login Items", tableName: "Worker"), message: Text(verbatim: error.code), intent: .warning,
+          identifier: WorkerAccessibilityID.loginItemRefused
         ) {
           Button {
             worker.registerLoginItem()
