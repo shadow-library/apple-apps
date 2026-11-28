@@ -16,7 +16,7 @@ nonisolated final class NovelForgeDemoUITests: XCTestCase {
     tap(app, app.buttons["chapter-1"])
     tap(app, app.buttons["generate-chapter"])
     tap(app, Self.sheetConfirm(in: app, titled: "Generate Chapter", identifier: "novelforge.chapters.generation.confirm"))
-    tap(app, Self.sheetConfirm(in: app, titled: "Let the demo use this?", identifier: "shadow-sheet-confirm"))
+    tap(app, Self.sheetConfirm(in: app, titled: "Let the demo use this?", identifier: "shell.consent.allow"))
 
     let approve = app.buttons["approve-chapter"]
     XCTAssertTrue(approve.waitForExistence(timeout: Self.generationTimeout), "The draft did not arrive")
