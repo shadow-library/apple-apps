@@ -16,7 +16,6 @@ nonisolated enum OnboardingAccessibilityID {
   static let syncHoldAwaitingKey = "memoir.onboarding.sync-hold.awaiting-key"
   static let syncLinkSetUpSync = "memoir.onboarding.sync-link.set-up-sync"
   static let purposeCustom = "memoir.onboarding.purpose.custom"
-  static let purposeProblem = "memoir.onboarding.purpose.problem"
   static let dayWake = "memoir.onboarding.day.wake"
   static let daySleep = "memoir.onboarding.day.sleep"
   static let daySleepProblem = "memoir.onboarding.day.sleep-problem"
@@ -44,6 +43,7 @@ nonisolated enum OnboardingAccessibilityID {
   static let readyHomeBudget = "memoir.onboarding.ready.home-budget"
 
   static func purposePreset(_ key: String) -> String { "memoir.onboarding.purpose.preset.row.\(SharedAccessibilityID.slug(key))" }
+  static func purposeProblem(_ reason: String) -> String { "memoir.onboarding.purpose.problem.row.\(SharedAccessibilityID.slug(reason))" }
   static func purposeModule(_ key: String) -> String { "memoir.onboarding.purpose.module.row.\(SharedAccessibilityID.slug(key))" }
   static func questExample(_ key: String) -> String { "memoir.onboarding.quest.example.row.\(SharedAccessibilityID.slug(key))" }
   static func questStat(_ key: String) -> String { "memoir.onboarding.quest.stat.row.\(SharedAccessibilityID.slug(key))" }
@@ -66,7 +66,6 @@ nonisolated enum OnboardingAccessibilityID {
     syncHoldAwaitingKey,
     syncLinkSetUpSync,
     purposeCustom,
-    purposeProblem,
     dayWake,
     daySleep,
     daySleepProblem,

@@ -101,7 +101,8 @@ struct OnboardingPurposeStep: View {
         }
       }
       if let problem = model.shownProblem {
-        ShadowValidationMessage(Text(verbatim: OnboardingCopy.problem(problem, in: model.draft))).accessibilityIdentifier(OnboardingAccessibilityID.purposeProblem)
+        ShadowValidationMessage(Text(verbatim: OnboardingCopy.problem(problem, in: model.draft)))
+          .accessibilityIdentifier(OnboardingAccessibilityID.purposeProblem(Self.reason(of: problem)))
       }
       Text("Settings can turn any part on or off later. Turning one off hides it and keeps everything it holds.", tableName: "Onboarding")
         .shadowFont(.footnote)
@@ -111,6 +112,15 @@ struct OnboardingPurposeStep: View {
     .onChange(of: model.shownProblem) { _, problem in
       guard let problem else { return }
       AccessibilityNotification.Announcement(OnboardingCopy.problem(problem, in: model.draft)).post()
+    }
+  }
+
+  private static func reason(of problem: OnboardingProblem) -> String {
+    guard case .modules(let refusal) = problem else { return "other" }
+    switch refusal {
+    case .empty: return "empty"
+    case .questsNeedHero: return "quests-need-hero"
+    case .heroNeedsQuestsOrMoney: return "hero-needs-quests-or-money"
     }
   }
 

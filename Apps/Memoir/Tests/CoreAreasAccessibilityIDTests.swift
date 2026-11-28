@@ -20,7 +20,8 @@ struct CoreAreasAccessibilityIDTests {
   ]
 
   private static let rows: [String] = [
-    OnboardingAccessibilityID.purposePreset("habits"), OnboardingAccessibilityID.purposeModule("quests"), OnboardingAccessibilityID.questExample("read-pages"),
+    OnboardingAccessibilityID.purposePreset("habits"), OnboardingAccessibilityID.purposeProblem("empty"), OnboardingAccessibilityID.purposeModule("quests"),
+    OnboardingAccessibilityID.questExample("read-pages"),
     OnboardingAccessibilityID.questStat("mind"), OnboardingAccessibilityID.scheduleDay("monday"), OnboardingAccessibilityID.strictnessOption("anchor"),
     SettingsAccessibilityID.featuresToggle("quests"), SettingsAccessibilityID.currenciesToggle("EUR"),
     SettingsAccessibilityID.timeZoneRow("Europe/Berlin"),
