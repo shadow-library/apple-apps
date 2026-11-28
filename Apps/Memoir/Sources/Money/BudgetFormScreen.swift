@@ -21,13 +21,16 @@ struct BudgetFormScreen: View {
       } else if isGone {
         ShadowContentUnavailable(
           Text("That budget is no longer here", tableName: "Money"), systemImage: "chart.pie",
-          message: Text("It may have been deleted on another device.", tableName: "Money"))
+          message: Text("It may have been deleted on another device.", tableName: "Money"),
+          identifier: MoneyAccessibilityID.budgetFormGone)
       } else if noCurrency {
         ShadowContentUnavailable(
           Text("No base currency yet", tableName: "Money"), systemImage: "chart.pie",
-          message: Text("Money totals are kept in your base currency. Choose it in Settings, under Day and money.", tableName: "Money"))
+          message: Text("Money totals are kept in your base currency. Choose it in Settings, under Day and money.", tableName: "Money"),
+          identifier: MoneyAccessibilityID.budgetFormNoCurrency)
       } else if let loadFailure {
-        ShadowContentUnavailable(Text(verbatim: loadFailure.headline), kind: .error, message: loadFailure.detail.map { Text(verbatim: $0) })
+        ShadowContentUnavailable(
+          Text(verbatim: loadFailure.headline), kind: .error, message: loadFailure.detail.map { Text(verbatim: $0) }, identifier: MoneyAccessibilityID.budgetFormLoadFailure)
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }

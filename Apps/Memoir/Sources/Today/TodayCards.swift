@@ -149,8 +149,11 @@ struct TodayRecoverySheet: View {
     .shadowFittedDetents()
     .shadowSheetStyle(.form)
     .shadowSheetHeader(
-      Text("Keep the recovery quest", tableName: "Today"), cancel: ShadowSheetCancel(Text("Cancel", tableName: "Today")) { dismiss() },
-      confirm: ShadowSheetConfirm(Text("Mark kept", tableName: "Today"), isDisabled: model.actions.isCompletingRecovery, submitShortcut: true) { keep() })
+      Text("Keep the recovery quest", tableName: "Today"),
+      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Today"), identifier: TodayAccessibilityID.recoveryCancel) { dismiss() },
+      confirm: ShadowSheetConfirm(
+        Text("Mark kept", tableName: "Today"), isDisabled: model.actions.isCompletingRecovery, submitShortcut: true, identifier: TodayAccessibilityID.recoveryConfirm
+      ) { keep() })
   }
 
   private func keep() {
@@ -204,7 +207,7 @@ struct TodayFirstDay: View {
         Text("Your first day is empty on purpose", tableName: "Today"), systemImage: "sunrise",
         message: Text(
           "A quest is a promise you keep to yourself, not a task. Start with one that takes ten minutes — it is easier to keep a small promise every day than a large one twice.",
-          tableName: "Today")
+          tableName: "Today"), identifier: TodayAccessibilityID.firstDayCard
       ) {
         ModuleLink(MemoirRoute.quest(.new)) { Text("Create your first quest", tableName: "Today") }
           .buttonStyle(.shadowFilled)
@@ -213,7 +216,6 @@ struct TodayFirstDay: View {
       .frame(maxWidth: .infinity)
       .shadowCard()
       .accessibilityElement(children: .contain)
-      .accessibilityIdentifier(TodayAccessibilityID.firstDayCard)
       VStack(alignment: .leading, spacing: Spacing.space2) {
         Text("While you decide, anything you log still counts", tableName: "Today").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         Text(

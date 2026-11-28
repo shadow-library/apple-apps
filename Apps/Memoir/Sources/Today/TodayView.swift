@@ -50,7 +50,7 @@ private struct TodayScreen: View {
       case .loading:
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       case .failed(let error):
-        ShadowContentUnavailable(Text("Today couldn’t be read", tableName: "Today"), kind: .error, message: error.text) {
+        ShadowContentUnavailable(Text("Today couldn’t be read", tableName: "Today"), kind: .error, message: error.text, identifier: TodayAccessibilityID.screenFailed) {
           Button {
             generation += 1
           } label: {
@@ -59,7 +59,6 @@ private struct TodayScreen: View {
           .accessibilityIdentifier(TodayAccessibilityID.screenRetry)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(TodayAccessibilityID.screenFailed)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       case .loaded(let snapshot):
         loaded(snapshot)

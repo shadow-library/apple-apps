@@ -49,7 +49,9 @@ struct AskScreen: View {
     case .loading:
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).shadowScreen(.root)
     case .failed(let error):
-      ShadowContentUnavailable(Text("Your questions couldn’t be read", tableName: "Ask"), systemImage: "exclamationmark.triangle", message: error.text) {
+      ShadowContentUnavailable(
+        Text("Your questions couldn’t be read", tableName: "Ask"), systemImage: "exclamationmark.triangle", message: error.text, identifier: AskAccessibilityID.loadFailure
+      ) {
         Button {
           generation += 1
         } label: {
@@ -58,7 +60,6 @@ struct AskScreen: View {
         .accessibilityIdentifier(AskAccessibilityID.retry)
       }
       .accessibilityElement(children: .contain)
-      .accessibilityIdentifier(AskAccessibilityID.loadFailure)
       .fillingSurface()
       .shadowScreen(.root)
     case .loaded(let board):
@@ -240,15 +241,21 @@ struct AskNoticeView: View {
   private var banner: some View {
     switch notice {
     case .queued:
-      ShadowCallout(Text("Asked. The answer will be here when it’s ready.", tableName: "Ask"), intent: .success, dismiss: dismissal) { EmptyView() }
+      ShadowCallout(Text("Asked. The answer will be here when it’s ready.", tableName: "Ask"), intent: .success, dismiss: dismissal, identifier: AskAccessibilityID.noticeCallout) {
+        EmptyView()
+      }
     case .alreadyRunning:
-      ShadowCallout(Text("That question is already being answered.", tableName: "Ask"), intent: .info, dismiss: dismissal) { EmptyView() }
+      ShadowCallout(Text("That question is already being answered.", tableName: "Ask"), intent: .info, dismiss: dismissal, identifier: AskAccessibilityID.noticeCallout) {
+        EmptyView()
+      }
     case .cancelled:
-      ShadowCallout(Text("That question was cancelled.", tableName: "Ask"), intent: .neutral, dismiss: dismissal) { EmptyView() }
+      ShadowCallout(Text("That question was cancelled.", tableName: "Ask"), intent: .neutral, dismiss: dismissal, identifier: AskAccessibilityID.noticeCallout) { EmptyView() }
     case .waitingForSpend(let decision):
-      ShadowCallout(AskSpendCard.capText(decision), intent: .warning, dismiss: dismissal) { EmptyView() }
+      ShadowCallout(AskSpendCard.capText(decision), intent: .warning, dismiss: dismissal, identifier: AskAccessibilityID.noticeCallout) { EmptyView() }
     case .failure(let error):
-      ShadowCallout(Text(verbatim: error.headline), message: error.detail.map { Text(verbatim: $0) }, intent: .danger, dismiss: dismissal) { EmptyView() }
+      ShadowCallout(
+        Text(verbatim: error.headline), message: error.detail.map { Text(verbatim: $0) }, intent: .danger, dismiss: dismissal, identifier: AskAccessibilityID.noticeCallout
+      ) { EmptyView() }
     }
   }
 

@@ -179,7 +179,7 @@ struct HeroOverviewSection: View {
         message: Text(
           "Missing a quest can end a streak or spend HP. It never removes experience or a level you have earned, and nothing you have already done is undone.",
           tableName: "Hero"),
-        intent: .info)
+        intent: .info, identifier: HeroAccessibilityID.overviewExperienceNote)
     }
   }
 

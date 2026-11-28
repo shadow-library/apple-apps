@@ -26,11 +26,13 @@ struct ExpenseDetailView: View {
       } else if model.isGone {
         ShadowContentUnavailable(
           Text("That expense is no longer here", tableName: "Money"), systemImage: "banknote",
-          message: Text("It may have been deleted on another device.", tableName: "Money"))
+          message: Text("It may have been deleted on another device.", tableName: "Money"),
+          identifier: MoneyAccessibilityID.expenseGone)
       } else {
         ShadowContentUnavailable(
           Text("This expense can’t be read", tableName: "Money"), kind: .error,
-          message: Text("It was written by a newer version of Memoir. Update the app to see it.", tableName: "Money"))
+          message: Text("It was written by a newer version of Memoir. Update the app to see it.", tableName: "Money"),
+          identifier: MoneyAccessibilityID.expenseUnreadable)
       }
     }
     .navigationTitle(Text("Expense", tableName: "Money"))
@@ -146,8 +148,7 @@ struct ExpenseDetailView: View {
         .accessibilityIdentifier(MoneyAccessibilityID.expenseEnterRate)
       }
       ShadowFlowLayout {
-        ShadowTag(Text(verbatim: model.categoryName(expense.category)), systemImage: MoneyLabels.categorySymbol(expense.category))
-          .accessibilityIdentifier(MoneyAccessibilityID.expenseCategory)
+        ShadowTag(Text(verbatim: model.categoryName(expense.category)), systemImage: MoneyLabels.categorySymbol(expense.category), identifier: MoneyAccessibilityID.expenseCategory)
         if expense.receipt != nil {
           ShadowBadge(Text("Receipt attached", tableName: "Money"), systemImage: "doc.text.image").accessibilityIdentifier(MoneyAccessibilityID.expenseReceiptBadge)
         }
@@ -216,7 +217,8 @@ struct ExpenseDetailView: View {
   private func deleted(_ deletion: ExpenseDetailModel.Deletion) -> some View {
     ShadowContentUnavailable(
       Text("Expense deleted.", tableName: "Money"), systemImage: "trash",
-      message: deletion.canUndo ? nil : Text("An expense with a receipt or from a subscription can’t be brought back.", tableName: "Money")
+      message: deletion.canUndo ? nil : Text("An expense with a receipt or from a subscription can’t be brought back.", tableName: "Money"),
+      identifier: MoneyAccessibilityID.expenseDeleted
     ) {
       VStack(spacing: Spacing.space2) {
         if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.expenseFailure) }

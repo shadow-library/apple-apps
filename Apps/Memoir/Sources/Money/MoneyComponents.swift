@@ -63,9 +63,8 @@ struct MoneyLoadState<Value: Sendable & Equatable, Content: View>: View {
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).accessibilityLabel(Text("Loading", tableName: "Money"))
         .accessibilityIdentifier(MoneyAccessibilityID.stateLoading)
     case .failed(let error):
-      ShadowContentUnavailable(Text(verbatim: error.headline), kind: .error, message: error.detail.map { Text(verbatim: $0) })
+      ShadowContentUnavailable(Text(verbatim: error.headline), kind: .error, message: error.detail.map { Text(verbatim: $0) }, identifier: MoneyAccessibilityID.stateFailed)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityIdentifier(MoneyAccessibilityID.stateFailed)
     case .loaded(let value):
       content(value)
     }

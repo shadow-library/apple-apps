@@ -134,24 +134,22 @@ struct PlanningBoardView: View {
     switch model.snapshot.state {
     case .loading:
       if let failure = model.dayFailure {
-        ShadowContentUnavailable(Text("The plan couldn’t be loaded", tableName: "Plan"), kind: .error, message: failure.text).accessibilityIdentifier(
-          PlanAccessibilityID.loadFailed)
+        ShadowContentUnavailable(Text("The plan couldn’t be loaded", tableName: "Plan"), kind: .error, message: failure.text, identifier: PlanAccessibilityID.loadFailed)
       } else {
         ProgressView().frame(maxWidth: .infinity)
       }
     case .failed(let error):
-      ShadowContentUnavailable(Text("The plan couldn’t be loaded", tableName: "Plan"), kind: .error, message: error.text).accessibilityIdentifier(PlanAccessibilityID.loadFailed)
+      ShadowContentUnavailable(Text("The plan couldn’t be loaded", tableName: "Plan"), kind: .error, message: error.text, identifier: PlanAccessibilityID.loadFailed)
     case .loaded(let snapshot) where snapshot.isEmpty:
       ShadowContentUnavailable(
         Text("Nothing planned yet", tableName: "Plan"), systemImage: MemoirDestination.planningBoard.systemImage,
-        message: Text("Create your first quest and it will show up here.", tableName: "Plan")
+        message: Text("Create your first quest and it will show up here.", tableName: "Plan"), identifier: PlanAccessibilityID.emptyState
       ) {
         NavigationLink(value: MemoirRoute.quest(.new)) { Text("New quest", tableName: "Plan") }
           .buttonStyle(.shadowFilled)
           .accessibilityIdentifier(PlanAccessibilityID.emptyNewQuest)
       }
       .accessibilityElement(children: .contain)
-      .accessibilityIdentifier(PlanAccessibilityID.emptyState)
     case .loaded(let snapshot):
       board(snapshot.board)
     }

@@ -20,7 +20,8 @@ struct SubscriptionsView: View {
       } else {
         ShadowContentUnavailable(
           Text("No base currency yet", tableName: "Money"), systemImage: "repeat",
-          message: Text("Money totals are kept in your base currency. Choose it in Settings, under Day and money.", tableName: "Money"))
+          message: Text("Money totals are kept in your base currency. Choose it in Settings, under Day and money.", tableName: "Money"),
+          identifier: MoneyAccessibilityID.subscriptionsNoCurrency)
       }
     }
     .navigationTitle(Text("Subscriptions", tableName: "Money"))
@@ -76,7 +77,9 @@ struct SubscriptionsView: View {
           }
           upcoming(overview)
           ForEach(overview.collisions, id: \.date) { collision in
-            ShadowCallout(Text("Two renewals land on the same day", tableName: "Money"), message: Text(verbatim: collisionText(collision, home: overview.home)))
+            ShadowCallout(
+              Text("Two renewals land on the same day", tableName: "Money"), message: Text(verbatim: collisionText(collision, home: overview.home)),
+              identifier: MoneyAccessibilityID.subscriptionCollision(String(collision.date.daysSinceEpoch)))
           }
           MoneyCard(Text("Nothing is charged for you", tableName: "Money")) {
             MoneyProse(

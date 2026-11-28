@@ -32,13 +32,15 @@ struct GoalFormScreen: View {
         case .gone:
           ShadowContentUnavailable(
             Text("That goal is no longer here", tableName: "Money"), systemImage: "star.circle",
-            message: Text("It may have been deleted on another device.", tableName: "Money"))
+            message: Text("It may have been deleted on another device.", tableName: "Money"),
+            identifier: MoneyAccessibilityID.goalFormGone)
         case .full:
           ShadowContentUnavailable(
             Text("Three goals are filling", tableName: "Money"), systemImage: "star.circle",
-            message: Text(verbatim: GoalCopy.limit(SavingsRules.maximumActiveGoals)))
+            message: Text(verbatim: GoalCopy.limit(SavingsRules.maximumActiveGoals)), identifier: MoneyAccessibilityID.goalFormFull)
         case .failed(let error):
-          ShadowContentUnavailable(Text(verbatim: error.headline), kind: .error, message: error.detail.map { Text(verbatim: $0) })
+          ShadowContentUnavailable(
+            Text(verbatim: error.headline), kind: .error, message: error.detail.map { Text(verbatim: $0) }, identifier: MoneyAccessibilityID.goalFormLoadFailure)
         }
       }
     }

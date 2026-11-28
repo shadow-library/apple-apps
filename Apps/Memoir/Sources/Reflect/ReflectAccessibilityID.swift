@@ -48,6 +48,8 @@ nonisolated enum ReflectAccessibilityID {
   static let reviewDoneComplete = "memoir.reflect.review.done-complete"
   static let reviewDoneIncomplete = "memoir.reflect.review.done-incomplete"
   static let reviewSummary = "memoir.reflect.review.summary"
+  static let recordLoadFailure = "memoir.reflect.record.load-failure"
+  static let recordMissing = "memoir.reflect.record.missing"
 
   static let fixed: [String] = [
     historyFilterAll, historyFilters, historyNotHeld, historyLoadFailure, historyRetry, historyEmpty, historyNoMatches, historyClearFilters,
@@ -57,6 +59,7 @@ nonisolated enum ReflectAccessibilityID {
     insightsCardReasons, insightsCardSpending, insightsCardBody, insightsCardYoursAlone,
     reviewBack, reviewContinue, reviewBackToReflection, reviewPlanNextWeek, reviewOpenBoard, reviewPlanning, reviewGlance, reviewFailure, reviewLoadFailure, reviewRetry,
     reviewMoneyFacts, reviewGoal, reviewBodyGap, reviewDoneComplete, reviewDoneIncomplete, reviewSummary,
+    recordLoadFailure, recordMissing,
   ]
 
   static func historyFilter(_ key: String) -> String { "memoir.reflect.history.filter.\(slug(key))" }

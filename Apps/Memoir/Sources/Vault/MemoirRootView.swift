@@ -34,7 +34,7 @@ struct MemoirVaultFailureView: View {
   var body: some View {
     ShadowContentUnavailable(
       Text("Your data could not be opened", tableName: "Vault"), kind: .error,
-      message: Text("Nothing was changed. Try again, or restart the app.", tableName: "Vault")
+      message: Text("Nothing was changed. Try again, or restart the app.", tableName: "Vault"), identifier: VaultAccessibilityID.failureUnavailable
     ) {
       Button(action: retry) { Text("Try Again", tableName: "Vault") }.accessibilityIdentifier(VaultAccessibilityID.failureTryAgain)
     }
@@ -57,7 +57,8 @@ struct MemoirVaultLockedView: View {
   var body: some View {
     ShadowContentUnavailable(
       Text("Unlock this device to open your data", tableName: "Vault"), systemImage: "lock",
-      message: Text("Memoir opens your data as soon as this device has been unlocked once since it restarted.", tableName: "Vault")
+      message: Text("Memoir opens your data as soon as this device has been unlocked once since it restarted.", tableName: "Vault"),
+      identifier: VaultAccessibilityID.lockedUnavailable
     ) {
       Button(action: retry) { Text("Try Again", tableName: "Vault") }.accessibilityIdentifier(VaultAccessibilityID.lockedTryAgain)
     }

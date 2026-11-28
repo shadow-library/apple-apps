@@ -101,8 +101,7 @@ struct OnboardingPurposeStep: View {
         }
       }
       if let problem = model.shownProblem {
-        ShadowValidationMessage(Text(verbatim: OnboardingCopy.problem(problem, in: model.draft)))
-          .accessibilityIdentifier(OnboardingAccessibilityID.purposeProblem(Self.reason(of: problem)))
+        ShadowValidationMessage(Text(verbatim: OnboardingCopy.problem(problem, in: model.draft)), identifier: OnboardingAccessibilityID.purposeProblem(Self.reason(of: problem)))
       }
       Text("Settings can turn any part on or off later. Turning one off hides it and keeps everything it holds.", tableName: "Onboarding")
         .shadowFont(.footnote)
@@ -184,14 +183,13 @@ struct OnboardingBudgetStep: View {
           ) {
             Text("Monthly limit", tableName: "Onboarding")
           }
-          .shadowField()
+          .shadowField(identifier: OnboardingAccessibilityID.budgetLimit)
           .monospacedDigit()
           .autocorrectionDisabled()
           #if os(iOS)
             .keyboardType(.decimalPad)
           #endif
           .accessibilityHint(Text(verbatim: currency.code))
-          .accessibilityIdentifier(OnboardingAccessibilityID.budgetLimit)
           .onSubmit { model.advance() }
           Text(verbatim: currency.code).shadowFont(.body).foregroundStyle(ShadowColor.textSecondary).accessibilityHidden(true)
         }
@@ -220,13 +218,12 @@ struct OnboardingQuestStep: View {
         ) {
           Text("What is the promise?", tableName: "Onboarding")
         }
-        .shadowField()
-        .accessibilityIdentifier(OnboardingAccessibilityID.questName)
+        .shadowField(identifier: OnboardingAccessibilityID.questName)
         .onSubmit { model.advance() }
       }
       ShadowFlowLayout {
         ForEach(OnboardingCopy.examples, id: \.key) { example in
-          ShadowTag(Text(verbatim: example.text)) { model.setName(example.text) }.accessibilityIdentifier(OnboardingAccessibilityID.questExample(example.key))
+          ShadowTag(Text(verbatim: example.text), identifier: OnboardingAccessibilityID.questExample(example.key)) { model.setName(example.text) }
         }
       }
       VStack(alignment: .leading, spacing: Spacing.space3) {
@@ -271,13 +268,13 @@ struct OnboardingScheduleStep: View {
         VStack(alignment: .leading, spacing: Spacing.space2) {
           ShadowFlowLayout {
             ForEach(OnboardingDraft.weekdays, id: \.self) { day in
-              ShadowTag(Text(verbatim: QuestsCopy.weekday(day)), isSelected: chosen(day)).accessibilityIdentifier(OnboardingAccessibilityID.scheduleDay(String(describing: day)))
+              ShadowTag(Text(verbatim: QuestsCopy.weekday(day)), identifier: OnboardingAccessibilityID.scheduleDay(String(describing: day)), isSelected: chosen(day))
             }
           }
           .accessibilityElement(children: .contain)
           .accessibilityLabel(Text("Days of the week", tableName: "Onboarding"))
           if model.problem == .noDays {
-            ShadowValidationMessage(Text(verbatim: OnboardingCopy.problem(.noDays, in: model.draft))).accessibilityIdentifier(OnboardingAccessibilityID.scheduleDaysProblem)
+            ShadowValidationMessage(Text(verbatim: OnboardingCopy.problem(.noDays, in: model.draft)), identifier: OnboardingAccessibilityID.scheduleDaysProblem)
           }
         }
       case .count:
@@ -375,7 +372,7 @@ struct OnboardingStrictnessStep: View {
         message: Text(
           "You earn one shield for each kept week, up to three. A shield protects a streak on an unavoidable miss, with no explanation required from you.",
           tableName: "Onboarding"),
-        intent: .info, systemImage: "shield")
+        intent: .info, systemImage: "shield", identifier: OnboardingAccessibilityID.scheduleShieldsNote)
     }
   }
 
@@ -421,7 +418,7 @@ struct OnboardingReadyStep: View {
           Text("Your first quest", tableName: "Onboarding").shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
           Text(verbatim: draft.trimmedName).shadowFont(.title3).foregroundStyle(ShadowColor.textPrimary).accessibilityIdentifier(OnboardingAccessibilityID.readyQuestName)
           ShadowFlowLayout {
-            ShadowTag(Text(verbatim: QuestsCopy.stat(draft.stat)))
+            ShadowTag(Text(verbatim: QuestsCopy.stat(draft.stat)), identifier: OnboardingAccessibilityID.readyStat)
             ShadowBadge(Text(verbatim: QuestsCopy.strictness(draft.strictness)), intent: .neutral)
             ShadowBadge(Text(verbatim: OnboardingCopy.frequency(draft.scheduledDays.count)), intent: .info)
           }

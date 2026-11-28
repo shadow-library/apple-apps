@@ -41,10 +41,9 @@ struct JournalView: View {
         toolbar
         TextEditor(text: $model.text, selection: $selection)
           .frame(minHeight: 200)
-          .shadowField()
+          .shadowField(identifier: LogAccessibilityID.journalEditor)
           .disabled(model.isSaving)
           .accessibilityLabel(Text("Journal entry", tableName: "Log"))
-          .accessibilityIdentifier(LogAccessibilityID.journalEditor)
           .overlay(alignment: .topLeading) {
             if model.text.isEmpty {
               Text("Write as much or as little as you like. One line counts.", tableName: "Log")
@@ -148,17 +147,19 @@ struct JournalView: View {
         }
         .shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         TextField(text: $model.search, prompt: Text("Search entries", tableName: "Log")) { Text("Search journal entries", tableName: "Log") }
-          .shadowField()
-          .accessibilityIdentifier(LogAccessibilityID.journalSearch)
+          .shadowField(identifier: LogAccessibilityID.journalSearch)
         if matching.isEmpty {
           if query.isEmpty {
-            ShadowContentUnavailable(Text("No entries yet", tableName: "Log"), message: Text("The first one can be a single line.", tableName: "Log"))
-              .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.journalEmpty)
+            ShadowContentUnavailable(
+              Text("No entries yet", tableName: "Log"), message: Text("The first one can be a single line.", tableName: "Log"), identifier: LogAccessibilityID.journalEmpty
+            )
+            .accessibilityElement(children: .contain)
           } else {
             ShadowContentUnavailable(
-              Text("Nothing matches “\(query)”", tableName: "Log"), kind: .noResults, message: Text("Try a shorter word.", tableName: "Log")
+              Text("Nothing matches “\(query)”", tableName: "Log"), kind: .noResults, message: Text("Try a shorter word.", tableName: "Log"),
+              identifier: LogAccessibilityID.journalNoMatches
             )
-            .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.journalNoMatches)
+            .accessibilityElement(children: .contain)
           }
         }
         ForEach(visible, id: \.entry.id) { summary in

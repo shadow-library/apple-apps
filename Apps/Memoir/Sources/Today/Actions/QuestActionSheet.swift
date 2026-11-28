@@ -90,10 +90,10 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
         }
     } else {
       ShadowContentUnavailable(
-        Text("That quest isn’t in your plan any more.", tableName: "Today"), systemImage: "flag.slash"
+        Text("That quest isn’t in your plan any more.", tableName: "Today"), systemImage: "flag.slash", identifier: TodayAccessibilityID.actionSheetMissing
       )
-      .accessibilityIdentifier(TodayAccessibilityID.actionSheetMissing)
-      .shadowSheetHeader(Text("Quest", tableName: "Today"), cancel: ShadowSheetCancel(Text("Close", tableName: "Today")) { dismiss() })
+      .shadowSheetHeader(
+        Text("Quest", tableName: "Today"), cancel: ShadowSheetCancel(Text("Close", tableName: "Today"), identifier: TodayAccessibilityID.actionSheetMissingClose) { dismiss() })
     }
   }
 
@@ -105,7 +105,7 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
       menu(occurrence)
         .shadowSheetHeader(
           Text(verbatim: name), subtitle: Text(verbatim: summary(occurrence)),
-          cancel: ShadowSheetCancel(Text("Close", tableName: "Today")) { dismiss() })
+          cancel: ShadowSheetCancel(Text("Close", tableName: "Today"), identifier: TodayAccessibilityID.actionSheetClose) { dismiss() })
     case .partial:
       form {
         Text("A partial keeps the streak and grants XP for what you did. It is a real outcome, not a failure.", tableName: "Today").descriptionStyle()
@@ -113,7 +113,8 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
       }
       .shadowSheetHeader(
         Text("Partial — \(name)", tableName: "Today"), cancel: cancel,
-        confirm: confirm(Text("Save partial", tableName: "Today"), occurrence) { .partial(occurrenceID, currentReason) })
+        confirm: confirm(Text("Save partial", tableName: "Today"), occurrence, identifier: TodayAccessibilityID.actionSheetPartialConfirm) { .partial(occurrenceID, currentReason) }
+      )
     case .skip:
       form {
         Text(verbatim: QuestActionCopy.skipReasonNote).descriptionStyle()
@@ -122,7 +123,7 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
       }
       .shadowSheetHeader(
         Text("Skip — \(name)", tableName: "Today"), cancel: cancel,
-        confirm: confirm(Text("Skip quest", tableName: "Today"), occurrence) { .skip(occurrenceID, currentReason) })
+        confirm: confirm(Text("Skip quest", tableName: "Today"), occurrence, identifier: TodayAccessibilityID.actionSheetSkipConfirm) { .skip(occurrenceID, currentReason) })
     case .postpone:
       form {
         Text("This moves the occurrence to tomorrow.", tableName: "Today").descriptionStyle()
@@ -130,16 +131,18 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
       }
       .shadowSheetHeader(
         Text("Postpone — \(name)", tableName: "Today"),
-        cancel: ShadowSheetCancel(Text("Keep today", tableName: "Today")) { dismiss() },
-        confirm: confirm(Text("Postpone", tableName: "Today"), occurrence) {
+        cancel: ShadowSheetCancel(Text("Keep today", tableName: "Today"), identifier: TodayAccessibilityID.actionSheetKeepToday) { dismiss() },
+        confirm: confirm(Text("Postpone", tableName: "Today"), occurrence, identifier: TodayAccessibilityID.actionSheetPostponeConfirm) {
           .postpone(occurrenceID, breakingLock: occurrence.actions.postpone == .needsConfirmation(.breaksPlanLock))
         })
     case .reschedule:
       form { rescheduleFields(occurrence) }
         .shadowSheetHeader(
           Text("Reschedule — \(name)", tableName: "Today"),
-          cancel: ShadowSheetCancel(Text("Keep the plan", tableName: "Today")) { dismiss() },
-          confirm: ShadowSheetConfirm(Text("Move it", tableName: "Today"), isDisabled: isBusy, submitShortcut: true) { move(occurrence) })
+          cancel: ShadowSheetCancel(Text("Keep the plan", tableName: "Today"), identifier: TodayAccessibilityID.actionSheetRescheduleCancel) { dismiss() },
+          confirm: ShadowSheetConfirm(
+            Text("Move it", tableName: "Today"), isDisabled: isBusy, submitShortcut: true, identifier: TodayAccessibilityID.actionSheetRescheduleConfirm
+          ) { move(occurrence) })
     case .attachReason:
       form {
         Text("A reason is only ever shown to you and used in your own patterns.", tableName: "Today").descriptionStyle()
@@ -151,12 +154,14 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
       .task(id: occurrence.log?.id) { await loadExistingReason(occurrence) }
       .shadowSheetHeader(
         Text("Add a reason — \(name)", tableName: "Today"), cancel: cancel,
-        confirm: confirm(Text("Save reason", tableName: "Today"), occurrence, isDisabled: currentReason.isEmpty) { .attachReason(occurrenceID, currentReason) })
+        confirm: confirm(
+          Text("Save reason", tableName: "Today"), occurrence, isDisabled: currentReason.isEmpty, identifier: TodayAccessibilityID.actionSheetAttachReasonConfirm
+        ) { .attachReason(occurrenceID, currentReason) })
     }
   }
 
   private var cancel: ShadowSheetCancel {
-    ShadowSheetCancel(Text("Cancel", tableName: "Today")) { dismiss() }
+    ShadowSheetCancel(Text("Cancel", tableName: "Today"), identifier: TodayAccessibilityID.actionSheetCancel) { dismiss() }
   }
 
   private var isBusy: Bool { host.actions.busy.contains(occurrenceID) }
@@ -164,9 +169,9 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
   private var currentReason: QuestActionReason { QuestActionReason(tag: reason, note: note) }
 
   private func confirm(
-    _ title: Text, _ occurrence: BoardOccurrence, isDisabled: Bool = false, request: @escaping () -> QuestActionRequest
+    _ title: Text, _ occurrence: BoardOccurrence, isDisabled: Bool = false, identifier: String, request: @escaping () -> QuestActionRequest
   ) -> ShadowSheetConfirm {
-    ShadowSheetConfirm(title, isDisabled: isDisabled || isBusy || currentReason.isNoteTooLong, submitShortcut: true) { submit(request(), occurrence) }
+    ShadowSheetConfirm(title, isDisabled: isDisabled || isBusy || currentReason.isNoteTooLong, submitShortcut: true, identifier: identifier) { submit(request(), occurrence) }
   }
 
   private func form<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -249,8 +254,9 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
       .shadowFont(.subheadline)
       ShadowFlowLayout {
         ForEach(ReasonTag.allCases, id: \.self) { tag in
-          ShadowTag(Text(verbatim: QuestActionCopy.reason(tag)), isSelected: Binding(get: { reason == tag }, set: { reason = $0 ? tag : nil }))
-            .accessibilityIdentifier(TodayAccessibilityID.actionSheetReason(tag.rawValue))
+          ShadowTag(
+            Text(verbatim: QuestActionCopy.reason(tag)), identifier: TodayAccessibilityID.actionSheetReason(tag.rawValue),
+            isSelected: Binding(get: { reason == tag }, set: { reason = $0 ? tag : nil }))
         }
       }
       ShadowTextEditor(

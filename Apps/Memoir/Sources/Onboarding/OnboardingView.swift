@@ -174,7 +174,7 @@ struct OnboardingDemoOffer: View {
         message: Text(
           "Try the demo: a sample week with answers scripted on this device. Nothing is set up here, and leaving the demo brings you back to this step.",
           tableName: "Onboarding"),
-        intent: .info, systemImage: "play.circle"
+        intent: .info, systemImage: "play.circle", identifier: OnboardingAccessibilityID.demoOfferCallout
       ) {
         TryDemoButton().accessibilityIdentifier(OnboardingAccessibilityID.demoOfferTryDemo)
       }
@@ -199,7 +199,7 @@ struct OnboardingUnfinishedRestore: View {
       message: Text(
         "Part of an export reached this device before the restore stopped. Erase it to start again empty, then restore the export again or set up from the start.",
         tableName: "Onboarding"),
-      intent: .warning, systemImage: "exclamationmark.triangle"
+      intent: .warning, systemImage: "exclamationmark.triangle", identifier: OnboardingAccessibilityID.unfinishedRestoreCallout
     ) {
       VStack(alignment: .leading, spacing: Spacing.space2) {
         Button(role: .destructive) {
@@ -212,7 +212,7 @@ struct OnboardingUnfinishedRestore: View {
         .shadowLoading(model.isErasing)
         .disabled(model.isErasing || deletion == nil)
         .accessibilityIdentifier(OnboardingAccessibilityID.unfinishedRestoreErase)
-        if let failure = model.eraseFailure { ShadowValidationMessage(failure.text).accessibilityIdentifier(OnboardingAccessibilityID.unfinishedRestoreFailure) }
+        if let failure = model.eraseFailure { ShadowValidationMessage(failure.text, identifier: OnboardingAccessibilityID.unfinishedRestoreFailure) }
       }
     }
   }
@@ -227,7 +227,7 @@ struct OnboardingRestoreOffer: View {
       Text("Coming back with an export?", tableName: "Onboarding"),
       message: Text(
         "Restore the archive you exported from Memoir: everything in it comes back on this device, instead of setting up from the start.", tableName: "Onboarding"),
-      intent: .info, systemImage: "arrow.down.doc"
+      intent: .info, systemImage: "arrow.down.doc", identifier: OnboardingAccessibilityID.restoreOfferCallout
     ) {
       Button {
         model.isPicking = true
@@ -255,7 +255,7 @@ struct OnboardingField<Content: View>: View {
       label.shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
       content
       if let problem {
-        ShadowValidationMessage(Text(verbatim: problem)).accessibilityIdentifier(problemID ?? OnboardingAccessibilityID.fieldProblem)
+        ShadowValidationMessage(Text(verbatim: problem), identifier: problemID ?? OnboardingAccessibilityID.fieldProblem)
       } else if let helper {
         helper.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }

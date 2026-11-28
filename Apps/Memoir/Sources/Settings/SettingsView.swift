@@ -150,7 +150,7 @@ private struct SettingsDaySection: View {
     .disabled(model.account == nil)
     .accessibilityIdentifier(SettingsAccessibilityID.daySleep)
     if let problem = model.scheduleProblem {
-      ShadowValidationMessage(Text(verbatim: problem.message)).accessibilityIdentifier(SettingsAccessibilityID.dayScheduleProblem)
+      ShadowValidationMessage(Text(verbatim: problem.message), identifier: SettingsAccessibilityID.dayScheduleProblem)
     }
     SettingsFailureRow(error: model.failure(for: .schedule), id: SettingsAccessibilityID.failureSchedule)
   }
@@ -330,7 +330,7 @@ struct SettingsFailureRow: View {
   let id: String
 
   var body: some View {
-    if let error { ShadowValidationMessage(error.text).accessibilityIdentifier(id) }
+    if let error { ShadowValidationMessage(error.text, identifier: id) }
   }
 }
 

@@ -71,7 +71,7 @@ private struct PreviewSections: View {
         message: Text(
           "Everything restored is written now. If you later turn sync on to storage that still holds this vault from another device, what you restore here wins over anything changed there after the export was made. Turn sync on to new storage instead.",
           tableName: "Data"),
-        intent: .warning, systemImage: "exclamationmark.arrow.triangle.2.circlepath")
+        intent: .warning, systemImage: "exclamationmark.arrow.triangle.2.circlepath", identifier: DataAccessibilityID.restoreSyncNote)
       LabeledContent {
         if let generatedAt = preview.generatedAt {
           Text(generatedAt, format: .dateTime.year().month().day().hour().minute())

@@ -15,10 +15,10 @@ struct HeroTitlesSection: View {
           Text("No titles yet", tableName: "Hero"), systemImage: "text.badge.star",
           message: Text(
             "Titles arrive by themselves, from patterns you keep rather than goals you set. There is nothing to unlock and nothing to aim at, so this stays quiet until the first one appears.",
-            tableName: "Hero"))
+            tableName: "Hero"),
+          identifier: HeroAccessibilityID.titlesEmpty)
       }
       .accessibilityElement(children: .contain)
-      .accessibilityIdentifier(HeroAccessibilityID.titlesEmpty)
     } else {
       VStack(alignment: .leading, spacing: Spacing.space4) {
         ShadowAdaptiveColumns {

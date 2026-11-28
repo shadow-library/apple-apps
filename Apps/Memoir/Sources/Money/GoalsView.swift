@@ -42,7 +42,8 @@ struct GoalsNoCurrency: View {
   var body: some View {
     ShadowContentUnavailable(
       Text("No base currency yet", tableName: "Money"), systemImage: "star.circle",
-      message: Text("Savings are kept in your base currency. Choose it in Settings, under Day and money.", tableName: "Money"))
+      message: Text("Savings are kept in your base currency. Choose it in Settings, under Day and money.", tableName: "Money"),
+      identifier: MoneyAccessibilityID.goalsNoCurrency)
   }
 }
 
@@ -183,7 +184,8 @@ struct GoalView: View {
       } else {
         ShadowContentUnavailable(
           Text("That goal is no longer here", tableName: "Money"), systemImage: "star.circle",
-          message: Text("It may have been deleted on another device.", tableName: "Money"))
+          message: Text("It may have been deleted on another device.", tableName: "Money"),
+          identifier: MoneyAccessibilityID.goalGone)
       }
     }
     .navigationTitle(Text(verbatim: model.savings.value?.goal(id)?.name ?? ""))

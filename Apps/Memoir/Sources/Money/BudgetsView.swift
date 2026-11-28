@@ -20,7 +20,8 @@ struct BudgetsView: View {
       } else {
         ShadowContentUnavailable(
           Text("No base currency yet", tableName: "Money"), systemImage: "chart.pie",
-          message: Text("Money totals are kept in your base currency. Choose it in Settings, under Day and money.", tableName: "Money"))
+          message: Text("Money totals are kept in your base currency. Choose it in Settings, under Day and money.", tableName: "Money"),
+          identifier: MoneyAccessibilityID.budgetsNoCurrency)
       }
     }
     .navigationTitle(Text("Budgets", tableName: "Money"))

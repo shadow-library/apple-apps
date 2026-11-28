@@ -95,13 +95,12 @@ struct WeightView: View {
           TextField(text: $model.input, prompt: Text(verbatim: LogFormat.unitSymbol(model.unit))) {
             Text("Weight in \(LogFormat.unitSymbol(model.unit))", tableName: "Log")
           }
-          .shadowField()
-          .accessibilityIdentifier(LogAccessibilityID.weightInput)
+          .shadowField(identifier: LogAccessibilityID.weightInput)
           #if os(iOS)
             .keyboardType(.decimalPad)
           #endif
           .onSubmit { Task { await model.save() } }
-          .shadowValidation(model.problem.map { Text(verbatim: $0) })
+          .shadowValidation(model.problem.map { Text(verbatim: $0) }, identifier: LogAccessibilityID.weightProblem)
           Button {
             Task { await model.save() }
           } label: {
@@ -134,9 +133,10 @@ struct WeightView: View {
         Text("Trend", tableName: "Log").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         if overview.trend.isEmpty {
           ShadowContentUnavailable(
-            Text("No trend yet", tableName: "Log"), message: Text("Weights from the last 90 days draw the trend once there is one.", tableName: "Log")
+            Text("No trend yet", tableName: "Log"), message: Text("Weights from the last 90 days draw the trend once there is one.", tableName: "Log"),
+            identifier: LogAccessibilityID.weightEmptyTrend
           )
-          .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.weightEmptyTrend)
+          .accessibilityElement(children: .contain)
         } else {
           let points = overview.trend.compactMap { record in
             WeightConversion.convert(record.kilograms, from: .kilograms, to: model.unit).flatMap(LogFormat.decimal).map {
@@ -160,8 +160,11 @@ struct WeightView: View {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         Text("Entries", tableName: "Log").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         if overview.entries.isEmpty {
-          ShadowContentUnavailable(Text("No entries yet", tableName: "Log"), message: Text("Step on the scale when it suits you. Missing days are fine.", tableName: "Log"))
-            .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.weightEmptyEntries)
+          ShadowContentUnavailable(
+            Text("No entries yet", tableName: "Log"), message: Text("Step on the scale when it suits you. Missing days are fine.", tableName: "Log"),
+            identifier: LogAccessibilityID.weightEmptyEntries
+          )
+          .accessibilityElement(children: .contain)
         }
         ForEach(overview.entries, id: \.date) { entry in
           HStack {

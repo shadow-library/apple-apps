@@ -130,12 +130,11 @@ struct BodyAndHealthView: View {
           ) {
             Text("\(MetricFormat.name(metric)) for today", tableName: "Log")
           }
-          .shadowField()
-          .accessibilityIdentifier(LogAccessibilityID.bodyEntry(key))
+          .shadowField(identifier: LogAccessibilityID.bodyEntry(key))
           #if os(iOS)
             .keyboardType(.decimalPad)
           #endif
-          .shadowValidation(model.problems[id].map { Text(verbatim: $0) })
+          .shadowValidation(model.problems[id].map { Text(verbatim: $0) }, identifier: LogAccessibilityID.bodyEntryProblem(key))
           .onSubmit { Task { await model.saveEntry(series) } }
           if let unit = MetricFormat.inputUnit(metric) { Text(verbatim: unit).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary) }
           Button {
@@ -232,10 +231,8 @@ struct MetricFormSheet: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space4) {
-        TextField(text: $draft.name, prompt: Text("Glucose", tableName: "Log")) { Text("Name", tableName: "Log") }.shadowField()
-          .accessibilityIdentifier(LogAccessibilityID.metricFormName)
-        TextField(text: $draft.unit, prompt: Text("mmol/L", tableName: "Log")) { Text("Unit", tableName: "Log") }.shadowField()
-          .accessibilityIdentifier(LogAccessibilityID.metricFormUnit)
+        TextField(text: $draft.name, prompt: Text("Glucose", tableName: "Log")) { Text("Name", tableName: "Log") }.shadowField(identifier: LogAccessibilityID.metricFormName)
+        TextField(text: $draft.unit, prompt: Text("mmol/L", tableName: "Log")) { Text("Unit", tableName: "Log") }.shadowField(identifier: LogAccessibilityID.metricFormUnit)
         Picker(selection: $draft.valueType) {
           ForEach(MetricDraft.valueTypes, id: \.self) { type in Text(verbatim: valueType(type)).tag(type) }
         } label: {
@@ -271,8 +268,10 @@ struct MetricFormSheet: View {
     .shadowSheetStyle(.form)
     .shadowSheetHeader(
       metric == nil ? Text("New metric", tableName: "Log") : Text("Edit metric", tableName: "Log"),
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log")) { dismiss() },
-      confirm: ShadowSheetConfirm(Text("Save metric", tableName: "Log"), isDisabled: draft.trimmedName.isEmpty || model.isWriting, submitShortcut: true) {
+      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log"), identifier: LogAccessibilityID.metricFormCancel) { dismiss() },
+      confirm: ShadowSheetConfirm(
+        Text("Save metric", tableName: "Log"), isDisabled: draft.trimmedName.isEmpty || model.isWriting, submitShortcut: true, identifier: LogAccessibilityID.metricFormSave
+      ) {
         Task {
           let saved = if let metric { await model.update(metric, to: draft) } else { await model.create(draft) }
           if saved { dismiss() }

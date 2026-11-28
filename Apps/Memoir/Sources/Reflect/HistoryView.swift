@@ -68,9 +68,9 @@ private struct HistoryScreen: View {
         ForEach(model.filters, id: \.self) { kind in
           ShadowTag(
             Text(verbatim: kind.map(ReflectCopy.kind) ?? ReflectCopy.everything),
+            identifier: kind.map { ReflectAccessibilityID.historyFilter($0.rawValue) } ?? ReflectAccessibilityID.historyFilterAll,
             isSelected: Binding(get: { model.kind == kind }, set: { if $0 { model.filter(kind) } })
           )
-          .accessibilityIdentifier(kind.map { ReflectAccessibilityID.historyFilter($0.rawValue) } ?? ReflectAccessibilityID.historyFilterAll)
         }
       }
       .accessibilityElement(children: .contain)
@@ -86,14 +86,16 @@ private struct HistoryScreen: View {
   @ViewBuilder
   private var stream: some View {
     if let failure = model.day.failure {
-      ShadowContentUnavailable(Text("History couldn’t be loaded", tableName: "Reflect"), kind: .error, message: failure.text)
-        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.historyLoadFailure)
+      ShadowContentUnavailable(Text("History couldn’t be loaded", tableName: "Reflect"), kind: .error, message: failure.text, identifier: ReflectAccessibilityID.historyLoadFailure)
+        .accessibilityElement(children: .contain)
     } else {
       switch model.history.state {
       case .loading:
         ProgressView().frame(maxWidth: .infinity)
       case .failed(let error):
-        ShadowContentUnavailable(Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: error.text) {
+        ShadowContentUnavailable(
+          Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: error.text, identifier: ReflectAccessibilityID.historyLoadFailure
+        ) {
           Button {
             generation += 1
           } label: {
@@ -102,13 +104,13 @@ private struct HistoryScreen: View {
           .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(ReflectAccessibilityID.historyRetry)
         }
-        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.historyLoadFailure)
+        .accessibilityElement(children: .contain)
       case .loaded where model.recordCount == 0:
         ShadowContentUnavailable(
           Text("Nothing logged yet", tableName: "Reflect"), systemImage: MemoirDestination.history.systemImage,
-          message: Text(verbatim: ReflectCopy.historyEmpty(model.modules))
+          message: Text(verbatim: ReflectCopy.historyEmpty(model.modules)), identifier: ReflectAccessibilityID.historyEmpty
         )
-        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.historyEmpty)
+        .accessibilityElement(children: .contain)
       case .loaded(let page):
         records(page)
       }
@@ -128,7 +130,8 @@ private struct HistoryScreen: View {
     if page.records.items.isEmpty {
       ShadowContentUnavailable(
         Text("Nothing matches that yet", tableName: "Reflect"), kind: .noResults,
-        message: Text("Try a different record type, or clear the search. Everything you have logged is still here.", tableName: "Reflect")
+        message: Text("Try a different record type, or clear the search. Everything you have logged is still here.", tableName: "Reflect"),
+        identifier: ReflectAccessibilityID.historyNoMatches
       ) {
         Button {
           model.clearFilters()
@@ -138,7 +141,7 @@ private struct HistoryScreen: View {
         .buttonStyle(.shadowBordered)
         .accessibilityIdentifier(ReflectAccessibilityID.historyClearFilters)
       }
-      .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.historyNoMatches)
+      .accessibilityElement(children: .contain)
     } else {
       ForEach(model.groups) { group in
         VStack(alignment: .leading, spacing: Spacing.space2) {
@@ -320,8 +323,10 @@ private struct HistoryRecordPane: View {
   var body: some View {
     Group {
       if let failure = model.day.failure {
-        ShadowContentUnavailable(Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: failure.text)
-          .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.historyDetailFailure)
+        ShadowContentUnavailable(
+          Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: failure.text, identifier: ReflectAccessibilityID.historyDetailFailure
+        )
+        .accessibilityElement(children: .contain)
       } else if let listed {
         HistoryRecordDetail(presentation: listed, today: model.day.day?.today)
       } else {
@@ -329,8 +334,10 @@ private struct HistoryRecordPane: View {
         case .loading:
           ProgressView().frame(maxWidth: .infinity)
         case .failed(let error):
-          ShadowContentUnavailable(Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: error.text)
-            .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.historyDetailFailure)
+          ShadowContentUnavailable(
+            Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: error.text, identifier: ReflectAccessibilityID.historyDetailFailure
+          )
+          .accessibilityElement(children: .contain)
         case .missing:
           Text("This record doesn’t match the current filter or search.", tableName: "Reflect")
             .shadowFont(.subheadline)

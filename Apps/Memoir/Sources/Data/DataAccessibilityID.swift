@@ -31,6 +31,8 @@ nonisolated enum DataAccessibilityID {
   static let restoreRestoring = "memoir.data.restore.restoring"
   static let restoreFailed = "memoir.data.restore.failed"
   static let contentsFailed = "memoir.data.contents.failed"
+  static let exportEncryptionNote = "memoir.data.export.encryption-note"
+  static let restoreSyncNote = "memoir.data.restore.sync-note"
 
   static func deleteAcknowledge(_ key: String) -> String { "memoir.data.delete.acknowledge.row.\(SharedAccessibilityID.slug(key))" }
   static func contentsItem(_ key: String) -> String { "memoir.data.contents.item.row.\(SharedAccessibilityID.slug(key))" }
@@ -66,5 +68,7 @@ nonisolated enum DataAccessibilityID {
     restoreRestoring,
     restoreFailed,
     contentsFailed,
+    exportEncryptionNote,
+    restoreSyncNote,
   ]
 }

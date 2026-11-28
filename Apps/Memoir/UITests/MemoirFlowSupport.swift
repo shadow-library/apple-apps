@@ -280,7 +280,7 @@ extension FlowContext {
     try openLogEntry("meals", file: file, line: line)
     try press(LogAccessibilityID.mealsAdd, file: file, line: line)
     try type(name, into: LogAccessibilityID.mealEntryName, file: file, line: line)
-    try confirmSheet(file: file, line: line)
+    try confirmSheet(LogAccessibilityID.mealEntrySave, file: file, line: line)
     try waitUntil("the logged meal to be listed", file: file, line: line) { self.hasIdentifier(withPrefix: LogAccessibilityID.meal("")) }
     if device.kind == .phone { try goBack(file: file, line: line) }
   }

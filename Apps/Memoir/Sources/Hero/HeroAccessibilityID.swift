@@ -32,6 +32,7 @@ nonisolated enum HeroAccessibilityID {
   static let comingBackNotNow = "memoir.hero.coming-back.not-now"
   static let comingBackNotNowCard = "memoir.hero.coming-back.not-now-card"
   static let comingBackIntensityCard = "memoir.hero.coming-back.intensity-card"
+  static let overviewExperienceNote = "memoir.hero.overview.experience-note"
 
   static func crestStat(_ key: String) -> String { "memoir.hero.crest.stat.row.\(SharedAccessibilityID.slug(key))" }
   static func titlesCard(_ key: String) -> String { "memoir.hero.titles.card.row.\(SharedAccessibilityID.slug(key))" }
@@ -79,5 +80,6 @@ nonisolated enum HeroAccessibilityID {
     comingBackNotNow,
     comingBackNotNowCard,
     comingBackIntensityCard,
+    overviewExperienceNote,
   ]
 }

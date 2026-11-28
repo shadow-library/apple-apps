@@ -103,7 +103,7 @@ private struct FeaturesHomeCurrencySection: View {
       ShadowCallout(
         Text("Choose your home currency first", tableName: "Settings"),
         message: Text("Features are chosen once Memoir knows your home currency. It’s set once and stays fixed.", tableName: "Settings"),
-        intent: .neutral, systemImage: "dollarsign.circle")
+        intent: .neutral, systemImage: "dollarsign.circle", identifier: SettingsAccessibilityID.featuresHomeCurrencyNote)
       HomeCurrencyPicker(isSaving: model.isSaving) { code in Task { await model.setHomeCurrency(code) } }
         .accessibilityIdentifier(SettingsAccessibilityID.featuresHomeCurrency)
       SettingsFailureRow(error: model.failure, id: SettingsAccessibilityID.featuresFailure)

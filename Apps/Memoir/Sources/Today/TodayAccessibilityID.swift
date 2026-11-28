@@ -50,6 +50,18 @@ nonisolated enum TodayAccessibilityID {
   static let actionSheetCapKeepPlan = "memoir.today.action-sheet.cap-keep-plan"
   static let actionSheetMissing = "memoir.today.action-sheet.missing"
   static let toastUndo = "memoir.today.toast.undo"
+  static let actionSheetMissingClose = "memoir.today.action-sheet.missing-close"
+  static let actionSheetClose = "memoir.today.action-sheet.close"
+  static let actionSheetCancel = "memoir.today.action-sheet.cancel"
+  static let actionSheetKeepToday = "memoir.today.action-sheet.keep-today"
+  static let actionSheetRescheduleCancel = "memoir.today.action-sheet.reschedule-cancel"
+  static let actionSheetPartialConfirm = "memoir.today.action-sheet.partial-confirm"
+  static let actionSheetSkipConfirm = "memoir.today.action-sheet.skip-confirm"
+  static let actionSheetPostponeConfirm = "memoir.today.action-sheet.postpone-confirm"
+  static let actionSheetRescheduleConfirm = "memoir.today.action-sheet.reschedule-confirm"
+  static let actionSheetAttachReasonConfirm = "memoir.today.action-sheet.attach-reason-confirm"
+  static let recoveryCancel = "memoir.today.recovery.cancel"
+  static let recoveryConfirm = "memoir.today.recovery.confirm"
 
   static func comingBackCard(_ key: String) -> String { "memoir.today.coming-back.card.row.\(SharedAccessibilityID.slug(key))" }
   static func questsRowCheck(_ key: String) -> String { "memoir.today.quests.check.row.\(SharedAccessibilityID.slug(key))" }
@@ -115,5 +127,17 @@ nonisolated enum TodayAccessibilityID {
     actionSheetCapKeepPlan,
     actionSheetMissing,
     toastUndo,
+    actionSheetMissingClose,
+    actionSheetClose,
+    actionSheetCancel,
+    actionSheetKeepToday,
+    actionSheetRescheduleCancel,
+    actionSheetPartialConfirm,
+    actionSheetSkipConfirm,
+    actionSheetPostponeConfirm,
+    actionSheetRescheduleConfirm,
+    actionSheetAttachReasonConfirm,
+    recoveryCancel,
+    recoveryConfirm,
   ]
 }

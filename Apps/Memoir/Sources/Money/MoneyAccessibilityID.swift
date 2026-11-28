@@ -210,6 +210,23 @@ nonisolated enum MoneyAccessibilityID {
   static let gameNoSpend = "memoir.money.game.no-spend"
   static let gameCovered = "memoir.money.game.covered"
   static let gameProblem = "memoir.money.game.problem"
+  static let budgetsNoCurrency = "memoir.money.budgets.no-currency"
+  static let budgetFormGone = "memoir.money.budget-form.gone"
+  static let budgetFormNoCurrency = "memoir.money.budget-form.no-currency"
+  static let budgetFormLoadFailure = "memoir.money.budget-form.load-failure"
+  static let expenseGone = "memoir.money.expense.gone"
+  static let expenseUnreadable = "memoir.money.expense.unreadable"
+  static let expenseDeleted = "memoir.money.expense.deleted"
+  static let expenseFormLoadFailure = "memoir.money.expense-form.load-failure"
+  static let goalFormGone = "memoir.money.goal-form.gone"
+  static let goalFormFull = "memoir.money.goal-form.full"
+  static let goalFormLoadFailure = "memoir.money.goal-form.load-failure"
+  static let goalsNoCurrency = "memoir.money.goals.no-currency"
+  static let goalGone = "memoir.money.goal.gone"
+  static let overviewNoCurrency = "memoir.money.overview.no-currency"
+  static let subscriptionFormGone = "memoir.money.subscription-form.gone"
+  static let subscriptionFormLoadFailure = "memoir.money.subscription-form.load-failure"
+  static let subscriptionsNoCurrency = "memoir.money.subscriptions.no-currency"
 
   static let fixed: [String] = [
     overviewSpent,
@@ -406,6 +423,23 @@ nonisolated enum MoneyAccessibilityID {
     gameNoSpend,
     gameCovered,
     gameProblem,
+    budgetsNoCurrency,
+    budgetFormGone,
+    budgetFormNoCurrency,
+    budgetFormLoadFailure,
+    expenseGone,
+    expenseUnreadable,
+    expenseDeleted,
+    expenseFormLoadFailure,
+    goalFormGone,
+    goalFormFull,
+    goalFormLoadFailure,
+    goalsNoCurrency,
+    goalGone,
+    overviewNoCurrency,
+    subscriptionFormGone,
+    subscriptionFormLoadFailure,
+    subscriptionsNoCurrency,
   ]
 
   static func overviewBudget(_ id: UUID) -> String { "memoir.money.overview.budget.row.\(key(id))" }
@@ -422,6 +456,7 @@ nonisolated enum MoneyAccessibilityID {
   static func categoryRowEssential(_ category: String) -> String { "memoir.money.categories.row.\(key(category)).essential" }
   static func categoryRowDefault(_ category: String) -> String { "memoir.money.categories.row.\(key(category)).default" }
   static func categoryRowArchive(_ category: String) -> String { "memoir.money.categories.row.\(key(category)).archive" }
+  static func subscriptionCollision(_ date: String) -> String { "memoir.money.subscriptions.collision.row.\(key(date))" }
   static func subscriptionRow(_ id: UUID) -> String { "memoir.money.subscriptions.row.\(key(id))" }
   static func subscriptionRowConfirm(_ id: UUID) -> String { "memoir.money.subscriptions.row.\(key(id)).confirm" }
   static func subscriptionRowPause(_ id: UUID) -> String { "memoir.money.subscriptions.row.\(key(id)).pause" }
@@ -445,7 +480,7 @@ nonisolated enum MoneyAccessibilityID {
   static func rows(key text: String) -> [String] {
     [
       overviewCategory(text), overviewCurrency(text), expenseHistoryLine(text), expenseRefundLine(text), categoryRowMenu(text), categoryRowEssential(text),
-      categoryRowDefault(text),
+      categoryRowDefault(text), subscriptionCollision(text),
       categoryRowArchive(text), goalFormSymbol(text), savingsMonth(text), gameNoSpendDay(text),
     ]
   }

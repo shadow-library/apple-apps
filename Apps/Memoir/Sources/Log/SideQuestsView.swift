@@ -39,8 +39,7 @@ struct SideQuestsView: View {
         Text("Something you did that no quest asked for. It earns XP once, has no schedule and no streak to protect.", tableName: "Log")
           .shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
         TextField(text: $model.name, prompt: Text("Fixed the bike light", tableName: "Log")) { Text("What you did", tableName: "Log") }
-          .shadowField()
-          .accessibilityIdentifier(LogAccessibilityID.sideQuestsName)
+          .shadowField(identifier: LogAccessibilityID.sideQuestsName)
           .onSubmit { Task { await model.save() } }
         HStack(spacing: Spacing.space3) {
           Picker(selection: $model.stat) {
@@ -91,17 +90,19 @@ struct SideQuestsView: View {
         }
         .shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         TextField(text: $model.search, prompt: Text("Search", tableName: "Log")) { Text("Search side quests", tableName: "Log") }
-          .shadowField()
-          .accessibilityIdentifier(LogAccessibilityID.sideQuestsSearch)
+          .shadowField(identifier: LogAccessibilityID.sideQuestsSearch)
         if items.isEmpty {
           if query.isEmpty {
-            ShadowContentUnavailable(Text("Nothing logged yet", tableName: "Log"), message: Text("The small things count here.", tableName: "Log"))
-              .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.sideQuestsEmpty)
+            ShadowContentUnavailable(
+              Text("Nothing logged yet", tableName: "Log"), message: Text("The small things count here.", tableName: "Log"), identifier: LogAccessibilityID.sideQuestsEmpty
+            )
+            .accessibilityElement(children: .contain)
           } else {
             ShadowContentUnavailable(
-              Text("Nothing matches “\(query)”", tableName: "Log"), kind: .noResults, message: Text("Try a different search.", tableName: "Log")
+              Text("Nothing matches “\(query)”", tableName: "Log"), kind: .noResults, message: Text("Try a different search.", tableName: "Log"),
+              identifier: LogAccessibilityID.sideQuestsNoMatches
             )
-            .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.sideQuestsNoMatches)
+            .accessibilityElement(children: .contain)
           }
         }
         ForEach(visible, id: \.sideQuest.id) { item in

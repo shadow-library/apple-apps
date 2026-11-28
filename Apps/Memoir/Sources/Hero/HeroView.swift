@@ -68,7 +68,9 @@ struct HeroView: View {
     case .loading:
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).shadowScreen(.root)
     case .failed(let error):
-      ShadowContentUnavailable(Text("Your hero couldn’t be read", tableName: "Hero"), systemImage: "exclamationmark.triangle", message: error.text) {
+      ShadowContentUnavailable(
+        Text("Your hero couldn’t be read", tableName: "Hero"), systemImage: "exclamationmark.triangle", message: error.text, identifier: HeroAccessibilityID.screenFailed
+      ) {
         Button {
           generation += 1
         } label: {
@@ -78,7 +80,6 @@ struct HeroView: View {
       }
       .fillingSurface()
       .accessibilityElement(children: .contain)
-      .accessibilityIdentifier(HeroAccessibilityID.screenFailed)
       .shadowScreen(.root)
     case .loaded(let deck):
       loaded(deck)

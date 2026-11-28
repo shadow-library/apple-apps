@@ -39,11 +39,11 @@ struct QuestBuilderView: View {
     case .loading:
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     case .failed(let error):
-      ShadowContentUnavailable(Text("This quest couldn’t be loaded", tableName: "Quests"), kind: .error, message: error.text).accessibilityIdentifier(
-        QuestsAccessibilityID.builderFailed)
+      ShadowContentUnavailable(Text("This quest couldn’t be loaded", tableName: "Quests"), kind: .error, message: error.text, identifier: QuestsAccessibilityID.builderFailed)
     case .missing:
       ShadowContentUnavailable(
-        Text("This quest isn’t here", tableName: "Quests"), kind: .noResults, message: Text("It may have been removed, or the link is wrong.", tableName: "Quests")
+        Text("This quest isn’t here", tableName: "Quests"), kind: .noResults, message: Text("It may have been removed, or the link is wrong.", tableName: "Quests"),
+        identifier: QuestsAccessibilityID.builderNotFound
       ) {
         Button {
           dismiss()
@@ -54,7 +54,6 @@ struct QuestBuilderView: View {
         .accessibilityIdentifier(QuestsAccessibilityID.builderNotFoundBack)
       }
       .accessibilityElement(children: .contain)
-      .accessibilityIdentifier(QuestsAccessibilityID.builderNotFound)
     case .ready:
       ScrollView {
         ShadowAdaptiveColumns {
@@ -139,9 +138,8 @@ struct QuestBuilderView: View {
       helper: Text("Written as a promise, not a task — “Read 20 pages” keeps better than “Read more”.", tableName: "Quests")
     ) {
       TextField(text: $model.form.name, prompt: Text("Read 20 pages", tableName: "Quests")) { Text("Quest name", tableName: "Quests") }
-        .shadowField()
-        .accessibilityIdentifier(QuestsAccessibilityID.builderName)
-        .shadowValidation(missing ? Text("Give the quest a name.", tableName: "Quests") : nil)
+        .shadowField(identifier: QuestsAccessibilityID.builderName)
+        .shadowValidation(missing ? Text("Give the quest a name.", tableName: "Quests") : nil, identifier: QuestsAccessibilityID.builderNameProblem)
         .onChange(of: model.form.name) { model.nameTouched = true }
     }
   }
@@ -164,7 +162,7 @@ struct QuestBuilderView: View {
       }
       .disabled(model.isScheduleLocked)
       if model.issues.contains(.draft(.anchorNeedsStartTime)) {
-        ShadowValidationMessage(Text("An Anchor quest needs a start time.", tableName: "Quests")).accessibilityIdentifier(QuestsAccessibilityID.builderAnchorProblem)
+        ShadowValidationMessage(Text("An Anchor quest needs a start time.", tableName: "Quests"), identifier: QuestsAccessibilityID.builderAnchorProblem)
       }
     }
   }
@@ -175,17 +173,15 @@ struct QuestBuilderView: View {
     return QuestBuilderField(label: Text("Usual length", tableName: "Quests"), helper: Text("Used for the day’s load, never as a timer.", tableName: "Quests")) {
       HStack(spacing: Spacing.space3) {
         TextField(value: $model.form.durationMinutes, format: .number) { Text("Usual length in minutes", tableName: "Quests") }
-          .shadowField()
+          .shadowField(identifier: QuestsAccessibilityID.builderDuration)
           .frame(maxWidth: 120)
-          .accessibilityIdentifier(QuestsAccessibilityID.builderDuration)
         Text("min", tableName: "Quests").foregroundStyle(ShadowColor.textSecondary)
         Stepper(value: $model.form.durationMinutes, in: range, step: QuestForm.durationStep) { Text("Usual length in minutes", tableName: "Quests") }
           .labelsHidden()
           .accessibilityIdentifier(QuestsAccessibilityID.builderDurationStepper)
       }
       if model.issues.contains(where: { if case .draft(.durationOutOfRange) = $0 { true } else { false } }) {
-        ShadowValidationMessage(Text("Between \(range.lowerBound) and \(range.upperBound) minutes.", tableName: "Quests")).accessibilityIdentifier(
-          QuestsAccessibilityID.builderDurationProblem)
+        ShadowValidationMessage(Text("Between \(range.lowerBound) and \(range.upperBound) minutes.", tableName: "Quests"), identifier: QuestsAccessibilityID.builderDurationProblem)
       }
     }
   }
@@ -238,9 +234,8 @@ struct QuestBuilderView: View {
         case .everyNDays:
           HStack(spacing: Spacing.space3) {
             TextField(value: $model.form.interval, format: .number) { Text("Repeat every N days", tableName: "Quests") }
-              .shadowField()
+              .shadowField(identifier: QuestsAccessibilityID.builderInterval)
               .frame(maxWidth: 120)
-              .accessibilityIdentifier(QuestsAccessibilityID.builderInterval)
             Stepper(value: $model.form.interval, in: interval) { Text("Repeat every N days", tableName: "Quests") }
               .labelsHidden()
               .accessibilityIdentifier(QuestsAccessibilityID.builderIntervalStepper)
@@ -249,18 +244,17 @@ struct QuestBuilderView: View {
         case .weekly:
           ShadowFlowLayout {
             ForEach(QuestCalendar.week(from: .monday), id: \.self) { day in
-              ShadowTag(Text(verbatim: QuestsCopy.weekday(day)), isSelected: weekdayBinding(day)).accessibilityIdentifier(
-                QuestsAccessibilityID.builderWeekday(String(describing: day)))
+              ShadowTag(Text(verbatim: QuestsCopy.weekday(day)), identifier: QuestsAccessibilityID.builderWeekday(String(describing: day)), isSelected: weekdayBinding(day))
             }
           }
           .disabled(!editable)
         }
         if model.issues.contains(.noWeekdays) {
-          ShadowValidationMessage(Text("Pick at least one day.", tableName: "Quests")).accessibilityIdentifier(QuestsAccessibilityID.builderWeekdaysProblem)
+          ShadowValidationMessage(Text("Pick at least one day.", tableName: "Quests"), identifier: QuestsAccessibilityID.builderWeekdaysProblem)
         }
         if model.issues.contains(where: { if case .draft(.intervalOutOfRange) = $0 { true } else { false } }) {
-          ShadowValidationMessage(Text("Repeat every \(interval.lowerBound) to \(interval.upperBound) days.", tableName: "Quests"))
-            .accessibilityIdentifier(QuestsAccessibilityID.builderIntervalProblem)
+          ShadowValidationMessage(
+            Text("Repeat every \(interval.lowerBound) to \(interval.upperBound) days.", tableName: "Quests"), identifier: QuestsAccessibilityID.builderIntervalProblem)
         }
       }
     }

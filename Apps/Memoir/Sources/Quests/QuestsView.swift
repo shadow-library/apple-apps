@@ -56,18 +56,17 @@ struct QuestsView: View {
     case .loading:
       ProgressView().frame(maxWidth: .infinity)
     case .failed(let error):
-      ShadowContentUnavailable(Text("Quests couldn’t be loaded", tableName: "Quests"), kind: .error, message: error.text).accessibilityIdentifier(QuestsAccessibilityID.listFailed)
+      ShadowContentUnavailable(Text("Quests couldn’t be loaded", tableName: "Quests"), kind: .error, message: error.text, identifier: QuestsAccessibilityID.listFailed)
     case .loaded(let listing) where listing.all.entries.isEmpty:
       ShadowContentUnavailable(
         Text("No quests yet", tableName: "Quests"), systemImage: MemoirDestination.quests.systemImage,
-        message: Text("A quest is a promise you make to yourself, kept one day at a time.", tableName: "Quests")
+        message: Text("A quest is a promise you make to yourself, kept one day at a time.", tableName: "Quests"), identifier: QuestsAccessibilityID.listEmpty
       ) {
         NavigationLink(value: MemoirRoute.quest(.new)) { Text("Create your first quest", tableName: "Quests") }
           .buttonStyle(.shadowFilled)
           .accessibilityIdentifier(QuestsAccessibilityID.listEmptyCreate)
       }
       .accessibilityElement(children: .contain)
-      .accessibilityIdentifier(QuestsAccessibilityID.listEmpty)
     case .loaded(let listing):
       library(listing)
     }
@@ -89,7 +88,7 @@ struct QuestsView: View {
     } else if listing.isSearching {
       ShadowContentUnavailable(
         Text("No quests match “\(listing.shown.search.trimmingCharacters(in: .whitespacesAndNewlines))”", tableName: "Quests"), kind: .noResults,
-        message: Text("Try a different word, or clear the search to see every quest in this view.", tableName: "Quests")
+        message: Text("Try a different word, or clear the search to see every quest in this view.", tableName: "Quests"), identifier: QuestsAccessibilityID.listNoMatches
       ) {
         Button {
           model.search = ""
@@ -100,9 +99,8 @@ struct QuestsView: View {
         .accessibilityIdentifier(QuestsAccessibilityID.listClearSearch)
       }
       .accessibilityElement(children: .contain)
-      .accessibilityIdentifier(QuestsAccessibilityID.listNoMatches)
     } else {
-      emptyFilter(listing.shown.filter).accessibilityIdentifier(QuestsAccessibilityID.listEmptyFilter)
+      emptyFilter(listing.shown.filter)
     }
     if listing.shown.filter != .active {
       ShadowCallout(
@@ -138,14 +136,17 @@ struct QuestsView: View {
     case .active:
       ShadowContentUnavailable(
         Text("No active quests", tableName: "Quests"),
-        message: Text("Every quest is paused or archived. Reactivate one from Inactive, or make a new promise.", tableName: "Quests"))
+        message: Text("Every quest is paused or archived. Reactivate one from Inactive, or make a new promise.", tableName: "Quests"),
+        identifier: QuestsAccessibilityID.listEmptyFilter)
     case .inactive:
       ShadowContentUnavailable(
         Text("No paused or archived quests", tableName: "Quests"),
-        message: Text("Quests you pause or archive land here with their history intact.", tableName: "Quests"))
+        message: Text("Quests you pause or archive land here with their history intact.", tableName: "Quests"),
+        identifier: QuestsAccessibilityID.listEmptyFilter)
     case .all:
       ShadowContentUnavailable(
-        Text("No quests yet", tableName: "Quests"), message: Text("A quest is a promise you make to yourself, kept one day at a time.", tableName: "Quests"))
+        Text("No quests yet", tableName: "Quests"), message: Text("A quest is a promise you make to yourself, kept one day at a time.", tableName: "Quests"),
+        identifier: QuestsAccessibilityID.listEmptyFilter)
     }
   }
 }

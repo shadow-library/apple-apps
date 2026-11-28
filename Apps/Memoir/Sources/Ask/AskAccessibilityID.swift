@@ -27,11 +27,13 @@ nonisolated enum AskAccessibilityID {
   static let scheduleTurnOff = "memoir.ask.schedule.turn-off"
   static let scheduleSave = "memoir.ask.schedule.save"
   static let scheduleCancel = "memoir.ask.schedule.cancel"
+  static let noticeCallout = "memoir.ask.notice.callout"
 
   static let fixed: [String] = [
     loadFailure, retry, providerCallout, providerSettings, providerRecheck, providerDemo, question, submit, clear, notice, noticeFailure, activeCard,
     activeStatus, activeStop, activeRetry, spendCard, spendCap, historyToggle, scheduleCard, scheduleQuestion, scheduleTime, scheduleSet, scheduleChange,
     scheduleTurnOff, scheduleSave, scheduleCancel,
+    noticeCallout,
   ]
 
   static func consent(_ key: String) -> String { "memoir.ask.consent.\(slug(key))" }

@@ -76,10 +76,14 @@ private struct InsightsScreen: View {
   @ViewBuilder
   private var content: some View {
     if let failure = model.day.failure {
-      ShadowContentUnavailable(Text("Insights couldn’t be loaded", tableName: "Reflect"), kind: .error, message: failure.text)
-        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.insightsLoadFailure)
+      ShadowContentUnavailable(
+        Text("Insights couldn’t be loaded", tableName: "Reflect"), kind: .error, message: failure.text, identifier: ReflectAccessibilityID.insightsLoadFailure
+      )
+      .accessibilityElement(children: .contain)
     } else if case .failed(let error) = model.statistics.state {
-      ShadowContentUnavailable(Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: error.text) {
+      ShadowContentUnavailable(
+        Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: error.text, identifier: ReflectAccessibilityID.insightsLoadFailure
+      ) {
         Button {
           generation += 1
         } label: {
@@ -88,7 +92,7 @@ private struct InsightsScreen: View {
         .buttonStyle(.shadowBordered)
         .accessibilityIdentifier(ReflectAccessibilityID.insightsRetry)
       }
-      .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.insightsLoadFailure)
+      .accessibilityElement(children: .contain)
     } else if let statistics = model.shown {
       InsightsContent(statistics: statistics, lookups: model.lookups.state.value, bodyClasses: model.bodyClasses, modules: model.modules)
     } else {
@@ -115,9 +119,10 @@ private struct InsightsContent: View {
       if sections.isEmpty {
         ShadowContentUnavailable(
           Text("Nothing to chart yet", tableName: "Reflect"), systemImage: MemoirDestination.insights.systemImage,
-          message: Text("Statistics cover quests, hero, money and body. Turn one of them on in Settings to see them here.", tableName: "Reflect")
+          message: Text("Statistics cover quests, hero, money and body. Turn one of them on in Settings to see them here.", tableName: "Reflect"),
+          identifier: ReflectAccessibilityID.insightsEmpty
         )
-        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.insightsEmpty)
+        .accessibilityElement(children: .contain)
       } else {
         ShadowStatisticGrid(minimumWidth: 160) {
           ForEach(InsightsPresentation.kpis(statistics, streak: lookups?.longestStreak, modules: modules)) { kpi in

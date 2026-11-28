@@ -48,15 +48,14 @@ struct QuestDetailView: View {
     case .loading:
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     case .failed(let error):
-      ShadowContentUnavailable(Text("This quest couldn’t be loaded", tableName: "Quests"), kind: .error, message: error.text).accessibilityIdentifier(
-        QuestsAccessibilityID.detailFailed)
+      ShadowContentUnavailable(Text("This quest couldn’t be loaded", tableName: "Quests"), kind: .error, message: error.text, identifier: QuestsAccessibilityID.detailFailed)
     case .loaded(let detail):
       if let summary = detail.summary {
         page(detail, summary: summary)
       } else {
         ShadowContentUnavailable(
           Text("This quest isn’t here", tableName: "Quests"), kind: .noResults,
-          message: Text("It may have been removed, or the link is wrong.", tableName: "Quests")
+          message: Text("It may have been removed, or the link is wrong.", tableName: "Quests"), identifier: QuestsAccessibilityID.detailNotFound
         ) {
           Button {
             dismiss()
@@ -67,7 +66,6 @@ struct QuestDetailView: View {
           .accessibilityIdentifier(QuestsAccessibilityID.detailNotFoundBack)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(QuestsAccessibilityID.detailNotFound)
       }
     }
   }
@@ -104,7 +102,7 @@ struct QuestDetailView: View {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         Text(verbatim: QuestsCopy.name(quest.name)).shadowFont(.title2).foregroundStyle(ShadowColor.textPrimary)
         ShadowFlowLayout {
-          ShadowTag(Text(verbatim: QuestsCopy.stat(quest.statAffinity)))
+          ShadowTag(Text(verbatim: QuestsCopy.stat(quest.statAffinity)), identifier: QuestsAccessibilityID.detailStat)
           ShadowBadge(Text(verbatim: QuestsCopy.strictness(quest.strictness)))
           ShadowBadge(Text(verbatim: QuestsCopy.schedule(quest)))
           if streak.shields > 0 { ShadowBadge(Text(verbatim: QuestsCopy.shields(streak.shields))) }

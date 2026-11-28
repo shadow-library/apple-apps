@@ -41,6 +41,11 @@ nonisolated enum OnboardingAccessibilityID {
   static let readyWhatShows = "memoir.onboarding.ready.what-shows"
   static let readyHomeCurrency = "memoir.onboarding.ready.home-currency"
   static let readyHomeBudget = "memoir.onboarding.ready.home-budget"
+  static let demoOfferCallout = "memoir.onboarding.demo-offer.callout"
+  static let unfinishedRestoreCallout = "memoir.onboarding.unfinished-restore.callout"
+  static let restoreOfferCallout = "memoir.onboarding.restore-offer.callout"
+  static let scheduleShieldsNote = "memoir.onboarding.schedule.shields-note"
+  static let readyStat = "memoir.onboarding.ready.stat"
 
   static func purposePreset(_ key: String) -> String { "memoir.onboarding.purpose.preset.row.\(SharedAccessibilityID.slug(key))" }
   static func purposeProblem(_ reason: String) -> String { "memoir.onboarding.purpose.problem.row.\(SharedAccessibilityID.slug(reason))" }
@@ -91,5 +96,10 @@ nonisolated enum OnboardingAccessibilityID {
     readyWhatShows,
     readyHomeCurrency,
     readyHomeBudget,
+    demoOfferCallout,
+    unfinishedRestoreCallout,
+    restoreOfferCallout,
+    scheduleShieldsNote,
+    readyStat,
   ]
 }

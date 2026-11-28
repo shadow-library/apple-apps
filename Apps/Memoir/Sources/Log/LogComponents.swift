@@ -110,7 +110,7 @@ struct LogLoadable<Value: Sendable & Equatable, Content: View>: View {
     switch state {
     case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     case .failed(let error):
-      ShadowContentUnavailable(failureTitle, kind: .error, message: error.text).accessibilityElement(children: .contain).accessibilityIdentifier(failureID)
+      ShadowContentUnavailable(failureTitle, kind: .error, message: error.text, identifier: failureID).accessibilityElement(children: .contain)
     case .loaded(let value): content(value)
     }
   }

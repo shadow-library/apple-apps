@@ -40,6 +40,7 @@ nonisolated enum SettingsAccessibilityID {
   static let currenciesFailure = "memoir.settings.currencies.failure"
   static let currenciesLoadFailed = "memoir.settings.currencies.load-failed"
   static let timeZoneFailure = "memoir.settings.time-zone.failure"
+  static let featuresHomeCurrencyNote = "memoir.settings.features.home-currency-note"
 
   static func featuresToggle(_ key: String) -> String { "memoir.settings.features.toggle.row.\(SharedAccessibilityID.slug(key))" }
   static func currenciesToggle(_ key: String) -> String { "memoir.settings.currencies.toggle.row.\(SharedAccessibilityID.slug(key))" }
@@ -85,5 +86,6 @@ nonisolated enum SettingsAccessibilityID {
     currenciesFailure,
     currenciesLoadFailed,
     timeZoneFailure,
+    featuresHomeCurrencyNote,
   ]
 }

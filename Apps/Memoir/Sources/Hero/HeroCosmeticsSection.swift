@@ -27,9 +27,9 @@ struct HeroCosmeticsSection: View {
         ShadowCallout(
           Text("Couldn’t unlock ‘\(HeroCatalogue.name(of: withdrawn.cosmetic))’ — undone", tableName: "Hero"),
           message: WritingErrors.headline(for: withdrawn.refusal).map { Text(verbatim: $0) }, intent: .warning,
-          dismiss: ShadowCalloutDismiss(Text("Dismiss", tableName: "Hero")) { model.acknowledge(withdrawn) }
+          dismiss: ShadowCalloutDismiss(Text("Dismiss", tableName: "Hero")) { model.acknowledge(withdrawn) },
+          identifier: HeroAccessibilityID.cosmeticsWithdrawn(withdrawn.cosmetic.rawValue)
         )
-        .accessibilityIdentifier(HeroAccessibilityID.cosmeticsWithdrawn(withdrawn.cosmetic.rawValue))
       }
       ShadowAdaptiveColumns {
         ForEach(offers, id: \.standing.id) { item in card(item.standing, offer: item.offer) }

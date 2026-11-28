@@ -62,9 +62,10 @@ struct MealsView: View {
         }
         if overview.meals.isEmpty {
           ShadowContentUnavailable(
-            Text("Nothing logged today", tableName: "Log"), message: Text("A blank day stays blank — it is not a zero, and it costs nothing.", tableName: "Log")
+            Text("Nothing logged today", tableName: "Log"), message: Text("A blank day stays blank — it is not a zero, and it costs nothing.", tableName: "Log"),
+            identifier: LogAccessibilityID.mealsEmpty
           )
-          .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.mealsEmpty)
+          .accessibilityElement(children: .contain)
         }
         ForEach(overview.meals, id: \.id) { meal in
           HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
@@ -237,7 +238,9 @@ struct MealEntrySheet: View {
       VStack(alignment: .leading, spacing: Spacing.space4) {
         MealDraftFields(
           draft: $model.draft, namePrompt: Text("Oats, berries, skyr", tableName: "Log"),
-          ids: MealFieldIDs(name: LogAccessibilityID.mealEntryName, calories: LogAccessibilityID.mealEntryCalories, kind: LogAccessibilityID.mealEntryKind))
+          ids: MealFieldIDs(
+            name: LogAccessibilityID.mealEntryName, calories: LogAccessibilityID.mealEntryCalories, caloriesProblem: LogAccessibilityID.mealEntryCaloriesProblem,
+            kind: LogAccessibilityID.mealEntryKind))
         if let failure = model.failure {
           ShadowCallout(Text("Meal not saved", tableName: "Log"), message: failure.text, intent: .danger)
             .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.mealEntryFailure)
@@ -252,8 +255,8 @@ struct MealEntrySheet: View {
     }
     .shadowSheetStyle(.form)
     .shadowSheetHeader(
-      Text("Add meal", tableName: "Log"), cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log")) { dismiss() },
-      confirm: ShadowSheetConfirm(Text("Save meal", tableName: "Log"), isDisabled: !model.canSaveMeal, submitShortcut: true) {
+      Text("Add meal", tableName: "Log"), cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log"), identifier: LogAccessibilityID.mealEntryCancel) { dismiss() },
+      confirm: ShadowSheetConfirm(Text("Save meal", tableName: "Log"), isDisabled: !model.canSaveMeal, submitShortcut: true, identifier: LogAccessibilityID.mealEntrySave) {
         Task { if await model.saveMeal() { dismiss() } }
       })
   }
@@ -276,7 +279,9 @@ struct MealPresetSheet: View {
       VStack(alignment: .leading, spacing: Spacing.space4) {
         MealDraftFields(
           draft: $draft, namePrompt: Text("Porridge", tableName: "Log"),
-          ids: MealFieldIDs(name: LogAccessibilityID.mealPresetName, calories: LogAccessibilityID.mealPresetCalories, kind: LogAccessibilityID.mealPresetKind))
+          ids: MealFieldIDs(
+            name: LogAccessibilityID.mealPresetName, calories: LogAccessibilityID.mealPresetCalories, caloriesProblem: LogAccessibilityID.mealPresetCaloriesProblem,
+            kind: LogAccessibilityID.mealPresetKind))
         if let failure = model.failure {
           ShadowCallout(Text("Preset not saved", tableName: "Log"), message: failure.text, intent: .danger)
             .accessibilityElement(children: .contain).accessibilityIdentifier(LogAccessibilityID.mealPresetFailure)
@@ -287,8 +292,10 @@ struct MealPresetSheet: View {
     .shadowSheetStyle(.form)
     .shadowSheetHeader(
       existing == nil ? Text("New preset", tableName: "Log") : Text("Edit preset", tableName: "Log"),
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log")) { dismiss() },
-      confirm: ShadowSheetConfirm(Text("Save preset", tableName: "Log"), isDisabled: !draft.isComplete || model.isSaving, submitShortcut: true) {
+      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log"), identifier: LogAccessibilityID.mealPresetCancel) { dismiss() },
+      confirm: ShadowSheetConfirm(
+        Text("Save preset", tableName: "Log"), isDisabled: !draft.isComplete || model.isSaving, submitShortcut: true, identifier: LogAccessibilityID.mealPresetSave
+      ) {
         Task { if await model.savePreset(draft, editing: existing) { dismiss() } }
       })
   }
@@ -297,6 +304,7 @@ struct MealPresetSheet: View {
 private struct MealFieldIDs {
   let name: String
   let calories: String
+  let caloriesProblem: String
   let kind: String
 }
 
@@ -308,16 +316,14 @@ private struct MealDraftFields: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
       TextField(text: $draft.name, prompt: namePrompt) { Text("What was it", tableName: "Log") }
-        .shadowField()
-        .accessibilityIdentifier(ids.name)
+        .shadowField(identifier: ids.name)
       VStack(alignment: .leading, spacing: Spacing.space1) {
         TextField(value: $draft.calories, format: .number) { Text("Calories", tableName: "Log") }
-          .shadowField()
-          .accessibilityIdentifier(ids.calories)
+          .shadowField(identifier: ids.calories)
           #if os(iOS)
             .keyboardType(.numberPad)
           #endif
-          .shadowValidation(draft.touched ? draft.caloriesProblem.map { Text(verbatim: $0) } : nil)
+          .shadowValidation(draft.touched ? draft.caloriesProblem.map { Text(verbatim: $0) } : nil, identifier: ids.caloriesProblem)
           .onChange(of: draft.calories) { draft.touched = true }
         Text("Your estimate. Zero is a valid answer.", tableName: "Log").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }

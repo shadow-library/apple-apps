@@ -21,7 +21,7 @@ struct ActivitySyncSection: View {
   var body: some View {
     ShadowGroupedSection {
       VStack(alignment: .leading, spacing: Spacing.space3) {
-        if let failure = model.failure { ShadowValidationMessage(failure.text).accessibilityIdentifier(SyncAccessibilityID.activityFailure) }
+        if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: SyncAccessibilityID.activityFailure) }
         switch model.state {
         case .loading:
           ProgressView().frame(maxWidth: .infinity)

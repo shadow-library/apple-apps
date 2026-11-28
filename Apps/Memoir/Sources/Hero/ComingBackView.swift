@@ -35,7 +35,9 @@ struct ComingBackView: View {
     case .loading:
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).shadowScreen(.pushed)
     case .failed(let error):
-      ShadowContentUnavailable(Text("This couldn’t be read", tableName: "Hero"), systemImage: "exclamationmark.triangle", message: error.text) {
+      ShadowContentUnavailable(
+        Text("This couldn’t be read", tableName: "Hero"), systemImage: "exclamationmark.triangle", message: error.text, identifier: HeroAccessibilityID.comingBackFailed
+      ) {
         Button {
           generation += 1
         } label: {
@@ -45,7 +47,6 @@ struct ComingBackView: View {
       }
       .fillingSurface()
       .accessibilityElement(children: .contain)
-      .accessibilityIdentifier(HeroAccessibilityID.comingBackFailed)
       .shadowScreen(.pushed)
     case .loaded(let value):
       loaded(value)

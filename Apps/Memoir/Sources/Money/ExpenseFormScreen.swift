@@ -19,7 +19,8 @@ struct ExpenseFormScreen: View {
       if let form {
         ExpenseFormFields(form: form)
       } else if let loadFailure {
-        ShadowContentUnavailable(Text(verbatim: loadFailure.headline), kind: .error, message: loadFailure.detail.map { Text(verbatim: $0) })
+        ShadowContentUnavailable(
+          Text(verbatim: loadFailure.headline), kind: .error, message: loadFailure.detail.map { Text(verbatim: $0) }, identifier: MoneyAccessibilityID.expenseFormLoadFailure)
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }

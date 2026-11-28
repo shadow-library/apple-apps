@@ -51,6 +51,8 @@ nonisolated enum QuestsAccessibilityID {
   static let builderFailed = "memoir.quests.builder.failed"
   static let builderNotFound = "memoir.quests.builder.not-found"
   static let builderNotFoundBack = "memoir.quests.builder.not-found-back"
+  static let builderNameProblem = "memoir.quests.builder.name-problem"
+  static let detailStat = "memoir.quests.detail.stat"
 
   static func listRow(_ key: String) -> String { "memoir.quests.list.row.\(SharedAccessibilityID.slug(key))" }
   static func listRowLocked(_ key: String) -> String { "memoir.quests.list.locked.row.\(SharedAccessibilityID.slug(key))" }
@@ -109,5 +111,7 @@ nonisolated enum QuestsAccessibilityID {
     builderFailed,
     builderNotFound,
     builderNotFoundBack,
+    builderNameProblem,
+    detailStat,
   ]
 }

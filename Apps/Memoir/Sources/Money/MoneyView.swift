@@ -67,7 +67,8 @@ private struct MoneyNoCurrency: View {
   var body: some View {
     ShadowContentUnavailable(
       Text("No base currency yet", tableName: "Money"), systemImage: "banknote",
-      message: Text("Money totals are kept in your base currency. Choose it in Settings, under Day and money.", tableName: "Money")
+      message: Text("Money totals are kept in your base currency. Choose it in Settings, under Day and money.", tableName: "Money"),
+      identifier: MoneyAccessibilityID.overviewNoCurrency
     ) {
       NavigationLink(value: MemoirRoute.destination(.settings)) { Text("Open Settings", tableName: "Money") }
         .buttonStyle(.borderedProminent)

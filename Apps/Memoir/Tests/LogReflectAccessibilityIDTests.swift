@@ -14,7 +14,7 @@ struct LogReflectAccessibilityIDTests {
         LogAccessibilityID.journalMood, LogAccessibilityID.journalTool, LogAccessibilityID.journalEntry, LogAccessibilityID.meal,
         LogAccessibilityID.mealPreset, LogAccessibilityID.mealPresetMenu, LogAccessibilityID.mealPresetChip, LogAccessibilityID.mealEntryPresetChip,
         LogAccessibilityID.bodyOffer, LogAccessibilityID.bodyOfferComplete, LogAccessibilityID.bodyValue, LogAccessibilityID.bodyThresholdBadge, LogAccessibilityID.bodyEntry,
-        LogAccessibilityID.bodySave, LogAccessibilityID.bodyClear, LogAccessibilityID.bodyMenu, LogAccessibilityID.weightEntry,
+        LogAccessibilityID.bodyEntryProblem, LogAccessibilityID.bodySave, LogAccessibilityID.bodyClear, LogAccessibilityID.bodyMenu, LogAccessibilityID.weightEntry,
         LogAccessibilityID.sideQuest,
       ]
     ),

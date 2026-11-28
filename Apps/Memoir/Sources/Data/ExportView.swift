@@ -23,7 +23,7 @@ struct ExportView: View {
           message: Text(
             "It includes everything Memoir keeps on this device, activity and health data too, as plain JSON with your receipt images beside it. Anyone who has the file can read it, so keep it somewhere only you can open.",
             tableName: "Data"),
-          intent: .warning, systemImage: "lock.open")
+          intent: .warning, systemImage: "lock.open", identifier: DataAccessibilityID.exportEncryptionNote)
       }
       stageSection
       VaultContentsSections(load: model.contents)
@@ -105,7 +105,7 @@ struct ExportView: View {
       }
       .accessibilityIdentifier(DataAccessibilityID.exportShare)
     }
-    if let failure = model.saveFailure { ShadowValidationMessage(failure.text).accessibilityIdentifier(DataAccessibilityID.exportSaveFailure) }
+    if let failure = model.saveFailure { ShadowValidationMessage(failure.text, identifier: DataAccessibilityID.exportSaveFailure) }
     Button(role: .destructive) {
       model.clear()
     } label: {

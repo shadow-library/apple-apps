@@ -32,17 +32,19 @@ struct HistoryRecordView: View {
     ScrollView {
       Group {
         if let failure = model.day.failure {
-          ShadowContentUnavailable(Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: failure.text)
+          ShadowContentUnavailable(
+            Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: failure.text, identifier: ReflectAccessibilityID.recordLoadFailure)
         } else {
           switch model.presentation {
           case .loading:
             ProgressView().frame(maxWidth: .infinity)
           case .failed(let error):
-            ShadowContentUnavailable(Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: error.text)
+            ShadowContentUnavailable(
+              Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: error.text, identifier: ReflectAccessibilityID.recordLoadFailure)
           case .missing:
             ShadowContentUnavailable(
               Text("This record is no longer in your history", tableName: "Reflect"),
-              message: Text("It was removed, perhaps on another device.", tableName: "Reflect"))
+              message: Text("It was removed, perhaps on another device.", tableName: "Reflect"), identifier: ReflectAccessibilityID.recordMissing)
           case .found(let presentation):
             HistoryRecordDetail(presentation: presentation, today: model.day.day?.today).shadowCard()
           }

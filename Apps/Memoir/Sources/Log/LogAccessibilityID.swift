@@ -75,6 +75,15 @@ nonisolated enum LogAccessibilityID {
   static let sideQuestsSaveFailure = "memoir.log.side-quests.save-failure"
   static let sideQuestsSaveConfirmation = "memoir.log.side-quests.save-confirmation"
   static let sideQuestsCapNote = "memoir.log.side-quests.cap-note"
+  static let metricFormCancel = "memoir.log.metric-form.cancel"
+  static let metricFormSave = "memoir.log.metric-form.save"
+  static let mealEntryCancel = "memoir.log.meal-entry.cancel"
+  static let mealEntrySave = "memoir.log.meal-entry.save"
+  static let mealPresetCancel = "memoir.log.meal-preset.cancel"
+  static let mealPresetSave = "memoir.log.meal-preset.save"
+  static let mealEntryCaloriesProblem = "memoir.log.meal-entry.calories-problem"
+  static let mealPresetCaloriesProblem = "memoir.log.meal-preset.calories-problem"
+  static let weightProblem = "memoir.log.weight.problem"
 
   static let fixed: [String] = [
     journalEditor, journalSave, journalSearch, journalShowMore, journalEmpty, journalNoMatches, journalUnreadable, journalLoadFailure, journalSaveFailure,
@@ -89,6 +98,7 @@ nonisolated enum LogAccessibilityID {
     weightSaveFailure, weightSaveConfirmation, weightCapNote,
     sideQuestsName, sideQuestsStat, sideQuestsSave, sideQuestsSearch, sideQuestsShowMore, sideQuestsEmpty, sideQuestsNoMatches, sideQuestsLoadFailure,
     sideQuestsSaveFailure, sideQuestsSaveConfirmation, sideQuestsCapNote,
+    metricFormCancel, metricFormSave, mealEntryCancel, mealEntrySave, mealPresetCancel, mealPresetSave, mealEntryCaloriesProblem, mealPresetCaloriesProblem, weightProblem,
   ]
 
   static func journalMood(_ key: String) -> String { "memoir.log.journal.mood.\(slug(key))" }
@@ -109,6 +119,7 @@ nonisolated enum LogAccessibilityID {
   static func bodyMenu(_ key: String) -> String { "memoir.log.body.menu.row.\(slug(key))" }
   static func weightEntry(_ key: String) -> String { "memoir.log.weight.row.\(slug(key))" }
   static func sideQuest(_ key: String) -> String { "memoir.log.side-quests.row.\(slug(key))" }
+  static func bodyEntryProblem(_ key: String) -> String { "memoir.log.body.entry-problem.row.\(slug(key))" }
 
   private static func slug(_ key: String) -> String {
     String(String.UnicodeScalarView(key.lowercased().unicodeScalars.map { ("a"..."z").contains($0) || ("0"..."9").contains($0) ? $0 : "-" }))

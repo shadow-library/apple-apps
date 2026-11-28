@@ -55,14 +55,18 @@ private struct WeeklyReviewScreen: View {
   @ViewBuilder
   private var content: some View {
     if let failure = model.day.failure {
-      ShadowContentUnavailable(Text("The review couldn’t be loaded", tableName: "Reflect"), kind: .error, message: failure.text)
-        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.reviewLoadFailure)
+      ShadowContentUnavailable(
+        Text("The review couldn’t be loaded", tableName: "Reflect"), kind: .error, message: failure.text, identifier: ReflectAccessibilityID.reviewLoadFailure
+      )
+      .accessibilityElement(children: .contain)
     } else {
       switch model.review.state {
       case .loading:
         ProgressView().frame(maxWidth: .infinity)
       case .failed(let error):
-        ShadowContentUnavailable(Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: error.text) {
+        ShadowContentUnavailable(
+          Text("Couldn’t load this right now", tableName: "Reflect"), kind: .error, message: error.text, identifier: ReflectAccessibilityID.reviewLoadFailure
+        ) {
           Button {
             generation += 1
           } label: {
@@ -71,7 +75,7 @@ private struct WeeklyReviewScreen: View {
           .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(ReflectAccessibilityID.reviewRetry)
         }
-        .accessibilityElement(children: .contain).accessibilityIdentifier(ReflectAccessibilityID.reviewLoadFailure)
+        .accessibilityElement(children: .contain)
       case .loaded(let review):
         if sizeClass == .compact {
           main(review)

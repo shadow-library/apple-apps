@@ -21,9 +21,11 @@ struct SubscriptionFormScreen: View {
       } else if isGone {
         ShadowContentUnavailable(
           Text("That subscription is no longer here", tableName: "Money"), systemImage: "repeat",
-          message: Text("It may have been deleted on another device.", tableName: "Money"))
+          message: Text("It may have been deleted on another device.", tableName: "Money"),
+          identifier: MoneyAccessibilityID.subscriptionFormGone)
       } else if let loadFailure {
-        ShadowContentUnavailable(Text(verbatim: loadFailure.headline), kind: .error, message: loadFailure.detail.map { Text(verbatim: $0) })
+        ShadowContentUnavailable(
+          Text(verbatim: loadFailure.headline), kind: .error, message: loadFailure.detail.map { Text(verbatim: $0) }, identifier: MoneyAccessibilityID.subscriptionFormLoadFailure)
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
