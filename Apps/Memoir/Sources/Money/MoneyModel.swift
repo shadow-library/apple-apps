@@ -73,6 +73,8 @@ final class ExpenseListModel {
 
   func stop() {
     typing?.cancel()
+    // follow(today:) ignores the same day, so a returning screen would never read again.
+    today = nil
     listing.stop()
   }
 

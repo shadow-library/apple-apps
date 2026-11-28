@@ -22,6 +22,13 @@ enum WritingErrors {
     return PresentedError(headline: PresentedError.genericHeadline, detail: (error as? any ShadowError)?.code)
   }
 
+  /// With the budgets only a budget form knows, a refused overlap names the trip it shares a day with.
+  static func presented(_ error: any Error, budgetName: (UUID) -> String?) -> PresentedError? {
+    guard case .tripsOverlap(let other)? = financeRefusal(error), let name = budgetName(other) else { return presented(error) }
+    let headline = String(localized: "This trip shares a day with \(name). Change the dates so they don’t overlap.", table: "Writing")
+    return PresentedError(headline: headline, detail: (error as? any ShadowError)?.code)
+  }
+
   static func headline(for error: any Error) -> String? {
     switch error {
     case let error as MemoirWriteError:

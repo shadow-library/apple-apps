@@ -28,6 +28,40 @@ struct MoneyModelTests {
     #expect(listing.rows.items.map(\.expense.note) == ["Lunch"])
   }
 
+  @Test("should read the list again when the screen comes back on the same day")
+  func restartsTheListOnReturn() async throws {
+    let context = try await MoneyFixture.context()
+    try await MoneyFixture.expense(context, 1200, note: "Before")
+    let model = MoneyModel(context: context)
+    let first = Task { await model.run() }
+    _ = try await MoneyFixture.loaded(model.list.listing, "the first listing") { $0.rows.total == 1 }
+    first.cancel()
+    await first.value
+
+    try await MoneyFixture.expense(context, 800, note: "While away")
+    let second = Task { await model.run() }
+    defer { second.cancel() }
+    let listing = try await MoneyFixture.loaded(model.list.listing, "the listing after coming back") { $0.rows.total == 2 }
+    #expect(Set(listing.rows.items.compactMap(\.expense.note)) == ["Before", "While away"])
+  }
+
+  @Test("should read the full list again when it comes back on the same day")
+  func restartsTheFullListOnReturn() async throws {
+    let context = try await MoneyFixture.context()
+    try await MoneyFixture.expense(context, 1200, note: "Before")
+    let list = ExpenseListModel(context: context)
+    let first = Task { await list.run() }
+    _ = try await MoneyFixture.loaded(list.listing, "the first listing") { $0.rows.total == 1 }
+    first.cancel()
+    await first.value
+
+    try await MoneyFixture.expense(context, 800, note: "While away")
+    let second = Task { await list.run() }
+    defer { second.cancel() }
+    let listing = try await MoneyFixture.loaded(list.listing, "the listing after coming back") { $0.rows.total == 2 }
+    #expect(Set(listing.rows.items.compactMap(\.expense.note)) == ["Before", "While away"])
+  }
+
   @Test("should show nothing to total before the vault has a base currency")
   func waitsForABaseCurrency() async throws {
     let context = try await MoneyFixture.context(home: nil)

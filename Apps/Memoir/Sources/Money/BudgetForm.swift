@@ -284,7 +284,8 @@ final class BudgetForm {
       }
       return id
     } catch {
-      failure = WritingErrors.presented(error)
+      let budgets = options.budgets
+      failure = WritingErrors.presented(error) { id in budgets.first { $0.id == id }.map(BudgetCopy.name(of:)) }
       return nil
     }
   }

@@ -528,6 +528,17 @@
           }
         }
       }
+    },
+    "This trip shares a day with %@. Change the dates so they don’t overlap.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This trip shares a day with %@. Change the dates so they don’t overlap."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

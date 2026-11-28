@@ -237,11 +237,25 @@ struct BudgetFormTests {
     #expect(try await MoneyFixture.bodies(context).isEmpty, "budgets are settings: no command")
   }
 
-  @Test("should show the core's refusal when a trip overlaps another")
+  @Test("should refuse a trip that overlaps another, naming the trip it shares a day with")
   func refusesAnOverlap() async throws {
     let context = try await MoneyFixture.context()
     try await BudgetFixture.create(context, BudgetFixture.trip("Lisbon", from: 1, through: 4))
     let form = try await BudgetFixture.form(context)
+    form.name = "Porto"
+    form.limitText = "100"
+    form.from = TestClock.day(3)
+    form.through = TestClock.day(6)
+    #expect(await form.save() == nil)
+    #expect(form.failure?.headline == String(localized: "This trip shares a day with \("Lisbon"). Change the dates so they don’t overlap.", table: "Writing"))
+    #expect(form.failure?.detail == "memoir_finance.trips_overlap")
+  }
+
+  @Test("should fall back to the unnamed overlap refusal when the trip arrived after the form opened")
+  func refusesAnOverlapItCannotName() async throws {
+    let context = try await MoneyFixture.context()
+    let form = try await BudgetFixture.form(context)
+    try await BudgetFixture.create(context, BudgetFixture.trip("Lisbon", from: 1, through: 4))
     form.name = "Porto"
     form.limitText = "100"
     form.from = TestClock.day(3)
