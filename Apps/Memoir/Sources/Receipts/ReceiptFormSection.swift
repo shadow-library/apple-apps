@@ -55,7 +55,7 @@ private struct ReceiptDraftSection: View {
         ReceiptPhotoRow(photo: photo) { draft.remove() }
         reading
       case .failed(let error):
-        ShadowValidationMessage(Text(verbatim: ReceiptCopy.photoIssue(error))).accessibilityIdentifier(ReceiptsAccessibilityID.formPhotoIssue)
+        ShadowValidationMessage(Text(verbatim: ReceiptCopy.photoIssue(error)), identifier: ReceiptsAccessibilityID.formPhotoIssue)
         Button(role: .destructive) {
           draft.remove()
         } label: {
@@ -97,7 +97,7 @@ private struct ReceiptDraftSection: View {
     case .structuring:
       progress(Text("Filling in the details…", tableName: "Receipts"))
     case .failed(let failure):
-      ShadowValidationMessage(failure.text).accessibilityIdentifier(ReceiptsAccessibilityID.formReadIssue)
+      ShadowValidationMessage(failure.text, identifier: ReceiptsAccessibilityID.formReadIssue)
       Button {
         Task { await draft.read() }
       } label: {

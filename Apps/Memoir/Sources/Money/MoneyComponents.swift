@@ -180,7 +180,7 @@ struct MoneyAmountField: View {
         #endif
         .accessibilityHint(Text(verbatim: currency.code))
         .accessibilityIdentifier(identifier)
-      if let issue { ShadowValidationMessage(Text(verbatim: issue)).accessibilityIdentifier(issueIdentifier) }
+      if let issue { ShadowValidationMessage(Text(verbatim: issue), identifier: issueIdentifier) }
     }
   }
 }
@@ -209,7 +209,7 @@ struct MoneyRateField: View {
       } label: {
         label
       }
-      if let issue { ShadowValidationMessage(Text(verbatim: issue)).accessibilityIdentifier(issueIdentifier) }
+      if let issue { ShadowValidationMessage(Text(verbatim: issue), identifier: issueIdentifier) }
     }
   }
 

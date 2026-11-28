@@ -74,7 +74,7 @@ private struct BudgetFormFields: View {
   var body: some View {
     Form {
       if let failure = form.failure {
-        Section { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.budgetFormFailure) }
+        Section { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.budgetFormFailure) }
       }
       if form.canChangeKindAndCurrency {
         Section {
@@ -101,7 +101,7 @@ private struct BudgetFormFields: View {
           VStack(alignment: .leading, spacing: Spacing.space1) {
             TextField(text: $form.name, prompt: namePrompt) { Text("Name", tableName: "Money") }
               .accessibilityIdentifier(MoneyAccessibilityID.budgetFormName)
-            if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue)).accessibilityIdentifier(MoneyAccessibilityID.budgetFormNameIssue) }
+            if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.budgetFormNameIssue) }
           }
         }
         if form.isMonthlyUnavailable {
@@ -129,7 +129,7 @@ private struct BudgetFormFields: View {
           .disabled(form.isStartFixed)
           LocalDatePicker(
             title: Text("Last day", tableName: "Money"), identifier: MoneyAccessibilityID.budgetFormThrough, date: $form.through, earliest: form.from, latest: nil)
-          if let issue = form.datesIssue { ShadowValidationMessage(Text(verbatim: issue)).accessibilityIdentifier(MoneyAccessibilityID.budgetFormDatesIssue) }
+          if let issue = form.datesIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.budgetFormDatesIssue) }
         } header: {
           Text("Dates", tableName: "Money")
         } footer: {
@@ -144,10 +144,10 @@ private struct BudgetFormFields: View {
         MoneyAmountField(
           text: $form.limitText, currency: form.currency, issue: form.limitIssue, identifier: MoneyAccessibilityID.budgetFormLimit,
           issueIdentifier: MoneyAccessibilityID.budgetFormLimitIssue, label: Text("Limit", tableName: "Money"))
-        if let note = form.limitNote {
+        if let note = form.limitNoteEntry {
           let refused = form.refusal != nil
-          Text(verbatim: note).shadowFont(.footnote).foregroundStyle(refused ? ShadowColor.dangerText : ShadowColor.textSecondary)
-            .accessibilityIdentifier(MoneyAccessibilityID.budgetFormLimitNote)
+          Text(verbatim: note.text).shadowFont(.footnote).foregroundStyle(refused ? ShadowColor.dangerText : ShadowColor.textSecondary)
+            .accessibilityIdentifier(Self.identifier(of: note.kind))
         }
       } header: {
         Text("Limit", tableName: "Money")
@@ -256,6 +256,15 @@ private struct BudgetFormFields: View {
       Text("Spending in other currencies converts through \(form.options.home.code) at each day’s rate; until a rate is known, it’s counted apart.", tableName: "Money")
     case .trip:
       Text("Once the trip has started, its limit can only go down.", tableName: "Money")
+    }
+  }
+
+  private static func identifier(of kind: BudgetForm.LimitNote.Kind) -> String {
+    switch kind {
+    case .staged: MoneyAccessibilityID.budgetFormLimitNoteStaged
+    case .applied: MoneyAccessibilityID.budgetFormLimitNoteApplied
+    case .appliedDropping: MoneyAccessibilityID.budgetFormLimitNoteAppliedDropping
+    case .refused: MoneyAccessibilityID.budgetFormLimitNoteRefused
     }
   }
 }

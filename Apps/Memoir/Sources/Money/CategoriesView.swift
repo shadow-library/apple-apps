@@ -33,10 +33,10 @@ struct CategoriesView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let failure = model.failure {
-          ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger)
-            .accessibilityIdentifier(MoneyAccessibilityID.categoriesFailure)
+          ShadowCallout(
+            Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger, identifier: MoneyAccessibilityID.categoriesFailure)
         } else if let notice = model.notice {
-          ShadowCallout(Text(verbatim: notice), intent: .success).accessibilityIdentifier(MoneyAccessibilityID.categoriesNotice)
+          ShadowCallout(Text(verbatim: notice), intent: .success, identifier: MoneyAccessibilityID.categoriesNotice)
         }
         ShadowAdaptiveColumns {
           MoneyCard(Text("Every category", tableName: "Money")) {

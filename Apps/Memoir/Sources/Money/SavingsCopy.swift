@@ -237,6 +237,25 @@ nonisolated enum GoalCopy {
     String(localized: "Up to \(maximum) goals fill at once, in the order you put them. Buy or set one aside to start another.", table: "Money")
   }
 
+  static func identifier(of notice: GoalActionNotice) -> String {
+    switch notice {
+    case .bought(rewarded: true): MoneyAccessibilityID.goalNoticeRewarded
+    case .bought(rewarded: false): MoneyAccessibilityID.goalNoticeBought
+    case .abandoned: MoneyAccessibilityID.goalNoticeSetAside
+    case .deleted: MoneyAccessibilityID.goalNoticeDeleted
+    }
+  }
+
+  static func identifier(of eligibility: GoalRewardEligibility) -> String {
+    switch eligibility {
+    case .eligible: MoneyAccessibilityID.goalRewardsEligible
+    case .targetBelowMinimum: MoneyAccessibilityID.goalRewardsBelowMinimum
+    case .homeWithoutLimit: MoneyAccessibilityID.goalRewardsHomeWithoutLimit
+    case .limitAwaitingRate: MoneyAccessibilityID.goalRewardsAwaitingRate
+    case .otherCurrency: MoneyAccessibilityID.goalRewardsOtherCurrency
+    }
+  }
+
   static func notice(_ notice: GoalActionNotice) -> String {
     switch notice {
     case .bought(rewarded: true): String(localized: "Bought. Its rewards are on your hero.", table: "Money")

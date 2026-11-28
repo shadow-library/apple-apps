@@ -58,22 +58,21 @@ private struct SubscriptionFormFields: View {
   var body: some View {
     Form {
       if let failure = form.failure {
-        Section { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormFailure) }
+        Section { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.subscriptionFormFailure) }
       }
       if form.isReadOnly {
         Section {
           ShadowCallout(
             Text("This subscription was set up in a newer version of Memoir", tableName: "Money"),
-            message: Text("Update the app to change it.", tableName: "Money"), intent: .warning
+            message: Text("Update the app to change it.", tableName: "Money"), intent: .warning, identifier: MoneyAccessibilityID.subscriptionFormReadOnly
           )
-          .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormReadOnly)
         }
       }
       Section {
         VStack(alignment: .leading, spacing: Spacing.space1) {
           TextField(text: $form.name, prompt: Text("Streaming, gym, cloud storage…", tableName: "Money")) { Text("Name", tableName: "Money") }
             .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormName)
-          if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue)).accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormNameIssue) }
+          if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.subscriptionFormNameIssue) }
         }
         MoneyAmountField(
           text: $form.amountText, currency: form.currency, issue: form.amountIssue, identifier: MoneyAccessibilityID.subscriptionFormAmount,
@@ -102,7 +101,7 @@ private struct SubscriptionFormFields: View {
         LocalDatePicker(
           title: Text("Next due date", tableName: "Money"), identifier: MoneyAccessibilityID.subscriptionFormNextDue, date: $form.nextDue, earliest: form.earliestDue,
           latest: nil)
-        if let issue = form.dueIssue { ShadowValidationMessage(Text(verbatim: issue)).accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormDueIssue) }
+        if let issue = form.dueIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.subscriptionFormDueIssue) }
         Picker(selection: $form.category) {
           ForEach(form.categories, id: \.key) { entry in Text(verbatim: form.options.name(of: entry.key)).tag(entry.key) }
         } label: {

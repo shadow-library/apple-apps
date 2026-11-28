@@ -15,7 +15,7 @@ struct RefundSheet: View {
   var body: some View {
     Form {
       if let failure = model.failure {
-        Section { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.refundFailure) }
+        Section { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.refundFailure) }
       }
       Section {
         Picker(selection: $model.mode) {

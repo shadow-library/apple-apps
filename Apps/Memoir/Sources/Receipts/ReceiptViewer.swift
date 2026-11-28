@@ -70,37 +70,44 @@ struct ReceiptViewer: View {
         .accessibilityIdentifier(ReceiptsAccessibilityID.viewerImage)
     case .missing:
       unavailable(
+        ReceiptsAccessibilityID.viewerMissing,
         Text("Receipt photo not found", tableName: "Receipts"), systemImage: "photo.badge.exclamationmark",
         message: Text("This receipt photo isn’t available any more. It may have been deleted on another device, or its upload never finished.", tableName: "Receipts"))
     case .unreadable:
       unavailable(
+        ReceiptsAccessibilityID.viewerUnreadable,
         Text("This receipt can’t be read", tableName: "Receipts"), kind: .error,
         message: Text("It was written by a newer version of Memoir. Update the app to see it.", tableName: "Receipts"))
     case .corrupt:
       unavailable(
+        ReceiptsAccessibilityID.viewerCorrupt,
         Text("The receipt photo can’t be opened", tableName: "Receipts"), kind: .error,
         message: Text("Its stored copy is damaged, so it can’t be shown.", tableName: "Receipts"))
     case .syncOff:
       unavailable(
+        ReceiptsAccessibilityID.viewerSyncOff,
         Text("The photo isn’t on this device", tableName: "Receipts"), systemImage: "icloud.slash",
         message: Text("Sync is off here. Turn it on in Sync settings to download the photo, or open it on the device that took it.", tableName: "Receipts"))
     case .syncUnavailable:
       unavailable(
+        ReceiptsAccessibilityID.viewerSyncUnavailable,
         Text("Sync can’t run right now", tableName: "Receipts"), systemImage: "exclamationmark.icloud",
         message: Text("The photo isn’t on this device, and sync can’t reach your storage at the moment. Check Sync settings, then try again.", tableName: "Receipts"))
     case .keyUnavailable:
       unavailable(
+        ReceiptsAccessibilityID.viewerKeyUnavailable,
         Text("This device can’t unlock the photo", tableName: "Receipts"), systemImage: "key",
         message: Text("It was sealed with a vault key this device doesn’t have yet. Add the key in Sync settings, then try again.", tableName: "Receipts"))
     case .failed:
       unavailable(
+        ReceiptsAccessibilityID.viewerFailed,
         Text("Couldn’t load the receipt photo", tableName: "Receipts"), kind: .error,
         message: Text("The receipt photo didn’t load. Try again in a moment.", tableName: "Receipts"))
     }
   }
 
-  private func unavailable(_ title: Text, kind: ShadowContentUnavailableKind = .empty, systemImage: String? = nil, message: Text) -> some View {
-    ShadowContentUnavailable(title, kind: kind, systemImage: systemImage, message: message) {
+  private func unavailable(_ identifier: String, _ title: Text, kind: ShadowContentUnavailableKind = .empty, systemImage: String? = nil, message: Text) -> some View {
+    ShadowContentUnavailable(title, kind: kind, systemImage: systemImage, message: message, identifier: identifier) {
       if model.canRetry {
         Button {
           Task { await model.load() }

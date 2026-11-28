@@ -104,7 +104,7 @@ struct ExpenseDetailView: View {
   private func content(_ expense: ExpenseRecord) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
-        if let failure = model.failure { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.expenseFailure) }
+        if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.expenseFailure) }
         ShadowAdaptiveColumns {
           summary(expense)
           details(expense)
@@ -132,7 +132,7 @@ struct ExpenseDetailView: View {
       MoneyProse(Text(verbatim: rateLine(expense, typed: typed))).accessibilityIdentifier(MoneyAccessibilityID.expenseRateLine)
       if let refund = model.refund, let before = model.amountBeforeRefund {
         ShadowBadge(Text(verbatim: RefundLabels.badge(refund, currency: expense.currency, locale: locale)), systemImage: "arrow.uturn.backward")
-          .accessibilityIdentifier(MoneyAccessibilityID.expenseRefundedBadge)
+          .accessibilityIdentifier(refund == .full ? MoneyAccessibilityID.expenseRefundedBadgeFull : MoneyAccessibilityID.expenseRefundedBadgePartial)
         MoneyProse(Text("Was \(MoneyText.formatted(before, expense.currency, locale: locale)), now \(typed).", tableName: "Money"))
           .accessibilityIdentifier(MoneyAccessibilityID.expenseRefundNote)
       }
@@ -208,7 +208,7 @@ struct ExpenseDetailView: View {
           Text(verbatim: line.when).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(MoneyAccessibilityID.expenseHistoryLine(line.id))
+        .accessibilityIdentifier(line.isRefund ? MoneyAccessibilityID.expenseRefundLine(line.id) : MoneyAccessibilityID.expenseHistoryLine(line.id))
       }
     }
   }
@@ -219,7 +219,7 @@ struct ExpenseDetailView: View {
       message: deletion.canUndo ? nil : Text("An expense with a receipt or from a subscription can’t be brought back.", tableName: "Money")
     ) {
       VStack(spacing: Spacing.space2) {
-        if let failure = model.failure { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.expenseFailure) }
+        if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.expenseFailure) }
         if deletion.canUndo {
           Button {
             Task { await model.undo() }

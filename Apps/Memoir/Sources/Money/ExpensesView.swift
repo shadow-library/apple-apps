@@ -25,10 +25,12 @@ struct ExpensesView: View {
         .labelsHidden()
         .accessibilityIdentifier(MoneyAccessibilityID.expensesRange)
         if let category = list.category {
-          ShadowTag(Text(verbatim: MoneyLabels.categoryName(category)), removeLabel: Text("Remove the category filter", tableName: "Money")) {
+          ShadowTag(
+            Text(verbatim: MoneyLabels.categoryName(category)), identifier: MoneyAccessibilityID.expensesCategoryFilter,
+            removeLabel: Text("Remove the category filter", tableName: "Money")
+          ) {
             list.category = nil
           }
-          .accessibilityIdentifier(MoneyAccessibilityID.expensesCategoryFilter)
         }
         MoneyLoadState(list.listing.state) { listing in
           ExpenseRows(listing: listing, list: list, locale: locale)

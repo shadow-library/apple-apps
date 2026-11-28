@@ -31,6 +31,13 @@ nonisolated enum ReceiptsAccessibilityID {
   static let viewerImage = "memoir.receipts.viewer.image"
   static let viewerLoading = "memoir.receipts.viewer.loading"
   static let viewerTryAgain = "memoir.receipts.viewer.try-again"
+  static let viewerMissing = "memoir.receipts.viewer.missing"
+  static let viewerUnreadable = "memoir.receipts.viewer.unreadable"
+  static let viewerCorrupt = "memoir.receipts.viewer.corrupt"
+  static let viewerSyncOff = "memoir.receipts.viewer.sync-off"
+  static let viewerSyncUnavailable = "memoir.receipts.viewer.sync-unavailable"
+  static let viewerKeyUnavailable = "memoir.receipts.viewer.key-unavailable"
+  static let viewerFailed = "memoir.receipts.viewer.failed"
 
   static let fixed: [String] = [
     formStatus,
@@ -61,5 +68,12 @@ nonisolated enum ReceiptsAccessibilityID {
     viewerImage,
     viewerLoading,
     viewerTryAgain,
+    viewerMissing,
+    viewerUnreadable,
+    viewerCorrupt,
+    viewerSyncOff,
+    viewerSyncUnavailable,
+    viewerKeyUnavailable,
+    viewerFailed,
   ]
 }

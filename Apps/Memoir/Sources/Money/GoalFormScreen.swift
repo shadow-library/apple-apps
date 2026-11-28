@@ -82,7 +82,7 @@ private struct GoalFormFields: View {
   var body: some View {
     Form {
       if let failure = form.failure {
-        Section { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.goalFormFailure) }
+        Section { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.goalFormFailure) }
       }
       Section {
         TextField(text: $form.name, prompt: Text("New bike", tableName: "Money")) { Text("Name", tableName: "Money") }

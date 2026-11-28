@@ -61,12 +61,18 @@ struct BudgetPick: Equatable, Sendable {
 
   /// The chip's footer: where it counts and why, or that the chosen budget does not hold the date.
   func explanation(currency: CurrencyCode, on date: LocalDate, subscriptionOverride: UUID? = nil, locale: Locale) -> String {
+    reason(currency: currency, on: date, subscriptionOverride: subscriptionOverride, locale: locale).text
+  }
+
+  /// `explanation` with which case it is: a chosen budget that doesn't hold the date, or the assignment's own reason.
+  func reason(currency: CurrencyCode, on date: LocalDate, subscriptionOverride: UUID? = nil, locale: Locale) -> BudgetChipReason {
     let assignment = assignment(currency: currency, on: date, subscriptionOverride: subscriptionOverride)
     if let override, override != assignment.budget {
       let day = MoneyDates.text(date, locale: locale)
-      return String(localized: "\(name(of: override)) doesn’t cover \(day), so this counts in \(name(of: assignment.budget)).", table: "Money")
+      let text = String(localized: "\(name(of: override)) doesn’t cover \(day), so this counts in \(name(of: assignment.budget)).", table: "Money")
+      return BudgetChipReason(kind: .notCovering, text: text)
     }
-    return BudgetCopy.reason(assignment, currency: currency, homeCurrency: homeCurrency)
+    return BudgetChipReason(kind: .assigned(assignment.reason), text: BudgetCopy.reason(assignment, currency: currency, homeCurrency: homeCurrency))
   }
 
   /// After a write refused a budget deleted elsewhere: the live budgets read again and the automatic budget chosen.
@@ -111,10 +117,32 @@ struct BudgetChipSection: View {
       .accessibilityIdentifier(MoneyAccessibilityID.budgetChipPicker)
     } footer: {
       VStack(alignment: .leading, spacing: Spacing.space1) {
-        Text(verbatim: pick.explanation(currency: currency, on: date, subscriptionOverride: subscriptionOverride, locale: locale))
-          .accessibilityIdentifier(MoneyAccessibilityID.budgetChipReason)
+        let reason = pick.reason(currency: currency, on: date, subscriptionOverride: subscriptionOverride, locale: locale)
+        Text(verbatim: reason.text).accessibilityIdentifier(Self.identifier(of: reason.kind))
         if let footnote { footnote }
       }
     }
   }
+
+  private static func identifier(of kind: BudgetChipReason.Kind) -> String {
+    switch kind {
+    case .notCovering: MoneyAccessibilityID.budgetChipReasonNotCovering
+    case .assigned(.expenseOverride): MoneyAccessibilityID.budgetChipReasonChosen
+    case .assigned(.subscriptionOverride): MoneyAccessibilityID.budgetChipReasonSubscription
+    case .assigned(.trip): MoneyAccessibilityID.budgetChipReasonTrip
+    case .assigned(.currency): MoneyAccessibilityID.budgetChipReasonCurrency
+    case .assigned(.home): MoneyAccessibilityID.budgetChipReasonHome
+    }
+  }
+}
+
+/// The chip's footer line and which of its cases it states.
+struct BudgetChipReason: Equatable {
+  enum Kind: Equatable {
+    case notCovering
+    case assigned(BudgetAssignment.Reason)
+  }
+
+  let kind: Kind
+  let text: String
 }

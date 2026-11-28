@@ -89,15 +89,14 @@ private struct MoneyOverviewContent: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let note = MoneyNotes.pending(spend.spent.pending) {
-          ShadowCallout(Text(verbatim: note), intent: .warning, systemImage: "clock.badge.questionmark")
-            .accessibilityIdentifier(MoneyAccessibilityID.overviewPendingNote)
+          ShadowCallout(Text(verbatim: note), intent: .warning, systemImage: "clock.badge.questionmark", identifier: MoneyAccessibilityID.overviewPendingNote)
         }
         if overview.unreadable > 0 {
           ShadowCallout(
             Text("Some money records can’t be read", tableName: "Money"),
-            message: Text("They were written by a newer version of Memoir. Update the app to see them.", tableName: "Money"), intent: .warning
+            message: Text("They were written by a newer version of Memoir. Update the app to see them.", tableName: "Money"), intent: .warning,
+            identifier: MoneyAccessibilityID.overviewUnreadableNote
           )
-          .accessibilityIdentifier(MoneyAccessibilityID.overviewUnreadableNote)
         }
         ShadowStatisticGrid {
           ShadowStatistic(
@@ -162,7 +161,9 @@ private struct BudgetsRail: View {
           .accessibilityIdentifier(MoneyAccessibilityID.overviewConsolidatedToggle)
       }
       if model.showsConsolidated && standings.offersConsolidated {
-        ConsolidatedView(content: ConsolidatedContent(standings.consolidated, locale: locale), identifier: MoneyAccessibilityID.overviewConsolidated)
+        ConsolidatedView(
+          content: ConsolidatedContent(standings.consolidated, locale: locale),
+          identifier: standings.consolidated.isApproximate ? MoneyAccessibilityID.overviewConsolidatedApproximate : MoneyAccessibilityID.overviewConsolidated)
       } else {
         ForEach(standings.shownOnRail) { standing in
           NavigationLink(value: MemoirRoute.money(.budget(standing.id))) {
@@ -194,8 +195,12 @@ private struct ExpensesCard: View {
       .accessibilityIdentifier(MoneyAccessibilityID.overviewRange)
     } content: {
       if let category = list.category {
-        ShadowTag(Text(verbatim: MoneyLabels.categoryName(category)), removeLabel: Text("Remove the category filter", tableName: "Money")) { list.category = nil }
-          .accessibilityIdentifier(MoneyAccessibilityID.overviewCategoryFilter)
+        ShadowTag(
+          Text(verbatim: MoneyLabels.categoryName(category)), identifier: MoneyAccessibilityID.overviewCategoryFilter,
+          removeLabel: Text("Remove the category filter", tableName: "Money")
+        ) {
+          list.category = nil
+        }
       }
       MoneyLoadState(list.listing.state) { listing in
         ExpenseRows(listing: listing, list: list, locale: locale)

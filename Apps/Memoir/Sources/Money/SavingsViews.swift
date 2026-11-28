@@ -41,7 +41,7 @@ struct GoalChip: View {
       .padding(Spacing.space2)
     }
     .buttonStyle(.shadowCard)
-    .accessibilityElement(children: .ignore)
+    .accessibilityElement(children: .combine)
     .accessibilityLabel(Text(verbatim: GoalCopy.accessibilityLabel(share, forecast: forecast, locale: locale)))
     .accessibilityAddTraits(.isLink)
     .accessibilityIdentifier(MoneyAccessibilityID.goalChip(share.id))

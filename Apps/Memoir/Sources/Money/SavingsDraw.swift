@@ -61,10 +61,39 @@ struct SavingsDrawSection: View {
       Text("Pay part from savings", tableName: "Money")
     } footer: {
       VStack(alignment: .leading, spacing: Spacing.space1) {
-        ForEach(form.savingsNotes(locale: locale), id: \.self) { note in
-          Text(verbatim: note).accessibilityIdentifier(MoneyAccessibilityID.expenseFormSavingsNote)
+        ForEach(form.savingsNoteEntries(locale: locale), id: \.self) { note in
+          Text(verbatim: note.text).accessibilityIdentifier(Self.identifier(of: note.kind))
         }
       }
     }
+  }
+
+  private static func identifier(of kind: SavingsNote.Kind) -> String {
+    switch kind {
+    case .goal: MoneyAccessibilityID.expenseFormSavingsNoteGoal
+    case .oneOff: MoneyAccessibilityID.expenseFormSavingsNoteOneOff
+    case .noOneOff: MoneyAccessibilityID.expenseFormSavingsNoteNoOneOff
+    case .available: MoneyAccessibilityID.expenseFormSavingsNoteAvailable
+    case .needsRate: MoneyAccessibilityID.expenseFormSavingsNoteNeedsRate
+    }
+  }
+}
+
+/// One of the notes under "Pay part from savings", with which rule it states.
+struct SavingsNote: Hashable {
+  enum Kind: Hashable {
+    case goal
+    case oneOff
+    case noOneOff
+    case available
+    case needsRate
+  }
+
+  let kind: Kind
+  let text: String
+
+  init(_ kind: Kind, _ text: String) {
+    self.kind = kind
+    self.text = text
   }
 }

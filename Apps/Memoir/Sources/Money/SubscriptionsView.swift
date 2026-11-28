@@ -51,16 +51,17 @@ struct SubscriptionsView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let note = MoneyNotes.unconvertedSubscriptions(overview.totals.pending) {
-          ShadowCallout(Text(verbatim: note), intent: .warning).accessibilityIdentifier(MoneyAccessibilityID.subscriptionsUnconvertedNote)
+          ShadowCallout(Text(verbatim: note), intent: .warning, identifier: MoneyAccessibilityID.subscriptionsUnconvertedNote)
         }
         if let failure = model.failure {
-          ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger)
-            .accessibilityIdentifier(MoneyAccessibilityID.subscriptionsFailure)
+          ShadowCallout(
+            Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger,
+            identifier: MoneyAccessibilityID.subscriptionsFailure)
         } else if let notice = model.notice {
           ShadowCallout(
-            Text(verbatim: notice), intent: .success, dismiss: ShadowCalloutDismiss(Text("Dismiss", tableName: "Money")) { model.dismissNotice() }
+            Text(verbatim: notice), intent: .success, dismiss: ShadowCalloutDismiss(Text("Dismiss", tableName: "Money")) { model.dismissNotice() },
+            identifier: MoneyAccessibilityID.subscriptionsNotice
           )
-          .accessibilityIdentifier(MoneyAccessibilityID.subscriptionsNotice)
         }
         ShadowAdaptiveColumns {
           MoneyCard(Text("Recurring charges", tableName: "Money")) {

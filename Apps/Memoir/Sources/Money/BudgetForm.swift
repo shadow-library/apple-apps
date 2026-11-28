@@ -37,6 +37,19 @@ final class BudgetForm {
     case trip
   }
 
+  /// `limitNote` with which of its cases it is.
+  struct LimitNote: Equatable {
+    enum Kind: Equatable {
+      case staged
+      case applied
+      case appliedDropping
+      case refused
+    }
+
+    let kind: Kind
+    let text: String
+  }
+
   let options: BudgetFormOptions
   let editing: LiveBudget?
   let format: AmountFormat
@@ -190,14 +203,20 @@ final class BudgetForm {
   }
 
   /// What saving the limit will do, or why it cannot be saved; nil when the limit does not move.
-  var limitNote: String? {
+  var limitNote: String? { limitNoteEntry?.text }
+
+  var limitNoteEntry: LimitNote? {
     let money = { (minor: Int64) in MoneyText.formatted(minor, self.currency, locale: self.locale) }
     switch refusal {
     case .limitChangedThisMonth?:
-      guard let opening = openingLimitMinor else { return String(localized: "This month’s limit has already changed. Raise it again next month.", table: "Money") }
-      return String(localized: "This month’s limit has already changed, so until next month it can go up only as far as \(money(opening)).", table: "Money")
+      guard let opening = openingLimitMinor else {
+        return LimitNote(kind: .refused, text: String(localized: "This month’s limit has already changed. Raise it again next month.", table: "Money"))
+      }
+      return LimitNote(
+        kind: .refused,
+        text: String(localized: "This month’s limit has already changed, so until next month it can go up only as far as \(money(opening)).", table: "Money"))
     case .tripLimitLocked?:
-      return String(localized: "The trip has started, so its limit can only go down.", table: "Money")
+      return LimitNote(kind: .refused, text: String(localized: "The trip has started, so its limit can only go down.", table: "Money"))
     default:
       break
     }
@@ -209,14 +228,16 @@ final class BudgetForm {
         kind == .trip
         ? String(localized: "The new limit counts for the whole trip.", table: "Money")
         : String(localized: "The new limit counts for the whole of this month.", table: "Money")
-      guard let dropping else { return applies }
+      guard let dropping else { return LimitNote(kind: .applied, text: applies) }
       let dropped = String(
         localized: "The change to \(money(dropping.amountMinor)) planned for \(MoneyDates.text(dropping.from, locale: locale)) is dropped.", table: "Money")
-      return [applies, dropped].joined(separator: " ")
+      return LimitNote(kind: .appliedDropping, text: [applies, dropped].joined(separator: " "))
     case .staged(let staged, let keeping)?:
       let day = MoneyDates.text(staged.from, locale: locale)
-      guard let keeping else { return String(localized: "The new limit starts on \(day).", table: "Money") }
-      return String(localized: "A raise waits for next month: the new limit starts on \(day), and this month keeps \(money(keeping)).", table: "Money")
+      guard let keeping else { return LimitNote(kind: .staged, text: String(localized: "The new limit starts on \(day).", table: "Money")) }
+      return LimitNote(
+        kind: .staged,
+        text: String(localized: "A raise waits for next month: the new limit starts on \(day), and this month keeps \(money(keeping)).", table: "Money"))
     }
   }
 

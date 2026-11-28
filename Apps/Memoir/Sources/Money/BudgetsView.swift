@@ -43,15 +43,15 @@ struct BudgetsView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let failure = model.failure {
-          ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger)
-            .accessibilityIdentifier(MoneyAccessibilityID.budgetsFailure)
+          ShadowCallout(
+            Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger, identifier: MoneyAccessibilityID.budgetsFailure)
         }
         if standings.unreadableBudgets > 0 {
           ShadowCallout(
             Text("Some budgets can’t be read", tableName: "Money"),
-            message: Text("They were written by a newer version of Memoir. Update the app to see them.", tableName: "Money"), intent: .warning
+            message: Text("They were written by a newer version of Memoir. Update the app to see them.", tableName: "Money"), intent: .warning,
+            identifier: MoneyAccessibilityID.budgetsUnreadable
           )
-          .accessibilityIdentifier(MoneyAccessibilityID.budgetsUnreadable)
         }
         if let currency = model.homeCurrencyDiffers {
           ShadowCallout(
@@ -59,9 +59,8 @@ struct BudgetsView: View {
             message: Text(
               "Home kept the currency it was first set up in on another device, so its limit and spending are in \(currency.code), not \(standings.home.code).",
               tableName: "Money"),
-            intent: .neutral, systemImage: "info.circle"
+            intent: .neutral, systemImage: "info.circle", identifier: MoneyAccessibilityID.budgetsHomeCurrencyNote
           )
-          .accessibilityIdentifier(MoneyAccessibilityID.budgetsHomeCurrencyNote)
         }
         ShadowAdaptiveColumns {
           MoneyCard(Text("Your budgets", tableName: "Money")) {
@@ -72,7 +71,9 @@ struct BudgetsView: View {
           }
           if standings.offersConsolidated {
             MoneyCard(Text("Added up", tableName: "Money")) {
-              ConsolidatedView(content: ConsolidatedContent(standings.consolidated, locale: locale), identifier: MoneyAccessibilityID.budgetsConsolidated)
+              ConsolidatedView(
+                content: ConsolidatedContent(standings.consolidated, locale: locale),
+                identifier: standings.consolidated.isApproximate ? MoneyAccessibilityID.budgetsConsolidatedApproximate : MoneyAccessibilityID.budgetsConsolidated)
             }
           }
           MoneyCard(Text("Where an expense counts", tableName: "Money")) {

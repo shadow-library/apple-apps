@@ -48,7 +48,7 @@ private struct ExpenseFormFields: View {
   var body: some View {
     Form {
       if let failure = form.failure {
-        Section { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.expenseFormFailure) }
+        Section { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.expenseFormFailure) }
       }
       Section {
         MoneyAmountField(

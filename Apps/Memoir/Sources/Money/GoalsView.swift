@@ -54,7 +54,7 @@ private struct GoalsList: View {
   var body: some View {
     List {
       if let failure = model.failure {
-        Section { ShadowValidationMessage(failure.text).accessibilityIdentifier(MoneyAccessibilityID.goalsFailure) }
+        Section { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.goalsFailure) }
       } else if let notice = model.notice {
         Section { Text(verbatim: GoalCopy.notice(notice)).foregroundStyle(ShadowColor.successText).accessibilityIdentifier(MoneyAccessibilityID.goalsNotice) }
       }
@@ -226,10 +226,10 @@ private struct GoalDetail: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let failure = model.failure {
-          ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger)
-            .accessibilityIdentifier(MoneyAccessibilityID.goalFailure)
+          ShadowCallout(
+            Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger, identifier: MoneyAccessibilityID.goalFailure)
         } else if let notice = model.notice {
-          ShadowCallout(Text(verbatim: GoalCopy.notice(notice)), intent: .success).accessibilityIdentifier(MoneyAccessibilityID.goalNotice)
+          ShadowCallout(Text(verbatim: GoalCopy.notice(notice)), intent: .success, identifier: GoalCopy.identifier(of: notice))
         }
         ShadowAdaptiveColumns {
           MoneyCard(Text("Progress", tableName: "Money")) { progress }
@@ -245,7 +245,7 @@ private struct GoalDetail: View {
           }
           if showsRewards, let eligibility = snapshot.overview.rewards[goal.id] {
             MoneyCard(Text("Rewards", tableName: "Money")) {
-              MoneyProse(Text(verbatim: GoalCopy.eligibility(eligibility, home: snapshot.home, locale: locale))).accessibilityIdentifier(MoneyAccessibilityID.goalRewards)
+              MoneyProse(Text(verbatim: GoalCopy.eligibility(eligibility, home: snapshot.home, locale: locale))).accessibilityIdentifier(GoalCopy.identifier(of: eligibility))
             }
           }
           actions

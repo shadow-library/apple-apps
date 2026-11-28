@@ -20,6 +20,7 @@ final class ExpenseDetailModel {
     let id: String
     let text: String
     let when: String
+    var isRefund = false
   }
 
   let id: UUID
@@ -166,23 +167,24 @@ final class ExpenseDetailModel {
     let currency = expense?.currency ?? deletion?.snapshot.currency
     return history.entries.flatMap { entry in
       let when = MoneyDates.moment(millis: entry.instantMillis, offsetMinutes: entry.utcOffsetMinutes, locale: locale)
-      return describe(entry.action, currency: currency, locale: locale).enumerated().map { index, text in
-        HistoryLine(id: "\(entry.command.uuidString)-\(index)", text: text, when: when)
+      return describe(entry.action, currency: currency, locale: locale).enumerated().map { index, line in
+        HistoryLine(id: "\(entry.command.uuidString)-\(index)", text: line.text, when: when, isRefund: line.isRefund)
       }
     }
   }
 
-  private func describe(_ action: ExpenseHistoryAction, currency: CurrencyCode?, locale: Locale) -> [String] {
+  private func describe(_ action: ExpenseHistoryAction, currency: CurrencyCode?, locale: Locale) -> [(text: String, isRefund: Bool)] {
+    let plain = { (text: String) in (text: text, isRefund: false) }
     switch action {
-    case .created: [String(localized: "Created", table: "Money")]
-    case .deleted: [String(localized: "Deleted", table: "Money")]
-    case .cycleConfirmed: [String(localized: "Subscription charge confirmed", table: "Money")]
-    case .receiptScanned: [String(localized: "Receipt scanned", table: "Money")]
+    case .created: return [plain(String(localized: "Created", table: "Money"))]
+    case .deleted: return [plain(String(localized: "Deleted", table: "Money"))]
+    case .cycleConfirmed: return [plain(String(localized: "Subscription charge confirmed", table: "Money"))]
+    case .receiptScanned: return [plain(String(localized: "Receipt scanned", table: "Money"))]
     case .refunded(let from, let to, let changes):
-      [Self.refundLine(from: from, to: to, currency: currency, locale: locale)]
-        + changes.filter { if case .amount = $0 { false } else { true } }.map { describe($0, currency: currency, locale: locale) }
-    case .updated(let changes?) where !changes.isEmpty: changes.map { describe($0, currency: currency, locale: locale) }
-    case .updated: [String(localized: "Edited", table: "Money")]
+      let others = changes.filter { if case .amount = $0 { false } else { true } }.map { plain(describe($0, currency: currency, locale: locale)) }
+      return [(text: Self.refundLine(from: from, to: to, currency: currency, locale: locale), isRefund: true)] + others
+    case .updated(let changes?) where !changes.isEmpty: return changes.map { plain(describe($0, currency: currency, locale: locale)) }
+    case .updated: return [plain(String(localized: "Edited", table: "Money"))]
     }
   }
 

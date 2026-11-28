@@ -221,27 +221,39 @@ final class ExpenseForm {
   /// What the core holds a draw on savings to, said before saving: a goal's purchase needs no one-off but waits out the cooling-off, any other draw is a
   /// one-off of the budget's threshold; what is available; and that a draw in a currency without a rate waits for it.
   func savingsNotes(locale: Locale) -> [String] {
+    savingsNoteEntries(locale: locale).map(\.text)
+  }
+
+  func savingsNoteEntries(locale: Locale) -> [SavingsNote] {
     guard let savings = options.savings else { return [] }
-    var notes = [String]()
+    var notes = [SavingsNote]()
     if goal != nil {
       notes.append(
-        String(
-          localized: "Buying a goal needn’t be a one-off. A goal can be bought from \(SavingsRules.coolingOffDays) days after it was made.", table: "Money"))
+        SavingsNote(
+          .goal,
+          String(
+            localized: "Buying a goal needn’t be a one-off. A goal can be bought from \(SavingsRules.coolingOffDays) days after it was made.", table: "Money")))
     } else if let budget = assignedBudget {
       let name = BudgetCopy.name(of: budget)
       if let threshold = savings.oneOffThreshold(of: budget, on: occurredOn).minor {
         let amount = MoneyText.formatted(threshold, budget.currency, locale: locale)
-        notes.append(String(localized: "Only a one-off can be paid from savings: in \(name), \(amount) or more.", table: "Money"))
+        notes.append(SavingsNote(.oneOff, String(localized: "Only a one-off can be paid from savings: in \(name), \(amount) or more.", table: "Money")))
       } else {
-        notes.append(String(localized: "\(name) has no one-off amount yet, so only a goal’s purchase can be paid from savings.", table: "Money"))
+        notes.append(
+          SavingsNote(.noOneOff, String(localized: "\(name) has no one-off amount yet, so only a goal’s purchase can be paid from savings.", table: "Money")))
       }
     }
     let available = SavingsCopy.available(savings.overview.balance, locale: locale)
     notes.append(
-      (original?.fromSavingsMinor ?? 0) > 0
-        ? String(localized: "\(available), besides what this expense already draws.", table: "Money") : available)
+      SavingsNote(
+        .available,
+        (original?.fromSavingsMinor ?? 0) > 0
+          ? String(localized: "\(available), besides what this expense already draws.", table: "Money") : available))
     if offersRate, case .success(nil) = manualRate, original?.rate == nil {
-      notes.append(String(localized: "A part from savings in \(currency.code) needs a rate: one you enter, or the day’s reference rate once it’s known.", table: "Money"))
+      notes.append(
+        SavingsNote(
+          .needsRate,
+          String(localized: "A part from savings in \(currency.code) needs a rate: one you enter, or the day’s reference rate once it’s known.", table: "Money")))
     }
     return notes
   }
