@@ -108,14 +108,28 @@ Read `README.md` first; it covers layout, modules and tasks.
 - Derived ids use `derivedID(_:_:)` with a `com.shadow.library.<library>.<purpose>` domain.
 - New test suites take a `TestTimeLimit` tier (`quick`, `standard`, `property`), never a literal limit.
 - Tests are named `should…`; Swift Testing tests that resolve `Color` or `Font` need `@MainActor`.
-- UI tests launch an app with `-ShadowUITest` (`VaultDirectory.uiTestLaunchArgument`, honoured only in Debug builds) beside `-ShadowDemo`, and never reach the owner's data.
+- `ShadowUITesting` is linked only into `*UITests` targets (`Project.app(includesUITests:)`, `macUITests:`), never into an app.
+- `UITestMode` and the apps' `<App>UITestMode` hooks exist only under `#if DEBUG`, so a Release build never reads `-ShadowUITest*` arguments; the options contract (`UITestLaunchOptions`, `UITestProcess`, `UITestBundle` in `ShadowCore`) compiles into Release. A launch with `-ShadowUITest` (beside `-ShadowDemo` or `-ShadowUITestScenario`) never reaches the owner's data: defaults go to the app's `.uitest` suites (`AppDefaults.suite(for:)`), keychain stores are in memory, live AI sends nothing, sync is inert (`cloudkit` modes are refused, `requireInertSync`), and a disk vault lives in the temporary directory.
+- UI tests and hosted app tests run only in the `UITest` configuration (Debug, the app as `<bundle id>.uitest` with `SHADOW_VARIANT_SUFFIX`), so the app has its own container, defaults and keychain groups; pass `--configuration UITest` to a workspace-wide `tuist test`, as `mise run test:apps` and CI do. `UITestProcess.validate` refuses the owner's bundle running a UI test or hosting tests, and the `.uitest` bundle running anything else. Diagnostics archives in that mode live in `<id>.uitest.diagnostics`.
+- `UITestMode.validateLaunch()` is the first statement of every app's `App.init` (under `#if DEBUG`), before any launch work, so a refused process stops before it cleans up the owner's leftovers.
+- `-ShadowUITestVaultKey` names one of a run's disk vaults and needs `-ShadowUITestVault disk` (`UITestVaultKey`: 1 to 96 of `a-z`, `0-9`, `.` and `-`, starting with a letter or digit). A `Flow` passes its own id, so each flow opens its own vault; a launch whose run id or key differs from the recorded one wipes it, a relaunch with the same two keeps it. Flows never name a run id, a zone or a bundle id.
+- Scenarios live in the product core (`MemoirUITestScenario`) and are checked by their fingerprints; an app maps `UITestLaunchOptions` onto its seams in one Debug-only file (`<App>UITestMode`), and a scenario it does not know stops the launch.
+- Flows find elements by identifier from the area's `*AccessibilityID.swift` (and `ShellAccessibilityID`), never by visible text. New or touched code gives every interactive element an id, and every sheet its own confirm and cancel ids. An id is `<app>.<area>.<screen>.<element>` (the scaffold's example, `<app>.content.title`, has three segments), a row's adds `.row.<stable key>`, and every new id is listed in its enum's `fixed`. A state a flow checks gets its own id, built from the same value as its text; a refusal is matched by its error code.
+- An id never goes on a child of a `.combine` or `.ignore` element (it is swallowed), and never changes visible text or a VoiceOver label.
+- A shared control takes its id through its `identifier:` parameter (`ShadowSheetConfirm`, `ShadowCallout`, `shadowField(identifier:)`, `.shadowValidation(_:identifier:)`…), never a trailing `.accessibilityIdentifier` where the parameter exists; `shadow-sheet-confirm` is only the fallback of a sheet that passes none, so a sheet passes its own id.
+- Flows match words only for: owner data; amounts and dates under the pinned `en_US` locale; dialog titles and a budget row's pace label (which carry no id); and the title of a tab re-added at runtime, only after a re-add and through `requireReAddedTab`/`openReAddedTab` (`MemoirFlowSupport`), never as a fallback from the id, since SwiftUI does not apply a `Tab`'s identifier to a tab re-inserted at runtime.
+- A flow that finds a real app bug fails and reports it; it never works around it.
+- Novel Forge's device defaults read at launch (AI services, adult confirmation, library welcome, finalize acknowledgements) go through `AppDefaults.suite(for: .novelForge)`, never `.standard`; the worker preference uses its own tests suite whenever `VaultDirectory.isHostedByTests`.
+- A confirmation dialog passes the presented value into its action (`presenting:`); never re-read state that its `isPresented` setter clears first, or the action finds nothing.
+- UI-test reports, screenshots and video stay under the gitignored `scratch-pad/` (`scratch-pad/ui-reports/<app>/`) and are never committed.
 
 ## Verifying a change
 
 - Packages: `mise run test:packages` runs every package — fastest loop, needs no generation.
 - Apps: `mise run bootstrap && tuist test <Scheme>`; add `--platform macOS` if simulators are unavailable.
 - Use `--no-selective-testing` with `tuist test`, or unchanged targets are skipped. CI passes `--skip-ui-tests` on macOS and visionOS.
-- `mise run screenshots` and anything touching simulators or the window server needs the command sandbox disabled, or it hangs.
+- UI flows: `mise run uitest -- --app <App>` (see the README's UI-test harness); it runs one at a time and the Mac half takes over the mouse and keyboard.
+- `mise run screenshots`, `mise run uitest` and anything touching simulators or the window server needs the command sandbox disabled, or it hangs.
 - After changing `BuildEnvironment`, `Project+App.swift` or `Tuist/Package.swift`'s settings, run `mise run check:build-options`.
 - Always finish with `mise run lint` (which ends with `privacy:check`) and `mise run lint:graph`.
 

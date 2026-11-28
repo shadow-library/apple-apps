@@ -6,6 +6,8 @@ vault, the exchange-rates service, and the money features (modules, budgets, ref
 across devices and on a large vault. The package suites (`MemoirKit`, `ShadowKit`) and the Memoir app tests cover the logic with fakes and in-memory stores; this list covers what
 only the system does.
 
+Sections 12 to 15 have a Flow column: the id of the UI-test flow that automates the row (`mise run uitest -- --app Memoir --flows <id>`, see the README's UI-test harness), or why none does. Flows run on the iPhone 17 simulator and the Mac with a pinned en_US locale and a launch clock, so a flow-checked row still needs this list for what the flow does not see, which the column names; "Not automated" rows are run by hand. "Needs two devices" rows cannot be done by one process; "not observable" ones show nothing a UI test can read.
+
 Run the sections in order; each one leaves the devices ready for the next. Write the result of each check in its last column (pass, fail, or what
 happened instead), and note anything unexpected below the table.
 
@@ -203,90 +205,90 @@ Bank's reference rates for that day (`https://api.frankfurter.dev/v2/providers/e
 Start from a fresh vault on the iPhone for each purpose (Settings, Data and privacy, delete the vault, or reinstall). Each path ends in one write, so
 a failure on the last step leaves nothing.
 
-| # | Step | Expected | Result |
-| - | ---- | -------- | ------ |
-| 12.1 | On the first step choose the spending-only purpose (Money). Walk it. | The steps are day, home currency, Home's limit, ready; there is no quest step. Ready finishes with no tab bar: Money is the root and Settings is in its toolbar. | |
-| 12.2 | Repeat with the habits-only purpose (Hero and Quests). | The steps are day, home currency, the quest's three steps, ready; no limit step. Today, Plan, Log, Hero show; Money does not. | |
-| 12.3 | Repeat with everything, leaving Home's limit empty. | Ready finishes; Money shows Home with no limit and asks for one; no period closes later because of it. | |
-| 12.4 | Repeat with custom modules: Journal alone, then Hero alone, then Quests without Hero. | Journal alone is accepted; Hero alone and Quests without Hero are refused inline with the reason; an empty choice is refused. | |
-| 12.5 | In Settings, Features, turn Meals off, then on. | Meals leaves the tabs, Log, History and Insights and returns with its data intact. | |
-| 12.6 | Turn Quests off with active quests. | The confirmation says how many quests will pause ("Pause N quests?"); after confirming Today and Plan disappear, the quests are inactive in Quests' history, and turning Quests on again reactivates none. | |
-| 12.7 | With Hero and Quests on, turn Hero off; then turn Quests off and Hero off with Money on. | The first is refused (Quests need Hero); the second is accepted. With Hero off and Quests off, turning Quests on turns Hero on with it. | |
-| 12.8 | Turn Body off on the iPhone that reads Health. | The reader designation clears, Activity leaves iCloud (if it was on), Body & health and Weight disappear, and no Health import runs on foregrounding (check the Health app's sources for new reads). | |
-| 12.9 | With Body off on the iPhone, open Sync Settings. | Activity's iCloud switch is off and not offered. Turn Body on again: the switch returns off. | |
-| 12.10 | Turn Body off on the iPhone while the second device still shows it on and has not synced; then sync it. | The second device follows at its next foreground (`enforce`): its Health reader claim, if it held one, is cleared and Body is hidden. | |
-| 12.11 | With one module only, check the iPad's sidebar and the Mac. | The sidebar lists only visible sections; with one tab destination the iPhone and compact iPad show no tab bar. The Mac's Settings window has a Features tab. | |
-| 12.12 | Turn Money off. | Money, Budgets and Weekly Review's money section disappear; no exchange-rate request leaves (watch with a proxy as in 11.3) and no period closes; subscription reminders stop. | |
+| # | Step | Expected | Flow | Result |
+| - | ---- | -------- | ---- | ------ |
+| 12.1 | On the first step choose the spending-only purpose (Money). Walk it. | The steps are day, home currency, Home's limit, ready; there is no quest step. Ready finishes with no tab bar: Money is the root and Settings is in its toolbar. | `memoir.onboarding.money-only` | |
+| 12.2 | Repeat with the habits-only purpose (Hero and Quests). | The steps are day, home currency, the quest's three steps, ready; no limit step. Today, Plan, Log, Hero show; Money does not. | `memoir.onboarding.habits-only` | |
+| 12.3 | Repeat with everything, leaving Home's limit empty. | Ready finishes; Money shows Home with no limit and asks for one; no period closes later because of it. | `memoir.onboarding.everything-no-limit`; that no period closes later is not checked | |
+| 12.4 | Repeat with custom modules: Journal alone, then Hero alone, then Quests without Hero. | Journal alone is accepted; Hero alone and Quests without Hero are refused inline with the reason; an empty choice is refused. | `memoir.onboarding.custom-modules` | |
+| 12.5 | In Settings, Features, turn Meals off, then on. | Meals leaves the tabs, Log, History and Insights and returns with its data intact. | `memoir.features.meals-toggle` | |
+| 12.6 | Turn Quests off with active quests. | The confirmation says how many quests will pause ("Pause N quests?"); after confirming Today and Plan disappear, the quests are inactive in Quests' history, and turning Quests on again reactivates none. | `memoir.features.quests-off` | |
+| 12.7 | With Hero and Quests on, turn Hero off; then turn Quests off and Hero off with Money on. | The first is refused (Quests need Hero); the second is accepted. With Hero off and Quests off, turning Quests on turns Hero on with it. | `memoir.features.hero-needs-quests` | |
+| 12.8 | Turn Body off on the iPhone that reads Health. | The reader designation clears, Activity leaves iCloud (if it was on), Body & health and Weight disappear, and no Health import runs on foregrounding (check the Health app's sources for new reads). | `memoir.features.body-off`; Body & health and Weight are checked, the reader designation, Activity's upload and the Health import are not observable (they need Health) | |
+| 12.9 | With Body off on the iPhone, open Sync Settings. | Activity's iCloud switch is off and not offered. Turn Body on again: the switch returns off. | `memoir.features.body-off` | |
+| 12.10 | Turn Body off on the iPhone while the second device still shows it on and has not synced; then sync it. | The second device follows at its next foreground (`enforce`): its Health reader claim, if it held one, is cleared and Body is hidden. | Not automated: needs two devices | |
+| 12.11 | With one module only, check the iPad's sidebar and the Mac. | The sidebar lists only visible sections; with one tab destination the iPhone and compact iPad show no tab bar. The Mac's Settings window has a Features tab. | `memoir.features.one-module` (iPhone and Mac; the iPad's sidebar is not run) | |
+| 12.12 | Turn Money off. | Money, Budgets and Weekly Review's money section disappear; no exchange-rate request leaves (watch with a proxy as in 11.3) and no period closes; subscription reminders stop. | `memoir.features.money-off`; the tabs, Budgets and the review's money section are checked, the exchange-rate request, the closes and the subscription reminders are not observable | |
 
 ## 13. Budgets, trips and refunds
 
 Needs Money on, a home currency (euro), a second currency enabled (kroner) and a network for the rates.
 
-| # | Step | Expected | Result |
-| - | ---- | -------- | ------ |
-| 13.1 | Set Home's limit in Money, Budgets. Raise it. | The form says the raise applies next month; this month's limit is unchanged. Lower it: it applies at once and the pending raise is dropped. | |
-| 13.2 | Change Home's limit twice in one month in the direction that rewrites last month's limit. | The second change is refused with "This month’s limit has already changed. Raise it again next month." | |
-| 13.3 | Add a monthly budget in kroner, then try a second one in kroner. | The second is refused with "There’s already a monthly budget in that currency." | |
-| 13.4 | Create a trip starting four days ago, then one starting three days ago. | The first is refused with the earliest start allowed; the second is accepted. | |
-| 13.5 | Create a second trip overlapping the first. | Refused, naming the trip it shares a day with. | |
-| 13.6 | With a trip in kroner, add an expense dated inside it in kroner, then one in euros. | The chip prefills the trip for both; the trip's total counts each in its own currency (the euro one through the kroner rate of its day), and Home no longer counts them. | |
-| 13.7 | Override the chip to Home on one of them, save and reopen. | The override is kept; opening and saving an expense whose override names a deleted budget never rewrites it. | |
-| 13.8 | Delete the trip. | Its expenses count in the monthly budget of their currency or Home again; Home cannot be deleted or renamed. | |
-| 13.9 | Spend to 80 percent, then past the limit, of a monthly budget. | The pace moves from on track to at risk to over, shown by symbol and words, with "safe to spend a day" for the days left. | |
-| 13.10 | Turn on the consolidated view with a kroner budget. | It adds the budgets in euros, labelled approximate; a budget whose rate is pending does not reduce what is left. | |
-| 13.11 | Refund part of an expense from its detail, then the rest from its row's menu. | Each is one history line "refunded"; the amount falls, the month's total falls with it; after the full refund the expense shows "Refunded" and offers no refund. | |
-| 13.12 | Refund more than the amount; refund zero. | Refused inline in the app's words. | |
-| 13.13 | Refund the same expense on two devices while both are offline, then sync. | Both refunds appear in its history; the amount follows one of them and the history reads without error. | |
-| 13.14 | Confirm a subscription's cycle on one device while a second, which has not received that cycle's expense, confirms it too; delete the expense on the first before syncing. | After syncing the expense stays deleted and is not restored; edits made on the first device are not reverted. | |
-| 13.15 | Set a budget override on a subscription, then confirm a cycle. | The cycle's expense counts in that budget, also after the subscription is deleted. | |
+| # | Step | Expected | Flow | Result |
+| - | ---- | -------- | ---- | ------ |
+| 13.1 | Set Home's limit in Money, Budgets. Raise it. | The form says the raise applies next month; this month's limit is unchanged. Lower it: it applies at once and the pending raise is dropped. | `memoir.budgets.limit-staging` | |
+| 13.2 | Change Home's limit twice in one month in the direction that rewrites last month's limit. | The second change is refused with "This month’s limit has already changed. Raise it again next month." | `memoir.budgets.limit-refused` (the wording is not checked) | |
+| 13.3 | Add a monthly budget in kroner, then try a second one in kroner. | The form offers no currency for a second monthly budget (it offers to turn one on) and Save stays disabled; there is no refusal to read. | `memoir.budgets.one-monthly-per-currency` | |
+| 13.4 | Create a trip starting four days ago, then one starting three days ago. | The date picker disables the days before three days ago, so the first cannot be entered; the second is accepted. | `memoir.trips.start-window` (iPhone only) | |
+| 13.5 | Create a second trip overlapping the first. | Refused, naming the trip it shares a day with. | `memoir.trips.no-overlap` | |
+| 13.6 | With a trip in kroner, add an expense dated inside it in kroner, then one in euros. | The chip prefills the trip for both; the trip's total counts each in its own currency (the euro one through the kroner rate of its day), and Home no longer counts them. | `memoir.trips.expenses-and-deletion` | |
+| 13.7 | Override the chip to Home on one of them, save and reopen. | The override is kept; opening and saving an expense whose override names a deleted budget never rewrites it. | `memoir.trips.expenses-and-deletion`; the override is checked, the deleted-budget half is not | |
+| 13.8 | Delete the trip. | Its expenses count in the monthly budget of their currency or Home again; Home cannot be deleted or renamed. | `memoir.trips.expenses-and-deletion` | |
+| 13.9 | Spend to 80 percent, then past the limit, of a monthly budget. | The pace moves from on track to at risk to over, shown by symbol and words, with "safe to spend a day" for the days left. | `memoir.budgets.pace`; the words are checked, the symbol is manual review | |
+| 13.10 | Turn on the consolidated view with a kroner budget. | It adds the budgets in euros, labelled approximate; a budget whose rate is pending does not reduce what is left. | `memoir.budgets.consolidated` (iPhone only; the pending rate comes from `UITestRatesClient`) | |
+| 13.11 | Refund part of an expense from its detail, then the rest from its row's menu. | Each is one history line "refunded"; the amount falls, the month's total falls with it; after the full refund the expense shows "Refunded" and offers no refund. | `memoir.refunds.part-and-rest` | |
+| 13.12 | Refund more than the amount; refund zero. | Refused inline in the app's words. | `memoir.refunds.part-and-rest` (the wording is not checked) | |
+| 13.13 | Refund the same expense on two devices while both are offline, then sync. | Both refunds appear in its history; the amount follows one of them and the history reads without error. | Not automated: needs two devices | |
+| 13.14 | Confirm a subscription's cycle on one device while a second, which has not received that cycle's expense, confirms it too; delete the expense on the first before syncing. | After syncing the expense stays deleted and is not restored; edits made on the first device are not reverted. | Not automated: needs two devices | |
+| 13.15 | Set a budget override on a subscription, then confirm a cycle. | The cycle's expense counts in that budget, also after the subscription is deleted. | `memoir.budgets.subscription-override` | |
 
 ## 14. Savings, goals and paying from savings
 
 Needs a vault with at least three closed months of one monthly budget (the demo's seeded history shows the screens, but run the writes here on
 the owner's vault after sections 13 and 15, or on a vault restored from an export that has them).
 
-| # | Step | Expected | Result |
-| - | ---- | -------- | ------ |
-| 14.1 | Open Money's savings card in a vault with deposits. | "Saved under budget" shows what can be drawn, the pace, this month as it is going and the last months' deposits; nothing reads as a real balance. | |
-| 14.2 | Create three goals, then a fourth. | The fourth is refused (at most three active); the goals list in fill order and a drag or the row's menu reorders them. | |
-| 14.3 | Open a goal with a pace. | The forecast says when, or what would help, in words that blame nothing; with VoiceOver the ring reads the goal's progress. | |
-| 14.4 | Set a goal's target date in the past. | Refused with "A goal’s target date can’t be in the past." | |
-| 14.5 | Add an expense of at least ten times the typical expense and use "Pay part from savings". | The form shows the most that can be drawn and the one-off threshold; saving writes the draw, the budget counts the expense without the part drawn, and the savings card falls by it. | |
-| 14.6 | Try to draw on a smaller expense. | Refused: only a one-off can draw on savings; a goal purchase is exempt. | |
-| 14.7 | Buy a goal created less than three days ago, dating the purchase ahead. | Refused with the date it can be bought from, counted from today as well as from the purchase date. | |
-| 14.8 | Name a goal on an expense after the cooling-off, then mark the goal bought from its screen. | The goal moves to bought, due milestones are paid in the same write, the goal reward shows once, and the goal's leftover returns to savings. | |
-| 14.9 | Mark a goal bought with no expense naming it. | Refused: no expense buys it yet. | |
-| 14.10 | Refund an expense that drew on savings. | The part that no longer fits returns to savings in the same write. | |
-| 14.11 | Set a category's Essential toggle and open a goal's forecast. | A lever never names an essential category; clearing the toggle returns the built-in default. | |
-| 14.12 | Create a goal below a quarter of Home's limit and cross 25 percent. | No milestone reward is issued for it; the goal screen says it earns no rewards. | |
-| 14.13 | Open the weekly review with an active goal. | The goal section shows its progress, pace and forecast. | |
+| # | Step | Expected | Flow | Result |
+| - | ---- | -------- | ---- | ------ |
+| 14.1 | Open Money's savings card in a vault with deposits. | "Saved under budget" shows what can be drawn, the pace, this month as it is going and the last months' deposits; nothing reads as a real balance. | `memoir.savings.card`; "nothing reads as a real balance" is manual review | |
+| 14.2 | Create three goals, then a fourth. | The fourth is refused (at most three active); the goals list in fill order and a drag or the row's menu reorders them. | `memoir.goals.limit-and-order`; the row's menu is checked, the drag is manual review | |
+| 14.3 | Open a goal with a pace. | The forecast says when, or what would help, in words that blame nothing; with VoiceOver the ring reads the goal's progress. | `memoir.goals.forecast`; the forecast and the ring's label are checked, "words that blame nothing" is manual review | |
+| 14.4 | Set a goal's target date in the past. | The date picker disables the days before today, so a date in the past cannot be entered; today and later can. | `memoir.goals.date-in-future` (iPhone only) | |
+| 14.5 | Add an expense of at least ten times the typical expense and use "Pay part from savings". | The form shows the most that can be drawn and the one-off threshold; saving writes the draw, the budget counts the expense without the part drawn, and the savings card falls by it. | `memoir.savings.pay-from-savings` | |
+| 14.6 | Try to draw on a smaller expense. | Refused: only a one-off can draw on savings; a goal purchase is exempt. | `memoir.savings.pay-from-savings` | |
+| 14.7 | Buy a goal created less than three days ago, dating the purchase ahead. | The expense's date picker disables the days after today, so the purchase cannot be dated ahead; buying today is refused with the date it can be bought from (three days after the goal was made). | `memoir.goals.cooling-off` (iPhone only) | |
+| 14.8 | Name a goal on an expense after the cooling-off, then mark the goal bought from its screen. | The goal moves to bought and its reward shows once. The closer already paid the milestones its deposits reached when the app launched, and marking it bought does not pay them again. What its fill held beyond its draw returns to the savings pool for the other goals. | `memoir.goals.bought` | |
+| 14.9 | Mark a goal bought with no expense naming it. | Refused: no expense buys it yet. | `memoir.goals.bought-needs-expense` | |
+| 14.10 | Refund an expense that drew on savings. | The part that no longer fits returns to savings in the same write. | `memoir.savings.refund-returns` | |
+| 14.11 | Set a category's Essential toggle and open a goal's forecast. | A lever never names an essential category; clearing the toggle returns the built-in default. | `memoir.savings.essential-category`; the toggle and its default are checked, the forecast's lever is not | |
+| 14.12 | Create a goal below a quarter of Home's limit and cross 25 percent. | No milestone reward is issued for it; the goal screen says it earns no rewards. | `memoir.goals.no-rewards` | |
+| 14.13 | Open the weekly review with an active goal. | The goal section shows its progress, pace and forecast. | `memoir.goals.weekly-review` | |
 
 ## 15. Closing a period and money in the game
 
 Needs Hero and Money on, a Home limit, a vault whose `moneyScoredFrom` is set (turning Hero and Money on together sets it) and the ability to set the
 device's date forward (or wait for a month end). Never run it against the demo, which has no closer.
 
-| # | Step | Expected | Result |
-| - | ---- | -------- | ------ |
-| 15.1 | Log an expense or "No spend" for today, then for each of the two days before. | Each day reads as covered once; "No spend" is offered for the open day and the days the late window still takes, and refused for older days. | |
-| 15.2 | Log expenses on at least five days of a Monday-to-Sunday week and let the week settle (two days after it). | The money streak grows by one; a week with fewer days resets it; a gap week resets it. | |
-| 15.3 | Move the date past a month's end plus three days with the app in front. | Within seconds the closer closes the month: a result card shows the outcome and the reward or fine, the deposit shows in savings, and the card does not return after dismissing it. | |
-| 15.4 | Do the same with the app in the background, then bring it to the front. | Nothing closes in the background; the next foreground closes it. | |
-| 15.5 | Leave a month with no logging and let it close. | It closes as unscored with the worst penalty and no deposit; coins never go below zero. | |
-| 15.6 | Overspend by 5, 20 and 30 percent in three months. | Each closes as over by at most 10, 25 and more percent, with the stated fine and an XP multiplier for 7, 14 and 30 days; the badge on Hero shows the debuff. | |
-| 15.7 | With an expense waiting for a rate at the close, close the period. | The close waits up to seven days for the rate, then closes without that expense. | |
-| 15.8 | Close a month in which a refund was entered afterwards. | The closed month's score and deposit do not change. | |
-| 15.9 | Turn Quests off and watch Hero's momentum and Today. | Momentum is not shown without an active quest; money activity keeps a former quest keeper from being treated as returning every day. | |
-| 15.10 | Delete the vault while the closer runs a close. | It stops before its next write; nothing is written to the deleted vault. | |
-| 15.11 | Close the app during a run with two periods due. | The next launch finishes the remaining closes in order; none closes twice. | |
+| # | Step | Expected | Flow | Result |
+| - | ---- | -------- | ---- | ------ |
+| 15.1 | Log an expense or "No spend" for today, then for each of the two days before. | Each day reads as covered once; "No spend" is offered for the open day and the days the late window still takes, and refused for older days. | `memoir.close.no-spend-window` | |
+| 15.2 | Log expenses on at least five days of a Monday-to-Sunday week and let the week settle (two days after it). | The money streak grows by one; a week with fewer days resets it; a gap week resets it. | `memoir.close.money-streak` | |
+| 15.3 | Move the date past a month's end plus three days with the app in front. | Within seconds the closer closes the month: a result card shows the outcome and the reward or fine, the deposit shows in savings, and the card does not return after dismissing it. | `memoir.close.month-closes-in-front` | |
+| 15.4 | Do the same with the app in the background, then bring it to the front. | Nothing closes in the background; the next foreground closes it. | `memoir.close.background-foreground`; that nothing closes while in the background is not observable, so the flow checks that nothing closed before midnight and that the next foreground closes it | |
+| 15.5 | Leave a month with no logging and let it close. | It closes as unscored with the worst penalty and no deposit; coins never go below zero. | `memoir.close.unscored-month` | |
+| 15.6 | Overspend by 5, 20 and 30 percent in three months. | Each closes as over by at most 10, 25 and more percent, with the stated fine and an XP multiplier for 7, 14 and 30 days; the badge on Hero shows the debuff. | `memoir.close.overspending` | |
+| 15.7 | With an expense waiting for a rate at the close, close the period. | The close waits up to seven days for the rate, then closes without that expense. | `memoir.close.rate-pending` (iPhone only) | |
+| 15.8 | Close a month in which a refund was entered afterwards. | The closed month's score and deposit do not change. | `memoir.close.refund-after-close` | |
+| 15.9 | Turn Quests off and watch Hero's momentum and Today. | Momentum is not shown without an active quest; money activity keeps a former quest keeper from being treated as returning every day. | `memoir.close.quests-off-momentum` | |
+| 15.10 | Delete the vault while the closer runs a close. | It stops before its next write; nothing is written to the deleted vault. | Not automated: not observable (nothing a UI test can read shows whether the closer stopped before its next write) | |
+| 15.11 | Close the app during a run with two periods due. | The next launch finishes the remaining closes in order; none closes twice. | `memoir.close.interrupted-run`; the app is quit right after launch, not inside a run | |
 
 ### 15.A Two devices closing at once
 
-| # | Step | Expected | Result |
-| - | ---- | -------- | ------ |
-| 15.12 | Take both devices offline with a period due; open both in the foreground so each closes it; then sync. | One close counts: the hero shows one reward or fine, one deposit record exists (the first writer's), and the other close shows as superseded. | |
-| 15.13 | Repeat with a milestone due on both. | The goal's milestone is paid once. | |
-| 15.14 | Repeat with a second device on the same close but a different outcome (an expense edited offline on one). | Replay keeps the earliest close by clock; savings read the deposit record, whose amount and frozen spending are the first writer's; the other device's result card shows once for its own key. | |
+| # | Step | Expected | Flow | Result |
+| - | ---- | -------- | ---- | ------ |
+| 15.12 | Take both devices offline with a period due; open both in the foreground so each closes it; then sync. | One close counts: the hero shows one reward or fine, one deposit record exists (the first writer's), and the other close shows as superseded. | Not automated: needs two devices | |
+| 15.13 | Repeat with a milestone due on both. | The goal's milestone is paid once. | Not automated: needs two devices | |
+| 15.14 | Repeat with a second device on the same close but a different outcome (an expense edited offline on one). | Replay keeps the earliest close by clock; savings read the deposit record, whose amount and frozen spending are the first writer's; the other device's result card shows once for its own key. | Not automated: needs two devices | |
 
 ## 16. Sync schema floor
 

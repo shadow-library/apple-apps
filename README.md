@@ -39,7 +39,7 @@ Tuist/
 Tuist.swift  Workspace.swift  mise.toml  .swift-format
 ```
 
-Bundle identifiers: apps are `com.shadow.apps.<app-name>` (lowercased, test targets add `.tests` / `.uitests`) and shared libraries are `com.shadow.library.<library-name>`.
+Bundle identifiers: apps are `com.shadow.apps.<app-name>` (lowercased; test targets add `.tests`, `.uitests` and, for Mac UI tests, `.macuitests`) and shared libraries are `com.shadow.library.<library-name>`. In the `UITest` configuration an app runs as `<bundle id>.uitest` (see UI-test harness).
 
 ## Shared modules
 
@@ -566,7 +566,7 @@ Simulators and the window server require running outside any command sandbox. In
 
 ```sh
 mise run test:packages                      # shared packages with SwiftPM; no generation needed
-mise run test:apps                          # tuist test --skip-ui-tests
+mise run test:apps                          # tuist test --configuration UITest --skip-ui-tests
 tuist test Catalog --platform macOS --no-selective-testing
 tuist test NovelForge --platform macOS --no-selective-testing
 tuist test Memoir --platform macOS --no-selective-testing
@@ -578,9 +578,41 @@ tuist test Memoir --platform macOS --no-selective-testing
 - Three suites under `Tests/NovelForgeCoreTests` carry the chapter work's done-when: `ChapterInterruptions` (plan to canon killed at every crash seam of every pipeline, and resumed, with the same footprint as an uninterrupted run), `ChapterReplicas` (two replicas alternating steps, both asking at once, running apart, and running here after a lease lapsed) and `FinalizeIdempotence` (finalizing again, by relaunch, job, card or a second device, writes the same values). `HandOff` simulates handing jobs between a phone and a Mac: the phone asks and the Mac worker writes, the phone alone interrupted before every step and mid-call and resumed, two Macs that each believe they are the worker, the Mac taking over a released run and standing down when the phone resumes, a release not yet synced, clock skew within the limit and a retired worker; each ends with the footprint of the same work done on one device.
 - What only real devices can show is checked by hand: Novel Forge's continued processing, Mac worker and phone and Mac hand-off with `Docs/hardware-checklist-phase8.md`, and Memoir's onboarding, sync routes, Health, reminders, receipts, insights, export and deletion with `Docs/hardware-checklist-memoir.md`; each lists its known follow-ups.
 - Pass `--no-selective-testing` when verifying a change: Tuist otherwise skips targets it considers unchanged.
-- `NovelForgeUITests` (iPhone, its own scheme: `tuist test NovelForgeUITests --platform iOS`) walks the demo to the done-when: launched with `-ShadowDemo` and `-ShadowUITest` (`VaultDirectory.uiTestLaunchArgument`, honoured in Debug builds only, which runs the app as XCTest hosts it: the owner's vault in memory, sync inert, the demo in a temporary directory), it opens the sample novel's chapter 1, generates it, allows the demo's consent and approves the draft.
-- CI runs `swift test` for the packages, then `tuist test` per platform: iOS with UI tests (but `--skip-test-targets tag:mac-ui-tests`, since the workspace scheme also lists the Mac UI-test runners), macOS with `--skip-ui-tests`, and visionOS with `--skip-ui-tests` on `Catalog` only (the new apps have no visionOS destination).
+- `NovelForgeUITests` (iPhone, its own scheme: `tuist test NovelForgeUITests --platform iOS`) walks the demo to the done-when: launched with `-ShadowDemo` and `-ShadowUITest` (`UITestLaunchOptions.flag`, honoured in Debug builds only, and only by the app's `.uitest` variant: defaults in the app's `.uitest` suites, keychain stores in memory, sync inert, the demo in a temporary directory), it opens the sample novel's chapter 1, generates it, allows the demo's consent and approves the draft. It is a plain XCUITest, not a `ShadowUITesting` flow, so `mise run uitest` does not run it.
+- CI runs `swift test` for the packages, then `tuist test --configuration UITest` per platform: iOS with UI tests (but `--skip-test-targets tag:mac-ui-tests`, since the workspace scheme also lists the Mac UI-test runners), macOS with `--skip-ui-tests`, and visionOS with `--skip-ui-tests` on `Catalog` only (the new apps have no visionOS destination). A per-app scheme such as `tuist test Memoir` already tests in the `UITest` configuration; the workspace scheme needs the flag, and without it hosted tests refuse to run as the owner's app.
 - Swift Testing tests that resolve `Color` or `Font` must be `@MainActor`.
+
+## UI-test harness
+
+`ShadowUITesting` (a ShadowKit library, linked only into `*UITests` targets) runs an app's flows: a `Flow` is a list of `Step`s with an id, tags and the hardware-checklist rows it covers (`checklist: ["13.1"]`). Each step records a screenshot, an accessibility audit and a video offset; a flow is one XCUITest. Memoir's flows are in `Apps/Memoir/UITests/` (`MemoirFeatureFlows`, `MemoirMoneyFlows`, `MemoirCloseFlows` and a smoke flow) and cover `Docs/hardware-checklist-memoir.md` §12 to §15, where each row names its flow id or why it has none. Screenshots are for review by eye: they never fail a run.
+
+```sh
+mise run uitest -- --app Memoir
+mise run uitest -- --app Memoir --device phone --flows close,memoir.budgets.pace
+mise run uitest -- --app Memoir --accept <run-id>
+mise run uitest:report -- --app Memoir [--run <run-id>] [--against <run-id>] [--no-open]
+mise run uitest -- --help
+```
+
+- Two devices, one after the other and never in parallel: the `iPhone 17` simulator on iOS 27 (`--device phone`, scheme `<App>UITests`) and this Mac (`--device mac`, scheme `<App>MacUITests`); the default is both. The simulator is erased at the start of every run and the run refuses to start while it is booted. The Mac run takes over the mouse and keyboard and needs UI automation authorised once (`sudo automationmodetool enable-automationmode-without-authentication`). Simulators, `xcodebuild` and the Mac run need the command sandbox disabled.
+- `--flows <id|tag>[,...]` runs some flows: an entry that starts with a capital letter is a test identifier (`Suite` or `Suite/testName`, passed to `xcodebuild -only-testing`), any other entry is a flow id (`memoir.budgets.pace`) or a tag (`money`, `close`, `features`, `onboarding`, `smoke`).
+- A run always builds the `UITest` configuration; there is no option to change it, and `CONFIGURATION` or `XCODE_XCCONFIG_FILE` in the environment is refused. Each checkout builds into its own derived data, and runs take turns through a lock.
+- The report is `scratch-pad/ui-reports/<app>/<run-id>/index.html` (run id `YYYYMMDD-HHMMSS-<sha7>`; beside it `manifest.json`, `shots/`, `video/`, one `result-<device>.xcresult` per device and `logs/`), with `accepted` and `latest` links next to the runs. It opens on Changes, what differs from the accepted run; All results lists every flow. Both are for a person to read.
+- Accepting a run makes it the baseline later runs are compared with: `--accept` accepts the run being made once it has finished, `--accept <run-id>` accepts an existing one and exits without testing. An app's first run with results from a device becomes its baseline by itself. The last 10 runs and the accepted one are kept.
+- Reports, screenshots and video live under the gitignored `scratch-pad/` and are never committed.
+- `--sync inert` is the only sync mode: flows never reach iCloud.
+
+### The UITest configuration
+
+Every app has a third build configuration, `UITest`: Debug with the app running as `<bundle id>.uitest` (`SHADOW_VARIANT_SUFFIX=.uitest`, which also suffixes the keychain-sharing groups; the iCloud container stays the app's own). The variant has a sandbox container, defaults domain and keychain groups of its own, so a UI test or a hosted test cannot reach the owner's data; the owner's `Debug` and `Release` builds are unchanged. Each app scheme's test action, the UI-test schemes and the runner use it, and `mise run test:apps` and CI pass `--configuration UITest` for the workspace scheme. The owner's bundle refuses to run a UI test or to host tests, and the `.uitest` bundle refuses to run anything else (`UITestProcess.validate`, reached through `UITestMode.validateLaunch()`, which is the first statement of the app's `App.init`).
+
+Under `-ShadowUITest`, in a Debug build only, `UITestLaunchOptions` sets a scenario (`-ShadowUITestScenario`, seeded by the product core), a fixed clock (`-ShadowUITestNow` with `-ShadowUITestClock frozen|running`), a time zone, a memory or disk vault (`-ShadowUITestVault`, a disk vault with `-ShadowUITestRunID` and, one vault per flow, `-ShadowUITestVaultKey`, which applies to disk-vault flows only), the appearance and animations. A flow states these through `UITestLaunch` and never builds the arguments; an unknown or unparseable `-ShadowUITest*` argument stops the launch.
+
+### Writing flows
+
+- Flows find elements by id from the area's `*AccessibilityID.swift`, never by visible text, with the exceptions listed in `AGENTS.md`: owner data, amounts and dates under the pinned `en_US` locale, dialog titles and a budget row's pace label, and the title of a tab re-added at runtime, because SwiftUI does not apply a `Tab`'s identifier to a tab that comes back after its module is turned off and on again.
+- A step reports interactive elements that have no id and, by default, the accessibility audit's findings in the report; its `audit:` can skip or fail on them.
+- A flow that finds a real app bug fails and reports it; the bug is fixed in the app, not worked around in the flow.
 
 ## Store builds
 
@@ -613,7 +645,18 @@ What a release needs from the owner beyond these variables (App Store Connect re
 mise run new-app Example --platform phoneAndMac   # ios | macos | multiplatform | phoneAndMac | watchos | tvos | visionos
 ```
 
-This creates `Apps/Example` with app, test target and scheme, bundle ID `com.shadow.apps.example`, and regenerates the workspace.
+This creates `Apps/Example` with app, test target and scheme, bundle ID `com.shadow.apps.example`, and regenerates the workspace. It also wires the app for the UI-test harness:
+
+- `includesUITests: true` in `Project.swift`, which adds an `ExampleUITests` target and scheme (iPhone and iPad);
+- `Sources/ContentAccessibilityID.swift`, the first id file, with its `fixed` list (`example.content.title`, three segments where Memoir's ids have four);
+- `Sources/UITest/ExampleUITestMode.swift`, the Debug-only scenario hook, called after `UITestMode.validateLaunch()` in `ExampleApp.init`;
+- `UITests/ExampleSmokeFlows.swift`, a flow that waits for the first screen, and `ExampleUITests.xctestplan`, which keeps screenshots and records video.
+
+Run it with `mise run uitest -- --app Example --device phone`. Three things to know:
+
+- The test plan's target `identifier` is a placeholder (`000000000000000000000000`); Xcode matches the target by `name`, so leave it.
+- Only iPhone and iPad UI tests are scaffolded. A Mac UI-test target is added by hand: pass `macUITests: true` to `Project.app`, add `ExampleMacUITests.xctestplan` beside the iPhone plan (copy `Apps/Memoir/MemoirMacUITests.xctestplan`), then run `mise run uitest -- --app Example --device mac`.
+- The template ships an empty `AppIcon` set so that a new app builds. Add a real, opaque icon before shipping it.
 
 ## Privacy manifests
 
@@ -630,7 +673,9 @@ needs an entry in the manifest of every app that links it; `mise run privacy:che
 | `mise run bootstrap`      | `tuist install` + `tuist generate --no-open`          |
 | `mise run test`           | Package tests (`swift test`) and app tests (`tuist test`) |
 | `mise run test:packages`  | Shared package tests only — no project generation     |
-| `mise run test:apps`      | App tests without UI tests (`tuist test --skip-ui-tests`) |
+| `mise run test:apps`      | App tests without UI tests (`tuist test --configuration UITest --skip-ui-tests`) |
+| `mise run uitest`         | UI-test flows on the iPhone 17 simulator and this Mac, and the review report (see UI-test harness) |
+| `mise run uitest:report`  | Rebuilds the report of an earlier UI-test run |
 | `mise run tokens`         | Regenerates design-token sources from `Design/tokens.json` |
 | `mise run icons:placeholder` | Redraws Novel Forge's and Memoir's placeholder app icons |
 | `mise run check:build-options` | Checks the store-build options in the generated manifests |

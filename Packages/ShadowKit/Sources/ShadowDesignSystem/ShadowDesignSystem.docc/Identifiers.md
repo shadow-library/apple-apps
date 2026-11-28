@@ -14,10 +14,12 @@ A field's identifier goes through `shadowField(identifier:)`, not `.accessibilit
 
 | Component | Identifier lands on |
 | --- | --- |
-| ``ShadowSheetCancel``, ``ShadowSheetConfirm`` | the toolbar button (confirm falls back to `shadow-sheet-confirm`) |
+| ``ShadowSheetCancel``, ``ShadowSheetConfirm`` | the toolbar button; confirm falls back to `shadow-sheet-confirm` only when a sheet passes none |
 | ``ShadowCallout`` | the whole callout (its `.contain` element), and `.dismiss` on the dismiss button |
 | ``ShadowTag`` | the tag; a removable tag's whole `.contain` element, and `.remove` on the remove button |
 | ``ShadowContentUnavailable`` | its title, never the container, so the identifiers of its actions stay |
 | ``ShadowToastButton`` | the toast's action button |
 | ``SwiftUI/View/shadowField(isFocused:identifier:)`` | the text field only |
 | ``SwiftUI/View/shadowValidation(_:identifier:)``, ``ShadowValidationMessage`` | the message |
+
+A sheet passes its own identifier to its confirm and cancel buttons, built from the app's identifier enum. `shadow-sheet-confirm` is the library's fallback for a sheet that passes none, and it is the same on every sheet, so a flow that relies on it cannot tell two sheets apart; a flow uses it only for such a sheet.
