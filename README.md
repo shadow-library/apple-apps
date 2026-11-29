@@ -584,7 +584,7 @@ tuist test Memoir --platform macOS --no-selective-testing
 
 ## UI-test harness
 
-`ShadowUITesting` (a ShadowKit library, linked only into `*UITests` targets) runs an app's flows: a `Flow` is a list of `Step`s with an id, tags and the hardware-checklist rows it covers (`checklist: ["13.1"]`). Each step records a screenshot, an accessibility audit and a video offset; a flow is one XCUITest. Memoir's flows are in `Apps/Memoir/UITests/` (`MemoirFeatureFlows`, `MemoirMoneyFlows`, `MemoirCloseFlows` and a smoke flow) and cover `Docs/hardware-checklist-memoir.md` §12 to §15, where each row names its flow id or why it has none. Screenshots are for review by eye: they never fail a run.
+`ShadowUITesting` (a ShadowKit library, linked only into `*UITests` targets) runs an app's flows: a `Flow` is a list of `Step`s with an id, tags and the hardware-checklist rows it covers (`checklist: ["13.1"]`). Each step records a screenshot, an accessibility audit and a video offset; a flow is one XCUITest. Memoir's flows are in `Apps/Memoir/UITests/` (`MemoirFeatureFlows`, `MemoirPurposeFlows`; money in `MemoirBudgetFlows`, `MemoirSpendingFlows` and `MemoirGoalFlows`; closes in `MemoirCloseFlows`, `MemoirStreakFlows` and `MemoirFineFlows`, kept small because parallel runs hand out whole suites; and a smoke flow) and cover `Docs/hardware-checklist-memoir.md` §12 to §15, where each row names its flow id or why it has none. Screenshots are for review by eye: they never fail a run.
 
 ```sh
 mise run uitest -- --app Memoir

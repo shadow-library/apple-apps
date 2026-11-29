@@ -3,117 +3,12 @@ import ShadowCore
 import ShadowUITesting
 import XCTest
 
-nonisolated final class MemoirCloseFlows: XCTestCase {
-  private static let tags = ["money", "close"]
-  private static let gameTags = ["money", "close", "game"]
+nonisolated class MemoirCloseFlowCase: XCTestCase {
+  fileprivate static let tags = ["money", "close"]
+  fileprivate static let gameTags = ["money", "close", "game"]
+}
 
-  @MainActor
-  func testShouldOfferNoSpendOnlyInsideTheLateWindow() throws {
-    try Flow(
-      id: "memoir.close.no-spend-window", title: "No spend for the open day and the late window, refused for older days", app: "Memoir", checklist: ["15.1"],
-      tags: Self.gameTags, launch: try CloseLaunch.periodDue(at: "2026-06-07T10:00:00Z"),
-      steps: [
-        Step("Open Today with three days unlogged", expected: "No spend is offered for today and the two days before, and refused for the day before those.") { context in
-          try CloseScreen(context).waitForToday()
-        } assertions: { context in
-          let screen = CloseScreen(context)
-          try screen.reveal(MoneyAccessibilityID.gameNoSpend)
-          try screen.reveal(MoneyAccessibilityID.gameNoSpendDay("2026-06-06"))
-          try screen.reveal(MoneyAccessibilityID.gameNoSpendDay("2026-06-05"))
-          try screen.expectStaysAbsent(MoneyAccessibilityID.gameNoSpendDay("2026-06-04"), because: "June 4 is older than the late window")
-        },
-        Step("Log no spend for today", expected: "Today reads as covered and is no longer offered.") { context in
-          try CloseScreen(context).logNoSpend(today: true, back: [])
-        } assertions: { context in
-          try CloseScreen(context).reveal(MoneyAccessibilityID.gameNoSpendDay("2026-06-06"))
-        },
-        Step("Log the two days before", expected: "Each day is logged once and leaves the offer; nothing older is offered.") { context in
-          try CloseScreen(context).logNoSpend(today: false, back: ["2026-06-06", "2026-06-05"])
-        } assertions: { context in
-          try CloseScreen(context).expectNoIdentifier(withPrefix: MoneyAccessibilityID.gameNoSpendDay(""), because: "every day the window takes is covered")
-        },
-        Step("Read the week on Money", expected: "Today reads as covered and the week counts each logged day once.") { context in
-          try CloseScreen(context).openMoney()
-        } assertions: { context in
-          let screen = CloseScreen(context)
-          try screen.expectPresent(MoneyAccessibilityID.gameCovered)
-          try screen.expectNumber(in: MoneyAccessibilityID.gameWeek, equals: 6)
-          try screen.expectNoIdentifier(withPrefix: MoneyAccessibilityID.gameNoSpendDay(""), because: "no day of the window is left to log")
-        },
-      ]
-    ).run(in: self)
-  }
-
-  @MainActor
-  func testShouldGrowAndResetTheMoneyStreakAsWeeksSettle() throws {
-    let streak = CloseMemo()
-    try Flow(
-      id: "memoir.close.money-streak", title: "The money streak grows with a settled week of five logged days and resets after a thin or empty week", app: "Memoir",
-      checklist: ["15.2"], tags: Self.gameTags, launch: try CloseLaunch.periodDue(at: "2026-06-07T10:00:00Z", vault: .disk),
-      steps: [
-        Step("Log the rest of a week", expected: "The week of June 1 has six logged days; the streak has not moved yet.") { context in
-          let screen = CloseScreen(context)
-          try screen.waitForToday()
-          try screen.openMoney()
-          streak.number = try screen.number(in: MoneyAccessibilityID.gameStreak)
-          try screen.openToday()
-          try screen.logNoSpend(today: true, back: ["2026-06-06", "2026-06-05"])
-          try screen.openMoney()
-        } assertions: { context in
-          let screen = CloseScreen(context)
-          try screen.expectNumber(in: MoneyAccessibilityID.gameWeek, equals: 6)
-          try screen.expectNumber(in: MoneyAccessibilityID.gameStreak, equals: streak.number)
-        },
-        Step("Let the week settle", expected: "Two days after the week the money streak has grown by one.") { context in
-          let screen = CloseScreen(context)
-          try screen.relaunch(at: "2026-06-10T10:00:00Z")
-          try screen.openMoney()
-        } assertions: { context in
-          try CloseScreen(context).expectNumber(in: MoneyAccessibilityID.gameStreak, equals: streak.number + 1)
-        },
-        Step("Log one day of the next week", expected: "The week of June 8 gets a single logged day.") { context in
-          let screen = CloseScreen(context)
-          try screen.openToday()
-          try screen.logNoSpend(today: true, back: [])
-          try screen.openMoney()
-        } assertions: { context in
-          try CloseScreen(context).expectNumber(in: MoneyAccessibilityID.gameWeek, equals: 1)
-        },
-        Step("Let the thin week settle", expected: "A week with fewer than five logged days resets the streak.") { context in
-          let screen = CloseScreen(context)
-          try screen.relaunch(at: "2026-06-17T10:00:00Z")
-          try screen.openMoney()
-        } assertions: { context in
-          try CloseScreen(context).expectNumber(in: MoneyAccessibilityID.gameStreak, equals: 0)
-        },
-        Step("Log five days of the week of June 15", expected: "The week of June 15 gets five logged days.") { context in
-          let screen = CloseScreen(context)
-          try screen.openToday()
-          try screen.logNoSpend(today: true, back: ["2026-06-16", "2026-06-15"])
-          try screen.relaunch(at: "2026-06-19T10:00:00Z")
-          try screen.logNoSpend(today: true, back: ["2026-06-18"])
-          try screen.openMoney()
-        } assertions: { context in
-          try CloseScreen(context).expectNumber(in: MoneyAccessibilityID.gameWeek, equals: 5)
-        },
-        Step("Let it settle", expected: "The streak grows to one.") { context in
-          let screen = CloseScreen(context)
-          try screen.relaunch(at: "2026-06-24T10:00:00Z")
-          try screen.openMoney()
-        } assertions: { context in
-          try CloseScreen(context).expectNumber(in: MoneyAccessibilityID.gameStreak, equals: 1)
-        },
-        Step("Let a week pass with nothing logged", expected: "A gap week resets the streak.") { context in
-          let screen = CloseScreen(context)
-          try screen.relaunch(at: "2026-07-01T10:00:00Z")
-          try screen.openMoney()
-        } assertions: { context in
-          try CloseScreen(context).expectNumber(in: MoneyAccessibilityID.gameStreak, equals: 0)
-        },
-      ]
-    ).run(in: self)
-  }
-
+nonisolated final class MemoirCloseFlows: MemoirCloseFlowCase {
   @MainActor
   func testShouldCloseTheMonthInFrontAndKeepTheCardDismissed() throws {
     try Flow(
@@ -228,60 +123,6 @@ nonisolated final class MemoirCloseFlows: XCTestCase {
   }
 
   @MainActor
-  func testShouldFineEachOverspentMonthWithItsDebuff() throws {
-    let coins = CloseMemo()
-    try Flow(
-      id: "memoir.close.overspending", title: "Overspending by 5, 20 and 30 percent closes over by at most 10, 25 and more percent", app: "Memoir",
-      checklist: ["15.6"], tags: Self.gameTags, launch: try CloseLaunch.periodDue(at: "2026-06-06T10:00:00Z", vault: .disk),
-      steps: [
-        Step("Overspend June by 5% and log most of its days", expected: "June spends 105% of Home's limit and is logged on 21 of its days.") { context in
-          let screen = CloseScreen(context)
-          try screen.waitForToday()
-          try screen.expectLabel(CloseRecord.homeClose("2026-05-01"), contains: CloseRecord.mayReward)
-          try screen.press(MoneyAccessibilityID.gameGotIt)
-          try screen.addExpense(amount: "1385")
-          try screen.openToday()
-          try screen.logMonth(from: 6, through: 21, of: "2026-06", today: false)
-          try screen.expectNumber(in: TodayAccessibilityID.heroCardCoins, equals: CloseRecord.coinsAfterMay)
-          coins.number = CloseRecord.coinsAfterMay
-        },
-        Step("Let June close", expected: "June closes over by at most 10%: a fine of 15 coins and XP −15% for 7 days, shown on Hero.") { context in
-          try CloseScreen(context).relaunch(at: "2026-07-06T10:00:00Z")
-        } assertions: { context in
-          try CloseScreen(context).expectOverspentClose("2026-06-01", fine: 15, penalty: "15%", days: 7, coins: coins)
-        },
-        Step("Overspend July by 20% and log most of its days", expected: "July spends 120% of Home's limit and is logged on 21 of its days.") { context in
-          let screen = CloseScreen(context)
-          try screen.openToday()
-          try screen.press(MoneyAccessibilityID.gameGotIt)
-          try screen.addExpense(amount: "1800")
-          try screen.openToday()
-          try screen.logMonth(from: 6, through: 24, of: "2026-07", today: false)
-        },
-        Step("Let July close", expected: "July closes over by at most 25%: a fine of 30 coins as far as coins allow and XP −25% for 14 days, shown on Hero.") { context in
-          try CloseScreen(context).relaunch(at: "2026-08-06T10:00:00Z")
-        } assertions: { context in
-          try CloseScreen(context).expectOverspentClose("2026-07-01", fine: 30, penalty: "25%", days: 14, coins: coins)
-        },
-        Step("Overspend August by 30% and log most of its days", expected: "August spends 130% of Home's limit and is logged on 21 of its days.") { context in
-          let screen = CloseScreen(context)
-          try screen.openToday()
-          try screen.press(MoneyAccessibilityID.gameGotIt)
-          try screen.addExpense(amount: "1950")
-          try screen.openToday()
-          try screen.logMonth(from: 6, through: 24, of: "2026-08", today: false)
-        },
-        Step("Let August close", expected: "August closes over by more than 25%: a fine of 60 coins as far as coins allow and XP −40% for 30 days, shown on Hero.") {
-          context in
-          try CloseScreen(context).relaunch(at: "2026-09-06T10:00:00Z")
-        } assertions: { context in
-          try CloseScreen(context).expectOverspentClose("2026-08-01", fine: 60, penalty: "40%", days: 30, coins: coins)
-        },
-      ]
-    ).run(in: self)
-  }
-
-  @MainActor
   func testShouldHoldACloseForAPendingRateUpToSevenDays() throws {
     try Flow(
       id: "memoir.close.rate-pending", title: "A close waits up to seven days for a missing rate, then closes without that expense", app: "Memoir",
@@ -354,6 +195,143 @@ nonisolated final class MemoirCloseFlows: XCTestCase {
   }
 
   @MainActor
+  func testShouldCloseEachDuePeriodOnceAndInOrderAfterAQuit() throws {
+    try Flow(
+      id: "memoir.close.interrupted-run", title: "After quitting right after launch with two periods due, each closes once and in order", app: "Memoir", checklist: ["15.11"],
+      tags: Self.gameTags, launch: try CloseLaunch.periodDue(at: "2026-07-05T10:00:00Z", vault: .disk),
+      steps: [
+        Step(
+          "Quit right after launch, then open Memoir again",
+          expected: "May and June are each listed once, and coins are 0: May closed before June, whose fine took May's reward."
+        ) { context in
+          context.app.terminate()
+          try CloseScreen(context).relaunch()
+        } assertions: { context in
+          try CloseScreen(context).expectMayThenJuneClosed()
+        },
+        Step("Open it once more", expected: "Each close is still listed once, coins are still 0 and the savings are unchanged.") { context in
+          try CloseScreen(context).relaunch()
+        } assertions: { context in
+          let screen = CloseScreen(context)
+          try screen.expectMayThenJuneClosed()
+          try screen.openMoney()
+          try screen.expectLabel(MoneyAccessibilityID.savingsMonth("2026-05-01"), contains: [CloseRecord.mayDeposit])
+          try screen.expectNoDeposit(in: "2026-06-01")
+        },
+      ]
+    ).run(in: self)
+  }
+}
+
+nonisolated final class MemoirStreakFlows: MemoirCloseFlowCase {
+  @MainActor
+  func testShouldOfferNoSpendOnlyInsideTheLateWindow() throws {
+    try Flow(
+      id: "memoir.close.no-spend-window", title: "No spend for the open day and the late window, refused for older days", app: "Memoir", checklist: ["15.1"],
+      tags: Self.gameTags, launch: try CloseLaunch.periodDue(at: "2026-06-07T10:00:00Z"),
+      steps: [
+        Step("Open Today with three days unlogged", expected: "No spend is offered for today and the two days before, and refused for the day before those.") { context in
+          try CloseScreen(context).waitForToday()
+        } assertions: { context in
+          let screen = CloseScreen(context)
+          try screen.reveal(MoneyAccessibilityID.gameNoSpend)
+          try screen.reveal(MoneyAccessibilityID.gameNoSpendDay("2026-06-06"))
+          try screen.reveal(MoneyAccessibilityID.gameNoSpendDay("2026-06-05"))
+          try screen.expectStaysAbsent(MoneyAccessibilityID.gameNoSpendDay("2026-06-04"), because: "June 4 is older than the late window")
+        },
+        Step("Log no spend for today", expected: "Today reads as covered and is no longer offered.") { context in
+          try CloseScreen(context).logNoSpend(today: true, back: [])
+        } assertions: { context in
+          try CloseScreen(context).reveal(MoneyAccessibilityID.gameNoSpendDay("2026-06-06"))
+        },
+        Step("Log the two days before", expected: "Each day is logged once and leaves the offer; nothing older is offered.") { context in
+          try CloseScreen(context).logNoSpend(today: false, back: ["2026-06-06", "2026-06-05"])
+        } assertions: { context in
+          try CloseScreen(context).expectNoIdentifier(withPrefix: MoneyAccessibilityID.gameNoSpendDay(""), because: "every day the window takes is covered")
+        },
+        Step("Read the week on Money", expected: "Today reads as covered and the week counts each logged day once.") { context in
+          try CloseScreen(context).openMoney()
+        } assertions: { context in
+          let screen = CloseScreen(context)
+          try screen.expectPresent(MoneyAccessibilityID.gameCovered)
+          try screen.expectNumber(in: MoneyAccessibilityID.gameWeek, equals: 6)
+          try screen.expectNoIdentifier(withPrefix: MoneyAccessibilityID.gameNoSpendDay(""), because: "no day of the window is left to log")
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
+  func testShouldGrowAndResetTheMoneyStreakAsWeeksSettle() throws {
+    let streak = CloseMemo()
+    try Flow(
+      id: "memoir.close.money-streak", title: "The money streak grows with a settled week of five logged days and resets after a thin or empty week", app: "Memoir",
+      checklist: ["15.2"], tags: Self.gameTags, launch: try CloseLaunch.periodDue(at: "2026-06-07T10:00:00Z", vault: .disk),
+      steps: [
+        Step("Log the rest of a week", expected: "The week of June 1 has six logged days; the streak has not moved yet.") { context in
+          let screen = CloseScreen(context)
+          try screen.waitForToday()
+          try screen.openMoney()
+          streak.number = try screen.number(in: MoneyAccessibilityID.gameStreak)
+          try screen.openToday()
+          try screen.logNoSpend(today: true, back: ["2026-06-06", "2026-06-05"])
+          try screen.openMoney()
+        } assertions: { context in
+          let screen = CloseScreen(context)
+          try screen.expectNumber(in: MoneyAccessibilityID.gameWeek, equals: 6)
+          try screen.expectNumber(in: MoneyAccessibilityID.gameStreak, equals: streak.number)
+        },
+        Step("Let the week settle", expected: "Two days after the week the money streak has grown by one.") { context in
+          let screen = CloseScreen(context)
+          try screen.relaunch(at: "2026-06-10T10:00:00Z")
+          try screen.openMoney()
+        } assertions: { context in
+          try CloseScreen(context).expectNumber(in: MoneyAccessibilityID.gameStreak, equals: streak.number + 1)
+        },
+        Step("Log one day of the next week", expected: "The week of June 8 gets a single logged day.") { context in
+          let screen = CloseScreen(context)
+          try screen.openToday()
+          try screen.logNoSpend(today: true, back: [])
+          try screen.openMoney()
+        } assertions: { context in
+          try CloseScreen(context).expectNumber(in: MoneyAccessibilityID.gameWeek, equals: 1)
+        },
+        Step("Let the thin week settle", expected: "A week with fewer than five logged days resets the streak.") { context in
+          let screen = CloseScreen(context)
+          try screen.relaunch(at: "2026-06-17T10:00:00Z")
+          try screen.openMoney()
+        } assertions: { context in
+          try CloseScreen(context).expectNumber(in: MoneyAccessibilityID.gameStreak, equals: 0)
+        },
+        Step("Log five days of the week of June 15", expected: "The week of June 15 gets five logged days.") { context in
+          let screen = CloseScreen(context)
+          try screen.openToday()
+          try screen.logNoSpend(today: true, back: ["2026-06-16", "2026-06-15"])
+          try screen.relaunch(at: "2026-06-19T10:00:00Z")
+          try screen.logNoSpend(today: true, back: ["2026-06-18"])
+          try screen.openMoney()
+        } assertions: { context in
+          try CloseScreen(context).expectNumber(in: MoneyAccessibilityID.gameWeek, equals: 5)
+        },
+        Step("Let it settle", expected: "The streak grows to one.") { context in
+          let screen = CloseScreen(context)
+          try screen.relaunch(at: "2026-06-24T10:00:00Z")
+          try screen.openMoney()
+        } assertions: { context in
+          try CloseScreen(context).expectNumber(in: MoneyAccessibilityID.gameStreak, equals: 1)
+        },
+        Step("Let a week pass with nothing logged", expected: "A gap week resets the streak.") { context in
+          let screen = CloseScreen(context)
+          try screen.relaunch(at: "2026-07-01T10:00:00Z")
+          try screen.openMoney()
+        } assertions: { context in
+          try CloseScreen(context).expectNumber(in: MoneyAccessibilityID.gameStreak, equals: 0)
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
   func testShouldHideMomentumWithoutQuestsAndCountMoneyAsActivity() throws {
     try Flow(
       id: "memoir.close.quests-off-momentum", title: "Without an active quest momentum hides, and money activity keeps the hero from returning", app: "Memoir",
@@ -404,30 +382,58 @@ nonisolated final class MemoirCloseFlows: XCTestCase {
       ]
     ).run(in: self)
   }
+}
 
+nonisolated final class MemoirFineFlows: MemoirCloseFlowCase {
   @MainActor
-  func testShouldCloseEachDuePeriodOnceAndInOrderAfterAQuit() throws {
+  func testShouldFineEachOverspentMonthWithItsDebuff() throws {
+    let coins = CloseMemo()
     try Flow(
-      id: "memoir.close.interrupted-run", title: "After quitting right after launch with two periods due, each closes once and in order", app: "Memoir", checklist: ["15.11"],
-      tags: Self.gameTags, launch: try CloseLaunch.periodDue(at: "2026-07-05T10:00:00Z", vault: .disk),
+      id: "memoir.close.overspending", title: "Overspending by 5, 20 and 30 percent closes over by at most 10, 25 and more percent", app: "Memoir",
+      checklist: ["15.6"], tags: Self.gameTags, launch: try CloseLaunch.periodDue(at: "2026-06-06T10:00:00Z", vault: .disk),
       steps: [
-        Step(
-          "Quit right after launch, then open Memoir again",
-          expected: "May and June are each listed once, and coins are 0: May closed before June, whose fine took May's reward."
-        ) { context in
-          context.app.terminate()
-          try CloseScreen(context).relaunch()
-        } assertions: { context in
-          try CloseScreen(context).expectMayThenJuneClosed()
-        },
-        Step("Open it once more", expected: "Each close is still listed once, coins are still 0 and the savings are unchanged.") { context in
-          try CloseScreen(context).relaunch()
-        } assertions: { context in
+        Step("Overspend June by 5% and log most of its days", expected: "June spends 105% of Home's limit and is logged on 21 of its days.") { context in
           let screen = CloseScreen(context)
-          try screen.expectMayThenJuneClosed()
-          try screen.openMoney()
-          try screen.expectLabel(MoneyAccessibilityID.savingsMonth("2026-05-01"), contains: [CloseRecord.mayDeposit])
-          try screen.expectNoDeposit(in: "2026-06-01")
+          try screen.waitForToday()
+          try screen.expectLabel(CloseRecord.homeClose("2026-05-01"), contains: CloseRecord.mayReward)
+          try screen.press(MoneyAccessibilityID.gameGotIt)
+          try screen.addExpense(amount: "1385")
+          try screen.openToday()
+          try screen.logMonth(from: 6, through: 21, of: "2026-06", today: false)
+          try screen.expectNumber(in: TodayAccessibilityID.heroCardCoins, equals: CloseRecord.coinsAfterMay)
+          coins.number = CloseRecord.coinsAfterMay
+        },
+        Step("Let June close", expected: "June closes over by at most 10%: a fine of 15 coins and XP −15% for 7 days, shown on Hero.") { context in
+          try CloseScreen(context).relaunch(at: "2026-07-06T10:00:00Z")
+        } assertions: { context in
+          try CloseScreen(context).expectOverspentClose("2026-06-01", fine: 15, penalty: "15%", days: 7, coins: coins)
+        },
+        Step("Overspend July by 20% and log most of its days", expected: "July spends 120% of Home's limit and is logged on 21 of its days.") { context in
+          let screen = CloseScreen(context)
+          try screen.openToday()
+          try screen.press(MoneyAccessibilityID.gameGotIt)
+          try screen.addExpense(amount: "1800")
+          try screen.openToday()
+          try screen.logMonth(from: 6, through: 24, of: "2026-07", today: false)
+        },
+        Step("Let July close", expected: "July closes over by at most 25%: a fine of 30 coins as far as coins allow and XP −25% for 14 days, shown on Hero.") { context in
+          try CloseScreen(context).relaunch(at: "2026-08-06T10:00:00Z")
+        } assertions: { context in
+          try CloseScreen(context).expectOverspentClose("2026-07-01", fine: 30, penalty: "25%", days: 14, coins: coins)
+        },
+        Step("Overspend August by 30% and log most of its days", expected: "August spends 130% of Home's limit and is logged on 21 of its days.") { context in
+          let screen = CloseScreen(context)
+          try screen.openToday()
+          try screen.press(MoneyAccessibilityID.gameGotIt)
+          try screen.addExpense(amount: "1950")
+          try screen.openToday()
+          try screen.logMonth(from: 6, through: 24, of: "2026-08", today: false)
+        },
+        Step("Let August close", expected: "August closes over by more than 25%: a fine of 60 coins as far as coins allow and XP −40% for 30 days, shown on Hero.") {
+          context in
+          try CloseScreen(context).relaunch(at: "2026-09-06T10:00:00Z")
+        } assertions: { context in
+          try CloseScreen(context).expectOverspentClose("2026-08-01", fine: 60, penalty: "40%", days: 30, coins: coins)
         },
       ]
     ).run(in: self)

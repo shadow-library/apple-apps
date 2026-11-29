@@ -3,17 +3,19 @@ import ShadowCore
 import ShadowUITesting
 import XCTest
 
-nonisolated final class MemoirMoneyFlows: XCTestCase {
-  private static let everythingDefault = UITestLaunch(scenario: "everything-default")
-  private static let moneyHistory = UITestLaunch(scenario: "money-history")
-  private static let goalReady = UITestLaunch(scenario: "goal-ready")
-  private static let datePickerParts: [CoverageExemption] = [.descendants(of: .datePicker)]
+nonisolated class MemoirMoneyFlowCase: XCTestCase {
+  fileprivate static let everythingDefault = UITestLaunch(scenario: "everything-default")
+  fileprivate static let moneyHistory = UITestLaunch(scenario: "money-history")
+  fileprivate static let goalReady = UITestLaunch(scenario: "goal-ready")
+  fileprivate static let datePickerParts: [CoverageExemption] = [.descendants(of: .datePicker)]
   /// SwiftUI's Menu nests a bare, unlabelled button inside the identified one, and the exemption can't name it.
-  private static let menuButtons: [CoverageExemption] = datePickerParts + [.nested(.button, in: .button)]
-  private static let systemCalendar: [CoverageExemption] = [.role(.datePicker)]
+  fileprivate static let menuButtons: [CoverageExemption] = datePickerParts + [.nested(.button, in: .button)]
+  fileprivate static let systemCalendar: [CoverageExemption] = [.role(.datePicker)]
   /// The system calendar's month and day controls and its dismiss region exist only on the phone.
-  private static let calendarDevices: Set<UITestDevice.Kind> = [.phone]
+  fileprivate static let calendarDevices: Set<UITestDevice.Kind> = [.phone]
+}
 
+nonisolated final class MemoirBudgetFlows: MemoirMoneyFlowCase {
   @MainActor
   func testShouldStageLimitChanges() throws {
     try Flow(
@@ -95,6 +97,110 @@ nonisolated final class MemoirMoneyFlows: XCTestCase {
     ).run(in: self)
   }
 
+  @MainActor
+  func testShouldMoveBudgetPaceWithSpending() throws {
+    try Flow(
+      id: "memoir.budgets.pace", title: "A budget's pace moves from on track to at risk to over", app: "Memoir", checklist: ["13.9"], tags: ["money", "budgets"],
+      launch: Self.everythingDefault, coverageExemptions: Self.datePickerParts,
+      steps: [
+        Step("Spend part of Home's limit", expected: "Home is on track, with what is safe to spend a day.") { context in
+          try context.addExpense(amount: "600", note: "Furniture")
+        } assertions: { context in
+          try context.expectLabel(MoneyAccessibilityID.overviewBudget(ScenarioRecord.home), contains: ["On track", "a day to stay within"])
+        },
+        Step("Spend to 80 percent", expected: "Home is at risk.") { context in
+          try context.addExpense(amount: "600", note: "Laptop")
+        } assertions: { context in
+          try context.expectLabel(MoneyAccessibilityID.overviewBudget(ScenarioRecord.home), contains: ["At risk"])
+        },
+        Step("Spend past the limit", expected: "Home is over.") { context in
+          try context.addExpense(amount: "400", note: "Bike")
+        } assertions: { context in
+          try context.expectLabel(MoneyAccessibilityID.overviewBudget(ScenarioRecord.home), contains: ["Over by €100.00"])
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
+  func testShouldAddBudgetsUpApproximately() throws {
+    let consolidated = Captured()
+    try Flow(
+      id: "memoir.budgets.consolidated", title: "The consolidated view adds budgets in euros, approximately, leaving pending rates out", app: "Memoir",
+      checklist: ["13.10"], tags: ["money", "budgets"], launch: Self.everythingDefault, devices: Self.calendarDevices, coverageExemptions: Self.datePickerParts,
+      steps: [
+        Step("Turn on the consolidated view", expected: "It adds the budgets in euros, labelled approximate.") { context in
+          try context.openMoney()
+          try context.toggleRevealed(MoneyAccessibilityID.overviewConsolidatedToggle)
+        } assertions: { context in
+          consolidated.text = try context.labelText(of: MoneyAccessibilityID.overviewConsolidatedApproximate)
+        },
+        Step("Add a kroner expense whose day has a rate", expected: "The consolidated spending rises by its euro value.") { context in
+          try context.addExpense(amount: "100", note: "Ferry", currency: "DKK")
+        } assertions: { context in
+          try context.expectChange(of: MoneyAccessibilityID.overviewConsolidatedApproximate, from: consolidated.text, by: Decimal(string: "13.41") ?? 0)
+          try context.waitForAbsence(MoneyAccessibilityID.overviewPendingNote, timeout: 2)
+          consolidated.text = try context.labelText(of: MoneyAccessibilityID.overviewConsolidatedApproximate)
+        },
+        Step(
+          "Add a kroner expense dated a day without a rate", expected: "Its rate is pending, so it doesn't count against what is left.",
+          coverageExemptions: Self.systemCalendar
+        ) { context in
+          try context.addExpense(amount: "100", note: "Museum", currency: "DKK", day: "June 14")
+        } assertions: { context in
+          try context.reveal(MoneyAccessibilityID.overviewPendingNote)
+          try context.expectChange(of: MoneyAccessibilityID.overviewConsolidatedApproximate, from: consolidated.text, by: 0)
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
+  func testShouldShowSavedUnderBudget() throws {
+    try Flow(
+      id: "memoir.savings.card", title: "Saved under budget shows what can be drawn, the pace and the deposits", app: "Memoir", checklist: ["14.1"],
+      tags: ["money", "savings"], launch: Self.moneyHistory, coverageExemptions: Self.datePickerParts,
+      steps: [
+        Step("Open the savings card", expected: "It shows what can be drawn, the pace, this month and the last months' deposits.") { context in
+          try context.openMoney()
+          try context.reveal(MoneyAccessibilityID.savingsStanding)
+        } assertions: { context in
+          try context.expectLabel(MoneyAccessibilityID.savingsStanding, contains: ["€584.00", "€2,084.00"])
+          try context.expectLabel(MoneyAccessibilityID.savingsPace, contains: ["€194.67"])
+          try context.waitFor(MoneyAccessibilityID.savingsLiveMonth)
+          try context.expectSavingsMonths()
+        }
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
+  func testShouldSetACategoryEssential() throws {
+    try Flow(
+      id: "memoir.savings.essential-category", title: "A category's Essential toggle and its default", app: "Memoir", checklist: ["14.11"], tags: ["money", "savings"],
+      launch: Self.moneyHistory, coverageExemptions: Self.menuButtons,
+      steps: [
+        Step("Open Pets' menu", expected: "Pets is essential by the owner's choice.") { context in
+          try context.openCategories()
+          try context.tapRevealed(MoneyAccessibilityID.categoryRowMenu("pets"))
+        } assertions: { context in
+          try context.expectSelected(MoneyAccessibilityID.categoryRowEssential("pets"), true)
+          try context.waitFor(MoneyAccessibilityID.categoryRowDefault("pets"))
+        },
+        Step("Use the default", expected: "Clearing the choice returns the built-in default.") { context in
+          try context.tap(MoneyAccessibilityID.categoryRowDefault("pets"))
+          try context.waitForAbsence(MoneyAccessibilityID.categoryRowDefault("pets"))
+          try context.tapRevealed(MoneyAccessibilityID.categoryRowMenu("pets"))
+        } assertions: { context in
+          try context.expectSelected(MoneyAccessibilityID.categoryRowEssential("pets"), false)
+          try context.waitForAbsence(MoneyAccessibilityID.categoryRowDefault("pets"), timeout: 2)
+        },
+      ]
+    ).run(in: self)
+  }
+}
+
+nonisolated final class MemoirSpendingFlows: MemoirMoneyFlowCase {
   @MainActor
   func testShouldLimitHowFarATripMayStartBack() throws {
     try Flow(
@@ -219,64 +325,6 @@ nonisolated final class MemoirMoneyFlows: XCTestCase {
   }
 
   @MainActor
-  func testShouldMoveBudgetPaceWithSpending() throws {
-    try Flow(
-      id: "memoir.budgets.pace", title: "A budget's pace moves from on track to at risk to over", app: "Memoir", checklist: ["13.9"], tags: ["money", "budgets"],
-      launch: Self.everythingDefault, coverageExemptions: Self.datePickerParts,
-      steps: [
-        Step("Spend part of Home's limit", expected: "Home is on track, with what is safe to spend a day.") { context in
-          try context.addExpense(amount: "600", note: "Furniture")
-        } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.overviewBudget(ScenarioRecord.home), contains: ["On track", "a day to stay within"])
-        },
-        Step("Spend to 80 percent", expected: "Home is at risk.") { context in
-          try context.addExpense(amount: "600", note: "Laptop")
-        } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.overviewBudget(ScenarioRecord.home), contains: ["At risk"])
-        },
-        Step("Spend past the limit", expected: "Home is over.") { context in
-          try context.addExpense(amount: "400", note: "Bike")
-        } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.overviewBudget(ScenarioRecord.home), contains: ["Over by €100.00"])
-        },
-      ]
-    ).run(in: self)
-  }
-
-  @MainActor
-  func testShouldAddBudgetsUpApproximately() throws {
-    let consolidated = Captured()
-    try Flow(
-      id: "memoir.budgets.consolidated", title: "The consolidated view adds budgets in euros, approximately, leaving pending rates out", app: "Memoir",
-      checklist: ["13.10"], tags: ["money", "budgets"], launch: Self.everythingDefault, devices: Self.calendarDevices, coverageExemptions: Self.datePickerParts,
-      steps: [
-        Step("Turn on the consolidated view", expected: "It adds the budgets in euros, labelled approximate.") { context in
-          try context.openMoney()
-          try context.toggleRevealed(MoneyAccessibilityID.overviewConsolidatedToggle)
-        } assertions: { context in
-          consolidated.text = try context.labelText(of: MoneyAccessibilityID.overviewConsolidatedApproximate)
-        },
-        Step("Add a kroner expense whose day has a rate", expected: "The consolidated spending rises by its euro value.") { context in
-          try context.addExpense(amount: "100", note: "Ferry", currency: "DKK")
-        } assertions: { context in
-          try context.expectChange(of: MoneyAccessibilityID.overviewConsolidatedApproximate, from: consolidated.text, by: Decimal(string: "13.41") ?? 0)
-          try context.waitForAbsence(MoneyAccessibilityID.overviewPendingNote, timeout: 2)
-          consolidated.text = try context.labelText(of: MoneyAccessibilityID.overviewConsolidatedApproximate)
-        },
-        Step(
-          "Add a kroner expense dated a day without a rate", expected: "Its rate is pending, so it doesn't count against what is left.",
-          coverageExemptions: Self.systemCalendar
-        ) { context in
-          try context.addExpense(amount: "100", note: "Museum", currency: "DKK", day: "June 14")
-        } assertions: { context in
-          try context.reveal(MoneyAccessibilityID.overviewPendingNote)
-          try context.expectChange(of: MoneyAccessibilityID.overviewConsolidatedApproximate, from: consolidated.text, by: 0)
-        },
-      ]
-    ).run(in: self)
-  }
-
-  @MainActor
   func testShouldRefundPartAndRestOfAnExpense() throws {
     let expense = Captured()
     let spent = Captured()
@@ -386,26 +434,9 @@ nonisolated final class MemoirMoneyFlows: XCTestCase {
       ]
     ).run(in: self)
   }
+}
 
-  @MainActor
-  func testShouldShowSavedUnderBudget() throws {
-    try Flow(
-      id: "memoir.savings.card", title: "Saved under budget shows what can be drawn, the pace and the deposits", app: "Memoir", checklist: ["14.1"],
-      tags: ["money", "savings"], launch: Self.moneyHistory, coverageExemptions: Self.datePickerParts,
-      steps: [
-        Step("Open the savings card", expected: "It shows what can be drawn, the pace, this month and the last months' deposits.") { context in
-          try context.openMoney()
-          try context.reveal(MoneyAccessibilityID.savingsStanding)
-        } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.savingsStanding, contains: ["€584.00", "€2,084.00"])
-          try context.expectLabel(MoneyAccessibilityID.savingsPace, contains: ["€194.67"])
-          try context.waitFor(MoneyAccessibilityID.savingsLiveMonth)
-          try context.expectSavingsMonths()
-        }
-      ]
-    ).run(in: self)
-  }
-
+nonisolated final class MemoirGoalFlows: MemoirMoneyFlowCase {
   @MainActor
   func testShouldLimitGoalsAndReorderThem() throws {
     let lisbon = ScenarioRecord.id(.goal, "money-history", "lisbon")
@@ -659,31 +690,6 @@ nonisolated final class MemoirMoneyFlows: XCTestCase {
           try context.navigateBack()
         } assertions: { context in
           try context.expectChange(of: MoneyAccessibilityID.savingsStanding, from: savings.text, by: 480)
-        },
-      ]
-    ).run(in: self)
-  }
-
-  @MainActor
-  func testShouldSetACategoryEssential() throws {
-    try Flow(
-      id: "memoir.savings.essential-category", title: "A category's Essential toggle and its default", app: "Memoir", checklist: ["14.11"], tags: ["money", "savings"],
-      launch: Self.moneyHistory, coverageExemptions: Self.menuButtons,
-      steps: [
-        Step("Open Pets' menu", expected: "Pets is essential by the owner's choice.") { context in
-          try context.openCategories()
-          try context.tapRevealed(MoneyAccessibilityID.categoryRowMenu("pets"))
-        } assertions: { context in
-          try context.expectSelected(MoneyAccessibilityID.categoryRowEssential("pets"), true)
-          try context.waitFor(MoneyAccessibilityID.categoryRowDefault("pets"))
-        },
-        Step("Use the default", expected: "Clearing the choice returns the built-in default.") { context in
-          try context.tap(MoneyAccessibilityID.categoryRowDefault("pets"))
-          try context.waitForAbsence(MoneyAccessibilityID.categoryRowDefault("pets"))
-          try context.tapRevealed(MoneyAccessibilityID.categoryRowMenu("pets"))
-        } assertions: { context in
-          try context.expectSelected(MoneyAccessibilityID.categoryRowEssential("pets"), false)
-          try context.waitForAbsence(MoneyAccessibilityID.categoryRowDefault("pets"), timeout: 2)
         },
       ]
     ).run(in: self)
