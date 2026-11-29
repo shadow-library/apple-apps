@@ -10,7 +10,8 @@ public enum AuditPolicy: String, Sendable {
 /// What a flow needs from XCTest and the app, kept behind a seam so the bookkeeping runs without launching anything.
 @MainActor
 protocol FlowDriver: AnyObject {
-  func launch()
+  /// True when the launch was repeated because the tab bar came up without its identifiers.
+  func launch() -> Bool
   func runActivity(named name: String, _ body: () -> Void)
   func settledScreenshot(of target: StepScreenshot) -> Data?
   func attachScreenshot(_ png: Data, named name: String)
@@ -45,7 +46,7 @@ struct FlowSequencer {
 
   /// Returns the skip a step threw, which the caller rethrows so XCTest reports the test as skipped.
   func run() -> (any Error)? {
-    driver.launch()
+    if driver.launch() { recorder.recordLaunchRetry() }
     var skip: (any Error)?
     for (offset, step) in steps.enumerated() {
       guard recorder.shouldContinue else { break }

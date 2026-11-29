@@ -57,7 +57,13 @@ final class XCUIFlowDriver: FlowDriver {
     self.testCase = testCase
   }
 
-  func launch() { app.launch() }
+  func launch() -> Bool {
+    app.launch()
+    return LaunchHealth.settle(in: app) {
+      app.terminate()
+      app.launch()
+    }
+  }
 
   func runActivity(named name: String, _ body: () -> Void) {
     XCTContext.runActivity(named: name) { activity in

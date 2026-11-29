@@ -125,10 +125,12 @@ public struct FlowManifest: Codable, Equatable, Sendable {
   public var outcome: Outcome
   public var steps: [Step]
   public var rendezvous: [RendezvousMark]
+  public var notes: [String]?
 
   public init(
     app: String, flowID: String, title: String, checklist: [String], tags: [String], scenario: String?, device: UITestDevice, testIdentifier: String, runID: String?,
-    startedAt: Date, endedAt: Date, outcome: Outcome, steps: [Step], rendezvous: [RendezvousMark]
+    startedAt: Date, endedAt: Date, outcome: Outcome, steps: [Step], rendezvous: [RendezvousMark],
+    notes: [String]? = nil
   ) {
     self.schemaVersion = Self.currentSchemaVersion
     self.app = app
@@ -145,6 +147,7 @@ public struct FlowManifest: Codable, Equatable, Sendable {
     self.outcome = outcome
     self.steps = steps
     self.rendezvous = rendezvous
+    self.notes = notes
   }
 
   public func encode(to encoder: any Encoder) throws {
@@ -164,6 +167,7 @@ public struct FlowManifest: Codable, Equatable, Sendable {
     try container.encode(outcome, forKey: .outcome)
     try container.encode(steps, forKey: .steps)
     try container.encode(rendezvous, forKey: .rendezvous)
+    try container.encodeIfPresent(notes, forKey: .notes)
   }
 
   /// Sorted keys and whole-second ISO 8601 instants in UTC, which `JSONDecoder`'s `.iso8601` strategy reads back.

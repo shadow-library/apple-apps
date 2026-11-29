@@ -113,9 +113,10 @@ public struct FlowManifestRecord: Decodable, Equatable, Sendable {
   public var endedAt: Date?
   public var outcome: Outcome
   public var steps: [Step]
+  public var notes: [String]
 
   private enum CodingKeys: String, CodingKey {
-    case schemaVersion, app, flowID, title, checklist, tags, scenario, device, testIdentifier, runID, startedAt, endedAt, outcome, steps
+    case schemaVersion, app, flowID, title, checklist, tags, scenario, device, testIdentifier, runID, startedAt, endedAt, outcome, steps, notes
   }
 
   public init(from decoder: any Decoder) throws {
@@ -134,6 +135,7 @@ public struct FlowManifestRecord: Decodable, Equatable, Sendable {
     endedAt = try container.decodeIfPresent(Date.self, forKey: .endedAt)
     outcome = (try? container.decode(Outcome.self, forKey: .outcome)) ?? .unknown
     steps = try container.decodeIfPresent([Step].self, forKey: .steps) ?? []
+    notes = try container.decodeIfPresent([String].self, forKey: .notes) ?? []
   }
 
   public static func decode(_ data: Data) throws(ReportError) -> FlowManifestRecord {

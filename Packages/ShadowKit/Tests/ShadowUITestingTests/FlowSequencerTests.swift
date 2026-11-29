@@ -9,6 +9,7 @@ import XCTest
 private final class FakeDriver: FlowDriver {
   let recorder: FlowRecorder
   var launchFailure: StepFailure?
+  var launchRetries = false
   var audit: Result<[FlowManifest.AuditIssue], any Error> = .success([])
   var tree = UIElementNode(role: .application, frame: CGRect(x: 0, y: 0, width: 400, height: 800))
   var screenshot: Data? = Data([1, 2, 3])
@@ -19,9 +20,10 @@ private final class FakeDriver: FlowDriver {
 
   init(recorder: FlowRecorder) { self.recorder = recorder }
 
-  func launch() {
+  func launch() -> Bool {
     events.append("launch")
     if let launchFailure { recorder.record(launchFailure) }
+    return launchRetries
   }
 
   func runActivity(named name: String, _ body: () -> Void) {
@@ -118,6 +120,18 @@ struct FlowSequencerTests {
     #expect(manifest.steps.map(\.screenshot) == ["memoir.sample/01-step-1.png", "memoir.sample/02-step-2.png"])
     #expect(manifest.steps.map(\.offsetStart) == [1, 3])
     #expect(manifest.steps.map(\.offsetEnd) == [2, 4])
+  }
+
+  @Test("should note a relaunch the driver reports and nothing otherwise")
+  func shouldNoteLaunchRetry() {
+    let quiet = Self.harness(steps: 1)
+    _ = quiet.run([Self.step(1)])
+    #expect(quiet.manifest().notes == nil)
+    let retried = Self.harness(steps: 1)
+    retried.driver.launchRetries = true
+    _ = retried.run([Self.step(1)])
+    #expect(retried.manifest().notes == ["Relaunched once: the tab bar came up without its identifiers (F-launch-tab-ids)."])
+    #expect(retried.manifest().outcome == .passed)
   }
 
   @Test("should screenshot a failing step, skip its audit and identifier check, and never run the steps after it")

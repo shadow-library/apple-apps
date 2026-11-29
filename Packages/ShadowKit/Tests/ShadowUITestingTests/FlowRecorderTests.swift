@@ -162,4 +162,14 @@ struct FlowRecorderTests {
     #expect(manifest.steps[0].outcome == .passed)
     #expect(manifest.steps[1].startedAt == nil)
   }
+
+  @Test("should name the running step in a launch retry note")
+  func shouldNameRunningStepInLaunchRetryNote() {
+    let recorder = Self.recorder()
+    recorder.begin(step: 1, at: Self.at(1))
+    recorder.recordLaunchRetry()
+    recorder.end(at: Self.at(2))
+    let manifest = recorder.manifest(endedAt: Self.at(3))
+    #expect(manifest.notes == ["Relaunched once during step 2 \u{201C}Two\u{201D}: the tab bar came up without its identifiers (F-launch-tab-ids)."])
+  }
 }

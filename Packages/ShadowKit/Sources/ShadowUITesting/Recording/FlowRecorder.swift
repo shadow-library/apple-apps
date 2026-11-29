@@ -59,6 +59,7 @@ final class FlowRecorder: Sendable {
     var running: Int?
     var lateFailure = false
     var rendezvous: [FlowManifest.RendezvousMark] = []
+    var notes: [String] = []
 
     var isStopped: Bool { lateFailure || steps.contains(where: \.hasStopped) }
   }
@@ -124,6 +125,14 @@ final class FlowRecorder: Sendable {
     state.withLock { $0.rendezvous.append(mark) }
   }
 
+  func recordLaunchRetry() {
+    state.withLock { state in
+      var location = ""
+      if let running = state.running { location = " during step \(running + 1) \u{201C}\(state.steps[running].plan.title)\u{201D}" }
+      state.notes.append("Relaunched once\(location): \(LaunchHealth.tabBarWithoutIdentifiersNote)")
+    }
+  }
+
   func end(at instant: Date) {
     state.withLock { state in
       guard let running = state.running else { return }
@@ -170,7 +179,7 @@ final class FlowRecorder: Sendable {
       app: header.app, flowID: header.flowID, title: header.title, checklist: header.checklist, tags: header.tags, scenario: header.scenario, device: header.device,
       testIdentifier: header.testIdentifier, runID: header.runID, startedAt: startedAt, endedAt: endedAt,
       outcome: Self.outcome(of: steps, explicitSkip: snapshot.steps.contains { $0.skipReason != nil }, lateFailure: snapshot.lateFailure), steps: steps,
-      rendezvous: snapshot.rendezvous)
+      rendezvous: snapshot.rendezvous, notes: snapshot.notes.isEmpty ? nil : snapshot.notes)
   }
 
   /// A flow cut short with nothing failed or skipped on purpose did not pass, so it counts as failed.

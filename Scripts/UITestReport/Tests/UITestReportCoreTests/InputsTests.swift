@@ -18,6 +18,14 @@ struct InputsTests {
     #expect(manifest.steps[0].startedAt == Date(timeIntervalSince1970: 1_795_673_701))
   }
 
+  @Test func shouldReadNotesFromAFlowManifestAndDefaultToNone() throws {
+    #expect(try Fixture.flowManifest().notes.isEmpty)
+    var json = try #require(String(data: Fixture.data("flow-manifest.json"), encoding: .utf8))
+    json = json.replacingOccurrences(of: "\"schemaVersion\":1", with: "\"schemaVersion\":1,\"notes\":[\"Relaunched once.\"]")
+
+    #expect(try FlowManifestRecord.decode(Data(json.utf8)).notes == ["Relaunched once."])
+  }
+
   @Test func shouldRefuseAFlowManifestOfAnotherSchemaVersion() throws {
     var json = try #require(String(data: Fixture.data("flow-manifest.json"), encoding: .utf8))
     json = json.replacingOccurrences(of: "\"schemaVersion\":1", with: "\"schemaVersion\":2")

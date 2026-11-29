@@ -287,6 +287,7 @@ public struct ReportRenderer: Sendable {
     if let test = flow.testIdentifier { parts.append("<p class=\"muted\"><code>\(HTML.escape(test))</code></p>") }
     if !flow.hasManifest { parts.append("<p class=\"banner info\">No flow manifest: only the test's outcome is known.</p>") }
     if let skip = flow.skipMessage { parts.append("<p class=\"muted\">\(HTML.escape(skip))</p>") }
+    if !flow.notes.isEmpty { parts.append("<ul class=\"notes muted\">\(flow.notes.map { "<li>\(HTML.escape($0))</li>" }.joined())</ul>") }
     if !flow.failures.isEmpty { parts.append("<ul class=\"failures\">\(flow.failures.map(failureItem).joined())</ul>") }
     if flow.videos.isEmpty {
       if flow.hasManifest { parts.append("<p class=\"muted\">No video.</p>") }

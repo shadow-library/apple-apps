@@ -25,6 +25,15 @@ struct ReportRendererTests {
     #expect(!html.contains("<missing>"))
   }
 
+  @Test func shouldRenderAFlowsNotesWithoutChangingItsOutcome() {
+    var flow = Sample.flow("a", outcome: .passed, steps: [])
+    flow.notes = ["Relaunched once: <tab bar>"]
+    let html = render(Sample.report(devices: [Sample.device(.phone, flows: [flow])]))
+
+    #expect(html.contains("<li>Relaunched once: &lt;tab bar&gt;</li>"))
+    #expect(html.contains("<span class=\"badge pass\">passed</span>"))
+  }
+
   @Test func shouldRenderASkippedFlowWithoutAManifest() {
     var flow = FlowReport(key: "test:LegacyTests/testShouldSkip", flowID: nil, title: "testShouldSkip()", testIdentifier: "LegacyTests/testShouldSkip()", outcome: .skipped)
     flow.skipMessage = "Test skipped - not a regression test"

@@ -248,12 +248,14 @@ public struct FlowReport: Codable, Equatable, Sendable {
   public var scenario: String?
   public var failures: [FailureReport]
   public var skipMessage: String?
+  public var notes: [String]
   public var steps: [StepReport]
   public var videos: [VideoReport]
 
   public init(
     key: String, flowID: String?, title: String, testIdentifier: String?, outcome: Outcome, durationSeconds: Double? = nil, tags: [String] = [], checklist: [String] = [],
-    scenario: String? = nil, failures: [FailureReport] = [], skipMessage: String? = nil, steps: [StepReport] = [], videos: [VideoReport] = []
+    scenario: String? = nil, failures: [FailureReport] = [], skipMessage: String? = nil, notes: [String] = [], steps: [StepReport] = [],
+    videos: [VideoReport] = []
   ) {
     self.key = key
     self.flowID = flowID
@@ -266,6 +268,7 @@ public struct FlowReport: Codable, Equatable, Sendable {
     self.scenario = scenario
     self.failures = failures
     self.skipMessage = skipMessage
+    self.notes = notes
     self.steps = steps
     self.videos = videos
   }

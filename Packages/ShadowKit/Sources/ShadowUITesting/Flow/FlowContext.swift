@@ -115,6 +115,8 @@ public final class FlowContext {
     let next = launch ?? self.launch
     do {
       try next.relaunch(app, runID: environment.runID, vaultKey: vaultKey)
+      let retried = try LaunchHealth.settle(in: app) { () throws(UITestLaunchError) in try next.relaunch(app, runID: environment.runID, vaultKey: vaultKey) }
+      if retried { recorder.recordLaunchRetry() }
     } catch {
       throw FlowStepError(.launchOptions(error), file: file, line: line)
     }

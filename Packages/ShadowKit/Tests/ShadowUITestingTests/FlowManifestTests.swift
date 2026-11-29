@@ -81,6 +81,14 @@ struct FlowManifestTests {
     #expect(try FlowManifest.decode(manifest.jsonData()) == manifest)
   }
 
+  @Test("should write notes only when there are some, and read them back")
+  func shouldWriteNotesOnlyWhenPresent() throws {
+    var manifest = Self.sample()
+    #expect(!String(decoding: try manifest.jsonData(), as: UTF8.self).contains("\"notes\""))
+    manifest.notes = ["Relaunched once."]
+    #expect(try FlowManifest.decode(manifest.jsonData()).notes == ["Relaunched once."])
+  }
+
   @Test("should refuse text that is not a manifest")
   func shouldRefuseTextThatIsNotAManifest() {
     #expect(throws: FlowError.self) { try FlowManifest.decode(Data("{}".utf8)) }

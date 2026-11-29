@@ -109,8 +109,8 @@ private struct JoinState {
       FlowReport(
         key: key, flowID: manifest?.flowID, title: manifest?.title ?? test?.name ?? identifier, testIdentifier: identifier, outcome: test?.outcome ?? manifest?.outcome ?? .unknown,
         durationSeconds: test?.durationSeconds ?? duration(manifest), tags: manifest?.tags ?? [], checklist: manifest?.checklist ?? [], scenario: manifest?.scenario,
-        failures: manifest == nil ? test?.failures ?? [] : outsideStepFailures(test, manifest: manifest), skipMessage: test?.skipMessage, steps: steps,
-        videos: videos))
+        failures: manifest == nil ? test?.failures ?? [] : outsideStepFailures(test, manifest: manifest), skipMessage: test?.skipMessage, notes: manifest?.notes ?? [],
+        steps: steps, videos: videos))
   }
 
   private func duration(_ manifest: FlowManifestRecord?) -> Double? {

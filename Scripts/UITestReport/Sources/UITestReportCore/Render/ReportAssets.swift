@@ -60,7 +60,7 @@ enum ReportAssets {
     .step, .step-change { border-top: 1px solid var(--line); padding: 10px 0; }
     .step h5, .step-change h4 { margin: 0 0 4px; font-size: 15px; }
     .expected { margin: 4px 0; font-style: italic; }
-    .failures { margin: 4px 0; padding-left: 18px; }
+    .failures, .notes { margin: 4px 0; padding-left: 18px; }
     .thumb img { display: block; max-width: 100%; max-height: 360px; border: 1px solid var(--line); border-radius: 6px; margin: 6px 0; }
     .compare { display: flex; flex-wrap: wrap; gap: 12px; }
     .compare figure { margin: 0; flex: 1 1 220px; max-width: 420px; }
