@@ -121,7 +121,7 @@ Read `README.md` first; it covers layout, modules and tasks.
 - A flow that finds a real app bug fails and reports it; it never works around it.
 - Novel Forge's device defaults read at launch (AI services, adult confirmation, library welcome, finalize acknowledgements) go through `AppDefaults.suite(for: .novelForge)`, never `.standard`; the worker preference uses its own tests suite whenever `VaultDirectory.isHostedByTests`.
 - A confirmation dialog passes the presented value into its action (`presenting:`); never re-read state that its `isPresented` setter clears first, or the action finds nothing.
-- UI-test reports, screenshots and video stay under the gitignored `scratch-pad/` (`scratch-pad/ui-reports/<app>/`) and are never committed.
+- UI-test reports, screenshots and video stay under the gitignored `ui-test-results/` (`ui-test-results/reports/<app>/`, in the main checkout) and are never committed.
 
 ## Verifying a change
 

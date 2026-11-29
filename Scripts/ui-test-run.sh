@@ -3,15 +3,17 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 readonly REPO_ROOT
-# scratch-pad is shared by every worktree of the repository, and one derived-data folder built from two checkouts fails to resolve modules.
+# Results live in the main checkout so every worktree shares one lock on the one simulator; one derived-data folder built from two checkouts fails to resolve modules.
+RESULTS_ROOT="$(cd "$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir)/.." && pwd -P)/ui-test-results"
+readonly RESULTS_ROOT
 CHECKOUT_KEY="$(printf '%s' "$REPO_ROOT" | shasum | cut -c1-8)"
 readonly CHECKOUT_KEY
 readonly WORKSPACE="$REPO_ROOT/ShadowLibrary.xcworkspace"
-readonly REPORTS_ROOT="$REPO_ROOT/scratch-pad/ui-reports"
-readonly DERIVED_DATA="$REPO_ROOT/scratch-pad/uitest-derived-data-$CHECKOUT_KEY"
+readonly REPORTS_ROOT="$RESULTS_ROOT/reports"
+readonly DERIVED_DATA="$RESULTS_ROOT/build/derived-data-$CHECKOUT_KEY"
 readonly REPORT_PACKAGE="$REPO_ROOT/Scripts/UITestReport"
-readonly REPORT_BUILD="$REPO_ROOT/scratch-pad/uitest-report-build-$CHECKOUT_KEY"
-readonly LOCK_FILE="$REPO_ROOT/scratch-pad/uitest-run.lock"
+readonly REPORT_BUILD="$RESULTS_ROOT/build/report-tool-$CHECKOUT_KEY"
+readonly LOCK_FILE="$RESULTS_ROOT/run.lock"
 readonly BUILD_CONFIGURATION=UITest
 readonly CONFIGURATION_RULE="UI tests run only in $BUILD_CONFIGURATION: Release has none of the UI-test isolation, and Debug runs as the owner's bundle id"
 readonly SIMULATOR_NAME="iPhone 17"
@@ -36,7 +38,7 @@ against=""
 report_run=""
 open_report=true
 skip_generate=false
-timeout=3600
+timeout=10800
 
 app_dir=""
 run_dir=""
@@ -76,14 +78,15 @@ Options:
   --no-open                    Do not open the report when it is built
   -h, --help                   Show this help
 
-Output (contract K4): scratch-pad/ui-reports/<app>/<run-id>/ with index.html, manifest.json, shots/, video/,
+Output (contract K4): ui-test-results/reports/<app>/<run-id>/ with index.html, manifest.json, shots/, video/,
 result-<device>.xcresult and logs/, plus the accepted and latest links. A run id is YYYYMMDD-HHMMSS-<sha7>; a dirty tree
 is recorded in the report. An app's first run becomes its accepted run once it has results from a device and was neither
 stopped at setup nor interrupted. The last $KEEP_RUNS runs and the accepted one are kept; older runs listed in runs.txt are
 deleted. The report is built even when the build or a test fails, and the script exits with the tests' status. Runs take
-turns through a lock on scratch-pad/uitest-run.lock, since they share the simulator. Each checkout (worktree) builds into
-its own scratch-pad/uitest-derived-data-<checkout key> and scratch-pad/uitest-report-build-<checkout key>, the key
-being the first 8 hex digits of the SHA-1 of the checkout's physical path ($CHECKOUT_KEY here).
+turns through a lock on ui-test-results/run.lock, since they share the simulator. ui-test-results/ is gitignored and
+sits in the main checkout, shared by its worktrees. Each checkout (worktree) builds into its own
+ui-test-results/build/derived-data-<checkout key> and build/report-tool-<checkout key>, the key being the first 8 hex
+digits of the SHA-1 of the checkout's physical path ($CHECKOUT_KEY here).
 
 The $SIMULATOR_NAME simulator is erased at the start of every inert run, so anything on it is lost. A run refuses to start
 while it is booted (something else is using it). It is booted with a 9:41 status bar, full battery, Wi-Fi, light

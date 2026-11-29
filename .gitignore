@@ -25,6 +25,9 @@ DerivedData/
 .env.*
 !.env.example
 
+# UI-test reports, screenshots, video and build caches (Scripts/ui-test-run.sh)
+ui-test-results/
+
 # Agent scratch space
 scratch-pad/
 .worktrees/
