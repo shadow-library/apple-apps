@@ -122,6 +122,7 @@ Read `README.md` first; it covers layout, modules and tasks.
 - Novel Forge's device defaults read at launch (AI services, adult confirmation, library welcome, finalize acknowledgements) go through `AppDefaults.suite(for: .novelForge)`, never `.standard`; the worker preference uses its own tests suite whenever `VaultDirectory.isHostedByTests`.
 - A confirmation dialog passes the presented value into its action (`presenting:`); never re-read state that its `isPresented` setter clears first, or the action finds nothing.
 - UI-test reports, screenshots and video stay under the gitignored `ui-test-results/` (`ui-test-results/reports/<app>/`, in the main checkout) and are never committed.
+- A Mac UI-test plan keeps XCTest's own screenshots off (`uiTestingScreenshotsLifetime` and `systemAttachmentLifetime` `keepNever`, checked by `mise run check:build-options`), since they capture every display; Mac flows attach only window or element shots, never `XCUIScreen`.
 
 ## Verifying a change
 

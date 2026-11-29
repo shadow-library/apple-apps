@@ -257,9 +257,11 @@ func checkTestPlan(app: String, target name: String, isMac: Bool) {
   checker.expectEqual(plan["testTargets"][0]["target"]["name"].raw, name, "\(path) test target")
   checker.expectEqual(plan["testTargets"][0]["target"]["containerPath"].raw, "container:\(app).xcodeproj", "\(path) container")
   checker.expectEqual(options["preferredScreenCaptureFormat"].raw, isMac ? "screenshots" : "screenRecording", "\(path) preferredScreenCaptureFormat")
-  for lifetime in ["uiTestingScreenshotsLifetime", "systemAttachmentLifetime", "userAttachmentLifetime"] {
-    checker.expectEqual(options[lifetime].raw, "keepAlways", "\(path) \(lifetime)")
-  }
+  // XCTest's own Mac screenshots (automatic and on failure) take every display, the owner's desktop with them; flows attach window-only shots.
+  let screenLifetime = isMac ? "keepNever" : "keepAlways"
+  checker.expectEqual(options["uiTestingScreenshotsLifetime"].raw, screenLifetime, "\(path) uiTestingScreenshotsLifetime")
+  checker.expectEqual(options["systemAttachmentLifetime"].raw, screenLifetime, "\(path) systemAttachmentLifetime")
+  checker.expectEqual(options["userAttachmentLifetime"].raw, "keepAlways", "\(path) userAttachmentLifetime")
   checker.expectEqual(options["language"].raw, "en", "\(path) language")
   checker.expectEqual(options["region"].raw, "US", "\(path) region")
 }

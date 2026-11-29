@@ -12,8 +12,8 @@
     "language" : "en",
     "preferredScreenCaptureFormat" : "screenshots",
     "region" : "US",
-    "systemAttachmentLifetime" : "keepAlways",
-    "uiTestingScreenshotsLifetime" : "keepAlways",
+    "systemAttachmentLifetime" : "keepNever",
+    "uiTestingScreenshotsLifetime" : "keepNever",
     "userAttachmentLifetime" : "keepAlways"
   },
   "testTargets" : [
