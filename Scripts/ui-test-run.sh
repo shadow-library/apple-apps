@@ -39,6 +39,7 @@ report_run=""
 open_report=true
 skip_generate=false
 timeout=10800
+workers=3
 
 app_dir=""
 run_dir=""
@@ -73,6 +74,9 @@ Options:
   --against <run-id>           Compare with this run instead of the accepted one
   --run <run-id>               uitest:report only: the run to rebuild (default: latest)
   --skip-generate              Reuse the generated workspace instead of running mise run bootstrap first
+  --workers <n>                iPhone flows run on n temporary clones of the simulator at once (default: $workers; 1 runs
+                               them one at a time on the simulator itself). Xcode hands out whole suites, deletes the
+                               clones afterwards, and the Mac always runs one flow at a time
   --timeout <seconds>          Limit for each device's xcodebuild run (default: $timeout). On expiry xcodebuild is
                                interrupted, given ${CANCEL_GRACE}s to write its result bundle, then killed
   --no-open                    Do not open the report when it is built
@@ -133,6 +137,7 @@ parse_arguments() {
       --run) report_run="${2:?--run needs a value}"; shift 2 ;;
       --skip-generate) skip_generate=true; shift ;;
       --timeout) timeout="${2:?--timeout needs a value}"; shift 2 ;;
+      --workers) workers="${2:?--workers needs a value}"; shift 2 ;;
       --no-open) open_report=false; shift ;;
       -h | --help) usage; exit 0 ;;
       -configuration | --configuration | --configuration=* | -configuration=*) fail "$CONFIGURATION_RULE" ;;
@@ -154,6 +159,7 @@ parse_arguments() {
     *) fail "unknown sync mode '$sync' (expected inert)" ;;
   esac
   [[ "$timeout" =~ ^[1-9][0-9]*$ ]] || fail "--timeout needs a whole number of seconds"
+  [[ "$workers" =~ ^[1-9][0-9]?$ ]] || fail "--workers needs a whole number from 1 to 99"
   local id
   for id in "$accept_id" "$against" "$report_run"; do
     [[ -z "$id" || "$id" =~ $RUN_ID_PATTERN || "$id" == latest ]] || fail "'$id' is not a run id (YYYYMMDD-HHMMSS-<sha7>)"
@@ -375,9 +381,13 @@ run_bounded() {
 
 run_device() {
   local device="$1" scheme destination status filter selected
-  local -a only_testing=() environment=(TEST_RUNNER_SHADOW_UITEST_RUN=1 "TEST_RUNNER_SHADOW_UITEST_RUN_ID=$run_id")
+  local -a only_testing=() parallel=(-parallel-testing-enabled NO) environment=(TEST_RUNNER_SHADOW_UITEST_RUN=1 "TEST_RUNNER_SHADOW_UITEST_RUN_ID=$run_id")
   case "$device" in
-    phone) scheme="${app}UITests"; destination="platform=iOS Simulator,id=$phone_udid" ;;
+    phone)
+      scheme="${app}UITests"
+      destination="platform=iOS Simulator,id=$phone_udid"
+      ((workers == 1)) || parallel=(-parallel-testing-enabled YES -parallel-testing-worker-count "$workers")
+      ;;
     mac) scheme="${app}MacUITests"; destination="platform=macOS" ;;
   esac
   while IFS= read -r filter; do only_testing+=("$filter"); done < <(filter_arguments "$scheme")
@@ -389,13 +399,13 @@ run_device() {
   set +e
   run_bounded "$timeout" "$CANCEL_GRACE" "$TIMED_OUT" env "${environment[@]}" \
     xcodebuild test -workspace "$WORKSPACE" -scheme "$scheme" -configuration "$BUILD_CONFIGURATION" -destination "$destination" -derivedDataPath "$DERIVED_DATA" \
-    -resultBundlePath "$run_dir/result-$device.xcresult" "${only_testing[@]+"${only_testing[@]}"}" 2>&1 |
+    -resultBundlePath "$run_dir/result-$device.xcresult" "${parallel[@]}" "${only_testing[@]+"${only_testing[@]}"}" 2>&1 |
     {
       trap '' INT
       tee "$run_dir/logs/$device-xcodebuild.log"
     } | {
       trap '' INT
-      grep --line-buffered -E "^Test Case .* (passed|failed|skipped)|error:|^\*\* " || true
+      grep --line-buffered -E "^Test [Cc]ase .* (passed|failed|skipped)|error:|^\*\* " || true
     }
   status="${PIPESTATUS[0]}"
   set -e
