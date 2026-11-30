@@ -80,14 +80,9 @@ private struct TodayScreen: View {
   private func loaded(_ snapshot: TodaySnapshot) -> some View {
     ScrollView {
       TimelineView(.everyMinute) { _ in
-        if sizeClass == .compact {
+        TodayColumnsLayout {
           main(snapshot)
-        } else {
-          HStack(alignment: .top, spacing: Spacing.space5) {
-            main(snapshot).frame(maxWidth: ShadowMetrics.readableWidth)
-            TodayRail(snapshot: snapshot).frame(width: ShadowMetrics.inspector)
-          }
-          .frame(maxWidth: .infinity)
+          if sizeClass != .compact { TodayRail(snapshot: snapshot) }
         }
       }
       .padding(Spacing.space4)

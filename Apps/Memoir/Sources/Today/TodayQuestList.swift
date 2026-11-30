@@ -111,6 +111,7 @@ struct TodayQuestRow: View {
           .font(.title2)
           .foregroundStyle(checkColor)
           .frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget)
+          .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .disabled(isBusy || !occurrence.actions.complete.isPossible(at: nowMillis))
@@ -119,7 +120,7 @@ struct TodayQuestRow: View {
       NavigationLink(value: MemoirRoute.quest(.detail(occurrence.quest.id))) {
         VStack(alignment: .leading, spacing: Spacing.space05) {
           Text(verbatim: name).shadowFont(.body).foregroundStyle(tone == .closed ? ShadowColor.textSecondary : ShadowColor.textPrimary)
-          Text(verbatim: TodayQuestRow.meta(occurrence)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+          metaLine
           if isUnsaved {
             Text(verbatim: QuestActionCopy.unsaved).shadowFont(.footnote).foregroundStyle(ShadowColor.dangerText)
               .accessibilityIdentifier(TodayAccessibilityID.questsRowUnsaved(occurrence.quest.id.uuidString))
@@ -131,13 +132,14 @@ struct TodayQuestRow: View {
       .buttonStyle(.plain)
       .accessibilityIdentifier(TodayAccessibilityID.questsRowOpen(occurrence.quest.id.uuidString))
       if tone == .closed, let state = occurrence.effectiveState {
-        ShadowBadge(Text(verbatim: QuestActionCopy.state(state))).accessibilityIdentifier(TodayAccessibilityID.questsRowState(occurrence.quest.id.uuidString))
+        ShadowBadge(Text(verbatim: QuestActionCopy.state(state, of: occurrence.quest.strictness))).accessibilityIdentifier(
+          TodayAccessibilityID.questsRowState(occurrence.quest.id.uuidString))
       }
       if occurrence.locked {
         ShadowBadge(Text("Locked", tableName: "Today")).accessibilityIdentifier(TodayAccessibilityID.questsRowLocked(occurrence.quest.id.uuidString))
       }
       Button(action: openActions) {
-        Image(systemName: "ellipsis.circle").frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget)
+        Image(systemName: "ellipsis.circle").frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget).contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .foregroundStyle(ShadowColor.textSecondary)
@@ -145,10 +147,24 @@ struct TodayQuestRow: View {
       .accessibilityIdentifier(TodayAccessibilityID.questsRowActions(occurrence.quest.id.uuidString))
     }
     .padding(.horizontal, Spacing.space2)
+    .padding(.vertical, Spacing.space1)
     .contextMenu {
       Button(action: openActions) { Text("Actions for \(name)", tableName: "Today") }
         .accessibilityIdentifier(TodayAccessibilityID.questsRowContextActions(occurrence.quest.id.uuidString))
     }
+  }
+
+  private var metaLine: some View {
+    let segments = Self.metaSegments(occurrence)
+    return ShadowFlowLayout(spacing: Spacing.space1, lineSpacing: Spacing.space05) {
+      ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+        Text(verbatim: index == segments.count - 1 ? segment : "\(segment) ·").fixedSize()
+      }
+    }
+    .shadowFont(.footnote)
+    .foregroundStyle(ShadowColor.textSecondary)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: Self.meta(occurrence)))
   }
 
   private var checkSymbol: String {
@@ -175,12 +191,14 @@ struct TodayQuestRow: View {
     case .completed?: String(localized: "Completed: \(name)", table: "Today")
     case .partial?: String(localized: "Partial: \(name)", table: "Today")
     case nil, .rescheduled?: String(localized: "Mark complete: \(name)", table: "Today")
-    case let state?: String(localized: "\(QuestActionCopy.state(state)): \(name)", table: "Today")
+    case let state?: String(localized: "\(QuestActionCopy.state(state, of: occurrence.quest.strictness)): \(name)", table: "Today")
     }
   }
 
   /// `occurrenceMeta` (`quest-presenters.ts:76-89`).
-  static func meta(_ occurrence: BoardOccurrence) -> String {
+  static func meta(_ occurrence: BoardOccurrence) -> String { metaSegments(occurrence).joined(separator: " · ") }
+
+  static func metaSegments(_ occurrence: BoardOccurrence) -> [String] {
     let time: String? =
       if case .recorded(.rescheduled) = occurrence.status, let minute = occurrence.log?.rescheduledToMinute {
         String(localized: "Moved to \(TodayFormat.time(minuteOfDay: minute))", table: "Today")
@@ -193,6 +211,6 @@ struct TodayQuestRow: View {
       time, xp > 0 ? String(localized: "+\(xp) XP", table: "Today") : nil, QuestActionCopy.stat(occurrence.quest.statAffinity),
       QuestActionCopy.strictness(occurrence.quest.strictness),
       streak.currentDays > 0 ? QuestActionCopy.streak(days: streak.currentDays, unit: streak.unit) : nil,
-    ].compactMap(\.self).joined(separator: " · ")
+    ].compactMap(\.self)
   }
 }

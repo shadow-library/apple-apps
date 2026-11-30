@@ -13,26 +13,26 @@ struct TodayHeroCard: View {
   let showsCrown: Bool
   var money: MoneyGameSnapshot?
   @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @ScaledMetric(relativeTo: .title2) private var crestSide = ShadowMetrics.tapTarget
+
+  private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
-      HStack(alignment: .top, spacing: Spacing.space3) {
-        crest
-        VStack(alignment: .leading, spacing: Spacing.space2) {
-          HStack(alignment: .firstTextBaseline) {
-            title
-            Spacer(minLength: Spacing.space2)
-            Label {
-              Text(verbatim: hero.coins.formatted())
-            } icon: {
-              Image(systemName: "circle.hexagonpath")
-            }
-            .shadowFont(.subheadline)
-            .foregroundStyle(ShadowColor.textSecondary)
-            .accessibilityLabel(Text("\(hero.coins) coins", tableName: "Today"))
-            .accessibilityIdentifier(TodayAccessibilityID.heroCardCoins)
-          }
-          levelProgress
+      let details = VStack(alignment: .leading, spacing: Spacing.space2) {
+        headline
+        levelProgress
+      }
+      if isLarge {
+        VStack(alignment: .leading, spacing: Spacing.space3) {
+          crest
+          details
+        }
+      } else {
+        HStack(alignment: .top, spacing: Spacing.space3) {
+          crest
+          details
         }
       }
       ShadowFlowLayout(spacing: Spacing.space3) {
@@ -56,12 +56,40 @@ struct TodayHeroCard: View {
     .accessibilityIdentifier(TodayAccessibilityID.heroCardCard)
   }
 
+  private var coins: some View {
+    Label {
+      Text(verbatim: hero.coins.formatted())
+    } icon: {
+      Image(systemName: "circle.hexagonpath")
+    }
+    .shadowFont(.subheadline)
+    .foregroundStyle(ShadowColor.textSecondary)
+    .accessibilityLabel(Text("\(hero.coins) coins", tableName: "Today"))
+    .accessibilityIdentifier(TodayAccessibilityID.heroCardCoins)
+  }
+
+  private var headline: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .firstTextBaseline) {
+        title
+        Spacer(minLength: Spacing.space2)
+        coins
+      }
+      VStack(alignment: .leading, spacing: Spacing.space1) {
+        title
+        coins
+      }
+    }
+  }
+
   private var crest: some View {
     VStack(spacing: 0) {
       Text(verbatim: hero.level.level.formatted()).shadowFont(.title2).foregroundStyle(ShadowColor.onAccent)
       Text("lvl", tableName: "Today").shadowFont(.caption2).foregroundStyle(ShadowColor.onAccent)
     }
-    .frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget)
+    .fixedSize()
+    .padding(Spacing.space1)
+    .frame(minWidth: crestSide, minHeight: crestSide)
     .background(ShadowColor.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("Level \(hero.level.level)", tableName: "Today"))
@@ -87,10 +115,18 @@ struct TodayHeroCard: View {
       ProgressView(value: Double(min(level.xpIntoLevel, level.xpForNextLevel)), total: Double(level.xpForNextLevel))
         .progressViewStyle(.shadowLinear)
         .accessibilityLabel(Text("Experience towards level \(level.level + 1)", tableName: "Today"))
-      HStack {
-        Text("\(level.xpIntoLevel.formatted()) / \(level.xpForNextLevel.formatted()) XP", tableName: "Today").monospacedDigit()
-        Spacer(minLength: Spacing.space2)
-        Text("\(max(0, level.xpForNextLevel - level.xpIntoLevel).formatted()) XP to level \(level.level + 1)", tableName: "Today")
+      let progress = Text("\(level.xpIntoLevel.formatted()) / \(level.xpForNextLevel.formatted()) XP", tableName: "Today").monospacedDigit()
+      let remaining = Text("\(max(0, level.xpForNextLevel - level.xpIntoLevel).formatted()) XP to level \(level.level + 1)", tableName: "Today")
+      ViewThatFits(in: .horizontal) {
+        HStack {
+          progress
+          Spacer(minLength: Spacing.space2)
+          remaining
+        }
+        VStack(alignment: .leading, spacing: Spacing.space05) {
+          progress
+          remaining
+        }
       }
       .shadowFont(.caption)
       .foregroundStyle(ShadowColor.textSecondary)
@@ -111,6 +147,8 @@ struct TodayHeroCard: View {
       }
       Text("HP \(hp.hpEnd) of \(hp.hpMax)", tableName: "Today").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
     }
+    .frame(minHeight: ShadowMetrics.tapTarget)
+    .contentShape(Rectangle())
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("HP \(hp.hpEnd) of \(hp.hpMax)", tableName: "Today"))
     .accessibilityIdentifier(TodayAccessibilityID.heroCardHp)

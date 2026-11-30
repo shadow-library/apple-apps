@@ -2,11 +2,16 @@ import MemoirCore
 import ShadowDesignSystem
 import SwiftUI
 
+private struct UnlockOffer: Identifiable {
+  let cosmetic: CosmeticID
+  var id: String { cosmetic.rawValue }
+}
+
 /// Cosmetics change nothing about how the game plays; a purchase asks first, an equip does not (`cosmetics-panel.tsx`).
 struct HeroCosmeticsSection: View {
   let deck: HeroDeck
   let model: HeroModel
-  @State private var confirming: CosmeticID?
+  @State private var confirming: UnlockOffer?
 
   var body: some View {
     let offers = deck.cosmetics.map { (standing: $0, offer: CosmeticOffer($0, in: deck)) }
@@ -35,32 +40,31 @@ struct HeroCosmeticsSection: View {
         ForEach(offers, id: \.standing.id) { item in card(item.standing, offer: item.offer) }
       }
     }
-    .confirmationDialog(
-      confirmationTitle, isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), titleVisibility: .visible, presenting: confirming
-    ) { cosmetic in
-      Button {
-        Task { await model.unlock(cosmetic) }
-      } label: {
-        Text("Unlock", tableName: "Hero")
-      }
-      .accessibilityIdentifier(HeroAccessibilityID.cosmeticsUnlockDialogUnlock)
-      Button(role: .cancel) {
-      } label: {
-        Text("Cancel", tableName: "Hero")
-      }
-      .accessibilityIdentifier(HeroAccessibilityID.cosmeticsUnlockDialogCancel)
-    } message: { cosmetic in
-      Text("Unlock \(HeroCatalogue.name(of: cosmetic)) for \(HeroCopy.coins(cosmetic.priceCoins ?? 0))? You have \(deck.coins).", tableName: "Hero")
+    .sheet(item: $confirming) { offer in
+      unlockSheet(offer.cosmetic)
     }
   }
 
-  private var confirmationTitle: Text {
-    guard let confirming else { return Text(verbatim: "") }
-    return Text("Unlock \(HeroCatalogue.name(of: confirming))", tableName: "Hero")
+  private func unlockSheet(_ cosmetic: CosmeticID) -> some View {
+    Text("Unlock \(HeroCatalogue.name(of: cosmetic)) for \(HeroCopy.coins(cosmetic.priceCoins ?? 0))? You have \(deck.coins).", tableName: "Hero")
+      .shadowFont(.body)
+      .foregroundStyle(ShadowColor.textSecondary)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(Spacing.space4)
+      .shadowFittedDetents()
+      .shadowSheetStyle(.form)
+      .shadowSheetHeader(
+        Text("Unlock \(HeroCatalogue.name(of: cosmetic))", tableName: "Hero"),
+        cancel: ShadowSheetCancel(Text("Cancel", tableName: "Hero"), identifier: HeroAccessibilityID.cosmeticsUnlockDialogCancel) { confirming = nil },
+        confirm: ShadowSheetConfirm(Text("Unlock", tableName: "Hero"), submitShortcut: true, identifier: HeroAccessibilityID.cosmeticsUnlockDialogUnlock) {
+          confirming = nil
+          Task { await model.unlock(cosmetic) }
+        })
   }
 
   private func card(_ standing: CosmeticStanding, offer: CosmeticOffer) -> some View {
-    let owned = offer == .equipped || offer == .owned || offer == .starter(equipped: true)
+    let isEquipped = offer == .equipped || offer == .starter(equipped: true)
+    let owned = isEquipped || offer == .owned
     return ShadowCard {
       VStack(alignment: .leading, spacing: Spacing.space2) {
         HStack(spacing: Spacing.space2) {
@@ -68,13 +72,14 @@ struct HeroCosmeticsSection: View {
             .foregroundStyle(owned ? ShadowColor.accentText : ShadowColor.textTertiary)
             .accessibilityHidden(true)
           Text(verbatim: HeroCatalogue.name(of: standing.id)).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
-          if offer == .equipped || offer == .starter(equipped: true) {
+          if isEquipped {
             ShadowBadge(Text("Equipped", tableName: "Hero"), intent: .info).accessibilityIdentifier(HeroAccessibilityID.cosmeticsEquipped(standing.id.rawValue))
           }
         }
         Text(verbatim: HeroCatalogue.note(of: standing.id)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
-        action(standing.id, offer: offer)
-          .accessibilityIdentifier(HeroAccessibilityID.cosmeticsAction(standing.id.rawValue))
+        if !isEquipped {
+          action(standing.id, offer: offer).accessibilityIdentifier(HeroAccessibilityID.cosmeticsAction(standing.id.rawValue))
+        }
       }
     }
   }
@@ -85,12 +90,7 @@ struct HeroCosmeticsSection: View {
     case .starter(equipped: false):
       Text("Starter crest", tableName: "Hero").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
     case .equipped, .starter(equipped: true):
-      Button {
-      } label: {
-        Text("Equipped", tableName: "Hero")
-      }
-      .buttonStyle(.shadowPlain)
-      .disabled(true)
+      EmptyView()
     case .owned:
       Button {
         Task { await model.equip(cosmetic) }
@@ -101,26 +101,16 @@ struct HeroCosmeticsSection: View {
       .disabled(model.pending != nil)
     case .affordable(let price):
       Button {
-        confirming = cosmetic
+        confirming = UnlockOffer(cosmetic: cosmetic)
       } label: {
         Text("Unlock for \(HeroCopy.coins(price))", tableName: "Hero")
       }
       .buttonStyle(.shadowBordered)
       .disabled(model.pending != nil)
     case .short(let shortfall):
-      Button {
-      } label: {
-        Text("\(shortfall) more coins", tableName: "Hero")
-      }
-      .buttonStyle(.shadowBordered)
-      .disabled(true)
+      Text("\(shortfall) more coins", tableName: "Hero").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
     case .achievementOnly:
-      Button {
-      } label: {
-        Text("Comes with an achievement", tableName: "Hero")
-      }
-      .buttonStyle(.shadowBordered)
-      .disabled(true)
+      Text("Comes with an achievement", tableName: "Hero").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
     }
   }
 }

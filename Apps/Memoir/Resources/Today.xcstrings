@@ -45,17 +45,6 @@
         }
       }
     },
-    "%@ gains a point.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ gains a point."
-          }
-        }
-      }
-    },
     "%@ is next · %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -218,7 +207,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld moves a week is the cap on %@ quests. Past it a move is recorded as a postpone instead of disappearing, so the history stays honest either way."
+            "value": "%#@moves@ a week is the cap on %2$@ quests. Past it a move is recorded as a postpone instead of disappearing, so the history stays honest either way."
+          },
+          "substitutions": {
+            "moves": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg move"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg moves"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -229,7 +240,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld moves a week is the cap on %@ quests. Past it a move is recorded as a postpone instead of disappearing, so the history stays honest either way. The cap frees up for occurrences from %@."
+            "value": "%#@moves@ a week is the cap on %2$@ quests. Past it a move is recorded as a postpone instead of disappearing, so the history stays honest either way. The cap frees up for occurrences from %3$@."
+          },
+          "substitutions": {
+            "moves": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg move"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg moves"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -350,7 +383,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld reschedules used in the last 7 days"
+            "value": "%#@count@ used in the last 7 days"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg reschedule"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg reschedules"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -456,17 +511,6 @@
         }
       }
     },
-    "A fixed time, with thirty minutes of grace. A break spends HP when the day closes, unless your intensity is gentle.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A fixed time, with thirty minutes of grace. A break spends HP when the day closes, unless your intensity is gentle."
-          }
-        }
-      }
-    },
     "A held shield bridges the break — the streak continues, but the shield is spent.": {
       "extractionState": "manual",
       "localizations": {
@@ -562,17 +606,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "A recovery quest is on today"
-          }
-        }
-      }
-    },
-    "A window the length of the quest. A break spends HP when the day closes, unless your intensity is gentle.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A window the length of the quest. A break spends HP when the day closes, unless your intensity is gentle."
           }
         }
       }
@@ -1293,17 +1326,6 @@
         }
       }
     },
-    "Judged on the day, not the hour. A break never costs HP.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Judged on the day, not the hour. A break never costs HP."
-          }
-        }
-      }
-    },
     "Keep the plan": {
       "extractionState": "manual",
       "localizations": {
@@ -1678,6 +1700,17 @@
         }
       }
     },
+    "Not done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not done"
+          }
+        }
+      }
+    },
     "Nothing else is scheduled yet.": {
       "extractionState": "manual",
       "localizations": {
@@ -1729,17 +1762,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offered after a missed quest. It never costs HP and keeps no streak."
-          }
-        }
-      }
-    },
-    "Offered the day after a miss. It never costs HP, keeps no streak and can never trigger another.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Offered the day after a miss. It never costs HP, keeps no streak and can never trigger another."
           }
         }
       }
@@ -1986,6 +2008,17 @@
         }
       }
     },
+    "Records it as kept and earns its XP. %@ gains a point.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records it as kept and earns its XP. %@ gains a point."
+          }
+        }
+      }
+    },
     "Recovery": {
       "extractionState": "manual",
       "localizations": {
@@ -2114,17 +2147,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Returner"
-          }
-        }
-      }
-    },
-    "Reward only. A break never costs HP, and ends a streak only if you keep one for it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reward only. A break never costs HP, and ends a streak only if you keep one for it."
           }
         }
       }

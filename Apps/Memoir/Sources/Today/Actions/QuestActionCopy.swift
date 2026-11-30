@@ -17,18 +17,6 @@ enum QuestActionCopy {
     }
   }
 
-  static func strictnessRule(_ strictness: Strictness) -> String {
-    switch strictness {
-    case .anchor:
-      String(localized: "A fixed time, with thirty minutes of grace. A break spends HP when the day closes, unless your intensity is gentle.", table: "Today")
-    case .routine:
-      String(localized: "A window the length of the quest. A break spends HP when the day closes, unless your intensity is gentle.", table: "Today")
-    case .goal: String(localized: "Judged on the day, not the hour. A break never costs HP.", table: "Today")
-    case .recovery: String(localized: "Offered the day after a miss. It never costs HP, keeps no streak and can never trigger another.", table: "Today")
-    case .optional: String(localized: "Reward only. A break never costs HP, and ends a streak only if you keep one for it.", table: "Today")
-    }
-  }
-
   static func stat(_ stat: StatAffinity) -> String {
     switch stat {
     case .discipline: String(localized: "Discipline", table: "Today")
@@ -49,6 +37,11 @@ enum QuestActionCopy {
     case .rescheduled: String(localized: "Moved", table: "Today")
     case .recovery: String(localized: "Recovery", table: "Today")
     }
+  }
+
+  static func state(_ state: QuestLogState, of strictness: Strictness) -> String {
+    if state == .missed, strictness == .optional { return String(localized: "Not done", table: "Today") }
+    return Self.state(state)
   }
 
   static func reason(_ tag: ReasonTag) -> String {
@@ -124,8 +117,7 @@ enum QuestActionCopy {
     let notes = [streakNote(occurrence.breakCost), costNote(occurrence)]
     switch kind {
     case .complete:
-      return [strictnessRule(occurrence.quest.strictness), String(localized: "\(stat(occurrence.quest.statAffinity)) gains a point.", table: "Today")]
-        .joined(separator: " ")
+      return String(localized: "Records it as kept and earns its XP. \(stat(occurrence.quest.statAffinity)) gains a point.", table: "Today")
     case .partial:
       return String(localized: "Keeps the streak and grants XP for what you did. A reason is optional.", table: "Today")
     case .postpone:
