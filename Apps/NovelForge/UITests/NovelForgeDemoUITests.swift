@@ -7,7 +7,7 @@ nonisolated final class NovelForgeDemoUITests: XCTestCase {
   func testShouldWriteAndApproveTheFirstChapterOfTheSampleNovelInTheDemo() throws {
     try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "The walk follows the compact layout of an iPhone")
     let app = XCUIApplication()
-    app.launchArguments = ["-ShadowDemo", "-ShadowUITest"]
+    app.launchArguments = ["-ShadowDemo", "YES", "-ShadowUITest", "YES"]
     app.launch()
 
     XCTAssertTrue(app.otherElements["demo-banner"].waitForExistence(timeout: 30))

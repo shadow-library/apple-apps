@@ -2,6 +2,7 @@ import Foundation
 
 public struct UITestLaunchOptions: Sendable, Equatable {
   public static let flag = "-ShadowUITest"
+  public static let flagValue = "YES"
   public static let zonePrefix = "uitest-"
 
   public enum ClockMode: String, Sendable, CaseIterable {
@@ -111,8 +112,9 @@ public struct UITestLaunchOptions: Sendable, Equatable {
 
   public static func isRequested(by arguments: [String]) -> Bool { arguments.contains(flag) }
 
+  /// AppKit reads the token after a flag as its value, so a bare flag turns the next flag's value into a file to open and no window appears.
   public var arguments: [String] {
-    var arguments = [Flag.base.rawValue]
+    var arguments = [Flag.base.rawValue, Self.flagValue]
     if let scenario { arguments += [Flag.scenario.rawValue, scenario] }
     if case .fixed(let now, let mode) = clock { arguments += [Flag.now.rawValue, Self.text(of: now), Flag.clock.rawValue, mode.rawValue] }
     if let timeZone { arguments += [Flag.timeZone.rawValue, timeZone.identifier] }

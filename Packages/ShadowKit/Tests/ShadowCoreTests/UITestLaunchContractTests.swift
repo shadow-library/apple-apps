@@ -15,7 +15,7 @@ struct UITestLaunchContractTests {
       vaultKey: "memoir.close.relaunch", sync: .cloudKitPaused(zone: Self.zone), appearance: .dark, animations: .on)
     #expect(
       options.arguments == [
-        "-ShadowUITest", "-ShadowUITestScenario", "money-history", "-ShadowUITestNow", "2026-03-31T20:00:00Z", "-ShadowUITestClock", "running",
+        "-ShadowUITest", "YES", "-ShadowUITestScenario", "money-history", "-ShadowUITestNow", "2026-03-31T20:00:00Z", "-ShadowUITestClock", "running",
         "-ShadowUITestTimeZone", "Europe/Copenhagen", "-ShadowUITestVault", "disk", "-ShadowUITestRunID", Self.runID, "-ShadowUITestVaultKey",
         "memoir.close.relaunch", "-ShadowUITestSync", "cloudkit-paused", "-ShadowUITestZone", Self.zone, "-ShadowUITestAppearance", "dark",
         "-ShadowUITestAnimations", "on",
@@ -25,7 +25,32 @@ struct UITestLaunchContractTests {
   @Test("should encode the defaults explicitly")
   func shouldEncodeDefaultsExplicitly() throws {
     let options = try UITestLaunchOptions()
-    #expect(options.arguments == ["-ShadowUITest", "-ShadowUITestVault", "memory", "-ShadowUITestSync", "inert", "-ShadowUITestAnimations", "off"])
+    #expect(options.arguments == ["-ShadowUITest", "YES", "-ShadowUITestVault", "memory", "-ShadowUITestSync", "inert", "-ShadowUITestAnimations", "off"])
+  }
+
+  @Test("should leave no argument without a flag before it, so AppKit pairs every flag with its own value")
+  func shouldPairEveryArgumentWithAFlag() throws {
+    let zone = TimeZone(identifier: "Europe/Copenhagen")
+    let combinations: [UITestLaunchOptions] = [
+      try UITestLaunchOptions(),
+      try UITestLaunchOptions(
+        scenario: "fresh", clock: .fixed(Self.now, .running), timeZone: zone, vault: .disk, runID: Self.runID, vaultKey: "memoir.a", appearance: .dark, animations: .on),
+      try UITestLaunchOptions(runID: Self.runID, sync: .cloudKitPaused(zone: Self.zone)),
+    ]
+    for options in combinations {
+      let arguments = options.arguments
+      #expect(arguments.count.isMultiple(of: 2), "\(arguments)")
+      for (index, argument) in arguments.enumerated() {
+        let isFlag = index.isMultiple(of: 2)
+        #expect(argument.hasPrefix("-") == isFlag, "\(argument) at \(index) in \(arguments)")
+      }
+    }
+  }
+
+  @Test("should decode the base flag with or without its value")
+  func shouldDecodeBaseFlagWithItsValue() throws {
+    #expect(try UITestLaunchOptions(arguments: ["-ShadowUITest", "YES", "-ShadowUITestScenario", "fresh"]).scenario == "fresh")
+    #expect(try UITestLaunchOptions(arguments: ["-ShadowUITest", "YES"]) == (try UITestLaunchOptions()))
   }
 
   @Test("should decode the bare flag to the defaults")

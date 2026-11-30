@@ -43,26 +43,47 @@ enum XCUIElementTree {
   }
 }
 
+enum MacRunner {
+  /// The Mac runner aborts in its first screenshot (CGS_REQUIRE_INIT) until the process has a window-server connection; Swift hides `NSApplicationLoad`, so it is looked up by name.
+  static func connectToWindowServer() {
+    #if os(macOS)
+      guard let symbol = dlsym(dlopen(nil, RTLD_NOW), "NSApplicationLoad") else { return }
+      _ = unsafeBitCast(symbol, to: (@convention(c) () -> Bool).self)()
+    #endif
+  }
+}
+
 @MainActor
 final class XCUIFlowDriver: FlowDriver {
   private let app: XCUIApplication
   private let device: UITestDevice
   private let testCase: XCTestCase
+  private let recorder: FlowRecorder
   private let settler = ScreenshotSettler()
   private var activity: (any XCTActivity)?
+  private static var windowWatch = LaunchWindowWatch()
 
-  init(app: XCUIApplication, device: UITestDevice, testCase: XCTestCase) {
+  init(app: XCUIApplication, device: UITestDevice, testCase: XCTestCase, recorder: FlowRecorder) {
+    MacRunner.connectToWindowServer()
     self.app = app
     self.device = device
     self.testCase = testCase
+    self.recorder = recorder
   }
 
   func launch() -> Bool {
     app.launch()
-    return LaunchHealth.settle(in: app) {
+    let relaunched = LaunchHealth.settle(in: app) {
       app.terminate()
       app.launch()
     }
+    let appeared = LaunchHealth.windowAppears(in: app, within: Self.windowWatch.timeout)
+    Self.windowWatch.record(windowAppeared: appeared)
+    if !appeared {
+      recorder.record(StepFailure(message: LaunchWindowWatch.missingWindowMessage, filePath: nil, line: nil))
+      testCase.record(XCTIssue(type: .assertionFailure, compactDescription: LaunchWindowWatch.missingWindowMessage))
+    }
+    return relaunched
   }
 
   func runActivity(named name: String, _ body: () -> Void) {

@@ -5,6 +5,8 @@ import SwiftUI
 
 @main
 struct MemoirApp: App {
+  static let mainWindow = "main"
+
   #if os(macOS)
     @NSApplicationDelegateAdaptor(MemoirAppDelegate.self) private var delegate
   #else
@@ -24,7 +26,7 @@ struct MemoirApp: App {
   private var active: MemoirRuntimeSet { windows.active }
 
   var body: some Scene {
-    WindowGroup {
+    WindowGroup(id: Self.mainWindow) {
       MemoirRootView(vault: active.vault)
         .id(ObjectIdentifier(active.vault))
         .environment(active.ai)

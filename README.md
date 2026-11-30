@@ -602,6 +602,7 @@ mise run uitest -- --help
 - Accepting a run makes it the baseline later runs are compared with: `--accept` accepts the run being made once it has finished, `--accept <run-id>` accepts an existing one and exits without testing. An app's first run with results from a device becomes its baseline by itself. The last 10 runs and the accepted one are kept.
 - Reports, screenshots, video and the runner's build caches live under the gitignored `ui-test-results/` in the main checkout (worktrees share it) and are never committed.
 - `--sync inert` is the only sync mode: flows never reach iCloud.
+- Launch arguments are all `-flag value` pairs (`-ShadowUITest YES` first), since AppKit reads the token after a flag as its value and opens a stray one as a document, which shows no window; on the Mac `-ApplePersistenceIgnoreState YES` is added, so no saved window state is restored in a flow. A Mac flow whose launch shows no window fails at once with "opened no window (F-launch-no-window)" (after two such launches in a row, later flows wait 3 s instead of 20 s until a window appears again), and the Mac runner calls `NSApplicationLoad` first, since its first screenshot aborts (`CGS_REQUIRE_INIT`) without a window-server connection.
 
 ### The UITest configuration
 

@@ -42,7 +42,7 @@ public struct Flow {
     let device = UITestDevice.current
     let recorder = FlowRecorder(header: header(device: device, testCase: testCase, environment: environment), steps: steps.map(\.plan), startedAt: Date())
     let app = try launch.application(runID: environment.runID, vaultKey: id)
-    let driver = XCUIFlowDriver(app: app, device: device, testCase: testCase)
+    let driver = XCUIFlowDriver(app: app, device: device, testCase: testCase, recorder: recorder)
     let observer = FlowIssueObserver(recorder: recorder, testCase: testCase)
     XCTestObservationCenter.shared.addTestObserver(observer)
     testCase.addTeardownBlock { @MainActor in

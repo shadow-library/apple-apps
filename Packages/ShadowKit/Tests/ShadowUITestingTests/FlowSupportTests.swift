@@ -157,9 +157,33 @@ struct UITestLaunchTests {
   func shouldAddPinnedLocale() throws {
     let launch = UITestLaunch(scenario: "fresh", appearance: .light)
     let options = try launch.options(runID: nil)
-    #expect(try launch.arguments(runID: nil) == options.arguments + ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
+    #expect(try launch.arguments(runID: nil) == options.arguments + ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + UITestLaunch.platformArguments)
     #expect(try UITestLaunchOptions(arguments: launch.arguments(runID: nil)) == options)
     #expect(options.scenario == "fresh" && options.appearance == .light && options.runID == nil)
+  }
+
+  @Test("should ignore saved window state on the Mac only, and keep every launch argument paired with a value")
+  func shouldIgnoreSavedStateOnTheMacOnly() throws {
+    #if os(macOS)
+      #expect(UITestLaunch.platformArguments == ["-ApplePersistenceIgnoreState", "YES"])
+    #else
+      #expect(UITestLaunch.platformArguments.isEmpty)
+    #endif
+    let arguments = try UITestLaunch(scenario: "fresh").arguments(runID: nil)
+    #expect(arguments.count.isMultiple(of: 2))
+    for (index, argument) in arguments.enumerated() { #expect(argument.hasPrefix("-") == index.isMultiple(of: 2), "\(argument)") }
+  }
+
+  @Test("should shorten the window wait only after two launches in a row without a window, and restore it when one appears")
+  func shouldShortenTheWaitOnlyAfterTwoMissedLaunches() {
+    var watch = LaunchWindowWatch()
+    #expect(watch.timeout == LaunchHealth.windowTimeout)
+    watch.record(windowAppeared: false)
+    #expect(watch.timeout == LaunchHealth.windowTimeout)
+    watch.record(windowAppeared: false)
+    #expect(watch.timeout == LaunchHealth.repeatedMissTimeout)
+    watch.record(windowAppeared: true)
+    #expect(watch.timeout == LaunchHealth.windowTimeout)
   }
 
   @Test("should take the run id from the runner and name the CloudKit zone after it")

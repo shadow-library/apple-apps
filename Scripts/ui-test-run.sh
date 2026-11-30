@@ -410,6 +410,9 @@ run_device() {
   status="${PIPESTATUS[0]}"
   set -e
   current_device=""
+  if [[ "$device" == mac ]] && grep -q "F-launch-no-window" "$run_dir/logs/$device-xcodebuild.log" 2>/dev/null; then
+    printf 'error: the app opened no window on the Mac (F-launch-no-window): the flows that failed with it never reached their first step\n' >&2
+  fi
   if ((status == TIMED_OUT)); then
     info "$device.state" timed-out
     printf 'error: %s timed out after %ss\n' "$device" "$timeout" >&2

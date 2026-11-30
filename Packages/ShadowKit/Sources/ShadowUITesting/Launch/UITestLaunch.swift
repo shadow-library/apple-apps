@@ -6,6 +6,13 @@ import XCTest
 /// flow, so no flow names them.
 public struct UITestLaunch: Sendable, Equatable {
   public static let localeArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+  public static let platformArguments: [String] = {
+    #if os(macOS)
+      ["-ApplePersistenceIgnoreState", "YES"]
+    #else
+      []
+    #endif
+  }()
   public static let localeEnvironment = ["LANG": "en_US.UTF-8"]
 
   public enum Sync: String, Sendable, CaseIterable {
@@ -59,7 +66,7 @@ public struct UITestLaunch: Sendable, Equatable {
   }
 
   public func arguments(runID: String?, vaultKey: String? = nil) throws(UITestLaunchError) -> [String] {
-    try options(runID: runID, vaultKey: vaultKey).arguments + Self.localeArguments
+    try options(runID: runID, vaultKey: vaultKey).arguments + Self.localeArguments + Self.platformArguments
   }
 
   /// `TZ` makes the app's `TimeZone.current` the launch's zone, which `-ShadowUITestTimeZone` alone leaves at the device's; without a zone it is removed.
@@ -84,6 +91,7 @@ public struct UITestLaunch: Sendable, Equatable {
     try configure(app, runID: runID, vaultKey: vaultKey)
     app.terminate()
     app.launch()
+    if !LaunchHealth.windowAppears(in: app, within: LaunchHealth.windowTimeout) { XCTFail(LaunchWindowWatch.missingWindowMessage) }
   }
 
   @MainActor
