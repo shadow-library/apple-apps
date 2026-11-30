@@ -53,6 +53,7 @@ struct ChatWaitingTray: View {
         if isOpen ?? (away > 0) { expanded(items, chapters: chapters) } else { collapsed(items, chapters: chapters) }
       }
     }
+    .padding(.horizontal, Spacing.space3)
   }
 
   private func collapsed(_ items: [ChatTrayItem], chapters: [PendingItem]) -> some View {
@@ -68,8 +69,8 @@ struct ChatWaitingTray: View {
         Text("Show", tableName: "ChatChanges")
       }
       .buttonStyle(.borderless)
+      .accessibilityIdentifier(ChatAccessibilityID.trayShow)
     }
-    .padding(.horizontal, Spacing.space3)
   }
 
   private func expanded(_ items: [ChatTrayItem], chapters: [PendingItem]) -> some View {
@@ -83,6 +84,7 @@ struct ChatWaitingTray: View {
           Text("Hide", tableName: "ChatChanges")
         }
         .buttonStyle(.borderless)
+        .accessibilityIdentifier(ChatAccessibilityID.trayHide)
       }
       ScrollView {
         VStack(alignment: .leading, spacing: Spacing.space2) {
@@ -97,12 +99,13 @@ struct ChatWaitingTray: View {
     .background(ShadowColor.surfaceCard, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text("Everything waiting on you", tableName: "ChatChanges"))
+    .accessibilityIdentifier(ChatAccessibilityID.trayPanel)
   }
 
   private func row(_ item: ChatTrayItem) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
-        ChatTrayText.chip(item.kind)
+        ChatTrayText.chip(item)
         Text(verbatim: ChatTrayText.title(item)).shadowFont(.callout).foregroundStyle(ShadowColor.textPrimary).lineLimit(1)
         Spacer(minLength: Spacing.space2)
         actions(item)
@@ -186,8 +189,9 @@ struct ChatWaitingTray: View {
 /// pending-items.ts:55-66 for a chat's cards, with the kinds the native tray adds.
 enum ChatTrayText {
   @ViewBuilder
-  static func chip(_ kind: ChatTrayItem.Kind) -> some View {
-    switch kind {
+  static func chip(_ item: ChatTrayItem) -> some View {
+    switch item.kind {
+    case .card(nil) where item.isPlan: ShadowBadge(Text("plan", tableName: "ChatChanges"), intent: .info)
     case .card(nil): ShadowBadge(Text("changes", tableName: "ChatChanges"), intent: .neutral)
     case .card: ShadowBadge(Text("conflict", tableName: "ChatChanges"), intent: .danger)
     case .unreadableCard: ShadowBadge(Text("changes", tableName: "ChatChanges"), intent: .warning)
@@ -205,6 +209,7 @@ enum ChatTrayText {
 
   static func source(of item: ChatTrayItem, here: UUID?, chats: ChatNovelModel) -> String {
     switch item.session {
+    case .none where item.isPlan: return String(localized: "chapter planning", table: "ChatChanges")
     case .none: return String(localized: "no chat", table: "ChatChanges")
     case .deleted: return String(localized: "a deleted chat", table: "ChatChanges")
     case .live(let id), .unknown(let id):
@@ -215,6 +220,7 @@ enum ChatTrayText {
 
   static func short(_ item: ChatTrayItem) -> String {
     switch item.kind {
+    case .card(nil) where item.isPlan: String(localized: "chapter plan", table: "ChatChanges")
     case .card(nil), .unreadableCard: String(localized: "chat changes", table: "ChatChanges")
     case .card: String(localized: "conflicted changes", table: "ChatChanges")
     case .actions: String(localized: "actions to run", table: "ChatChanges")

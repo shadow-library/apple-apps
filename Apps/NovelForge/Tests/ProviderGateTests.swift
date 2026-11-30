@@ -309,8 +309,8 @@ struct ProviderGateTests {
     #expect(FinalizePresentation.waitingRead([line(queued(.noWorker), kind: .generate)], runsJobs: true) == nil)
   }
 
-  /// Starts by hand need a `ProviderClearance`, which only the gate makes; this lists the calls that still reach a start without one: PlanStart's legacy
-  /// job-line wrappers, the engine calls inside the runtime and the gated models, and the chat's and continued processing's own `resume`.
+  /// Starts by hand need a `ProviderClearance`, which only the gate makes; this lists the calls that still reach a start without one: the engine calls
+  /// inside the runtime and the gated models, and the chat's and continued processing's own `resume`.
   @Test("should start job lines, reviews and summaries by hand only through the provider gate")
   func shouldStartByHandOnlyThroughTheGate() throws {
     let sources = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../Sources").standardizedFileURL
@@ -324,7 +324,7 @@ struct ProviderGateTests {
     }
     #expect(
       found == [
-        "PlanStart.swift": 3, "JobRuntime.swift": 7, "ChecksModel.swift": 2, "SummarizeModel.swift": 1, "SummarizeSheet.swift": 1, "ChatSessionModel.swift": 1,
+        "JobRuntime.swift": 7, "ChecksModel.swift": 2, "SummarizeModel.swift": 1, "SummarizeSheet.swift": 1, "ChatSessionModel.swift": 1,
         "ChatTurnStatusView.swift": 1, "ContinuedProcessingHost.swift": 1,
       ], "a new start by hand goes through ProviderGate")
   }

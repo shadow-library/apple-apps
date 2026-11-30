@@ -14,7 +14,7 @@ enum PendingDisplay {
   @ViewBuilder
   static func chip(_ item: PendingItem) -> some View {
     switch item.kind {
-    case .chat(let chat): ChatTrayText.chip(chat.kind)
+    case .chat(let chat): ChatTrayText.chip(chat)
     case .review(_, let contradiction):
       let chip = JobDisplay.chip(contradiction ? .contradiction : .needsReview)
       ShadowBadge(Text(verbatim: chip.label), intent: chip.intent, systemImage: chip.systemImage)

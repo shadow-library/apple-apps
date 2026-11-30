@@ -11,6 +11,20 @@ nonisolated enum ChatAccessibilityID {
   static let composerMessage = "novelforge.chat.composer.message"
   static let composerSend = "novelforge.chat.composer.send"
   static let composerStop = "novelforge.chat.composer.stop"
+  static let composerPanel = "novelforge.chat.composer.panel"
+  static let composerMode = "novelforge.chat.composer.mode"
+  static let composerReplyOptions = "novelforge.chat.composer.reply-options"
+  static let composerProseEdits = "novelforge.chat.composer.prose-edits"
+  static let changesButton = "novelforge.chat.toolbar.changes"
+  static let changesEmpty = "novelforge.chat.changes.empty"
+  static let trayPanel = "novelforge.chat.tray.panel"
+  static let trayHide = "novelforge.chat.tray.hide"
+  static let trayShow = "novelforge.chat.tray.show"
+  static let planStartChip = "novelforge.chat.plan-start.chip"
+  static let planStartMake = "novelforge.chat.plan-start.make"
+  static let planStartNotNow = "novelforge.chat.plan-start.not-now"
+
+  static func planStartCard(_ proposal: UUID) -> String { "novelforge.chat.plan-start.card.row.\(proposal.uuidString.lowercased())" }
 
   static let fixed: [String] = [
     inspectorClose,
@@ -23,5 +37,17 @@ nonisolated enum ChatAccessibilityID {
     composerMessage,
     composerSend,
     composerStop,
+    composerPanel,
+    composerMode,
+    composerReplyOptions,
+    composerProseEdits,
+    changesButton,
+    changesEmpty,
+    trayPanel,
+    trayHide,
+    trayShow,
+    planStartChip,
+    planStartMake,
+    planStartNotNow,
   ]
 }

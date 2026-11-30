@@ -22,6 +22,7 @@ nonisolated enum ChapterAccessibilityID {
     case strip
     case checks
     case finalize
+    case planStart = "plan-start"
   }
 
   enum JobLineAction: String {

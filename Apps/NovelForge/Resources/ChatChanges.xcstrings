@@ -767,6 +767,28 @@
         }
       }
     },
+    "chapter plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chapter plan"
+          }
+        }
+      }
+    },
+    "chapter planning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chapter planning"
+          }
+        }
+      }
+    },
     "chat changes": {
       "extractionState": "manual",
       "localizations": {
@@ -829,6 +851,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "pipeline actions"
+          }
+        }
+      }
+    },
+    "plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plan"
           }
         }
       }

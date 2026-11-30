@@ -147,6 +147,14 @@ struct ChatChangesTrayTests {
     #expect(ChatTrayItem.items(snapshot, activities: [other: .elsewhere(message: UUID())]).count == 3)
   }
 
+  @Test func shouldNameAChapterPlanByItsKindAndSource() {
+    let plan = ChatTrayItem(id: "card:plan", kind: .card(conflicts: nil), title: "Plan", session: .none, target: .proposal(UUID()), isPlan: true)
+    let changes = ChatTrayItem(id: "card:other", kind: .card(conflicts: nil), title: "Edit", session: .none, target: .proposal(UUID()))
+
+    #expect(ChatTrayText.short(plan) == "chapter plan" && ChatTrayText.short(changes) == "chat changes")
+    #expect(String(localized: "plan", table: "ChatChanges") == "plan" && String(localized: "chapter planning", table: "ChatChanges") == "chapter planning")
+  }
+
   @Test func shouldSayWhyActionsAreStillPending() {
     let faulted = ChatTrayItem.Kind.actions(indexes: [0], standing: .faulted(code: "DRF_013", givenUp: false))
     let givenUp = ChatTrayItem.Kind.actions(indexes: [0, 1], standing: .faulted(code: nil, givenUp: true))

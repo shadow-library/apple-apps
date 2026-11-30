@@ -64,10 +64,10 @@ nonisolated final class CompactNavigationUITests: XCTestCase {
   }
 
   @MainActor
-  static func openDemoNovel() throws -> XCUIApplication {
+  static func openDemoNovel(extraArguments: [String] = []) throws -> XCUIApplication {
     try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "Compact navigation is the iPhone's layout")
     let app = XCUIApplication()
-    app.launchArguments = ["-ShadowDemo", "YES", "-ShadowUITest", "YES"]
+    app.launchArguments = ["-ShadowDemo", "YES", "-ShadowUITest", "YES"] + extraArguments
     app.launch()
     XCTAssertTrue(app.otherElements["demo-banner"].waitForExistence(timeout: 40))
     tap(app.staticTexts[novel].firstMatch, in: app)

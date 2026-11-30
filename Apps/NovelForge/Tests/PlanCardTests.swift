@@ -268,15 +268,15 @@ struct PlanCardTests {
     model.open()
     model.direction = PlanWorld.intent
 
-    await model.plan(using: recording.requester, providerReady: false)
+    let held = await model.plan(using: recording.requester, providerReady: false)
 
-    #expect(model.needsProvider && recording.asked.isEmpty)
+    #expect(!held && model.needsProvider && recording.asked.isEmpty)
     #expect(model.isOpen && model.direction == PlanWorld.intent && model.refusal == nil)
 
     model.needsProvider = false
-    await model.plan(using: recording.requester, providerReady: true)
+    let planned = await model.plan(using: recording.requester, providerReady: true)
 
-    #expect(recording.asked == [ChapterPlanJobRequest(novel: world.novel, chapter: 1, steer: .author(PlanWorld.intent))])
+    #expect(!planned && recording.asked == [ChapterPlanJobRequest(novel: world.novel, chapter: 1, steer: .author(PlanWorld.intent))])
     #expect(!model.needsProvider)
   }
 

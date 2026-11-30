@@ -236,21 +236,6 @@ final class JobRuntime {
     await listResumable(engine)
   }
 
-  /// "Run here": refused while another device's attempt holds a live lease.
-  func runHere(_ job: EntityRef) async -> PresentedError? {
-    await startByHand(.runHere(job)).refusal
-  }
-
-  /// Continues this device's stopped run of the job from its checkpoint; refused while another device's attempt it would not outrank is live.
-  func resume(_ job: EntityRef) async -> PresentedError? {
-    await startByHand(.resume(job)).refusal
-  }
-
-  /// Runs a failed job again as a new attempt of the same run.
-  func tryAgain(_ job: EntityRef) async -> PresentedError? {
-    await startByHand(.tryAgain(job)).refusal
-  }
-
   /// A start by hand; one refused for consent leaves the runtime waiting for it, as a refused start of the queue does, and answers the request so the
   /// screen that asked presents it.
   func start(_ start: JobLineStart, cleared: ProviderClearance) async -> JobStartOutcome {

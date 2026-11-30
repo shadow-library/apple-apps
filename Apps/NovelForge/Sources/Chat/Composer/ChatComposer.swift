@@ -31,21 +31,29 @@ struct ChatComposer: View {
       .focused($isFocused)
       .onSubmit(submit)
       .onChange(of: state.focusRequest) { isFocused = true }
-      HStack(spacing: Spacing.space3) {
-        ChatComposerModeMenu(value: state.mode(in: sessionMode)) { mode in
-          Task { await state.choose(mode, current: sessionMode, save: saveMode) }
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Spacing.space3) {
+          modeMenu
+          replyOptions
+          proseEdits(fitting: true)
+          Spacer(minLength: Spacing.space2)
+          action
         }
-        .disabled(!state.canChangeMode(isLocked: isLocked, isRunning: isRunning, isSending: isSending))
-        ChatReplyOptionsMenu(options: $state.replyOptions, offer: offer)
-          .disabled(isLocked)
-        Toggle(isOn: $state.proseEdits) {
-          Text("Edit prose", tableName: "ChatComposer")
+        VStack(alignment: .leading, spacing: Spacing.space2) {
+          HStack(spacing: Spacing.space3) {
+            modeMenu
+            replyOptions
+            Spacer(minLength: Spacing.space2)
+            action
+          }
+          proseEdits(fitting: true)
         }
-        .toggleStyle(.switch)
-        .controlSize(.small)
-        .disabled(isLocked)
-        Spacer(minLength: Spacing.space2)
-        action
+        VStack(alignment: .leading, spacing: Spacing.space2) {
+          modeMenu
+          replyOptions
+          proseEdits(fitting: false)
+          action.frame(maxWidth: .infinity, alignment: .trailing)
+        }
       }
       if state.proseEdits {
         Text("Forge may rewrite the chapter text itself.", tableName: "ChatComposer").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
@@ -56,6 +64,32 @@ struct ChatComposer: View {
     }
     .padding(Spacing.space3)
     .background(ShadowColor.surfaceApp)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(ChatAccessibilityID.composerPanel)
+  }
+
+  private var modeMenu: some View {
+    ChatComposerModeMenu(value: state.mode(in: sessionMode)) { mode in
+      Task { await state.choose(mode, current: sessionMode, save: saveMode) }
+    }
+    .disabled(!state.canChangeMode(isLocked: isLocked, isRunning: isRunning, isSending: isSending))
+  }
+
+  private var replyOptions: some View {
+    ChatReplyOptionsMenu(options: $state.replyOptions, offer: offer)
+      .disabled(isLocked)
+  }
+
+  @ViewBuilder
+  private func proseEdits(fitting: Bool) -> some View {
+    let toggle = Toggle(isOn: $state.proseEdits) {
+      Text("Edit prose", tableName: "ChatComposer")
+    }
+    .toggleStyle(.switch)
+    .controlSize(.small)
+    .disabled(isLocked)
+    .accessibilityIdentifier(ChatAccessibilityID.composerProseEdits)
+    if fitting { toggle.lineLimit(1).fixedSize(horizontal: true, vertical: false) } else { toggle }
   }
 
   @ViewBuilder
@@ -133,7 +167,7 @@ struct ChatComposerModeMenu: View {
     }
     .menuStyle(.button)
     .buttonStyle(.borderless)
-    .fixedSize()
+    .accessibilityIdentifier(ChatAccessibilityID.composerMode)
     .accessibilityLabel(Text("Mode", tableName: "ChatComposer"))
     .accessibilityValue(value.label)
   }
@@ -186,7 +220,7 @@ struct ChatReplyOptionsMenu: View {
       }
       .menuStyle(.button)
       .buttonStyle(.borderless)
-      .fixedSize()
+      .accessibilityIdentifier(ChatAccessibilityID.composerReplyOptions)
       .accessibilityLabel(Text("Reply options", tableName: "ChatComposer"))
       .accessibilityValue(isOn ? label : Text("none", tableName: "ChatComposer"))
       .sheet(isPresented: $confirmingAge) {

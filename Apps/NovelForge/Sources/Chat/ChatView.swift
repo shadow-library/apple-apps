@@ -83,6 +83,7 @@ private struct ChatToolbar: ToolbarContent {
           Image(systemName: "arrow.uturn.backward.circle")
         }
       }
+      .accessibilityIdentifier(ChatAccessibilityID.changesButton)
       Button {
         model.presenting = .history
       } label: {
@@ -254,6 +255,7 @@ struct ChatStartScreen: View {
           Task { await model.startDraft() }
         }
       }
+      .background(ShadowColor.surfaceApp)
       .task(id: model.waiting.generation) { await model.waiting.observe() }
     }
   }

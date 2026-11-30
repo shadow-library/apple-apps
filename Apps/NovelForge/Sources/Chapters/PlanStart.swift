@@ -27,8 +27,8 @@ struct PlanStart: View {
   @State private var reread = 0
   @State private var stopping: ChapterJobLine?
   @State private var failure: PresentedError?
-  @State private var consent: AIConsentRequest?
   @State private var gate = ProviderGate()
+  @State private var awaitsConsent = false
 
   private static let fallbackClock = LeaseClock(trusted: nil)
   private static let cardsAnchor = "plan-start-cards"
@@ -78,11 +78,15 @@ struct PlanStart: View {
     } message: { _ in
       Text("It stops on every device. You can plan the chapter again later.", tableName: "PlanCard")
     }
-    .aiConsentSheet($consent, services: services, store: context.store) { runtime?.consentAllowed() }
-    .aiProviderSheet(isPresented: $gate.needsProvider, services: services) { Task { await gate.providerConnected() } }
-    .aiProviderSheet(isPresented: $model.needsProvider, services: services) {
-      let runtime = runtimes.existing(for: context.store)
-      Task { await model.plan(using: requester(runtime), providerReady: services.isReady(toStart: .plan, on: runtime)) }
+    .providerGate(gate, services: services, store: context.store) { runtime?.consentAllowed() }
+    .aiProviderSheet(isPresented: $model.needsProvider, services: services) { makePlan() }
+    .onChange(of: runtime?.consentNeeded != nil) { _, needed in
+      guard needed, awaitsConsent, let request = runtime?.consentNeeded else { return }
+      awaitsConsent = false
+      gate.ask(request)
+    }
+    .onChange(of: model.state.value?.isPlanning) { previous, planning in
+      if previous == true && planning == false { awaitsConsent = false }
     }
   }
 
@@ -123,6 +127,8 @@ struct PlanStart: View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
       ForEach(model.cards, id: \.self) { proposal in
         PlanStartCard(proposal: proposal, context: context, presenter: presenter).id(proposal)
+          .accessibilityElement(children: .contain)
+          .accessibilityIdentifier(ChatAccessibilityID.planStartCard(proposal))
       }
     }
     .id(Self.cardsAnchor)
@@ -144,6 +150,7 @@ struct PlanStart: View {
       }
     }
     .buttonStyle(.bordered)
+    .accessibilityIdentifier(ChatAccessibilityID.planStartChip)
   }
 
   // PlanStart.tsx:39-65 and :113-116, with ChatColumn.tsx:997-1001 ("Not now")
@@ -159,17 +166,19 @@ struct PlanStart: View {
       HStack(spacing: Spacing.space2) {
         Button {
           failure = nil
-          Task { await model.plan(using: requester(runtime), providerReady: services.isReady(toStart: .plan, on: runtime)) }
+          makePlan()
         } label: {
           Text("Make the Plan", tableName: "PlanCard")
         }
         .buttonStyle(.borderedProminent)
+        .accessibilityIdentifier(ChatAccessibilityID.planStartMake)
         Button {
           model.close()
         } label: {
           Text("Not Now", tableName: "PlanCard")
         }
         .buttonStyle(.borderless)
+        .accessibilityIdentifier(ChatAccessibilityID.planStartNotNow)
         if model.isRequesting { ProgressView().controlSize(.small) }
       }
       .disabled(model.isRequesting)
@@ -216,35 +225,40 @@ struct PlanStart: View {
     switch action {
     case .runHere:
       Button {
-        startingHere { await runtime.runHere(line.job) }
+        startingHere(.runHere(line.job), on: runtime)
       } label: {
         JobDisplay.runHere
       }
+      .accessibilityIdentifier(line.identifier(action, on: .planStart))
     case .resume:
       Button {
-        startingHere { await runtime.resume(line.job) }
+        startingHere(.resume(line.job), on: runtime)
       } label: {
         JobDisplay.resume
       }
+      .accessibilityIdentifier(line.identifier(action, on: .planStart))
     case .allow:
       Button {
         failure = nil
-        consent = runtime.consentNeeded
+        gate.ask(runtime.consentNeeded)
       } label: {
         Text("Review Permission…", tableName: "PlanCard")
       }
+      .accessibilityIdentifier(line.identifier(action, on: .planStart))
     case .cancel:
       Button(role: .destructive) {
         stopping = line
       } label: {
         if line.isRunning { Text("Stop", tableName: "PlanCard") } else { Text("Cancel", tableName: "PlanCard") }
       }
+      .accessibilityIdentifier(line.identifier(action, on: .planStart))
     case .tryAgain:
       Button {
-        startingHere { await runtime.tryAgain(line.job) }
+        startingHere(.tryAgain(line.job), on: runtime)
       } label: {
         Text("Try Again", tableName: "PlanCard")
       }
+      .accessibilityIdentifier(line.identifier(action, on: .planStart))
     case .retryRead:
       EmptyView()
     }
@@ -265,9 +279,21 @@ struct PlanStart: View {
     return !marks.contains { $0.isAuthor && $0.position > latest.position }
   }
 
-  private func startingHere(_ action: @escaping @MainActor () async -> PresentedError?) {
+  private func startingHere(_ start: JobLineStart, on runtime: JobRuntime) {
     failure = nil
-    Task { await gate.perform(providerReady: services.isReadyForStandardCalls) { failure = await action() } }
+    Task { await gate.start(start, on: runtime, services: services) { failure = $0 } }
+  }
+
+  private func makePlan() {
+    let runtime = runtimes.existing(for: context.store)
+    Task {
+      guard await model.plan(using: requester(runtime), providerReady: services.isReady(toStart: .plan, on: runtime)) else { return }
+      guard let request = runtime?.consentNeeded else {
+        awaitsConsent = true
+        return
+      }
+      gate.ask(request)
+    }
   }
 
   private func requester(_ runtime: JobRuntime?) -> PlanStartModel.Requester? {
@@ -402,15 +428,16 @@ final class PlanStartModel {
   }
 
   /// PlanStart.tsx:45-48: the chapter shown as next, with the author's line, if any, as their own intent. A refusal keeps the panel and the line open.
-  func plan(using requester: Requester?, providerReady: Bool = true) async {
-    guard !isRequesting, let chapter = state.value?.next else { return }
+  @discardableResult
+  func plan(using requester: Requester?, providerReady: Bool = true) async -> Bool {
+    guard !isRequesting, let chapter = state.value?.next else { return false }
     guard let requester else {
       refusal = JobsErrors.notRunningHere
-      return
+      return false
     }
     guard providerReady else {
       needsProvider = true
-      return
+      return false
     }
     let words = direction.trimmingCharacters(in: .whitespacesAndNewlines)
     let steer: ChapterPlanSteer = words.isEmpty ? .none : .author(words)
@@ -421,8 +448,10 @@ final class PlanStartModel {
       _ = try await requester(ChapterPlanJobRequest(novel: context.novel, chapter: chapter, steer: steer))
       isOpen = false
       direction = ""
+      return true
     } catch {
       refusal = PlanCardErrors.presented(error)
+      return false
     }
   }
 }

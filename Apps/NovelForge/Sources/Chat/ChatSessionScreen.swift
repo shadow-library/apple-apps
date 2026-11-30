@@ -117,6 +117,7 @@ struct ChatBottomBar: View {
     }
     .frame(maxWidth: 760)
     .frame(maxWidth: .infinity)
+    .background(ShadowColor.surfaceApp)
     .task(id: chats.waiting.generation) { await chats.waiting.observe() }
   }
 }

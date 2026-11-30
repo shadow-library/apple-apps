@@ -287,7 +287,7 @@ struct JobsRuntimeTests {
     #expect(line.job == job && line.kind == .generate && line.actions == [.tryAgain])
     #expect(try await world.attempts(of: job) == 1)
 
-    #expect(await world.runtime.tryAgain(job) == nil)
+    #expect((await world.runtime.start(.tryAgain(job), cleared: try await providerClearance())).refusal == nil)
     try await JobsWait.until("a second attempt of the same run starts") { try await world.attempts(of: job) == 2 }
     #expect(try await world.failedLine().job == job)
   }
@@ -320,7 +320,7 @@ struct JobsRuntimeTests {
     try await JobsWait.until("the first start is held") { held.isHolding }
 
     let second = try await engine.request(world.generation("second", chapter: 2)).ref
-    #expect(await world.runtime.runHere(second) == nil)
+    #expect((await world.runtime.start(.runHere(second), cleared: try await providerClearance())).refusal == nil)
     #expect(world.runtime.consentNeeded != nil)
     world.runtime.consentAllowed()
     try await Task.sleep(for: .milliseconds(300))
@@ -364,7 +364,9 @@ struct JobsRuntimeTests {
     let otherCopy = try #require(try world.store.acquireProcessLock(.jobs))
     await world.runtime.launch()
     #expect(world.runtime.mode == .elsewhere && !world.runtime.runsJobs && world.runtime.here == .elsewhere)
-    #expect(await world.runtime.runHere(try JobKey(scope: "s", kind: "generate", target: "chapter:1", fingerprint: "f", run: 1).ref) == JobsErrors.notRunningHere)
+    #expect(
+      (await world.runtime.start(.runHere(try JobKey(scope: "s", kind: "generate", target: "chapter:1", fingerprint: "f", run: 1).ref), cleared: try await providerClearance()))
+        .refusal == JobsErrors.notRunningHere)
 
     otherCopy.release()
     try await JobsWait.until("the runtime takes the vault over") { world.runtime.mode == .running }
@@ -461,7 +463,7 @@ struct JobsRuntimeTests {
     #expect(!starts.runs.withLock { $0 }.contains(queued) && world.runtime.runsHere.isEmpty && world.provider.requests.count == 1)
     var ended = world.runtime.observeRun(run.attempt).makeAsyncIterator()
     #expect(await ended.next() == nil)
-    #expect(await world.runtime.runHere(queued) == JobsErrors.notRunningHere)
+    #expect((await world.runtime.start(.runHere(queued), cleared: try await providerClearance())).refusal == JobsErrors.notRunningHere)
   }
 
   @Test func shouldShowARunGoingInThisProcessAsRunningNotAsStopped() async throws {

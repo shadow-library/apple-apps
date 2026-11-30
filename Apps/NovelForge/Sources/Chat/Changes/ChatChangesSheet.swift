@@ -7,16 +7,15 @@ import SwiftUI
 /// apps/novel-forge-web/src/routes/novels/$novelId/chat.tsx:57-152, from the toolbar as ChatColumn.tsx:838-840 reaches it from the chat header.
 struct ChatChangesSheet: View {
   let chats: ChatNovelModel
-  @State private var model: ChatChangesModel?
+  @State private var model: ChatChangesModel
+
+  init(chats: ChatNovelModel) {
+    self.chats = chats
+    _model = State(initialValue: ChatChangesModel(context: chats.context, writer: CoreChatProposalWriter(context: chats.context)))
+  }
 
   var body: some View {
-    Group {
-      if let model { ChatChangesList(chats: chats, model: model) }
-    }
-    .onAppear {
-      guard model == nil else { return }
-      model = ChatChangesModel(context: chats.context, writer: CoreChatProposalWriter(context: chats.context))
-    }
+    ChatChangesList(chats: chats, model: model)
   }
 }
 
@@ -70,7 +69,7 @@ private struct ChatChangesList: View {
   @ViewBuilder
   private func list(_ page: ChatChangePage) -> some View {
     if page.changes.isEmpty {
-      ShadowContentUnavailable(Text("No applied changes yet", tableName: "ChatChanges"), systemImage: "arrow.uturn.backward.circle")
+      ShadowContentUnavailable(Text("No applied changes yet", tableName: "ChatChanges"), systemImage: "arrow.uturn.backward.circle", identifier: ChatAccessibilityID.changesEmpty)
         .frame(maxWidth: .infinity, minHeight: 240)
     } else {
       List {

@@ -337,7 +337,7 @@ struct JobsPlacementTests {
     await world.runtime.launch()
     let listed = world.fake.listings
 
-    let refused = try #require(await world.runtime.resume(job))
+    let refused = try #require((await world.runtime.start(.resume(job), cleared: try await providerClearance())).refusal)
 
     #expect(refused.headline == String(localized: "\("Studio Mac") is running this job now. It goes on there.", table: "Jobs"))
     #expect(refused.detail == "job_engine.running_elsewhere" && world.fake.listings > listed)
