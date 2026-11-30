@@ -83,8 +83,15 @@ private struct HistoryScreen: View {
     }
   }
 
-  @ViewBuilder
   private var stream: some View {
+    VStack(alignment: .leading, spacing: Spacing.space4) {
+      streamContent
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  @ViewBuilder
+  private var streamContent: some View {
     if let failure = model.day.failure {
       ShadowContentUnavailable(Text("History couldn’t be loaded", tableName: "Reflect"), kind: .error, message: failure.text, identifier: ReflectAccessibilityID.historyLoadFailure)
         .accessibilityElement(children: .contain)

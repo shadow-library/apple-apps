@@ -452,7 +452,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld expenses · %@"
+            "value": "%#@expenses@ · %2$@"
+          },
+          "substitutions": {
+            "expenses": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg expense"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg expenses"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -486,7 +508,49 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld journal entries · %lld words"
+            "value": "%#@entries@ · %#@words@"
+          },
+          "substitutions": {
+            "entries": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg journal entry"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg journal entries"
+                    }
+                  }
+                }
+              }
+            },
+            "words": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg word"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg words"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -577,7 +641,69 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld metric entries · %lld meals · %lld weights"
+            "value": "%#@metrics@ · %#@meals@ · %#@weights@"
+          },
+          "substitutions": {
+            "metrics": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg metric entry"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg metric entries"
+                    }
+                  }
+                }
+              }
+            },
+            "meals": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg meal"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg meals"
+                    }
+                  }
+                }
+              }
+            },
+            "weights": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg weight"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg weights"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -588,7 +714,49 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld metric entries · %lld weights"
+            "value": "%#@metrics@ · %#@weights@"
+          },
+          "substitutions": {
+            "metrics": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg metric entry"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg metric entries"
+                    }
+                  }
+                }
+              }
+            },
+            "weights": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg weight"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg weights"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -755,7 +923,49 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld quest records · %lld outcomes · %lld kept"
+            "value": "%#@records@ · %#@outcomes@ · %3$lld kept"
+          },
+          "substitutions": {
+            "records": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg quest record"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg quest records"
+                    }
+                  }
+                }
+              }
+            },
+            "outcomes": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg outcome"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg outcomes"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

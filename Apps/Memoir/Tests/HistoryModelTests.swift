@@ -51,6 +51,27 @@ struct HistoryModelTests {
     }
   }
 
+  @Test("should write a single count of each total in the singular")
+  func pluralisesTotals() async throws {
+    let (context, _) = try ReflectTesting.world()
+    try await ReflectTesting.seed([ReflectTesting.meal("Soup", day: 0)], in: context.stores.main)
+    let model = HistoryModel(context: context)
+
+    try await ReflectTesting.following(model.day) {
+      try await QuestsObservation { await model.observe() }.during {
+        try await TestClock.until("the meal loads") { model.history.state.value?.records.total == 1 }
+        let totals = try #require(model.history.state.value?.totals)
+        let lines = HistoryTotalsCopy.lines(totals)
+        #expect(lines.contains("0 quest records · 0 outcomes · 0 kept"))
+        #expect(lines.contains("0 expenses"))
+        #expect(lines.contains("0 journal entries · 0 words"))
+        #expect(lines.contains("0 metric entries · 1 meal · 0 weights"))
+        #expect(HistoryTotalsCopy.count(matched: 1, isFiltered: false) == "1 record")
+        #expect(HistoryTotalsCopy.count(matched: 1, isFiltered: true) == "1 matching record")
+      }
+    }
+  }
+
   @Test("should filter by kind and search names, starting again from the first page, and clear both")
   func filtersAndSearches() async throws {
     let (context, _) = try ReflectTesting.world()
