@@ -1,3 +1,4 @@
+import CoreTransferable
 import Foundation
 import OSLog
 import ShadowAI
@@ -376,5 +377,18 @@ struct DiagnosticsWorld {
     process.waitUntilExit()
     #expect(process.terminationStatus == 0)
     return String(decoding: data, as: UTF8.self)
+  }
+}
+
+@Suite("Diagnostics file", TestTimeLimit.quick)
+struct DiagnosticsFileTests {
+  @Test("should offer the archive's own file name when saved")
+  func shouldOfferTheArchivesFileName() throws {
+    let url = URL(fileURLWithPath: "/tmp/diagnostics-20260101.zip")
+
+    let provider = NSItemProvider()
+    provider.register(DiagnosticsFile(url: url))
+
+    #expect(provider.suggestedName == "diagnostics-20260101.zip")
   }
 }

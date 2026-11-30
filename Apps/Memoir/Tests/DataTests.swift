@@ -1,3 +1,4 @@
+import CoreTransferable
 import Foundation
 import MemoirCore
 import ShadowAppShell
@@ -394,5 +395,18 @@ struct MemoirDeviceDefaultsTests {
     #expect(defaults.object(forKey: "com.shadow.apps.memoir.ai.settings.v1") != nil)
     #expect(defaults.object(forKey: "com.shadow.apps.memoir.sync.recovery-offer-declined.v") != nil)
     #expect(defaults.object(forKey: "other") != nil)
+  }
+}
+
+@Suite("ExportArchiveFile", TestTimeLimit.quick)
+struct ExportArchiveFileTests {
+  @Test("should offer the archive's own file name when saved")
+  func shouldOfferTheArchivesFileName() throws {
+    let url = URL(fileURLWithPath: "/tmp/memoir-export-20260101.zip")
+
+    let provider = NSItemProvider()
+    provider.register(ExportArchiveFile(url: url))
+
+    #expect(provider.suggestedName == "memoir-export-20260101.zip")
   }
 }

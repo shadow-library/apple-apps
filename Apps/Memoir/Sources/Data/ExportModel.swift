@@ -11,6 +11,7 @@ nonisolated struct ExportArchiveFile: Transferable {
 
   static var transferRepresentation: some TransferRepresentation {
     FileRepresentation(exportedContentType: .zip) { SentTransferredFile($0.url) }
+      .suggestedFileName { $0.url.lastPathComponent }
   }
 }
 
