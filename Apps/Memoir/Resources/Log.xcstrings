@@ -765,6 +765,28 @@
         }
       }
     },
+    "Discard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        }
+      }
+    },
+    "Discard this entry?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard this entry?"
+          }
+        }
+      }
+    },
     "Discipline": {
       "extractionState": "manual",
       "localizations": {
@@ -1014,6 +1036,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Just logged. Select %@ again to log a second one."
+          }
+        }
+      }
+    },
+    "Keep editing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep editing"
           }
         }
       }

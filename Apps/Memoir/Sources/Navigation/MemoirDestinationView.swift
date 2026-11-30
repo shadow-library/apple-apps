@@ -6,6 +6,7 @@ struct MemoirDestinationView: View {
   let destination: MemoirDestination
   let context: MemoirScreenContext
   @Environment(MemoirModules.self) private var modules: MemoirModules?
+  @Environment(JournalDraft.self) private var journalDraft
 
   var body: some View {
     if modules?.shows(.destination(destination)) ?? true { screen }
@@ -17,7 +18,7 @@ struct MemoirDestinationView: View {
     case .today: TodayView(context: context)
     case .planningBoard: PlanningBoardView(context: context)
     case .quests: QuestsView(context: context)
-    case .journal: JournalView(context: context)
+    case .journal: JournalView(context: context, draft: journalDraft)
     case .meals: MealsView(context: context)
     case .weight: WeightView(context: context)
     case .bodyAndHealth: BodyAndHealthView(context: context)

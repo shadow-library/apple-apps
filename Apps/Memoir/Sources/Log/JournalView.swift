@@ -7,9 +7,11 @@ import SwiftUI
 struct JournalView: View {
   @State private var model: JournalModel
   @State private var selection: TextSelection?
+  @State private var dismissGuard = ShadowDismissGuard()
+  @Environment(\.dismiss) private var dismiss
 
-  init(context: MemoirScreenContext) {
-    _model = State(initialValue: JournalModel(context: context))
+  init(context: MemoirScreenContext, draft: JournalDraft) {
+    _model = State(initialValue: JournalModel(context: context, draft: draft))
   }
 
   var body: some View {
@@ -25,9 +27,51 @@ struct JournalView: View {
         .padding(Spacing.space4)
       }
     }
+    .scrollDismissesKeyboard(.immediately)
     .navigationTitle(Text("Journal", tableName: "Log"))
     .shadowScreen(.pushed)
+    .toolbar {
+      if dismissGuard.hasUnsavedChanges {
+        ToolbarItem(placement: .cancellationAction) {
+          Button {
+            requestLeave()
+          } label: {
+            Text("Cancel", tableName: "Log")
+          }
+          .disabled(model.isSaving)
+          .accessibilityIdentifier(LogAccessibilityID.journalCancel)
+        }
+      }
+    }
+    .navigationBarBackButtonHidden(dismissGuard.hasUnsavedChanges)
+    .shadowDismissGuard(
+      $dismissGuard, title: Text("Discard this entry?", tableName: "Log"), discardTitle: Text("Discard", tableName: "Log"),
+      keepEditingTitle: Text("Keep editing", tableName: "Log"),
+      discardIdentifier: LogAccessibilityID.journalDiscard, keepEditingIdentifier: LogAccessibilityID.journalKeepEditing, onDiscard: discard
+    )
+    .onChange(of: model.draft.hasUnsavedText, initial: true) { dismissGuard.hasUnsavedChanges = model.draft.hasUnsavedText }
+    .onChange(of: model.isSaving) { dismissGuard.isBusy = model.isSaving }
+    .onChange(of: model.draft.isLeaveRequested) { _, requested in if requested { requestLeave() } }
+    .onChange(of: dismissGuard.isConfirmingDiscard) { _, confirming in if !confirming { model.draft.cancelLeave() } }
+    .onDisappear { model.draft.cancelLeave() }
     .task { await model.observe() }
+  }
+
+  private func requestLeave() {
+    if dismissGuard.requestDismiss() {
+      leave()
+    } else if dismissGuard.isBusy {
+      model.draft.cancelLeave()
+    }
+  }
+
+  private func discard() {
+    model.discard()
+    leave()
+  }
+
+  private func leave() {
+    if model.draft.isLeaveRequested { model.draft.proceedLeave() } else { dismiss() }
   }
 
   private func editor(_ overview: JournalOverview) -> some View {
@@ -40,6 +84,7 @@ struct JournalView: View {
         moodPicker
         toolbar
         TextEditor(text: $model.text, selection: $selection)
+          .scrollContentBackground(.hidden)
           .frame(minHeight: 200)
           .shadowField(identifier: LogAccessibilityID.journalEditor)
           .disabled(model.isSaving)
@@ -78,27 +123,37 @@ struct JournalView: View {
   }
 
   private var moodPicker: some View {
-    HStack(spacing: Spacing.space2) {
-      ForEach(JournalEntryRecord.moods, id: \.self) { mood in
-        let isSelected = model.mood == mood
-        Button {
-          model.toggleMood(mood)
-        } label: {
-          VStack(spacing: Spacing.space1) {
-            Text(verbatim: LogFormat.moodGlyph(mood)).shadowFont(.title3)
-            Text(verbatim: LogFormat.moodLabel(mood)).shadowFont(.caption)
-          }
-          .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(isSelected ? .shadowTinted : .shadowPlain)
-        .disabled(model.isSaving)
-        .accessibilityLabel(Text(verbatim: LogFormat.moodLabel(mood)))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier(LogAccessibilityID.journalMood(String(mood)))
-      }
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.space1) { moodButtons(expanding: true) }
+      ShadowFlowLayout { moodButtons(expanding: false) }
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text("Mood", tableName: "Log"))
+  }
+
+  private func moodButtons(expanding: Bool) -> some View {
+    ForEach(JournalEntryRecord.moods, id: \.self) { mood in
+      let isSelected = model.mood == mood
+      Button {
+        model.toggleMood(mood)
+      } label: {
+        VStack(spacing: Spacing.space1) {
+          Text(verbatim: LogFormat.moodGlyph(mood)).shadowFont(.title3)
+          Text(verbatim: LogFormat.moodLabel(mood)).shadowFont(.caption).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+        }
+        .foregroundStyle(ShadowColor.accentText)
+        .padding(.horizontal, Spacing.space2)
+        .padding(.vertical, Spacing.space2)
+        .frame(maxWidth: expanding ? .infinity : nil, minHeight: ShadowMetrics.tapTarget)
+        .background(isSelected ? ShadowColor.accentSoft : .clear, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .disabled(model.isSaving)
+      .accessibilityLabel(Text(verbatim: LogFormat.moodLabel(mood)))
+      .accessibilityAddTraits(isSelected ? .isSelected : [])
+      .accessibilityIdentifier(LogAccessibilityID.journalMood(String(mood)))
+    }
   }
 
   private var toolbar: some View {
@@ -226,6 +281,6 @@ struct JournalView: View {
 
 #Preview {
   NavigationStack {
-    if let context = try? MemoirScreenContext.inMemory() { JournalView(context: context) }
+    if let context = try? MemoirScreenContext.inMemory() { JournalView(context: context, draft: JournalDraft()) }
   }
 }

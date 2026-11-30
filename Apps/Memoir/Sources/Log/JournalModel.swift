@@ -12,8 +12,15 @@ final class JournalModel {
   let context: MemoirScreenContext
   let overview = ReadObserver<JournalOverview>()
   let caps = ReadObserver<EntryCapsOverview>()
-  var text = ""
-  var mood: Int?
+  let draft: JournalDraft
+  var text: String {
+    get { draft.text }
+    set { draft.text = newValue }
+  }
+  var mood: Int? {
+    get { draft.mood }
+    set { draft.mood = newValue }
+  }
   var search = "" {
     didSet { if search != oldValue { visibleCount = Self.pageSize } }
   }
@@ -22,8 +29,9 @@ final class JournalModel {
   private(set) var failure: PresentedError?
   private(set) var confirmation: String?
 
-  init(context: MemoirScreenContext) {
+  init(context: MemoirScreenContext, draft: JournalDraft = JournalDraft()) {
     self.context = context
+    self.draft = draft
   }
 
   func observe() async {
@@ -67,8 +75,7 @@ final class JournalModel {
       failure = WritingErrors.presented(error)
       return false
     }
-    text = ""
-    mood = nil
+    draft.clear()
     confirmation = String(localized: "Entry saved.", table: "Log")
     return true
   }
@@ -77,6 +84,12 @@ final class JournalModel {
     let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !query.isEmpty else { return overview.entries }
     return overview.entries.filter { $0.entry.text.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+  }
+
+  func discard() {
+    draft.clear()
+    failure = nil
+    confirmation = nil
   }
 
   func showMore() {

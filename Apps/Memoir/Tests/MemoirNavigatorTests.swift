@@ -283,4 +283,83 @@ struct MemoirNavigatorTests {
     #expect(navigator.tab == .plan)
     #expect(navigator.paths[.plan] == [.destination(.quests)])
   }
+
+  @Test("should hold a sidebar change until the journal's unsaved text is discarded")
+  func holdsASidebarChangeForUnsavedJournalText() {
+    let navigator = MemoirNavigator(layout: .sidebar)
+    navigator.selection = .journal
+    navigator.journalDraft.text = "Kept"
+
+    navigator.select(.settings)
+
+    #expect(navigator.selection == .journal && navigator.journalDraft.isLeaveRequested)
+    navigator.journalDraft.cancelLeave()
+    #expect(navigator.selection == .journal && navigator.journalDraft.text == "Kept")
+    navigator.select(.settings)
+    navigator.journalDraft.clear()
+    navigator.journalDraft.proceedLeave()
+    #expect(navigator.selection == .settings && !navigator.journalDraft.isLeaveRequested)
+  }
+
+  @Test("should change the sidebar's screen at once when the journal holds no text", arguments: ["", "  \n\t"])
+  func changesAtOnceWithoutJournalText(text: String) {
+    let navigator = MemoirNavigator(layout: .sidebar)
+    navigator.selection = .journal
+    navigator.journalDraft.text = text
+
+    navigator.select(.settings)
+
+    #expect(navigator.selection == .settings && !navigator.journalDraft.isLeaveRequested)
+  }
+
+  @Test("should change the sidebar's screen at once when another screen is shown, even with journal text kept")
+  func changesAtOnceFromAnotherScreen() {
+    let navigator = MemoirNavigator(layout: .sidebar)
+    navigator.selection = .settings
+    navigator.journalDraft.text = "Kept"
+
+    navigator.select(.ask)
+
+    #expect(navigator.selection == .ask)
+  }
+
+  @Test("should drop a held sidebar change when the modules change, so it cannot run on a later select")
+  func dropsAHeldChangeWhenModulesChange() throws {
+    let navigator = MemoirNavigator(layout: .sidebar)
+    navigator.selection = .journal
+    navigator.journalDraft.text = "Kept"
+    navigator.select(.settings)
+
+    navigator.modules = try selection([.hero, .quests, .money, .meals, .body])
+
+    #expect(!navigator.journalDraft.isLeaveRequested)
+    #expect(navigator.selection != .settings)
+    #expect(navigator.journalDraft.text == "Kept")
+  }
+
+  @Test("should keep the journal text when the modules hide the journal and the sidebar falls back")
+  func keepsTextWhenTheJournalIsHidden() throws {
+    let navigator = MemoirNavigator(layout: .sidebar)
+    navigator.selection = .journal
+    navigator.journalDraft.text = "Kept"
+
+    navigator.modules = try selection([.hero, .quests, .money, .meals, .body])
+
+    #expect(navigator.selection != .journal)
+    #expect(navigator.journalDraft.text == "Kept")
+  }
+
+  @Test("should let a held sidebar change run only once")
+  func runsAHeldChangeOnce() {
+    let navigator = MemoirNavigator(layout: .sidebar)
+    navigator.selection = .journal
+    navigator.journalDraft.text = "Kept"
+    navigator.select(.settings)
+
+    navigator.journalDraft.proceedLeave()
+    navigator.selection = .journal
+    navigator.journalDraft.proceedLeave()
+
+    #expect(navigator.selection == .journal)
+  }
 }

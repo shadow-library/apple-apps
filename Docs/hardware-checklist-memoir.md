@@ -336,7 +336,7 @@ Open behaviour that these checks may run into; none blocks these checks.
 - A command that replay refuses after a merge shows no "changed on another device" notice, except a withdrawn purchase on the Hero screen.
 - An insight run that iOS suspends in the background resumes at a later launch rather than finishing in the background; the hero trail is rewritten
   whole when it changes.
-- Journal entries keep no draft; quest thresholds are not shown in the metrics read; a side quest's stat is not on its record.
+- A journal draft lives in memory only (kept across navigation and layout changes, lost when the app quits); quest thresholds are not shown in the metrics read; a side quest's stat is not on its record.
 - Two iPhones both report the generic name "iPhone", so the Health reader's name can be ambiguous; a designation that arrives just after this device
   claimed the role can clear a metric just turned on.
 - A blob part left half-written or a blob nothing names on this device is never swept locally; a large blob on a provider without put-if-absent

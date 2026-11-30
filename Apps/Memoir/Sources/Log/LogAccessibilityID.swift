@@ -12,6 +12,9 @@ nonisolated enum LogAccessibilityID {
   static let journalSaveFailure = "memoir.log.journal.save-failure"
   static let journalSaveConfirmation = "memoir.log.journal.save-confirmation"
   static let journalCapNote = "memoir.log.journal.cap-note"
+  static let journalCancel = "memoir.log.journal.cancel"
+  static let journalDiscard = "memoir.log.journal.discard"
+  static let journalKeepEditing = "memoir.log.journal.keep-editing"
 
   static let mealsAdd = "memoir.log.meals.add"
   static let mealsNewPreset = "memoir.log.meals.new-preset"
@@ -87,7 +90,7 @@ nonisolated enum LogAccessibilityID {
 
   static let fixed: [String] = [
     journalEditor, journalSave, journalSearch, journalShowMore, journalEmpty, journalNoMatches, journalUnreadable, journalLoadFailure, journalSaveFailure,
-    journalSaveConfirmation, journalCapNote,
+    journalSaveConfirmation, journalCapNote, journalCancel, journalDiscard, journalKeepEditing,
     mealsAdd, mealsNewPreset, mealsEmpty, mealsPresetsEmpty, mealsPresetEdit, mealsPresetDelete, mealsLoadFailure, mealsSaveFailure, mealsSaveConfirmation,
     mealsCapNote, mealsRelogNote,
     mealEntryName, mealEntryCalories, mealEntryKind, mealEntryFailure, mealEntryCapNote,

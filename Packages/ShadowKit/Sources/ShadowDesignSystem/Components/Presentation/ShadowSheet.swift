@@ -110,9 +110,13 @@ extension View {
     message: Text? = nil,
     discardTitle: LocalizedStringKey,
     keepEditingTitle: LocalizedStringKey,
+    discardIdentifier: String? = nil,
+    keepEditingIdentifier: String? = nil,
     onDiscard: @escaping () -> Void
   ) -> some View {
-    shadowDismissGuard(guardState, title: title, message: message, discardTitle: Text(discardTitle), keepEditingTitle: Text(keepEditingTitle), onDiscard: onDiscard)
+    shadowDismissGuard(
+      guardState, title: title, message: message, discardTitle: Text(discardTitle), keepEditingTitle: Text(keepEditingTitle), discardIdentifier: discardIdentifier,
+      keepEditingIdentifier: keepEditingIdentifier, onDiscard: onDiscard)
   }
 
   public func shadowDismissGuard(
@@ -121,6 +125,8 @@ extension View {
     message: Text? = nil,
     discardTitle: Text,
     keepEditingTitle: Text,
+    discardIdentifier: String? = nil,
+    keepEditingIdentifier: String? = nil,
     onDiscard: @escaping () -> Void
   ) -> some View {
     interactiveDismissDisabled(!guardState.wrappedValue.allowsInteractiveDismiss)
@@ -131,12 +137,14 @@ extension View {
         } label: {
           discardTitle
         }
+        .shadowIdentifier(discardIdentifier)
         .shadowDestructiveDialogAction()
         Button(role: .cancel) {
           guardState.wrappedValue.keepEditing()
         } label: {
           keepEditingTitle
         }
+        .shadowIdentifier(keepEditingIdentifier)
         .shadowDialogCancelAction()
       } message: {
         if let message { message }

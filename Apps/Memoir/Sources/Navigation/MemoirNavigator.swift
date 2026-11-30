@@ -8,6 +8,7 @@ import Observation
 @Observable
 final class MemoirNavigator {
   private(set) var map: MemoirNavigationMap
+  let journalDraft = JournalDraft()
   var selection: MemoirDestination {
     didSet { if selection != oldValue { detailPath = [] } }
   }
@@ -42,10 +43,20 @@ final class MemoirNavigator {
     set {
       guard newValue != map.modules else { return }
       let old = map
+      journalDraft.cancelLeave()
       map = MemoirNavigationMap(newValue)
       fallBackInSidebar()
       fallBackInTabs(from: old)
     }
+  }
+
+  func select(_ destination: MemoirDestination) {
+    guard destination != selection else { return }
+    guard selection == .journal, journalDraft.hasUnsavedText else {
+      selection = destination
+      return
+    }
+    journalDraft.requestLeave { [weak self] in self?.selection = destination }
   }
 
   func push(_ destination: MemoirDestination, in tab: MemoirTab) {

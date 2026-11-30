@@ -14,7 +14,7 @@ struct MemoirSidebarShell: View {
 
   var body: some View {
     NavigationSplitView {
-      List(selection: Binding(get: { navigator.selection }, set: { if let destination = $0 { navigator.selection = destination } })) {
+      List(selection: Binding(get: { navigator.selection }, set: { if let destination = $0 { navigator.select(destination) } })) {
         ForEach(navigator.map.sections) { section in
           Section {
             ForEach(navigator.map.destinations(in: section)) { destination in

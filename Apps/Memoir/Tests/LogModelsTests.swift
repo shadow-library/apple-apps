@@ -50,6 +50,27 @@ struct LogModelsTests {
     #expect(try await LogTesting.bodies(in: context).isEmpty)
   }
 
+  @Test("should keep the typed text in a draft that outlives the model and clear it on discard or a saved entry")
+  func keepsTheTextInTheDraft() async throws {
+    let context = try QuestsTesting.context()
+    let draft = JournalDraft()
+    let first = JournalModel(context: context, draft: draft)
+    first.text = "  \n"
+    #expect(!draft.hasUnsavedText && !first.canSave, "whitespace alone is not unsaved work")
+    first.text = "Typed"
+    first.mood = 3
+
+    let second = JournalModel(context: context, draft: draft)
+    #expect(second.text == "Typed" && second.mood == 3 && draft.hasUnsavedText)
+
+    second.discard()
+    #expect(!draft.hasUnsavedText && draft.mood == nil)
+
+    second.text = "Saved"
+    #expect(await second.save())
+    #expect(!draft.hasUnsavedText)
+  }
+
   @Test("should search entries without regard to case and page them twenty at a time")
   func searchesAndPagesEntries() async throws {
     let context = try QuestsTesting.context()
