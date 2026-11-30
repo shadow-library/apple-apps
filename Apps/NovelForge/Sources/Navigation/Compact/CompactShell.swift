@@ -1,38 +1,23 @@
-import ShadowAppShell
-import ShadowDesignSystem
 import SwiftUI
 
 struct CompactShell: View {
   let library: LibraryModel
   let navigators: NovelNavigators
   let readers: NovelReaders
-  @State private var column: NavigationSplitViewColumn
-
-  init(library: LibraryModel, navigators: NovelNavigators, readers: NovelReaders) {
-    self.library = library
-    self.navigators = navigators
-    self.readers = readers
-    _column = State(initialValue: library.selection == nil ? .sidebar : .detail)
-  }
+  @State private var shown: NovelNavigator?
 
   var body: some View {
-    NavigationSplitView(preferredCompactColumn: $column) {
+    @Bindable var library = library
+    NavigationStack(path: CompactPath.binding(selection: $library.selection, navigators: navigators)) {
       LibrarySidebar(library: library)
-    } detail: {
-      detail
+        .navigationDestination(for: CompactNovel.self) { root in
+          CompactNovelView(navigator: navigators.navigator(for: root.novel), readers: readers, context: library.context(for: root.novel))
+            .id(root.novel)
+        }
     }
-    .onChange(of: library.selection) { _, selection in column = selection == nil ? .sidebar : .detail }
-    .onChange(of: column) { _, column in
-      if column == .sidebar { library.selection = nil }
-    }
-  }
-
-  @ViewBuilder
-  private var detail: some View {
-    if let novel = library.selection {
-      CompactNovelView(navigator: navigators.navigator(for: novel), readers: readers, context: library.context(for: novel)).id(novel)
-    } else {
-      ShadowContentUnavailable(Text("Choose a novel", tableName: "Navigation"), systemImage: "book.closed").fillingSurface()
+    .environment(shown)
+    .onChange(of: library.selection, initial: true) { _, selection in
+      if let selection { shown = navigators.navigator(for: selection) }
     }
   }
 }

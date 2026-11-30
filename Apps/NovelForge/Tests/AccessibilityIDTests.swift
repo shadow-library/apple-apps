@@ -15,6 +15,7 @@ struct AccessibilityIDTests {
     ("story", StoryAccessibilityID.fixed),
     ("library", LibraryAccessibilityID.fixed),
     ("worker", WorkerAccessibilityID.fixed),
+    ("navigation", NavigationAccessibilityID.fixed),
   ]
 
   private static func isWellFormed(_ id: String) -> Bool { id.wholeMatch(of: /novelforge(\.[a-z0-9]+(-[a-z0-9]+)*){3,}/) != nil }

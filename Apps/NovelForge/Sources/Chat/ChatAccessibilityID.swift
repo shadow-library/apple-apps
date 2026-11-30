@@ -8,6 +8,9 @@ nonisolated enum ChatAccessibilityID {
   static let revertConfirm = "novelforge.chat.revert.confirm"
   static let passageCommentCancel = "novelforge.chat.passage-comment.cancel"
   static let passageCommentConfirm = "novelforge.chat.passage-comment.confirm"
+  static let composerMessage = "novelforge.chat.composer.message"
+  static let composerSend = "novelforge.chat.composer.send"
+  static let composerStop = "novelforge.chat.composer.stop"
 
   static let fixed: [String] = [
     inspectorClose,
@@ -17,5 +20,8 @@ nonisolated enum ChatAccessibilityID {
     revertConfirm,
     passageCommentCancel,
     passageCommentConfirm,
+    composerMessage,
+    composerSend,
+    composerStop,
   ]
 }

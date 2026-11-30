@@ -33,6 +33,63 @@ struct ChatSessionModelTests {
     #expect(!model.isTurnActive)
   }
 
+  @Test("should show a reply that ended unseen once the chat is observed again and offer Send")
+  func shouldShowAReplyThatEndedUnseenOnceObservedAgain() async throws {
+    let world = try await ChatWorld.make([ChatScript.reply("Mara keeps the harbour keys.")])
+    let model = world.model(of: try await world.session())
+    try await ChatSettling.leaveUnseen(model, saying: "Who is Mara?")
+
+    let observing = Task { await model.observe() }
+    defer { observing.cancel() }
+    try await ChatWait.until("the reply lands") { model.lastReply?.content == "Mara keeps the harbour keys." && model.display == .idle }
+    #expect(model.transcriptRoles == [.known(.user), .known(.assistant)])
+    #expect(!model.isTurnActive)
+  }
+
+  @Test("should read the transcript again when Stop is tapped on a reply that ended unseen")
+  func shouldReadTheTranscriptAgainWhenStoppingAReplyThatEndedUnseen() async throws {
+    let world = try await ChatWorld.make([ChatScript.reply("Mara keeps the harbour keys.")])
+    let model = world.model(of: try await world.session())
+    try await ChatSettling.leaveUnseen(model, saying: "Who is Mara?")
+    let generation = model.generation
+
+    model.stop()
+
+    #expect(model.display == .idle && !model.isTurnActive)
+    #expect(model.generation == generation + 1)
+    #expect(world.provider.remainingCalls == 0)
+    let observing = Task { await model.observe() }
+    defer { observing.cancel() }
+    try await ChatWait.until("the reply lands") { model.lastReply?.content == "Mara keeps the harbour keys." }
+  }
+
+  @Test("should keep the streamed reply and read again when Stop is tapped while the activity still reads running")
+  func shouldKeepTheStreamedReplyWhenStoppingWithAStaleRunningActivity() async throws {
+    let world = try await ChatWorld.make([ChatScript.paused("Mara keeps", then: " the keys.", for: .milliseconds(300))])
+    let model = world.model(of: try await world.session())
+    let observing = Task { await model.observe() }
+    try await ChatWait.until("the transcript loads") { model.page != nil }
+    #expect(await model.send("Who is Mara?"))
+    try await ChatWait.until("the turn reads running") { ChatSettling.readsRunning(model) }
+    observing.cancel()
+    await observing.value
+    model.turnEnded = { try? world.store.close() }
+
+    try await ChatWait.until("the turn ends with its activity left running") {
+      guard case .settling = model.display else { return false }
+      return ChatSettling.readsRunning(model)
+    }
+    let generation = model.generation
+    model.stop()
+
+    #expect(model.generation == generation + 1)
+    guard case .settling(let shown) = model.display else {
+      Issue.record("Stop should keep the streamed reply while the activity reads running, not \(model.display)")
+      return
+    }
+    #expect(shown.text.contains("Mara keeps the keys."))
+  }
+
   @Test("should stop a running turn and offer to try it again")
   func shouldStopARunningTurnAndOfferToTryAgain() async throws {
     let world = try await ChatWorld.make([ChatScript.paused("Let me", then: " think.", for: .seconds(60)), ChatScript.reply("Here it is.")])
@@ -255,6 +312,29 @@ struct ChatSessionModelTests {
       guard case .stopped(_, let shown) = model.display else { return false }
       return shown.text.contains("Let me")
     }
+  }
+}
+
+@MainActor
+private enum ChatSettling {
+  static func readsRunning(_ model: ChatSessionModel) -> Bool {
+    guard case .running = model.activity else { return false }
+    return true
+  }
+
+  static func leaveUnseen(_ model: ChatSessionModel, saying content: String) async throws {
+    let observing = Task { await model.observe() }
+    try await ChatWait.until("the transcript loads") { model.page != nil }
+    observing.cancel()
+    await observing.value
+
+    #expect(await model.send(content))
+    try await ChatWait.until("the turn ends with its reply unseen") { model.activity == .idle && model.live?.isFinished == true }
+    guard case .settling = model.display else {
+      Issue.record("A reply the transcript has not shown should be settling, not \(model.display)")
+      return
+    }
+    #expect(model.isTurnActive)
   }
 }
 

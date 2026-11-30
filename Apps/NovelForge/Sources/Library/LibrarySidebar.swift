@@ -100,8 +100,13 @@ struct LibrarySidebar: View {
   }
 
   private func row(_ entry: LibraryEntry) -> some View {
-    NovelRow(entry: entry)
-      .tag(entry.novel.id)
-      .contextMenu { NovelActions(library: library, novel: entry.novel, placement: .contextMenu) }
+    HStack(spacing: Spacing.space2) {
+      NovelRow(entry: entry)
+      if NovelLayout(sizeClass: sizeClass) == .compact {
+        Image(systemName: "chevron.forward").shadowFont(.footnote).foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
+      }
+    }
+    .tag(entry.novel.id)
+    .contextMenu { NovelActions(library: library, novel: entry.novel, placement: .contextMenu) }
   }
 }

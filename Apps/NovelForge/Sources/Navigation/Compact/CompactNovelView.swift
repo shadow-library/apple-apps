@@ -11,13 +11,11 @@ struct CompactNovelView: View {
 
   var body: some View {
     let standing = runtimes.existing(for: context.store)?.standing ?? .starting
-    NavigationStack(path: navigator.compactBinding) {
-      ChatView(context: context)
-        .toolbar { CompactToolbar(navigator: navigator, waiting: pending.list(replica: context.store.replica, standing: standing).count) }
-        .navigationDestination(for: CompactStop.self) { stop in destination(stop) }
-    }
-    .environment(navigator)
-    .pendingObservation(pending, context: context)
+    ChatView(context: context)
+      .toolbar { CompactToolbar(navigator: navigator, waiting: pending.list(replica: context.store.replica, standing: standing).count) }
+      .navigationDestination(for: CompactStop.self) { stop in destination(stop) }
+      .environment(navigator)
+      .pendingObservation(pending, context: context)
   }
 
   @ViewBuilder
@@ -36,7 +34,10 @@ private struct CompactToolbar: ToolbarContent {
     private static let placement = ToolbarItemPlacement.bottomBar
   #endif
 
-  static let more: [NovelSection] = [.story, .storyBible, .notebook, .overview]
+  static let more: [(section: NovelSection, id: String)] = [
+    (.story, NavigationAccessibilityID.compactMoreStory), (.storyBible, NavigationAccessibilityID.compactMoreStoryBible),
+    (.notebook, NavigationAccessibilityID.compactMoreNotebook), (.overview, NavigationAccessibilityID.compactMoreOverview),
+  ]
 
   let navigator: NovelNavigator
   let waiting: Int
@@ -48,6 +49,7 @@ private struct CompactToolbar: ToolbarContent {
       } label: {
         Label(title: { Text("Chapters", tableName: "Navigation") }, icon: { Image(systemName: "list.bullet") })
       }
+      .accessibilityIdentifier(NavigationAccessibilityID.compactChapters)
       .shadowBarItem()
       Spacer()
       Button {
@@ -61,19 +63,22 @@ private struct CompactToolbar: ToolbarContent {
         .accessibilityLabel(Text("Waiting on you", tableName: "Navigation"))
       }
       .accessibilityValue(Text("\(waiting) waiting", tableName: "Navigation"))
+      .accessibilityIdentifier(NavigationAccessibilityID.compactWaiting)
       .shadowBarItem()
       Spacer()
       Menu {
-        ForEach(Self.more) { section in
+        ForEach(Self.more, id: \.section) { item in
           Button {
-            navigator.show(section)
+            navigator.show(item.section)
           } label: {
-            Label(title: { Text(section.title) }, icon: { Image(systemName: section.systemImage) })
+            Label(title: { Text(item.section.title) }, icon: { Image(systemName: item.section.systemImage) })
           }
+          .accessibilityIdentifier(item.id)
         }
       } label: {
         Label(title: { Text("More", tableName: "Navigation") }, icon: { Image(systemName: "ellipsis.circle") })
       }
+      .accessibilityIdentifier(NavigationAccessibilityID.compactMore)
       .shadowBarItem()
     }
   }

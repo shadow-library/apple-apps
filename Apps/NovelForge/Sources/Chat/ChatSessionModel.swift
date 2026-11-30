@@ -182,9 +182,19 @@ final class ChatSessionModel {
     unrestrictedAvailable = engine.unrestrictedAvailable
   }
 
+  /// A settling turn has already ended, so Stop reads the transcript and the activity again instead; the streamed reply stays shown while the activity
+  /// still reads running.
   func stop() {
-    guard case .running(let turn) = display else { return }
-    engine.cancel(turn: turn.turn)
+    switch display {
+    case .running(let turn):
+      engine.cancel(turn: turn.turn)
+    case .settling:
+      if !activity.isRunning { live = nil }
+      generation += 1
+      Task { await refreshActivity() }
+    default:
+      return
+    }
   }
 
   func retry() async {

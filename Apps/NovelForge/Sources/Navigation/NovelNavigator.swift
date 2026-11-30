@@ -13,29 +13,33 @@ final class NovelNavigator {
   }
   private(set) var paths: [NovelSection: NavigationPath] = [:]
   private(set) var compactPath = NavigationPath()
+  let compactRoot: CompactNovel
   @ObservationIgnored private var chosen = false
-  /// In compact, how many stops sit below the current section's own: nonzero only after `openAbove`.
-  @ObservationIgnored private var sectionDepth = 0
+  /// In compact, how many stops sit below the current section's own: the novel's own stop, and more after `openAbove`.
+  @ObservationIgnored private var sectionDepth = 1
   /// What each `openAbove` covered, so Back to that prefix shows its section again.
   @ObservationIgnored private var covered: [(depth: Int, section: NovelSection, sectionDepth: Int)] = []
 
-  init(layout: NovelLayout = .regular) {
+  init(novel: UUID, layout: NovelLayout = .regular) {
     self.layout = layout
+    compactRoot = CompactNovel(novel: novel)
     if layout == .compact { enterCompact() }
   }
 
   var compactSection: NovelSection { section ?? .chat }
 
+  /// An empty path means Back left the novel: the novel opens on its chat next time.
   var compactBinding: Binding<NavigationPath> {
     Binding(
       get: { self.compactPath },
       set: {
+        guard !$0.isEmpty else { return self.show(.chat) }
         self.compactPath = $0
         while let layer = self.covered.last, $0.count <= layer.depth {
           self.covered.removeLast()
           (self.section, self.sectionDepth) = (layer.section, layer.sectionDepth)
         }
-        if $0.isEmpty { self.section = .chat }
+        if $0.count == 1 { self.section = .chat }
       })
   }
 
@@ -46,7 +50,7 @@ final class NovelNavigator {
     }
     guard section != compactSection || section == .chat else { return }
     self.section = section
-    replaceCompactPath(Self.stops(for: section))
+    replaceCompactPath(stops(for: section))
   }
 
   func open(_ section: NovelSection, _ route: some Hashable) {
@@ -55,7 +59,7 @@ final class NovelNavigator {
       paths[section] = NavigationPath([route])
       return
     }
-    var path = Self.stops(for: section)
+    var path = stops(for: section)
     path.append(route)
     replaceCompactPath(path)
   }
@@ -109,19 +113,21 @@ final class NovelNavigator {
     let current = compactSection
     section = current
     paths[current] = nil
-    replaceCompactPath(Self.stops(for: current))
+    replaceCompactPath(stops(for: current))
   }
 
   private func replaceCompactPath(_ path: NavigationPath) {
     compactPath = path
-    sectionDepth = 0
+    sectionDepth = 1
     covered = []
   }
 
-  private func rootDepth(of section: NovelSection) -> Int { sectionDepth + Self.stops(for: section).count }
+  private func rootDepth(of section: NovelSection) -> Int { sectionDepth + (section == .chat ? 0 : 1) }
 
-  private static func stops(for section: NovelSection) -> NavigationPath {
-    section == .chat ? NavigationPath() : NavigationPath([CompactStop.section(section)])
+  private func stops(for section: NovelSection) -> NavigationPath {
+    var path = NavigationPath([compactRoot])
+    if section != .chat { path.append(CompactStop.section(section)) }
+    return path
   }
 }
 
@@ -134,7 +140,7 @@ final class NovelNavigators {
 
   func navigator(for novel: UUID) -> NovelNavigator {
     if let existing = navigators[novel] { return existing }
-    let created = NovelNavigator(layout: layout)
+    let created = NovelNavigator(novel: novel, layout: layout)
     navigators[novel] = created
     return created
   }

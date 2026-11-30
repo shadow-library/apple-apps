@@ -269,24 +269,24 @@ struct PendingTests {
   }
 
   @Test func shouldTakeEachRowWhereItIsSettledThroughTheNavigator() {
-    let navigator = NovelNavigator(layout: .compact)
+    let navigator = NovelNavigator(novel: UUID(), layout: .compact)
     let actions = PendingActions()
     navigator.push(CompactStop.pending)
 
     actions.open(.finalize(3), navigator: navigator, chats: nil)
-    #expect(actions.finalizing == 3 && navigator.compactPath.count == 1)
+    #expect(actions.finalizing == 3 && navigator.compactPath.count == 2)
 
     actions.open(.chapter(3), navigator: navigator, chats: nil)
-    #expect(navigator.section == .reader && navigator.compactPath.count == 3 && !navigator.isAtRoot(.reader))
+    #expect(navigator.section == .reader && navigator.compactPath.count == 4 && !navigator.isAtRoot(.reader))
 
     navigator.pop(.reader)
     navigator.compactBinding.wrappedValue.removeLast()
-    #expect(navigator.section == .chat && navigator.compactPath.count == 1)
+    #expect(navigator.section == .chat && navigator.compactPath.count == 2)
 
     actions.open(.plans, navigator: navigator, chats: nil)
-    #expect(navigator.section == .chat && navigator.compactPath.isEmpty)
+    #expect(navigator.section == .chat && navigator.compactPath.count == 1)
 
-    let regular = NovelNavigator()
+    let regular = NovelNavigator(novel: UUID())
     regular.show(.chat)
     actions.open(.chapter(5), navigator: regular, chats: nil)
     #expect(regular.section == .reader && regular.path(for: .reader).wrappedValue.count == 1)

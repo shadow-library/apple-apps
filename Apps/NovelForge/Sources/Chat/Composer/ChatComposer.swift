@@ -26,7 +26,7 @@ struct ChatComposer: View {
         Text("Message", tableName: "ChatComposer")
       }
       .lineLimit(1...6)
-      .shadowField()
+      .shadowField(identifier: ChatAccessibilityID.composerMessage)
       .disabled(isLocked || isSending)
       .focused($isFocused)
       .onSubmit(submit)
@@ -70,6 +70,7 @@ struct ChatComposer: View {
       }
       .labelStyle(.iconOnly)
       .keyboardShortcut(".", modifiers: .command)
+      .accessibilityIdentifier(ChatAccessibilityID.composerStop)
     } else {
       Button(action: submit) {
         Label {
@@ -82,6 +83,7 @@ struct ChatComposer: View {
       .buttonStyle(.borderedProminent)
       .keyboardShortcut(.return, modifiers: .command)
       .disabled(!canSend)
+      .accessibilityIdentifier(ChatAccessibilityID.composerSend)
     }
   }
 

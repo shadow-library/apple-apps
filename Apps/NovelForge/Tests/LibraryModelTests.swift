@@ -371,7 +371,7 @@ struct NovelNavigatorTests {
 
   @Test("should start on the overview and switch sections")
   func showsSections() {
-    let navigator = NovelNavigator()
+    let navigator = NovelNavigator(novel: UUID())
     #expect(navigator.section == .overview)
 
     navigator.show(.notebook)
@@ -381,7 +381,7 @@ struct NovelNavigatorTests {
 
   @Test("should push a route onto its own section and keep other sections' paths")
   func opensRoutesPerSection() {
-    let navigator = NovelNavigator()
+    let navigator = NovelNavigator(novel: UUID())
 
     navigator.open(.reader, Route(id: 3))
     navigator.open(.story, Route(id: 9))
@@ -394,7 +394,7 @@ struct NovelNavigatorTests {
 
   @Test("should replace the section's path when a route is opened and append when one is pushed")
   func openReplacesPushAppends() {
-    let navigator = NovelNavigator()
+    let navigator = NovelNavigator(novel: UUID())
     navigator.open(.reader, Route(id: 1))
     navigator.open(.reader, Route(id: 2))
     #expect(navigator.path(for: .reader).wrappedValue.count == 1)
@@ -410,7 +410,7 @@ struct NovelNavigatorTests {
 
   @Test("should keep a section's path when another section is shown")
   func pathSurvivesSwitching() {
-    let navigator = NovelNavigator()
+    let navigator = NovelNavigator(novel: UUID())
     navigator.open(.reader, Route(id: 1))
 
     navigator.show(.overview)
@@ -421,7 +421,7 @@ struct NovelNavigatorTests {
 
   @Test("should write a popped path back")
   func popsThroughBinding() {
-    let navigator = NovelNavigator()
+    let navigator = NovelNavigator(novel: UUID())
     navigator.open(.reader, Route(id: 1))
 
     navigator.path(for: .reader).wrappedValue.removeLast()

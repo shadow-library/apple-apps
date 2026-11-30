@@ -14,7 +14,7 @@ struct OverviewDeepLinkTests {
 
   @Test("should open the route of the value when it is available")
   func opensRoute() {
-    let navigator = NovelNavigator()
+    let navigator = NovelNavigator(novel: UUID())
     let tile = tile(.available(7)) { .route(.reader, ReaderRoute.chapter($0)) }
 
     tile.opening?.perform(navigator)
@@ -25,12 +25,12 @@ struct OverviewDeepLinkTests {
 
   @Test("should fall back to the section when the value is unavailable or has no route")
   func fallsBackToSection() {
-    let navigator = NovelNavigator()
+    let navigator = NovelNavigator(novel: UUID())
     tile(.unavailable([])) { .route(.reader, ReaderRoute.chapter($0)) }.opening?.perform(navigator)
     #expect(navigator.section == .reader)
     #expect(navigator.paths[.reader]?.isEmpty != false)
 
-    let other = NovelNavigator()
+    let other = NovelNavigator(novel: UUID())
     tile(.available(1)) { _ in nil }.opening?.perform(other)
     #expect(other.section == .reader)
     #expect(other.paths[.reader]?.isEmpty != false)
@@ -38,7 +38,7 @@ struct OverviewDeepLinkTests {
 
   @Test("should replace the section's path with the route rather than stack on it")
   func replacesPath() {
-    let navigator = NovelNavigator()
+    let navigator = NovelNavigator(novel: UUID())
     navigator.open(.story, StoryRoute.volume("a"))
 
     StatTile.Opening.route(.story, StoryRoute.volume("b")).perform(navigator)
