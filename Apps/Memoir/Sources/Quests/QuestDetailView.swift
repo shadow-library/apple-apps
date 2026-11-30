@@ -7,6 +7,7 @@ import SwiftUI
 struct QuestDetailView: View {
   @State private var model: QuestDetailModel
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(SyncRuntimes.self) private var sync: SyncRuntimes?
 
   init(questID: UUID, context: MemoirScreenContext) {
@@ -36,6 +37,8 @@ struct QuestDetailView: View {
         Text("It moves to Inactive. Its XP, streak record and entries stay in History.", tableName: "Quests")
       }
   }
+
+  private var stacksRows: Bool { dynamicTypeSize.isAccessibilitySize }
 
   private var title: Text {
     guard let quest = model.detail.state.value?.summary?.quest else { return Text("Quest details", tableName: "Quests") }
@@ -88,7 +91,7 @@ struct QuestDetailView: View {
             .accessibilityIdentifier(QuestsAccessibilityID.detailLockedNote)
           }
           if let load = detail.load { loadCard(load, quest: summary.quest) }
-          totals(detail.totals)
+          totals(detail.totals, strictness: summary.quest.strictness)
         }
       }
       .padding(Spacing.space4)
@@ -104,7 +107,11 @@ struct QuestDetailView: View {
         ShadowFlowLayout {
           ShadowTag(Text(verbatim: QuestsCopy.stat(quest.statAffinity)), identifier: QuestsAccessibilityID.detailStat)
           ShadowBadge(Text(verbatim: QuestsCopy.strictness(quest.strictness)))
-          ShadowBadge(Text(verbatim: QuestsCopy.schedule(quest)))
+          if stacksRows {
+            Text(verbatim: QuestsCopy.schedule(quest)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+          } else {
+            ShadowBadge(Text(verbatim: QuestsCopy.schedule(quest)))
+          }
           if streak.shields > 0 { ShadowBadge(Text(verbatim: QuestsCopy.shields(streak.shields))) }
           if !quest.isActive {
             ShadowBadge(Text("Kept as history", tableName: "Quests"), intent: .neutral, systemImage: "archivebox").accessibilityIdentifier(
@@ -119,14 +126,14 @@ struct QuestDetailView: View {
         }
         if let today = detail.today { todayLine(today) }
         ShadowStatisticGrid {
-          ShadowStatistic(Text("Current streak", tableName: "Quests"), value: Text(verbatim: QuestsCopy.streak(streak.currentDays, unit: streak.unit)))
+          ShadowStatistic(Text(verbatim: QuestsCopy.currentStreakLabel(streak.unit)), value: Text(streak.currentDays, format: .number))
           if let ratio = summary.adherence.ratio {
             ShadowStatistic(Text("Kept, 30 days", tableName: "Quests"), value: Text(verbatim: QuestsCopy.percent(ratio)))
           } else {
             ShadowStatistic(Text("Kept, 30 days", tableName: "Quests"), value: Text(verbatim: "—"), caption: Text("Not enough history yet", tableName: "Quests"))
           }
           ShadowStatistic(Text("XP from this quest", tableName: "Quests"), value: Text(summary.xpEarned, format: .number))
-          ShadowStatistic(Text("Longest streak", tableName: "Quests"), value: Text(verbatim: QuestsCopy.streak(streak.longestDays, unit: streak.unit)))
+          ShadowStatistic(Text(verbatim: QuestsCopy.longestStreakLabel(streak.unit)), value: Text(streak.longestDays, format: .number))
         }
       }
     }
@@ -134,10 +141,11 @@ struct QuestDetailView: View {
 
   private func todayLine(_ occurrence: BoardOccurrence) -> some View {
     let time = QuestsCopy.time(occurrence.plannedMinute) ?? String(localized: "all day", table: "Quests")
-    return HStack(spacing: Spacing.space2) {
+    let layout = stacksRows ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2)) : AnyLayout(HStackLayout(spacing: Spacing.space2))
+    return layout {
       Image(systemName: "sun.max").foregroundStyle(ShadowColor.accent)
       Text("Today · \(time)", tableName: "Quests").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
-      ShadowBadge(Text(verbatim: QuestsCopy.status(occurrence.status)), intent: intent(of: occurrence.effectiveState))
+      ShadowBadge(Text(verbatim: QuestsCopy.status(occurrence.status, of: occurrence.quest.strictness)), intent: intent(of: occurrence.effectiveState))
     }
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(QuestsAccessibilityID.detailTodayStatus)
@@ -163,10 +171,13 @@ struct QuestDetailView: View {
             .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         }
         ForEach(detail.history) { entry in
-          HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
+          let strictness = summary.quest.strictness
+          let layout =
+            stacksRows ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.space3))
+          layout {
             Text(verbatim: QuestsCopy.shortDate(entry.date)).shadowFont(.monoBody).foregroundStyle(ShadowColor.textSecondary)
-            ShadowBadge(Text(verbatim: QuestsCopy.state(entry.log.state)), intent: intent(of: entry.log.state))
-            note(entry.log).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+            ShadowBadge(Text(verbatim: QuestsCopy.state(entry.log.state, of: strictness)), intent: intent(of: entry.log.state))
+            note(entry.log, of: strictness).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
           }
           .accessibilityElement(children: .combine)
           .accessibilityIdentifier(QuestsAccessibilityID.detailHistory(entry.date.description))
@@ -175,9 +186,9 @@ struct QuestDetailView: View {
     }
   }
 
-  private func note(_ log: OccurrenceLog) -> Text {
+  private func note(_ log: OccurrenceLog, of strictness: Strictness) -> Text {
     if let tag = log.reasonTag { return Text("Reason: \(QuestsCopy.reason(tag))", tableName: "Quests") }
-    return Text("Recorded as \(QuestsCopy.state(log.state).localizedLowercase)", tableName: "Quests")
+    return Text("Recorded as \(QuestsCopy.state(log.state, of: strictness).localizedLowercase)", tableName: "Quests")
   }
 
   private func rules(_ detail: QuestDetail, summary: QuestSummary) -> some View {
@@ -258,13 +269,13 @@ struct QuestDetailView: View {
     }
   }
 
-  private func totals(_ totals: QuestTotals) -> some View {
+  private func totals(_ totals: QuestTotals, strictness: Strictness) -> some View {
     ShadowCard {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         Text("Lifetime", tableName: "Quests").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         ShadowStatisticGrid(minimumWidth: 100) {
           ForEach([QuestLogState.completed, .late, .partial, .skipped, .postponed, .missed], id: \.self) { state in
-            ShadowStatistic(Text(verbatim: QuestsCopy.state(state)), value: Text(totals.byState[state] ?? 0, format: .number))
+            ShadowStatistic(Text(verbatim: QuestsCopy.state(state, of: strictness)), value: Text(totals.byState[state] ?? 0, format: .number))
           }
           ShadowStatistic(Text("Coins from this quest", tableName: "Quests"), value: Text(totals.coins, format: .number))
         }

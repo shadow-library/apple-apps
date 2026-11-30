@@ -34,7 +34,7 @@ struct QuestsView: View {
       .frame(maxWidth: ShadowMetrics.readableWidth, alignment: .leading)
       .frame(maxWidth: .infinity)
     }
-    .searchable(text: $model.search, prompt: Text("Search quests", tableName: "Quests"))
+    .questSearch(text: $model.search)
     .navigationTitle(Text("Quests", tableName: "Quests"))
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
@@ -151,6 +151,17 @@ struct QuestsView: View {
   }
 }
 
+extension View {
+  @ViewBuilder
+  fileprivate func questSearch(text: Binding<String>) -> some View {
+    #if os(iOS)
+      searchable(text: text, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search quests", tableName: "Quests"))
+    #else
+      searchable(text: text, prompt: Text("Search quests", tableName: "Quests"))
+    #endif
+  }
+}
+
 /// `QuestListRow` (`quest-list-screen.tsx:146-182`).
 private struct QuestListRow: View {
   let summary: QuestSummary
@@ -167,7 +178,7 @@ private struct QuestListRow: View {
               QuestsAccessibilityID.listRowLocked(summary.id.uuidString))
           }
         }
-        Text(verbatim: QuestsCopy.meta(summary)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        metaLine
       }
       Spacer(minLength: Spacing.space2)
       adherence
@@ -176,6 +187,19 @@ private struct QuestListRow: View {
     .opacity(summary.quest.isActive ? 1 : ShadowOpacity.disabled)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
+  }
+
+  private var metaLine: some View {
+    let segments = QuestsCopy.metaSegments(summary)
+    return ShadowFlowLayout(spacing: Spacing.space1, lineSpacing: Spacing.space05) {
+      ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+        Text(verbatim: index == segments.count - 1 ? segment : "\(segment) ·").fixedSize()
+      }
+    }
+    .shadowFont(.footnote)
+    .foregroundStyle(ShadowColor.textSecondary)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: QuestsCopy.meta(summary)))
   }
 
   @ViewBuilder

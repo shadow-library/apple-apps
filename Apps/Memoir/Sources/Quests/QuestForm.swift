@@ -10,18 +10,20 @@ nonisolated enum QuestRepeat: String, Hashable, Sendable, CaseIterable {
 /// `DraftPreview` reports them, the one a recurrence cannot even hold (a weekly quest with no day), and an edit that changes nothing.
 nonisolated enum QuestFormIssue: Hashable, Sendable {
   case draft(DraftIssue)
+  case nameTooLong
   case noWeekdays
   case unchanged
 
   var rank: Int {
     switch self {
     case .draft(.nameRequired): 0
-    case .noWeekdays: 1
-    case .draft(.intervalOutOfRange): 2
-    case .draft(.anchorNeedsStartTime): 3
-    case .draft(.startMinuteOutOfRange): 4
-    case .draft(.durationOutOfRange): 5
-    case .unchanged: 6
+    case .nameTooLong: 1
+    case .noWeekdays: 2
+    case .draft(.intervalOutOfRange): 3
+    case .draft(.anchorNeedsStartTime): 4
+    case .draft(.startMinuteOutOfRange): 5
+    case .draft(.durationOutOfRange): 6
+    case .unchanged: 7
     }
   }
 }
@@ -35,6 +37,7 @@ nonisolated struct QuestForm: Hashable, Sendable {
   static let standardDuration = 25
   static let durationStep = 5
   static let nameLimit = 120
+  static let nameCounterLead = 20
   static let reminderLeads = [0, 5, 10, 15, 30, 60]
   static let standardReminderLead = 10
 
@@ -78,7 +81,8 @@ nonisolated struct QuestForm: Hashable, Sendable {
   static func duplicating(_ quest: QuestSnapshot, record: QuestRecord?, threshold: QuestThresholdSummary?) -> QuestForm {
     var form = QuestForm()
     let name = record?.name ?? quest.name ?? ""
-    if name.count <= nameLimit { form.name = name }
+    form.name = name
+    if form.isNameTooLong { form.name = "" }
     form.statAffinity = quest.statAffinity
     if builderStrictness.contains(quest.strictness) { form.strictness = quest.strictness }
     form.startMinute = quest.startMinute
@@ -99,6 +103,16 @@ nonisolated struct QuestForm: Hashable, Sendable {
   }
 
   var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+  var nameLength: Int { trimmedName.count }
+
+  var isNameTooLong: Bool { nameLength > Self.nameLimit }
+
+  static func clamping(_ name: String) -> String {
+    guard name.trimmingCharacters(in: .whitespacesAndNewlines).count > nameLimit else { return name }
+    let leading = name.count - name.drop(while: \.isWhitespace).count
+    return String(name.prefix(leading + nameLimit))
+  }
 
   /// Adding a time turns the reminder on and clearing it turns it off, as the reference's notification follows the start time
   /// (`quest-builder-screen.tsx:120,137-138`); changing a time keeps the owner's choice.

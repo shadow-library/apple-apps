@@ -26,6 +26,10 @@ nonisolated enum QuestsAccessibilityID {
   static let detailLockedNote = "memoir.quests.detail.locked-note"
   static let builderSave = "memoir.quests.builder.save"
   static let builderName = "memoir.quests.builder.name"
+  static let builderCancel = "memoir.quests.builder.cancel"
+  static let builderDiscard = "memoir.quests.builder.discard"
+  static let builderKeepEditing = "memoir.quests.builder.keep-editing"
+  static let builderNameCount = "memoir.quests.builder.name-count"
   static let builderCategory = "memoir.quests.builder.category"
   static let builderAtSetTime = "memoir.quests.builder.at-set-time"
   static let builderTime = "memoir.quests.builder.time"
@@ -86,6 +90,10 @@ nonisolated enum QuestsAccessibilityID {
     detailLockedNote,
     builderSave,
     builderName,
+    builderCancel,
+    builderDiscard,
+    builderKeepEditing,
+    builderNameCount,
     builderCategory,
     builderAtSetTime,
     builderTime,

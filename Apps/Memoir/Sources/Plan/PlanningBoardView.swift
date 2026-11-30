@@ -6,6 +6,7 @@ import SwiftUI
 /// `features/planning/index.tsx`: the week or month as planned, its locks and loads, the Crown, the reschedule budget and the plan lock of today.
 struct PlanningBoardView: View {
   @State private var model: PlanBoardModel
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   init(context: MemoirScreenContext) {
     _model = State(initialValue: PlanBoardModel(context: context))
@@ -60,7 +61,9 @@ struct PlanningBoardView: View {
         }
         .keyboardShortcut(.leftArrow, modifiers: .command)
         .accessibilityIdentifier(PlanAccessibilityID.controlsPrevious)
-        periodLabel.shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).monospacedDigit()
+        periodLabel
+          .shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).monospacedDigit()
+          .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
         Button {
           model.step(1)
         } label: {
@@ -68,27 +71,23 @@ struct PlanningBoardView: View {
         }
         .keyboardShortcut(.rightArrow, modifiers: .command)
         .accessibilityIdentifier(PlanAccessibilityID.controlsNext)
-        Button {
-          model.showToday()
-        } label: {
-          Text("Today", tableName: "Plan")
-        }
-        .keyboardShortcut("t", modifiers: .command)
-        .accessibilityIdentifier(PlanAccessibilityID.controlsToday)
       }
       .buttonStyle(.shadowPlain)
+      Button {
+        model.showToday()
+      } label: {
+        Text("Today", tableName: "Plan")
+      }
+      .buttonStyle(.shadowPlain)
+      .keyboardShortcut("t", modifiers: .command)
+      .accessibilityIdentifier(PlanAccessibilityID.controlsToday)
     }
   }
 
   @ViewBuilder
   private var periodLabel: some View {
     if let board = model.snapshot.state.value?.board {
-      switch board.scope {
-      case .week:
-        Text(QuestCalendar.date(board.from)..<QuestCalendar.date(board.through), format: .interval.day().month(.abbreviated).year())
-      case .month:
-        Text(QuestCalendar.date(board.from), format: .dateTime.month(.wide).year())
-      }
+      Text(verbatim: QuestsCopy.period(board.scope, from: board.from, through: board.through))
     } else {
       Text(verbatim: " ")
     }
@@ -252,7 +251,7 @@ struct PlanningBoardView: View {
         Group {
           switch board.scope {
           case .week: Text("At a glance · this week", tableName: "Plan")
-          case .month: Text("At a glance · \(QuestCalendar.date(board.from).formatted(.dateTime.month(.wide).year()))", tableName: "Plan")
+          case .month: Text("At a glance · \(QuestsCopy.period(board.scope, from: board.from, through: board.through))", tableName: "Plan")
           }
         }
         .shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
@@ -333,7 +332,7 @@ private struct PlanDayCard: View {
   }
 
   static func meta(_ occurrence: BoardOccurrence) -> String {
-    let state = occurrence.effectiveState.map { QuestsCopy.state($0).localizedLowercase }
+    let state = occurrence.effectiveState.map { QuestsCopy.state($0, of: occurrence.quest.strictness).localizedLowercase }
     var meta = [QuestsCopy.time(occurrence.quest.startMinute), state].compactMap(\.self).joined(separator: " · ")
     if meta.isEmpty { meta = String(localized: "all day", table: "Plan") }
     guard occurrence.log?.shielded == true else { return meta }
@@ -403,7 +402,7 @@ private struct PlanMonthCellView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       HStack(spacing: Spacing.space1) {
-        Text(cell.date.day, format: .number).shadowFont(.caption).monospacedDigit()
+        Text(QuestCalendar.date(cell.date), format: .dateTime.day()).shadowFont(.caption).monospacedDigit()
           .foregroundStyle(cell.relation == .today ? ShadowColor.accentText : ShadowColor.textPrimary)
         if cell.lock == .active { Image(systemName: "lock.fill").shadowFont(.caption2).foregroundStyle(ShadowColor.textSecondary) }
       }

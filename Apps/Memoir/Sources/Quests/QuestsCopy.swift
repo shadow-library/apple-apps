@@ -52,11 +52,16 @@ enum QuestsCopy {
     }
   }
 
-  static func status(_ status: OccurrenceStatus) -> String {
+  static func state(_ state: QuestLogState, of strictness: Strictness) -> String {
+    if state.readsAsNotDone(for: strictness) { return String(localized: "Not done", table: "Quests") }
+    return Self.state(state)
+  }
+
+  static func status(_ status: OccurrenceStatus, of strictness: Strictness) -> String {
     switch status {
     case .open, .upcoming: String(localized: "Open", table: "Quests")
-    case .unrecorded: state(.missed)
-    case .recorded(let recorded): state(recorded)
+    case .unrecorded: state(.missed, of: strictness)
+    case .recorded(let recorded): state(recorded, of: strictness)
     }
   }
 
@@ -88,6 +93,12 @@ enum QuestsCopy {
 
   static func shortDate(_ day: LocalDate) -> String {
     QuestCalendar.date(day).formatted(.dateTime.day().month(.abbreviated))
+  }
+
+  static func period(_ scope: PlanScope, from first: LocalDate, through last: LocalDate) -> String {
+    let start = QuestCalendar.date(first)
+    if case .month = scope, QuestCalendar.isWholeMonth(from: first, through: last) { return start.formatted(.dateTime.month(.wide).year()) }
+    return (start..<QuestCalendar.date(last)).formatted(.interval.day().month(.abbreviated).year())
   }
 
   static func percent(_ fraction: Fraction) -> String {
@@ -146,12 +157,28 @@ enum QuestsCopy {
     }
   }
 
+  static func currentStreakLabel(_ unit: StreakUnit) -> String {
+    switch unit {
+    case .days: String(localized: "Current streak (days)", table: "Quests")
+    case .occurrences: String(localized: "Current streak (occurrences)", table: "Quests")
+    }
+  }
+
+  static func longestStreakLabel(_ unit: StreakUnit) -> String {
+    switch unit {
+    case .days: String(localized: "Longest streak (days)", table: "Quests")
+    case .occurrences: String(localized: "Longest streak (occurrences)", table: "Quests")
+    }
+  }
+
   static func shields(_ count: Int) -> String {
     String(localized: "\(count) shields", table: "Quests")
   }
 
   /// `questMeta` (`quest-presenters.ts:154-166`).
-  static func meta(_ summary: QuestSummary) -> String {
+  static func meta(_ summary: QuestSummary) -> String { metaSegments(summary).joined(separator: " · ") }
+
+  static func metaSegments(_ summary: QuestSummary) -> [String] {
     let streak = summary.streak
     let run: String? =
       switch streak.standing {
@@ -159,11 +186,10 @@ enum QuestsCopy {
       case .ended(let longest): String(localized: "longest \(self.streak(longest, unit: streak.unit))", table: "Quests")
       case .notStarted: nil
       }
-    let parts = [
-      schedule(summary.quest), run, streak.shields > 0 ? shields(streak.shields) : nil,
-      summary.quest.isActive ? nil : String(localized: "kept as history", table: "Quests"),
-    ]
-    return parts.compactMap(\.self).joined(separator: " · ")
+    return [
+      recurrence(summary.quest.recurrenceSummary), time(summary.quest.startMinute) ?? String(localized: "all day", table: "Quests"), run,
+      streak.shields > 0 ? shields(streak.shields) : nil, summary.quest.isActive ? nil : String(localized: "kept as history", table: "Quests"),
+    ].compactMap(\.self)
   }
 
   /// `rescheduleSummary` (`quest-presenters.ts:210-219`).

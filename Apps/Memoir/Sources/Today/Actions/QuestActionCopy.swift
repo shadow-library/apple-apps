@@ -40,7 +40,7 @@ enum QuestActionCopy {
   }
 
   static func state(_ state: QuestLogState, of strictness: Strictness) -> String {
-    if state == .missed, strictness == .optional { return String(localized: "Not done", table: "Today") }
+    if state.readsAsNotDone(for: strictness) { return String(localized: "Not done", table: "Today") }
     return Self.state(state)
   }
 

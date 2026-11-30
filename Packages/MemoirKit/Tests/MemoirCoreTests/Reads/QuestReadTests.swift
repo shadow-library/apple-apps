@@ -113,6 +113,26 @@ struct QuestReadTests {
     #expect(elsewhere.carryOver == nil, "only the week holding the open day carries yesterday over")
   }
 
+  @Test func shouldNotCarryOverAnOptionalQuestAndCountOnlyTheCommitmentsAmongMixedMisses() async throws {
+    let optionalOnly = try Device()
+    try await optionalOnly.createStandardQuests()
+    for quest in [Device.anchor, Device.routine, Device.goal] {
+      try await optionalOnly.issue(.questComplete(Occurrence(quest: quest, date: Device.day(0))), on: Device.day(0), minute: 425)
+    }
+    try await optionalOnly.walk(to: Device.day(1))
+    let quiet = try await optionalOnly.load(PlanBoard.self, PlanBoardQuery(scope: .week(containing: Device.day(1))))
+    #expect(quiet.carryOver == nil, "the optional quest missed yesterday, and it holds no commitment")
+
+    let mixed = try Device()
+    try await mixed.createStandardQuests()
+    for quest in [Device.anchor, Device.goal] {
+      try await mixed.issue(.questComplete(Occurrence(quest: quest, date: Device.day(0))), on: Device.day(0), minute: 425)
+    }
+    try await mixed.walk(to: Device.day(1))
+    let plan = try await mixed.load(PlanBoard.self, PlanBoardQuery(scope: .week(containing: Device.day(1))))
+    #expect(plan.carryOver == CarryOver(missed: 1, quest: Device.routine, name: "Run", longestDays: 0, streakEnded: false), "the routine counts, the optional does not")
+  }
+
   @Test func shouldStartTheWeekOnSundayWhenTheAccountSaysSo() async throws {
     let device = try Device()
     try await device.createStandardQuests()

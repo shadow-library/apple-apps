@@ -53,7 +53,7 @@ public struct PlanMonthCell: Sendable, Hashable, Identifiable {
   public var id: LocalDate { date }
 }
 
-/// `carryOver` (`fixture-provider.ts:446-466`): yesterday's genuine misses, the quest missed most in the week before named first, then the longest run.
+/// `carryOver` (`fixture-provider.ts:446-466`): yesterday's genuine misses of quests that hold a commitment (an optional quest is reward only), the quest missed most in the week before named first, then the longest run.
 public struct CarryOver: Sendable, Hashable {
   public let missed: Int
   public let quest: UUID
@@ -184,7 +184,7 @@ public struct PlanBoard: ReplayReadModel {
   private static func carryOver(_ source: OccurrenceSource) -> CarryOver? {
     let context = source.context
     guard let yesterday = context.openDay?.movedBy(days: -1) else { return nil }
-    let missed = source.occurrences(on: yesterday).filter { $0.isScheduled && $0.effectiveState == .missed }
+    let missed = source.occurrences(on: yesterday).filter { $0.isScheduled && $0.effectiveState == .missed && $0.quest.strictness != .optional }
     let recentMisses = Dictionary(
       missed.map { occurrence in
         (

@@ -44,6 +44,7 @@ struct QuestBuilderModelTests {
 
   nonisolated enum Invalid: CaseIterable, Sendable {
     case blankName
+    case longName
     case anchorWithoutTime
     case noWeekdays
     case longDuration
@@ -52,6 +53,7 @@ struct QuestBuilderModelTests {
     var issue: QuestFormIssue {
       switch self {
       case .blankName: .draft(.nameRequired)
+      case .longName: .nameTooLong
       case .anchorWithoutTime: .draft(.anchorNeedsStartTime)
       case .noWeekdays: .noWeekdays
       case .longDuration: .draft(.durationOutOfRange(241))
@@ -62,6 +64,7 @@ struct QuestBuilderModelTests {
     func apply(to form: inout QuestForm) {
       switch self {
       case .blankName: form.name = " "
+      case .longName: form.name = String(repeating: "a", count: QuestForm.nameLimit + 1)
       case .anchorWithoutTime: form.strictness = .anchor
       case .noWeekdays: form.weekdays = []
       case .longDuration: form.durationMinutes = 241
@@ -336,5 +339,81 @@ struct QuestBuilderModelTests {
 
     #expect(model.phase == .missing)
     #expect(await model.save() == nil)
+  }
+
+  @Test("should accept a name of exactly 120 characters and refuse one of 121, counting what the owner sees", arguments: ["a", "é", "👨‍👩‍👧‍👦", "🇩🇪"])
+  func limitsTheNameByCharacters(character: String) async throws {
+    let context = try QuestsTesting.context()
+    let model = try await Self.ready(.create, in: context)
+    model.form.name = String(repeating: character, count: QuestForm.nameLimit)
+    #expect(model.form.nameLength == 120 && !model.form.isNameTooLong && !model.issues.contains(.nameTooLong))
+    model.form.name += character
+    #expect(model.form.isNameTooLong && model.issues.contains(.nameTooLong) && !model.canSave)
+  }
+
+  @Test("should measure the trimmed name, so padding never costs the owner a character")
+  func limitsTheTrimmedName() {
+    var form = QuestForm()
+    form.name = "  " + String(repeating: "a", count: 120) + "  "
+    #expect(!form.isNameTooLong && QuestForm.clamping(form.name) == form.name)
+    form.name = "  " + String(repeating: "a", count: 130)
+    #expect(form.isNameTooLong && QuestForm.clamping(form.name) == "  " + String(repeating: "a", count: 120))
+  }
+
+  @Test("should cut a pasted name to 120 characters without splitting an emoji")
+  func clampsAPastedName() {
+    var form = QuestForm()
+    form.name = String(repeating: "👨‍👩‍👧‍👦", count: 420)
+    let clamped = QuestForm.clamping(form.name)
+    #expect(clamped.count == 120 && clamped.allSatisfy { $0 == "👨‍👩‍👧‍👦" })
+    form.name = clamped
+    #expect(QuestForm.clamping(clamped) == clamped && !form.isNameTooLong)
+  }
+
+  @Test("should refuse to save a 420-character name and write nothing")
+  func refusesALongNameWithoutWriting() async throws {
+    let context = try QuestsTesting.context()
+    let model = try await Self.ready(.create, in: context)
+    model.form.name = String(repeating: "x", count: 420)
+    #expect(await model.save() == nil)
+    #expect(try await QuestsTesting.bodies(in: context).isEmpty)
+  }
+
+  @Test("should keep a legacy long name as saved and refuse to save the quest until it is shortened")
+  func keepsALegacyLongName() async throws {
+    let context = try QuestsTesting.context()
+    let id = try await QuestsTesting.quest(String(repeating: "y", count: 150), in: context)
+    let model = try await Self.ready(.edit(id), in: context)
+    #expect(model.form.name.count == 150 && model.issues.contains(.nameTooLong) && !model.canSave)
+    model.form.name = QuestForm.clamping(model.form.name)
+    #expect(!model.issues.contains(.nameTooLong))
+  }
+
+  @Test("should leave a legacy long name out of a duplicate, so the owner names it again")
+  func duplicateDropsALongName() async throws {
+    let context = try QuestsTesting.context()
+    let id = try await QuestsTesting.quest(String(repeating: "y", count: 150), in: context)
+    let model = try await Self.ready(.duplicate(id), in: context)
+    #expect(model.form.name.isEmpty)
+  }
+
+  @Test("should report unsaved changes only once the form differs from what the builder opened with")
+  func tracksUnsavedChanges() async throws {
+    let context = try QuestsTesting.context()
+    let model = try await Self.ready(.create, in: context)
+    #expect(!model.hasChanges)
+    model.form.name = "Read"
+    #expect(model.hasChanges)
+    model.form.name = ""
+    #expect(!model.hasChanges, "typing and deleting leaves nothing to discard")
+
+    let id = try await QuestsTesting.quest("Walk", in: context)
+    let editing = try await Self.ready(.edit(id), in: context)
+    #expect(!editing.hasChanges)
+    editing.form.durationMinutes += QuestForm.durationStep
+    #expect(editing.hasChanges)
+
+    let duplicating = try await Self.ready(.duplicate(id), in: context)
+    #expect(!duplicating.hasChanges && duplicating.form.name == "Walk")
   }
 }

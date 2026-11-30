@@ -69,6 +69,7 @@ final class QuestBuilderModel {
   private(set) var preview: DraftPreview?
   private(set) var previewedDraft: QuestDraft?
   private(set) var isSaving = false
+  private(set) var baseline = QuestForm()
   var form = QuestForm()
   var nameTouched = false
   var failure: PresentedError?
@@ -135,10 +136,13 @@ final class QuestBuilderModel {
 
   var issues: [QuestFormIssue] {
     var issues = (preview?.issues ?? []).map(QuestFormIssue.draft)
+    if values.isNameTooLong { issues.append(.nameTooLong) }
     if fixedRecurrence == nil, values.repeats == .weekly, values.weekdays.isEmpty { issues.append(.noWeekdays) }
     if issues.isEmpty, isEditing, edit?.isEmpty != false { issues.append(.unchanged) }
     return issues.sorted { $0.rank < $1.rank }
   }
+
+  var hasChanges: Bool { phase == .ready && form != baseline }
 
   var isPreviewCurrent: Bool { draft != nil && previewedDraft == draft }
 
@@ -161,6 +165,7 @@ final class QuestBuilderModel {
         }
         self.source = source
         if !keepingForm { form = source.form }
+        baseline = source.form
         phase = .ready
       case .duplicate(let id):
         guard let source = try await QuestBuilderSource.load(id, in: context.stores) else {
@@ -168,6 +173,7 @@ final class QuestBuilderModel {
           return
         }
         form = QuestForm.duplicating(source.quest, record: source.record, threshold: source.threshold)
+        baseline = form
         phase = .ready
       }
     } catch {

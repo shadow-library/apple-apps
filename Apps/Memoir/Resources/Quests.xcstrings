@@ -133,6 +133,17 @@
         }
       }
     },
+    "%lld / %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
     "%lld active quests": {
       "extractionState": "manual",
       "localizations": {
@@ -721,13 +732,24 @@
         }
       }
     },
-    "Current streak": {
+    "Current streak (days)": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current streak"
+            "value": "Current streak (days)"
+          }
+        }
+      }
+    },
+    "Current streak (occurrences)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current streak (occurrences)"
           }
         }
       }
@@ -772,6 +794,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete this quest?"
+          }
+        }
+      }
+    },
+    "Discard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        }
+      }
+    },
+    "Discard this quest?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard this quest?"
           }
         }
       }
@@ -1095,6 +1139,40 @@
         }
       }
     },
+    "Keep editing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep editing"
+          }
+        }
+      }
+    },
+    "Keep the name to %lld characters or fewer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Keep the name to %lld character or fewer."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Keep the name to %lld characters or fewer."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Kept": {
       "extractionState": "manual",
       "localizations": {
@@ -1205,13 +1283,24 @@
         }
       }
     },
-    "Longest streak": {
+    "Longest streak (days)": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Longest streak"
+            "value": "Longest streak (days)"
+          }
+        }
+      }
+    },
+    "Longest streak (occurrences)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longest streak (occurrences)"
           }
         }
       }
@@ -1344,6 +1433,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "None — completion is manual"
+          }
+        }
+      }
+    },
+    "Not done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not done"
           }
         }
       }

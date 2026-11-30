@@ -7,6 +7,7 @@ import SwiftUI
 struct QuestBuilderView: View {
   @State private var model: QuestBuilderModel
   @Environment(\.dismiss) private var dismiss
+  @State private var dismissGuard = ShadowDismissGuard()
   @Environment(SyncRuntimes.self) private var sync: SyncRuntimes?
 
   init(mode: QuestBuilderMode, context: MemoirScreenContext) {
@@ -18,6 +19,15 @@ struct QuestBuilderView: View {
       .navigationTitle(model.isEditing ? Text("Edit quest", tableName: "Quests") : Text("New quest", tableName: "Quests"))
       .shadowScreen(.pushed)
       .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button {
+            if dismissGuard.requestDismiss() { dismiss() }
+          } label: {
+            Text("Cancel", tableName: "Quests")
+          }
+          .keyboardShortcut(.cancelAction)
+          .accessibilityIdentifier(QuestsAccessibilityID.builderCancel)
+        }
         ToolbarItem(placement: .confirmationAction) {
           Button {
             Task { if await model.save() != nil { dismiss() } }
@@ -29,6 +39,14 @@ struct QuestBuilderView: View {
           .accessibilityIdentifier(QuestsAccessibilityID.builderSave)
         }
       }
+      .navigationBarBackButtonHidden(dismissGuard.hasUnsavedChanges)
+      .shadowDismissGuard(
+        $dismissGuard, title: Text("Discard this quest?", tableName: "Quests"), discardTitle: Text("Discard", tableName: "Quests"),
+        keepEditingTitle: Text("Keep editing", tableName: "Quests"),
+        discardIdentifier: QuestsAccessibilityID.builderDiscard, keepEditingIdentifier: QuestsAccessibilityID.builderKeepEditing, onDiscard: { dismiss() }
+      )
+      .onChange(of: model.hasChanges, initial: true) { dismissGuard.hasUnsavedChanges = model.hasChanges }
+      .onChange(of: model.isSaving) { dismissGuard.isBusy = model.isSaving }
       .task { await model.load() }
       .task(id: model.draft) { await model.observePreview() }
   }
@@ -132,15 +150,25 @@ struct QuestBuilderView: View {
 
   private var nameField: some View {
     @Bindable var model = model
+    let name = Binding(
+      get: { model.form.name },
+      set: {
+        model.nameTouched = true
+        model.form.name = QuestForm.clamping($0)
+      })
     let missing = model.nameTouched && model.form.trimmedName.isEmpty
     return QuestBuilderField(
       label: Text("Quest name", tableName: "Quests"),
       helper: Text("Written as a promise, not a task — “Read 20 pages” keeps better than “Read more”.", tableName: "Quests")
     ) {
-      TextField(text: $model.form.name, prompt: Text("Read 20 pages", tableName: "Quests")) { Text("Quest name", tableName: "Quests") }
+      TextField(text: name, prompt: Text("Read 20 pages", tableName: "Quests")) { Text("Quest name", tableName: "Quests") }
         .shadowField(identifier: QuestsAccessibilityID.builderName)
         .shadowValidation(missing ? Text("Give the quest a name.", tableName: "Quests") : nil, identifier: QuestsAccessibilityID.builderNameProblem)
-        .onChange(of: model.form.name) { model.nameTouched = true }
+      if model.form.nameLength >= QuestForm.nameLimit - QuestForm.nameCounterLead {
+        Text("\(model.form.nameLength) / \(QuestForm.nameLimit)", tableName: "Quests")
+          .shadowFont(.footnote).monospacedDigit().foregroundStyle(ShadowColor.textSecondary)
+          .accessibilityIdentifier(QuestsAccessibilityID.builderNameCount)
+      }
     }
   }
 
@@ -351,6 +379,7 @@ struct QuestBuilderView: View {
     let duration = DraftPreview.durationRange
     return switch issue {
     case .draft(.nameRequired): Text("Give the quest a name.", tableName: "Quests")
+    case .nameTooLong: Text("Keep the name to \(QuestForm.nameLimit) characters or fewer.", tableName: "Quests")
     case .noWeekdays: Text("Pick at least one day.", tableName: "Quests")
     case .draft(.intervalOutOfRange): Text("Repeat every \(interval.lowerBound) to \(interval.upperBound) days.", tableName: "Quests")
     case .draft(.anchorNeedsStartTime): Text("An Anchor quest needs a start time.", tableName: "Quests")
