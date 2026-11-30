@@ -12,10 +12,11 @@ struct ChapterEditorView: View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
       banner
       TextField(text: $editor.draftTitle, prompt: Text("Untitled chapter", tableName: "Reader")) { Text("Chapter title", tableName: "Reader") }
-        .shadowField()
+        .shadowField(identifier: ChapterAccessibilityID.editorTitle)
         .disabled(!editor.isEditable)
       ShadowTextEditor(text: $editor.draftBody, placeholder: Text("Write the chapter here.", tableName: "Reader"), minHeight: 360) { _ in Text(verbatim: "") }
         .disabled(!editor.isEditable)
+        .accessibilityIdentifier(ChapterAccessibilityID.editorBody)
       footer
     }
     .onChange(of: editor.text) { editor.textChanged() }
@@ -133,10 +134,10 @@ struct ChapterEditorView: View {
   @ViewBuilder
   private var saveState: some View {
     switch editor.status {
-    case .saving: Text("Saving…", tableName: "Reader")
-    case .idle where editor.isDirty: Text("Unsaved changes", tableName: "Reader")
-    case .idle: Text("Saved", tableName: "Reader")
-    case .conflict, .failed, .locked, .deleted: Text("Not saved", tableName: "Reader")
+    case .saving: Text("Saving…", tableName: "Reader").accessibilityIdentifier(ChapterAccessibilityID.editorSaving)
+    case .idle where editor.isDirty: Text("Unsaved changes", tableName: "Reader").accessibilityIdentifier(ChapterAccessibilityID.editorUnsaved)
+    case .idle: Text("Saved", tableName: "Reader").accessibilityIdentifier(ChapterAccessibilityID.editorSaved)
+    case .conflict, .failed, .locked, .deleted: Text("Not saved", tableName: "Reader").accessibilityIdentifier(ChapterAccessibilityID.editorNotSaved)
     }
   }
 }

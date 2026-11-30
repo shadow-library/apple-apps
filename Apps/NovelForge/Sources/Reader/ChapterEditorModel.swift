@@ -99,6 +99,11 @@ final class ChapterEditorModel {
     }
   }
 
+  func isOpen(editing: Bool, over body: ChapterContent.Body) -> Bool {
+    if editing, case .draft = body { return true }
+    return (editing || isBlocked) && needsAttention
+  }
+
   func textChanged() {
     autosave?.cancel()
     autosave = nil

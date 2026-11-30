@@ -167,6 +167,17 @@
         }
       }
     },
+    "Chapter %lld has no draft yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter %lld has no draft yet"
+          }
+        }
+      }
+    },
     "Chapter %lld has not been started": {
       "extractionState": "manual",
       "localizations": {
@@ -464,13 +475,13 @@
         }
       }
     },
-    "It has no draft yet. Start the next chapter from the chapter list.": {
+    "It has a plan. Generate a draft from it below.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It has no draft yet. Start the next chapter from the chapter list."
+            "value": "It has a plan. Generate a draft from it below."
           }
         }
       }

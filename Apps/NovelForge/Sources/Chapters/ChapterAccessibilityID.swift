@@ -17,6 +17,16 @@ nonisolated enum ChapterAccessibilityID {
   static let finalizeReadAgain = "novelforge.chapters.finalize.read-again"
   static let finalizeWaitingRead = "novelforge.chapters.finalize.waiting-read"
   static let summarizeRun = "novelforge.chapters.summarize.run"
+  static let readerEdit = "novelforge.chapters.reader.edit"
+  static let readerAwaitingDraft = "novelforge.chapters.reader.awaiting-draft"
+  static let editorTitle = "novelforge.chapters.editor.title"
+  static let editorBody = "novelforge.chapters.editor.body"
+  static let editorSave = "novelforge.chapters.editor.save"
+  static let editorDone = "novelforge.chapters.editor.done"
+  static let editorSaving = "novelforge.chapters.editor.saving"
+  static let editorUnsaved = "novelforge.chapters.editor.unsaved"
+  static let editorSaved = "novelforge.chapters.editor.saved"
+  static let editorNotSaved = "novelforge.chapters.editor.not-saved"
 
   enum JobLineScreen: String {
     case strip
@@ -51,6 +61,16 @@ nonisolated enum ChapterAccessibilityID {
     finalizeReadAgain,
     finalizeWaitingRead,
     summarizeRun,
+    readerEdit,
+    readerAwaitingDraft,
+    editorTitle,
+    editorBody,
+    editorSave,
+    editorDone,
+    editorSaving,
+    editorUnsaved,
+    editorSaved,
+    editorNotSaved,
   ]
 
   /// A chapter has at most one job line per job kind and review kind, so the two name its row.

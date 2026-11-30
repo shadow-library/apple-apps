@@ -83,7 +83,7 @@ struct ChapterView: View {
 
   @ViewBuilder
   private func page(_ loaded: ChapterContent) -> some View {
-    if let editor = model.existingEditor(for: chapter), editing || editor.isBlocked, editor.needsAttention {
+    if let editor = model.existingEditor(for: chapter), editor.isOpen(editing: editing, over: loaded.body) {
       editorPage(loaded, editor: editor)
     } else {
       pageBody(of: loaded)
@@ -143,8 +143,8 @@ struct ChapterView: View {
       }
     case .awaitingDraft:
       ShadowContentUnavailable(
-        Text("Chapter not found", tableName: "Reader"), systemImage: "text.book.closed",
-        message: Text("It has no draft yet. Start the next chapter from the chapter list.", tableName: "Reader"))
+        Text("Chapter \(chapter) has no draft yet", tableName: "Reader"), systemImage: "text.book.closed",
+        message: Text("It has a plan. Generate a draft from it below.", tableName: "Reader"), identifier: ChapterAccessibilityID.readerAwaitingDraft)
     case .removed:
       ShadowContentUnavailable(
         Text("Chapter not found", tableName: "Reader"), systemImage: "text.book.closed", message: Text("It may have been removed on another device.", tableName: "Reader"))
@@ -158,16 +158,11 @@ struct ChapterView: View {
     }
   }
 
-  @ViewBuilder
   private func draftPage(_ loaded: ChapterContent, draft: ChapterContent.Draft) -> some View {
-    if editing, let editor = model.existingEditor(for: chapter) {
-      editorPage(loaded, editor: editor)
-    } else {
-      let text = model.existingEditor(for: chapter)?.text ?? draft.editable
-      reading(loaded, title: text.title, markdown: text.body, note: nil, amended: false)
-        .toolbar { readingToolbar(draft) }
-        .sheet(isPresented: $commenting) { ChatPassageCommentSheet(context: context, chapter: chapter) }
-    }
+    let text = model.existingEditor(for: chapter)?.text ?? draft.editable
+    return reading(loaded, title: text.title, markdown: text.body, note: nil, amended: false)
+      .toolbar { readingToolbar(draft) }
+      .sheet(isPresented: $commenting) { ChatPassageCommentSheet(context: context, chapter: chapter) }
   }
 
   private func reading(_ loaded: ChapterContent, title: String?, markdown: String, note: String?, amended: Bool) -> some View {
@@ -242,6 +237,7 @@ struct ChapterView: View {
       .frame(maxWidth: .infinity, alignment: .center)
     }
     .shadowScreen(.pushed)
+    .onAppear { editing = true }
     .toolbar {
       ToolbarItemGroup {
         Button {
@@ -252,6 +248,7 @@ struct ChapterView: View {
         .keyboardShortcut("s", modifiers: .command)
         .disabled(!editor.canSave || !editor.isDirty)
         .shadowBarItem()
+        .accessibilityIdentifier(ChapterAccessibilityID.editorSave)
         Button {
           Task {
             guard await editor.finish() else { return }
@@ -263,6 +260,7 @@ struct ChapterView: View {
         }
         .disabled(!editor.canSave)
         .shadowBarItem()
+        .accessibilityIdentifier(ChapterAccessibilityID.editorDone)
       }
     }
   }
@@ -277,6 +275,7 @@ struct ChapterView: View {
         Label(title: { Text("Edit", tableName: "Reader") }, icon: { Image(systemName: "pencil") })
       }
       .shadowBarItem()
+      .accessibilityIdentifier(ChapterAccessibilityID.readerEdit)
       Button {
         commenting = true
       } label: {
