@@ -16,7 +16,8 @@ struct AmendSummarizeTests {
     let model = world.summaryModel()
     await model.load()
 
-    await model.summarize()
+    let cleared = try await providerClearance()
+    await model.summarize(cleared: cleared)
 
     #expect(model.failure == nil && model.summary == "Mara finds the torn logbook." && model.notice == .savedByModel && model.phase == .ready)
     #expect(try await world.source()?.summary == "Mara finds the torn logbook.")
@@ -30,7 +31,8 @@ struct AmendSummarizeTests {
     let model = world.summaryModel()
     await model.load()
 
-    await model.summarize()
+    let cleared = try await providerClearance()
+    await model.summarize(cleared: cleared)
 
     let source = try #require(try await world.source())
     #expect(source.isFinal && source.summary == "Mara finds the torn logbook." && source.body == AmendWorld.prose)
@@ -43,7 +45,8 @@ struct AmendSummarizeTests {
     let model = world.summaryModel { _, chapter throws(ReviewRequestError) in throw .summary(.conflict(chapter: chapter, attempted: "Attempted summary.")) }
     await model.load()
 
-    await model.summarize()
+    let cleared = try await providerClearance()
+    await model.summarize(cleared: cleared)
 
     #expect(model.notice == .conflict && model.summary == "Attempted summary." && model.failure == nil && model.hasChanges && model.canSave)
     #expect(AmendErrors.headline(code: ChapterSummaryError.conflict(chapter: 1, attempted: "").code) != nil)
@@ -56,7 +59,8 @@ struct AmendSummarizeTests {
     let model = world.summaryModel()
     await model.load()
 
-    await model.summarize()
+    let cleared = try await providerClearance()
+    await model.summarize(cleared: cleared)
 
     #expect(model.failure != nil && model.notice == nil)
     #expect(world.provider.requests.isEmpty)
@@ -91,7 +95,8 @@ struct AmendSummarizeTests {
     await model.load()
 
     #expect(!model.canSummarize)
-    await model.summarize()
+    let cleared = try await providerClearance()
+    await model.summarize(cleared: cleared)
     #expect(model.phase == .ready && world.provider.requests.isEmpty)
     do {
       _ = try await world.engine.summarize(novel: world.novel, chapter: 1)
@@ -109,7 +114,8 @@ struct AmendSummarizeTests {
     let model = SummarizeModel(context: world.context, chapter: 1, summarizer: nil)
     await model.load()
 
-    await model.summarize()
+    let cleared = try await providerClearance()
+    await model.summarize(cleared: cleared)
 
     #expect(model.failure == JobsErrors.notRunningHere)
   }

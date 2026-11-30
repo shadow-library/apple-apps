@@ -17,6 +17,7 @@ struct PendingRow: View {
   var here: UUID?
   @Environment(NovelNavigator.self) private var navigator
   @Environment(JobRuntimes.self) private var runtimes
+  @Environment(AIServices.self) private var services
 
   var body: some View {
     let runtime = runtimes.existing(for: context.store)
@@ -59,12 +60,13 @@ struct PendingRow: View {
         HStack(spacing: Spacing.space2) {
           ForEach(offered, id: \.self) { action in
             Button {
-              Task { await actions.perform(action, on: job, novel: context.novel, runtime: runtime) }
+              Task { await actions.perform(action, on: job, novel: context.novel, runtime: runtime, services: services) }
             } label: {
               PendingDisplay.label(action)
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            .accessibilityIdentifier(job.line.pendingIdentifier(action, chapter: job.chapter))
           }
         }
         .disabled(runtime?.pending.contains(job.line.job) ?? true)
@@ -101,16 +103,17 @@ struct PendingRow: View {
   private func menu(runtime: JobRuntime?) -> some View {
     if case .job(let job) = item.kind, job.line.actions.contains(.cancel) {
       Button(role: .destructive) {
-        Task { await actions.perform(.cancel, on: job, novel: context.novel, runtime: runtime) }
+        Task { await actions.perform(.cancel, on: job, novel: context.novel, runtime: runtime, services: services) }
       } label: {
         PendingDisplay.label(.cancel)
       }
+      .accessibilityIdentifier(job.line.pendingIdentifier(.cancel, chapter: job.chapter))
     }
   }
 }
 
 extension View {
-  /// The finalize dialog, the consent sheet, the stop confirmation and a refusal for the rows below.
+  /// The finalize dialog, the provider and consent sheets, the stop confirmation and a refusal for the rows below.
   func pendingPresentations(_ actions: PendingActions, context: NovelContext) -> some View {
     modifier(PendingPresentations(actions: actions, context: context))
   }
@@ -148,7 +151,7 @@ private struct PendingPresentations: ViewModifier {
       } message: { failure in
         if let detail = failure.detail { Text(verbatim: detail) }
       }
-      .aiConsentSheet($actions.consent, services: services, store: context.store) { runtime?.consentAllowed() }
+      .providerGate(actions.gate, services: services, store: context.store) { runtime?.consentAllowed() }
   }
 
   private var finalizing: Binding<PendingChapter?> {

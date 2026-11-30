@@ -1307,6 +1307,17 @@
         }
       }
     },
+    "Review Permission…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review Permission…"
+          }
+        }
+      }
+    },
     "Routine · %lld": {
       "extractionState": "manual",
       "localizations": {

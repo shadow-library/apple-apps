@@ -12,6 +12,26 @@ nonisolated enum ChapterAccessibilityID {
   static let finalizeConfirm = "novelforge.chapters.finalize.confirm"
   static let generationCancel = "novelforge.chapters.generation.cancel"
   static let generationConfirm = "novelforge.chapters.generation.confirm"
+  static let checksStopConfirm = "novelforge.chapters.checks.stop-confirm"
+  static let checksStopKeep = "novelforge.chapters.checks.stop-keep"
+  static let finalizeReadAgain = "novelforge.chapters.finalize.read-again"
+  static let finalizeWaitingRead = "novelforge.chapters.finalize.waiting-read"
+  static let summarizeRun = "novelforge.chapters.summarize.run"
+
+  enum JobLineScreen: String {
+    case strip
+    case checks
+    case finalize
+  }
+
+  enum JobLineAction: String {
+    case cancel
+    case runHere = "run-here"
+    case resume
+    case allow
+    case tryAgain = "try-again"
+    case readAgain = "read-again"
+  }
 
   static let fixed: [String] = [
     checksDone,
@@ -25,5 +45,19 @@ nonisolated enum ChapterAccessibilityID {
     finalizeConfirm,
     generationCancel,
     generationConfirm,
+    checksStopConfirm,
+    checksStopKeep,
+    finalizeReadAgain,
+    finalizeWaitingRead,
+    summarizeRun,
   ]
+
+  /// A chapter has at most one job line per job kind and review kind, so the two name its row.
+  static func jobLine(kind: String, review: String?) -> String {
+    [kind, review].compactMap { $0 }.joined(separator: "-").replacing("_", with: "-")
+  }
+
+  static func jobLineAction(_ action: JobLineAction, line: String, on screen: JobLineScreen) -> String {
+    "novelforge.chapters.\(screen.rawValue).\(action.rawValue).row.\(line)"
+  }
 }

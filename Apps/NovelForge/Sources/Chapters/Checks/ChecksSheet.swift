@@ -23,7 +23,8 @@ struct ChecksSheet: View {
   @State private var jobs = ReadObserver<ChapterJobBoard>()
   @State private var reread = 0
   @State private var failure: PresentedError?
-  @State private var consent: AIConsentRequest?
+  @State private var stopping: ChapterJobLine?
+  @State private var gate = ProviderGate()
 
   private static let fallbackClock = LeaseClock(trusted: nil)
 
@@ -77,7 +78,26 @@ struct ChecksSheet: View {
       } message: { failure in
         if let detail = failure.detail { Text(verbatim: detail) }
       }
-      .aiConsentSheet($consent, services: services, store: context.store) { runtime?.consentAllowed() }
+      .confirmationDialog(Text("Stop this job?", tableName: "Checks"), isPresented: isStopping, presenting: stopping) { line in
+        Button(role: .destructive) {
+          Task { failure = await runtime?.cancel(line.job) }
+        } label: {
+          if line.isRunning { Text("Stop Job", tableName: "Checks") } else { Text("Cancel Job", tableName: "Checks") }
+        }
+        .accessibilityIdentifier(ChapterAccessibilityID.checksStopConfirm)
+        Button(role: .cancel) {
+        } label: {
+          Text("Keep It", tableName: "Checks")
+        }
+        .accessibilityIdentifier(ChapterAccessibilityID.checksStopKeep)
+      } message: { _ in
+        Text("It stops on every device. You can ask for it again later.", tableName: "Checks")
+      }
+      .providerGate(gate, services: services, store: context.store) { runtime?.consentAllowed() }
+  }
+
+  private var isStopping: Binding<Bool> {
+    Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } })
   }
 
   @ViewBuilder
@@ -138,34 +158,39 @@ struct ChecksSheet: View {
         switch action {
         case .runHere:
           Button {
-            Task { failure = await runtime.runHere(line.job) }
+            starting(.runHere(line.job), on: runtime)
           } label: {
             JobDisplay.runHere
           }
+          .accessibilityIdentifier(line.identifier(action, on: .checks))
         case .resume:
           Button {
-            Task { failure = await runtime.resume(line.job) }
+            starting(.resume(line.job), on: runtime)
           } label: {
             JobDisplay.resume
           }
+          .accessibilityIdentifier(line.identifier(action, on: .checks))
         case .allow:
           Button {
-            consent = runtime.consentNeeded
+            gate.ask(runtime.consentNeeded)
           } label: {
             Text("Review Permission…", tableName: "Checks")
           }
+          .accessibilityIdentifier(line.identifier(action, on: .checks))
         case .cancel:
           Button(role: .destructive) {
-            Task { failure = await runtime.cancel(line.job) }
+            stopping = line
           } label: {
             if line.isRunning { Text("Stop", tableName: "Checks") } else { Text("Cancel", tableName: "Checks") }
           }
+          .accessibilityIdentifier(line.identifier(action, on: .checks))
         case .tryAgain:
           Button {
-            Task { failure = await runtime.tryAgain(line.job) }
+            starting(.tryAgain(line.job), on: runtime)
           } label: {
             Text("Try Again", tableName: "Checks")
           }
+          .accessibilityIdentifier(line.identifier(action, on: .checks))
         case .retryRead: EmptyView()
         }
       }
@@ -173,11 +198,20 @@ struct ChecksSheet: View {
     .disabled(runtime.pending.contains(line.job))
   }
 
+  private func starting(_ start: JobLineStart, on runtime: JobRuntime) {
+    Task { await gate.start(start, on: runtime, services: services) { failure = $0 } }
+  }
+
   private func start(_ kind: ChapterReviewKind, pace: Pace?, runtime: JobRuntime?) {
-    let startsHere = runtime?.startsWhenAsked(.review) ?? false
-    let request = ChecksModel.requester(store: context.store, novel: context.novel, chapter: chapter, engine: runtime?.engine, startsHere: startsHere) {
-      runtime?.follow($0, origin: .person)
+    let providerReady = ChecksModel.providerReady(for: kind, services: services, runtime: runtime)
+    let (store, novel, chapter) = (context.store, context.novel, chapter)
+    Task {
+      await gate.start(providerReady: providerReady) { clearance in
+        let request = ChecksModel.requester(
+          store: store, novel: novel, chapter: chapter, engine: runtime?.engine, startsHere: runtime?.startsWhenAsked(.review) ?? false, cleared: clearance
+        ) { runtime?.follow($0, origin: .person) }
+        return await model.run(kind, pace: pace, runsJobs: runtime?.runsJobs == true, using: request)
+      }
     }
-    Task { await model.run(kind, pace: pace, runsJobs: runtime?.runsJobs == true, using: request) }
   }
 }

@@ -299,7 +299,8 @@ struct PendingTests {
     let engine = try #require(world.engine)
     let runtime = JobRuntime(store: world.store, clock: world.clock, platform: .phone, calls: calls) { () throws(JobEngineError) in engine }
     let actions = PendingActions()
-    await actions.perform(.runHere, on: PendingJob(chapter: 1, line: try await queuedLine(world)), novel: world.novel, runtime: nil)
+    let services = try ProviderGateServices.make(keyed: true)
+    await actions.perform(.runHere, on: PendingJob(chapter: 1, line: try await queuedLine(world)), novel: world.novel, runtime: nil, services: services)
     #expect(actions.failure == JobsErrors.notRunningHere && log.all.isEmpty)
 
     await runtime.launch()
@@ -308,14 +309,14 @@ struct PendingTests {
     let key = job.line.job.key.rawValue
     for action in [ChapterJobLine.Action.runHere, .resume, .tryAgain] {
       actions.failure = nil
-      await actions.perform(action, on: job, novel: world.novel, runtime: runtime)
+      await actions.perform(action, on: job, novel: world.novel, runtime: runtime, services: services)
       #expect(actions.failure != nil)
     }
     #expect(log.all == ["runHere \(key)", "resumeHere \(key)", "run \(key)"])
 
-    await actions.perform(.allow, on: job, novel: world.novel, runtime: runtime)
-    #expect(actions.consent == nil)
-    await actions.perform(.cancel, on: job, novel: world.novel, runtime: runtime)
+    await actions.perform(.allow, on: job, novel: world.novel, runtime: runtime, services: services)
+    #expect(actions.gate.consent == nil)
+    await actions.perform(.cancel, on: job, novel: world.novel, runtime: runtime, services: services)
     #expect(actions.stopping == job && log.all.count == 3)
     await actions.stop(job, runtime: runtime)
     #expect(actions.stopping == nil && actions.failure == nil)

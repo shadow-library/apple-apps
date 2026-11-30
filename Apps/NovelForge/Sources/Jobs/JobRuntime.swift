@@ -238,17 +238,32 @@ final class JobRuntime {
 
   /// "Run here": refused while another device's attempt holds a live lease.
   func runHere(_ job: EntityRef) async -> PresentedError? {
-    await act(on: job) { [calls] engine throws(JobEngineError) in try await calls.runHere(engine, job) }
+    await startByHand(.runHere(job)).refusal
   }
 
   /// Continues this device's stopped run of the job from its checkpoint; refused while another device's attempt it would not outrank is live.
   func resume(_ job: EntityRef) async -> PresentedError? {
-    await act(on: job) { [calls] engine throws(JobEngineError) in try await calls.resumeHere(engine, job) }
+    await startByHand(.resume(job)).refusal
   }
 
   /// Runs a failed job again as a new attempt of the same run.
   func tryAgain(_ job: EntityRef) async -> PresentedError? {
-    await act(on: job) { [calls] engine throws(JobEngineError) in try await calls.run(engine, job) }
+    await startByHand(.tryAgain(job)).refusal
+  }
+
+  /// A start by hand; one refused for consent leaves the runtime waiting for it, as a refused start of the queue does, and answers the request so the
+  /// screen that asked presents it.
+  func start(_ start: JobLineStart, cleared: ProviderClearance) async -> JobStartOutcome {
+    await startByHand(start)
+  }
+
+  private func startByHand(_ start: JobLineStart) async -> JobStartOutcome {
+    switch start {
+    case .runHere(let job): await act(on: job) { [calls] engine throws(JobEngineError) in try await calls.runHere(engine, job) }
+    case .resume(let job): await act(on: job) { [calls] engine throws(JobEngineError) in try await calls.resumeHere(engine, job) }
+    case .tryAgain(let job): await act(on: job) { [calls] engine throws(JobEngineError) in try await calls.run(engine, job) }
+    case .retryRead(let novel, let chapter, let shown): await readAgain(novel: novel, chapter: chapter, shown: shown)
+    }
   }
 
   func cancel(_ job: EntityRef) async -> PresentedError? {
@@ -264,15 +279,15 @@ final class JobRuntime {
   }
 
   /// The pair that runs an approval's read of its Story Bible updates, and runs a failed read again: the head's job under the current plan, then `run`.
-  func retryRead(novel: UUID, chapter: Int, shown: EntityRef) async -> PresentedError? {
-    guard runsJobs else { return JobsErrors.notRunningHere }
+  private func readAgain(novel: UUID, chapter: Int, shown: EntityRef) async -> JobStartOutcome {
+    guard runsJobs else { return .refused(JobsErrors.notRunningHere) }
     let found: EntityRef?
     do throws(DomainError) {
       found = try await store.finalizeReviewJob(novel: novel, chapter: chapter)
     } catch {
-      return JobsErrors.presented(error)
+      return .refused(JobsErrors.presented(error))
     }
-    guard let job = found else { return JobsErrors.readNeedsApproval }
+    guard let job = found else { return .refused(JobsErrors.readNeedsApproval) }
     return await act(on: shown) { [calls] engine throws(JobEngineError) in try await calls.run(engine, job) }
   }
 
@@ -374,20 +389,20 @@ final class JobRuntime {
     Task { await listResumable(engine) }
   }
 
-  private func act(on job: EntityRef, _ start: (JobEngine) async throws(JobEngineError) -> JobRunHandle) async -> PresentedError? {
-    guard let engine, !isStopping else { return JobsErrors.notRunningHere }
+  private func act(on job: EntityRef, _ start: (JobEngine) async throws(JobEngineError) -> JobRunHandle) async -> JobStartOutcome {
+    guard let engine, !isStopping else { return .refused(JobsErrors.notRunningHere) }
     pending.insert(job)
     defer { pending.remove(job) }
     do throws(JobEngineError) {
       try await starting { () throws(JobEngineError) in follow(try await start(engine), origin: .person) }
       await listResumable(engine)
-      return nil
+      return .started
     } catch .consentRequired(let request) {
       wait(for: request, engine: engine)
-      return nil
+      return .waitingForConsent(request)
     } catch {
       await listResumable(engine)
-      return await presented(error)
+      return .refused(await presented(error))
     }
   }
 
@@ -589,6 +604,25 @@ final class JobRuntime {
       resumable[job] = nil
       return try await calls.run(engine, job)
     }
+  }
+}
+
+nonisolated enum JobLineStart: Sendable {
+  case runHere(EntityRef)
+  case resume(EntityRef)
+  case tryAgain(EntityRef)
+  /// The approval's read of the chapter's Story Bible updates, for the line that shows `shown`.
+  case retryRead(novel: UUID, chapter: Int, shown: EntityRef)
+}
+
+enum JobStartOutcome: Equatable {
+  case started
+  case waitingForConsent(AIConsentRequest)
+  case refused(PresentedError)
+
+  var refusal: PresentedError? {
+    guard case .refused(let error) = self else { return nil }
+    return error
   }
 }
 

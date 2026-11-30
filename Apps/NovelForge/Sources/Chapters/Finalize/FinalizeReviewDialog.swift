@@ -1,15 +1,18 @@
 import NovelForgeCore
 import ShadowAppShell
 import ShadowDesignSystem
+import ShadowJobs
 import ShadowStore
 import SwiftUI
 
 /// apps/novel-forge-web/src/features/chapter-workspace/FinalizeReviewDialog.tsx:60-507 without the bridge and the undo, which phase 7 has not ported: the
-/// approved chapter's Story Bible updates by category, the author's answers, what else blocks finalize, and Finalize.
+/// approved chapter's Story Bible updates by category, the author's answers, what else blocks finalize, and Finalize. While no device is running the read,
+/// its job line takes the spinner's place.
 struct FinalizeReviewDialog: View {
   let context: NovelContext
   let chapter: Int
   @Environment(JobRuntimes.self) private var runtimes
+  @Environment(AIServices.self) private var services
   @Environment(\.dismiss) private var dismiss
   @State private var model: FinalizeModel
   @State private var screen = ReadObserver<FinalizeReviewScreen>()
@@ -20,6 +23,11 @@ struct FinalizeReviewDialog: View {
   @State private var stuck = false
   @State private var failure: PresentedError?
   @State private var dismissGuard = ShadowDismissGuard()
+  @State private var jobs = ReadObserver<ChapterJobBoard>()
+  @State private var reread = 0
+  @State private var gate = ProviderGate()
+
+  private static let fallbackClock = LeaseClock(trusted: nil)
 
   init(context: NovelContext, chapter: Int) {
     self.context = context
@@ -29,9 +37,13 @@ struct FinalizeReviewDialog: View {
 
   var body: some View {
     let presentation = screen.state.value.map { FinalizePresentation(screen: $0, readiness: readiness.state.value) }
+    let runtime = runtimes.existing(for: context.store)
+    let clock = runtime?.clock ?? Self.fallbackClock
+    let status = ChapterWorkspaceStatus(row: nil, board: jobs.state.value, replica: context.store.replica, standing: runtime?.standing ?? .starting)
+    let waiting = FinalizePresentation.waitingRead(status.lines, runsJobs: runtime?.runsJobs == true)
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space4) {
-        content(presentation)
+        content(presentation, waiting: waiting, runtime: runtime)
       }
       .padding(Spacing.space6)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -64,6 +76,17 @@ struct FinalizeReviewDialog: View {
       let (store, query) = (context.store, FinalizeReadinessQuery(novel: context.novel, chapter: chapter))
       await readiness.run { store.observe(FinalizeReadiness.self, query) }
     }
+    .task(id: reread) {
+      let store = context.store
+      let query = ChapterJobBoardQuery(novel: context.novel, chapter: chapter, replica: store.replica, now: clock.now())
+      await jobs.run { store.observe(ChapterJobBoard.self, query) }
+    }
+    .task(id: jobs.state.value?.changesAt) {
+      guard let changesAt = jobs.state.value?.changesAt else { return }
+      let delay = max(0, changesAt.timeIntervalSince(clock.now().date))
+      guard (try? await Task.sleep(for: .seconds(delay) + .milliseconds(1))) != nil else { return }
+      reread += 1
+    }
     .task(id: presentation?.phase == .preparing) {
       stuck = false
       guard presentation?.phase == .preparing, (try? await Task.sleep(for: FinalizePresentation.stuckAfter)) != nil else { return }
@@ -78,6 +101,7 @@ struct FinalizeReviewDialog: View {
     } message: { failure in
       if let detail = failure.detail { Text(verbatim: detail) }
     }
+    .providerGate(gate, services: services, store: context.store) { runtime?.consentAllowed() }
   }
 
   private var isFailing: Binding<Bool> {
@@ -117,7 +141,7 @@ struct FinalizeReviewDialog: View {
   }
 
   @ViewBuilder
-  private func content(_ presentation: FinalizePresentation?) -> some View {
+  private func content(_ presentation: FinalizePresentation?, waiting: ChapterJobLine?, runtime: JobRuntime?) -> some View {
     switch screen.state {
     case .loading:
       ProgressView().frame(maxWidth: .infinity, minHeight: 160)
@@ -130,13 +154,13 @@ struct FinalizeReviewDialog: View {
         }
       }
     case .loaded:
-      if let presentation { loaded(presentation) }
+      if let presentation { loaded(presentation, waiting: waiting, runtime: runtime) }
     }
   }
 
   @ViewBuilder
-  private func loaded(_ presentation: FinalizePresentation) -> some View {
-    phaseNotice(presentation)
+  private func loaded(_ presentation: FinalizePresentation, waiting: ChapterJobLine?, runtime: JobRuntime?) -> some View {
+    phaseNotice(presentation, waiting: waiting, runtime: runtime)
     if presentation.isolated && (presentation.isReviewing || presentation.phase == .applied) {
       note(Text("This chapter is isolated, so the lines each update was read from are withheld here.", tableName: "Finalize"))
     }
@@ -157,7 +181,7 @@ struct FinalizeReviewDialog: View {
   }
 
   @ViewBuilder
-  private func phaseNotice(_ presentation: FinalizePresentation) -> some View {
+  private func phaseNotice(_ presentation: FinalizePresentation, waiting: ChapterJobLine?, runtime: JobRuntime?) -> some View {
     switch presentation.phase {
     case .noDraft:
       ShadowContentUnavailable(Text("This chapter has no draft", tableName: "Finalize"), systemImage: "text.book.closed")
@@ -170,12 +194,20 @@ struct FinalizeReviewDialog: View {
         message: Text("Approve it, and its Story Bible updates are read from the version you approved.", tableName: "Finalize"), intent: .info
       ) { EmptyView() }
     case .preparing:
-      HStack(spacing: Spacing.space3) {
-        ProgressView().controlSize(.small)
-        Text("Reading the Story Bible updates from the version you approved…", tableName: "Finalize").shadowFont(.body)
-        if presentation.offersReadAgain(stuck: stuck) { readAgain }
+      if let waiting {
+        ShadowCallout(
+          JobDisplay.title(waiting), message: JobDisplay.message(waiting), intent: JobDisplay.intent(waiting), identifier: ChapterAccessibilityID.finalizeWaitingRead
+        ) {
+          if let runtime { waitingActions(waiting, runtime: runtime) }
+        }
+      } else {
+        HStack(spacing: Spacing.space3) {
+          ProgressView().controlSize(.small)
+          Text("Reading the Story Bible updates from the version you approved…", tableName: "Finalize").shadowFont(.body)
+          if presentation.offersReadAgain(stuck: stuck) { readAgain }
+        }
+        note(autoFinalizeNote(presentation))
       }
-      note(autoFinalizeNote(presentation))
     case .failed(let failure):
       // FinalizeReviewDialog.tsx:269-277 with the job's own error in JobsErrors' words
       ShadowCallout(
@@ -204,22 +236,63 @@ struct FinalizeReviewDialog: View {
 
   private var readAgain: some View {
     Button {
-      Task { failure = await readAgainNow() }
+      Task { await readAgainNow() }
     } label: {
       Text("Read Again", tableName: "Finalize")
     }
+    .accessibilityIdentifier(ChapterAccessibilityID.finalizeReadAgain)
   }
 
-  private func readAgainNow() async -> PresentedError? {
-    guard let runtime = runtimes.existing(for: context.store) else { return JobsErrors.notRunningHere }
+  private func readAgainNow() async {
+    guard let runtime = runtimes.existing(for: context.store) else {
+      failure = JobsErrors.notRunningHere
+      return
+    }
     let found: EntityRef?
     do throws(DomainError) {
       found = try await context.store.finalizeReviewJob(novel: context.novel, chapter: chapter)
     } catch {
-      return JobsErrors.presented(error)
+      failure = JobsErrors.presented(error)
+      return
     }
-    guard let job = found else { return JobsErrors.readNeedsApproval }
-    return await runtime.retryRead(novel: context.novel, chapter: chapter, shown: job)
+    guard let job = found else {
+      failure = JobsErrors.readNeedsApproval
+      return
+    }
+    await gate.start(.retryRead(novel: context.novel, chapter: chapter, shown: job), on: runtime, services: services) { failure = $0 }
+  }
+
+  /// The read's starts here; stopping it stays with the chapter's strip and Waiting on you, which confirm it.
+  private func waitingActions(_ line: ChapterJobLine, runtime: JobRuntime) -> some View {
+    HStack(spacing: Spacing.space2) {
+      ForEach(line.actions, id: \.self) { action in
+        switch action {
+        case .runHere:
+          Button {
+            Task { await gate.start(.runHere(line.job), on: runtime, services: services) { failure = $0 } }
+          } label: {
+            JobDisplay.runHere
+          }
+          .accessibilityIdentifier(line.identifier(action, on: .finalize))
+        case .resume:
+          Button {
+            Task { await gate.start(.resume(line.job), on: runtime, services: services) { failure = $0 } }
+          } label: {
+            JobDisplay.resume
+          }
+          .accessibilityIdentifier(line.identifier(action, on: .finalize))
+        case .allow:
+          Button {
+            gate.ask(runtime.consentNeeded)
+          } label: {
+            Text("Review Permission…", tableName: "Finalize")
+          }
+          .accessibilityIdentifier(line.identifier(action, on: .finalize))
+        case .cancel, .tryAgain, .retryRead: EmptyView()
+        }
+      }
+    }
+    .disabled(runtime.pending.contains(line.job))
   }
 
   @ViewBuilder

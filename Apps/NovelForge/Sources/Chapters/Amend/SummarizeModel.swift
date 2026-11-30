@@ -1,6 +1,7 @@
 import Foundation
 import NovelForgeCore
 import Observation
+import ShadowAI
 import ShadowAppShell
 import ShadowCore
 import ShadowJobs
@@ -10,6 +11,8 @@ import ShadowStore
 @Observable
 final class SummarizeModel {
   typealias Summarizer = @Sendable (UUID, Int) async throws(ReviewRequestError) -> ChapterSummaryResult
+  /// The consent the summary's call still needs, read after the router refused it for consent, since that refusal arrives only as its code.
+  typealias ConsentLookup = @Sendable () async -> AIConsentRequest?
 
   enum Phase: Equatable {
     case loading
@@ -36,6 +39,8 @@ final class SummarizeModel {
   @ObservationIgnored private let context: NovelContext
   @ObservationIgnored private let summarizer: Summarizer?
   @ObservationIgnored private var stored = ""
+
+  private static let consentRequired = "routing.consent_required"
 
   init(context: NovelContext, chapter: Int, summarizer: Summarizer?) {
     self.context = context
@@ -72,11 +77,13 @@ final class SummarizeModel {
     }
   }
 
-  func summarize() async {
-    guard canSummarize else { return }
+  /// Answers the consent the call was refused for when `consent` finds it, which the sheet presents instead of a refusal.
+  @discardableResult
+  func summarize(cleared: ProviderClearance, consent: ConsentLookup? = nil) async -> AIConsentRequest? {
+    guard canSummarize else { return nil }
     guard let summarizer else {
       failure = JobsErrors.notRunningHere
-      return
+      return nil
     }
     phase = .summarizing
     failure = nil
@@ -93,14 +100,17 @@ final class SummarizeModel {
         phase = .ready
       }
     } catch {
+      phase = .ready
       if case .summary(.conflict(_, let attempted)) = error {
         summary = attempted
         notice = .conflict
+      } else if case .model(Self.consentRequired, _) = error, let request = await consent?() {
+        return request
       } else {
         failure = AmendErrors.presented(error)
       }
-      phase = .ready
     }
+    return nil
   }
 
   func save() async {
@@ -121,6 +131,18 @@ final class SummarizeModel {
 
   nonisolated static func summarizer(_ engine: JobEngine) -> Summarizer {
     { novel, chapter throws(ReviewRequestError) in try await engine.summarize(novel: novel, chapter: chapter) }
+  }
+
+  /// The call goes to the standard host, or to OpenRouter for an isolated chapter where this build writes unrestricted prose.
+  static func missingConsent(services: AIServices, store: VaultStore) -> ConsentLookup {
+    let router = services.router(store: store)
+    let modes: [ModelContentMode] = UnrestrictedWriting.isAvailable ? [.standard, .unrestricted] : [.standard]
+    return {
+      for mode in modes {
+        if let request = try? await router.missingConsent(ConsentDisclosure.novelText.requirement, contentMode: mode) { return request }
+      }
+      return nil
+    }
   }
 
   func dismissFailure() { failure = nil }

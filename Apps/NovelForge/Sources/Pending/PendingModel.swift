@@ -56,14 +56,15 @@ nonisolated enum PendingDestination: Equatable, Sendable {
 }
 
 /// What a row does when tapped or when one of its buttons is: navigation goes through the novel's navigator, a job's action runs on this device's runtime
-/// and stays on screen, and the finalize dialog, the consent sheet, a refusal and the stop confirmation are presented by the screen holding the rows.
+/// behind the provider gate and stays on screen, and the finalize dialog, the provider and consent sheets, a refusal and the stop confirmation are presented
+/// by the screen holding the rows.
 @MainActor
 @Observable
 final class PendingActions {
   var finalizing: Int?
   var failure: PresentedError?
-  var consent: AIConsentRequest?
   var stopping: PendingJob?
+  let gate = ProviderGate()
 
   func open(_ destination: PendingDestination, navigator: NovelNavigator, chats: ChatNovelModel?) {
     switch destination {
@@ -78,20 +79,26 @@ final class PendingActions {
     }
   }
 
-  /// Cancel asks first, as the chapter's strip does; Review Permission opens the consent sheet the runtime waits for.
-  func perform(_ action: ChapterJobLine.Action, on job: PendingJob, novel: UUID, runtime: JobRuntime?) async {
+  /// Cancel asks first, as the chapter's strip does; Review Permission opens the consent sheet the runtime waits for; a start asks for a provider first.
+  func perform(_ action: ChapterJobLine.Action, on job: PendingJob, novel: UUID, runtime: JobRuntime?, services: AIServices) async {
     guard let runtime else {
       failure = JobsErrors.notRunningHere
       return
     }
+    let start: JobLineStart
     switch action {
-    case .runHere: failure = await runtime.runHere(job.line.job)
-    case .resume: failure = await runtime.resume(job.line.job)
-    case .tryAgain: failure = await runtime.tryAgain(job.line.job)
-    case .retryRead: failure = await runtime.retryRead(novel: novel, chapter: job.chapter, shown: job.line.job)
-    case .allow: consent = runtime.consentNeeded
-    case .cancel: stopping = job
+    case .runHere: start = .runHere(job.line.job)
+    case .resume: start = .resume(job.line.job)
+    case .tryAgain: start = .tryAgain(job.line.job)
+    case .retryRead: start = .retryRead(novel: novel, chapter: job.chapter, shown: job.line.job)
+    case .allow:
+      gate.ask(runtime.consentNeeded)
+      return
+    case .cancel:
+      stopping = job
+      return
     }
+    await gate.start(start, on: runtime, services: services) { [weak self] in self?.failure = $0 }
   }
 
   func stop(_ job: PendingJob, runtime: JobRuntime?) async {

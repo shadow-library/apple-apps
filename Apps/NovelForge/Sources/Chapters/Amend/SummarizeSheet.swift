@@ -7,13 +7,17 @@ import SwiftUI
 /// apps/novel-forge-web/src/features/chapters/SummarizeDialog.tsx:18-142. An isolated draft's continuation state can be reviewed here but not saved: the core has
 /// no write for it, so only the summary is applied (SummarizeDialog.tsx:66-67 applies both).
 struct SummarizeSheet: View {
+  let context: NovelContext
   let autoRun: Bool
   @State private var model: SummarizeModel
   @State private var dismissGuard = ShadowDismissGuard()
   @State private var started = false
+  @State private var gate = ProviderGate()
   @Environment(\.dismiss) private var dismiss
+  @Environment(AIServices.self) private var services
 
   init(context: NovelContext, chapter: Int, runtime: JobRuntime?, autoRun: Bool) {
+    self.context = context
     self.autoRun = autoRun
     _model = State(initialValue: SummarizeModel(context: context, chapter: chapter, summarizer: runtime?.engine.map(SummarizeModel.summarizer)))
   }
@@ -41,8 +45,14 @@ struct SummarizeSheet: View {
         await model.load()
         guard autoRun, !started else { return }
         started = true
-        await model.summarize()
+        await summarize()
       }
+      .providerGate(gate, services: services, store: context.store)
+  }
+
+  private func summarize() async {
+    let consent = SummarizeModel.missingConsent(services: services, store: context.store)
+    await gate.start(providerReady: services.isReadyForStandardCalls) { await model.summarize(cleared: $0, consent: consent) }
   }
 
   private var subtitle: Text {
@@ -78,11 +88,12 @@ struct SummarizeSheet: View {
           }
         } else {
           Button {
-            Task { await self.model.summarize() }
+            Task { await summarize() }
           } label: {
             Label(title: { Text("Summarize with AI", tableName: "Amend") }, icon: { Image(systemName: "sparkles") })
           }
           .disabled(!self.model.canSummarize)
+          .accessibilityIdentifier(ChapterAccessibilityID.summarizeRun)
         }
         VStack(alignment: .leading, spacing: Spacing.space2) {
           Text("Summary", tableName: "Amend").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)

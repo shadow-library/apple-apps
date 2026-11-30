@@ -178,6 +178,17 @@
         }
       }
     },
+    "Cancel Job": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Job"
+          }
+        }
+      }
+    },
     "Chapter %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -306,6 +317,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "I'll Fix It Myself"
+          }
+        }
+      }
+    },
+    "It stops on every device. You can ask for it again later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It stops on every device. You can ask for it again later."
           }
         }
       }
@@ -735,6 +757,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stop"
+          }
+        }
+      }
+    },
+    "Stop Job": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Job"
+          }
+        }
+      }
+    },
+    "Stop this job?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop this job?"
           }
         }
       }

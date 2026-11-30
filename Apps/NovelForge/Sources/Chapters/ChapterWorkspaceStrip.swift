@@ -19,7 +19,6 @@ struct ChapterWorkspaceStrip: View {
   @State private var reread = 0
   @State private var stopping: ChapterJobLine?
   @State private var failure: PresentedError?
-  @State private var consent: AIConsentRequest?
   @State private var gate = ProviderGate()
 
   private static let fallbackClock = LeaseClock(trusted: nil)
@@ -73,12 +72,11 @@ struct ChapterWorkspaceStrip: View {
     } message: { failure in
       if let detail = failure.detail { Text(verbatim: detail) }
     }
-    .aiConsentSheet($consent, services: services, store: context.store) { runtime?.consentAllowed() }
-    .aiProviderSheet(isPresented: $gate.needsProvider, services: services) { Task { await gate.providerConnected() } }
+    .providerGate(gate, services: services, store: context.store) { runtime?.consentAllowed() }
   }
 
-  private func startingHere(_ action: @escaping @MainActor () async -> PresentedError?) {
-    Task { await gate.perform(providerReady: services.isReadyForStandardCalls) { failure = await action() } }
+  private func startingHere(_ start: JobLineStart, on runtime: JobRuntime) {
+    Task { await gate.start(start, on: runtime, services: services) { failure = $0 } }
   }
 
   private var isStopping: Binding<Bool> {
@@ -125,40 +123,46 @@ struct ChapterWorkspaceStrip: View {
     switch action {
     case .runHere:
       Button {
-        startingHere { await runtime.runHere(line.job) }
+        startingHere(.runHere(line.job), on: runtime)
       } label: {
         JobDisplay.runHere
       }
+      .accessibilityIdentifier(line.identifier(action, on: .strip))
     case .resume:
       Button {
-        startingHere { await runtime.resume(line.job) }
+        startingHere(.resume(line.job), on: runtime)
       } label: {
         JobDisplay.resume
       }
+      .accessibilityIdentifier(line.identifier(action, on: .strip))
     case .allow:
       Button {
-        consent = runtime.consentNeeded
+        gate.ask(runtime.consentNeeded)
       } label: {
         Text("Review Permission…", tableName: "Jobs")
       }
+      .accessibilityIdentifier(line.identifier(action, on: .strip))
     case .cancel:
       Button(role: .destructive) {
         stopping = line
       } label: {
         if line.isRunning { Text("Stop", tableName: "Jobs") } else { Text("Cancel", tableName: "Jobs") }
       }
+      .accessibilityIdentifier(line.identifier(action, on: .strip))
     case .tryAgain:
       Button {
-        startingHere { await runtime.tryAgain(line.job) }
+        startingHere(.tryAgain(line.job), on: runtime)
       } label: {
         Text("Try Again", tableName: "Jobs")
       }
+      .accessibilityIdentifier(line.identifier(action, on: .strip))
     case .retryRead:
       Button {
-        startingHere { await runtime.retryRead(novel: context.novel, chapter: chapter, shown: line.job) }
+        startingHere(.retryRead(novel: context.novel, chapter: chapter, shown: line.job), on: runtime)
       } label: {
         Text("Read Again", tableName: "Jobs")
       }
+      .accessibilityIdentifier(line.identifier(action, on: .strip))
     }
   }
 }

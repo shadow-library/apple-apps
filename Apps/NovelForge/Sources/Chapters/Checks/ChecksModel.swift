@@ -45,25 +45,31 @@ final class ChecksModel {
     }
   }
 
-  func run(_ kind: ChapterReviewKind, pace: Pace?, runsJobs: Bool, using request: Requester) async {
-    guard starting == nil else { return }
+  /// Answers the consent a review started here was refused for, which the sheet presents; nothing is shown as a refusal for it.
+  @discardableResult
+  func run(_ kind: ChapterReviewKind, pace: Pace?, runsJobs: Bool, using request: Requester) async -> AIConsentRequest? {
+    guard starting == nil else { return nil }
     if ChecksDisplay.isModelKind(kind), !runsJobs {
       refusal = JobsErrors.notRunningHere
-      return
+      return nil
     }
     starting = kind
     refusal = nil
     elsewhere = false
     defer { starting = nil }
+    var consent: AIConsentRequest?
     do throws(ReviewRequestError) {
       switch try await request(kind, pace) {
       case .reviewed, .started, .queued: break
       case .elsewhere: elsewhere = true
       }
+    } catch .engine(.consentRequired(let request)) {
+      consent = request
     } catch {
       refusal = ChecksErrors.presented(error)
     }
     await load()
+    return consent
   }
 
   func answer(_ review: ChapterReviewView, finding: ReviewFinding, action: ReviewRemedyAction, reason: String?) async -> Bool {
@@ -94,10 +100,17 @@ final class ChecksModel {
     return succeeded
   }
 
+  /// A judge or editorial review asks for a provider only when this device starts it; one left to the worker is only requested, and the quick kinds call no
+  /// model.
+  static func providerReady(for kind: ChapterReviewKind, services: AIServices, runtime: JobRuntime?) -> Bool {
+    !ChecksDisplay.isModelKind(kind) || services.isReady(toStart: .review, on: runtime)
+  }
+
   /// `startsHere` is whether this device starts a review job it asks for (`JobRuntime.startsWhenAsked`); otherwise a judge or editorial review is only
   /// requested, and the quick kinds answer at once either way.
   static func requester(
-    store: VaultStore, novel: UUID, chapter: Int, engine: JobEngine?, startsHere: Bool, follow: @escaping @MainActor (JobRunHandle) -> Void
+    store: VaultStore, novel: UUID, chapter: Int, engine: JobEngine?, startsHere: Bool, cleared: ProviderClearance,
+    follow: @escaping @MainActor (JobRunHandle) -> Void
   ) -> Requester {
     { kind, pace throws(ReviewRequestError) in
       guard ChecksDisplay.isModelKind(kind) else {

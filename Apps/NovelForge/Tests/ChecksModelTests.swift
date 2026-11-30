@@ -23,6 +23,7 @@ private struct ChecksWorld {
   let novel: UUID
   let engine: JobEngine
   let model: ChecksModel
+  let clearance: ProviderClearance
 
   static func make(draft: String? = "The tide came in. It went out again. Nobody watched it go.") async throws -> ChecksWorld {
     let store = try NovelForgeStore.openInMemory()
@@ -44,11 +45,12 @@ private struct ChecksWorld {
           configuration: TaskRouterConfiguration(provider: .anthropic), anthropic: binding, openRouter: nil, credentials: ChecksCredentials(), store: store,
           requestGuard: requestGuard)
       }, consent: consent.requirement, clock: LeaseClock(trusted: nil), ageGate: AgeGate(passed: true))
-    return ChecksWorld(store: store, novel: novel, engine: engine, model: ChecksModel(context: NovelContext(store: store, novel: novel), chapter: 1))
+    let model = ChecksModel(context: NovelContext(store: store, novel: novel), chapter: 1)
+    return ChecksWorld(store: store, novel: novel, engine: engine, model: model, clearance: try await providerClearance())
   }
 
   func requester(handles: HandleBox = HandleBox(), startsHere: Bool = true) -> ChecksModel.Requester {
-    ChecksModel.requester(store: store, novel: novel, chapter: 1, engine: engine, startsHere: startsHere) { handles.handles.append($0) }
+    ChecksModel.requester(store: store, novel: novel, chapter: 1, engine: engine, startsHere: startsHere, cleared: clearance) { handles.handles.append($0) }
   }
 
   func run(_ kind: ChapterReviewKind, handles: HandleBox = HandleBox()) async {

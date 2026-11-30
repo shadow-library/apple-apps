@@ -133,6 +133,20 @@ struct FinalizePresentation: Equatable {
     }
   }
 
+  /// The read's line while no device is running it and this one will not start it on its own: queued for a device that is not running it, stopped here
+  /// or waiting for consent. The dialog shows it, with where it waits and its Run on This Device, instead of the spinner and the note that the chapter
+  /// becomes final on its own.
+  static func waitingRead(_ lines: [ChapterJobLine], runsJobs: Bool) -> ChapterJobLine? {
+    lines.first { line in
+      guard line.kind == .finalizeReview else { return false }
+      switch line.state {
+      case .queued(let wait): return wait.starter != .here || !runsJobs
+      case .interrupted, .waitingForConsent: return true
+      case .runningHere, .resumingHere, .runningOnAnotherDevice, .runningInAnotherCopy, .startedOnThisDevice, .failed: return false
+      }
+    }
+  }
+
   /// Approval finalizes a standard chapter on its own once its read leaves nothing to ask; an isolated one waits for its author (decision 12).
   var finalizesOnItsOwn: Bool { !isolated }
 

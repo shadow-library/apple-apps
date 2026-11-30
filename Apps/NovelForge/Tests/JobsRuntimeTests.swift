@@ -234,7 +234,8 @@ struct JobsRuntimeTests {
     #expect(try await world.attempts(of: line.job) == 1)
     try await JobsWait.until("the power assertion is released") { world.power.begun == 1 && world.power.ended == 1 }
 
-    #expect(await world.runtime.retryRead(novel: world.novel, chapter: 1, shown: line.job) == nil)
+    let cleared = try await providerClearance()
+    #expect(await world.runtime.start(.retryRead(novel: world.novel, chapter: 1, shown: line.job), cleared: cleared) == .started)
     try await JobsWait.until("the second read starts") { try await world.attempts(of: line.job) == 2 }
     let again = try await world.failedLine()
     #expect(again.job == line.job && world.provider.requests.count == 2)
