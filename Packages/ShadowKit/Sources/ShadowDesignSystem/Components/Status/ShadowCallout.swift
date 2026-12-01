@@ -58,7 +58,7 @@ public struct ShadowCallout<Action: View>: View {
     let metrics = ShadowCardMetrics()
     let shape = RoundedRectangle(cornerRadius: metrics.cornerRadius, style: .continuous)
     HStack(alignment: .top, spacing: Spacing.space3) {
-      Image(systemName: systemImage)
+      Text(Image(systemName: systemImage))
         .shadowFont(.headline)
         .fontWeight(.regular)
         .frame(width: ShadowCalloutSymbol.width)

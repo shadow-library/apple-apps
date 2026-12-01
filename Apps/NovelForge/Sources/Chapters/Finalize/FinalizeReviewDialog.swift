@@ -50,6 +50,7 @@ struct FinalizeReviewDialog: View {
     }
     .shadowSheetHeader(
       title(presentation), subtitle: subtitle(presentation),
+      contentInsets: .none,
       cancel: ShadowSheetCancel(Text("Back to the Chapter", tableName: "Finalize"), isDisabled: model.finalizing, identifier: ChapterAccessibilityID.finalizeCancel) {
         requestClose()
       },

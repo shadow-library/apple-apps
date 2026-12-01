@@ -6,7 +6,11 @@ struct CalloutPage: View {
 
   var body: some View {
     ComponentPage(component: .callout) {
-      StateSection("Intents", note: "Info, success, warning and danger. The tone is carried by the symbol and the words too, never colour alone.") {
+      StateSection(
+        "Intents",
+        note:
+          "Info, success, warning and danger. The tone is carried by the symbol and the words too, never colour alone. The symbol is decorative: assistive technology reads only the title and message."
+      ) {
         VStack(spacing: Spacing.space3) {
           ShadowCallout("Wikis unlock as you read", message: "Entries appear once you reach the chapter that reveals them.")
           ShadowCallout("Chapter 42 is canon", message: "Readers on Web Novel see it on Friday.", intent: .success)

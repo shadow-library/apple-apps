@@ -38,7 +38,7 @@ struct GenerationOptionsSheet: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .shadowSheetHeader(
       title, subtitle: Text("Chapter \(chapter)", tableName: "Generation"),
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Generation"), identifier: ChapterAccessibilityID.generationCancel, action: requestDismiss),
+      contentInsets: .none, cancel: ShadowSheetCancel(Text("Cancel", tableName: "Generation"), identifier: ChapterAccessibilityID.generationCancel, action: requestDismiss),
       confirm: ShadowSheetConfirm(confirmTitle, systemImage: "sparkles", submitShortcut: true, identifier: ChapterAccessibilityID.generationConfirm) { start() }
     )
     .shadowSheetStyle(.form)

@@ -24,6 +24,7 @@ The native segmented control keeps the system accent for the selected segment. I
 
 - Sheets are native `.sheet` with `.shadowSheetStyle(_:)`. A partial sheet uses the medium and large glass detents; a form sheet uses `.presentationSizing(.form)`.
 - `.shadowFittedDetents()` sizes a sheet, or a popover adapted to a sheet on iPhone, to its content instead of the design spec's medium detent. It also fits iPad form sheets. It wraps the content in its own `ScrollView`, so pass content that does not scroll by itself; a `List` or `ScrollView` inside collapses.
+- `.shadowSheetHeader(...)` insets scroll content by ``ShadowSheetContentInsets/horizontalInset`` on iPhone and iPad (Mac pads the whole sheet), so a sheet adds no horizontal padding of its own; content outside a scroll view (a picker or callout above a list, a plain `VStack`) takes `.shadowSheetGutter()` for the same inset on iPhone and iPad, and nothing on Mac; pass `contentInsets: .none` when the content is a `List` or `Form`, or already pads itself.
 - Dialogs are native `.alert` and `.confirmationDialog`. Pair `.shadowDialogCancelAction()` with `.shadowDestructiveDialogAction()`. On Mac, Return cancels and the destructive action is ⌘⌫.
 - The macOS 26 alert hides the app icon for window-attached alerts. This is system behaviour.
 
@@ -38,7 +39,7 @@ Tab bars are a native `TabView` of `Tab`s; the library only tints them. The syst
 
 ## Toasts
 
-Toasts anchor to the top safe area of the window on iPhone and iPad, wherever ``ShadowToastCenter`` is attached, so they never sit under navigation bars or large titles. Mac placement is unchanged. Toasts use dense glass because they carry reading text.
+Toasts sit at the bottom of the view that hosts the presenter, above its safe area, on every platform, so they never cover a navigation bar, its toolbar capsules or a large title and an Undo stays in reach of the thumb. Present from inside the tab or navigation content, not around it, so a tab bar stays clear; ``ShadowToastPlacement/top`` sits just below the top safe area of the hosting view instead. Toasts use dense glass because they carry reading text.
 
 ## Controls the library does not restyle
 

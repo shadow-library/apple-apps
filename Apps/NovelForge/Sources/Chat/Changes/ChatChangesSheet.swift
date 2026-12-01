@@ -26,12 +26,13 @@ private struct ChatChangesList: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
-      if let report = model.report { reportView(report) }
+      if let report = model.report { reportView(report).shadowSheetGutter() }
       content
     }
     .shadowSheetHeader(
       Text("Change history", tableName: "ChatChanges"),
       subtitle: Text("Everything the chats changed, newest first. Undo one change, or roll the novel back to a point.", tableName: "ChatChanges"),
+      contentInsets: .none,
       cancel: ShadowSheetCancel(Text("Close", tableName: "ChatChanges"), isDisabled: model.isLocked, identifier: ChatAccessibilityID.changesClose, action: { dismiss() })
     )
     .shadowSheetStyle(.form)

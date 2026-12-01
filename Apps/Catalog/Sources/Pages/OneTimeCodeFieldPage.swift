@@ -150,7 +150,7 @@ private struct VerificationSheet: View {
       .frame(minWidth: 420)
     #endif
     .shadowFittedDetents()
-    .shadowSheetHeader(Text("Verify it’s you"), cancel: ShadowSheetCancel("Cancel") { dismiss() })
+    .shadowSheetHeader(Text("Verify it’s you"), contentInsets: .none, cancel: ShadowSheetCancel("Cancel") { dismiss() })
   }
 }
 

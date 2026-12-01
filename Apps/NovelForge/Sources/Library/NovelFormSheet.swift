@@ -16,16 +16,15 @@ struct NovelFormSheet: View {
 
   var body: some View {
     @Bindable var form = form
-    ScrollView {
-      VStack(alignment: .leading, spacing: Spacing.space4) {
-        if let error = form.issues.form { ShadowValidationMessage(error.text, identifier: LibraryAccessibilityID.novelFormFailure) }
-        titleField($form.title)
-        if form.showsNotes { notesField($form.notes) }
-      }
-      .padding(.bottom, Spacing.space1)
-      .disabled(form.isSubmitting)
+    VStack(alignment: .leading, spacing: Spacing.space4) {
+      if let error = form.issues.form { ShadowValidationMessage(error.text, identifier: LibraryAccessibilityID.novelFormFailure) }
+      titleField($form.title)
+      if form.showsNotes { notesField($form.notes) }
     }
-    .scrollBounceBehavior(.basedOnSize)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.bottom, Spacing.space4)
+    .disabled(form.isSubmitting)
+    .shadowFittedDetents()
     .shadowSheetHeader(
       Text(heading), subtitle: subtitle.map { Text($0) },
       cancel: ShadowSheetCancel(Text("Cancel", tableName: "Library"), isDisabled: form.isSubmitting, identifier: LibraryAccessibilityID.novelFormCancel, action: requestDismiss),

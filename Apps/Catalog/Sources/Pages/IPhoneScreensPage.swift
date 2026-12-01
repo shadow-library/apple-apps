@@ -458,6 +458,6 @@ private struct StepUpSheet: View {
     .padding(.bottom, Spacing.space4)
     .shadowFittedDetents()
     .presentationDragIndicator(.visible)
-    .shadowSheetHeader(Text("Confirm it’s you"), cancel: ShadowSheetCancel("Close") { dismiss() })
+    .shadowSheetHeader(Text("Confirm it’s you"), contentInsets: .none, cancel: ShadowSheetCancel("Close") { dismiss() })
   }
 }

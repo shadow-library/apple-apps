@@ -33,17 +33,24 @@ struct MemoirApp: App {
     WindowGroup {
       RootView()
         .shadowTheme()
-        .shadowToastPresenter()
     }
   }
 }
 ```
+
+Attach `.shadowToastPresenter()` inside each tab's or screen's content, not at the root: a toast sits at the bottom of the view that hosts the presenter, so a presenter around a tab bar would cover it.
 
 ## Build a screen
 
 Use native navigation and mark the screen with the level of its title. Content sits on `ShadowColor.surfaceApp`; cards and rows sit on `ShadowColor.surfaceCard`.
 
 ```swift
+TabView {
+  Tab("Library", systemImage: "books.vertical") {
+    LibraryView().shadowToastPresenter()
+  }
+}
+
 struct LibraryView: View {
   @Environment(\.shadowShowToast) private var showToast
   @State private var isSaving = false
@@ -73,7 +80,7 @@ struct LibraryView: View {
 }
 ```
 
-`shadowShowToast` asserts in debug builds when no `shadowToastPresenter` is above it in the hierarchy.
+`shadowShowToast` asserts in debug builds when no `shadowToastPresenter` is above the view that reads it, so attach the presenter on an ancestor, as `LibraryView` is wrapped above.
 
 ## Fill wide windows
 

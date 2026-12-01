@@ -88,6 +88,7 @@ struct ChatPassageCommentSheet: View {
         ShadowValidationMessage(Text("A message carries at most \(ChatPassageChip.limit) comments — send these first.", tableName: "ChatComposer"))
       }
     }
+    .shadowSheetGutter()
   }
 
   @ViewBuilder

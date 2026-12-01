@@ -120,3 +120,21 @@ struct ShadowTextEditorHeightTests {
     #expect(editor.maxHeight == 200)
   }
 }
+
+@Suite("Field accessory layout")
+struct ShadowFieldAccessoryLayoutTests {
+  @Test("should keep affixes inline at every size that is not an accessibility size, whatever the value")
+  func inline() {
+    for size in DynamicTypeSize.allCases where !size.isAccessibilitySize {
+      #expect(!ShadowFieldAccessoryLayout.stacks(hasAccessories: true, dynamicTypeSize: size))
+    }
+  }
+
+  @Test("should stack affixes at accessibility sizes")
+  func stacked() {
+    for size in DynamicTypeSize.allCases where size.isAccessibilitySize {
+      #expect(ShadowFieldAccessoryLayout.stacks(hasAccessories: true, dynamicTypeSize: size))
+      #expect(!ShadowFieldAccessoryLayout.stacks(hasAccessories: false, dynamicTypeSize: size))
+    }
+  }
+}

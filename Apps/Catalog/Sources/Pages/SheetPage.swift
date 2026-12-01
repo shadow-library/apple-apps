@@ -22,7 +22,7 @@ struct SheetPage: View {
       StateSection(
         "Form sheet",
         note:
-          "A focused task with Cancel and Save. With shadowFittedDetents a short form fits its fields on iPad and iPhone; Mac attaches it to the window with Save as the default button."
+          "A focused task with Cancel and Save. Content gets a 16 pt gutter from the header, so it adds none of its own. With shadowFittedDetents a short form fits its fields on iPad and iPhone; Mac attaches it to the window with Save as the default button."
       ) {
         Button("Edit chapter details…") { showsChapterDetails = true }
           .buttonStyle(.shadowBordered)
@@ -110,7 +110,7 @@ struct ReadingSettingsSheet: View {
     }
     .formStyle(.grouped)
     .scrollContentBackground(.hidden)
-    .shadowSheetHeader(Text("Reading settings"), cancel: ShadowSheetCancel("Close") { dismiss() }, confirm: ShadowSheetConfirm("Done") { dismiss() })
+    .shadowSheetHeader(Text("Reading settings"), contentInsets: .none, cancel: ShadowSheetCancel("Close") { dismiss() }, confirm: ShadowSheetConfirm("Done") { dismiss() })
   }
 }
 
@@ -195,7 +195,7 @@ private struct ChapterDetailsSheet: View {
             .shadowField()
         }
       }
-      .padding(Spacing.space4)
+      .padding(.vertical, Spacing.space4)
       .shadowFittedDetents()
     #endif
   }
@@ -217,7 +217,7 @@ private struct AllChaptersSheet: View {
     .shadowListStyle(.grouped)
     .scrollContentBackground(.hidden)
     .frame(minHeight: 420)
-    .shadowSheetHeader(Text("All chapters"), subtitle: Text("The Ninth Archive"), cancel: ShadowSheetCancel("Close") { dismiss() })
+    .shadowSheetHeader(Text("All chapters"), subtitle: Text("The Ninth Archive"), contentInsets: .none, cancel: ShadowSheetCancel("Close") { dismiss() })
   }
 }
 
@@ -256,7 +256,7 @@ private struct RenameChapterSheet: View {
         FieldRow(title: "Name") {
           TextField("Name", text: $title).shadowField()
         }
-        .padding(Spacing.space4)
+        .padding(.vertical, Spacing.space4)
       }
     #endif
   }

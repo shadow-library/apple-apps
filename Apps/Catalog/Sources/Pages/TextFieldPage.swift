@@ -120,7 +120,10 @@ struct TextFieldPage: View {
           }
         }
       }
-      StateSection("Prefix and suffix", note: "Fixed context goes inside the field, so the typed value stays short.") {
+      StateSection(
+        "Prefix and suffix",
+        note: "Fixed context goes inside the field, so the typed value stays short. At accessibility text sizes the suffix moves under the value instead of squeezing it."
+      ) {
         FieldStack {
           FieldRow(title: "Handle", isWide: true) {
             TextField("Handle", text: $handle)

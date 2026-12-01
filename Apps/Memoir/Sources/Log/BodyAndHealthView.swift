@@ -268,7 +268,7 @@ struct MetricFormSheet: View {
     .shadowSheetStyle(.form)
     .shadowSheetHeader(
       metric == nil ? Text("New metric", tableName: "Log") : Text("Edit metric", tableName: "Log"),
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log"), identifier: LogAccessibilityID.metricFormCancel) { dismiss() },
+      contentInsets: .none, cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log"), identifier: LogAccessibilityID.metricFormCancel) { dismiss() },
       confirm: ShadowSheetConfirm(
         Text("Save metric", tableName: "Log"), isDisabled: draft.trimmedName.isEmpty || model.isWriting, submitShortcut: true, identifier: LogAccessibilityID.metricFormSave
       ) {

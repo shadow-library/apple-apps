@@ -55,7 +55,7 @@ struct HeroCosmeticsSection: View {
       .shadowSheetStyle(.form)
       .shadowSheetHeader(
         Text("Unlock \(HeroCatalogue.name(of: cosmetic))", tableName: "Hero"),
-        cancel: ShadowSheetCancel(Text("Cancel", tableName: "Hero"), identifier: HeroAccessibilityID.cosmeticsUnlockDialogCancel) { confirming = nil },
+        contentInsets: .none, cancel: ShadowSheetCancel(Text("Cancel", tableName: "Hero"), identifier: HeroAccessibilityID.cosmeticsUnlockDialogCancel) { confirming = nil },
         confirm: ShadowSheetConfirm(Text("Unlock", tableName: "Hero"), submitShortcut: true, identifier: HeroAccessibilityID.cosmeticsUnlockDialogUnlock) {
           confirming = nil
           Task { await model.unlock(cosmetic) }

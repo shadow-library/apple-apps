@@ -26,11 +26,12 @@ struct ChatHistorySheet: View {
       }
       .pickerStyle(.segmented)
       .labelsHidden()
+      .shadowSheetGutter()
       content
     }
     .shadowSheetHeader(
       Text("History", tableName: "Chat"), subtitle: Text("Every conversation with Forge about this novel.", tableName: "Chat"),
-      cancel: ShadowSheetCancel(Text("Close", tableName: "Chat"), identifier: ChatAccessibilityID.historyClose, action: { dismiss() })
+      contentInsets: .none, cancel: ShadowSheetCancel(Text("Close", tableName: "Chat"), identifier: ChatAccessibilityID.historyClose, action: { dismiss() })
     )
     .shadowSheetStyle(.form)
     .chatSessionDialogs(model, isActive: true)

@@ -149,12 +149,11 @@ struct ShadowToastTimingTests {
     #expect(ShadowToast("Saved to your library").announcement == "Saved to your library")
   }
 
-  @Test("should resolve the automatic placement per density")
+  @Test("should place toasts at the bottom unless the top is asked for")
   func placement() {
-    #expect(ShadowToastPlacement.automatic.edge(for: .touch) == .top)
-    #expect(ShadowToastPlacement.automatic.edge(for: .compact) == .bottom)
-    #expect(ShadowToastPlacement.bottom.edge(for: .touch) == .bottom)
-    #expect(ShadowToastPlacement.top.edge(for: .compact) == .top)
+    #expect(ShadowToastPlacement.automatic.edge == .bottom)
+    #expect(ShadowToastPlacement.bottom.edge == .bottom)
+    #expect(ShadowToastPlacement.top.edge == .top)
   }
 }
 
@@ -234,16 +233,49 @@ struct ShadowToastCenterTests {
   }
 }
 
-@Suite("Toast anchor")
-struct ShadowToastAnchorTests {
-  @Test("should push a presenter at the window top below the status bar")
-  func belowStatusBar() {
-    #expect(ShadowToastAnchor.topInset(windowSafeTop: 62, presenterMinY: 0) == 62)
+@MainActor
+@Suite("Toast layout")
+struct ShadowToastLayoutTests {
+  private static let message = "Chapter 42 was published to Web Novel. Readers who follow The Ninth Archive get a notification within the next few minutes."
+
+  private func accentPixels(_ toast: ShadowToast, width: CGFloat, size: DynamicTypeSize = .large) -> Int {
+    let view = ShadowToastRow(toast: toast, onDismiss: nil, onFocusChange: { _ in })
+      .environment(\.dynamicTypeSize, size)
+      .frame(width: width)
+      .padding(Spacing.space2)
+      .background(Color.white)
+    let renderer = ImageRenderer(content: view)
+    renderer.scale = 1
+    guard let image = renderer.cgImage else { return 0 }
+    var data = [UInt8](repeating: 0, count: image.width * image.height * 4)
+    let drawn = data.withUnsafeMutableBytes { buffer -> Bool in
+      guard
+        let context = CGContext(
+          data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+          space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+      else { return false }
+      context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+      return true
+    }
+    guard drawn else { return 0 }
+    let accent = ShadowColor.accentText.resolve(in: EnvironmentValues())
+    let target = (Int(accent.red * 255), Int(accent.green * 255), Int(accent.blue * 255))
+    return stride(from: 0, to: data.count, by: 4).filter { offset in
+      abs(Int(data[offset]) - target.0) < 24 && abs(Int(data[offset + 1]) - target.1) < 24 && abs(Int(data[offset + 2]) - target.2) < 24
+    }.count
   }
 
-  @Test("should add nothing when the presenter already starts below the status bar")
-  func belowSafeArea() {
-    #expect(ShadowToastAnchor.topInset(windowSafeTop: 62, presenterMinY: 120) == 0)
-    #expect(ShadowToastAnchor.topInset(windowSafeTop: 62, presenterMinY: 40) == 22)
+  @Test("should keep the action visible beside a long message")
+  func actionKeepsItsWidth() {
+    let withAction = ShadowToast(LocalizedStringResource(stringLiteral: Self.message), action: ShadowToastButton("Undo") {})
+    let withoutAction = ShadowToast(LocalizedStringResource(stringLiteral: Self.message))
+    #expect(accentPixels(withAction, width: 320) > accentPixels(withoutAction, width: 320) + 40)
+  }
+
+  @Test("should keep the action visible at accessibility sizes")
+  func actionAtAccessibilitySizes() {
+    let withAction = ShadowToast(LocalizedStringResource(stringLiteral: Self.message), action: ShadowToastButton("Undo") {})
+    let withoutAction = ShadowToast(LocalizedStringResource(stringLiteral: Self.message))
+    #expect(accentPixels(withAction, width: 320, size: .accessibility3) > accentPixels(withoutAction, width: 320, size: .accessibility3) + 40)
   }
 }

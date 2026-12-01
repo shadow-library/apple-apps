@@ -86,16 +86,9 @@ extension ShadowIntent {
 }
 
 public struct ShadowToastView: View {
-  private enum Control: Hashable {
-    case action
-    case dismiss
-  }
-
   private let toast: ShadowToast
   private let onDismiss: (() -> Void)?
   var onFocusChange: (Bool) -> Void = { _ in }
-
-  @FocusState private var focusedControl: Control?
 
   public init(_ toast: ShadowToast, onDismiss: (() -> Void)? = nil) {
     self.toast = toast
@@ -104,55 +97,106 @@ public struct ShadowToastView: View {
 
   public var body: some View {
     let metrics = ShadowToastMetrics()
-    HStack(spacing: metrics.spacing) {
-      if let systemImage = toast.systemImage {
-        Image(systemName: systemImage)
-          .foregroundStyle(toast.intent.toastSymbolColor)
-          .accessibilityHidden(true)
-      }
-      Text(toast.message)
-        .foregroundStyle(ShadowColor.textPrimary)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.vertical, metrics.verticalPadding)
-        .layoutPriority(1)
-      if let action = toast.action {
-        Button {
-          action.perform()
-          onDismiss?()
-        } label: {
-          Text(action.title)
-            .fontWeight(.semibold)
-            .frame(minHeight: metrics.minimumHeight)
-            .contentShape(.rect)
+    ShadowToastRow(toast: toast, onDismiss: onDismiss, onFocusChange: onFocusChange)
+      .shadowGlass(.dense, in: ShadowToastShape(maximumCornerRadius: metrics.maximumCornerRadius))
+      .modifier(ShadowMaximumWidth(maximumWidth: metrics.maximumWidth))
+  }
+}
+
+struct ShadowToastRow: View {
+  private enum Control: Hashable {
+    case action
+    case dismiss
+  }
+
+  let toast: ShadowToast
+  let onDismiss: (() -> Void)?
+  let onFocusChange: (Bool) -> Void
+
+  @FocusState private var focusedControl: Control?
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+  var body: some View {
+    let metrics = ShadowToastMetrics()
+    layout(metrics)
+      .shadowFont(metrics.textStyle)
+      .fontWeight(.semibold)
+      .padding(.horizontal, metrics.horizontalPadding)
+      .frame(minHeight: metrics.minimumHeight)
+      .fixedSize(horizontal: false, vertical: true)
+      .onChange(of: focusedControl) { _, control in onFocusChange(control != nil) }
+      .accessibilityElement(children: .contain)
+  }
+
+  @ViewBuilder
+  private func layout(_ metrics: ShadowToastMetrics) -> some View {
+    if dynamicTypeSize.isAccessibilitySize {
+      VStack(alignment: .leading, spacing: 0) {
+        HStack(alignment: .firstTextBaseline, spacing: metrics.spacing) {
+          symbol
+          message(metrics)
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(ShadowColor.accentText)
-        .focused($focusedControl, equals: .action)
-        .shadowIdentifier(action.identifier)
+        HStack(spacing: metrics.spacing) { controls(metrics) }
       }
-      if let dismissLabel = toast.dismissLabel, let onDismiss {
-        Button(action: onDismiss) {
-          Image(systemName: "xmark")
-            .imageScale(.small)
-            .fontWeight(.semibold)
-            .frame(minWidth: metrics.minimumHeight * 0.75, minHeight: metrics.minimumHeight)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(ShadowColor.textSecondary)
-        .focused($focusedControl, equals: .dismiss)
-        .accessibilityLabel(Text(dismissLabel))
-        .help(Text(dismissLabel))
+    } else {
+      HStack(spacing: metrics.spacing) {
+        symbol
+        message(metrics)
+        controls(metrics)
       }
     }
-    .shadowFont(metrics.textStyle)
-    .fontWeight(.semibold)
-    .padding(.horizontal, metrics.horizontalPadding)
-    .frame(minHeight: metrics.minimumHeight)
-    .fixedSize(horizontal: false, vertical: true)
-    .shadowGlass(.dense, in: ShadowToastShape(maximumCornerRadius: metrics.maximumCornerRadius))
-    .modifier(ShadowMaximumWidth(maximumWidth: metrics.maximumWidth))
-    .onChange(of: focusedControl) { _, control in onFocusChange(control != nil) }
-    .accessibilityElement(children: .contain)
+  }
+
+  @ViewBuilder
+  private var symbol: some View {
+    if let systemImage = toast.systemImage {
+      Image(systemName: systemImage)
+        .foregroundStyle(toast.intent.toastSymbolColor)
+        .accessibilityHidden(true)
+    }
+  }
+
+  private func message(_ metrics: ShadowToastMetrics) -> some View {
+    Text(toast.message)
+      .foregroundStyle(ShadowColor.textPrimary)
+      .fixedSize(horizontal: false, vertical: true)
+      .padding(.vertical, metrics.verticalPadding)
+      .layoutPriority(1)
+  }
+
+  @ViewBuilder
+  private func controls(_ metrics: ShadowToastMetrics) -> some View {
+    if let action = toast.action {
+      Button {
+        action.perform()
+        onDismiss?()
+      } label: {
+        Text(action.title)
+          .fontWeight(.semibold)
+          .fixedSize(horizontal: true, vertical: false)
+          .frame(minHeight: metrics.minimumHeight)
+          .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .foregroundStyle(ShadowColor.accentText)
+      .focused($focusedControl, equals: .action)
+      .shadowIdentifier(action.identifier)
+      .layoutPriority(2)
+    }
+    if let dismissLabel = toast.dismissLabel, let onDismiss {
+      Button(action: onDismiss) {
+        Image(systemName: "xmark")
+          .imageScale(.small)
+          .fontWeight(.semibold)
+          .frame(minWidth: metrics.minimumHeight * 0.75, minHeight: metrics.minimumHeight)
+          .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .foregroundStyle(ShadowColor.textSecondary)
+      .focused($focusedControl, equals: .dismiss)
+      .accessibilityLabel(Text(dismissLabel))
+      .help(Text(dismissLabel))
+      .layoutPriority(2)
+    }
   }
 }

@@ -1,3 +1,4 @@
+import ShadowCore
 import XCTest
 
 nonisolated final class ChatSurfacesUITests: XCTestCase {
@@ -27,6 +28,40 @@ nonisolated final class ChatSurfacesUITests: XCTestCase {
 
     XCTAssertTrue(app.buttons["shell.consent.allow"].waitForExistence(timeout: 20), "Make the Plan did not present the consent sheet: \(app.debugDescription)")
     attach(app, "plan-consent")
+  }
+
+  @MainActor
+  func testShouldInsetTheNewNovelFormOnceFromTheScreenEdges() throws {
+    try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "Compact navigation is the iPhone's layout")
+    let app = XCUIApplication()
+    app.launchArguments = ["-ShadowDemo", "YES", "-ShadowUITest", "YES"]
+    app.launch()
+    XCTAssertTrue(app.otherElements[ShellAccessibilityID.demoBanner.id].waitForExistence(timeout: 40))
+    CompactNavigationUITests.tap(app.buttons[LibraryAccessibilityID.sidebarNewNovel], in: app)
+
+    let title = app.descendants(matching: .any)[LibraryAccessibilityID.novelFormTitle]
+    let notes = app.descendants(matching: .any)[LibraryAccessibilityID.novelFormNotes]
+    XCTAssertTrue(title.waitForExistence(timeout: 20), "The new novel form did not open")
+    XCTAssertTrue(notes.waitForExistence(timeout: 20), "The form shows no notes field")
+    XCTAssertGreaterThanOrEqual(title.frame.minX, 16, "The title field touches the left edge: \(title.frame)")
+    XCTAssertLessThan(title.frame.minX, 32, "The title field is inset twice: \(title.frame)")
+    XCTAssertLessThan(notes.frame.minX, 44, "The notes field is inset twice: \(notes.frame)")
+    attach(app, "new-novel-form")
+  }
+
+  @MainActor
+  func testShouldInsetTheConsentSheetContentFromTheScreenEdges() throws {
+    let app = try CompactNavigationUITests.openDemoNovel()
+    makeThePlan(in: app)
+    let allow = app.buttons["shell.consent.allow"]
+    XCTAssertTrue(allow.waitForExistence(timeout: 20), "Make the Plan did not present the consent sheet")
+
+    let window = app.windows.firstMatch.frame
+    let content = app.descendants(matching: .any)[ShellAccessibilityID.consentContent.id]
+    XCTAssertTrue(content.waitForExistence(timeout: 10), "The consent sheet has no content container")
+    XCTAssertGreaterThanOrEqual(content.frame.minX, 16, "The consent content touches the left edge: \(content.frame)")
+    XCTAssertLessThan(content.frame.minX, 32, "The consent content is inset twice: \(content.frame)")
+    XCTAssertLessThanOrEqual(content.frame.maxX, window.maxX - 16, "The consent content touches the right edge: \(content.frame)")
   }
 
   @MainActor

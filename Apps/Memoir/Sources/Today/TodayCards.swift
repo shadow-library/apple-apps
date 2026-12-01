@@ -150,7 +150,7 @@ struct TodayRecoverySheet: View {
     .shadowSheetStyle(.form)
     .shadowSheetHeader(
       Text("Keep the recovery quest", tableName: "Today"),
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Today"), identifier: TodayAccessibilityID.recoveryCancel) { dismiss() },
+      contentInsets: .none, cancel: ShadowSheetCancel(Text("Cancel", tableName: "Today"), identifier: TodayAccessibilityID.recoveryCancel) { dismiss() },
       confirm: ShadowSheetConfirm(
         Text("Mark kept", tableName: "Today"), isDisabled: model.actions.isCompletingRecovery, submitShortcut: true, identifier: TodayAccessibilityID.recoveryConfirm
       ) { keep() })

@@ -27,6 +27,7 @@ struct SummarizeSheet: View {
     content($model)
       .shadowSheetHeader(
         Text("Summary of Chapter \(model.chapter)", tableName: "Amend"), subtitle: subtitle,
+        contentInsets: .none,
         cancel: ShadowSheetCancel(
           Text("Cancel", tableName: "Amend"), isDisabled: model.phase == .saving, identifier: ChapterAccessibilityID.summarizeCancel, action: requestDismiss),
         confirm: ShadowSheetConfirm(

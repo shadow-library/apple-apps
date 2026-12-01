@@ -8,6 +8,7 @@ struct ShadowFieldChrome<Leading: View, Trailing: View>: ViewModifier {
   var externalFocus: Bool?
   var identifier: String?
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.shadowValidationMessage) private var message
   @Environment(\.shadowValidationIdentifier) private var messageIdentifier
@@ -39,22 +40,34 @@ struct ShadowFieldChrome<Leading: View, Trailing: View>: ViewModifier {
         .shadowIdentifier(identifier)
         .overlay { if phase.isInvalid { invalidRing(metrics) } }
     } else {
-      HStack(alignment: kind == .multiline ? .top : .center, spacing: metrics.accessorySpacing) {
-        leading.foregroundStyle(ShadowColor.textSecondary)
-        content
-          .textFieldStyle(.plain)
-          .modifier(ShadowOwnFocus(isExternal: externalFocus != nil, binding: $isFocused))
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .shadowIdentifier(identifier)
-        trailing.foregroundStyle(ShadowColor.textSecondary)
-      }
-      .padding(.horizontal, metrics.horizontalPadding)
-      .padding(.vertical, metrics.verticalPadding)
-      .frame(minHeight: metrics.minHeight, alignment: kind == .multiline ? .top : .center)
-      .background { ShadowFieldSurface(phase: phase, metrics: metrics) }
-      .opacity(isEnabled ? 1 : ShadowOpacity.disabled)
-      .contentShape(.rect)
-      .onTapGesture { if externalFocus == nil { isFocused = true } }
+      accessoryLayout(content, metrics)
+        .padding(.horizontal, metrics.horizontalPadding)
+        .padding(.vertical, metrics.verticalPadding)
+        .frame(minHeight: metrics.minHeight, alignment: kind == .multiline ? .top : .center)
+        .background { ShadowFieldSurface(phase: phase, metrics: metrics) }
+        .opacity(isEnabled ? 1 : ShadowOpacity.disabled)
+        .contentShape(.rect)
+        .onTapGesture { if externalFocus == nil { isFocused = true } }
+    }
+  }
+
+  private func editor(_ content: Content) -> some View {
+    content
+      .textFieldStyle(.plain)
+      .modifier(ShadowOwnFocus(isExternal: externalFocus != nil, binding: $isFocused))
+      .shadowIdentifier(identifier)
+  }
+
+  private func accessoryLayout(_ content: Content, _ metrics: ShadowFieldMetrics) -> some View {
+    let isStacked = ShadowFieldAccessoryLayout.stacks(hasAccessories: hasAccessories, dynamicTypeSize: dynamicTypeSize)
+    let layout =
+      isStacked
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1))
+      : AnyLayout(HStackLayout(alignment: kind == .multiline ? .top : .center, spacing: metrics.accessorySpacing))
+    return layout {
+      leading.foregroundStyle(ShadowColor.textSecondary)
+      editor(content).frame(maxWidth: .infinity, alignment: .leading)
+      trailing.foregroundStyle(ShadowColor.textSecondary).frame(maxWidth: isStacked ? .infinity : nil, alignment: .leading)
     }
   }
 
@@ -65,6 +78,12 @@ struct ShadowFieldChrome<Leading: View, Trailing: View>: ViewModifier {
       shape.strokeBorder(ShadowColor.dangerSolid, lineWidth: metrics.borderWidth)
     }
     .allowsHitTesting(false)
+  }
+}
+
+nonisolated enum ShadowFieldAccessoryLayout {
+  static func stacks(hasAccessories: Bool, dynamicTypeSize: DynamicTypeSize) -> Bool {
+    hasAccessories && dynamicTypeSize.isAccessibilitySize
   }
 }
 

@@ -322,7 +322,7 @@ Shadow UI for Apple: the brand (indigo accent, tinted neutrals, flat opaque cont
 ### Adopting it in an app
 
 1. Depend on it in the app's `Project.swift`: `dependencies: [.shared(.designSystem)]`, then `mise run bootstrap`.
-2. Apply the theme and a toast presenter once at the root:
+2. Apply the theme once at the root, and a toast presenter inside each tab's or screen's content:
 
 ```swift
 import ShadowDesignSystem
@@ -330,9 +330,13 @@ import ShadowDesignSystem
 WindowGroup {
   RootView()
     .shadowTheme()
-    .shadowToastPresenter()
 }
+
+TodayView()
+  .shadowToastPresenter()
 ```
+
+   A toast sits at the bottom of the view that hosts the presenter, so a presenter around the tab bar would cover it; attach it inside the content (Memoir's Today does).
 
 3. Use semantic tokens only (`ShadowColor.textPrimary`, `Spacing.space4`, `Radius.section`), never primitive palette values or literal colours.
 4. Keep glass on bars, toolbars, sidebars, menus, popovers and sheets. Content (cards, rows, fields) stays flat on `ShadowColor.surfaceCard`.

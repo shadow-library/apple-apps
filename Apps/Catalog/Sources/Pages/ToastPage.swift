@@ -8,9 +8,9 @@ struct ToastPage: View {
     ComponentPage(component: .toast) {
       StateSection(
         "Over content",
-        note: "iPhone and iPad: a glass capsule under the status bar for about four seconds. Mac: a smaller capsule at the bottom centre of the window."
+        note: "A glass capsule at the bottom of the screen that presents it, above the tab bar, for about four seconds. Mac: a smaller capsule at the bottom centre of the window."
       ) {
-        PresentationBackdrop(alignment: ShadowDensity.current == .touch ? .top : .bottom) {
+        PresentationBackdrop(alignment: .bottom) {
           ShadowToastView(DemoToast.saved)
         }
       }
@@ -32,7 +32,11 @@ struct ToastPage: View {
         }
         .buttonStyle(.shadowBordered)
       }
-      StateSection("Undo", note: "Offer Undo whenever the action can be reversed; the toast stays longer so people can reach it.") {
+      StateSection(
+        "Undo",
+        note:
+          "Offer Undo whenever the action can be reversed; the toast stays longer so people can reach it. The action never shrinks, and at accessibility text sizes it sits under the message."
+      ) {
         ShadowToastView(DemoToast.deleted(center: center), onDismiss: {})
       }
       StateSection("Persistent state", note: "Offline stays as a capsule until the connection comes back.") {
@@ -43,6 +47,9 @@ struct ToastPage: View {
       }
       StateSection("Long text", note: "Long messages wrap instead of truncating; the capsule turns into a rounded panel.") {
         ShadowToastView(DemoToast.long, onDismiss: {})
+      }
+      StateSection("Long text with an action", note: "The action keeps its full width and the message wraps beside it.") {
+        ShadowToastView(DemoToast.longUndo, onDismiss: {})
       }
       StateSection("Light and dark") {
         SchemePair {
@@ -71,6 +78,9 @@ private enum DemoToast {
   static let long = ShadowToast(
     "Chapter 42 was published to Web Novel. Readers who follow The Ninth Archive get a notification within the next few minutes.",
     systemImage: "paperplane", intent: .success, dismissLabel: "Dismiss")
+
+  static let longUndo = ShadowToast(
+    "Chapter 42 was moved to the end of the book, after the epilogue and the appendix.", systemImage: "arrow.down.to.line", action: ShadowToastButton("Undo") {})
 
   static func deleted(center: ShadowToastCenter) -> ShadowToast {
     ShadowToast(

@@ -48,6 +48,7 @@ nonisolated public enum ShellAccessibilityID: String, Sendable, CaseIterable {
   case consentAllow = "shell.consent.allow"
   case consentDeny = "shell.consent.deny"
   case consentFailure = "shell.consent.failure"
+  case consentContent = "shell.consent.content"
   case consentUnsupportedNotice = "shell.consent.unsupported-notice"
 
   case aboutPrivacyPolicy = "shell.about.privacy-policy"

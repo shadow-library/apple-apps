@@ -384,6 +384,7 @@ struct ChapterDetailsSheet: View {
       }
       .pickerStyle(.segmented)
       .labelsHidden()
+      .shadowSheetGutter()
       ScrollView {
         switch tab {
         case .writer: WriterInspector(context: context, chapter: chapter)

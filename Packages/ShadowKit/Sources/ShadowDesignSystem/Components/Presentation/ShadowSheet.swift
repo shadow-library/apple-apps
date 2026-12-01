@@ -10,6 +10,20 @@ nonisolated public enum ShadowSheetStyle: Hashable, Sendable, CaseIterable {
   case full
 }
 
+nonisolated public enum ShadowSheetContentInsets: Hashable, Sendable {
+  case standard
+  case none
+
+  public static let horizontalInset: CGFloat = Spacing.space4
+
+  var inset: CGFloat {
+    switch self {
+    case .standard: Self.horizontalInset
+    case .none: 0
+    }
+  }
+}
+
 nonisolated public struct ShadowDismissGuard: Hashable, Sendable {
   public var hasUnsavedChanges: Bool
   public var isConfirmingDiscard: Bool
@@ -96,12 +110,19 @@ extension View {
     modifier(ShadowFittedDetentsModifier())
   }
 
+  public func shadowSheetGutter() -> some View {
+    modifier(ShadowSheetGutterModifier())
+  }
+
   public func shadowSheetStyle(_ style: ShadowSheetStyle) -> some View {
     modifier(ShadowSheetStyleModifier(style: style))
   }
 
-  public func shadowSheetHeader(_ title: Text, subtitle: Text? = nil, cancel: ShadowSheetCancel, confirm: ShadowSheetConfirm? = nil) -> some View {
-    modifier(ShadowSheetHeaderModifier(title: title, subtitle: subtitle, cancel: cancel, confirm: confirm))
+  /// Lists and Forms inside the sheet need `contentInsets: .none`.
+  public func shadowSheetHeader(
+    _ title: Text, subtitle: Text? = nil, contentInsets: ShadowSheetContentInsets = .standard, cancel: ShadowSheetCancel, confirm: ShadowSheetConfirm? = nil
+  ) -> some View {
+    modifier(ShadowSheetHeaderModifier(title: title, subtitle: subtitle, contentInsets: contentInsets, cancel: cancel, confirm: confirm))
   }
 
   public func shadowDismissGuard(
@@ -231,6 +252,7 @@ private struct ShadowSheetStyleModifier: ViewModifier {
 private struct ShadowSheetHeaderModifier: ViewModifier {
   let title: Text
   let subtitle: Text?
+  let contentInsets: ShadowSheetContentInsets
   let cancel: ShadowSheetCancel
   let confirm: ShadowSheetConfirm?
 
@@ -256,6 +278,7 @@ private struct ShadowSheetHeaderModifier: ViewModifier {
     #else
       NavigationStack {
         content
+          .modifier(ShadowSheetContentInsetModifier(insets: contentInsets))
           .background { submitShortcut }
           .navigationTitle(title)
           #if os(iOS)
@@ -303,6 +326,27 @@ private struct ShadowSheetHeaderModifier: ViewModifier {
             .accessibilityIdentifier(confirm.identifier)
         #endif
       }
+    }
+  }
+}
+
+private struct ShadowSheetGutterModifier: ViewModifier {
+  func body(content: Content) -> some View {
+    #if os(macOS)
+      content
+    #else
+      content.padding(.horizontal, ShadowSheetContentInsets.horizontalInset)
+    #endif
+  }
+}
+
+private struct ShadowSheetContentInsetModifier: ViewModifier {
+  let insets: ShadowSheetContentInsets
+
+  func body(content: Content) -> some View {
+    switch insets {
+    case .standard: content.contentMargins(.horizontal, insets.inset, for: .scrollContent)
+    case .none: content
     }
   }
 }

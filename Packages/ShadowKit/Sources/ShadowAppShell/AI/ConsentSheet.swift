@@ -53,16 +53,17 @@ struct ConsentSheet: View {
   }
 
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: Spacing.space4) {
-        if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.consentFailure.id) }
-        destination
-        explanation
-        Text("You can revoke this at any time in AI settings.", tableName: "AISettings", bundle: .module).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
-      }
-      .padding(.bottom, Spacing.space1)
+    VStack(alignment: .leading, spacing: Spacing.space4) {
+      if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.consentFailure.id) }
+      destination
+      explanation
+      Text("You can revoke this at any time in AI settings.", tableName: "AISettings", bundle: .module).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
     }
-    .scrollBounceBehavior(.basedOnSize)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .contain)
+    .shellID(.consentContent)
+    .padding(.bottom, Spacing.space4)
+    .shadowFittedDetents()
     .shadowSheetHeader(
       model.request.provider == .demo
         ? Text("Let the demo use this?", tableName: "AISettings", bundle: .module)

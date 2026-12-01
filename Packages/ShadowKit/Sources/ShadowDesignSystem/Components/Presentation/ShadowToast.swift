@@ -12,11 +12,10 @@ nonisolated public enum ShadowToastPlacement: Hashable, Sendable, CaseIterable {
   case top
   case bottom
 
-  public func edge(for density: ShadowDensity) -> VerticalEdge {
+  public var edge: VerticalEdge {
     switch self {
-    case .automatic: density == .touch ? .top : .bottom
+    case .automatic, .bottom: .bottom
     case .top: .top
-    case .bottom: .bottom
     }
   }
 }

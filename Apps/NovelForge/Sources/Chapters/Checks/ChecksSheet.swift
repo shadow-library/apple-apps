@@ -53,7 +53,7 @@ struct ChecksSheet: View {
     content(status: status, lines: lines, phases: phases, runtime: runtime)
       .shadowSheetHeader(
         Text("Checks", tableName: "Checks"), subtitle: Text("Chapter \(chapter)", tableName: "Checks"),
-        cancel: ShadowSheetCancel(Text("Done", tableName: "Checks"), systemImage: "checkmark", identifier: ChapterAccessibilityID.checksDone) { dismiss() }
+        contentInsets: .none, cancel: ShadowSheetCancel(Text("Done", tableName: "Checks"), systemImage: "checkmark", identifier: ChapterAccessibilityID.checksDone) { dismiss() }
       )
       .shadowSheetStyle(.full)
       .task(id: reloadToken) { await model.load() }

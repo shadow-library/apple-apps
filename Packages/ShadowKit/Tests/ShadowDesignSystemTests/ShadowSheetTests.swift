@@ -99,3 +99,17 @@ struct ShadowFittedDetentsTests {
     #expect(ShadowFittedDetents.detents(contentHeight: 300, barHeight: 55.5) == [.height(356)])
   }
 }
+
+@Suite("Sheet content insets")
+struct ShadowSheetContentInsetTests {
+  @Test("should inset sheet content by at least the standard gutter")
+  func standard() {
+    #expect(ShadowSheetContentInsets.standard.inset >= Spacing.space4)
+    #expect(ShadowSheetContentInsets.horizontalInset >= Spacing.space4)
+  }
+
+  @Test("should add no inset when the content brings its own")
+  func none() {
+    #expect(ShadowSheetContentInsets.none.inset == 0)
+  }
+}

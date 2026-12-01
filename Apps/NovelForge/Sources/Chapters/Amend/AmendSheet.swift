@@ -22,6 +22,7 @@ struct AmendSheet: View {
     .shadowSheetHeader(
       Text("Amend Chapter \(model.chapter)", tableName: "Amend"),
       subtitle: Text("Rewrites finalized canon in place. The chapter stays locked and keeps its number.", tableName: "Amend"),
+      contentInsets: .none,
       cancel: ShadowSheetCancel(
         model.isAmended ? Text("Done", tableName: "Amend") : Text("Cancel", tableName: "Amend"), isDisabled: model.isSaving, identifier: ChapterAccessibilityID.amendCancel,
         action: requestDismiss),

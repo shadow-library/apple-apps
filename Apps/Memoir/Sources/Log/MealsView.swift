@@ -255,7 +255,8 @@ struct MealEntrySheet: View {
     }
     .shadowSheetStyle(.form)
     .shadowSheetHeader(
-      Text("Add meal", tableName: "Log"), cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log"), identifier: LogAccessibilityID.mealEntryCancel) { dismiss() },
+      Text("Add meal", tableName: "Log"), contentInsets: .none,
+      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log"), identifier: LogAccessibilityID.mealEntryCancel) { dismiss() },
       confirm: ShadowSheetConfirm(Text("Save meal", tableName: "Log"), isDisabled: !model.canSaveMeal, submitShortcut: true, identifier: LogAccessibilityID.mealEntrySave) {
         Task { if await model.saveMeal() { dismiss() } }
       })
@@ -292,7 +293,7 @@ struct MealPresetSheet: View {
     .shadowSheetStyle(.form)
     .shadowSheetHeader(
       existing == nil ? Text("New preset", tableName: "Log") : Text("Edit preset", tableName: "Log"),
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log"), identifier: LogAccessibilityID.mealPresetCancel) { dismiss() },
+      contentInsets: .none, cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log"), identifier: LogAccessibilityID.mealPresetCancel) { dismiss() },
       confirm: ShadowSheetConfirm(
         Text("Save preset", tableName: "Log"), isDisabled: !draft.isComplete || model.isSaving, submitShortcut: true, identifier: LogAccessibilityID.mealPresetSave
       ) {
