@@ -21,6 +21,8 @@ public enum SyncStoppage: Sendable, Equatable {
 
 public enum SyncAttentionReason: Sendable, Equatable {
   case quotaFull
+  /// The storage refuses deletes, so the files sync no longer needs stay and the space it takes only grows; sync otherwise goes on.
+  case deleteRefused
   /// Signed out, or the account cannot be reached or confirmed.
   case accountUnavailable
   case accountChanged
@@ -54,6 +56,7 @@ public enum SyncAttentionReason: Sendable, Equatable {
     switch self {
     case .quotaFull, .writingKeyMissing: .uploads
     case .wrongClock(_, let stopsUploads): stopsUploads ? .uploads : .nothing
+    case .deleteRefused: .nothing
     case .keysMissing(let replicas): .downloads(from: replicas)
     case .accountUnavailable, .accountChanged, .storageRemoved, .zoneLost, .vaultMismatch, .vaultUnrecognized, .awaitingKey, .appUpdateRequired, .deviceLocked,
       .keychainUnavailable, .settingsUnreadable, .storageUnreachable, .vaultMoved, .moveInProgress, .failed:

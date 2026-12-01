@@ -16,19 +16,30 @@ public struct VaultSetup: Sendable {
     case unreadable
   }
 
+  /// Longer than another device's check-then-put on S3 without conditional writes takes; far shorter than a synced folder or Google Drive may take to
+  /// show another device's file.
+  public static let confirmationDelay: Duration = .seconds(3)
+
   public let provider: any StorageProvider
   private let ringStore: any SecureStore
   private let makeVaultID: @Sendable () -> VaultID
   private let makeKeyID: @Sendable () -> KeyID
+  private let awaitConfirmation: @Sendable () async -> Void
 
   public init(
     provider: any StorageProvider, ringStore: any SecureStore, makeVaultID: @escaping @Sendable () -> VaultID = VaultSetup.newVaultID,
-    makeKeyID: @escaping @Sendable () -> KeyID = { KeyID(UUID.v7()) }
+    makeKeyID: @escaping @Sendable () -> KeyID = { KeyID(UUID.v7()) },
+    awaitConfirmation: @escaping @Sendable () async -> Void = VaultSetup.awaitConfirmationDelay
   ) {
     self.provider = provider
     self.ringStore = ringStore
     self.makeVaultID = makeVaultID
     self.makeKeyID = makeKeyID
+    self.awaitConfirmation = awaitConfirmation
+  }
+
+  public static func awaitConfirmationDelay() async {
+    try? await Task.sleep(for: confirmationDelay)
   }
 
   public static func newVaultID() -> VaultID {
@@ -44,7 +55,11 @@ public struct VaultSetup: Sendable {
     }
   }
 
-  /// Joins the vault already here instead of creating one; a lost put-if-absent race joins the winner and leaves this device's new key unused.
+  /// Joins the vault already here instead of creating one; a lost put-if-absent race joins the winner and leaves this device's new key unused. Without
+  /// atomic put-if-absent the hint is read back only after `awaitConfirmation`, and a hint that is not this device's wins: that closes the window of S3
+  /// without conditional writes, where the later of two puts replaces the earlier at once. On Google Drive the read-back finds this device's own file,
+  /// and a synced folder may bring the other device's much later, so a split there is still caught only at the next evaluation as `vaultMismatch`;
+  /// nothing on either device is lost.
   public func create() async throws(VaultSetupError) -> VaultCreation {
     switch try await discover() {
     case .found(let vault): return .joined(vault)
@@ -65,6 +80,7 @@ public struct VaultSetup: Sendable {
     } catch {
       return try await settle(afterFailedPut: error, vault: vault, key: key.id)
     }
+    if !provider.capabilities.supportsPutIfAbsent { await awaitConfirmation() }
     guard !provider.capabilities.supportsPutIfAbsent, case .hint(let written)? = try? await readHint(), written != vault else {
       Self.logger.info("Created a vault vault=\(vault.rawValue, privacy: .private)")
       return .created(vault, key: key.id)

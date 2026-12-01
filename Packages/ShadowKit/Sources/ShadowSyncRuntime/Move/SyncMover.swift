@@ -135,7 +135,7 @@ public struct SyncMover: Sendable {
     switch upload {
     case .uploaded, .nothingToUpload: return nil
     case .awaitingKey(let floor): throw .sync(.awaitingKey(floor: floor))
-    case .postponed: throw .sourceNotSettled
+    case .postponed: throw engine.isHalted ? .halted : .sourceNotSettled
     }
   }
 
@@ -224,6 +224,7 @@ public struct SyncMover: Sendable {
   private func copyBlobs() async throws(SyncMoveError) -> [ObjectKey: SHA256.Digest] {
     var digests: [ObjectKey: SHA256.Digest] = [:]
     for blob in try await listBlobs() {
+      try requireRunning()
       let data: Data
       do {
         data = try await sourceProvider.get(blob.key)
@@ -239,6 +240,7 @@ public struct SyncMover: Sendable {
 
   /// Overwrites, so a copy that failed verification is replaced when the move runs again; only this replica writes under its prefix.
   private func putTarget(_ key: ObjectKey, data: Data) async throws(SyncMoveError) {
+    try requireRunning()
     do {
       _ = try await targetProvider.put(key, data: data, condition: .overwrite)
     } catch {
@@ -247,10 +249,10 @@ public struct SyncMover: Sendable {
   }
 
   private func putHint() async throws(SyncMoveError) {
+    try requireRunning()
     if try await targetHint() == nil {
-      let condition: PutCondition = targetProvider.capabilities.supportsPutIfAbsent ? .ifAbsent : .overwrite
       do {
-        _ = try await targetProvider.put(VaultPath.hint, data: VaultHint(vault: target.vault).encoded(), condition: condition)
+        _ = try await targetProvider.put(VaultPath.hint, data: VaultHint(vault: target.vault).encoded(), condition: .ifAbsent)
       } catch {
         guard case .alreadyExists = error else { throw .target(error) }
       }
@@ -318,14 +320,18 @@ public struct SyncMover: Sendable {
     } catch {
       throw .sync(.replicaFile(error))
     }
-    let atomic = sourceProvider.capabilities.supportsPutIfAbsent
+    try requireRunning()
     do {
-      _ = try await sourceProvider.put(VaultPath.moveNotice, data: data, condition: atomic ? .ifAbsent : .overwrite)
+      _ = try await sourceProvider.put(VaultPath.moveNotice, data: data, condition: .ifAbsent)
     } catch {
       guard case .alreadyExists = error else { throw .source(error) }
     }
     guard let stored = try await readNotice() else { throw .source(.notFound(VaultPath.moveNotice)) }
     return stored.from == notice.from ? nil : stored
+  }
+
+  private func requireRunning() throws(SyncMoveError) {
+    guard !engine.isHalted else { throw .halted }
   }
 
   private var millis: Int64 {

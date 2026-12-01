@@ -18,7 +18,7 @@ struct SyncIndicatorTests {
 
   nonisolated static let reasons: [SyncAttentionReason] = {
     var reasons: [SyncAttentionReason] = [
-      .quotaFull, .accountUnavailable, .accountChanged, .storageRemoved, .zoneLost(.missing), .zoneLost(.purged), .zoneLost(.encryptedDataReset),
+      .quotaFull, .deleteRefused, .accountUnavailable, .accountChanged, .storageRemoved, .zoneLost(.missing), .zoneLost(.purged), .zoneLost(.encryptedDataReset),
       .vaultUnrecognized, .awaitingKey, .writingKeyMissing, .wrongClock(skew: .seconds(600), stopsUploads: true), .wrongClock(skew: .seconds(600), stopsUploads: false),
       .appUpdateRequired, .deviceLocked, .keychainUnavailable, .settingsUnreadable, .storageUnreachable, .failed(code: "sync.example"),
     ]

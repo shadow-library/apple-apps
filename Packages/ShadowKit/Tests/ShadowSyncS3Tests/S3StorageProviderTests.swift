@@ -217,12 +217,27 @@ struct S3StorageProviderTests {
     try await provider.delete([S3Fixture.key("gone")])
 
     fake.failDelete(of: "locked", code: "AccessDenied")
-    #expect(await S3Fixture.failure { try await provider.delete([S3Fixture.key("locked")]) } == .unauthenticated)
+    #expect(await S3Fixture.failure { try await provider.delete([S3Fixture.key("locked")]) } == .deleteRefused)
     fake.failDelete(of: "busy", code: "InternalError")
     guard case .unavailable = await S3Fixture.failure({ try await provider.delete([S3Fixture.key("busy")]) }) else {
       Issue.record("Expected a per-key internal error to be retryable")
       return
     }
+  }
+
+  @Test("should report a delete the policy refuses as a refused delete, and refused credentials still as unauthenticated")
+  func mapsRefusedDeletes() async throws {
+    let fake = FakeS3Service()
+    let provider = try S3Fixture.provider(fake)
+    fake.seed("kept")
+
+    fake.inject(.init(operation: .delete, status: 403, code: "AccessDenied"))
+    #expect(await S3Fixture.failure { try await provider.delete([S3Fixture.key("kept")]) } == .deleteRefused)
+    fake.inject(.init(operation: .delete, status: 403, code: "InvalidAccessKeyId"))
+    #expect(await S3Fixture.failure { try await provider.delete([S3Fixture.key("kept")]) } == .unauthenticated)
+    fake.inject(.init(operation: .get, status: 403, code: "AccessDenied"))
+    #expect(await S3Fixture.failure { try await provider.get(S3Fixture.key("kept")) } == .unauthenticated)
+    #expect(fake.objectNames == ["kept"])
   }
 
   @Test("should sign the lowercased host of a mixed-case endpoint, as the Host header is sent")

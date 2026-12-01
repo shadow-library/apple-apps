@@ -112,7 +112,7 @@ public struct RoutedStorageProvider: StorageProvider {
     case .alreadyExists(let key): .alreadyExists(inner(key) ?? key)
     case .keyConflict(let key): .keyConflict(inner(key) ?? key)
     case .tooLarge(let key, let limit): .tooLarge(inner(key) ?? key, limit: limit)
-    case .quotaExceeded, .rateLimited, .unauthenticated, .unavailable, .underlying: error
+    case .quotaExceeded, .rateLimited, .unauthenticated, .deleteRefused, .unavailable, .underlying: error
     }
   }
 }

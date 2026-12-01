@@ -39,9 +39,10 @@ struct SyncWorld {
         marker: keychain.store(service: "\(AppIdentity.fixture.id).sync.device", scope: .device),
         tokens: keychain.store(service: "\(AppIdentity.fixture.id).sync.tokens", scope: .device))
     if let s3Transport {
-      wiring = SyncWiring(identity: .fixture, paths: paths, stores: stores, cloudKit: cloudKit, device: Self.device, s3Transport: s3Transport)
+      wiring = SyncWiring(
+        identity: .fixture, paths: paths, stores: stores, cloudKit: cloudKit, device: Self.device, s3Transport: s3Transport, awaitVaultConfirmation: {})
     } else {
-      wiring = SyncWiring(identity: .fixture, paths: paths, stores: stores, cloudKit: cloudKit, device: Self.device)
+      wiring = SyncWiring(identity: .fixture, paths: paths, stores: stores, cloudKit: cloudKit, device: Self.device, awaitVaultConfirmation: {})
     }
     provider = try CountingProvider(root: folder)
   }

@@ -181,18 +181,19 @@ struct RuntimeHarness {
   init(
     _ keychain: InMemoryKeychain.Device, provider: any StorageProvider, account: AccountSwitch = AccountSwitch(.available(Self.userOne)),
     directory: TemporaryDirectory? = nil, store: VaultStore? = nil, trustedClock: TrustedClock = TrustedClock(wallClock: { RuntimeFixture.start }),
-    wallClock: @escaping @Sendable () -> Date = { RuntimeFixture.start }, clock: ManualClock = ManualClock(), stores: SyncSecureStores? = nil
+    wallClock: @escaping @Sendable () -> Date = { RuntimeFixture.start }, clock: ManualClock = ManualClock(), stores: SyncSecureStores? = nil,
+    configuration: SyncConfiguration = .init()
   ) throws {
     try self.init(
       keychain, makeProvider: { _ in provider }, account: account, directory: directory, store: store, trustedClock: trustedClock, wallClock: wallClock, clock: clock,
-      stores: stores)
+      stores: stores, configuration: configuration)
   }
 
   init(
     _ keychain: InMemoryKeychain.Device, makeProvider: @escaping @Sendable (SyncProviderSettings) -> any StorageProvider,
     account: AccountSwitch = AccountSwitch(.available(Self.userOne)), directory: TemporaryDirectory? = nil, store: VaultStore? = nil,
     trustedClock: TrustedClock = TrustedClock(wallClock: { RuntimeFixture.start }), wallClock: @escaping @Sendable () -> Date = { RuntimeFixture.start },
-    clock: ManualClock = ManualClock(), stores: SyncSecureStores? = nil
+    clock: ManualClock = ManualClock(), stores: SyncSecureStores? = nil, configuration: SyncConfiguration = .init()
   ) throws {
     self.clock = clock
     self.keychain = keychain
@@ -202,9 +203,10 @@ struct RuntimeHarness {
     self.store = store
     let environment = SyncStartupEnvironment(
       locationStore: try directory.locationStore(), stores: stores ?? RuntimeFixture.stores(keychain), automatic: RuntimeFixture.iCloud, provider: { makeProvider($0) },
-      account: { _ in account.current }, hasUnlockedSinceBoot: { true })
+      account: { _ in account.current }, hasUnlockedSinceBoot: { true }, awaitVaultConfirmation: {})
     runtime = SyncRuntime(
-      environment: environment, store: store, device: RuntimeFixture.phone, trustedClock: trustedClock, clock: clock, wallClock: wallClock)
+      environment: environment, store: store, device: RuntimeFixture.phone, trustedClock: trustedClock, configuration: configuration, clock: clock,
+      wallClock: wallClock)
   }
 
   static func fileStore(

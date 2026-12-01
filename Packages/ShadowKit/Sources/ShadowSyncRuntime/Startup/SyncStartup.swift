@@ -343,7 +343,9 @@ public actor SyncStartup {
   }
 
   private func setup(with provider: any StorageProvider) -> VaultSetup {
-    VaultSetup(provider: provider, ringStore: environment.stores.ring, makeVaultID: environment.makeVaultID, makeKeyID: environment.makeKeyID)
+    VaultSetup(
+      provider: provider, ringStore: environment.stores.ring, makeVaultID: environment.makeVaultID, makeKeyID: environment.makeKeyID,
+      awaitConfirmation: environment.awaitVaultConfirmation)
   }
 
   /// One provider for the attached location and one for the latest discovery elsewhere, so looking at another location never makes a second

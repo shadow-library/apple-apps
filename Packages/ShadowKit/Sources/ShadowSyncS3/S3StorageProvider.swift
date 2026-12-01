@@ -101,14 +101,14 @@ public struct S3StorageProvider: StorageProvider {
     let body = Data(xml.utf8)
     let headers = ["content-type": "application/xml", "content-md5": Data(Insecure.MD5.hash(data: body)).base64EncodedString()]
     let response = try await send("POST", object: nil, query: [("delete", "")], headers: headers, body: body)
-    try response.requireSuccess(key: nil, context: failureContext)
+    guard response.isSuccess else { throw S3Failure(status: response.status, headers: response.headers, body: response.body).deleteError(key: nil, context: failureContext) }
     guard !response.body.isEmpty else { return }
     guard let result = S3XMLNode.parse(response.body), result.name == "DeleteResult" else {
       throw .unavailable("The storage service returned a delete result that could not be read.")
     }
     for error in result.children("Error") where error.value("Code") != "NoSuchKey" {
       let failure = S3Failure(status: 200, code: error.value("Code"), message: error.value("Message"))
-      throw failure.storageError(key: error.value("Key").flatMap(objectKey(forName:)), context: failureContext)
+      throw failure.deleteError(key: error.value("Key").flatMap(objectKey(forName:)), context: failureContext)
     }
   }
 

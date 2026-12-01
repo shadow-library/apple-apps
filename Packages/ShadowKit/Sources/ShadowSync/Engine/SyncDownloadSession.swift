@@ -322,7 +322,7 @@ struct SyncDownloadSession {
       case .tooLarge, .keyConflict, .underlying, .alreadyExists:
         block(id, size: size, .unavailable)
         return nil
-      case .unavailable, .rateLimited, .quotaExceeded, .unauthenticated:
+      case .unavailable, .rateLimited, .quotaExceeded, .unauthenticated, .deleteRefused:
         throw .storage(error)
       }
     }

@@ -117,6 +117,33 @@ struct S3ProbeTests {
     #expect(fake.objectNames.isEmpty)
   }
 
+  @Test("should refuse keys that may write but not delete, since sync must remove what it no longer needs")
+  func refusesKeysWithoutDelete() async throws {
+    let fake = FakeS3Service()
+    fake.failDelete(of: Self.probeName, code: "AccessDenied")
+
+    let failure = await S3Fixture.failure { try await S3Fixture.provider(fake, keyPrefix: "vault").probeConditionalWrites() }
+
+    #expect(failure == .deleteRefused)
+    #expect(fake.exchanges.map(\.operation) == [.put, .put, .delete])
+  }
+
+  @Test("should check the delete with a plain write where conditional writes are not implemented")
+  func checksDeleteWithoutConditions() async throws {
+    var options = FakeS3Service.Options()
+    options.refusesConditionalWritesAsUnimplemented = true
+    let fake = FakeS3Service(options)
+    let provider = try S3Fixture.provider(fake, keyPrefix: "vault")
+
+    #expect(try await provider.probeConditionalWrites() == false)
+    #expect(fake.exchanges.map(\.operation) == [.put, .put, .delete])
+    #expect(fake.exchanges.filter { $0.operation == .put }.last?.headers["if-none-match"] == nil)
+    #expect(fake.objectNames.isEmpty)
+
+    fake.inject(.init(operation: .delete, status: 403, code: "AccessDenied"))
+    #expect(await S3Fixture.failure { try await provider.probeConditionalWrites() } == .deleteRefused)
+  }
+
   @Test("should record a probe's answer in a new configuration")
   func recordsAnswer() throws {
     let configuration = try S3Configuration(endpoint: #require(URL(string: "https://s3.example.com")), region: "auto", bucket: "shadow-vaults")

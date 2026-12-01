@@ -121,6 +121,7 @@ struct SyncSettingsErrors {
     case .startup(let startup): headline(for: startup, kind: kind)
     case .journal: String(localized: "The record of the move on this device could not be read or saved.", table: "SyncSettings", bundle: .module)
     case .routedStoresUnsupported: routedMoveText
+    case .halted: String(localized: "Sync stopped before the move finished. Run the move again to carry on.", table: "SyncSettings", bundle: .module)
     }
   }
 
@@ -129,6 +130,11 @@ struct SyncSettingsErrors {
     case .unauthenticated where kind == .s3:
       String(localized: "The storage did not accept these keys, or they may not list, read, write and delete in this bucket.", table: "SyncSettings", bundle: .module)
     case .unauthenticated: String(localized: "The storage refused access. Check that you are signed in.", table: "SyncSettings", bundle: .module)
+    case .deleteRefused where kind == .s3:
+      String(
+        localized: "These keys may not delete in this bucket. Sync removes the files it no longer needs, so the keys need permission to delete.", table: "SyncSettings",
+        bundle: .module)
+    case .deleteRefused: String(localized: "The storage does not let sync delete the files it no longer needs.", table: "SyncSettings", bundle: .module)
     case .unavailable where kind == .localFolder: String(localized: "The folder cannot be used. Choose it again.", table: "SyncSettings", bundle: .module)
     case .unavailable where kind == .s3:
       String(

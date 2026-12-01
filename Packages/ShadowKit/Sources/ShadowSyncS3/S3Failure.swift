@@ -51,6 +51,13 @@ struct S3Failure: Sendable {
     return .underlying(describe(context))
   }
 
+  /// A key refused only deletes keeps syncing, so `AccessDenied` on a delete is not the account's failure.
+  func deleteError(key: ObjectKey?, context: S3FailureContext) -> StorageError {
+    let error = storageError(key: key, context: context)
+    guard error == .unauthenticated, code == "AccessDenied" else { return error }
+    return .deleteRefused
+  }
+
   private var isQuota: Bool {
     if let code, code.hasSuffix("QuotaExceeded") { return true }
     guard let message = message?.lowercased() else { return false }

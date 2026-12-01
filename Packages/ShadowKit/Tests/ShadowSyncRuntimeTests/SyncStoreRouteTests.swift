@@ -23,7 +23,8 @@ struct SyncStoreRouteTests {
     SyncStartup(
       SyncStartupEnvironment(
         locationStore: try directory.locationStore(), stores: RuntimeFixture.stores(keychain), automatic: RuntimeFixture.iCloud, provider: { _ in provider },
-        account: { _ in .available(SyncAccountBinding(kind: .iCloud, account: "user-one")) }, hasUnlockedSinceBoot: { true }, route: try route()))
+        account: { _ in .available(SyncAccountBinding(kind: .iCloud, account: "user-one")) }, hasUnlockedSinceBoot: { true }, awaitVaultConfirmation: {},
+        route: try route()))
   }
 
   @Test func shouldAcceptOnlyShortLowerCaseNames() {

@@ -19,9 +19,11 @@ public struct LocalFolderProvider: StorageProvider {
     case write
   }
 
+  /// `.ifAbsent` is atomic only on this disk: two devices sharing the folder through a cloud drive can each create the same name before either copy
+  /// reaches the other, so callers must read back as they do without put-if-absent.
   public let capabilities = StorageCapabilities(
     pushesChangeNotices: false,
-    supportsPutIfAbsent: true,
+    supportsPutIfAbsent: false,
     hasChangeFeed: false,
     reportsServerTime: false,
     maxObjectBytes: .max,

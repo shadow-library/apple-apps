@@ -540,6 +540,26 @@
           }
         }
       }
+    },
+    "Sync cannot remove old files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync cannot remove old files"
+          }
+        }
+      }
+    },
+    "The sync storage does not let %@ delete the files it no longer needs, so the space they take keeps growing. Give sync permission to delete there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sync storage does not let %@ delete the files it no longer needs, so the space they take keeps growing. Give sync permission to delete there."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

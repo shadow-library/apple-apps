@@ -121,6 +121,53 @@ extension SyncRuntimeMoveTests {
   }
 }
 
+extension SyncRuntimeMoveTests {
+  @Test
+  func shouldHaltAMoveWhenTheRuntimeStopsSoNothingMoreReachesTheNewLocation() async throws {
+    let pair = try await Pair.synced()
+    pair.new.holdNext(.replicaPut)
+    let move = Task { () -> SyncMoveError? in
+      do throws(SyncMoveError) {
+        _ = try await pair.phone.runtime.moveVault(to: Pair.newSettings)
+        return nil
+      } catch {
+        return error
+      }
+    }
+    await pair.new.waitUntilHeld()
+    let stopped = Flag(false)
+    let stop = Task {
+      await pair.phone.runtime.stop()
+      stopped.set(true)
+    }
+    try await Task.sleep(for: .milliseconds(100))
+    #expect(!stopped.isSet)
+
+    pair.new.releaseHeld()
+    await stop.value
+
+    guard case .halted? = await move.value else { throw RuntimeFixtureFailure("the move was not halted") }
+    #expect(pair.new.replicaPuts == 1)
+    await #expect(throws: StorageError.notFound(VaultPath.hint)) { _ = try await pair.new.inner.get(VaultPath.hint) }
+    await pair.tablet.runtime.shutdown()
+  }
+
+  @Test
+  func shouldRefuseToStartAMoveOnceTheRuntimeStopped() async throws {
+    let pair = try await Pair.synced()
+    await pair.phone.runtime.stop()
+
+    await #expect {
+      _ = try await pair.phone.runtime.moveVault(to: Pair.newSettings)
+    } throws: { error in
+      guard case SyncMoveError.halted = error else { return false }
+      return true
+    }
+    #expect(pair.new.replicaPuts == 0)
+    await pair.tablet.runtime.shutdown()
+  }
+}
+
 extension RuntimeHarness {
   func titles() async throws -> [String: String] {
     let notes = try await store.read { try $0.states(ofKind: RuntimeFixture.note) }

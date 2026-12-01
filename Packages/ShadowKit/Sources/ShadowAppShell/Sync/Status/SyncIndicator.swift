@@ -61,6 +61,14 @@ nonisolated struct SyncIndicator: Equatable, Sendable {
         String(localized: "Sync storage is full", table: "Sync", bundle: .module),
         String(localized: "There is no room left for this device's changes.", table: "Sync", bundle: .module)
       )
+    case .deleteRefused:
+      (
+        String(localized: "Sync cannot remove old files", table: "Sync", bundle: .module),
+        String(
+          localized:
+            "The sync storage does not let \(app.displayName) delete the files it no longer needs, so the space they take keeps growing. Give sync permission to delete there.",
+          table: "Sync", bundle: .module)
+      )
     case .accountUnavailable:
       (
         String(localized: "Sync account unavailable", table: "Sync", bundle: .module),

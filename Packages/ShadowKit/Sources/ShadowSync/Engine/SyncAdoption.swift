@@ -215,7 +215,7 @@ struct SyncAdopter {
     } catch {
       switch error {
       case .notFound, .tooLarge, .keyConflict, .underlying, .alreadyExists: return nil
-      case .unavailable, .rateLimited, .quotaExceeded, .unauthenticated: throw .storage(error)
+      case .unavailable, .rateLimited, .quotaExceeded, .unauthenticated, .deleteRefused: throw .storage(error)
       }
     }
   }

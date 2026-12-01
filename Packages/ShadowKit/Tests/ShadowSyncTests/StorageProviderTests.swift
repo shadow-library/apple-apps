@@ -94,7 +94,7 @@ struct LocalFolderProviderTests {
     try await withTemporaryDirectory { directory in
       let capabilities = try LocalFolderProvider(root: directory).capabilities
       #expect(!capabilities.pushesChangeNotices)
-      #expect(capabilities.supportsPutIfAbsent)
+      #expect(!capabilities.supportsPutIfAbsent)
       #expect(!capabilities.hasChangeFeed)
       #expect(!capabilities.reportsServerTime)
       #expect(capabilities.classPolicy == .unrestricted)

@@ -26,6 +26,7 @@ public struct SyncStartupEnvironment: Sendable {
   public var hasUnlockedSinceBoot: @Sendable () async -> Bool
   public var makeVaultID: @Sendable () -> VaultID
   public var makeKeyID: @Sendable () -> KeyID
+  public var awaitVaultConfirmation: @Sendable () async -> Void
   /// Set for a store that syncs beside the primary at the location the primary attached (`SyncStoreRoute`): it never attaches on first use, and its
   /// `attach`, `detach` and moves throw `notAttached`, since the location is the primary's to change.
   public var route: SyncStoreRoute?
@@ -42,6 +43,7 @@ public struct SyncStartupEnvironment: Sendable {
     hasUnlockedSinceBoot: @escaping @Sendable () async -> Bool,
     makeVaultID: @escaping @Sendable () -> VaultID = VaultSetup.newVaultID,
     makeKeyID: @escaping @Sendable () -> KeyID = { KeyID(UUID.v7()) },
+    awaitVaultConfirmation: @escaping @Sendable () async -> Void = VaultSetup.awaitConfirmationDelay,
     route: SyncStoreRoute? = nil,
     routedStores: Set<SyncStoreRoute> = []
   ) {
@@ -53,6 +55,7 @@ public struct SyncStartupEnvironment: Sendable {
     self.hasUnlockedSinceBoot = hasUnlockedSinceBoot
     self.makeVaultID = makeVaultID
     self.makeKeyID = makeKeyID
+    self.awaitVaultConfirmation = awaitVaultConfirmation
     self.route = route
     self.routedStores = routedStores
   }

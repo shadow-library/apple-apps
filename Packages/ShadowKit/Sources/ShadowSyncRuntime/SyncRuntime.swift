@@ -47,6 +47,7 @@ public actor SyncRuntime {
 
   private var phase: SyncPhase?
   private var engine: AttachedEngine?
+  private var movingEngine: SyncEngine?
   private var keyAttachment: SyncAttachment?
   private var attention = SyncAttentionSlots()
   private var isCatchingUp = false
@@ -282,6 +283,7 @@ public actor SyncRuntime {
   public func stop() async {
     isHalted = true
     engine?.engine.halt()
+    movingEngine?.halt()
     shutdown()
     await untilIdle()
   }
@@ -334,6 +336,7 @@ public actor SyncRuntime {
     keyAttachment = nil
     scheduler.reset()
     defer {
+      movingEngine = nil
       phase = nil
       attention = SyncAttentionSlots()
       scheduler.request(.launch)
@@ -355,8 +358,11 @@ public actor SyncRuntime {
     }
   }
 
+  /// Kept as `movingEngine` while the move runs, so `stop()` halts it too.
   private func startedEngine(for attachment: SyncAttachment) async throws(SyncMoveError) -> SyncEngine {
+    guard !isHalted else { throw .halted }
     let made = attachment.engine(store: store, device: device, trustedClock: trustedClock, configuration: configuration, wallClock: wallClock)
+    movingEngine = made
     do {
       _ = try await made.start()
     } catch {
@@ -604,6 +610,7 @@ public actor SyncRuntime {
     let written = writes
     guard await hasPendingChanges() else {
       uploadedWrites = max(uploadedWrites, written)
+      attention.upload = nil
       return nil
     }
     let outcome: SyncUploadOutcome
@@ -619,7 +626,12 @@ public actor SyncRuntime {
     }
     defer { publish() }
     switch outcome {
-    case .uploaded, .nothingToUpload:
+    case .uploaded:
+      attention.upload = nil
+      if attention.maintenance?.stops == .uploads { attention.maintenance = nil }
+      uploadedWrites = max(uploadedWrites, written)
+      return nil
+    case .nothingToUpload:
       attention.upload = nil
       uploadedWrites = max(uploadedWrites, written)
       return nil
@@ -631,17 +643,20 @@ public actor SyncRuntime {
     }
   }
 
-  /// Compaction and adoption run with a catch-up run at most once per `maintenanceInterval`, whatever their outcome.
+  /// Compaction and adoption run with a catch-up run at most once per `maintenanceInterval`, whatever their outcome, except that refused deletes are tried
+  /// again on every catch-up, so they clear soon after the storage allows them. A run with nothing to upload says nothing about the room a base needs or
+  /// the deletes they make, so only their own success, or an upload that went through for what stopped uploads, clears what they reported.
   private func maintain(with attached: AttachedEngine) async -> SyncRunResult? {
     let now = clock.now()
-    if let lastMaintenance, now - lastMaintenance < scheduler.policy.maintenanceInterval { return nil }
+    if let lastMaintenance, now - lastMaintenance < scheduler.policy.maintenanceInterval, attention.maintenance != .deleteRefused { return nil }
     lastMaintenance = now
     do throws(SyncError) {
       _ = try await attached.engine.compact()
       _ = try await attached.engine.adopt()
     } catch {
-      return await failure(of: error, retry: [])
+      return await failure(of: error, retry: [], reportingIn: \.maintenance)
     }
+    attention.maintenance = nil
     return nil
   }
 
@@ -675,16 +690,18 @@ public actor SyncRuntime {
     }
   }
 
-  private func failure(of error: SyncError, retry: SyncWork) async -> SyncRunResult {
+  private func failure(
+    of error: SyncError, retry: SyncWork, reportingIn slot: WritableKeyPath<SyncAttentionSlots, SyncAttentionReason?> = \.upload
+  ) async -> SyncRunResult {
     Self.logger.warning("Sync call failed code=\(error.code, privacy: .public)")
     runFailureCode = error.code
     if let result = await conditionFailure() { return result }
     if let phase = SyncPhase(failure: error) { return apply(phase) ?? .completed }
     switch error {
     case .storage(let storage):
-      return failure(of: storage, retry: retry)
+      return failure(of: storage, retry: retry, reportingIn: slot)
     case .storeClockUntrusted(let skew):
-      attention.upload = .wrongClock(skew: skew, stopsUploads: true)
+      attention[keyPath: slot] = .wrongClock(skew: skew, stopsUploads: true)
       return .completed
     case .lifecycle(.markerUnavailable):
       attention.phase = .deviceLocked
@@ -702,10 +719,15 @@ public actor SyncRuntime {
     }
   }
 
-  private func failure(of error: StorageError, retry: SyncWork) -> SyncRunResult {
+  private func failure(
+    of error: StorageError, retry: SyncWork, reportingIn slot: WritableKeyPath<SyncAttentionSlots, SyncAttentionReason?> = \.upload
+  ) -> SyncRunResult {
     switch error {
     case .quotaExceeded:
-      attention.upload = .quotaFull
+      attention[keyPath: slot] = .quotaFull
+      return retry.contains(.evaluate) ? .failed(retry: retry) : .completed
+    case .deleteRefused:
+      attention[keyPath: slot] = .deleteRefused
       return retry.contains(.evaluate) ? .failed(retry: retry) : .completed
     case .rateLimited(let retryAfter):
       return .rateLimited(retryAfter: retryAfter, retry: retry)

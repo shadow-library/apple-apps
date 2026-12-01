@@ -1580,6 +1580,36 @@
           }
         }
       }
+    },
+    "These keys may not delete in this bucket. Sync removes the files it no longer needs, so the keys need permission to delete.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These keys may not delete in this bucket. Sync removes the files it no longer needs, so the keys need permission to delete."
+          }
+        }
+      }
+    },
+    "The storage does not let sync delete the files it no longer needs.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The storage does not let sync delete the files it no longer needs."
+          }
+        }
+      }
+    },
+    "Sync stopped before the move finished. Run the move again to carry on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync stopped before the move finished. Run the move again to carry on."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -23,6 +23,7 @@ extension SyncAttentionReason {
   nonisolated var diagnosticsCode: String {
     switch self {
     case .quotaFull: "quotaFull"
+    case .deleteRefused: "deleteRefused"
     case .accountUnavailable: "accountUnavailable"
     case .accountChanged: "accountChanged"
     case .storageRemoved: "storageRemoved"

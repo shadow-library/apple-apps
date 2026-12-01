@@ -150,7 +150,7 @@ struct RuntimeDevice {
     startup = SyncStartup(
       SyncStartupEnvironment(
         locationStore: try directory.locationStore(), stores: stores ?? RuntimeFixture.stores(keychain), automatic: automatic, provider: { _ in provider },
-        account: { _ in account.current }, hasUnlockedSinceBoot: { unlocked.next() }))
+        account: { _ in account.current }, hasUnlockedSinceBoot: { unlocked.next() }, awaitVaultConfirmation: {}))
   }
 }
 

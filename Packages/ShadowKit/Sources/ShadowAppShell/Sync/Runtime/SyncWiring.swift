@@ -26,10 +26,11 @@ nonisolated struct SyncWiring: Sendable {
   let device: ReplicaDevice
   let folders: LocalFolderAccess
   let s3Transport: any HTTPTransport
+  let awaitVaultConfirmation: @Sendable () async -> Void
 
   init(
     identity: AppIdentity, paths: SyncPaths, stores: SyncSecureStores, cloudKit: CloudKitAccess?, device: ReplicaDevice, folders: LocalFolderAccess = LocalFolderAccess(),
-    s3Transport: any HTTPTransport = URLSessionTransport()
+    s3Transport: any HTTPTransport = URLSessionTransport(), awaitVaultConfirmation: @escaping @Sendable () async -> Void = VaultSetup.awaitConfirmationDelay
   ) {
     self.identity = identity
     self.paths = paths
@@ -38,6 +39,7 @@ nonisolated struct SyncWiring: Sendable {
     self.device = device
     self.folders = folders
     self.s3Transport = s3Transport
+    self.awaitVaultConfirmation = awaitVaultConfirmation
   }
 
   @MainActor
@@ -73,7 +75,7 @@ nonisolated struct SyncWiring: Sendable {
     return SyncStartupEnvironment(
       locationStore: try locationStore(), stores: stores, automatic: cloudKit.map { .iCloud($0.settings) },
       provider: { settings throws(StorageError) in try provider(for: settings) }, account: { settings in await account(for: settings) },
-      hasUnlockedSinceBoot: { firstUnlock.hasUnlockedSinceBoot() })
+      hasUnlockedSinceBoot: { firstUnlock.hasUnlockedSinceBoot() }, awaitVaultConfirmation: awaitVaultConfirmation)
   }
 
   /// The store must have been opened with `SyncEngine.wallClock(preferring: trustedClock)`.

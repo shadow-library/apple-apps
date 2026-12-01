@@ -12,8 +12,10 @@ struct VaultSetupTests {
   private static let mine = RuntimeFixture.vault("vault-mine")
   private static let theirs = RuntimeFixture.vault("vault-theirs")
 
-  private static func setup(_ provider: any StorageProvider, ring: any SecureStore, vault: VaultID = mine) -> VaultSetup {
-    VaultSetup(provider: provider, ringStore: ring, makeVaultID: { vault }, makeKeyID: { RuntimeFixture.keyID(1) })
+  private static func setup(
+    _ provider: any StorageProvider, ring: any SecureStore, vault: VaultID = mine, awaitConfirmation: @escaping @Sendable () async -> Void = {}
+  ) -> VaultSetup {
+    VaultSetup(provider: provider, ringStore: ring, makeVaultID: { vault }, makeKeyID: { RuntimeFixture.keyID(1) }, awaitConfirmation: awaitConfirmation)
   }
 
   private static func object(_ text: String) throws -> ObjectKey {
@@ -150,6 +152,42 @@ struct VaultSetupTests {
       })
 
     #expect(try await Self.setup(ScriptedProvider(script: script), ring: InMemorySecureStore()).create() == .joined(Self.theirs))
+  }
+
+  @Test("should read the hint back only after waiting, and join a racer whose hint replaced its own meanwhile")
+  func nonAtomicLateRacer() async throws {
+    let provider = ScriptedProvider(script: ScriptedProvider.Script(supportsPutIfAbsent: false))
+    let setup = Self.setup(provider, ring: InMemorySecureStore()) {
+      _ = try? await provider.inner.put(VaultPath.hint, data: VaultHint(vault: Self.theirs).encoded(), condition: .overwrite)
+    }
+
+    #expect(try await setup.create() == .joined(Self.theirs))
+  }
+
+  @Test("should not wait where put-if-absent is atomic")
+  func atomicNeedsNoWait() async throws {
+    let waited = Flag(false)
+
+    let creation = try await Self.setup(InMemoryStorageProvider(), ring: InMemorySecureStore()) { waited.set(true) }.create()
+
+    #expect(creation == .created(Self.mine, key: RuntimeFixture.keyID(1)))
+    #expect(!waited.isSet)
+  }
+
+  @Test("should join the vault another device created in the same folder a cloud drive syncs, once its copy arrives")
+  func cloudDriveFolderRace() async throws {
+    let folders = try TemporaryDirectory()
+    let phone = try LocalFolderProvider(root: folders.url.appending(path: "phone", directoryHint: .isDirectory))
+    let tablet = try LocalFolderProvider(root: folders.url.appending(path: "tablet", directoryHint: .isDirectory))
+    let tabletSetup = Self.setup(tablet, ring: InMemorySecureStore(), vault: Self.theirs)
+    let phoneSetup = Self.setup(phone, ring: InMemorySecureStore()) {
+      _ = try? await tabletSetup.create()
+      guard let arrived = try? await tablet.get(VaultPath.hint) else { return }
+      _ = try? await phone.put(VaultPath.hint, data: arrived, condition: .overwrite)
+    }
+
+    #expect(try await phoneSetup.create() == .joined(Self.theirs))
+    #expect(try await RuntimeFixture.hint(in: phone) == Self.theirs)
   }
 
   @Test("should write nothing when the keychain is locked")

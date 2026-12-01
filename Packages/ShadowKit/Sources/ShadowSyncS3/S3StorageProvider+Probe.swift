@@ -14,13 +14,14 @@ extension S3StorageProvider {
   private static let probeBody = Data("com.shadow.library.shadowsyncs3.probe".utf8)
   private static let staleProbeAge: TimeInterval = 15 * 60
 
-  /// Throws when the answer is inconclusive. Removes only the object it wrote, or one a crashed probe left more than 15 minutes ago by the server's clock,
-  /// so a probe running on another device at the same time is never disturbed.
+  /// Throws when the answer is inconclusive, and `deleteRefused` when the keys may not delete, since sync must collect what it no longer needs. Removes only
+  /// the object it wrote, or one a crashed probe left more than 15 minutes ago by the server's clock, so a probe running on another device at the same time
+  /// is never disturbed; where conditional writes are refused, no probe writes conditionally, so the object is put plainly to check the delete.
   public func probeConditionalWrites() async throws(StorageError) -> Bool {
     var mayRetry = true
     while true {
       let first = try await putObject(Self.conditionalWriteProbeKey, data: Self.probeBody, ifNoneMatch: true)
-      if first.isUnsupportedCondition { return false }
+      if first.isUnsupportedCondition { return try await probeDeleteWithoutConditions() }
       if first.isSuccess { return try await finishProbe() }
       guard first.status == 412 else { throw first.failure(context: failureContext) }
       let leftover = mayRetry ? try await probeLeftover() : .recent
@@ -38,10 +39,10 @@ extension S3StorageProvider {
     do {
       second = try await putObject(Self.conditionalWriteProbeKey, data: Self.probeBody, ifNoneMatch: true)
     } catch {
-      await removeProbeObject()
+      try? await removeProbeObject()
       throw error
     }
-    await removeProbeObject()
+    try await removeProbeObject()
     if second.status == 412 { return true }
     if second.isSuccess { return false }
     throw second.failure(context: failureContext)
@@ -55,9 +56,18 @@ extension S3StorageProvider {
     return serverDate.timeIntervalSince(written) > Self.staleProbeAge ? .stale : .recent
   }
 
-  private func removeProbeObject() async {
-    do {
+  private func probeDeleteWithoutConditions() async throws(StorageError) -> Bool {
+    let plain = try await putObject(Self.conditionalWriteProbeKey, data: Self.probeBody, ifNoneMatch: false)
+    try plain.requireSuccess(key: Self.conditionalWriteProbeKey, context: failureContext)
+    try await removeProbeObject()
+    return false
+  }
+
+  private func removeProbeObject() async throws(StorageError) {
+    do throws(StorageError) {
       try await delete([Self.conditionalWriteProbeKey])
+    } catch .deleteRefused {
+      throw .deleteRefused
     } catch {
       Self.probeLogger.error("Could not remove the conditional-write probe object: \(error.code, privacy: .public)")
     }

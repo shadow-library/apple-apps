@@ -29,6 +29,8 @@ public enum SyncMoveError: ShadowError {
   case journal(String)
   /// The vault syncs stores beside its primary (`SyncStoreRoute`), and a move carries only the primary's, so it neither moves nor follows a move.
   case routedStoresUnsupported
+  /// The runtime stopped and halted the engine part way; the move stays recorded on this device and runs again from where it stopped.
+  case halted
 
   public var code: String {
     switch self {
@@ -50,6 +52,7 @@ public enum SyncMoveError: ShadowError {
     case .startup(let error): error.code
     case .journal: "sync-move.journal"
     case .routedStoresUnsupported: "sync-move.routed-stores-unsupported"
+    case .halted: "sync-move.halted"
     }
   }
 
@@ -73,6 +76,7 @@ public enum SyncMoveError: ShadowError {
     case .startup(let error): error.errorDescription
     case .journal(let reason): "The record of the move in progress could not be read or saved (\(reason))."
     case .routedStoresUnsupported: "The vault syncs stores beside its primary, which a move does not carry yet."
+    case .halted: "Sync stopped before the move finished."
     }
   }
 }

@@ -10,6 +10,8 @@ public enum StorageError: ShadowError, Equatable {
   case quotaExceeded
   case rateLimited(retryAfter: Duration?)
   case unauthenticated
+  /// The credentials may read and write but not delete, so storage that sync no longer needs is never collected.
+  case deleteRefused
   case unavailable(String)
   case underlying(String)
 
@@ -22,6 +24,7 @@ public enum StorageError: ShadowError, Equatable {
     case .quotaExceeded: "storage.quota_exceeded"
     case .rateLimited: "storage.rate_limited"
     case .unauthenticated: "storage.unauthenticated"
+    case .deleteRefused: "storage.delete_refused"
     case .unavailable: "storage.unavailable"
     case .underlying: "storage.underlying"
     }
@@ -36,6 +39,7 @@ public enum StorageError: ShadowError, Equatable {
     case .quotaExceeded: "Storage quota exceeded"
     case .rateLimited(let retryAfter): retryAfter.map { "Rate limited, retry after \($0)" } ?? "Rate limited"
     case .unauthenticated: "Storage is not authenticated"
+    case .deleteRefused: "Storage refused to delete objects"
     case .unavailable(let message): "Storage unavailable: \(message)"
     case .underlying(let message): "Storage failure: \(message)"
     }
