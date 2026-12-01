@@ -280,7 +280,7 @@ struct TodayMoneyCards: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .shadowCard()
     }
-    if !game.newCloses.isEmpty {
+    if game.hasNewResults {
       MoneyCloseResults(model: game).frame(maxWidth: .infinity, alignment: .leading).shadowCard()
     }
     if let snapshot = game.snapshot, snapshot.offersNoSpend || game.problem != nil {

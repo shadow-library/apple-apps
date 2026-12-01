@@ -69,6 +69,9 @@ enum WritingErrors {
       case .tripStartTooEarly(let earliest):
         String(localized: "A trip can start on \(MoneyDates.text(earliest, locale: .autoupdatingCurrent)) at the earliest.", table: "Writing")
       case .limitChangedThisMonth: String(localized: "This month’s limit has already changed. Raise it again next month.", table: "Writing")
+      case .limitFixedUntilClosed: String(localized: "An earlier period hasn’t closed yet, so the limit can’t change until it has.", table: "Writing")
+      case .periodClosed: String(localized: "That period has already closed, so the expense can’t move into it.", table: "Writing")
+      case .tripDaysClosed: String(localized: "That period has already closed, so the trip’s last day can’t move across it.", table: "Writing")
       case .refundExceedsAmount: String(localized: "That refund is more than what’s left on the expense.", table: "Writing")
       case .refundNotPositive: String(localized: "A refund has to be more than zero.", table: "Writing")
       case .nothingToRefund: String(localized: "There’s nothing left to refund on this expense.", table: "Writing")

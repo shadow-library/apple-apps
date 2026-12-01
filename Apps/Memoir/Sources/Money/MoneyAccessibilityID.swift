@@ -80,6 +80,7 @@ nonisolated enum MoneyAccessibilityID {
   static let expenseFormCategory = "memoir.money.expense-form.category"
   static let expenseFormDate = "memoir.money.expense-form.date"
   static let expenseFormDatePreview = "memoir.money.expense-form.date-preview"
+  static let expenseFormPeriodIssue = "memoir.money.expense-form.period-issue"
   static let expenseFormNote = "memoir.money.expense-form.note"
   static let expenseFormMerchant = "memoir.money.expense-form.merchant"
   static let expenseFormFromSavings = "memoir.money.expense-form.from-savings"
@@ -303,6 +304,7 @@ nonisolated enum MoneyAccessibilityID {
     expenseFormCategory,
     expenseFormDate,
     expenseFormDatePreview,
+    expenseFormPeriodIssue,
     expenseFormNote,
     expenseFormMerchant,
     expenseFormFromSavings,
@@ -468,6 +470,7 @@ nonisolated enum MoneyAccessibilityID {
   static func goalFormSymbol(_ symbol: String) -> String { "memoir.money.goal-form.symbol.row.\(key(symbol))" }
   static func savingsMonth(_ month: String) -> String { "memoir.money.savings.month.row.\(key(month))" }
   static func gameClose(budget: UUID, periodStart: String) -> String { "memoir.money.game.close.row.\(key(budget)).\(key(periodStart))" }
+  static func gameUnjudged(budget: UUID, periodStart: String) -> String { "memoir.money.game.unjudged.row.\(key(budget)).\(key(periodStart))" }
   static func gameNoSpendDay(_ date: String) -> String { "memoir.money.game.no-spend.row.\(key(date))" }
 
   static func rows(id: UUID) -> [String] {

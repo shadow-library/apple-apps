@@ -3,8 +3,8 @@ import ShadowCore
 import ShadowStore
 
 /// What budget standings are computed from, read in one transaction of the main store: the live budgets with the expense each counts in, the rates,
-/// the days replay found covered, the periods replay closed and the instant each close was issued at, the deposit records closes wrote, the account's
-/// zone, and why replay halted, if it did.
+/// the days replay found covered, the periods replay closed and the instant each close was issued at, the deposit records closes wrote, the pauses Hero
+/// was off for, the account's zone, and why replay halted, if it did.
 public struct BudgetBook: Sendable, Equatable {
   public let settings: AccountSettingsRecord?
   public let assignments: BudgetAssignments
@@ -18,6 +18,7 @@ public struct BudgetBook: Sendable, Equatable {
   public let closedPeriods: Set<MoneyCloseKey>
   /// The deposit record of each closed period, by budget and period start, which freezes the spending and limit its close judged.
   public let deposits: [MoneyCloseKey: SavingsDeposit]
+  public let heroPauses: [HeroPauseRecord]
   public let zone: AccountZone
   /// Set while replay stops at a command this build cannot read: what replay holds may be missing later closes and rewards, so nothing closes.
   public let replayHalt: ReplayHalt?
@@ -26,7 +27,8 @@ public struct BudgetBook: Sendable, Equatable {
 
   public init(
     settings: AccountSettingsRecord?, assignments: BudgetAssignments, rates: [FxRateRecord], coveredDays: Set<LocalDate>, closeInstants: [MoneyCloseKey: Int64],
-    closedPeriods: Set<MoneyCloseKey>? = nil, deposits: [MoneyCloseKey: SavingsDeposit] = [:], zone: AccountZone, replayHalt: ReplayHalt? = nil
+    closedPeriods: Set<MoneyCloseKey>? = nil, deposits: [MoneyCloseKey: SavingsDeposit] = [:], heroPauses: [HeroPauseRecord] = [], zone: AccountZone,
+    replayHalt: ReplayHalt? = nil
   ) {
     self.settings = settings
     self.assignments = assignments
@@ -35,6 +37,7 @@ public struct BudgetBook: Sendable, Equatable {
     self.closeInstants = closeInstants
     self.closedPeriods = closedPeriods ?? Set(closeInstants.keys)
     self.deposits = deposits
+    self.heroPauses = heroPauses
     self.zone = zone
     self.replayHalt = replayHalt
     converter = settings.map { BudgetConverter(home: $0.defaultCurrency, rates: rates) }
@@ -43,7 +46,8 @@ public struct BudgetBook: Sendable, Equatable {
   /// The converter is built from the settings and rates, so it is left out.
   public static func == (lhs: BudgetBook, rhs: BudgetBook) -> Bool {
     lhs.settings == rhs.settings && lhs.assignments == rhs.assignments && lhs.rates == rhs.rates && lhs.coveredDays == rhs.coveredDays
-      && lhs.closeInstants == rhs.closeInstants && lhs.closedPeriods == rhs.closedPeriods && lhs.deposits == rhs.deposits && lhs.zone == rhs.zone
+      && lhs.closeInstants == rhs.closeInstants && lhs.closedPeriods == rhs.closedPeriods && lhs.deposits == rhs.deposits && lhs.heroPauses == rhs.heroPauses
+      && lhs.zone == rhs.zone
       && lhs.replayHalt == rhs.replayHalt
   }
 
@@ -81,7 +85,8 @@ public struct BudgetBook: Sendable, Equatable {
           budgets: budgets, expenses: expenses, subscriptions: Dictionary(subscriptions.map { ($0.id, $0) }) { first, _ in first }),
         rates: rates, coveredDays: Set(covered.map(\.date)), closeInstants: instants, closedPeriods: Set(closes.map(\.key)),
         deposits: Dictionary(deposits.map { (MoneyCloseKey(budget: $0.budget, periodStart: $0.periodStart), $0.deposit) }) { first, _ in first },
-        zone: try AccountZone.load(in: transaction), replayHalt: try MemoirDerived.hero(in: transaction)?.halt)
+        heroPauses: try HeroPauseRecord.listing(in: transaction).entries.map(\.record), zone: try AccountZone.load(in: transaction),
+        replayHalt: try MemoirDerived.hero(in: transaction)?.halt)
     } catch {
       throw MemoirReadError(error)
     }

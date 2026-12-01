@@ -12,6 +12,7 @@ public enum MemoirKey: Hashable, Sendable {
   case healthSettings
   case insightSchedule
   case savingsDeposit(budget: UUID, periodStart: LocalDate)
+  case heroPause(from: LocalDate)
 
   public static let scope = "com.shadow.library.memoircore"
 
@@ -25,6 +26,7 @@ public enum MemoirKey: Hashable, Sendable {
     case .healthSettings: .healthSettings
     case .insightSchedule: .insightSchedule
     case .savingsDeposit: .savingsDeposit
+    case .heroPause: .heroPause
     }
   }
 
@@ -61,6 +63,8 @@ public enum MemoirKey: Hashable, Sendable {
     case .savingsDeposit:
       let names = ["budget", "period_start"]
       self = .savingsDeposit(budget: try reader.value("budget", names), periodStart: try reader.value("period_start", names))
+    case .heroPause:
+      self = .heroPause(from: try reader.value("from", ["from"]))
     case .command, .commandNote, .quest, .journalEntry, .meal, .mealPreset, .sideQuest, .expense, .subscription, .receipt, .generalMetric, .activityMetric, .healthMetric,
       .generalQuestThreshold, .activityQuestThreshold, .healthQuestThreshold, .generalInsight, .activityInsight, .healthInsight, .expenseChange,
       .budget, .savingsGoal:
@@ -77,6 +81,7 @@ public enum MemoirKey: Hashable, Sendable {
     case .weight(let date): [("date", date.isoString)]
     case .accountSettings, .healthSettings, .insightSchedule: []
     case .savingsDeposit(let budget, let periodStart): [("budget", budget.lowercasedString), ("period_start", periodStart.isoString)]
+    case .heroPause(let from): [("from", from.isoString)]
     }
   }
 }

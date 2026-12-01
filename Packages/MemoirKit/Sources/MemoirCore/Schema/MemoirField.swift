@@ -207,6 +207,10 @@ public enum AccountSettingsField: String, MemoirField {
   case moneyScoredFrom = "money_scored_from"
 }
 
+public enum HeroPauseField: String, MemoirField {
+  case through
+}
+
 public enum ScheduleMember: String, MemoirField {
   case start
   case end

@@ -55,11 +55,13 @@ enum SavingsFixture {
 
   static func book(
     budgets: [BudgetRecord] = [home()], expenses: [ExpenseRecord] = [], rates: [FxRateRecord] = [], deposits: [SavingsDepositRecord] = [],
-    goals: [SavingsGoalRecord] = [], categories: [ExpenseCategoryRecord] = [], settings: AccountSettingsRecord = MoneyReadsFixture.settings()
+    goals: [SavingsGoalRecord] = [], categories: [ExpenseCategoryRecord] = [], heroPauses: [HeroPauseRecord] = [],
+    settings: AccountSettingsRecord = MoneyReadsFixture.settings()
   ) -> SavingsBook {
     let budgetBook = F.book(
       budgets: budgets, expenses: expenses, rates: rates,
-      deposits: Dictionary(deposits.map { (MoneyCloseKey(budget: $0.budget, periodStart: $0.periodStart), $0.deposit) }) { first, _ in first }, settings: settings)
+      deposits: Dictionary(deposits.map { (MoneyCloseKey(budget: $0.budget, periodStart: $0.periodStart), $0.deposit) }) { first, _ in first },
+      heroPauses: heroPauses, settings: settings)
     return SavingsBook(budgets: budgetBook, budgetRecords: budgets, goals: goals, essentials: CategoryEssentials(records: categories))
   }
 

@@ -276,6 +276,18 @@ struct SavingsReadsTests {
     #expect(calibrating.liveMonth == nil)
   }
 
+  @Test func shouldPromiseNoDepositForAMonthHeroHasBeenOffFor() throws {
+    let spent = [S.expense(1, 21_000, on: "2026-11-05")]
+    for (pause, reason) in [
+      (HeroPauseRecord(from: MoneyReadsFixture.date("2026-11-03"), through: MoneyReadsFixture.date("2026-11-04")), "a pause earlier this month"),
+      (HeroPauseRecord(from: MoneyReadsFixture.date("2026-10-28"), through: nil), "Hero still off since October"),
+    ] {
+      #expect(try S.overview(S.book(expenses: spent, deposits: S.steadyDeposits, heroPauses: [pause])).liveMonth == nil, "\(reason)")
+    }
+    let before = HeroPauseRecord(from: MoneyReadsFixture.date("2026-10-20"), through: MoneyReadsFixture.date("2026-10-22"))
+    #expect(try S.overview(S.book(expenses: spent, deposits: S.steadyDeposits, heroPauses: [before])).liveMonth?.projectedMinor == 25_000, "October's pause")
+  }
+
   @Test func shouldReadAndObserveSavingsFromTheStore() async throws {
     let stores = try MemoirStores.openInMemory(projection: try MemoirReconciler(appVersion: "1"))
     try await MoneyReadsFixture.seed(stores.main, [MoneyReadsFixture.settings(budgetMinor: 100_000), S.home(), S.deposit("2026-10", 10_000), S.goal(1, target: 30_000, rank: "V")])

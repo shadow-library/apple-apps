@@ -5,21 +5,25 @@ import ShadowAppShell
 import ShadowCore
 import ShadowStore
 
-/// What the budget form offers, read when it opens: the account's day, the home and enabled currencies, and every live budget's standing, Home stood
-/// in for until it is written.
+/// What the budget form offers, read when it opens: the account's day, the home and enabled currencies, every live budget's standing, Home stood in
+/// for until it is written, and what the closes hold for an edit.
 nonisolated struct BudgetFormOptions: Sendable, Equatable {
   let today: LocalDate
   let home: CurrencyCode
   let enabled: [CurrencyCode]
   let standings: BudgetStandings
+  let closes: BudgetCloseState
 
   /// Nil before the vault has settings.
   static func load(_ context: MemoirScreenContext) async throws -> BudgetFormOptions? {
     let today = try await context.today().date
+    let now = context.clock.now()
     return try await context.stores.main.read { transaction in
       let book = try BudgetBook.load(from: transaction)
       guard let settings = book.settings, let standings = try BudgetStandings.make(book, today: today) else { return nil }
-      return BudgetFormOptions(today: today, home: settings.defaultCurrency, enabled: settings.enabledCurrencies, standings: standings)
+      return BudgetFormOptions(
+        today: today, home: settings.defaultCurrency, enabled: settings.enabledCurrencies, standings: standings,
+        closes: try BudgetCloseReads.state(book, today: today, now: now))
     }
   }
 
@@ -173,6 +177,11 @@ final class BudgetForm {
   var datesIssue: String? {
     guard kind == .trip else { return nil }
     if through < from { return String(localized: "A trip ends on or after the day it starts.", table: "Money") }
+    if case .tripDaysClosed(let start)? = refusal {
+      guard start != from else { return String(localized: "The trip has closed, so its last day stays as it was.", table: "Money") }
+      return String(
+        localized: "\(MoneyDates.month(start, locale: locale)) has already closed, so the trip can’t take in or give back its days.", table: "Money")
+    }
     guard let earliest = earliestStart, from < earliest, startMoved else { return nil }
     return String(localized: "A trip can start on \(MoneyDates.text(earliest, locale: locale)) at the earliest.", table: "Money")
   }
@@ -181,7 +190,7 @@ final class BudgetForm {
   var preview: Result<BudgetEditPreview, FinanceError>? {
     guard let editing, let draft else { return nil }
     do throws(FinanceError) {
-      return try BudgetEdits.preview(draft, of: editing, today: today).map { Result<BudgetEditPreview, FinanceError>.success($0) }
+      return try BudgetEdits.preview(draft, of: editing, today: today, closes: options.closes).map { Result<BudgetEditPreview, FinanceError>.success($0) }
     } catch {
       return .failure(error)
     }
@@ -217,6 +226,16 @@ final class BudgetForm {
         text: String(localized: "This month’s limit has already changed, so until next month it can go up only as far as \(money(opening)).", table: "Money"))
     case .tripLimitLocked?:
       return LimitNote(kind: .refused, text: String(localized: "The trip has started, so its limit can only go down.", table: "Money"))
+    case .limitFixedUntilClosed(let start)?:
+      guard kind == .monthly else {
+        return LimitNote(
+          kind: .refused, text: String(localized: "The trip has ended but hasn’t closed yet, so its limit stays as it was until it closes.", table: "Money"))
+      }
+      return LimitNote(
+        kind: .refused,
+        text: String(
+          localized: "\(MoneyDates.month(start, locale: locale)) hasn’t closed yet and is judged against the limit it had. Change the limit once it has closed.",
+          table: "Money"))
     default:
       break
     }

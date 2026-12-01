@@ -47,12 +47,14 @@ public enum ModuleChangeError: ShadowError {
 }
 
 /// What one module change does, or would do: the selection before and after, the quests it pauses, the day money starts to be scored from when this
-/// change sets it, the Health reader it clears and whether Activity leaves iCloud, after which the app reroutes sync.
+/// change sets it, the pause it begins or ends when it turns Hero off or back on, the Health reader it clears and whether Activity leaves iCloud,
+/// after which the app reroutes sync.
 public struct ModuleChange: Sendable, Equatable {
   public let before: ModuleSelection
   public let after: ModuleSelection
   public let pausedQuests: [UUID]
   public let moneyScoredFrom: LocalDate?
+  public let heroPause: HeroPauseChange?
   public let clearedReader: HealthReaderDesignation?
   public let activityLeavesICloud: Bool
 
@@ -67,8 +69,10 @@ public struct ModuleChange: Sendable, Equatable {
 /// While Quests is off every quest replay holds active is paused (`quest.update` with `active` false); turning Quests on reactivates nothing. While Body
 /// is off the Health reader is cleared, whichever device holds it, and Activity stays off iCloud. `enforce` applies both to what arrived from a device
 /// that had not yet seen the change. Turning Hero and Money on together for the first time sets `moneyScoredFrom` to the account's day, once, as
-/// `startScoring` does for a vault that had both on before money was scored. Quests are those of the projection as the last commit left it, so after a
-/// replay halt the quests of commands past it are not seen.
+/// `startScoring` does for a vault that had both on before money was scored. Once money is scored, turning Hero off begins a `HeroPauseRecord` on the
+/// account's day and turning it on ends the open ones there, so a period Hero was off for any part of is not judged (D2); `settlePauses` ends a pause
+/// left open beside Hero on, as two devices' changes can merge, and `enforce` begins one when Hero is off with none open. Quests are those of the
+/// projection as the last commit left it, so after a replay halt the quests of commands past it are not seen.
 public struct ModuleChanges: Sendable {
   public let stores: MemoirStores
   public let issuer: CommandIssuerSource
@@ -106,7 +110,9 @@ public struct ModuleChanges: Sendable {
   }
 
   /// Pauses the quests that are active while Quests is off and clears a Health reader or Activity on iCloud while Body is off; nil, writing nothing,
-  /// when nothing needs it or the vault has no settings yet.
+  /// when nothing needs it or the vault has no settings yet. While Hero is off with money scored and no pause is open (Hero was off when the vault
+  /// reached this build, or went off on a build that writes no pause, or a merge or another device ended the pause), it begins one on the first day of
+  /// the oldest ended period still to close, or on the account's day, so the months Hero was off for are not judged; that write alone returns nil.
   @discardableResult
   public func enforce() async throws(ModuleChangeError) -> ModuleChange? {
     let source = issuer
@@ -139,6 +145,31 @@ public struct ModuleChanges: Sendable {
     }
   }
 
+  /// Ends on the account's day every pause still open while Hero is on, as when one device's pause arrives after another device turned Hero back on;
+  /// how many it ended. The closer calls it before it looks for periods to close.
+  @discardableResult
+  public func settlePauses() async throws(ModuleChangeError) -> Int {
+    let main = stores.main
+    let source = issuer
+    let now = now()
+    let needed = try await call { () async throws(StoreError) in
+      try await main.read { transaction in
+        try Self.settings(in: transaction).map { ModuleSelection(settings: $0).contains(.hero) } == true && !(try HeroPauses.open(in: transaction)).isEmpty
+      }
+    }
+    guard needed else { return 0 }
+    return try await call { () async throws(StoreError) in
+      try await main.write { transaction -> Int in
+        let read = ReadTransaction(database: transaction.database, registry: main.registry)
+        guard let settings = try Self.settings(in: read), ModuleSelection(settings: settings).contains(.hero) else { return 0 }
+        let open = try HeroPauses.open(in: transaction)
+        guard !open.isEmpty else { return 0 }
+        try HeroPauses.end(on: try Self.accountDay(try source.issuer(in: read), zone: try AccountZone.load(in: read), now: now), in: &transaction)
+        return open.count
+      }
+    }
+  }
+
   private static func scoringDay(in transaction: ReadTransaction, issuer source: CommandIssuerSource, now: () -> Date) throws -> LocalDate? {
     guard let settings = try settings(in: transaction), settings.moneyScoredFrom == nil, scoresMoney(ModuleSelection(settings: settings)) else { return nil }
     return try accountDay(try source.issuer(in: transaction), zone: try AccountZone.load(in: transaction), now: now())
@@ -156,7 +187,8 @@ public struct ModuleChanges: Sendable {
     let issuer: CommandIssuer?
 
     var needsWrite: Bool {
-      !fields.isEmpty || !change.pausedQuests.isEmpty || change.moneyScoredFrom != nil || change.clearedReader != nil || change.activityLeavesICloud
+      !fields.isEmpty || !change.pausedQuests.isEmpty || change.moneyScoredFrom != nil || change.heroPause != nil || change.clearedReader != nil
+        || change.activityLeavesICloud
     }
   }
 
@@ -191,9 +223,18 @@ public struct ModuleChanges: Sendable {
     }
     let paused = target.contains(.quests) ? [] : try MemoirDerived.quests(in: transaction).filter(\.schedule.active).map(\.id)
     let scoresMoney = settings != nil && settings?.moneyScoredFrom == nil && !scoresMoney(before) && scoresMoney(target)
-    let issuer = paused.isEmpty && !scoresMoney ? nil : try source.issuer(in: transaction)
-    var scoredFrom: LocalDate?
-    if scoresMoney, let issuer { scoredFrom = try accountDay(issuer, zone: try AccountZone.load(in: transaction), now: now()) }
+    let scored = settings?.moneyScoredFrom != nil
+    let movesPause = scored && before.contains(.hero) != target.contains(.hero)
+    let repairsPause = try scored && !before.contains(.hero) && !target.contains(.hero) && HeroPauses.open(in: transaction).isEmpty
+    let issuer = paused.isEmpty && !scoresMoney && !movesPause && !repairsPause ? nil : try source.issuer(in: transaction)
+    var day: LocalDate?
+    if scoresMoney || movesPause || repairsPause, let issuer { day = try accountDay(issuer, zone: try AccountZone.load(in: transaction), now: now()) }
+    var heroPause: HeroPauseChange?
+    if movesPause, let day { heroPause = target.contains(.hero) ? .ended(day) : .began(day) }
+    if repairsPause, let day {
+      let book = try BudgetBook.load(from: transaction)
+      heroPause = .began(min(day, BudgetCloseReads.oldestAwaitingStart(book, today: day) ?? day))
+    }
     var reader: HealthReaderDesignation?
     var activityLeavesICloud = false
     if !target.contains(.body) {
@@ -201,7 +242,8 @@ public struct ModuleChanges: Sendable {
       activityLeavesICloud = try HealthSettings.isActivityOnICloud(in: transaction)
     }
     let change = ModuleChange(
-      before: before, after: target, pausedQuests: paused, moneyScoredFrom: scoredFrom, clearedReader: reader, activityLeavesICloud: activityLeavesICloud)
+      before: before, after: target, pausedQuests: paused, moneyScoredFrom: scoresMoney ? day : nil, heroPause: heroPause,
+      clearedReader: reader, activityLeavesICloud: activityLeavesICloud)
     return Plan(change: change, settings: settings, fields: fields, issuer: issuer)
   }
 
@@ -218,6 +260,11 @@ public struct ModuleChanges: Sendable {
       for quest in change.pausedQuests {
         try issuer.issue(.questUpdate(QuestUpdate(questId: quest, patch: try QuestSchedulePatch(active: false))), in: &transaction)
       }
+    }
+    switch change.heroPause {
+    case .began(let day)?: try HeroPauses.begin(on: day, in: &transaction)
+    case .ended(let day)?: try HeroPauses.end(on: day, in: &transaction)
+    case nil: break
     }
     if change.clearedReader != nil { try HealthSettings.clearReader(in: &transaction) }
     if change.activityLeavesICloud { try HealthSettings.setActivityOnICloud(false, in: &transaction) }

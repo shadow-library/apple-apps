@@ -15,6 +15,7 @@ struct MemoirSchemaTests {
     (.main, "schema/registry-v2.json", 2), (.activity, "schema/activity-registry-v2.json", 2), (.restricted, "schema/restricted-registry-v2.json", 2),
     (.main, "schema/registry-v3.json", 3), (.activity, "schema/activity-registry-v3.json", 3), (.restricted, "schema/restricted-registry-v3.json", 3),
     (.main, "schema/registry-v4.json", 4), (.main, "schema/registry-v5.json", 5), (.main, "schema/registry-v6.json", 6),
+    (.main, "schema/registry-v7.json", 7),
   ]
 
   @Test func shouldMatchTheFrozenRegistryDescriptions() throws {

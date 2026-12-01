@@ -3,7 +3,8 @@ import MemoirCore
 import ShadowStore
 
 /// What the expense and subscription forms offer, read once when a form opens: the home currency, the currencies to pick from, the categories, and the
-/// live budgets with each subscription's override, which the budget chip assigns from, and savings, which an expense may draw on.
+/// live budgets with each subscription's override, which the budget chip assigns from, savings, which an expense may draw on, and the budget periods
+/// that have settled, which a saved expense never moves into.
 nonisolated struct MoneyOptions: Sendable, Equatable {
   /// memoir-web `CURRENCIES` (`lib/data/finance.types.ts:16-36`), offered after the account's enabled currencies.
   static let referenceCurrencies: [CurrencyCode] = [
@@ -19,13 +20,15 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
   let subscriptionBudgets: [UUID: UUID]
   /// Nil before the vault has settings.
   let savings: SavingsDrawOptions?
+  let settledPeriods: Set<MoneyCloseKey>
 
   static func load(_ context: MemoirScreenContext) async throws -> MoneyOptions {
     let today = try await context.today().date
-    let (book, budgets, subscriptions, savings) = try await context.stores.main.read { transaction in
+    let now = context.clock.now()
+    let (book, budgets, subscriptions, savings, settled) = try await context.stores.main.read { transaction in
       (
         try MoneyBook.load(from: transaction), try Budgets.live(in: transaction), try SubscriptionRecord.listing(in: transaction).entries.map(\.record),
-        try SavingsDrawOptions.load(in: transaction, today: today)
+        try SavingsDrawOptions.load(in: transaction, today: today), try BudgetCloseReads.settled(in: transaction, today: today, now: now)
       )
     }
     let categories = try CategoriesOverview.make(book, today: today).categories
@@ -33,7 +36,7 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
     for subscription in subscriptions { overrides[subscription.id] = subscription.budget }
     return MoneyOptions(
       home: book.settings?.defaultCurrency, enabled: book.settings?.enabledCurrencies ?? [], categories: categories, today: today, budgets: budgets,
-      subscriptionBudgets: overrides, savings: savings)
+      subscriptionBudgets: overrides, savings: savings, settledPeriods: settled)
   }
 
   static func budgets(in stores: MemoirStores) async throws -> Budgets {

@@ -6,11 +6,14 @@ import ShadowCore
 import ShadowStore
 
 /// Money in the game as Today, Money and Hero show it, read in one transaction: replay's standing, the deposit record of each recent close (the money
-/// truth, which replay does not hold), Home's current period for its danger badge, and the account's day the labels count from.
+/// truth, which replay does not hold), the periods not judged because Hero was off for part of them, Home's current period for its danger badge, and
+/// the account's day the labels count from.
 nonisolated struct MoneyGameSnapshot: Sendable, Equatable {
   let today: LocalDate
   let standing: MoneyGameStanding
   let deposits: [MoneyCloseKey: SavingsDeposit]
+  /// Newest first.
+  let unjudged: [UnjudgedPeriod]
   let home: BudgetPeriodStanding?
 
   static func load(in transaction: ReadTransaction, clock: MemoirClock) throws -> MoneyGameSnapshot {
@@ -21,8 +24,10 @@ nonisolated struct MoneyGameSnapshot: Sendable, Equatable {
       let key = MemoirKey.savingsDeposit(budget: close.key.budget, periodStart: close.key.periodStart)
       if let deposit = try SavingsDepositRecord.read(key: key, in: transaction).entry?.record.deposit { deposits[close.key] = deposit }
     }
-    let home = try BudgetStandings.make(try BudgetBook.load(from: transaction), today: today)?.homeBudget
-    return MoneyGameSnapshot(today: today, standing: standing, deposits: deposits, home: home)
+    let book = try BudgetBook.load(from: transaction)
+    let unjudged = try BudgetCloseReads.unjudged(book, today: today, now: clock.now())
+    let home = try BudgetStandings.make(book, today: today)?.homeBudget
+    return MoneyGameSnapshot(today: today, standing: standing, deposits: deposits, unjudged: unjudged, home: home)
   }
 
   /// Whether the money streak means anything yet: nothing shows it before the first money command taken under money rules.
@@ -48,11 +53,13 @@ nonisolated struct MoneyGameSnapshot: Sendable, Equatable {
   }
 }
 
-/// The closes whose result the owner has seen on this device, by budget and period. A close replay supersedes by an earlier one keeps its key, so it is
-/// never shown twice; the demo keeps its own in the demo's suite.
+/// The closes whose result the owner has seen on this device, by budget and period, and apart from them, under `unjudgedPrefix`, the periods not judged
+/// seen, so a real close of such a period that arrives later (from a device that judged it) still shows. A close replay supersedes by an earlier one
+/// keeps its key, so it is never shown twice; the demo keeps its own in the demo's suite.
 struct MoneyCloseAcknowledgements {
   static let key = "\(AppIdentity.memoir.id).money.seen-closes"
   static let limit = 64
+  static let unjudgedPrefix = "unjudged|"
 
   private let defaults: UserDefaults
 
@@ -61,12 +68,28 @@ struct MoneyCloseAcknowledgements {
   }
 
   var closes: Set<MoneyCloseKey> {
-    Set((defaults.stringArray(forKey: Self.key) ?? []).compactMap(Self.close(from:)))
+    Set(stored.compactMap(Self.close(from:)))
+  }
+
+  var unjudged: Set<MoneyCloseKey> {
+    Set(stored.compactMap { $0.hasPrefix(Self.unjudgedPrefix) ? Self.close(from: String($0.dropFirst(Self.unjudgedPrefix.count))) : nil })
   }
 
   func acknowledge(_ closes: some Sequence<MoneyCloseKey>) {
-    var stored = defaults.stringArray(forKey: Self.key) ?? []
-    for close in closes.map(Self.text(of:)) where !stored.contains(close) { stored.append(close) }
+    append(closes.map(Self.text(of:)))
+  }
+
+  func acknowledge(unjudged periods: some Sequence<MoneyCloseKey>) {
+    append(periods.map { Self.unjudgedPrefix + Self.text(of: $0) })
+  }
+
+  private var stored: [String] {
+    defaults.stringArray(forKey: Self.key) ?? []
+  }
+
+  private func append(_ entries: [String]) {
+    var stored = stored
+    for entry in entries where !stored.contains(entry) { stored.append(entry) }
     defaults.set(Array(stored.suffix(Self.limit)), forKey: Self.key)
   }
 
@@ -97,6 +120,7 @@ enum NoSpendOutcome: Equatable {
 final class MoneyGameModel {
   let game = ReadObserver<MoneyGameSnapshot>()
   private(set) var acknowledged: Set<MoneyCloseKey>
+  private(set) var acknowledgedUnjudged: Set<MoneyCloseKey>
   private(set) var logging: LocalDate?
   var problem: String?
 
@@ -108,6 +132,7 @@ final class MoneyGameModel {
     self.context = context
     self.acknowledgements = acknowledgements
     acknowledged = acknowledgements.closes
+    acknowledgedUnjudged = acknowledgements.unjudged
   }
 
   var snapshot: MoneyGameSnapshot? { game.state.value }
@@ -124,6 +149,8 @@ final class MoneyGameModel {
   private func readAcknowledged() {
     let seen = acknowledgements.closes
     if seen != acknowledged { acknowledged = seen }
+    let unjudged = acknowledgements.unjudged
+    if unjudged != acknowledgedUnjudged { acknowledgedUnjudged = unjudged }
   }
 
   /// Newest first.
@@ -131,10 +158,20 @@ final class MoneyGameModel {
     snapshot?.standing.recentCloses.filter { !acknowledged.contains($0.key) } ?? []
   }
 
+  /// Newest first.
+  var newUnjudged: [UnjudgedPeriod] {
+    snapshot?.unjudged.filter { !acknowledgedUnjudged.contains($0.key) } ?? []
+  }
+
+  var hasNewResults: Bool { !newCloses.isEmpty || !newUnjudged.isEmpty }
+
   func acknowledgeCloses() {
     let closes = newCloses.map(\.key)
+    let unjudged = newUnjudged.map(\.key)
     acknowledgements.acknowledge(closes)
+    acknowledgements.acknowledge(unjudged: unjudged)
     acknowledged.formUnion(closes)
+    acknowledgedUnjudged.formUnion(unjudged)
   }
 
   @discardableResult

@@ -15,7 +15,7 @@ struct MoneyGameCard: View {
       } content: {
         VStack(alignment: .leading, spacing: Spacing.space3) {
           MoneyGameStatus(snapshot: snapshot)
-          if !model.newCloses.isEmpty {
+          if model.hasNewResults {
             Divider()
             MoneyCloseResults(model: model)
           }
@@ -69,7 +69,7 @@ struct MoneyGameStatus: View {
   }
 }
 
-/// The closes not yet seen on this device, newest first, until the owner says they have seen them.
+/// The closes not yet seen on this device, newest first, then the periods not judged, until the owner says they have seen them.
 struct MoneyCloseResults: View {
   let model: MoneyGameModel
   @Environment(\.locale) private var locale
@@ -78,6 +78,7 @@ struct MoneyCloseResults: View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
       Text("Budgets closed", tableName: "Money").shadowFont(.subheadline).fontWeight(.semibold).foregroundStyle(ShadowColor.textPrimary)
       ForEach(model.newCloses) { close in row(close) }
+      ForEach(model.newUnjudged) { period in row(period) }
       Button {
         model.acknowledgeCloses()
       } label: {
@@ -106,6 +107,20 @@ struct MoneyCloseResults: View {
     }
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(MoneyAccessibilityID.gameClose(budget: close.key.budget, periodStart: close.key.periodStart.description))
+  }
+
+  private func row(_ period: UnjudgedPeriod) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
+      Image(systemName: "pause.circle.fill").foregroundStyle(ShadowColor.textSecondary).accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: Spacing.space05) {
+        Text(verbatim: BudgetCopy.name(of: period.budget)).shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
+        Text(verbatim: MoneyGameCopy.notJudged).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+        Text(verbatim: MoneyGameCopy.unjudgedPeriod(period, locale: locale)).shadowFont(.caption).foregroundStyle(ShadowColor.textTertiary)
+        Text(verbatim: MoneyGameCopy.notJudgedResult).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
+      }
+    }
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier(MoneyAccessibilityID.gameUnjudged(budget: period.key.budget, periodStart: period.key.periodStart.description))
   }
 }
 

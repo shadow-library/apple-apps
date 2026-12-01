@@ -75,6 +75,32 @@ public struct ClosablePeriod: Sendable, Hashable, Identifiable {
   }
 }
 
+/// A period that would close now but that Hero was off for some part of (D2), as a `HeroPauseRecord` says: it closes as not judged, without a command,
+/// a penalty, a reward or a deposit.
+public struct UnjudgedPeriod: Sendable, Hashable, Identifiable {
+  public let budget: LiveBudget
+  public let period: BudgetPeriod
+
+  public var key: MoneyCloseKey { MoneyCloseKey(budget: budget.id, periodStart: period.start) }
+  public var id: MoneyCloseKey { key }
+}
+
+/// What the vault's closes hold for a budget edit, which `BudgetEdits.preview` cannot read for itself: each budget's ended periods still to be judged,
+/// whose limit an edit must leave as it was, and the month starts some monthly budget has settled, which a trip's end must not move across.
+public struct BudgetCloseState: Sendable, Hashable {
+  public let awaiting: [UUID: [BudgetPeriod]]
+  public let settled: Set<MoneyCloseKey>
+  public let settledMonths: Set<LocalDate>
+
+  public static let none = BudgetCloseState(awaiting: [:], settled: [], settledMonths: [])
+
+  public init(awaiting: [UUID: [BudgetPeriod]], settled: Set<MoneyCloseKey>, settledMonths: Set<LocalDate>) {
+    self.awaiting = awaiting
+    self.settled = settled
+    self.settledMonths = settledMonths
+  }
+}
+
 /// Which budget periods can close, and how each would close.
 ///
 /// A period closes once it has ended and its earliest close moment (`BudgetBook.earliestCloseMillis`, the moment a month's history stops counting newly
@@ -90,7 +116,11 @@ public struct ClosablePeriod: Sendable, Hashable, Identifiable {
 /// budget closes the months starting on or after both that day and the day it was created (the first month that lies wholly after it, as its history
 /// counts months); a trip closes once, when it starts on or after that day and at most `BudgetEdits.tripBackdatingDays` before the day it was created.
 /// A period replay already holds a close for is done, even when this build can no longer read its command; one whose deposit record arrived without its
-/// close is closed from that record's snapshot.
+/// close is closed from that record's snapshot. A period a `HeroPauseRecord` overlaps (a pause still open lasting through today) is not judged
+/// (`UnjudgedPeriod`) and never closes, unless its deposit record already arrived from a device that judged it.
+///
+/// A period is settled once replay holds its close, its deposit record has arrived, or it is not judged and would otherwise close: an expense never moves
+/// into it and a trip's end never moves across it (D1).
 public enum BudgetCloseReads {
   /// The periods that can close at `now` on the account's day `today`, oldest first, then in the budgets' order.
   public static func closable(in stores: MemoirStores, today: LocalDate, now: Date) async throws(MemoirReadError) -> [ClosablePeriod] {
@@ -109,6 +139,7 @@ public enum BudgetCloseReads {
     var found = [(order: Int, period: ClosablePeriod)]()
     for (order, budget) in book.liveBudgets(today: today).enumerated() {
       for period in candidates(of: budget, scoredFrom: scoredFrom, today: today) {
+        if book.deposits[MoneyCloseKey(budget: budget.id, periodStart: period.start)] == nil, isPaused(period, in: book, today: today) { continue }
         guard let closable = evaluate(budget, period: period, book: book, converter: converter, today: today, nowMillis: nowMillis) else { continue }
         found.append((order, closable))
       }
@@ -116,6 +147,94 @@ public enum BudgetCloseReads {
     return found.sorted { first, second in
       first.period.period.start != second.period.period.start ? first.period.period.start < second.period.period.start : first.order < second.order
     }.map(\.period)
+  }
+
+  /// How many of each budget's periods not judged `unjudged` lists, newest first, so the list stays a short notice however long Hero was off.
+  public static let recentUnjudgedLimit = 3
+
+  /// The periods not judged that would otherwise close by `now`, the newest `recentUnjudgedLimit` of each budget, newest first, then in the budgets'
+  /// order; none while replay is halted, since replay may be missing a close another device made.
+  public static func unjudged(in transaction: ReadTransaction, today: LocalDate, now: Date) throws(MemoirReadError) -> [UnjudgedPeriod] {
+    try unjudged(try BudgetBook.load(from: transaction), today: today, now: now)
+  }
+
+  public static func unjudged(_ book: BudgetBook, today: LocalDate, now: Date) throws(MemoirReadError) -> [UnjudgedPeriod] {
+    unjudged(book, today: today, nowMillis: try millis(now))
+  }
+
+  static func unjudged(_ book: BudgetBook, today: LocalDate, nowMillis: Int64) -> [UnjudgedPeriod] {
+    var listed = [(order: Int, period: UnjudgedPeriod)]()
+    for (order, periods) in allUnjudged(book, today: today, nowMillis: nowMillis).enumerated() {
+      listed += periods.suffix(recentUnjudgedLimit).map { (order, $0) }
+    }
+    return listed.sorted { first, second in
+      first.period.period.start != second.period.period.start ? first.period.period.start > second.period.period.start : first.order < second.order
+    }.map(\.period)
+  }
+
+  public static func state(in transaction: ReadTransaction, today: LocalDate, now: Date) throws(MemoirReadError) -> BudgetCloseState {
+    try state(try BudgetBook.load(from: transaction), today: today, now: now)
+  }
+
+  public static func state(_ book: BudgetBook, today: LocalDate, now: Date) throws(MemoirReadError) -> BudgetCloseState {
+    state(book, today: today, nowMillis: try millis(now))
+  }
+
+  public static func settled(in transaction: ReadTransaction, today: LocalDate, now: Date) throws(MemoirReadError) -> Set<MoneyCloseKey> {
+    settled(try BudgetBook.load(from: transaction), today: today, nowMillis: try millis(now))
+  }
+
+  /// The periods settled at `nowMillis`: those replay holds a close for, those whose deposit record arrived, and every one not judged that would
+  /// otherwise have closed.
+  static func settled(_ book: BudgetBook, today: LocalDate, nowMillis: Int64) -> Set<MoneyCloseKey> {
+    book.closedPeriods.union(book.deposits.keys).union(allUnjudged(book, today: today, nowMillis: nowMillis).joined().map(\.key))
+  }
+
+  /// `settled` as `settled(_:today:nowMillis:)` gives it, with the month starts some monthly budget settled, and `awaiting`, for each budget, the ended
+  /// periods that are neither settled nor paused and will close once their time comes (counted even while replay is halted, when they only wait).
+  static func state(_ book: BudgetBook, today: LocalDate, nowMillis: Int64) -> BudgetCloseState {
+    let settled = settled(book, today: today, nowMillis: nowMillis)
+    let budgets = book.liveBudgets(today: today)
+    let monthly = Set(budgets.filter { $0.record.period == .monthly }.map(\.id))
+    var awaiting = [UUID: [BudgetPeriod]]()
+    if let converter = book.converter, let scoredFrom = book.settings?.moneyScoredFrom {
+      for budget in budgets {
+        let periods = candidates(of: budget, scoredFrom: scoredFrom, today: today).filter { period in
+          guard !settled.contains(MoneyCloseKey(budget: budget.id, periodStart: period.start)), !isPaused(period, in: book, today: today) else { return false }
+          return evaluate(budget, period: period, book: book, converter: converter, today: today, nowMillis: .max) != nil
+        }
+        if !periods.isEmpty { awaiting[budget.id] = periods }
+      }
+    }
+    return BudgetCloseState(
+      awaiting: awaiting, settled: settled, settledMonths: Set(settled.filter { monthly.contains($0.budget) }.map(\.periodStart)))
+  }
+
+  /// The first day of the oldest period `awaiting` holds, where a pause no device recorded the start of is taken to begin: Hero being off is what keeps
+  /// such a period from closing, though one still in its grace days when Hero went off is taken in too.
+  static func oldestAwaitingStart(_ book: BudgetBook, today: LocalDate) -> LocalDate? {
+    guard let start = book.startMillis(of: today) else { return nil }
+    return state(book, today: today, nowMillis: start).awaiting.values.joined().map(\.start).min()
+  }
+
+  /// Whether a `HeroPauseRecord` overlaps any day of `period`; a pause still open lasts through `today`.
+  static func isPaused(_ period: BudgetPeriod, in book: BudgetBook, today: LocalDate) -> Bool {
+    book.heroPauses.contains { $0.overlaps(from: period.start, through: period.end, today: today) }
+  }
+
+  /// Each live budget's periods not judged that would otherwise close by `nowMillis`, oldest first: past their earliest close moment, with a limit, and
+  /// for a budget other than Home with an expense counted. It skips the full judgement, since nothing of it is kept, and so never waits for a rate.
+  private static func allUnjudged(_ book: BudgetBook, today: LocalDate, nowMillis: Int64) -> [[UnjudgedPeriod]] {
+    guard book.replayHalt == nil, !book.heroPauses.isEmpty, let scoredFrom = book.settings?.moneyScoredFrom else { return [] }
+    return book.liveBudgets(today: today).map { budget in
+      candidates(of: budget, scoredFrom: scoredFrom, today: today).compactMap { period in
+        let key = MoneyCloseKey(budget: budget.id, periodStart: period.start)
+        guard !book.closedPeriods.contains(key), book.deposits[key] == nil, isPaused(period, in: book, today: today) else { return nil }
+        guard let earliest = book.earliestCloseMillis(of: period), nowMillis >= earliest, budget.limitMinor(for: period) != nil else { return nil }
+        guard budget.isHome || book.expenses(of: budget.id, in: period).contains(where: { $0.loggedAtMillis < earliest }) else { return nil }
+        return UnjudgedPeriod(budget: budget, period: period)
+      }
+    }
   }
 
   /// The ended periods of a budget its scoring rules admit, oldest first.

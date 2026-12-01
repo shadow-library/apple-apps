@@ -66,6 +66,31 @@ struct ExpenseFormTests {
     #expect(try await MoneyFixture.expenseEntries(context).isEmpty)
   }
 
+  @Test("should refuse moving a saved expense into a month that has closed, and allow moving it within its own month")
+  func refusesAClosedMonth() async throws {
+    let context = try await MoneyFixture.context()
+    let expense = try await MoneyFixture.expense(context, 2_000, note: "Lunch")
+    let today = TestClock.day0
+    let thisMonth = try #require(LocalDate(year: today.year, month: today.month, day: 1))
+    let lastMonth = try #require(thisMonth.adding(months: -1))
+    try await context.writer.write { _, transaction in
+      let deposit = SavingsDeposit(
+        amountMinor: 0, currency: MoneyFixture.euro, closedOn: today, command: UUID(), spentMinor: 0, limitMinor: 1_000, medianExpenseMinor: nil)
+      _ = try SavingsDepositRecord(budget: HomeBudget.id, periodStart: lastMonth, deposit: deposit).create(in: &transaction)
+    }
+    let form = ExpenseForm(mode: .edit(expense), options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
+    #expect(form.periodIssue == nil)
+
+    form.occurredOn = try #require(lastMonth.adding(days: 9))
+    let issue = try #require(form.periodIssue)
+    #expect(issue.contains(MoneyDates.month(lastMonth, locale: MoneyFixture.english)))
+    #expect(!form.canSave, "the core would refuse it")
+
+    form.occurredOn = thisMonth
+    #expect(form.periodIssue == nil)
+    #expect(form.canSave == (thisMonth != expense.occurredOn))
+  }
+
   @Test("should keep a saved expense's currency, and show the reference's wording when the core refuses to move it")
   func locksTheCurrency() async throws {
     let context = try await MoneyFixture.context()

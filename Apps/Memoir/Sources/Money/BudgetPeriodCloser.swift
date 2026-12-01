@@ -8,11 +8,12 @@ import ShadowStore
 /// Closes the owner's ended budget periods and pays the goal milestones savings have reached, for the owner's vault only and only while the app is in
 /// the foreground and the vault has Hero and Money on. It runs when the vault opens, on every return to the foreground, when the account's day turns
 /// and when Hero and Money come on, which is before any budget edit can be offered for the new day. A run starts scoring money where it never was
-/// (`ModuleChanges.startScoring`, D23), then closes each closable period oldest first in a write of its own (`BudgetCloses.close`, which judges the
-/// period again as the write reads the vault), then issues every milestone due in one write. Runs are serial: a request during a run makes one more
-/// after it, and a run stops before its next write once the app leaves the foreground, leaving the rest to the next. A close another device made first,
-/// a period that no longer closes and a replay halt end quietly; a failure is only logged, by its code. Following the vault's changes that ends, as
-/// when a read fails, starts again at the next request.
+/// (`ModuleChanges.startScoring`, D23) and ends any Hero pause left open beside Hero on (`ModuleChanges.settlePauses`), then closes each closable
+/// period oldest first in a write of its own (`BudgetCloses.close`, which judges the period again as the write reads the vault), then issues every
+/// milestone due in one write. A period a Hero pause overlaps is not judged and never closable, so it is left with no command, penalty, reward or
+/// deposit (D2). Runs are serial: a request during a run makes one more after it, and a run stops before its next write once the app leaves the
+/// foreground, leaving the rest to the next. A close another device made first, a period that no longer closes and a replay halt end quietly; a
+/// failure is only logged, by its code. Following the vault's changes that ends, as when a read fails, starts again at the next request.
 @MainActor
 final class BudgetPeriodCloser {
   typealias Triggers = @MainActor (MemoirOpenedVault) -> AsyncThrowingStream<Trigger, any Error>
@@ -114,6 +115,7 @@ final class BudgetPeriodCloser {
     do {
       guard try await Self.scores(opened.stores) else { return }
       try await writer.modules.startScoring()
+      try await writer.modules.settlePauses()
       let today = try await context.today().date
       var closed = 0
       for period in try await BudgetCloseReads.closable(in: opened.stores, today: today, now: opened.clock.now()) {

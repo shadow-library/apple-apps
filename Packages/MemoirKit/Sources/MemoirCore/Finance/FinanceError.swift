@@ -33,6 +33,12 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
   case tripStartFixed
   case tripStartTooEarly(earliest: LocalDate)
   case limitChangedThisMonth
+  /// An ended period of the budget waits for its close, which judges it against the limit it had; the edit would change that limit.
+  case limitFixedUntilClosed(periodStart: LocalDate)
+  /// The expense would move into another budget period that has already closed, where it would count nowhere.
+  case periodClosed(periodStart: LocalDate)
+  /// The trip's end would move across days of a period that has already closed, the trip's own included.
+  case tripDaysClosed(periodStart: LocalDate)
   case currencyTaken(CurrencyCode)
   case settingsAbsent
   case goalAbsent(UUID)
@@ -87,6 +93,9 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .tripStartFixed: "memoir_finance.trip_start_fixed"
     case .tripStartTooEarly: "memoir_finance.trip_start_too_early"
     case .limitChangedThisMonth: "memoir_finance.limit_changed_this_month"
+    case .limitFixedUntilClosed: "memoir_finance.limit_fixed_until_closed"
+    case .periodClosed: "memoir_finance.period_closed"
+    case .tripDaysClosed: "memoir_finance.trip_days_closed"
     case .currencyTaken: "memoir_finance.currency_taken"
     case .settingsAbsent: "memoir_finance.settings_absent"
     case .goalAbsent: "memoir_finance.goal_absent"
@@ -143,6 +152,9 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .tripStartFixed: "A trip that has started keeps its first day."
     case .tripStartTooEarly(let earliest): "A trip starts on \(earliest) or later."
     case .limitChangedThisMonth: "This month's limit has already changed; a raise waits until next month."
+    case .limitFixedUntilClosed(let start): "The period from \(start) has ended but is not closed yet; its limit cannot change until it closes."
+    case .periodClosed(let start): "The period from \(start) has closed; an expense cannot move into it."
+    case .tripDaysClosed(let start): "A trip's end cannot move across the period from \(start), which has closed."
     case .currencyTaken(let code): "There is already a monthly budget in \(code)."
     case .settingsAbsent: "The vault has no account settings yet, so it has no home currency."
     case .goalAbsent(let id): "Savings goal \(id.lowercasedString) is not in the vault."

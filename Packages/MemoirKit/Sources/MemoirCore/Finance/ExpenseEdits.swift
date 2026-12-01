@@ -55,7 +55,8 @@ public enum ExpenseEdits {
 
   /// `nil`, writing nothing, when the edit moves no field the owner sees. A new or larger part paid from savings, or a goal named afresh, is checked as
   /// `SavingsWithdrawals` says; one that stays or falls is not. Moving the currency, rate, receipt, logging time or cycle seed is refused
-  /// (`expenseFieldFixed`, the reference's `FIN_006` for the currency) before anything is written. Only the fields it moves are written, so a cycle's
+  /// (`expenseFieldFixed`, the reference's `FIN_006` for the currency) before anything is written, and so is moving the expense, by its date or its
+  /// budget, into another budget period that has settled (`periodClosed`, D1), whose close no longer counts it. Only the fields it moves are written, so a cycle's
   /// expense keeps following its seed in every other field.
   @discardableResult
   public static func update(
@@ -99,6 +100,7 @@ public enum ExpenseEdits {
     if let field = fixedField(moved: current, to: edited) { throw .refused(.finance(.expenseFieldFixed(field.rawValue))) }
     let changes = ExpenseFieldChange.changes(from: current, to: edited)
     guard !changes.isEmpty else { return nil }
+    if edited.occurredOn != current.occurredOn || edited.budget != current.budget { try checkPeriodMove(from: current, to: edited, issuer: issuer, in: transaction) }
     try SavingsWithdrawals.check(edited, replacing: current, issuer: issuer, in: transaction)
     let command = try issuer.issue(.expenseUpdate(RecordReference(id: id)), in: &transaction)
     let updated = edited
@@ -126,6 +128,53 @@ public enum ExpenseEdits {
       if let receipt { try ReceiptRecord.purge(receipt, in: &transaction) }
     }
     return try issuer.issue(.expenseDelete(RecordReference(id: id)), in: &transaction)
+  }
+
+  /// Refuses, as `update` does, an edit that would make the expense count in another budget period that has settled: `settled` is
+  /// `BudgetCloseReads.settled`, and `subscriptionOverride` the budget its subscription names for a cycle's expense. Moving within one period, or out of a
+  /// settled one, is allowed: a settled period's close already froze what it counted.
+  public static func checkPeriod(
+    of edited: ExpenseRecord, replacing current: ExpenseRecord, subscriptionOverride: UUID?, budgets: Budgets, settled: Set<MoneyCloseKey>
+  ) throws(FinanceError) {
+    guard let target = closeKey(of: edited, subscriptionOverride: subscriptionOverride, budgets: budgets) else { throw .dateOutOfRange }
+    guard settled.contains(target), target != closeKey(of: current, subscriptionOverride: subscriptionOverride, budgets: budgets) else { return }
+    throw .periodClosed(periodStart: target.periodStart)
+  }
+
+  private static func closeKey(of expense: ExpenseRecord, subscriptionOverride: UUID?, budgets: Budgets) -> MoneyCloseKey? {
+    let budget = BudgetAssignment.assign(
+      currency: expense.currency, occurredOn: expense.occurredOn, override: expense.budget, subscriptionOverride: subscriptionOverride, among: budgets
+    ).budget
+    let period = BudgetPeriod.containing(expense.occurredOn, of: budgets.budget(budget)?.record.period ?? .monthly)
+    return period.map { MoneyCloseKey(budget: budget, periodStart: $0.start) }
+  }
+
+  private static func checkPeriodMove(from current: ExpenseRecord, to edited: ExpenseRecord, issuer: CommandIssuer, in transaction: borrowing WriteTransaction)
+    throws(CommandIssueError)
+  {
+    let book: BudgetBook
+    do throws(MemoirReadError) {
+      book = try BudgetBook.load(from: ReadTransaction(database: transaction.database, registry: MemoirSchema.mainRegistry))
+    } catch {
+      throw CommandIssueError(reading: error)
+    }
+    let today = try issuer.accountToday(openDay: book.zone.openDay)
+    guard let start = book.startMillis(of: today) else { throw .clock(.dateOutOfRange) }
+    var subscriptionOverride: UUID?
+    if let subscription = current.cycle?.subscription {
+      do throws(StoreError) {
+        subscriptionOverride = try SubscriptionRecord.read(id: subscription, in: transaction).entry?.record.budget
+      } catch {
+        throw .record(.store(error))
+      }
+    }
+    do throws(FinanceError) {
+      try checkPeriod(
+        of: edited, replacing: current, subscriptionOverride: subscriptionOverride, budgets: book.assignments.budgets,
+        settled: BudgetCloseReads.settled(book, today: today, nowMillis: start))
+    } catch {
+      throw .refused(.finance(error))
+    }
   }
 
   private static func fixedField(moved before: ExpenseRecord, to after: ExpenseRecord) -> ExpenseField? {

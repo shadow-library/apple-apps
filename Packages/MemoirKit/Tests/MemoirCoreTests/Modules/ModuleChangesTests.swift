@@ -53,6 +53,10 @@ struct ModuleChangesTests {
       }
     }
 
+    func pauses() async throws -> [HeroPauseRecord] {
+      try await stores.main.read { transaction in try HeroPauseRecord.listing(in: transaction) }.entries.map(\.record).sorted { $0.from < $1.from }
+    }
+
     func commandCount() async throws -> Int {
       try await stores.main.read { transaction in try transaction.states(ofKind: MemoirKind.command.entityKind, scope: .vault).count }
     }
@@ -201,6 +205,115 @@ struct ModuleChangesTests {
     let again = try await world.changes.apply(.hero, enabled: true)
     #expect(again.moneyScoredFrom == nil)
     #expect(try await world.settings()?.moneyScoredFrom == Device.day(3), "set once")
+  }
+
+  @Test func shouldRecordEachPauseHeroWasOffForOnceMoneyIsScored() async throws {
+    let world = try await Self.open(settings: try Self.settings { $0.moneyScoredFrom = Device.day(0) })
+    world.now.set(Device.day(2))
+    #expect(try await world.changes.preview([.quests: false, .hero: false]).heroPause == .began(Device.day(2)))
+    #expect(try await world.pauses().isEmpty, "a preview writes nothing")
+    #expect(try await world.changes.apply([.quests: false, .hero: false]).heroPause == .began(Device.day(2)))
+    #expect(try await world.pauses() == [HeroPauseRecord(from: Device.day(2), through: nil)])
+
+    world.now.set(Device.day(4))
+    #expect(try await world.changes.apply(.hero, enabled: true).heroPause == .ended(Device.day(4)))
+    world.now.set(Device.day(6))
+    try await world.changes.apply(.hero, enabled: false)
+    try await world.changes.apply(.hero, enabled: true)
+    try await world.changes.apply(.hero, enabled: false)
+    #expect(try await world.changes.apply(.journal, enabled: false).heroPause == nil, "Hero stays off")
+    #expect(
+      try await world.pauses() == [HeroPauseRecord(from: Device.day(2), through: Device.day(4)), HeroPauseRecord(from: Device.day(6), through: nil)],
+      "turned off again on one day, the day's pause opens again")
+  }
+
+  @Test func shouldRecordNoPauseBeforeMoneyIsScored() async throws {
+    let world = try await Self.open(settings: try Self.settings())
+    world.now.set(Device.day(2))
+    #expect(try await world.changes.apply([.quests: false, .hero: false]).heroPause == nil)
+    #expect(try await world.changes.apply(.hero, enabled: true).heroPause == nil)
+    #expect(try await world.pauses().isEmpty)
+  }
+
+  @Test func shouldCountTheReturnDayAsOffWhenNoPauseWasRecorded() async throws {
+    let world = try await Self.open(
+      settings: try Self.settings { settings in
+        settings.setModule(.hero, enabled: false)
+        settings.setModule(.quests, enabled: false)
+        settings.moneyScoredFrom = Device.day(0)
+      })
+    world.now.set(Device.day(5))
+    try await world.changes.apply(.hero, enabled: true)
+    #expect(try await world.pauses() == [HeroPauseRecord(from: Device.day(5), through: Device.day(5))], "Hero went off where no pause was written")
+  }
+
+  private static func heroOff(scoredFrom: LocalDate? = Device.day(0)) throws -> AccountSettingsRecord {
+    try Self.settings { settings in
+      settings.setModule(.hero, enabled: false)
+      settings.setModule(.quests, enabled: false)
+      settings.moneyScoredFrom = scoredFrom
+    }
+  }
+
+  @Test func shouldBeginAPauseFromTheOldestMonthStillToCloseWhenHeroWasOffBeforeThisBuild() async throws {
+    let world = try await Self.open(settings: try Self.heroOff(scoredFrom: LocalDate(isoString: "2026-01-01")))
+    let euro = try MemoirStoreFixture.currency("EUR")
+    let home = BudgetRecord(id: HomeBudget.id, currency: euro, limitMinor: 100_000, period: .monthly, createdOn: try MemoirStoreFixture.date("2025-12-01"))
+    try await MoneyReadsFixture.seed(world.stores.main, [home])
+    world.now.set(Device.day(3))
+    #expect(try await world.changes.enforce() == nil, "a pause alone has nothing for the app to settle")
+    #expect(try await world.pauses() == [HeroPauseRecord(from: try MemoirStoreFixture.date("2026-01-01"), through: nil)], "January and February never closed")
+    #expect(try await world.changes.enforce() == nil)
+    #expect(try await world.pauses().count == 1, "an open pause needs nothing more")
+  }
+
+  @Test func shouldBeginAPauseOnTheAccountsDayWhenABuildThatWritesNoPauseTurnedHeroOff() async throws {
+    let world = try await Self.open(settings: try Self.settings { $0.moneyScoredFrom = Device.day(0) })
+    try await world.stores.main.write { transaction in
+      _ = try AccountSettingsRecord.edit(MemoirKey.accountSettings.ref, in: &transaction) { settings in
+        settings.setModule(.hero, enabled: false)
+        settings.setModule(.quests, enabled: false)
+      }
+    }
+    world.now.set(Device.day(4))
+    try await world.changes.enforce()
+    #expect(try await world.pauses() == [HeroPauseRecord(from: Device.day(4), through: nil)])
+  }
+
+  @Test func shouldBeginAPauseWhenHeroIsOffBesideOnlyEndedPauses() async throws {
+    let world = try await Self.open(settings: try Self.heroOff())
+    try await MoneyReadsFixture.seed(world.stores.main, [HeroPauseRecord(from: Device.day(1), through: Device.day(3))])
+    world.now.set(Device.day(5))
+    try await world.changes.enforce()
+    #expect(
+      try await world.pauses() == [HeroPauseRecord(from: Device.day(1), through: Device.day(3)), HeroPauseRecord(from: Device.day(5), through: nil)],
+      "Hero off merged beside the through of another write")
+  }
+
+  @Test func shouldOpenAgainAPauseEndedWhileHeroIsStillOff() async throws {
+    let world = try await Self.open(settings: try Self.heroOff())
+    try await MoneyReadsFixture.seed(world.stores.main, [HeroPauseRecord(from: Device.day(2), through: Device.day(2))])
+    world.now.set(Device.day(2))
+    try await world.changes.enforce()
+    #expect(try await world.pauses() == [HeroPauseRecord(from: Device.day(2), through: nil)], "settled while Hero stayed off")
+  }
+
+  @Test func shouldBeginNoPauseWhileHeroIsOnOrMoneyIsNotScored() async throws {
+    let on = try await Self.open(settings: try Self.settings { $0.moneyScoredFrom = Device.day(0) })
+    try await on.changes.enforce()
+    #expect(try await on.pauses().isEmpty)
+    let unscored = try await Self.open(settings: try Self.heroOff(scoredFrom: nil))
+    try await unscored.changes.enforce()
+    #expect(try await unscored.pauses().isEmpty)
+  }
+
+  @Test func shouldEndAPauseLeftOpenBesideHeroOn() async throws {
+    let world = try await Self.open(settings: try Self.settings { $0.moneyScoredFrom = Device.day(0) })
+    try await MoneyReadsFixture.seed(world.stores.main, [HeroPauseRecord(from: Device.day(3), through: nil)])
+    world.now.set(Device.day(7))
+    #expect(try await world.changes.settlePauses() == 1, "another device's pause arrived after Hero came back on here")
+    #expect(try await world.pauses() == [HeroPauseRecord(from: Device.day(3), through: Device.day(7))])
+    #expect(try await world.changes.settlePauses() == 0)
   }
 
   @Test func shouldScoreMoneyFromTheOpenDayWhenItRunsAheadOfTheZoneDate() async throws {

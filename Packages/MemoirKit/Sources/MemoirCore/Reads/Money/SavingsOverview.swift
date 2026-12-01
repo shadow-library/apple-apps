@@ -22,21 +22,24 @@ extension BudgetPeriodStanding {
 }
 
 /// The current month's monthly budgets, on pace to deposit this much at their closes, in the home currency: kept apart from savings, since nothing is
-/// deposited until the month closes. A foreign budget converts at its currency's newest recorded rate on or before today.
+/// deposited until the month closes. A foreign budget converts at its currency's newest recorded rate on or before today. A month Hero has already been
+/// off for some of will not be judged, so it promises nothing and is left out.
 public struct SavingsLiveMonth: Sendable, Hashable {
   public let projectedMinor: Int64
   /// The budgets whose projection is in `projectedMinor`.
   public let budgets: [UUID]
   public let pending: PendingConversions
 
-  static func make(_ standings: BudgetStandings, converter: BudgetConverter) -> SavingsLiveMonth? {
+  static func make(_ standings: BudgetStandings, book: BudgetBook, converter: BudgetConverter) -> SavingsLiveMonth? {
     var total = Int128(0)
     var budgets = [UUID]()
     var awaiting = 0
     var unconvertible = 0
     var currencies = Set<String>()
     for standing in standings.budgets {
-      guard case .current = standing.phase, let projected = standing.projectedDepositMinor else { continue }
+      guard case .current = standing.phase, let projected = standing.projectedDepositMinor,
+        !BudgetCloseReads.isPaused(standing.period, in: book, today: standings.today)
+      else { continue }
       let currency = standing.budget.currency
       let rate = currency == converter.home ? nil : converter.latestRate(of: currency, onOrBefore: standings.today)?.rate
       switch HomeConverter.convert(MoneyAmount(amountMinor: projected, currency: currency), home: converter.home, rate: rate) {
@@ -98,7 +101,7 @@ public struct SavingsOverview: Sendable, Hashable {
       levers: levers(book, converter: converter, currentMonth: currentMonth))
     return SavingsOverview(
       today: today, home: home, balance: balance, history: history, pace: pace, allocation: allocation, forecasts: GoalForecast.make(inputs),
-      liveMonth: SavingsLiveMonth.make(standings, converter: converter),
+      liveMonth: SavingsLiveMonth.make(standings, book: book.budgets, converter: converter),
       rewards: Dictionary(book.goals.map { ($0.id, GoalRewardEligibility.of($0, home: homeBudget, converter: converter)) }) { first, _ in first },
       unreadableGoals: book.unreadableGoals)
   }

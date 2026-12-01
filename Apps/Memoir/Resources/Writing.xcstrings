@@ -539,6 +539,39 @@
           }
         }
       }
+    },
+    "An earlier period hasn’t closed yet, so the limit can’t change until it has.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An earlier period hasn’t closed yet, so the limit can’t change until it has."
+          }
+        }
+      }
+    },
+    "That period has already closed, so the expense can’t move into it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That period has already closed, so the expense can’t move into it."
+          }
+        }
+      }
+    },
+    "That period has already closed, so the trip’s last day can’t move across it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That period has already closed, so the trip’s last day can’t move across it."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

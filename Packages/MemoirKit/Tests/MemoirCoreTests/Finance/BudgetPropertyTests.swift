@@ -117,6 +117,45 @@ struct BudgetPropertyTests {
     }
   }
 
+  @Test func shouldNeverChangeTheLimitOfAnEndedMonthStillToClose() throws {
+    try forAll(iterations: 300) { generator in
+      var record = BudgetRecord(
+        id: F.id(1), name: "Dollars", currency: F.usd, limitMinor: Int64(generator.int(in: 0...10_000)), period: .monthly, createdOn: Self.firstDay)
+      var ended = [LocalDate: Int64?]()
+      var closed = Set<LocalDate>()
+      var day = Self.firstDay
+      for _ in 0..<generator.int(in: 1...16) {
+        day = day.adding(days: generator.int(in: 0...40)) ?? day
+        var awaiting = [BudgetPeriod]()
+        var month = Self.firstDay
+        while let span = DateSpan.month(of: month), span.end < day {
+          if ended[month] == nil { ended[month] = LiveBudget(record: record, settings: nil).limitMinor(on: span.end) }
+          if !closed.contains(month) {
+            if generator.chance(0.3) { closed.insert(month) } else { awaiting.append(BudgetPeriod(span: span)) }
+          }
+          month = try #require(month.adding(months: 1))
+        }
+        let budget = LiveBudget(record: record, settings: nil)
+        var draft = BudgetDraft(budget, on: day)
+        draft.limitMinor = Int64(generator.int(in: 0...10_000))
+        let closes = BudgetCloseState(awaiting: [record.id: awaiting], settled: [], settledMonths: [])
+        do throws(FinanceError) {
+          if let preview = try BudgetEdits.preview(draft, of: budget, today: day, closes: closes) { record = preview.record }
+        } catch {
+          guard case .limitFixedUntilClosed(let start) = error else {
+            #expect(error == .limitChangedThisMonth)
+            continue
+          }
+          #expect(awaiting.contains { $0.start == start })
+        }
+        let edited = LiveBudget(record: record, settings: nil)
+        for period in awaiting {
+          #expect(edited.limitMinor(for: period) == ended[period.start] ?? nil, "an ended month still to close keeps the limit it ended with")
+        }
+      }
+    }
+  }
+
   @Test func shouldStageEveryOneOffEditAsTheRulesSay() throws {
     try forAll(iterations: 300) { generator in
       var staging = BudgetStaging(base: generator.chance(0.5) ? Int64(generator.int(in: 0...10_000)) : nil, staged: nil)

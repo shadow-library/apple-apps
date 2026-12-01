@@ -20,6 +20,7 @@ final class ExpenseForm {
   let mode: Mode
   let options: MoneyOptions
   let format: AmountFormat
+  let locale: Locale
   var amountText: String
   /// Empty for the reference rate; the home currency per one unit of the expense's currency otherwise.
   var rateText: String
@@ -48,6 +49,7 @@ final class ExpenseForm {
     writer = context.writer
     stores = context.stores
     format = AmountFormat(locale: locale)
+    self.locale = locale
     switch mode {
     case .create:
       original = nil
@@ -151,8 +153,25 @@ final class ExpenseForm {
     return edited(original).map { $0 != original } ?? true
   }
 
+  /// Why a saved expense cannot move where its date or budget now say: into another budget period that has closed, as `ExpenseEdits` refuses (D1).
+  var periodIssue: String? {
+    guard let original, let edited = edited(original) else { return nil }
+    do throws(FinanceError) {
+      try ExpenseEdits.checkPeriod(
+        of: edited, replacing: original, subscriptionOverride: subscriptionOverride, budgets: options.budgets, settled: options.settledPeriods)
+      return nil
+    } catch {
+      guard case .periodClosed(let start) = error else { return nil }
+      if let trip = assignedBudget, trip.record.period != .monthly {
+        return String(localized: "\(BudgetCopy.name(of: trip)) has already closed, so the expense can’t move into it.", table: "Money")
+      }
+      return String(localized: "\(MoneyDates.month(start, locale: locale)) has already closed, so the expense can’t move into it.", table: "Money")
+    }
+  }
+
   var canSave: Bool {
-    guard !isSaving, case .success = amount, case .success = manualRate, case .success = fromSavings, occurredOn <= latestDate, receipt?.blocksSave != true
+    guard !isSaving, case .success = amount, case .success = manualRate, case .success = fromSavings, occurredOn <= latestDate, receipt?.blocksSave != true,
+      periodIssue == nil
     else { return false }
     return original == nil || hasChanges
   }

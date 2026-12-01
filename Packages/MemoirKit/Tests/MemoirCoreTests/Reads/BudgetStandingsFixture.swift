@@ -43,14 +43,14 @@ enum BudgetStandingsFixture {
 
   static func book(
     budgets: [BudgetRecord] = [home()], removed: [BudgetRecord] = [], expenses: [ExpenseRecord] = [], rates: [FxRateRecord] = [], covered: [String] = [],
-    closes: [MoneyCloseKey: Int64] = [:], deposits: [MoneyCloseKey: SavingsDeposit] = [:], zone: AccountZone = .unset,
+    closes: [MoneyCloseKey: Int64] = [:], deposits: [MoneyCloseKey: SavingsDeposit] = [:], heroPauses: [HeroPauseRecord] = [], zone: AccountZone = .unset,
     settings: AccountSettingsRecord = MoneyReadsFixture.settings()
   ) -> BudgetBook {
     let listing = MemoirListing(
       entries: budgets.map { MemoirEntry(record: $0, isRemoved: false) } + removed.map { MemoirEntry(record: $0, isRemoved: true) }, unreadable: 0)
     return BudgetBook(
       settings: settings, assignments: BudgetAssignments(budgets: Budgets(listing, settings: settings), expenses: expenses, subscriptions: [:]), rates: rates,
-      coveredDays: Set(covered.map(MoneyReadsFixture.date)), closeInstants: closes, deposits: deposits, zone: zone)
+      coveredDays: Set(covered.map(MoneyReadsFixture.date)), closeInstants: closes, deposits: deposits, heroPauses: heroPauses, zone: zone)
   }
 
   static func standings(_ book: BudgetBook, today: LocalDate = today) throws -> BudgetStandings {

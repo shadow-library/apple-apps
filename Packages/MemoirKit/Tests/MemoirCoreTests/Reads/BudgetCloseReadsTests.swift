@@ -355,4 +355,84 @@ struct BudgetCloseReadsTests {
     #expect(closable.excluded == .none)
     #expect(closable.snapshot(command: MemoirStoreFixture.commandID(9)) == recorded)
   }
+
+  private static func pause(_ from: String, _ through: String?) -> HeroPauseRecord {
+    HeroPauseRecord(from: MoneyReadsFixture.date(from), through: through.map(MoneyReadsFixture.date))
+  }
+
+  private static func pausedBook(
+    _ pauses: [HeroPauseRecord], expenses: [ExpenseRecord] = spending, scoredFrom: String = "2026-10-01", deposits: [MoneyCloseKey: SavingsDeposit] = [:]
+  ) -> BudgetBook {
+    F.book(
+      budgets: [F.home(createdOn: "2026-07-01")], expenses: expenses, covered: wholeOctober, deposits: deposits, heroPauses: pauses,
+      settings: settings(scoredFrom: scoredFrom))
+  }
+
+  private static let octoberKey = MoneyCloseKey(budget: HomeBudget.id, periodStart: october)
+  private static let now = millis("2026-11-21", hour: 12)
+
+  private static func unjudged(_ book: BudgetBook, today: LocalDate = F.today, now: Int64 = now) -> [MoneyCloseKey] {
+    BudgetCloseReads.unjudged(book, today: today, nowMillis: now).map(\.key)
+  }
+
+  @Test func shouldNotJudgeAMonthAPauseOverlapsOnAnyDay() {
+    for (pauses, reason) in [
+      ([Self.pause("2026-10-20", "2026-10-22")], "Hero was off inside October"), ([Self.pause("2026-10-31", "2026-11-02")], "Hero was off over October's end"),
+      ([Self.pause("2026-09-28", "2026-10-01")], "Hero came back on October's first day"), ([Self.pause("2026-10-15", nil)], "Hero is still off"),
+    ] {
+      let book = Self.pausedBook(pauses)
+      #expect(Self.closable(book).isEmpty, "\(reason)")
+      #expect(Self.unjudged(book) == [Self.octoberKey], "\(reason)")
+      let state = BudgetCloseReads.state(book, today: F.today, nowMillis: Self.now)
+      #expect(state.settled == [Self.octoberKey] && state.settledMonths == [Self.october], "not judged is settled: \(reason)")
+      #expect(state.awaiting.isEmpty, "nothing waits to be judged: \(reason)")
+    }
+  }
+
+  @Test func shouldJudgeAMonthLivedWithHeroOnWhenAPauseBeginsAfterItEndedButBeforeItsClose() {
+    let book = Self.pausedBook([Self.pause("2026-11-01", "2026-11-03")])
+    #expect(Self.closable(book).map(\.key) == [Self.octoberKey], "October was lived with Hero on")
+    #expect(Self.unjudged(book).isEmpty)
+    #expect(BudgetCloseReads.state(book, today: F.today, nowMillis: Self.now).awaiting == [HomeBudget.id: [BudgetPeriod(span: Self.octoberSpan)]])
+    let open = Self.pausedBook([Self.pause("2026-11-02", nil)])
+    #expect(Self.closable(open).map(\.key) == [Self.octoberKey], "a pause still open from November judges October too")
+  }
+
+  @Test func shouldNotJudgeEachMonthOneOfSeveralPausesOverlaps() {
+    let book = Self.pausedBook(
+      [Self.pause("2026-08-05", "2026-08-07"), Self.pause("2026-10-03", "2026-10-03")], expenses: Self.spending, scoredFrom: "2026-08-01")
+    #expect(Self.closable(book).map(\.period.start) == [MoneyReadsFixture.date("2026-09-01")], "September was lived with Hero on")
+    #expect(Self.unjudged(book).map(\.periodStart) == [Self.october, MoneyReadsFixture.date("2026-08-01")], "newest first")
+  }
+
+  @Test func shouldListOnlyTheRecentPeriodsNotJudgedAndOnlyOnceTheyWouldClose() {
+    let long = Self.pausedBook([Self.pause("2026-03-10", nil)], expenses: Self.spending, scoredFrom: "2026-04-01")
+    #expect(Self.unjudged(long).map(\.periodStart.month) == [10, 9, 8], "the newest three")
+    #expect(BudgetCloseReads.state(long, today: F.today, nowMillis: Self.now).settled.count == 4, "every month from Home's first, July, to October is settled")
+    #expect(
+      Self.unjudged(Self.pausedBook([Self.pause("2026-10-20", nil)]), today: MoneyReadsFixture.date("2026-11-03"), now: Self.millis("2026-11-03", hour: 23)).isEmpty, "in its grace"
+    )
+  }
+
+  @Test func shouldListNothingNotJudgedWhileReplayIsHalted() {
+    let book = Self.pausedBook([Self.pause("2026-10-20", "2026-10-22")])
+    let halted = BudgetBook(
+      settings: book.settings, assignments: book.assignments, rates: book.rates, coveredDays: book.coveredDays, closeInstants: [:], heroPauses: book.heroPauses,
+      zone: book.zone, replayHalt: .unknownCommandType(command: MemoirStoreFixture.commandID(1), type: "future.feature"))
+    #expect(Self.unjudged(halted).isEmpty)
+  }
+
+  @Test func shouldJudgeAPausedMonthWhoseDepositArrivedFromAnotherDevicesClose() {
+    let recorded = SavingsDeposit(
+      amountMinor: 0, currency: F.eur, closedOn: MoneyReadsFixture.date("2026-11-05"), command: MemoirStoreFixture.commandID(3), spentMinor: 1_000,
+      limitMinor: 100_000, medianExpenseMinor: 1_000)
+    let book = Self.pausedBook([Self.pause("2026-10-20", nil)], deposits: [Self.octoberKey: recorded])
+    #expect(Self.closable(book).map(\.key) == [Self.octoberKey], "that device judged it; its close is on its way")
+    #expect(Self.unjudged(book).isEmpty)
+  }
+
+  private static var octoberSpan: DateSpan {
+    guard let span = DateSpan.month(of: october) else { preconditionFailure("October is a month") }
+    return span
+  }
 }

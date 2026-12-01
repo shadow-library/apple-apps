@@ -25,7 +25,7 @@ struct BudgetEditPreviewTests {
   private static func preview(_ budget: LiveBudget, _ change: (inout BudgetDraft) -> Void) throws(FinanceError) -> BudgetEditPreview? {
     var draft = BudgetDraft(budget, on: today)
     change(&draft)
-    return try BudgetEdits.preview(draft, of: budget, today: today)
+    return try BudgetEdits.preview(draft, of: budget, today: today, closes: .none)
   }
 
   @Test func shouldPreviewNothingForADraftThatMovesNothing() throws {
@@ -102,7 +102,7 @@ struct BudgetEditPreviewTests {
     var draft = BudgetDraft(budget, on: Self.today)
     draft.limitMinor = 45_000
     draft.oneOffFromMinor = 2_000
-    let preview = try #require(try BudgetEdits.preview(draft, of: budget, today: Self.today))
+    let preview = try #require(try BudgetEdits.preview(draft, of: budget, today: Self.today, closes: .none))
     let finalDraft = draft
     let written = try await store.write { transaction in try BudgetEdits.update(Self.dollars, today: Self.today, in: &transaction) { $0 = finalDraft } }
     #expect(written == preview.record)

@@ -91,6 +91,7 @@ private struct ExpenseFormFields: View {
         .accessibilityIdentifier(MoneyAccessibilityID.expenseFormCategory)
         LocalDatePicker(
           title: Text("Date", tableName: "Money"), identifier: MoneyAccessibilityID.expenseFormDate, date: $form.occurredOn, earliest: nil, latest: form.latestDate)
+        if let issue = form.periodIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.expenseFormPeriodIssue) }
       } footer: {
         if form.isEditing, let preview = form.preview(locale: locale) {
           Text(verbatim: preview).accessibilityIdentifier(MoneyAccessibilityID.expenseFormDatePreview)

@@ -188,6 +188,28 @@
         }
       }
     },
+    "%@ has already closed, so the expense can’t move into it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ has already closed, so the expense can’t move into it."
+          }
+        }
+      }
+    },
+    "%@ has already closed, so the trip can’t take in or give back its days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ has already closed, so the trip can’t take in or give back its days."
+          }
+        }
+      }
+    },
     "%@ has no one-off amount yet, so only a goal’s purchase can be paid from savings.": {
       "extractionState": "manual",
       "localizations": {
@@ -195,6 +217,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ has no one-off amount yet, so only a goal’s purchase can be paid from savings."
+          }
+        }
+      }
+    },
+    "%@ hasn’t closed yet and is judged against the limit it had. Change the limit once it has closed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hasn’t closed yet and is judged against the limit it had. Change the limit once it has closed."
           }
         }
       }
@@ -2688,6 +2721,17 @@
         }
       }
     },
+    "From %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From %@"
+          }
+        }
+      }
+    },
     "From %@ · closed %@": {
       "extractionState": "manual",
       "localizations": {
@@ -3525,6 +3569,17 @@
         }
       }
     },
+    "No penalty, no reward and nothing put aside": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No penalty, no reward and nothing put aside"
+          }
+        }
+      }
+    },
     "No spend today": {
       "extractionState": "manual",
       "localizations": {
@@ -3576,6 +3631,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not essential. Goal tips may suggest spending a little less on it."
+          }
+        }
+      }
+    },
+    "Not judged: Hero was off for part of it": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not judged: Hero was off for part of it"
           }
         }
       }
@@ -4898,6 +4964,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "The trip covers this date."
+          }
+        }
+      }
+    },
+    "The trip has closed, so its last day stays as it was.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The trip has closed, so its last day stays as it was."
+          }
+        }
+      }
+    },
+    "The trip has ended but hasn’t closed yet, so its limit stays as it was until it closes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The trip has ended but hasn’t closed yet, so its limit stays as it was until it closes."
           }
         }
       }

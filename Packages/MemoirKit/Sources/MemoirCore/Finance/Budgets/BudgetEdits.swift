@@ -64,9 +64,11 @@ public enum BudgetEdits {
     if id == HomeBudget.id { try HomeBudget.ensure(on: today, in: &transaction) }
     let current = try present(id, in: transaction)
     let budget = LiveBudget(record: current, settings: current.isHome ? try FinanceLedger.settings(in: transaction) : nil)
-    var draft = BudgetDraft(budget, on: today)
+    let opening = BudgetDraft(budget, on: today)
+    var draft = opening
     change(&draft)
-    guard let outcome = try preview(draft, of: budget, today: today) else { return nil }
+    let closes = draft.limitMinor != opening.limitMinor || draft.period != opening.period ? try closeState(today: today, in: transaction) : .none
+    guard let outcome = try preview(draft, of: budget, today: today, closes: closes) else { return nil }
     if outcome.record.period != current.period { try checkConflicts(of: id, currency: current.currency, period: outcome.record.period, in: transaction) }
     let edited = outcome.record
     try written { () throws(MemoirRecordError) in try BudgetRecord.edit(id: id, in: &transaction) { $0 = edited } }
@@ -74,8 +76,10 @@ public enum BudgetEdits {
   }
 
   /// What `update` would write for `draft`, without reading the store: the record, and when the limit and the one-off threshold take effect. Refuses
-  /// as `update` does, except for the clashes with other budgets, which only the store can tell. Nil when the draft moves nothing.
-  public static func preview(_ draft: BudgetDraft, of budget: LiveBudget, today: LocalDate) throws(FinanceError) -> BudgetEditPreview? {
+  /// as `update` does, except for the clashes with other budgets, which only the store can tell, and with the closes as `closes` gives them
+  /// (`BudgetCloseReads.state`): a limit change that would change the limit of an ended period still to be judged (`limitFixedUntilClosed`), and a trip
+  /// end moved across a settled period (`tripDaysClosed`). Nil when the draft moves nothing.
+  public static func preview(_ draft: BudgetDraft, of budget: LiveBudget, today: LocalDate, closes: BudgetCloseState) throws(FinanceError) -> BudgetEditPreview? {
     let current = budget.record
     let opening = BudgetDraft(budget, on: today)
     guard draft != opening else { return nil }
@@ -85,6 +89,7 @@ public enum BudgetEdits {
     if !current.isHome { updated.name = try requiredName(draft.name) }
     if draft.period != opening.period {
       try checkPeriodMove(from: opening.period, to: draft.period, today: today)
+      try checkTripEnd(of: budget.id, from: opening.period, to: draft.period, closes: closes)
       updated.period = draft.period
     }
     var limitChange: BudgetStagedChange?
@@ -95,6 +100,9 @@ public enum BudgetEdits {
       switch updated.period {
       case .monthly: staging = try budget.limitStaging.monthlyLimit(to: limit, today: today)
       case .trip(let from, _): staging = try budget.limitStaging.tripLimit(to: limit, startingOn: from, today: today)
+      }
+      for period in closes.awaiting[budget.id] ?? [] where staging.value(on: period.end) != budget.limitStaging.value(on: period.end) {
+        throw .limitFixedUntilClosed(periodStart: period.start)
       }
       updated.limitMinor = staging.base
       updated.stagedLimit = staging.staged
@@ -138,6 +146,33 @@ public enum BudgetEdits {
     try checkDates(period)
     if today >= start, from != start { throw .tripStartFixed }
     if from != start { try checkStart(period, today: today) }
+  }
+
+  /// The days a trip's end moves over leave or join the trip, so none may lie in a settled month, and a settled trip keeps its end.
+  private static func checkTripEnd(of id: UUID, from opening: BudgetPeriodKind, to period: BudgetPeriodKind, closes: BudgetCloseState) throws(FinanceError) {
+    guard case .trip(let start, let end) = opening, case .trip(_, let through) = period, through != end else { return }
+    if closes.settled.contains(MoneyCloseKey(budget: id, periodStart: start)) { throw .tripDaysClosed(periodStart: start) }
+    guard let first = min(end, through).adding(days: 1), var month = DateSpan.month(of: first)?.start else { throw .dateOutOfRange }
+    let last = max(end, through)
+    while month <= last {
+      if closes.settledMonths.contains(month) { throw .tripDaysClosed(periodStart: month) }
+      guard let next = month.adding(months: 1) else { throw .dateOutOfRange }
+      month = next
+    }
+  }
+
+  private static func closeState(today: LocalDate, in transaction: borrowing WriteTransaction) throws(FinanceError) -> BudgetCloseState {
+    do throws(MemoirReadError) {
+      let book = try BudgetBook.load(from: ReadTransaction(database: transaction.database, registry: MemoirSchema.mainRegistry))
+      guard let start = book.startMillis(of: today) else { throw .finance(.dateOutOfRange) }
+      return BudgetCloseReads.state(book, today: today, nowMillis: start)
+    } catch {
+      switch error {
+      case .finance(let finance): throw finance
+      case .store(let store): throw FinanceError(store)
+      case .invalidPage: throw .store(error.code)
+      }
+    }
   }
 
   private static func checkStart(_ period: BudgetPeriodKind, today: LocalDate) throws(FinanceError) {

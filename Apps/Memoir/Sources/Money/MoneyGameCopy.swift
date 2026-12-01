@@ -55,6 +55,19 @@ enum MoneyGameCopy {
     }
   }
 
+  /// A period Hero was off for part of, which closes without being judged (D2).
+  static var notJudged: String {
+    String(localized: "Not judged: Hero was off for part of it", table: "Money")
+  }
+
+  static var notJudgedResult: String {
+    String(localized: "No penalty, no reward and nothing put aside", table: "Money")
+  }
+
+  static func unjudgedPeriod(_ period: UnjudgedPeriod, locale: Locale) -> String {
+    String(localized: "From \(MoneyDates.text(period.period.start, locale: locale))", table: "Money")
+  }
+
   static func isGood(_ outcome: BudgetCloseOutcome) -> Bool {
     switch outcome {
     case .withinTypical, .within: true

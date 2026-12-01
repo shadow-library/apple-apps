@@ -72,6 +72,10 @@ final class MoneyGameWorld {
     }
   }
 
+  func pauses() async throws -> [HeroPauseRecord] {
+    try await context.stores.main.read { transaction in try HeroPauseRecord.listing(in: transaction) }.entries.map(\.record)
+  }
+
   func settings() async throws -> AccountSettingsRecord? {
     try await context.stores.main.read { transaction in try AccountSettingsRecord.read(key: .accountSettings, in: transaction).entry?.record }
   }
@@ -216,6 +220,38 @@ struct BudgetPeriodCloserTests {
 
     try await TestClock.until("February closes") { try await world.closes().count == 1 }
     #expect(try await world.closes().first?.periodStart == MoneyGameWorld.february)
+  }
+
+  @Test("should leave a month Hero was off for part of not judged, show it once, and still show a real close of it that arrives later")
+  func shouldNotJudgeAPausedMonth() async throws {
+    let world = try await MoneyGameWorld(modules: [.quests: false, .hero: false])
+    defer { world.stop() }
+    let off = LocalDate(isoString: "2026-02-20")!
+    try await world.context.writer.write { _, transaction in _ = try HeroPauseRecord(from: off, through: nil).create(in: &transaction) }
+    try await world.context.writer.modules.apply(.hero, enabled: true)
+    #expect(try await world.pauses() == [HeroPauseRecord(from: off, through: TestClock.day(2))])
+
+    await world.close()
+
+    #expect(try await world.closes().isEmpty)
+    #expect(try await world.deposit(of: MoneyGameWorld.february) == nil)
+    let game = try await world.game()
+    #expect(game.newUnjudged.map(\.key) == [MoneyCloseKey(budget: HomeBudget.id, periodStart: MoneyGameWorld.february)])
+    #expect(game.hasNewResults && game.newCloses.isEmpty)
+    game.acknowledgeCloses()
+    #expect(!game.hasNewResults, "seen on this device")
+
+    let february = MoneyCloseKey(budget: HomeBudget.id, periodStart: MoneyGameWorld.february)
+    try await world.context.writer.write { issuer, transaction in
+      let close = try BudgetPeriodClose(budgetId: HomeBudget.id, periodStart: MoneyGameWorld.february, outcome: .unscored, deposited: false)
+      let command = try issuer.issue(.budgetClosePeriod(close), in: &transaction)
+      let deposit = SavingsDeposit(
+        amountMinor: 0, currency: MoneyGameWorld.euro, closedOn: TestClock.day(2), command: command.id, spentMinor: 0, limitMinor: MoneyGameWorld.homeLimit,
+        medianExpenseMinor: nil)
+      _ = try SavingsDepositRecord(budget: HomeBudget.id, periodStart: MoneyGameWorld.february, deposit: deposit).create(in: &transaction)
+    }
+    try await TestClock.until("a device that judged February closes it") { game.newCloses.map(\.key) == [february] }
+    #expect(game.newUnjudged.isEmpty, "the close replaces the notice")
   }
 
   @Test("should never follow the demo's vault")
