@@ -2,8 +2,10 @@ import Foundation
 import MemoirCore
 
 /// How a metric's values are shown and typed (`metricDisplay`, `metricInputValue`, `readMetricEntry` in `quick-logs.rules.ts`). Water is kept in
-/// millilitres and shown and typed in litres; a duration is kept in whole minutes and typed in hours.
+/// millilitres and shown and typed in litres; a duration is kept in whole minutes and typed in hours, except workout minutes, typed in minutes.
 nonisolated enum MetricFormat {
+  static func isTypedInMinutes(_ metric: MetricDescriptor) -> Bool { metric.builtin == .workoutMinutes }
+
   static func name(_ metric: MetricDescriptor) -> String {
     metric.builtin.map(name) ?? metric.name
   }
@@ -24,6 +26,7 @@ nonisolated enum MetricFormat {
   /// The unit beside the field the owner types in.
   static func inputUnit(_ metric: MetricDescriptor) -> String? {
     if metric.builtin == .water { return String(localized: "L", table: "Log") }
+    if isTypedInMinutes(metric) { return unit(metric) }
     if metric.valueType == .known(.duration) { return String(localized: "h", table: "Log") }
     return unit(metric)
   }
@@ -63,6 +66,7 @@ nonisolated enum MetricFormat {
   /// The stored value as the owner would type it back, every millilitre and minute kept.
   static func input(_ value: DecimalText, of metric: MetricDescriptor, locale: Locale = .current) -> String {
     if metric.builtin == .water, let litres = DecimalInput.shifted(value, by: -3) { return DecimalInput.text(litres, locale: locale) }
+    if isTypedInMinutes(metric) { return DecimalInput.text(value, locale: locale) }
     if metric.valueType == .known(.duration), let minutes = LogFormat.decimal(value) {
       return (minutes / 60).formatted(.number.precision(.fractionLength(0...3)).grouping(.never).locale(locale))
     }
@@ -79,6 +83,7 @@ nonisolated enum MetricFormat {
     case .success(let value): typed = value
     }
     if metric.builtin == .water { return DecimalInput.shifted(typed, by: 3).map(Result.success) ?? .failure(.notANumber) }
+    if isTypedInMinutes(metric) { return typed.text.contains(".") ? .failure(.notWhole) : .success(typed) }
     if metric.valueType == .known(.duration) {
       guard let hours = LogFormat.decimal(typed) else { return .failure(.notANumber) }
       var minutes = hours * 60

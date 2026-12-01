@@ -58,10 +58,12 @@ struct MemoirApp: App {
         MemoirSettingsScene(
           vault: active.vault, services: active.ai, sync: active.sync, effects: windows.isDemo ? nil : delegate.modules, tabs: settingsTabs
         )
+        .diagnostics(.memoir(active.vault.opened, sync: active.sync, ai: active.ai))
         .demoOffer(delegate.demo)
         .appDefaults(.memoir)
         .uiTestPresentation()
       }
+      .windowResizability(.contentMinSize)
     #endif
   }
 }

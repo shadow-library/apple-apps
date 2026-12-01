@@ -104,6 +104,36 @@ struct WeightModelTests {
     #expect(model.problem == nil)
   }
 
+  @Test("should judge a typed weight while it is typed and allow Save only for one that will be accepted")
+  func validatesWhileTyping() throws {
+    let model = model(try QuestsTesting.context())
+    #expect(model.shownProblem == nil && model.canSave == false)
+    for typed in ["0", "500", "5000", "29.9", "72,5", "abc"] {
+      model.input = typed
+      #expect(model.shownProblem != nil && model.canSave == false, "\(typed)")
+    }
+    for typed in ["30", "72.4", "250"] {
+      model.input = typed
+      #expect(model.shownProblem == nil && model.canSave, "\(typed)")
+    }
+    model.unit = .pounds
+    model.input = "160"
+    #expect(model.shownProblem == nil && model.canSave)
+    model.input = "700"
+    #expect(model.shownProblem?.contains("lb") == true && model.canSave == false)
+  }
+
+  @Test("should accept a comma as the decimal separator where the locale writes one")
+  func readsALocalDecimal() throws {
+    let preference = WeightUnitPreference(suiteName: LogTesting.suite())
+    preference.unit = .kilograms
+    let model = WeightModel(context: try QuestsTesting.context(), preference: preference, locale: Locale(identifier: "de_DE"))
+    model.input = "72,5"
+    #expect(model.shownProblem == nil && model.canSave)
+    model.input = "72.5"
+    #expect(model.shownProblem != nil && model.canSave == false)
+  }
+
   @Test("should show the 7-day average and the 90-day change from the restricted store")
   func showsTheTrend() async throws {
     let context = try QuestsTesting.context()

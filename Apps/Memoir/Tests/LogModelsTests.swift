@@ -92,6 +92,20 @@ struct LogModelsTests {
     }
   }
 
+  @Test("should refuse calories beyond the one-meal limit and keep the limit itself")
+  func boundsMealCalories() {
+    var draft = MealDraft()
+    draft.name = "Soup"
+    draft.calories = MealDraft.maxCalories
+    #expect(draft.caloriesProblem == nil && draft.isComplete)
+    draft.calories = MealDraft.maxCalories + 1
+    #expect(draft.caloriesProblem != nil && draft.isComplete == false)
+    draft.calories = 99_999_999
+    #expect(draft.isComplete == false)
+    draft.calories = -1
+    #expect(draft.isComplete == false)
+  }
+
   @Test("should log a typed meal with zero calories, and refuse one without calories or a name")
   func logsATypedMeal() async throws {
     let context = try QuestsTesting.context()

@@ -100,14 +100,14 @@ struct WeightView: View {
             .keyboardType(.decimalPad)
           #endif
           .onSubmit { Task { await model.save() } }
-          .shadowValidation(model.problem.map { Text(verbatim: $0) }, identifier: LogAccessibilityID.weightProblem)
+          .shadowValidation(model.shownProblem.map { Text(verbatim: $0) }, identifier: LogAccessibilityID.weightProblem)
           Button {
             Task { await model.save() }
           } label: {
             Text("Save", tableName: "Log")
           }
           .buttonStyle(.shadowFilled)
-          .disabled(model.isSaving || model.input.isEmpty)
+          .disabled(!model.canSave)
           .accessibilityIdentifier(LogAccessibilityID.weightSave)
         }
         Text("One value a day. Saving again replaces today’s.", tableName: "Log").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)

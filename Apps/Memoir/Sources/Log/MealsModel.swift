@@ -10,12 +10,16 @@ nonisolated struct MealDraft: Equatable, Sendable {
   var mealType = MealType.cooked
   var touched = false
 
+  static let maxCalories = 20_000
+
   var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
   /// `mealCaloriesError` (`quick-logs.rules.ts:54-58`).
   var caloriesProblem: String? {
     guard let calories else { return String(localized: "Enter the calories — zero is a valid answer.", table: "Log") }
-    return calories < 0 ? String(localized: "Calories are a whole number, zero or more.", table: "Log") : nil
+    if calories < 0 { return String(localized: "Calories are a whole number, zero or more.", table: "Log") }
+    if calories > Self.maxCalories { return String(localized: "Calories are at most \(Self.maxCalories.formatted()) in one meal.", table: "Log") }
+    return nil
   }
 
   var isComplete: Bool { !trimmedName.isEmpty && caloriesProblem == nil }

@@ -19,6 +19,7 @@ nonisolated enum SettingsAccessibilityID {
   static let windowTabFeatures = "memoir.settings.window.tab-features"
   static let windowTabAi = "memoir.settings.window.tab-ai"
   static let windowTabSync = "memoir.settings.window.tab-sync"
+  static let windowTabAbout = "memoir.settings.window.tab-about"
   static let dayWake = "memoir.settings.day.wake"
   static let daySleep = "memoir.settings.day.sleep"
   static let dayScheduleProblem = "memoir.settings.day.schedule-problem"
@@ -65,6 +66,7 @@ nonisolated enum SettingsAccessibilityID {
     windowTabFeatures,
     windowTabAi,
     windowTabSync,
+    windowTabAbout,
     dayWake,
     daySleep,
     dayScheduleProblem,

@@ -89,7 +89,9 @@ private struct FeaturesToggles: View {
     } footer: {
       Text(
         "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
-        tableName: "Settings")
+        tableName: "Settings"
+      )
+      .fixedSize(horizontal: false, vertical: true)
     }
   }
 }

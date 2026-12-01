@@ -70,6 +70,23 @@ struct LogInputTests {
     #expect(MetricFormat.input(try Self.decimal("450"), of: sleep, locale: Self.english) == "7.5")
   }
 
+  @Test("should type and show workout minutes in minutes while the stored whole minutes stay as they are")
+  func typesWorkoutInMinutes() async throws {
+    let builtins = try await LogTesting.builtinDescriptors()
+    let workout = try #require(builtins[.workoutMinutes])
+    let sleep = try #require(builtins[.sleep])
+    #expect(MetricFormat.inputUnit(workout) == MetricFormat.unit(workout))
+    #expect(MetricFormat.inputUnit(sleep) == String(localized: "h", table: "Log"))
+    #expect(MetricFormat.stored("45", for: workout, locale: Self.english) == .success(try Self.decimal("45")))
+    #expect(MetricFormat.stored("45.5", for: workout, locale: Self.english) == .failure(.notWhole))
+    #expect(MetricFormat.stored("0,5", for: workout, locale: Self.german) == .failure(.notWhole))
+    #expect(MetricFormat.stored("-5", for: workout, locale: Self.english) == .failure(.negative))
+    #expect(MetricFormat.stored("", for: workout, locale: Self.english) == .failure(.empty))
+    #expect(MetricFormat.input(try Self.decimal("90"), of: workout, locale: Self.english) == "90")
+    let stored = try Self.decimal("90")
+    #expect(MetricFormat.stored(MetricFormat.input(stored, of: workout, locale: Self.german), for: workout, locale: Self.german) == .success(stored))
+  }
+
   @Test("should give its example in the locale's decimal format")
   func givesALocalExample() {
     #expect(MetricEntryProblem.notANumber.message(for: "Steps", locale: Self.german).contains("7,5"))

@@ -53,7 +53,18 @@
           }
         }
         .accessibilityIdentifier(SettingsAccessibilityID.windowTabSync)
+        Tab(value: SettingsTabs.Tab.about) {
+          NavigationStack {
+            AboutView(identity: .memoir, disclosures: AboutDisclosure.memoir)
+          }
+          .shadowTheme()
+          .frame(minWidth: 520, idealWidth: 600, minHeight: 480, idealHeight: 640)
+        } label: {
+          AboutLabel(identity: .memoir)
+        }
+        .accessibilityIdentifier(SettingsAccessibilityID.windowTabAbout)
       }
+      .navigationTitle(Text("Settings", tableName: "Settings"))
       .onDisappear { tabs.syncKeys = nil }
     }
   }

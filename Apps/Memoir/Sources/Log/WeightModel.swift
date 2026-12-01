@@ -36,7 +36,9 @@ final class WeightModel {
   let context: MemoirScreenContext
   let overview = ReadObserver<WeightOverview>()
   let caps = ReadObserver<EntryCapsOverview>()
-  var input = ""
+  var input = "" {
+    didSet { if input != oldValue { problem = nil } }
+  }
   private(set) var problem: String?
   private(set) var isSaving = false
   private(set) var failure: PresentedError?
@@ -86,6 +88,19 @@ final class WeightModel {
       return .failure(.outOfRange)
     }
     return .success(kilograms)
+  }
+
+  var shownProblem: String? {
+    if let problem { return problem }
+    guard !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+    guard case .failure(let problem) = kilograms() else { return nil }
+    return problem.message(in: unit, locale: locale)
+  }
+
+  var canSave: Bool {
+    guard !isSaving, !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+    if case .success = kilograms() { return true }
+    return false
   }
 
   /// Saving a day that already has a weight asks first; a confirmed save replaces it and earns nothing more.

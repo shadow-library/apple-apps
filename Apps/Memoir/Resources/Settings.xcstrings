@@ -518,6 +518,17 @@
         }
       }
     },
+    "Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
     "Sleep and wake time can’t be the same.": {
       "extractionState": "manual",
       "localizations": {

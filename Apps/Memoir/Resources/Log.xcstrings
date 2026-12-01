@@ -633,6 +633,17 @@
         }
       }
     },
+    "Calories are at most %@ in one meal.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calories are at most %@ in one meal."
+          }
+        }
+      }
+    },
     "Calories burned": {
       "extractionState": "manual",
       "localizations": {
