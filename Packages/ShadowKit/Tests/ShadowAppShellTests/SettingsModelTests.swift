@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import ShadowAI
 import ShadowKeychain
 import Testing
@@ -109,8 +110,69 @@ struct SettingsModelTests {
       Issue.record("The write failure was not reported.")
       return
     }
-    #expect(error.detail == "secure_store.unexpected_status (-34018)")
+    #expect(error.detail == CredentialReadError.keychainUnavailable.code)
+    #expect(error.headline == AIErrors.headline(for: CredentialReadError.keychainUnavailable))
     #expect(model.storedKeys.isEmpty)
+  }
+
+  @Test(
+    "should refuse a key with inner whitespace or characters a header cannot carry before checking it, offering no Save Anyway",
+    arguments: ["sk-ant-abc def", "sk-ant-abc…", "sk-ant-ab\u{00A0}cd"])
+  func shouldRefuseAKeyAHeaderCannotCarry(draft: String) async throws {
+    let checks = CallCount()
+    let world = try SettingsFixtures.world { _, _ in
+      checks.increment()
+      return .unverified(.transport(.notConnectedToInternet))
+    }
+    defer { world.tearDown() }
+    let model = AISettingsModel(services: world.services, store: world.store)
+    entry(model, .anthropic, draft)
+
+    await model.submitKey(for: .anthropic)
+    await model.saveUnverified(for: .anthropic)
+
+    guard case .rejected = model.entry(.anthropic) else {
+      Issue.record("The malformed key was not refused: \(model.entry(.anthropic))")
+      return
+    }
+    #expect(checks.value == 0)
+    #expect(world.secure.accounts.isEmpty)
+  }
+
+  @Test(
+    "should show a keychain that refuses the build on the key, not ask for a key as if none were saved",
+    arguments: [
+      (SecureStoreError.unexpectedStatus(errSecMissingEntitlement), CredentialReadError.keychainUnavailable),
+      (.unexpectedStatus(errSecInteractionNotAllowed), .deviceLocked),
+      (.unexpectedStatus(errSecNotAvailable), .unreadable(code: "secure_store.unexpected_status")),
+    ])
+  func shouldShowAKeychainThatRefusesTheBuild(failure: SecureStoreError, reason: CredentialReadError) async throws {
+    let world = try SettingsFixtures.world()
+    defer { world.tearDown() }
+    world.secure.readFailure = failure
+    let model = AISettingsModel(services: world.services, store: world.store)
+
+    await model.load()
+
+    #expect(model.storedKeys.isEmpty)
+    #expect(model.unreadableKeys[.anthropic] == AIErrors.presented(reason, app: .fixture))
+    #expect(model.failure == nil)
+  }
+
+  @Test("should flag a saved key a header cannot carry on the settings screen, keeping it removable")
+  func shouldFlagASavedMalformedKey() async throws {
+    let world = try SettingsFixtures.world()
+    defer { world.tearDown() }
+    try world.secure.setString("sk-ant-abc def", forKey: "ai.anthropic.api-key")
+    let model = AISettingsModel(services: world.services, store: world.store)
+
+    await model.load()
+
+    #expect(model.storedKeys == [.anthropic])
+    #expect(model.unreadableKeys[.anthropic] == AIErrors.presented(CredentialReadError.malformed, app: .fixture))
+    #expect(model.unreadableKeys[.openRouter] == nil)
+    await model.removeKey(.anthropic)
+    #expect(model.unreadableKeys.isEmpty && model.storedKeys.isEmpty)
   }
 
   @Test("should refuse an empty draft and ignore a second submit while checking")

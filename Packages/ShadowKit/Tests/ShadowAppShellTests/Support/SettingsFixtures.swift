@@ -10,15 +10,24 @@ import Synchronization
 final class FakeSecureStore: SecureStore {
   private let items = Mutex<[String: Data]>([:])
   private let failing = Mutex(false)
+  private let readFailing = Mutex<SecureStoreError?>(nil)
 
   var failsWrites: Bool {
     get { failing.withLock { $0 } }
     set { failing.withLock { $0 = newValue } }
   }
 
+  var readFailure: SecureStoreError? {
+    get { readFailing.withLock { $0 } }
+    set { readFailing.withLock { $0 = newValue } }
+  }
+
   var accounts: [String] { items.withLock { $0.keys.sorted() } }
 
-  func data(forKey key: String) throws(SecureStoreError) -> Data? { items.withLock { $0[key] } }
+  func data(forKey key: String) throws(SecureStoreError) -> Data? {
+    if let readFailure { throw readFailure }
+    return items.withLock { $0[key] }
+  }
 
   func setData(_ data: Data, forKey key: String) throws(SecureStoreError) {
     guard !failsWrites else { throw .unexpectedStatus(-34018) }

@@ -155,17 +155,6 @@
         }
       }
     },
-    "Calls still waiting for their price: %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calls still waiting for their price: %lld"
-          }
-        }
-      }
-    },
     "Cancel": {
       "extractionState": "manual",
       "localizations": {
@@ -650,17 +639,6 @@
         }
       }
     },
-    "This month’s AI spend limit of %@ is reached. Questions wait until next month or until you raise it in AI settings.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This month’s AI spend limit of %@ is reached. Questions wait until next month or until you raise it in AI settings."
-          }
-        }
-      }
-    },
     "Time": {
       "extractionState": "manual",
       "localizations": {
@@ -679,17 +657,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Today"
-          }
-        }
-      }
-    },
-    "Today’s AI spend limit of %@ is reached. Questions wait until tomorrow or until you raise it in AI settings.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today’s AI spend limit of %@ is reached. Questions wait until tomorrow or until you raise it in AI settings."
           }
         }
       }
@@ -811,6 +778,114 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your quests, progress and logs"
+          }
+        }
+      }
+    },
+    "Today’s AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Questions wait until tomorrow or until you raise it in AI settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today’s AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Questions wait until tomorrow or until you raise it in AI settings."
+          }
+        }
+      }
+    },
+    "This month’s AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Questions wait until next month or until you raise it in AI settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month’s AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Questions wait until next month or until you raise it in AI settings."
+          }
+        }
+      }
+    },
+    "%lld calls waiting for their price, counted at about %@ each.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@calls@, counted at about %2$@ each."
+          },
+          "substitutions": {
+            "calls": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg call waiting for its price"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg calls waiting for their price"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld calls waiting for their price, not counted yet: no call has a price to estimate them from.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@calls@, not counted yet: no call has a price to estimate %#@them@ from."
+          },
+          "substitutions": {
+            "calls": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg call waiting for its price"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg calls waiting for their price"
+                    }
+                  }
+                }
+              }
+            },
+            "them": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "it"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "them"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

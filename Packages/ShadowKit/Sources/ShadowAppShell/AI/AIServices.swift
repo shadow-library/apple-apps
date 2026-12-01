@@ -36,6 +36,12 @@ public nonisolated struct AISettingsStore {
   }
 }
 
+public nonisolated enum ProviderKeyState: Equatable, Sendable {
+  case stored
+  case missing
+  case unreadable(CredentialReadError)
+}
+
 public nonisolated struct ProviderKeys: ModelCredentialSource {
   let store: any SecureStore
   private let origins: [ModelProviderKind: URL]
@@ -49,9 +55,17 @@ public nonisolated struct ProviderKeys: ModelCredentialSource {
     ProviderKeys(store: store, origins: [.anthropic: AnthropicConfiguration.defaultOrigin, .openRouter: OpenRouterConfiguration.defaultOrigin])
   }
 
-  public func credential(for provider: ModelProviderKind) async -> ProviderCredential? {
-    guard let origin = origins[provider], let secret = try? store.string(forKey: Self.account(provider)) else { return nil }
-    return ProviderCredential(origin: origin, secret: secret)
+  public func credential(for provider: ModelProviderKind) async throws(CredentialReadError) -> ProviderCredential? {
+    guard let origin = origins[provider] else { return nil }
+    let secret: String?
+    do {
+      secret = try store.string(forKey: Self.account(provider))
+    } catch {
+      throw CredentialReadError(error)
+    }
+    guard let secret else { return nil }
+    guard let credential = ProviderCredential(origin: origin, secret: secret) else { throw .malformed }
+    return credential
   }
 
   public func makeCredential(_ secret: String, for provider: ModelProviderKind) -> ProviderCredential? {
@@ -63,6 +77,14 @@ public nonisolated struct ProviderKeys: ModelCredentialSource {
     try store.data(forKey: Self.account(provider)) != nil
   }
 
+  public func state(of provider: ModelProviderKind) -> ProviderKeyState {
+    do {
+      return try contains(provider) ? .stored : .missing
+    } catch {
+      return .unreadable(CredentialReadError(error))
+    }
+  }
+
   public func save(_ credential: ProviderCredential, for provider: ModelProviderKind) throws(SecureStoreError) {
     try store.setString(credential.secret, forKey: Self.account(provider))
   }
@@ -72,6 +94,20 @@ public nonisolated struct ProviderKeys: ModelCredentialSource {
   }
 
   private static func account(_ provider: ModelProviderKind) -> String { "ai.\(provider.rawValue).api-key" }
+}
+
+extension CredentialReadError {
+  public nonisolated init(_ error: SecureStoreError) {
+    if error.isMissingEntitlement {
+      self = .keychainUnavailable
+    } else if error.isInteractionNotAllowed {
+      self = .deviceLocked
+    } else if case .decoding = error {
+      self = .malformed
+    } else {
+      self = .unreadable(code: error.code)
+    }
+  }
 }
 
 public nonisolated struct GrantedConsent: Equatable, Identifiable, Sendable {
@@ -182,8 +218,8 @@ public final class AIServices {
 
   public var isDemo: Bool { demo != nil }
 
-  /// Whether a standard call has a provider to go to: always in the demo, otherwise once the chosen provider's key is stored.
-  public var hasUsableProvider: Bool { isDemo || (try? keys.contains(settings.provider)) == true }
+  /// Whether a standard call has a provider to go to: always in the demo, otherwise once the chosen provider's key is stored and readable.
+  public var hasUsableProvider: Bool { isDemo || keys.state(of: settings.provider) == .stored }
 
   /// OpenRouter routes a pace only to the model the owner assigned it; the other providers route every pace themselves.
   public var assignsEveryPace: Bool {
@@ -300,7 +336,7 @@ public final class AIServices {
 
   /// The listing request carries the OpenRouter key, so it goes out only while OpenRouter is the chosen provider, and once per list.
   public func loadOpenRouterModelsIfChosen() async {
-    guard settings.provider == .openRouter, openRouterModels.isEmpty, (try? keys.contains(.openRouter)) == true else { return }
+    guard settings.provider == .openRouter, openRouterModels.isEmpty, keys.state(of: .openRouter) == .stored else { return }
     try? await refreshOpenRouterModels()
   }
 

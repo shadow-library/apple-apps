@@ -27,7 +27,8 @@ public struct ProviderCredential: Sendable {
   public let secret: String
   private let endpoint: Endpoint
 
-  /// Accepts an https origin (http only for a loopback host) with no path, query or fragment, and a secret without control characters; surrounding whitespace is trimmed.
+  /// Accepts an https origin (http only for a loopback host) with no path, query or fragment, and a secret of visible ASCII only, since it travels in a
+  /// header; surrounding whitespace is trimmed, inner whitespace refuses it.
   public init?(origin: URL, secret: String) {
     guard let endpoint = Endpoint(origin) else { return nil }
     switch endpoint.scheme {
@@ -37,7 +38,7 @@ public struct ProviderCredential: Sendable {
     }
     guard ["", "/"].contains(origin.path(percentEncoded: true)), origin.query(percentEncoded: true) == nil, origin.fragment(percentEncoded: true) == nil else { return nil }
     let trimmed = secret.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !trimmed.isEmpty, !trimmed.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) else { return nil }
+    guard !trimmed.isEmpty, trimmed.utf8.allSatisfy({ (0x21...0x7E).contains($0) }) else { return nil }
     self.origin = origin
     self.secret = trimmed
     self.endpoint = endpoint

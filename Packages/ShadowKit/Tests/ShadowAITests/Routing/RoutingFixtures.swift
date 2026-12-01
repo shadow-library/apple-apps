@@ -7,9 +7,11 @@ import ShadowTestSupport
 
 struct StaticCredentials: ModelCredentialSource {
   let credentials: [ModelProviderKind: ProviderCredential]
+  var readFailure: CredentialReadError?
 
-  func credential(for provider: ModelProviderKind) async -> ProviderCredential? {
-    credentials[provider]
+  func credential(for provider: ModelProviderKind) async throws(CredentialReadError) -> ProviderCredential? {
+    if let readFailure { throw readFailure }
+    return credentials[provider]
   }
 }
 

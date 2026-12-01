@@ -309,7 +309,7 @@ public final class AttemptRunner: Sendable {
     do {
       try AttemptRecords.update(id, AttemptUpdate(settlement: settlement), by: writer, in: &transaction)
     } catch .attemptSettled, .notWriter {
-      logger.notice("An attempt this device ran was already settled or is not its own attempt=\(id.uuid.lowercasedString, privacy: .public)")
+      logger.notice("An attempt this device ran was already settled or is not its own attempt=\(id.uuid.lowercasedString, privacy: .private(mask: .hash))")
     }
     try JobsLocal.forget(id, in: transaction.database)
   }

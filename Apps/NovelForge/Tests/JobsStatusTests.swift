@@ -1,5 +1,6 @@
 import Foundation
 import NovelForgeCore
+import ShadowAI
 import ShadowAppShell
 import ShadowCore
 import ShadowJobs
@@ -180,6 +181,17 @@ struct JobsStatusTests {
     #expect(status.lines == [ChapterJobLine(job: job, kind: .generate, state: .failed(failure), actions: [.tryAgain])])
     #expect(try await world.status(.mac, here: .elsewhere).lines.map(\.actions) == [[]])
     #expect(JobsErrors.failure(failure) == String(localized: "Couldn't reach the model. Try again shortly.", table: "Jobs"))
+  }
+
+  @Test func shouldExplainAJobStoppedByAnUnreadableKeyByItsReason() {
+    let reasons: [CredentialReadError] = [.keychainUnavailable, .deviceLocked, .malformed, .unreadable(code: "secure_store.unexpected_status")]
+    let missing = JobsErrors.failure(AttemptFailure(code: TaskRouterError.credentialMissing(.anthropic).code, message: ""))
+    let generic = JobsErrors.failure(AttemptFailure(code: "new.code", message: ""))
+    let headlines = reasons.map { JobsErrors.failure(AttemptFailure(code: TaskRouterError.credentialUnreadable(.anthropic, $0).code, message: "")) }
+
+    #expect(Set(headlines).count == reasons.count)
+    #expect(!headlines.contains(missing) && !headlines.contains(generic))
+    #expect(reasons.allSatisfy { JobsErrors.headline(code: ModelError.credentialUnreadable($0).code) != nil })
   }
 
   @Test func shouldLabelEveryStatusWithTheReferencesChipAndIntent() {

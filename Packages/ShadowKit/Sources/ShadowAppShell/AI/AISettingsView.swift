@@ -84,7 +84,7 @@ public struct AISettingsView: View {
         }
         .pickerStyle(.segmented)
         .shellID(.aiSettingsProviderPicker)
-        if !model.storedKeys.contains(model.provider) {
+        if !model.storedKeys.contains(model.provider) && model.unreadableKeys[model.provider] == nil {
           ShadowCallout(
             Text("Add your \(model.provider.displayName) key below to use it.", tableName: "AISettings", bundle: .module), intent: .warning, systemImage: "key",
             identifier: ShellAccessibilityID.aiSettingsMissingKeyNotice.id

@@ -47,6 +47,14 @@ enum ChatErrors {
       return copy("This reply was interrupted", "The app closed while it was being written.")
     case "routing.credential_missing":
       return copy("No AI key is set up", "Add your key in AI settings, then try again.", opensSettings: true)
+    case "credential.keychain_unavailable":
+      return copy("This build can't use the keychain", "Your AI key can't be read on this device, so nothing was sent.")
+    case "credential.device_locked":
+      return copy("Unlock this device first", "Your AI key can be read once this device has been unlocked.")
+    case "credential.malformed":
+      return copy("Your saved AI key can't be used", "Paste it again in AI settings, then try again.", opensSettings: true)
+    case "credential.unreadable":
+      return copy("Your AI key couldn't be read", "Nothing was sent. Try again in a moment.")
     case "routing.consent_required":
       return copy("Novel Forge needs your permission first", "Try again to choose whether to send this.")
     case "routing.no_route", "routing.unrestricted_model_missing", "routing.provider_missing", "model.no_eligible_model":
@@ -86,6 +94,7 @@ enum ChatErrors {
   private static func opensSettings(_ error: TaskRouterError) -> Bool {
     switch error {
     case .noRoute, .unrestrictedModelMissing, .providerMissing, .credentialMissing, .dailySpendLimitReached, .monthlySpendLimitReached: true
+    case .credentialUnreadable(_, let reason): reason == .malformed
     case .consentRequired, .spendUnavailable, .ledger: false
     }
   }

@@ -1,14 +1,21 @@
 import Foundation
 
 public protocol ModelCredentialSource: Sendable {
-  func credential(for provider: ModelProviderKind) async -> ProviderCredential?
+  /// Nil when no key is stored; a key that is stored but cannot be read throws.
+  func credential(for provider: ModelProviderKind) async throws(CredentialReadError) -> ProviderCredential?
 }
 
 extension ModelCredentialSource {
-  /// The loader an adapter takes; a missing key surfaces as `authentication`.
+  /// The loader an adapter takes; a missing key surfaces as `authentication`, one that cannot be read as `credentialUnreadable`.
   public func credentialLoader(for provider: ModelProviderKind) -> @Sendable () async throws(ModelError) -> ProviderCredential {
     { () async throws(ModelError) -> ProviderCredential in
-      guard let credential = await credential(for: provider) else { throw .authentication }
+      let credential: ProviderCredential?
+      do throws(CredentialReadError) {
+        credential = try await self.credential(for: provider)
+      } catch {
+        throw .credentialUnreadable(error)
+      }
+      guard let credential else { throw .authentication }
       return credential
     }
   }

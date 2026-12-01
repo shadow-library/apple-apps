@@ -117,8 +117,22 @@ struct TaskRouterAdmissionTests {
     }
   }
 
-  @Test("should not count pending calls toward the limit")
-  func pendingNotCounted() async throws {
+  @Test("should count pending calls at the mean of the month's priced calls toward the limit")
+  func pendingCountedAtEstimate() async throws {
+    let setup = try Setup()
+    try await RoutingFixture.grantConsent(host: "api.example.com", in: setup.store)
+    try await setup.spent(600)
+    try await setup.spent(9_000, outcome: .started, source: .pending)
+    let refusal = await Self.refusal(setup.router(RoutingFixture.configuration(limits: SpendLimits(daily: Cost(nanoUSD: 1_000)))))
+    guard case .dailySpendLimitReached(Cost(nanoUSD: 1_200), Cost(nanoUSD: 1_000))? = refusal else {
+      Issue.record("expected dailySpendLimitReached at the estimate, got \(String(describing: refusal))")
+      return
+    }
+    #expect(setup.sentNothing)
+  }
+
+  @Test("should count pending calls at nothing while no call was ever priced")
+  func pendingWithoutPricedCalls() async throws {
     let setup = try Setup()
     try await RoutingFixture.grantConsent(host: "api.example.com", in: setup.store)
     try await setup.spent(9_000, outcome: .started, source: .pending)
@@ -139,6 +153,35 @@ struct TaskRouterAdmissionTests {
       Issue.record("expected credentialMissing for a foreign key")
       return
     }
+  }
+
+  @Test(
+    "should refuse a key the keychain cannot read with the keychain's reason, not as a missing key",
+    arguments: [
+      CredentialReadError.keychainUnavailable, .deviceLocked, .malformed, .unreadable(code: "secure_store.unexpected_status"),
+    ])
+  func credentialUnreadable(reason: CredentialReadError) async throws {
+    let setup = try Setup()
+    try await RoutingFixture.grantConsent(host: "api.example.com", in: setup.store)
+    let unreadable = StaticCredentials(credentials: RoutingFixture.allCredentials.credentials, readFailure: reason)
+
+    let refusal = await Self.refusal(setup.router(credentials: unreadable))
+
+    #expect(refusal?.code == reason.code)
+    guard case .credentialUnreadable(.anthropic, reason)? = refusal else {
+      Issue.record("expected credentialUnreadable, got \(String(describing: refusal))")
+      return
+    }
+    #expect(setup.sentNothing)
+  }
+
+  @Test("should give an adapter's key loader the keychain's reason, and authentication only for a missing key")
+  func credentialLoaderReasons() async {
+    let unreadable = StaticCredentials(credentials: [:], readFailure: .keychainUnavailable).credentialLoader(for: .anthropic)
+    let missing = StaticCredentials(credentials: [:]).credentialLoader(for: .anthropic)
+
+    await #expect(throws: ModelError.credentialUnreadable(.keychainUnavailable)) { try await unreadable() }
+    await #expect(throws: ModelError.authentication) { try await missing() }
   }
 
   @Test("should fail an unrestricted call loudly when OpenRouter is not connected, sending nothing to the standard provider")

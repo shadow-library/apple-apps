@@ -8,9 +8,16 @@ public struct ReconciliationPolicy: Sendable {
   public var backoff: Duration
   public var maxBackoff: Duration
   public var startedGrace: Duration
+  /// A call older than this is no longer looked up: OpenRouter answers 404 for a generation it will never price (a stream stopped early, another
+  /// account's call), so such calls would otherwise be asked about on every run. It stays pending, and spend caps keep counting it at an estimate.
+  public var lookupWindow: Duration
+  /// A call older than this gets one lookup per run instead of `maxAttempts`: a generation still not ready this long after it started is more likely one
+  /// OpenRouter will never price than one about to arrive.
+  public var retriedWithin: Duration
 
   public init(
-    maxEntries: Int = 50, maxConcurrent: Int = 4, maxAttempts: Int = 4, backoff: Duration = .seconds(2), maxBackoff: Duration = .seconds(30), startedGrace: Duration = .seconds(600)
+    maxEntries: Int = 50, maxConcurrent: Int = 4, maxAttempts: Int = 4, backoff: Duration = .seconds(2), maxBackoff: Duration = .seconds(30),
+    startedGrace: Duration = .seconds(600), lookupWindow: Duration = .seconds(7 * 24 * 3_600), retriedWithin: Duration = .seconds(3_600)
   ) {
     self.maxEntries = maxEntries
     self.maxConcurrent = maxConcurrent
@@ -18,6 +25,8 @@ public struct ReconciliationPolicy: Sendable {
     self.backoff = backoff
     self.maxBackoff = maxBackoff
     self.startedGrace = startedGrace
+    self.lookupWindow = lookupWindow
+    self.retriedWithin = retriedWithin
   }
 }
 
@@ -39,13 +48,17 @@ extension Ledger {
     guard let provider = lookup.provider else { return ReconciliationReport() }
     let nowMillis = Int64(now().timeIntervalSince1970 * 1_000)
     let graceMillis = Int64(policy.startedGrace.components.seconds) * 1_000
+    let oldestMillis = nowMillis - Int64(policy.lookupWindow.components.seconds) * 1_000
     let all = try await store.read { transaction in try entries(in: transaction) }
-    let candidates = all.filter { entry in
-      guard entry.costSource == .pending, entry.provider == provider, entry.generationID != nil else { return false }
+    let candidates = all.reversed().filter { entry in
+      guard entry.costSource == .pending, entry.provider == provider, entry.generationID != nil, entry.startedMillis >= oldestMillis else { return false }
       return entry.outcome != .started || entry.startedMillis + graceMillis <= nowMillis
     }
     var report = ReconciliationReport()
-    let batch = candidates.prefix(max(policy.maxEntries, 0)).compactMap { entry in entry.generationID.map { (id: entry.id, generation: $0) } }
+    let retriedSince = nowMillis - Int64(policy.retriedWithin.components.seconds) * 1_000
+    let batch = candidates.prefix(max(policy.maxEntries, 0)).compactMap { entry in
+      entry.generationID.map { (id: entry.id, generation: $0, attempts: entry.startedMillis >= retriedSince ? policy.maxAttempts : 1) }
+    }
     report.deferred = candidates.count - batch.count
     let results = await lookups(for: batch, using: lookup, policy: policy, sleep: sleep)
     for (id, result) in results.sorted(by: { $0.key.uuidString < $1.key.uuidString }) {
@@ -62,7 +75,8 @@ extension Ledger {
   }
 
   private static func lookups(
-    for batch: [(id: UUID, generation: String)], using lookup: OpenRouterGenerationLookup, policy: ReconciliationPolicy, sleep: @escaping @Sendable (Duration) async throws -> Void
+    for batch: [(id: UUID, generation: String, attempts: Int)], using lookup: OpenRouterGenerationLookup, policy: ReconciliationPolicy,
+    sleep: @escaping @Sendable (Duration) async throws -> Void
   ) async -> [UUID: Result<OpenRouterGeneration, OpenRouterGenerationError>] {
     await withTaskGroup(of: (UUID, Result<OpenRouterGeneration, OpenRouterGenerationError>).self) { group in
       var results: [UUID: Result<OpenRouterGeneration, OpenRouterGenerationError>] = [:]
@@ -71,7 +85,7 @@ extension Ledger {
       while running > 0 || !remaining.isEmpty {
         while running < max(policy.maxConcurrent, 1), let entry = remaining.popFirst() {
           running += 1
-          group.addTask { (entry.id, await attempts(of: entry.generation, using: lookup, policy: policy, sleep: sleep)) }
+          group.addTask { (entry.id, await attempts(of: entry.generation, upTo: entry.attempts, using: lookup, policy: policy, sleep: sleep)) }
         }
         guard let (id, result) = await group.next() else { break }
         running -= 1
@@ -83,7 +97,8 @@ extension Ledger {
   }
 
   private static func attempts(
-    of generationID: String, using lookup: OpenRouterGenerationLookup, policy: ReconciliationPolicy, sleep: @Sendable (Duration) async throws -> Void
+    of generationID: String, upTo maxAttempts: Int, using lookup: OpenRouterGenerationLookup, policy: ReconciliationPolicy,
+    sleep: @Sendable (Duration) async throws -> Void
   ) async -> Result<OpenRouterGeneration, OpenRouterGenerationError> {
     var delay = policy.backoff
     var attempt = 1
@@ -91,7 +106,7 @@ extension Ledger {
       do {
         return .success(try await lookup.generation(id: generationID))
       } catch {
-        guard error.isRetryable, attempt < policy.maxAttempts, !Task.isCancelled else { return .failure(error) }
+        guard error.isRetryable, attempt < maxAttempts, !Task.isCancelled else { return .failure(error) }
         var wait = delay
         if case .rateLimited(let retryAfter?) = error { wait = max(wait, retryAfter) }
         do { try await sleep(min(wait, policy.maxBackoff)) } catch { return .failure(.cancelled) }

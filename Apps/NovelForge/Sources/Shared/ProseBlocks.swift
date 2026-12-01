@@ -10,7 +10,7 @@ nonisolated enum ProseBlock: Equatable {
 }
 
 nonisolated enum ProseBlocks {
-  private static let safeSchemes: Set<String> = ["http", "https", "mailto"]
+  private static let shownSchemes: Set<String> = ["http", "https", "mailto"]
 
   static func parse(_ markdown: String) -> [ProseBlock] {
     var blocks = [ProseBlock]()
@@ -25,20 +25,26 @@ nonisolated enum ProseBlocks {
     return blocks + flush(&group)
   }
 
+  /// Model-written and synced prose can carry links steered by injected text, so none is tappable: a link reads as its text, followed by its web or mail
+  /// target in plain text when the text does not already show it.
   static func attributed(_ text: String) -> AttributedString {
     let options = AttributedString.MarkdownParsingOptions(
       allowsExtendedAttributes: false, interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
-    var attributed = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
-    for run in attributed.runs {
-      guard let link = run.link, !isSafe(link) else { continue }
-      attributed[run.range].link = nil
+    let parsed = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+    var inert = AttributedString()
+    for (link, range) in parsed.runs[\.link] {
+      var piece = AttributedString(parsed[range])
+      piece.link = nil
+      inert += piece
+      guard let link, let target = shownTarget(of: link), !String(piece.characters).contains(target) else { continue }
+      inert += AttributedString(" (\(target))")
     }
-    return attributed
+    return inert
   }
 
-  static func isSafe(_ url: URL) -> Bool {
-    guard let scheme = url.scheme?.lowercased() else { return false }
-    return safeSchemes.contains(scheme)
+  static func shownTarget(of url: URL) -> String? {
+    guard let scheme = url.scheme?.lowercased(), shownSchemes.contains(scheme) else { return nil }
+    return scheme == "mailto" ? String(url.absoluteString.dropFirst("mailto:".count)) : url.absoluteString
   }
 
   private static func flush(_ group: inout [Substring]) -> [ProseBlock] {

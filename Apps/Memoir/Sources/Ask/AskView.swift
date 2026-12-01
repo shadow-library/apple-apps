@@ -330,10 +330,10 @@ struct AskSpendCard: View {
   var body: some View {
     ShadowCard {
       VStack(alignment: .leading, spacing: Spacing.space2) {
-        row(Text("Today", tableName: "Ask"), spent: spend.summary.today, limit: spend.limits.daily)
-        row(Text("This month", tableName: "Ask"), spent: spend.summary.month, limit: spend.limits.monthly)
-        if spend.summary.pendingCalls > 0 {
-          Text("Calls still waiting for their price: \(spend.summary.pendingCalls)", tableName: "Ask")
+        row(Text("Today", tableName: "Ask"), spent: spend.summary.estimatedToday, limit: spend.limits.daily)
+        row(Text("This month", tableName: "Ask"), spent: spend.summary.estimatedMonth, limit: spend.limits.monthly)
+        if let pending = Self.pendingLine(spend.summary) {
+          Text(verbatim: pending)
             .shadowFont(.footnote)
             .foregroundStyle(ShadowColor.textSecondary)
         }
@@ -360,13 +360,26 @@ struct AskSpendCard: View {
     }
   }
 
+  /// The totals above already count these calls at the estimate, so the card agrees with the cap that holds a question.
+  static func pendingLine(_ summary: SpendSummary) -> String? {
+    guard summary.pendingCalls > 0 else { return nil }
+    guard summary.estimateBasis != .nothingPriced else {
+      return String(localized: "\(summary.pendingCalls) calls waiting for their price, not counted yet: no call has a price to estimate them from.", table: "Ask")
+    }
+    return String(localized: "\(summary.pendingCalls) calls waiting for their price, counted at about \(AskCopy.money(summary.pendingCallEstimate)) each.", table: "Ask")
+  }
+
   static func capText(_ decision: SpendDecision) -> Text {
     switch decision {
     case .allowed: Text(verbatim: "")
     case .dailyLimitReached(_, let limit):
-      Text("Today’s AI spend limit of \(AskCopy.money(limit)) is reached. Questions wait until tomorrow or until you raise it in AI settings.", tableName: "Ask")
+      Text(
+        "Today’s AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of \(AskCopy.money(limit)). Questions wait until tomorrow or until you raise it in AI settings.",
+        tableName: "Ask")
     case .monthlyLimitReached(_, let limit):
-      Text("This month’s AI spend limit of \(AskCopy.money(limit)) is reached. Questions wait until next month or until you raise it in AI settings.", tableName: "Ask")
+      Text(
+        "This month’s AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of \(AskCopy.money(limit)). Questions wait until next month or until you raise it in AI settings.",
+        tableName: "Ask")
     }
   }
 }

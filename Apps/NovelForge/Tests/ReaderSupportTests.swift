@@ -77,16 +77,45 @@ struct ProseBlocksTests {
 
     #expect(blocks == [.paragraph("\\<script>x\\</script> go")])
     let attributed = ProseBlocks.attributed("[a](javascript:x) [b](https://example.com)")
-    let links = attributed.runs.compactMap(\.link)
-    #expect(links == [URL(string: "https://example.com")!])
+    #expect(attributed.runs.compactMap(\.link).isEmpty)
+    #expect(String(attributed.characters) == "a b (https://example.com)")
   }
 
-  @Test("should drop a link whose scheme is not web or mail")
-  func schemeFilter() {
-    #expect(!ProseBlocks.isSafe(URL(string: "file:///etc/passwd")!))
-    #expect(!ProseBlocks.isSafe(URL(string: "relative/path")!))
-    #expect(ProseBlocks.isSafe(URL(string: "mailto:a@b.c")!))
-    #expect(ProseBlocks.isSafe(URL(string: "HTTPS://example.com")!))
+  @Test(
+    "should render every link as inert text, showing a web or mail target the text hides",
+    arguments: [
+      ("[x](https://e.example)", "x (https://e.example)"),
+      ("[x](mailto:a@b.example)", "x (a@b.example)"),
+      ("<https://e.example/path>", "https://e.example/path"),
+      ("[https://e.example](https://e.example)", "https://e.example"),
+      ("[bank](https://evil.example/login) here", "bank (https://evil.example/login) here"),
+      ("[**bold** text](https://e.example).", "bold text (https://e.example)."),
+      ("[x](javascript:alert(1))", "x"),
+      ("[x](data:text/html,hi)", "x"),
+      ("[x](file:///etc/passwd)", "x"),
+      ("[x](relative/path)", "x"),
+    ]
+  )
+  func inertLinks(markdown: String, shown: String) {
+    let attributed = ProseBlocks.attributed(markdown)
+
+    #expect(attributed.runs.allSatisfy { $0.link == nil })
+    #expect(String(attributed.characters) == shown)
+  }
+
+  @Test("should keep the emphasis around a link")
+  func keepsEmphasis() {
+    let attributed = ProseBlocks.attributed("**bold** [x](https://e.example)")
+    #expect(attributed.runs.contains { $0.inlinePresentationIntent == .stronglyEmphasized && String(attributed[$0.range].characters) == "bold" })
+    #expect(String(attributed.characters) == "bold x (https://e.example)")
+  }
+
+  @Test("should show only web and mail targets")
+  func shownTargets() {
+    #expect(ProseBlocks.shownTarget(of: URL(string: "file:///etc/passwd")!) == nil)
+    #expect(ProseBlocks.shownTarget(of: URL(string: "relative/path")!) == nil)
+    #expect(ProseBlocks.shownTarget(of: URL(string: "mailto:a@b.c")!) == "a@b.c")
+    #expect(ProseBlocks.shownTarget(of: URL(string: "HTTPS://example.com")!) == "HTTPS://example.com")
   }
 }
 

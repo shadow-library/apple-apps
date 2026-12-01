@@ -51,26 +51,6 @@
         }
       }
     },
-    "Today's AI spend limit of %@ has been reached. Raise it in AI settings or try again tomorrow.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today's AI spend limit of %@ has been reached. Raise it in AI settings or try again tomorrow."
-          }
-        }
-      }
-    },
-    "This month's AI spend limit of %@ has been reached. Raise it in AI settings or wait until next month.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This month's AI spend limit of %@ has been reached. Raise it in AI settings or wait until next month."
-          }
-        }
-      }
-    },
     "Your AI spend so far could not be worked out, so nothing was sent.": {
       "localizations": {
         "en": {
@@ -897,6 +877,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "OpenRouter also needs a model for each pace, chosen here once it is connected."
+          }
+        }
+      }
+    },
+    "Show Key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Key"
+          }
+        }
+      }
+    },
+    "Hide Key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Key"
+          }
+        }
+      }
+    },
+    "This build cannot use the keychain on this device, so it cannot keep or read AI keys.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build cannot use the keychain on this device, so it cannot keep or read AI keys."
+          }
+        }
+      }
+    },
+    "Unlock this device to use the keychain, then try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock this device to use the keychain, then try again."
+          }
+        }
+      }
+    },
+    "Your saved key is not a key that can be sent. Paste it again in AI settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your saved key is not a key that can be sent. Paste it again in AI settings."
+          }
+        }
+      }
+    },
+    "Your saved key could not be read from the keychain. Try again in a moment.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your saved key could not be read from the keychain. Try again in a moment."
+          }
+        }
+      }
+    },
+    "Today's AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Raise it in AI settings or try again tomorrow.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Raise it in AI settings or try again tomorrow."
+          }
+        }
+      }
+    },
+    "This month's AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Raise it in AI settings or wait until next month.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month's AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Raise it in AI settings or wait until next month."
           }
         }
       }

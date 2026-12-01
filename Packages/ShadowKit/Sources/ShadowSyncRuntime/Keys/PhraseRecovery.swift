@@ -49,7 +49,7 @@ public struct PhraseRecovery: Sendable {
       guard let sealed else { continue }
       found += 1
       guard let key = try? SealedRingKey.open(sealed, with: recovery, vault: vault), key.id == keyID else {
-        Self.logger.warning("Refused a sealed key copy key=\(keyID, privacy: .public)")
+        Self.logger.warning("Refused a sealed key copy key=\(keyID, privacy: .private(mask: .hash))")
         continue
       }
       opened.append(key)

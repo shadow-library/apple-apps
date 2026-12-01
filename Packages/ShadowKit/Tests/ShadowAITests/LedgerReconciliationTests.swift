@@ -38,7 +38,7 @@ struct LedgerReconciliationTests {
     return OpenRouterGenerationLookup(credential: { () async throws(ModelError) in credential }, transport: transport)
   }
 
-  private static func pending(_ id: UUID = UUID(), generation: String?, outcome: LedgerOutcome = .finished, startedMillis: Int64 = 1_700_000_000_000) -> ModelCallEntry {
+  private static func pending(_ id: UUID = UUID(), generation: String?, outcome: LedgerOutcome = .finished, startedMillis: Int64 = 1_700_099_400_000) -> ModelCallEntry {
     LedgerFixture.entry(id: id, provider: host, startedMillis: startedMillis, generationID: generation, outcome: outcome)
   }
 
@@ -177,7 +177,7 @@ struct LedgerReconciliationTests {
     #expect(report.stillPending == [entry.id: .malformed])
   }
 
-  @Test("should look up at most the per-run cap, oldest first, and report the rest as deferred")
+  @Test("should look up at most the per-run cap, newest first, and report the rest as deferred")
   func perRunCap() async throws {
     let store = try LedgerFixture.store()
     var ids: [UUID] = []
@@ -189,9 +189,60 @@ struct LedgerReconciliationTests {
     let answers = Dictionary(uniqueKeysWithValues: (0..<5).map { ("gen-\($0)", (200, Self.cost("1"))) })
     let transport = Self.transport(answers)
     let report = try await Self.reconcile(store, transport, policy: ReconciliationPolicy(maxEntries: 2))
-    #expect(Set(report.reconciled) == Set(ids.prefix(2)))
+    #expect(Set(report.reconciled) == Set(ids.suffix(2)))
     #expect(report.deferred == 3)
     #expect(transport.requests.count == 2)
+  }
+
+  @Test("should reconcile a newer call although fifty older ones are never priced")
+  func unresolvableBacklogDoesNotStall() async throws {
+    let store = try LedgerFixture.store()
+    for index in 0..<51 { try await LedgerFixture.open(Self.pending(generation: "gone-\(index)", startedMillis: 1_700_000_000_000 + Int64(index)), in: store) }
+    let newer = Self.pending(generation: "gen-new", startedMillis: 1_700_000_001_000)
+    try await LedgerFixture.open(newer, in: store)
+    let transport = Self.transport(["gen-new": (200, Self.cost("0.5"))])
+
+    let report = try await Self.reconcile(store, transport, policy: ReconciliationPolicy(maxAttempts: 1))
+
+    #expect(report.reconciled == [newer.id])
+    #expect(report.deferred == 2)
+    #expect(try await LedgerFixture.entries(store).first { $0.id == newer.id }?.costSource == .reported)
+  }
+
+  @Test("should look up a call older than an hour once per run and a recent one up to the attempt limit")
+  func oldCallsGetOneLookup() async throws {
+    let store = try LedgerFixture.store()
+    let nowMillis = Int64(Self.now.timeIntervalSince1970 * 1_000)
+    let old = Self.pending(generation: "gen-old", startedMillis: nowMillis - 2 * 3_600_000)
+    let recent = Self.pending(generation: "gen-recent", startedMillis: nowMillis - 600_000)
+    try await LedgerFixture.open(old, in: store)
+    try await LedgerFixture.open(recent, in: store)
+    let transport = Self.transport([:])
+
+    let report = try await Self.reconcile(store, transport, policy: ReconciliationPolicy(maxAttempts: 3))
+
+    let asked = transport.requests.compactMap { $0.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?.queryItems?.first?.value }
+    #expect(asked.filter { $0 == "gen-old" }.count == 1)
+    #expect(asked.filter { $0 == "gen-recent" }.count == 3)
+    #expect(report.stillPending == [old.id: .notReady, recent.id: .notReady])
+  }
+
+  @Test("should stop looking up a call older than the lookup window and leave it pending")
+  func lookupWindow() async throws {
+    let store = try LedgerFixture.store()
+    let nowMillis = Int64(Self.now.timeIntervalSince1970 * 1_000)
+    let old = Self.pending(generation: "gen-old", startedMillis: nowMillis - 8 * 86_400_000)
+    let recent = Self.pending(generation: "gen-recent", startedMillis: nowMillis - 86_400_000)
+    try await LedgerFixture.open(old, in: store)
+    try await LedgerFixture.open(recent, in: store)
+    let transport = Self.transport(["gen-old": (200, Self.cost("1")), "gen-recent": (200, Self.cost("2"))])
+
+    let report = try await Self.reconcile(store, transport)
+
+    #expect(report.reconciled == [recent.id])
+    #expect(report.deferred == 0)
+    #expect(transport.requests.count == 1)
+    #expect(try await LedgerFixture.entries(store).first { $0.id == old.id }?.costSource == .pending)
   }
 
   @Test("should bound the number of lookups in flight")

@@ -73,7 +73,8 @@ struct SyncBlobUploader {
         try await upload(row, sealedWith: key)
       } catch {
         guard case .blob(.file(let reason)) = error else { throw error }
-        SyncBlobContext.logger.error("Blob left waiting: its local file is unreadable blob=\(row.id.description, privacy: .public) reason=\(reason, privacy: .private)")
+        SyncBlobContext.logger.error(
+          "Blob left waiting: its local file is unreadable blob=\(row.id.description, privacy: .private(mask: .hash)) reason=\(reason, privacy: .private)")
       }
     }
   }
@@ -116,7 +117,7 @@ struct SyncBlobUploader {
   private func upload(_ row: SyncBlobRow, sealedWith key: VaultKey) async throws(SyncError) {
     let id = row.id
     guard context.files.exists(id) else {
-      SyncBlobContext.logger.error("Blob waiting to upload has no local file blob=\(id.description, privacy: .public)")
+      SyncBlobContext.logger.error("Blob waiting to upload has no local file blob=\(id.description, privacy: .private(mask: .hash))")
       try await context.write { try SyncBlobTable.remove(id, in: $0) }
       return
     }

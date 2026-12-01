@@ -15,21 +15,14 @@ extension Spend {
   /// or costs are malformed, but it does not read the usage. Nil when the calendar gives no month or day for `now`, so a caller can refuse rather than read zero.
   public static func summary(in transaction: ReadTransaction, now: Date, calendar: Calendar) throws(StoreError) -> SpendSummary? {
     guard let thisMonth = calendar.dateInterval(of: .month, for: now), let thisDay = calendar.dateInterval(of: .day, for: now) else { return nil }
-    var today = Cost.zero
-    var month = Cost.zero
-    var pending = 0
+    var tally = SpendTally()
     for call in try transaction.fieldValues(ofKind: LedgerSchema.modelCallKind, named: fields).values.lazy.compactMap(spentCall) {
       let started = Date(timeIntervalSince1970: Double(call.startedMillis) / 1_000)
-      guard thisMonth.start <= started, started < thisMonth.end else { continue }
-      guard call.source != .pending else {
-        pending += 1
-        continue
-      }
-      let cost = Cost(nanoUSD: max(call.cost?.nanoUSD ?? 0, 0))
-      month = saturatingAdd(month, cost)
-      if thisDay.start <= started, started < thisDay.end { today = saturatingAdd(today, cost) }
+      tally.add(
+        call.source == .pending ? nil : call.cost ?? .zero, inMonth: thisMonth.start <= started && started < thisMonth.end,
+        isToday: thisDay.start <= started && started < thisDay.end)
     }
-    return SpendSummary(today: today, month: month, pendingCalls: pending)
+    return tally.summary
   }
 
   private static func spentCall(_ fields: [String: JSONValue]) -> SpentCall? {
@@ -50,11 +43,6 @@ extension Spend {
     if let reported { return SpentCall(startedMillis: started, cost: Cost(nanoUSD: reported), source: .reported) }
     if let computed { return SpentCall(startedMillis: started, cost: Cost(nanoUSD: computed), source: .computed) }
     return isUnbillable ? SpentCall(startedMillis: started, cost: .zero, source: .computed) : SpentCall(startedMillis: started, cost: nil, source: .pending)
-  }
-
-  private static func saturatingAdd(_ lhs: Cost, _ rhs: Cost) -> Cost {
-    let (sum, overflow) = lhs.nanoUSD.addingReportingOverflow(rhs.nanoUSD)
-    return Cost(nanoUSD: overflow ? Int64.max : sum)
   }
 
   /// `.some(nil)` for an absent or null field, `nil` for a value of the wrong type.

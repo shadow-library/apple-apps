@@ -1836,6 +1836,94 @@
           }
         }
       }
+    },
+    "This build can't use the keychain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build can't use the keychain"
+          }
+        }
+      }
+    },
+    "Your AI key can't be read on this device, so nothing was sent.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your AI key can't be read on this device, so nothing was sent."
+          }
+        }
+      }
+    },
+    "Unlock this device first": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock this device first"
+          }
+        }
+      }
+    },
+    "Your AI key can be read once this device has been unlocked.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your AI key can be read once this device has been unlocked."
+          }
+        }
+      }
+    },
+    "Your saved AI key can't be used": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your saved AI key can't be used"
+          }
+        }
+      }
+    },
+    "Paste it again in AI settings, then try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste it again in AI settings, then try again."
+          }
+        }
+      }
+    },
+    "Your AI key couldn't be read": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your AI key couldn't be read"
+          }
+        }
+      }
+    },
+    "Nothing was sent. Try again in a moment.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was sent. Try again in a moment."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

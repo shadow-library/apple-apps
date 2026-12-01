@@ -62,6 +62,8 @@ struct SettingsInputTests {
     let errors: [TaskRouterError] = [
       .noRoute(task: .chat, pace: .steady), .unrestrictedModelMissing, .providerMissing(.anthropic), .credentialMissing(.openRouter), .consentRequired(request),
       .dailySpendLimitReached(spent: cost, limit: cost), .monthlySpendLimitReached(spent: cost, limit: cost), .spendUnavailable, .ledger(.invalidChange("x")),
+      .credentialUnreadable(.anthropic, .keychainUnavailable), .credentialUnreadable(.openRouter, .deviceLocked), .credentialUnreadable(.anthropic, .malformed),
+      .credentialUnreadable(.anthropic, .unreadable(code: "secure_store.decoding")),
     ]
     for error in errors {
       let presented = AIErrors.presented(error, app: .fixture)

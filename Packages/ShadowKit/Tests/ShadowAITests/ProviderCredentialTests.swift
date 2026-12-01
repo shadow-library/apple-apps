@@ -33,7 +33,10 @@ struct ProviderCredentialTests {
     #expect(Self.credential(origin) == nil)
   }
 
-  @Test("should reject an empty secret or one with control characters", arguments: ["", "   ", "\n", "sk-one\r\nX-Injected: 1", "sk\u{0}x"])
+  @Test(
+    "should reject an empty secret or one a header cannot carry",
+    arguments: ["", "   ", "\n", "sk-one\r\nX-Injected: 1", "sk\u{0}x", "sk-ant-abc def", "sk-ant-abc\tdef", "sk-ant-abc…", "sk-ant-\u{00A0}abc", "sk-ant-é"]
+  )
   func rejectsSecrets(secret: String) {
     #expect(Self.credential("https://api.anthropic.com", secret: secret) == nil)
   }
@@ -41,6 +44,7 @@ struct ProviderCredentialTests {
   @Test("should trim whitespace around a pasted secret")
   func trimsSecret() {
     #expect(Self.credential("https://api.anthropic.com", secret: "  sk-key\n")?.secret == "sk-key")
+    #expect(Self.credential("https://api.anthropic.com", secret: "\u{00A0}sk-key\t\r\n")?.secret == "sk-key")
   }
 
   @Test(

@@ -38,6 +38,8 @@ nonisolated public enum ShellAccessibilityID: String, Sendable, CaseIterable {
   case aiKeyFailure = "shell.ai-settings.key-failure"
   case aiKeyUnverified = "shell.ai-settings.key-unverified"
   case aiKeySaveAnyway = "shell.ai-settings.key-save-anyway"
+  case aiKeyReveal = "shell.ai-settings.key-reveal"
+  case aiKeyUnreadable = "shell.ai-settings.key-unreadable"
   case aiModelField = "shell.ai-settings.model-field"
   case aiModelChoose = "shell.ai-settings.model-choose"
   case aiModelIssue = "shell.ai-settings.model-issue"
@@ -147,7 +149,8 @@ nonisolated public enum ShellAccessibilityID: String, Sendable, CaseIterable {
 
 extension ShellAccessibilityID {
   public static let rowBases: [ShellAccessibilityID] = [
-    .aiKeyField, .aiKeySave, .aiKeyRemove, .aiKeyFailure, .aiKeyUnverified, .aiKeySaveAnyway, .aiModelField, .aiModelChoose, .aiModelIssue, .aiConsentRevoke,
+    .aiKeyField, .aiKeySave, .aiKeyRemove, .aiKeyFailure, .aiKeyUnverified, .aiKeySaveAnyway, .aiKeyReveal, .aiKeyUnreadable, .aiModelField, .aiModelChoose,
+    .aiModelIssue, .aiConsentRevoke,
     .syncConnectProvider, .syncS3Field, .syncS3FieldIssue, .syncKeysWordField, .syncKeysWordIssue,
   ]
 

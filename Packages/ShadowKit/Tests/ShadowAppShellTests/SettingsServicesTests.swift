@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import ShadowAI
 import ShadowKeychain
 import Testing
@@ -23,11 +24,11 @@ struct SettingsServicesTests {
     let credential = try #require(world.services.keys.makeCredential(SettingsFixtures.secret, for: .anthropic))
     try world.services.keys.save(credential, for: .anthropic)
 
-    let read = try #require(await world.services.keys.credential(for: .anthropic))
+    let read = try #require(try await world.services.keys.credential(for: .anthropic))
 
     #expect(read.secret == SettingsFixtures.secret)
     #expect(read.origin == AnthropicConfiguration.defaultOrigin)
-    #expect(await world.services.keys.credential(for: .openRouter) == nil)
+    #expect(try await world.services.keys.credential(for: .openRouter) == nil)
     #expect(world.secure.accounts == ["ai.anthropic.api-key"])
   }
 
@@ -155,6 +156,62 @@ struct SettingsServicesTests {
     await settings.loadModelsIfChosen()
     #expect(requests.value == 1)
     #expect(settings.listedModels.map(\.id) == ["vendor/model"])
+  }
+
+  @Test("should read a keychain that refuses the build as keychainUnavailable, never as a missing key")
+  func shouldReadAKeychainThatRefusesTheBuildAsKeychainUnavailable() async throws {
+    let world = try SettingsFixtures.world()
+    defer { world.tearDown() }
+    try world.services.saveKey(try #require(world.services.keys.makeCredential(SettingsFixtures.secret, for: .anthropic)), for: .anthropic)
+    world.secure.readFailure = .unexpectedStatus(errSecMissingEntitlement)
+    let call = TaskCall(task: .chat, pace: .steady, consent: ConsentDisclosure.fixtureText.requirement)
+
+    #expect(world.services.keys.state(of: .anthropic) == .unreadable(.keychainUnavailable))
+    await #expect(throws: CredentialReadError.keychainUnavailable) { try await world.services.keys.credential(for: .anthropic) }
+    #expect(!world.services.hasUsableProvider)
+    let refusal = await refusal({ world.services.router(store: world.store) }, call)
+    #expect(refusal?.code == CredentialReadError.keychainUnavailable.code)
+    #expect(AIErrors.presented(try #require(refusal), app: .fixture).headline == AIErrors.headline(for: CredentialReadError.keychainUnavailable))
+  }
+
+  @Test(
+    "should map keychain statuses to their own reasons",
+    arguments: [
+      (SecureStoreError.unexpectedStatus(errSecMissingEntitlement), CredentialReadError.keychainUnavailable),
+      (.unexpectedStatus(errSecInteractionNotAllowed), .deviceLocked),
+      (.decoding("not UTF-8"), .malformed),
+      (.unexpectedStatus(errSecNotAvailable), .unreadable(code: "secure_store.unexpected_status")),
+      (.refusedInUITest, .unreadable(code: "secure_store.refused_in_uitest")),
+    ])
+  func shouldMapKeychainStatusesToTheirOwnReasons(failure: SecureStoreError, reason: CredentialReadError) async throws {
+    let world = try SettingsFixtures.world()
+    defer { world.tearDown() }
+    world.secure.readFailure = failure
+
+    #expect(CredentialReadError(failure) == reason)
+    await #expect(throws: reason) { try await world.services.keys.credential(for: .openRouter) }
+    #expect(world.services.keys.state(of: .openRouter) == .unreadable(reason))
+  }
+
+  @Test("should present a refused or locked keychain with its own words and a generic failure with its status")
+  func shouldPresentKeychainStatesWithTheirOwnWords() {
+    let refused = AIErrors.presented(SecureStoreError.unexpectedStatus(errSecMissingEntitlement), app: .fixture)
+    let locked = AIErrors.presented(SecureStoreError.unexpectedStatus(errSecInteractionNotAllowed), app: .fixture)
+    let other = AIErrors.presented(SecureStoreError.unexpectedStatus(errSecNotAvailable), app: .fixture)
+
+    #expect(refused == PresentedError(headline: AIErrors.headline(for: CredentialReadError.keychainUnavailable), detail: "credential.keychain_unavailable"))
+    #expect(locked == PresentedError(headline: AIErrors.headline(for: CredentialReadError.deviceLocked), detail: "credential.device_locked"))
+    #expect(other.detail == "secure_store.unexpected_status (\(errSecNotAvailable))")
+    #expect(Set([refused.headline, locked.headline, other.headline]).count == 3)
+  }
+
+  @Test("should refuse a stored key a header cannot carry as malformed rather than read it as no key")
+  func shouldRefuseAStoredMalformedKey() async throws {
+    let world = try SettingsFixtures.world()
+    defer { world.tearDown() }
+    try world.secure.setString("sk-ant-abc def", forKey: "ai.anthropic.api-key")
+
+    await #expect(throws: CredentialReadError.malformed) { try await world.services.keys.credential(for: .anthropic) }
   }
 
   private func refusal(_ router: () -> TaskRouter, _ call: TaskCall) async -> TaskRouterError? {

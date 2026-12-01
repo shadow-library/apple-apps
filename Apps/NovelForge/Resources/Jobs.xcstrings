@@ -1045,6 +1045,50 @@
           }
         }
       }
+    },
+    "This build can't use the keychain, so your AI key can't be read on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build can't use the keychain, so your AI key can't be read on this device."
+          }
+        }
+      }
+    },
+    "Unlock this device so your AI key can be read, then try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock this device so your AI key can be read, then try again."
+          }
+        }
+      }
+    },
+    "Your saved AI key can't be used. Paste it again in AI settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your saved AI key can't be used. Paste it again in AI settings."
+          }
+        }
+      }
+    },
+    "Your AI key couldn't be read. Try again in a moment.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your AI key couldn't be read. Try again in a moment."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

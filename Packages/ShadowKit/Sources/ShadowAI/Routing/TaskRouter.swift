@@ -83,7 +83,13 @@ public struct TaskRouter: Sendable {
       let route = try route(task: call.task, pace: call.pace, thinksDeeper: call.thinksDeeper, contentMode: call.contentMode)
       guard let binding = binding(for: route) else { throw .providerMissing(route.provider) }
       if route.provider.needsKey {
-        guard let credential = await credentials.credential(for: route.provider), credential.authorizes(binding.origin) else { throw .credentialMissing(route.provider) }
+        let credential: ProviderCredential?
+        do {
+          credential = try await credentials.credential(for: route.provider)
+        } catch {
+          throw .credentialUnreadable(route.provider, error)
+        }
+        guard let credential, credential.authorizes(binding.origin) else { throw .credentialMissing(route.provider) }
       }
       try await admit(call.consent, provider: route.provider, binding: binding)
       Self.logger.info(

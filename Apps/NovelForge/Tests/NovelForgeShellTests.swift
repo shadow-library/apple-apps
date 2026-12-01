@@ -156,7 +156,9 @@ struct CostWorld {
 
   func addPending(generation: String = "gen-1") async throws -> UUID {
     let entry = ModelCallEntry(
-      id: UUID(), provider: Self.host, model: "anthropic/claude", task: .chat, pace: nil, startedMillis: 1_700_000_000_000, generationID: generation, outcome: .finished)
+      id: UUID(), provider: Self.host, model: "anthropic/claude", task: .chat, pace: nil, startedMillis: Int64(Date().timeIntervalSince1970 * 1_000) - 60_000,
+      generationID: generation,
+      outcome: .finished)
     try await store.write { transaction in try Ledger.open(entry, in: &transaction) }
     return entry.id
   }

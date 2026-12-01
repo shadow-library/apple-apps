@@ -30,6 +30,7 @@ final class AISettingsModel {
   var failure: PresentedError?
   private(set) var entries: [ModelProviderKind: KeyEntry] = [:]
   private(set) var storedKeys: Set<ModelProviderKind> = []
+  private(set) var unreadableKeys: [ModelProviderKind: PresentedError] = [:]
   private(set) var consents: [GrantedConsent] = []
   private(set) var consentsUnavailable = false
   private(set) var modelsFailure: PresentedError?
@@ -100,7 +101,7 @@ final class AISettingsModel {
   var canSaveCaps: Bool { hasCapChanges && dailyIssue == nil && monthlyIssue == nil }
 
   func load() async {
-    refreshStoredKeys()
+    await refreshStoredKeys()
     await refreshConsents()
   }
 
@@ -151,6 +152,7 @@ final class AISettingsModel {
       return
     }
     keyDrafts[provider] = nil
+    unreadableKeys[provider] = nil
     storedKeys.remove(provider)
     guard provider == .openRouter else { return }
     services.forgetOpenRouterModels()
@@ -252,18 +254,32 @@ final class AISettingsModel {
     }
     keyDrafts[provider] = nil
     entries[provider] = nil
+    unreadableKeys[provider] = nil
     storedKeys.insert(provider)
     keySaved?(provider)
     guard provider == .openRouter else { return }
     await loadModels()
   }
 
-  private func refreshStoredKeys() {
-    do {
-      storedKeys = Set(try ModelProviderKind.keyed.filter { try services.keys.contains($0) })
-    } catch {
-      failure = AIErrors.presented(error, app: services.identity)
+  /// A key saved before keys were checked for what a header can carry reads as stored but can never be sent, so it is read in full here.
+  private func refreshStoredKeys() async {
+    var stored: Set<ModelProviderKind> = []
+    var unreadable: [ModelProviderKind: PresentedError] = [:]
+    for provider in ModelProviderKind.keyed {
+      switch services.keys.state(of: provider) {
+      case .stored:
+        stored.insert(provider)
+        do {
+          _ = try await services.keys.credential(for: provider)
+        } catch {
+          unreadable[provider] = AIErrors.presented(error, app: services.identity)
+        }
+      case .missing: break
+      case .unreadable(let reason): unreadable[provider] = AIErrors.presented(reason, app: services.identity)
+      }
     }
+    storedKeys = stored
+    unreadableKeys = unreadable
   }
 
   private func currentAssignments() -> [Pace: String] {

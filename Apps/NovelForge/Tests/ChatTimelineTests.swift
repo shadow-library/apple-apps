@@ -57,4 +57,17 @@ struct ChatTimelineTests {
     #expect(ChatErrors.copy(for: TurnFailure(code: "routing.credential_missing", message: "")).opensSettings)
     #expect(ChatErrors.copy(for: TurnFailure(code: "new.code", message: "")).title == String(localized: "That turn didn't finish", table: "Chat"))
   }
+
+  @Test("should explain a key the keychain cannot read by its reason, never as a missing key or a generic failure")
+  func shouldExplainAnUnreadableKeyByItsReason() {
+    let reasons: [CredentialReadError] = [.keychainUnavailable, .deviceLocked, .malformed, .unreadable(code: "secure_store.unexpected_status")]
+    let generic = ChatErrors.copy(for: TurnFailure(code: "new.code", message: ""))
+    let missing = ChatErrors.copy(for: TurnFailure(code: TaskRouterError.credentialMissing(.anthropic).code, message: ""))
+    let titles = reasons.map { ChatErrors.copy(for: TurnFailure(code: TaskRouterError.credentialUnreadable(.anthropic, $0).code, message: "")).title }
+
+    #expect(Set(titles).count == reasons.count)
+    #expect(!titles.contains(generic.title) && !titles.contains(missing.title))
+    #expect(ChatErrors.copy(for: TurnFailure(code: CredentialReadError.malformed.code, message: "")).opensSettings)
+    #expect(!ChatErrors.copy(for: TurnFailure(code: CredentialReadError.keychainUnavailable.code, message: "")).opensSettings)
+  }
 }

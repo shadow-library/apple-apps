@@ -88,7 +88,7 @@ public actor RecoverySetup {
       throw RecoveryError(error)
     }
     pending.markRecorded()
-    Self.logger.info("Recorded a recovery phrase recipient=\(recipient.id, privacy: .public) keys=\(sealed.count, privacy: .public)")
+    Self.logger.info("Recorded a recovery phrase recipient=\(recipient.id, privacy: .private(mask: .hash)) keys=\(sealed.count, privacy: .public)")
     var isComplete = true
     do {
       sealed += try await sealArrivals(to: recipient)

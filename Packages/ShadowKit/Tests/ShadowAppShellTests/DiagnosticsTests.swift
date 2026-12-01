@@ -37,6 +37,16 @@ struct DiagnosticsScrubTests {
     #expect(scrubbed.contains("id <redacted> used"))
   }
 
+  @Test("should redact a blob id that reaches a log line")
+  func shouldRedactABlobID() {
+    let blob = BlobID.random()
+
+    let scrubbed = DiagnosticsScrub.apply("Blob waiting to upload has no local file blob=\(blob.description)")
+
+    #expect(!scrubbed.contains(blob.description))
+    #expect(scrubbed.hasSuffix(DiagnosticsScrub.redacted))
+  }
+
   @Test("should leave log text, codes, dates, identifiers and JSON alone")
   func shouldLeaveOrdinaryTextAlone() {
     let ordinary = """

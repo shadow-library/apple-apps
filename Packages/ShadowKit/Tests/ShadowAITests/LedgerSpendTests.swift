@@ -68,7 +68,68 @@ struct LedgerSpendTests {
       Self.call(at: Self.date(2025, 3, 15, 2), cost: 50, source: .reported),
     ]
     let summary = Spend.summary(of: entries, now: Self.now, calendar: Self.auckland)
-    #expect(summary == SpendSummary(today: Cost(nanoUSD: 50), month: Cost(nanoUSD: 50), pendingCalls: 2))
+    #expect(
+      summary
+        == SpendSummary(today: Cost(nanoUSD: 50), month: Cost(nanoUSD: 50), pendingCalls: 2, pendingToday: 1, pendingCallEstimate: Cost(nanoUSD: 50), estimateBasis: .thisMonth))
+  }
+
+  @Test("should count each call still waiting for its price at the mean of the month's priced calls against the caps")
+  func countsPendingAtTheMonthsMean() {
+    let entries = [
+      Self.call(at: Self.date(2025, 3, 15, 1), cost: 10, source: .reported),
+      Self.call(at: Self.date(2025, 3, 3, 1), cost: 40, source: .computed),
+      Self.call(at: Self.date(2025, 2, 3, 1), cost: 1_000, source: .reported),
+      Self.call(at: Self.date(2025, 3, 15, 2), cost: nil, source: .pending),
+      Self.call(at: Self.date(2025, 3, 15, 3), cost: nil, source: .pending),
+      Self.call(at: Self.date(2025, 3, 4, 1), cost: nil, source: .pending),
+    ]
+    let summary = Spend.summary(of: entries, now: Self.now, calendar: Self.auckland)
+
+    #expect(summary.pendingCallEstimate == Cost(nanoUSD: 25) && summary.estimateBasis == .thisMonth)
+    #expect(summary.estimatedToday == Cost(nanoUSD: 60))
+    #expect(summary.estimatedMonth == Cost(nanoUSD: 125))
+    #expect(Spend.decision(for: summary, limits: SpendLimits(daily: Cost(nanoUSD: 60))) == .dailyLimitReached(spent: Cost(nanoUSD: 60), limit: Cost(nanoUSD: 60)))
+    #expect(Spend.decision(for: summary, limits: SpendLimits(monthly: Cost(nanoUSD: 100))) == .monthlyLimitReached(spent: Cost(nanoUSD: 125), limit: Cost(nanoUSD: 100)))
+    #expect(Spend.decision(for: summary, limits: SpendLimits(daily: Cost(nanoUSD: 61), monthly: Cost(nanoUSD: 126))) == .allowed)
+  }
+
+  @Test("should leave a call priced at zero out of the mean")
+  func leavesUnbilledCallsOutOfTheMean() {
+    let entries = [
+      Self.call(at: Self.date(2025, 3, 15, 1), cost: 30, source: .reported),
+      Self.call(at: Self.date(2025, 3, 15, 2), cost: 0, source: .computed),
+      Self.call(at: Self.date(2025, 3, 15, 3), cost: nil, source: .pending),
+    ]
+    #expect(Spend.summary(of: entries, now: Self.now, calendar: Self.auckland).pendingCallEstimate == Cost(nanoUSD: 30))
+  }
+
+  @Test("should fall back to the mean of earlier months' priced calls when this month has none")
+  func fallsBackToEarlierMonths() {
+    let entries = [
+      Self.call(at: Self.date(2025, 1, 10), cost: 100, source: .reported),
+      Self.call(at: Self.date(2025, 2, 10), cost: 300, source: .reported),
+      Self.call(at: Self.date(2025, 3, 15, 1), cost: nil, source: .pending),
+    ]
+    let summary = Spend.summary(of: entries, now: Self.now, calendar: Self.auckland)
+
+    #expect(summary.month == .zero)
+    #expect(summary.pendingCallEstimate == Cost(nanoUSD: 200) && summary.estimateBasis == .earlierMonths)
+    #expect(summary.estimatedMonth == Cost(nanoUSD: 200))
+  }
+
+  @Test("should count pending calls at nothing, and say so, when no call was ever priced")
+  func countsNothingWhenNothingWasPriced() {
+    let summary = Spend.summary(of: [Self.call(at: Self.date(2025, 3, 15, 1), cost: nil, source: .pending)], now: Self.now, calendar: Self.auckland)
+
+    #expect(summary.estimateBasis == .nothingPriced)
+    #expect(summary.estimatedMonth == .zero && summary.pendingCalls == 1)
+  }
+
+  @Test("should saturate the estimate for many pending calls instead of trapping")
+  func saturatesPendingEstimate() {
+    let summary = SpendSummary(today: .zero, month: Cost(nanoUSD: 1), pendingCalls: Int.max, pendingToday: Int.max, pendingCallEstimate: Cost(nanoUSD: Int64.max / 2))
+    #expect(summary.estimatedMonth == Cost(nanoUSD: Int64.max))
+    #expect(summary.estimatedToday == Cost(nanoUSD: Int64.max))
   }
 
   @Test("should treat a settled call without a cost as free")

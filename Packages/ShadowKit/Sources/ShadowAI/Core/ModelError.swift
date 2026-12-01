@@ -19,6 +19,8 @@ public enum ModelError: ShadowError, Equatable {
   case notRecorded
   /// The route's request guard refused the request, so it was not sent.
   case requestRefused(ModelRequestRefusal)
+  /// The stored key could not be read, so nothing was sent.
+  case credentialUnreadable(CredentialReadError)
   case cancelled
 
   private static let transientTransportCodes: Set<URLError.Code> = [
@@ -43,6 +45,7 @@ public enum ModelError: ShadowError, Equatable {
     case .malformedResponse: "model.malformed_response"
     case .notRecorded: "model.not_recorded"
     case .requestRefused(let refusal): refusal.code
+    case .credentialUnreadable(let reason): reason.code
     case .cancelled: "model.cancelled"
     }
   }
@@ -67,6 +70,7 @@ public enum ModelError: ShadowError, Equatable {
     case .malformedResponse(let message): "The provider's reply could not be read: \(message)"
     case .notRecorded: "The request was not sent because its cost could not be recorded on this device."
     case .requestRefused(let refusal): refusal.errorDescription
+    case .credentialUnreadable(let reason): reason.errorDescription
     case .cancelled: "The request was cancelled."
     }
   }
@@ -77,7 +81,7 @@ public enum ModelError: ShadowError, Equatable {
     case .server(let status): (500...599).contains(status) && !Self.permanentServerStatuses.contains(status)
     case .transport(let code): Self.transientTransportCodes.contains(code)
     case .midStream, .invalidRequest, .authentication, .forbidden, .insufficientCredits, .dataPolicy, .noEligibleModel, .malformedResponse, .notRecorded, .requestRefused,
-      .cancelled:
+      .credentialUnreadable, .cancelled:
       false
     }
   }

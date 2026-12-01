@@ -140,7 +140,7 @@ struct CallLedger: Sendable {
   func identify(_ call: ModelCallStart, requestID: String?, generationID: String?) async {
     let outcome = await uncancellable { transaction throws(StoreError) in try Ledger.identify(id: call.id, requestID: requestID, generationID: generationID, in: &transaction) }
     guard case .failure(let failure) = outcome else { return }
-    TaskRouter.logger.error("Could not record a call's ids call=\(call.id.uuidString, privacy: .public) code=\(failure.code, privacy: .public)")
+    TaskRouter.logger.error("Could not record a call's ids call=\(call.id.uuidString, privacy: .private(mask: .hash)) code=\(failure.code, privacy: .public)")
   }
 
   func finish(_ call: ModelCallStart, events: [ModelEvent], endedWith error: ModelError?) async {
@@ -158,7 +158,7 @@ struct CallLedger: Sendable {
     case .success(let entries):
       journal.recorded(entries)
     case .failure(let failure):
-      TaskRouter.logger.error("Could not close a call; its cost stays pending call=\(call.id.uuidString, privacy: .public) code=\(failure.code, privacy: .public)")
+      TaskRouter.logger.error("Could not close a call; its cost stays pending call=\(call.id.uuidString, privacy: .private(mask: .hash)) code=\(failure.code, privacy: .public)")
     }
   }
 
@@ -227,7 +227,7 @@ struct LedgeredProvider: ModelProvider {
         progress.end(error == .cancelled || Task.isCancelled ? .cancelled : .failed)
         let hasFinished = events.contains { if case .finished = $0 { true } else { false } }
         guard hasFinished || (error != .cancelled && !Task.isCancelled) else {
-          TaskRouter.logger.notice("A call was cancelled before it finished; its cost stays pending call=\(call.id.uuidString, privacy: .public)")
+          TaskRouter.logger.notice("A call was cancelled before it finished; its cost stays pending call=\(call.id.uuidString, privacy: .private(mask: .hash))")
           await ledger.abandon(call, events: events)
           throw error
         }

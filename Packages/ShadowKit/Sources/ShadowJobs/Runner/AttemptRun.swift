@@ -104,7 +104,7 @@ struct AttemptRun: Sendable {
       try await runner.write(control) { transaction in try AttemptRunner.settle(id, settlement, by: writer, in: &transaction) }
       return .settled(settlement)
     } catch {
-      AttemptRunner.logger.error("Could not record how an attempt ended attempt=\(id.uuid.lowercasedString, privacy: .public) code=\(error.code, privacy: .public)")
+      AttemptRunner.logger.error("Could not record how an attempt ended attempt=\(id.uuid.lowercasedString, privacy: .private(mask: .hash)) code=\(error.code, privacy: .public)")
       return .interrupted
     }
   }
@@ -135,7 +135,7 @@ struct AttemptRun: Sendable {
     do {
       try await runner.write(control) { transaction in _ = try JobsLocal.markStopped(id, as: stop, at: now.date, in: transaction.database) }
     } catch {
-      AttemptRunner.logger.notice("Could not mark an attempt stopped attempt=\(id.uuid.lowercasedString, privacy: .public) code=\(error.code, privacy: .public)")
+      AttemptRunner.logger.notice("Could not mark an attempt stopped attempt=\(id.uuid.lowercasedString, privacy: .private(mask: .hash)) code=\(error.code, privacy: .public)")
     }
   }
 
@@ -148,7 +148,7 @@ struct AttemptRun: Sendable {
         return
       }
     } catch {
-      AttemptRunner.logger.notice("Stopped watching an attempt's job attempt=\(id.uuid.lowercasedString, privacy: .public)")
+      AttemptRunner.logger.notice("Stopped watching an attempt's job attempt=\(id.uuid.lowercasedString, privacy: .private(mask: .hash))")
     }
   }
 
@@ -170,7 +170,7 @@ struct AttemptRun: Sendable {
       } catch .record(.attemptSettled), .record(.notWriter), .interrupted {
         return
       } catch {
-        AttemptRunner.logger.error("Could not renew an attempt's lease attempt=\(id.uuid.lowercasedString, privacy: .public) code=\(error.code, privacy: .public)")
+        AttemptRunner.logger.error("Could not renew an attempt's lease attempt=\(id.uuid.lowercasedString, privacy: .private(mask: .hash)) code=\(error.code, privacy: .public)")
       }
       if runner.faults.crashes(.renewed) {
         control.crash()
