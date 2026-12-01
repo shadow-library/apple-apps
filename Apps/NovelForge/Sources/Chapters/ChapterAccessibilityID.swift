@@ -28,6 +28,41 @@ nonisolated enum ChapterAccessibilityID {
   static let editorSaved = "novelforge.chapters.editor.saved"
   static let editorNotSaved = "novelforge.chapters.editor.not-saved"
 
+  static let generate = "novelforge.chapters.generation.generate"
+  static let approve = "novelforge.chapters.finalize.approve"
+  static let approved = "novelforge.chapters.finalize.approved"
+  static let readerStartNext = "novelforge.chapters.reader.start-next"
+  static let readerImportDraft = "novelforge.chapters.reader.import-draft"
+  static let chapterComment = "novelforge.chapters.chapter.comment"
+  static let chapterVersions = "novelforge.chapters.chapter.versions"
+  static let chapterChecks = "novelforge.chapters.chapter.checks"
+  static let chapterDetails = "novelforge.chapters.chapter.details"
+  static let chapterSummary = "novelforge.chapters.chapter.summary"
+  static let chapterAmend = "novelforge.chapters.chapter.amend"
+  static let readerRetry = "novelforge.chapters.reader.retry"
+  static let chapterImportDraft = "novelforge.chapters.chapter.import-draft"
+  static let versionsCompare = "novelforge.chapters.versions.compare"
+  static let editorKeepMine = "novelforge.chapters.editor.keep-mine"
+  static let editorUseNewer = "novelforge.chapters.editor.use-newer"
+  static let editorCopy = "novelforge.chapters.editor.copy"
+  static let editorLeave = "novelforge.chapters.editor.leave"
+  static let editorRetry = "novelforge.chapters.editor.retry"
+  static let editorUndo = "novelforge.chapters.editor.undo"
+  static let editorLeaveConfirm = "novelforge.chapters.editor.leave-confirm"
+  static let editorLeaveStay = "novelforge.chapters.editor.leave-stay"
+  static let chapterRowBase = "novelforge.chapters.reader.chapter"
+  static let volumeRowBase = "novelforge.chapters.reader.volume"
+
+  static func chapterRow(_ chapter: Int) -> String { "\(chapterRowBase).row.\(chapter)" }
+
+  static func volumeRow(_ key: String) -> String { "\(volumeRowBase).row.\(normalized(key))" }
+
+  static func normalized(_ key: String) -> String {
+    let allowed = Set("abcdefghijklmnopqrstuvwxyz0123456789-")
+    let mapped = String(key.lowercased().map { allowed.contains($0) ? $0 : "-" })
+    return mapped.isEmpty ? "empty" : mapped
+  }
+
   enum JobLineScreen: String {
     case strip
     case checks
@@ -71,6 +106,28 @@ nonisolated enum ChapterAccessibilityID {
     editorUnsaved,
     editorSaved,
     editorNotSaved,
+    generate,
+    approve,
+    approved,
+    readerStartNext,
+    readerImportDraft,
+    chapterComment,
+    chapterVersions,
+    chapterChecks,
+    chapterDetails,
+    chapterSummary,
+    chapterAmend,
+    readerRetry,
+    chapterImportDraft,
+    versionsCompare,
+    editorKeepMine,
+    editorUseNewer,
+    editorCopy,
+    editorLeave,
+    editorRetry,
+    editorUndo,
+    editorLeaveConfirm,
+    editorLeaveStay,
   ]
 
   /// A chapter has at most one job line per job kind and review kind, so the two name its row.

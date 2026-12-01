@@ -9,6 +9,10 @@ nonisolated enum NavigationAccessibilityID {
   static let compactMoreNotebook = "novelforge.navigation.compact.more-notebook"
   static let compactMoreOverview = "novelforge.navigation.compact.more-overview"
 
+  static let sectionRowBase = "novelforge.navigation.sidebar.section"
+
+  static func sectionRow(_ key: String) -> String { "\(sectionRowBase).row.\(key)" }
+
   static let fixed: [String] = [
     compactChapters,
     compactWaiting,

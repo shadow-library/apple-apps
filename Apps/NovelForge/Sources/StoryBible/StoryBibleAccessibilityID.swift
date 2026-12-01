@@ -10,6 +10,10 @@ nonisolated enum StoryBibleAccessibilityID {
   static let pageFormFailure = "novelforge.story-bible.page-form.failure"
   static let pageFormSlugIssue = "novelforge.story-bible.page-form.slug-issue"
   static let pageVersionsDone = "novelforge.story-bible.page-versions.done"
+  static let toolbarNew = "novelforge.story-bible.toolbar.new"
+  static let toolbarNewPage = "novelforge.story-bible.toolbar.new-page"
+  static let toolbarNewEntity = "novelforge.story-bible.toolbar.new-entity"
+  static let toolbarKind = "novelforge.story-bible.toolbar.kind"
 
   static let fixed: [String] = [
     entityFormCancel,
@@ -21,5 +25,9 @@ nonisolated enum StoryBibleAccessibilityID {
     pageFormFailure,
     pageFormSlugIssue,
     pageVersionsDone,
+    toolbarNew,
+    toolbarNewPage,
+    toolbarNewEntity,
+    toolbarKind,
   ]
 }

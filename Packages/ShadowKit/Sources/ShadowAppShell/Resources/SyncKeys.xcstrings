@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Checking the camera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the camera"
+          }
+        }
+      }
+    },
+    "Loading the devices holding your keys": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the devices holding your keys"
+          }
+        }
+      }
+    },
+    "Loading your keys": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading your keys"
+          }
+        }
+      }
+    },
     "QR code for your other device": {
       "localizations": {
         "en": {

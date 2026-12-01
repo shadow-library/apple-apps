@@ -104,7 +104,7 @@ struct ChecksSheet: View {
   private func content(status: ChapterWorkspaceStatus, lines: [ChapterJobLine], phases: [ChapterReviewKind: ReviewJobPhase], runtime: JobRuntime?) -> some View {
     switch model.reviews {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, minHeight: 240)
+      ShadowLoading(Text("Loading the checks", tableName: "Checks"), extent: .section)
     case .failed(let error) where model.reviews.value == nil:
       ShadowContentUnavailable(Text("Unavailable", tableName: "Checks"), kind: .error, message: error.text) {
         Button {

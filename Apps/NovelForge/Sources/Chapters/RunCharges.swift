@@ -78,7 +78,7 @@ struct RunCharges: View {
   private var content: some View {
     switch charges.state {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+      ShadowLoading(Text("Loading the costs", tableName: "Costs"), extent: .section)
     case .failed(let error):
       unavailable(error.text)
     case .loaded(let charges):

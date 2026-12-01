@@ -66,7 +66,7 @@ struct CompareVersionsSheet: View {
   @ViewBuilder
   private var result: some View {
     switch model.state {
-    case .loading: ProgressView().frame(maxWidth: .infinity, minHeight: 160)
+    case .loading: ShadowLoading(Text("Loading the versions", tableName: "Generation"), extent: .section)
     case .unreadable:
       ShadowContentUnavailable(
         Text("These versions can't be read", tableName: "Generation"), systemImage: "exclamationmark.triangle",

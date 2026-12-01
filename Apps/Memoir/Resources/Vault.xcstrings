@@ -53,6 +53,17 @@
           }
         }
       }
+    },
+    "Opening your data": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening your data"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

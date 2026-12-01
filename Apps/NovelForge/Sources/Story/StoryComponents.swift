@@ -10,7 +10,7 @@ struct StoryLoaded<Content: View>: View {
   var body: some View {
     switch model.structure {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      ShadowLoading(Text("Loading the story", tableName: "Story"))
     case .failed(let error):
       ShadowContentUnavailable(Text("The story could not be read", tableName: "Story"), systemImage: "exclamationmark.triangle", message: error.text) {
         Button {

@@ -63,7 +63,7 @@ struct SummarizeSheet: View {
   private func content(_ model: Bindable<SummarizeModel>) -> some View {
     switch self.model.phase {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, minHeight: 240)
+      ShadowLoading(Text("Loading the chapter", tableName: "Amend"), extent: .section)
     case .failed(let error):
       ShadowContentUnavailable(Text("Unavailable", tableName: "Amend"), kind: .error, message: error.text) {
         Button {

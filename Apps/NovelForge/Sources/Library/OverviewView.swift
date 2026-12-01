@@ -33,7 +33,7 @@ struct OverviewView: View {
   private var content: some View {
     switch observer.state {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      ShadowLoading(Text("Loading this novel", tableName: "Library"))
     case .failed(let error):
       ShadowContentUnavailable(Text("This novel could not be read", tableName: "Library"), systemImage: "exclamationmark.triangle", message: error.text) {
         Button {
@@ -41,6 +41,7 @@ struct OverviewView: View {
         } label: {
           Text("Try Again", tableName: "Library")
         }
+        .accessibilityIdentifier(LibraryAccessibilityID.overviewRetry)
       }
       .fillingSurface()
     case .loaded(let overview):
@@ -104,6 +105,7 @@ struct OverviewView: View {
       } label: {
         Text("Restore", tableName: "Library")
       }
+      .accessibilityIdentifier(LibraryAccessibilityID.overviewRestore)
     }
   }
 

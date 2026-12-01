@@ -596,6 +596,39 @@
         }
       }
     },
+    "Loading the chapter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the chapter"
+          }
+        }
+      }
+    },
+    "Loading the chapters": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the chapters"
+          }
+        }
+      }
+    },
+    "Loading the versions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the versions"
+          }
+        }
+      }
+    },
     "No chapters yet": {
       "extractionState": "manual",
       "localizations": {

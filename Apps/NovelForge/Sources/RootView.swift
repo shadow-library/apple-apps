@@ -11,7 +11,7 @@ struct RootView: View {
     Group {
       switch vault.state {
       case .opening:
-        ProgressView()
+        ShadowLoading(Text("Opening your library")).background(ShadowColor.surfaceApp)
       case .ready(let store):
         NovelForgeShell(store: store, ageGate: adult.gate)
       case .locked:
@@ -28,12 +28,18 @@ struct VaultFailureView: View {
   let error: VaultOpenError
   let retry: () -> Void
 
+  var detail: String { error.code }
+
   var body: some View {
-    ShadowContentUnavailable("Your library could not be opened", kind: .error, message: "Nothing was changed. Try again, or restart the app.") {
-      Button("Try Again", action: retry)
+    ShadowContentUnavailable(
+      Text("Your library could not be opened"), kind: .error,
+      message: Text("Nothing was changed. Try again, or restart the app."), identifier: LibraryAccessibilityID.vaultFailureUnavailable
+    ) {
+      Button(action: retry) { Text("Try Again") }.accessibilityIdentifier(LibraryAccessibilityID.vaultFailureTryAgain)
     }
     .overlay(alignment: .bottom) {
-      Text(verbatim: error.localizedDescription)
+      Text(verbatim: detail)
+        .accessibilityIdentifier(LibraryAccessibilityID.vaultFailureDetail)
         .shadowFont(.caption)
         .foregroundStyle(ShadowColor.textSecondary)
         .textSelection(.enabled)
@@ -49,9 +55,9 @@ struct VaultLockedView: View {
   var body: some View {
     ShadowContentUnavailable(
       Text("Unlock this device to open your library"), systemImage: "lock",
-      message: Text("Your library opens as soon as this device has been unlocked once since it restarted.")
+      message: Text("Your library opens as soon as this device has been unlocked once since it restarted."), identifier: LibraryAccessibilityID.vaultLockedUnavailable
     ) {
-      Button("Try Again", action: retry)
+      Button(action: retry) { Text("Try Again") }.accessibilityIdentifier(LibraryAccessibilityID.vaultLockedTryAgain)
     }
     .background(ShadowColor.surfaceApp)
   }

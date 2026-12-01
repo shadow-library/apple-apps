@@ -22,6 +22,7 @@ struct ChapterTextActions: ViewModifier {
               Label(title: { Text("Summary…", tableName: "Amend") }, icon: { Image(systemName: "text.document") })
             }
             .shadowBarItem()
+            .accessibilityIdentifier(ChapterAccessibilityID.chapterSummary)
           }
           if final != nil {
             Button {
@@ -30,6 +31,7 @@ struct ChapterTextActions: ViewModifier {
               Label(title: { Text("Amend…", tableName: "Amend") }, icon: { Image(systemName: "square.and.pencil") })
             }
             .shadowBarItem()
+            .accessibilityIdentifier(ChapterAccessibilityID.chapterAmend)
           }
         }
       }

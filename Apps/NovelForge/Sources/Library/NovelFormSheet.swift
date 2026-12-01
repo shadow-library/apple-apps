@@ -18,7 +18,7 @@ struct NovelFormSheet: View {
     @Bindable var form = form
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space4) {
-        if let error = form.issues.form { ShadowValidationMessage(error.text) }
+        if let error = form.issues.form { ShadowValidationMessage(error.text, identifier: LibraryAccessibilityID.novelFormFailure) }
         titleField($form.title)
         if form.showsNotes { notesField($form.notes) }
       }
@@ -47,8 +47,8 @@ struct NovelFormSheet: View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       fieldLabel(titleLabel)
       TextField(text: text, prompt: titlePlaceholder) { titleLabel }
-        .shadowField()
-        .shadowValidation(form.titleIssue.map { Text(verbatim: $0) })
+        .shadowField(identifier: LibraryAccessibilityID.novelFormTitle)
+        .shadowValidation(form.titleIssue.map { Text(verbatim: $0) }, identifier: LibraryAccessibilityID.novelFormTitleIssue)
         .onSubmit { Task { await submit() } }
       if let hint = titleHint {
         hint.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
@@ -71,6 +71,7 @@ struct NovelFormSheet: View {
         minHeight: 120, maxHeight: 220
       ) { _ in Text(verbatim: "") }
       .disabled(!form.notesEditable)
+      .accessibilityIdentifier(LibraryAccessibilityID.novelFormNotes)
       notesFooter
     }
   }
@@ -78,9 +79,9 @@ struct NovelFormSheet: View {
   @ViewBuilder
   private var notesFooter: some View {
     if case .failed(let error) = form.notesLoad {
-      ShadowValidationMessage(error.text)
+      ShadowValidationMessage(error.text, identifier: LibraryAccessibilityID.novelFormNotesFailure)
     } else if let issue = form.notesIssue {
-      ShadowValidationMessage(Text(verbatim: issue))
+      ShadowValidationMessage(Text(verbatim: issue), identifier: LibraryAccessibilityID.novelFormNotesIssue)
     }
   }
 

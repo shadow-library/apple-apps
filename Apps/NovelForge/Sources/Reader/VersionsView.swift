@@ -59,7 +59,7 @@ struct VersionsView: View {
   private var content: some View {
     switch observer.state {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      ShadowLoading(Text("Loading the versions", tableName: "Reader"))
     case .failed(let error):
       ShadowContentUnavailable(Text("The versions could not be read", tableName: "Reader"), systemImage: "exclamationmark.triangle", message: error.text) {
         Button {
@@ -183,6 +183,7 @@ struct VersionsView: View {
       }
       .disabled(!canCompare)
       .shadowBarItem()
+      .accessibilityIdentifier(ChapterAccessibilityID.versionsCompare)
     }
   }
 

@@ -16,6 +16,9 @@ nonisolated enum ChatAccessibilityID {
   static let composerReplyOptions = "novelforge.chat.composer.reply-options"
   static let composerProseEdits = "novelforge.chat.composer.prose-edits"
   static let changesButton = "novelforge.chat.toolbar.changes"
+  static let historyButton = "novelforge.chat.toolbar.history"
+  static let newChatButton = "novelforge.chat.toolbar.new-chat"
+  static let sessionActions = "novelforge.chat.toolbar.session-actions"
   static let changesEmpty = "novelforge.chat.changes.empty"
   static let trayPanel = "novelforge.chat.tray.panel"
   static let trayHide = "novelforge.chat.tray.hide"
@@ -42,6 +45,9 @@ nonisolated enum ChatAccessibilityID {
     composerReplyOptions,
     composerProseEdits,
     changesButton,
+    historyButton,
+    newChatButton,
+    sessionActions,
     changesEmpty,
     trayPanel,
     trayHide,

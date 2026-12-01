@@ -24,7 +24,7 @@ struct EntityView: View {
   @ViewBuilder
   private var content: some View {
     switch observer.state {
-    case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+    case .loading: ShadowLoading(Text("Loading the entity", tableName: "StoryBible"))
     case .failed(let error): BibleReadFailed(error: error) { generation += 1 }
     case .loaded(let reading): loaded(reading)
     }

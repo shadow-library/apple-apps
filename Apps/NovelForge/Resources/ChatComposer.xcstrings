@@ -265,6 +265,17 @@
         }
       }
     },
+    "Loading the passage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the passage"
+          }
+        }
+      }
+    },
     "Match the voice": {
       "extractionState": "manual",
       "localizations": {

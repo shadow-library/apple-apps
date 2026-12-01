@@ -25,7 +25,7 @@ struct ChatInspectorSheet: View {
   private var content: some View {
     switch inspection {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+      ShadowLoading(Text("Loading the details", tableName: "Chat"), extent: .section)
     case .failed(let error):
       ShadowContentUnavailable(Text("The request could not be read", tableName: "Chat"), kind: .error, message: error.text)
         .frame(maxWidth: .infinity, minHeight: 200)

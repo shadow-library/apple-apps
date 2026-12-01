@@ -1,5 +1,6 @@
 import Observation
 import ShadowAI
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
@@ -90,6 +91,7 @@ struct ProviderConnectionSheet: View {
         }
         .pickerStyle(.segmented)
         .disabled(model.isConnected)
+        .shellID(.providerPicker)
         if model.choice == ProviderConnectionModel.recommended && !model.isConnected {
           Text("Recommended: paste an Anthropic API key. It is checked at no cost before it is saved.", tableName: "AISettings", bundle: .module)
             .shadowFont(.footnote)
@@ -108,6 +110,7 @@ struct ProviderConnectionSheet: View {
             Text("Use Your Saved \(model.choice.displayName) Key", tableName: "AISettings", bundle: .module)
           }
           .buttonStyle(.borderedProminent)
+          .shellID(.useSavedKey)
         } else {
           if model.choice == .openRouter { OpenRouterSignInButton(model: model.settings) }
           KeyEntryForm(model: model.settings, provider: model.choice)
@@ -125,7 +128,7 @@ struct ProviderConnectionSheet: View {
     .scrollBounceBehavior(.basedOnSize)
     .shadowSheetHeader(
       Text("Connect an AI Provider", tableName: "AISettings", bundle: .module),
-      cancel: ShadowSheetCancel(Text("Not Now", tableName: "AISettings", bundle: .module)) { dismiss() }
+      cancel: ShadowSheetCancel(Text("Not Now", tableName: "AISettings", bundle: .module), identifier: ShellAccessibilityID.providerNotNow.id) { dismiss() }
     )
     .shadowSheetStyle(.form)
     .appIdentity(model.settings.services.identity)
@@ -156,6 +159,7 @@ struct ProviderConnectionSheet: View {
         }
       }
       .disabled(entry.isEntering)
+      .shellID(.tryDemo)
     }
     .padding(.top, Spacing.space2)
   }

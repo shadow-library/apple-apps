@@ -114,7 +114,7 @@ private struct SyncLocationSection: View {
   private var content: some View {
     switch model.overview {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity)
+      ShadowLoading(Text("Loading sync settings", tableName: "SyncSettings", bundle: .module), extent: .inline)
     case .unavailable:
       Text("Sync settings are available once your \(app.vaultNoun) is open.", tableName: "SyncSettings", bundle: .module).foregroundStyle(ShadowColor.textSecondary)
     case .unreadable(let error):

@@ -35,7 +35,7 @@ struct ChatHome: View {
   private var content: some View {
     switch model.state {
     case .loading:
-      ProgressView().fillingSurface()
+      ShadowLoading(Text("Loading the chat", tableName: "Chat")).fillingSurface()
     case .failed(let error):
       ShadowContentUnavailable(Text("Your chats could not be read", tableName: "Chat"), kind: .error, message: error.text) {
         Button {
@@ -93,6 +93,7 @@ private struct ChatToolbar: ToolbarContent {
           Image(systemName: "clock")
         }
       }
+      .accessibilityIdentifier(ChatAccessibilityID.historyButton)
       Button {
         model.newChat()
       } label: {
@@ -102,6 +103,7 @@ private struct ChatToolbar: ToolbarContent {
           Image(systemName: "square.and.pencil")
         }
       }
+      .accessibilityIdentifier(ChatAccessibilityID.newChatButton)
       AISettingsButton(store: model.context.store)
     }
   }
@@ -121,6 +123,7 @@ private struct ChatSessionMenu: View {
         Image(systemName: "ellipsis.circle")
       }
     }
+    .accessibilityIdentifier(ChatAccessibilityID.sessionActions)
   }
 }
 

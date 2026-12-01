@@ -17,11 +17,13 @@ struct NovelActions: View {
     } label: {
       Label(title: { Text("Edit…", tableName: "Library") }, icon: { Image(systemName: "pencil") })
     }
+    .accessibilityIdentifier(identifier(.edit))
     Button {
       library.present(.clone(novel))
     } label: {
       Label(title: { Text("Clone…", tableName: "Library") }, icon: { Image(systemName: "doc.on.doc") })
     }
+    .accessibilityIdentifier(identifier(.clone))
     if placement == .contextMenu { Divider() }
     if novel.archived {
       Button {
@@ -29,12 +31,18 @@ struct NovelActions: View {
       } label: {
         Label(title: { Text("Restore", tableName: "Library") }, icon: { Image(systemName: "tray.and.arrow.up") })
       }
+      .accessibilityIdentifier(identifier(.restore))
     } else {
       Button {
         Task { await library.archive(novel.id) }
       } label: {
         Label(title: { Text("Archive", tableName: "Library") }, icon: { Image(systemName: "archivebox") })
       }
+      .accessibilityIdentifier(identifier(.archive))
     }
+  }
+
+  private func identifier(_ action: LibraryAccessibilityID.NovelAction) -> String {
+    LibraryAccessibilityID.action(action, in: placement == .toolbar ? .toolbar : .contextMenu)
   }
 }

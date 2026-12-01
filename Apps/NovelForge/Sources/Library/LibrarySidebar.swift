@@ -29,6 +29,7 @@ struct LibrarySidebar: View {
             Label(title: { Text("New Novel", tableName: "Library") }, icon: { Image(systemName: "plus") })
           }
           .shadowBarItem()
+          .accessibilityIdentifier(LibraryAccessibilityID.sidebarNewNovel)
         }
       }
   }
@@ -37,7 +38,7 @@ struct LibrarySidebar: View {
   private var content: some View {
     switch library.state {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      ShadowLoading(Text("Loading your library", tableName: "Library"))
     case .failed(let error):
       ShadowContentUnavailable(
         Text("The library could not be read", tableName: "Library"), systemImage: "exclamationmark.triangle", message: error.text
@@ -47,6 +48,7 @@ struct LibrarySidebar: View {
         } label: {
           Text("Try Again", tableName: "Library")
         }
+        .accessibilityIdentifier(LibraryAccessibilityID.sidebarRetry)
       }
     case .loaded(let list):
       listView(list)
@@ -93,6 +95,7 @@ struct LibrarySidebar: View {
           } label: {
             Text("New Novel", tableName: "Library")
           }
+          .accessibilityIdentifier(LibraryAccessibilityID.emptyNewNovel)
           if !welcome.shows(list) { TryDemoButton() }
         }
       }

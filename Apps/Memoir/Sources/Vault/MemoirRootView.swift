@@ -10,7 +10,7 @@ struct MemoirRootView: View {
     Group {
       switch vault.state {
       case .opening:
-        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(ShadowColor.surfaceApp)
+        ShadowLoading(Text("Opening your data", tableName: "Vault")).background(ShadowColor.surfaceApp)
           #if DEBUG
             .uiTestSeedingPlaceholder()
           #endif
@@ -31,6 +31,8 @@ struct MemoirVaultFailureView: View {
   let error: VaultOpenError
   let retry: () -> Void
 
+  var detail: String { error.code }
+
   var body: some View {
     ShadowContentUnavailable(
       Text("Your data could not be opened", tableName: "Vault"), kind: .error,
@@ -39,7 +41,7 @@ struct MemoirVaultFailureView: View {
       Button(action: retry) { Text("Try Again", tableName: "Vault") }.accessibilityIdentifier(VaultAccessibilityID.failureTryAgain)
     }
     .overlay(alignment: .bottom) {
-      Text(verbatim: error.localizedDescription)
+      Text(verbatim: detail)
         .accessibilityIdentifier(VaultAccessibilityID.failureDetail)
         .shadowFont(.caption)
         .foregroundStyle(ShadowColor.textSecondary)

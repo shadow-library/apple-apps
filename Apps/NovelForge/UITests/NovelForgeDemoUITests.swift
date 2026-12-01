@@ -1,3 +1,4 @@
+import ShadowCore
 import XCTest
 
 nonisolated final class NovelForgeDemoUITests: XCTestCase {
@@ -10,19 +11,19 @@ nonisolated final class NovelForgeDemoUITests: XCTestCase {
     app.launchArguments = ["-ShadowDemo", "YES", "-ShadowUITest", "YES"]
     app.launch()
 
-    XCTAssertTrue(app.otherElements["demo-banner"].waitForExistence(timeout: 30))
+    XCTAssertTrue(app.otherElements[ShellAccessibilityID.demoBanner.id].waitForExistence(timeout: 30))
     tap(app, app.staticTexts["The Salt Clock"].firstMatch)
-    tap(app, app.buttons["Chapters"].firstMatch)
-    tap(app, app.buttons["chapter-1"])
-    tap(app, app.buttons["generate-chapter"])
-    tap(app, Self.sheetConfirm(in: app, titled: "Generate Chapter", identifier: "novelforge.chapters.generation.confirm"))
-    tap(app, Self.sheetConfirm(in: app, titled: "Let the demo use this?", identifier: "shell.consent.allow"))
+    tap(app, app.buttons[NavigationAccessibilityID.compactChapters])
+    tap(app, app.buttons[ChapterAccessibilityID.chapterRow(1)])
+    tap(app, app.buttons[ChapterAccessibilityID.generate])
+    tap(app, Self.sheetConfirm(in: app, titled: "Generate Chapter", identifier: ChapterAccessibilityID.generationConfirm))
+    tap(app, Self.sheetConfirm(in: app, titled: "Let the demo use this?", identifier: ShellAccessibilityID.consentAllow.id))
 
-    let approve = app.buttons["approve-chapter"]
+    let approve = app.buttons[ChapterAccessibilityID.approve]
     XCTAssertTrue(approve.waitForExistence(timeout: Self.generationTimeout), "The draft did not arrive")
     XCTAssertTrue(app.staticTexts["Eleven Minutes Slow"].exists)
     tap(app, approve)
-    XCTAssertTrue(app.otherElements["chapter-approved"].waitForExistence(timeout: 30))
+    XCTAssertTrue(app.otherElements[ChapterAccessibilityID.approved].waitForExistence(timeout: 30))
   }
 
   /// A sheet's confirm button sits in its navigation bar on most iPhones but not on every device, so it is found by identifier under the sheet's title.

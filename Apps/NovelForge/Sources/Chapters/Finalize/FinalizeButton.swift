@@ -230,7 +230,7 @@ struct ChapterFinalizeBar: View {
         }
         .buttonStyle(.borderedProminent)
         .disabled(revision == nil || model.approving || !offer.canApprove)
-        .accessibilityIdentifier("approve-chapter")
+        .accessibilityIdentifier(ChapterAccessibilityID.approve)
       case .refused:
         note(Text("Run the AI review first: it turns the judge's conflict into findings you can fix, dismiss or override.", tableName: "Finalize"))
       }
@@ -278,7 +278,7 @@ struct ChapterFinalizeBar: View {
         ) { EmptyView() }
       }
     }
-    .accessibilityIdentifier("chapter-approved")
+    .accessibilityIdentifier(ChapterAccessibilityID.approved)
   }
 
   private func note(_ text: Text) -> some View {

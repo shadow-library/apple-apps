@@ -206,7 +206,7 @@ struct WriterInspector: View {
   private var content: some View {
     switch model.runs {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+      ShadowLoading(Text("Loading the runs", tableName: "Costs"), extent: .section)
     case .failed(let error):
       ShadowContentUnavailable(Text("Unavailable", tableName: "Costs"), kind: .error, message: error.text).frame(maxWidth: .infinity, minHeight: 200)
     case .loaded(let runs) where runs.isEmpty:
@@ -253,7 +253,7 @@ struct WriterInspector: View {
   private var detail: some View {
     switch model.detail {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, minHeight: 120)
+      ShadowLoading(Text("Loading the attempt", tableName: "Costs"), extent: .section)
     case .failed(let error):
       ShadowContentUnavailable(Text("Unavailable", tableName: "Costs"), kind: .error, message: error.text).frame(maxWidth: .infinity, minHeight: 120)
     case .loaded(nil):
@@ -414,6 +414,7 @@ private struct ChapterDetailsModifier: ViewModifier {
             Label(title: { Text("Details", tableName: "Costs") }, icon: { Image(systemName: "info.circle") })
           }
           .shadowBarItem()
+          .accessibilityIdentifier(ChapterAccessibilityID.chapterDetails)
         }
       }
       .sheet(isPresented: $presented) { ChapterDetailsSheet(context: context, chapter: chapter) }

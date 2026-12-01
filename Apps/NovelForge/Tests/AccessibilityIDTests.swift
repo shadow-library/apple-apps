@@ -36,6 +36,46 @@ struct AccessibilityIDTests {
     }
   }
 
+  @Test("should name every row identifier <base>.row.<key> in kebab-case for the keys the app uses")
+  func shouldNameRowIdentifiers() {
+    let novel = UUID()
+    let rows =
+      [LibraryAccessibilityID.novelRow(novel), ChapterAccessibilityID.chapterRow(12), ChapterAccessibilityID.volumeRow("Volume_1|a"), ChapterAccessibilityID.volumeRow("")]
+      + NovelSection.allCases.map { NavigationAccessibilityID.sectionRow($0.accessibilityKey) }
+    #expect(Set(rows).count == rows.count)
+    for row in rows { #expect(Self.isWellFormed(row) && row.contains(".row."), "\(row)") }
+    #expect(LibraryAccessibilityID.novelRow(novel) == "novelforge.library.sidebar.novel.row.\(novel.uuidString.lowercased())")
+    #expect(NavigationAccessibilityID.sectionRow(NovelSection.storyBible.accessibilityKey) == "novelforge.navigation.sidebar.section.row.story-bible")
+    #expect(ChapterAccessibilityID.volumeRow("Volume_1|a") == "novelforge.chapters.reader.volume.row.volume-1-a")
+  }
+
+  @Test("should declare a novel action identifier for every action in both placements")
+  func shouldDeclareNovelActionIdentifiers() {
+    for action in LibraryAccessibilityID.NovelAction.allCases {
+      for placement in [LibraryAccessibilityID.ActionPlacement.toolbar, .contextMenu] {
+        #expect(LibraryAccessibilityID.fixed.contains(LibraryAccessibilityID.action(action, in: placement)))
+      }
+    }
+  }
+
+  @Test("should keep the identifiers that replaced the ad hoc literals under the chapters area")
+  func shouldReplaceTheAdHocLiterals() {
+    #expect(ChapterAccessibilityID.fixed.contains(ChapterAccessibilityID.generate))
+    #expect(ChapterAccessibilityID.fixed.contains(ChapterAccessibilityID.approve))
+    #expect(ChapterAccessibilityID.fixed.contains(ChapterAccessibilityID.approved))
+  }
+
+  @Test("should not leave a string-literal accessibility identifier in the sources")
+  func shouldNotLeaveALiteralIdentifier() throws {
+    let sources = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../Sources").standardizedFileURL
+    let files = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+    var literals: [String] = []
+    for case let url as URL in files where url.pathExtension == "swift" {
+      if try String(contentsOf: url, encoding: .utf8).contains(".accessibilityIdentifier(\"") { literals.append(url.lastPathComponent) }
+    }
+    #expect(literals.isEmpty, "\(literals)")
+  }
+
   @Test("should not reuse the shared sheet confirm identifier")
   func shouldNotReuseTheSharedSheetConfirmIdentifier() {
     #expect(!Self.areas.flatMap(\.fixed).contains("shadow-sheet-confirm"))

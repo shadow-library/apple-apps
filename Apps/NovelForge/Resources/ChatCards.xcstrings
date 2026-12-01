@@ -789,6 +789,28 @@
         }
       }
     },
+    "Loading the changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the changes"
+          }
+        }
+      }
+    },
+    "Loading the proposal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the proposal"
+          }
+        }
+      }
+    },
     "Mark this volume's goal met and start the next": {
       "extractionState": "manual",
       "localizations": {

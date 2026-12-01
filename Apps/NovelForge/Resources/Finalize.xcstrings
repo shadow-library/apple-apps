@@ -966,6 +966,17 @@
         }
       }
     },
+    "Loading the review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the review"
+          }
+        }
+      }
+    },
     "Milestone": {
       "extractionState": "manual",
       "localizations": {

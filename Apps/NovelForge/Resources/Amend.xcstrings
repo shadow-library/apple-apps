@@ -155,6 +155,17 @@
         }
       }
     },
+    "Loading the chapter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the chapter"
+          }
+        }
+      }
+    },
     "Not saved yet": {
       "extractionState": "manual",
       "localizations": {

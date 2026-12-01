@@ -370,6 +370,17 @@
         }
       }
     },
+    "Loading the changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the changes"
+          }
+        }
+      }
+    },
     "Moves with one of %@.": {
       "extractionState": "manual",
       "localizations": {

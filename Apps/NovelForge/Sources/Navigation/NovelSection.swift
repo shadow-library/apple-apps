@@ -21,6 +21,13 @@ enum NovelSection: String, CaseIterable, Hashable, Identifiable {
     }
   }
 
+  var accessibilityKey: String {
+    switch self {
+    case .storyBible: "story-bible"
+    default: rawValue
+    }
+  }
+
   var systemImage: String {
     switch self {
     case .overview: "square.grid.2x2"

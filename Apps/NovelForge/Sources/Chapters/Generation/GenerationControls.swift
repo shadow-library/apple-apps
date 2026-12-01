@@ -83,7 +83,7 @@ struct GenerationControls: View {
         icon: { Image(systemName: "sparkles") })
     }
     .disabled(busy || model.isStarting)
-    .accessibilityIdentifier("generate-chapter")
+    .accessibilityIdentifier(ChapterAccessibilityID.generate)
   }
 
   @ViewBuilder

@@ -167,6 +167,17 @@
         }
       }
     },
+    "Loading what is waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading what is waiting"
+          }
+        }
+      }
+    },
     "Nothing is waiting on you": {
       "extractionState": "manual",
       "localizations": {

@@ -1,10 +1,15 @@
 import Foundation
 
 nonisolated public enum ShellAccessibilityID: String, Sendable, CaseIterable {
-  case demoBanner = "demo-banner"
+  case demoBanner = "shell.demo.banner"
   case demoTry = "shell.demo.try"
   case demoLeave = "shell.demo.leave"
   case demoFailureDismiss = "shell.demo.failure-dismiss"
+
+  case providerPicker = "shell.provider-sheet.picker"
+  case providerNotNow = "shell.provider-sheet.not-now"
+  case useSavedKey = "shell.provider-sheet.use-saved-key"
+  case tryDemo = "shell.provider-sheet.try-demo"
 
   case aiSettingsButton = "shell.ai-settings.button"
   case aiSettingsDone = "shell.ai-settings.done"

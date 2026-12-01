@@ -51,7 +51,7 @@ struct ReaderView: View {
   private var content: some View {
     switch observer.state {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      ShadowLoading(Text("Loading the chapters", tableName: "Reader"))
     case .failed(let error):
       ShadowContentUnavailable(Text("The chapters could not be read", tableName: "Reader"), systemImage: "exclamationmark.triangle", message: error.text) {
         Button {
@@ -59,6 +59,7 @@ struct ReaderView: View {
         } label: {
           Text("Try Again", tableName: "Reader")
         }
+        .accessibilityIdentifier(ChapterAccessibilityID.readerRetry)
       }
       .fillingSurface()
     case .loaded(let outline):
@@ -98,6 +99,7 @@ struct ReaderView: View {
         } label: {
           Text("Try Again", tableName: "Reader")
         }
+        .accessibilityIdentifier(ChapterAccessibilityID.readerRetry)
       }
       .help(Text(verbatim: faults.first?.message ?? ""))
       .fillingSurface()
@@ -164,6 +166,7 @@ struct ReaderView: View {
       }
       .buttonStyle(.plain)
       .accessibilityAddTraits(.isHeader)
+      .accessibilityIdentifier(ChapterAccessibilityID.volumeRow(group.key))
     }
   }
 
@@ -179,7 +182,7 @@ struct ReaderView: View {
     NavigationLink(value: ReaderRoute.chapter(row.chapter)) {
       ChapterRowView(row: row, heading: heading, isCursor: isCursor, hasUnsavedWork: model.hasUnsavedWork(in: row.chapter))
     }
-    .accessibilityIdentifier("chapter-\(row.chapter)")
+    .accessibilityIdentifier(ChapterAccessibilityID.chapterRow(row.chapter))
   }
 
   private func startRow(next: Int) -> some View {
@@ -227,6 +230,7 @@ struct ReaderView: View {
       }
       .disabled(model.isStarting || observer.state.value?.nextWritable == nil)
       .shadowBarItem()
+      .accessibilityIdentifier(ChapterAccessibilityID.readerStartNext)
       Button {
         importing = true
       } label: {
@@ -234,6 +238,7 @@ struct ReaderView: View {
       }
       .disabled(observer.state.value?.nextWritable == nil)
       .shadowBarItem()
+      .accessibilityIdentifier(ChapterAccessibilityID.readerImportDraft)
     }
   }
 

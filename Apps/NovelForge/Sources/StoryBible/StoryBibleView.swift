@@ -58,15 +58,18 @@ struct StoryBibleView: View {
         } label: {
           Label(title: { Text("New Page…", tableName: "StoryBible") }, icon: { Image(systemName: "doc.badge.plus") })
         }
+        .accessibilityIdentifier(StoryBibleAccessibilityID.toolbarNewPage)
         Button {
           model.present(.newEntity)
         } label: {
           Label(title: { Text("New Entity…", tableName: "StoryBible") }, icon: { Image(systemName: "person.badge.plus") })
         }
+        .accessibilityIdentifier(StoryBibleAccessibilityID.toolbarNewEntity)
       } label: {
         Label(title: { Text("New", tableName: "StoryBible") }, icon: { Image(systemName: "plus") })
       }
       .shadowBarItem()
+      .accessibilityIdentifier(StoryBibleAccessibilityID.toolbarNew)
     }
     ToolbarItem {
       Picker(selection: $model.kind) {
@@ -76,13 +79,14 @@ struct StoryBibleView: View {
       }
       .pickerStyle(.menu)
       .shadowBarItem()
+      .accessibilityIdentifier(StoryBibleAccessibilityID.toolbarKind)
     }
   }
 
   @ViewBuilder
   private var content: some View {
     switch model.state {
-    case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+    case .loading: ShadowLoading(Text("Loading the story bible", tableName: "StoryBible"))
     case .failed(let error): BibleReadFailed(error: error, retry: model.retry)
     case .loaded(let contents): loaded(contents)
     }

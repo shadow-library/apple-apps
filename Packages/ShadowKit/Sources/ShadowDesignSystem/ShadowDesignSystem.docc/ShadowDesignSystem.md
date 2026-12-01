@@ -107,6 +107,7 @@ The library contains no user-facing strings. Every title, label and message is p
 - ``ShadowSkeletonLine``
 - ``ShadowSkeletonCircle``
 - ``ShadowSkeletonRectangle``
+- ``ShadowLoading``
 - ``ShadowStatistic``
 - ``ShadowStatisticGrid``
 - ``ShadowDelta``

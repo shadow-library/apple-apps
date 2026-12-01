@@ -20,7 +20,7 @@ struct ShellAccessibilityIDTests {
 
   @Test("should form every identifier from lowercase kebab segments under the shell prefix")
   func shouldFormEveryIdentifierFromLowercaseKebabSegmentsUnderTheShellPrefix() {
-    for id in ShellAccessibilityID.allCases where id != .demoBanner {
+    for id in ShellAccessibilityID.allCases {
       let segments = id.id.split(separator: ".", omittingEmptySubsequences: false)
       #expect(segments.first == "shell", "\(id.id)")
       #expect(segments.count == 3, "\(id.id)")
@@ -28,9 +28,12 @@ struct ShellAccessibilityIDTests {
     }
   }
 
-  @Test("should keep the demo banner at its literal value")
-  func shouldKeepTheDemoBannerAtItsLiteralValue() {
-    #expect(ShellAccessibilityID.demoBanner.id == "demo-banner")
+  @Test("should name the demo banner and the provider sheet controls under the shell prefix")
+  func shouldNameTheDemoBannerAndTheProviderSheetControlsUnderTheShellPrefix() {
+    #expect(ShellAccessibilityID.demoBanner.id == "shell.demo.banner")
+    #expect(ShellAccessibilityID.providerNotNow.id == "shell.provider-sheet.not-now")
+    #expect(ShellAccessibilityID.useSavedKey.id == "shell.provider-sheet.use-saved-key")
+    #expect(ShellAccessibilityID.tryDemo.id == "shell.provider-sheet.try-demo")
   }
 
   @Test("should add a row segment holding the normalized key")

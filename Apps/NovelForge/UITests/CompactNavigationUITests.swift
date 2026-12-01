@@ -1,3 +1,4 @@
+import ShadowCore
 import XCTest
 
 nonisolated final class CompactNavigationUITests: XCTestCase {
@@ -11,11 +12,11 @@ nonisolated final class CompactNavigationUITests: XCTestCase {
   func testShouldStayInTheNovelWhenGoingBackFromAChapter() throws {
     let app = try Self.openDemoNovel()
     Self.tap(app.buttons[NavigationAccessibilityID.compactChapters], in: app)
-    Self.tap(app.buttons["chapter-1"], in: app)
-    XCTAssertTrue(Self.waitForAbsence(of: app.buttons["chapter-1"]), "The chapter did not open")
+    Self.tap(app.buttons[ChapterAccessibilityID.chapterRow(1)], in: app)
+    XCTAssertTrue(Self.waitForAbsence(of: app.buttons[ChapterAccessibilityID.chapterRow(1)]), "The chapter did not open")
 
     Self.tap(Self.backButton(in: app), in: app)
-    Self.expectSettled(app.buttons["chapter-1"], in: app, "Back from a chapter left the chapter list")
+    Self.expectSettled(app.buttons[ChapterAccessibilityID.chapterRow(1)], in: app, "Back from a chapter left the chapter list")
 
     Self.tap(Self.backButton(in: app), in: app)
     Self.expectSettled(app.descendants(matching: .any)[ChatAccessibilityID.composerMessage], in: app, "Back from the chapter list left the chat")
@@ -26,13 +27,13 @@ nonisolated final class CompactNavigationUITests: XCTestCase {
   func testShouldStayInTheNovelWhenSwipingBackFromAChapter() throws {
     let app = try Self.openDemoNovel()
     Self.tap(app.buttons[NavigationAccessibilityID.compactChapters], in: app)
-    Self.tap(app.buttons["chapter-1"], in: app)
-    XCTAssertTrue(Self.waitForAbsence(of: app.buttons["chapter-1"]), "The chapter did not open")
+    Self.tap(app.buttons[ChapterAccessibilityID.chapterRow(1)], in: app)
+    XCTAssertTrue(Self.waitForAbsence(of: app.buttons[ChapterAccessibilityID.chapterRow(1)]), "The chapter did not open")
 
     let window = app.windows.firstMatch
     window.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
       .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)), withVelocity: .default, thenHoldForDuration: 0.1)
-    Self.expectSettled(app.buttons["chapter-1"], in: app, "Swiping back from a chapter left the chapter list")
+    Self.expectSettled(app.buttons[ChapterAccessibilityID.chapterRow(1)], in: app, "Swiping back from a chapter left the chapter list")
   }
 
   @MainActor
@@ -69,7 +70,7 @@ nonisolated final class CompactNavigationUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-ShadowDemo", "YES", "-ShadowUITest", "YES"] + extraArguments
     app.launch()
-    XCTAssertTrue(app.otherElements["demo-banner"].waitForExistence(timeout: 40))
+    XCTAssertTrue(app.otherElements[ShellAccessibilityID.demoBanner.id].waitForExistence(timeout: 40))
     tap(app.staticTexts[novel].firstMatch, in: app)
     XCTAssertTrue(app.descendants(matching: .any)[ChatAccessibilityID.composerMessage].waitForExistence(timeout: 30), "The novel did not open on its chat")
     return app

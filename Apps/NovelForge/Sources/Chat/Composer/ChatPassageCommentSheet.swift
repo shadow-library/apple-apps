@@ -44,7 +44,7 @@ struct ChatPassageCommentSheet: View {
   private var content: some View {
     switch observer.state {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, minHeight: 240)
+      ShadowLoading(Text("Loading the passage", tableName: "ChatComposer"), extent: .section)
     case .failed(let error):
       ShadowContentUnavailable(Text("This chapter could not be read", tableName: "ChatComposer"), kind: .error, message: error.text) {
         Button {

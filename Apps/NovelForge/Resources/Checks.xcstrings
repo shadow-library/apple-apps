@@ -354,6 +354,17 @@
         }
       }
     },
+    "Loading the checks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the checks"
+          }
+        }
+      }
+    },
     "Looks good · notes": {
       "extractionState": "manual",
       "localizations": {

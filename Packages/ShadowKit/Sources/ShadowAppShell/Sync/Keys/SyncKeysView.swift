@@ -20,7 +20,7 @@ struct SyncKeysView: View {
         if let notice = model.notice { NoticeCallout(notice: notice) }
         switch model.overview {
         case .loading:
-          ProgressView().frame(maxWidth: .infinity)
+          ShadowLoading(Text("Loading your keys", tableName: "SyncKeys", bundle: .module), extent: .inline)
         case .unavailable(let reason):
           Text(verbatim: reason).foregroundStyle(ShadowColor.textSecondary)
         case .ready(let keys):
@@ -214,7 +214,7 @@ private struct RecoveryPhraseSection: View {
         intent: .warning, systemImage: "exclamationmark.shield", identifier: ShellAccessibilityID.syncKeysPhraseReplacedNotice.id
       ) { EmptyView() }
     case nil:
-      if keys.recoveryFailure == nil { ProgressView().frame(maxWidth: .infinity) }
+      if keys.recoveryFailure == nil { ShadowLoading(Text("Loading your keys", tableName: "SyncKeys", bundle: .module), extent: .inline) }
     }
   }
 
@@ -263,7 +263,7 @@ private struct DevicesSection: View {
         if let holdings = keys.holdings {
           ForEach(holdings, id: \.key) { holding in KeyHoldingRow(holding: holding, isOnly: holdings.count == 1) }
         } else if keys.holdingsFailure == nil {
-          ProgressView().frame(maxWidth: .infinity)
+          ShadowLoading(Text("Loading the devices holding your keys", tableName: "SyncKeys", bundle: .module), extent: .inline)
         }
       }
       .padding(Spacing.space3)

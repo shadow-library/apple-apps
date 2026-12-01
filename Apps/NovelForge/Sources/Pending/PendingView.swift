@@ -27,7 +27,7 @@ struct PendingView: View {
   private func content(_ list: PendingList, chats: ChatNovelModel) -> some View {
     switch model.state {
     case .loading:
-      ProgressView().fillingSurface()
+      ShadowLoading(Text("Loading what is waiting", tableName: "Pending")).fillingSurface()
     case .failed(let error):
       ShadowContentUnavailable(Text("Waiting on you could not be read", tableName: "Pending"), kind: .error, message: error.text) {
         Button {

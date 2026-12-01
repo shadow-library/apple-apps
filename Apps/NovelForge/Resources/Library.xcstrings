@@ -688,6 +688,28 @@
         }
       }
     },
+    "Loading this novel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading this novel"
+          }
+        }
+      }
+    },
+    "Loading your library": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading your library"
+          }
+        }
+      }
+    },
     "Milestones": {
       "extractionState": "manual",
       "localizations": {

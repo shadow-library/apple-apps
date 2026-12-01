@@ -828,6 +828,39 @@
           }
         }
       }
+    },
+    "Loading the attempt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the attempt"
+          }
+        }
+      }
+    },
+    "Loading the costs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the costs"
+          }
+        }
+      }
+    },
+    "Loading the runs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the runs"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

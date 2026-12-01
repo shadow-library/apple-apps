@@ -22,7 +22,7 @@ struct ChatProposalCard: View {
   private var content: some View {
     switch model.state {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity)
+      ShadowLoading(Text("Loading the proposal", tableName: "ChatCards"), extent: .inline)
     case .failed(let error):
       ChatCardUnavailable(message: error.text) { model.retryReading() }
     case .loaded(let snapshot):

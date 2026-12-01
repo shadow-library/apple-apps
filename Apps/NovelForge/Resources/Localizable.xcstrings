@@ -55,6 +55,17 @@
           }
         }
       }
+    },
+    "Opening your library": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening your library"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

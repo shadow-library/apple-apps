@@ -16,7 +16,7 @@ struct NotebookNotesScreen: View {
   private var content: some View {
     switch notes.phase {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      ShadowLoading(Text("Loading your notes", tableName: "Notebook"))
     case .unreadable:
       ShadowContentUnavailable(
         Text("Your notes cannot be read", tableName: "Notebook"), kind: .error,

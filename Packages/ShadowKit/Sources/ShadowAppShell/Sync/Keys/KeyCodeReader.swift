@@ -33,7 +33,7 @@ struct KeyCodeReader: View {
   private var cameraView: some View {
     switch camera {
     case .checking:
-      ProgressView().frame(maxWidth: .infinity)
+      ShadowLoading(Text("Checking the camera", tableName: "SyncKeys", bundle: .module), extent: .inline)
     case .available:
       KeyCodeCamera(onRead: read) { camera = .unsupported }
         .aspectRatio(4 / 3, contentMode: .fit)

@@ -12,13 +12,13 @@ nonisolated final class ChapterEditorTests: XCTestCase {
   func testShouldKeepTypingInTheChapterEditorThroughAnAutosave() throws {
     let app = try CompactNavigationUITests.openDemoNovel()
     tap(app, app.buttons[NavigationAccessibilityID.compactChapters])
-    tap(app, element(app, "chapter-1"))
+    tap(app, element(app, ChapterAccessibilityID.chapterRow(1)))
     XCTAssertTrue(element(app, ChapterAccessibilityID.readerAwaitingDraft).waitForExistence(timeout: 30), "A planned chapter is not shown as waiting for its draft")
 
-    tap(app, app.buttons["generate-chapter"])
+    tap(app, app.buttons[ChapterAccessibilityID.generate])
     tap(app, app.buttons.matching(identifier: ChapterAccessibilityID.generationConfirm).firstMatch)
     tap(app, app.buttons.matching(identifier: ShellAccessibilityID.consentAllow.rawValue).firstMatch)
-    XCTAssertTrue(app.buttons["approve-chapter"].waitForExistence(timeout: Self.generationTimeout), "The draft did not arrive")
+    XCTAssertTrue(app.buttons[ChapterAccessibilityID.approve].waitForExistence(timeout: Self.generationTimeout), "The draft did not arrive")
     tap(app, app.buttons[ChapterAccessibilityID.readerEdit])
 
     let title = element(app, ChapterAccessibilityID.editorTitle)

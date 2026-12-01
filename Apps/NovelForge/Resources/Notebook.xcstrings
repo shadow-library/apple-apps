@@ -443,6 +443,28 @@
         }
       }
     },
+    "Loading the notebook": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the notebook"
+          }
+        }
+      }
+    },
+    "Loading your notes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading your notes"
+          }
+        }
+      }
+    },
     "Lowercase words joined by dots, dashes or underscores. Entries on one topic replace each other.": {
       "extractionState": "manual",
       "localizations": {

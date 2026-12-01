@@ -213,7 +213,7 @@ struct SecretDetailView: View {
         }
       }
       switch model.ledger {
-      case .loading: ProgressView()
+      case .loading: ShadowLoading(Text("Loading the secrets", tableName: "Story"), extent: .inline)
       case .failed(let error): ShadowValidationMessage(error.text)
       case .loaded(let ledger): entries(ledger.knowers(of: secret.secret), secret: secret.secret)
       }

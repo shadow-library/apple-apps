@@ -790,6 +790,28 @@
         }
       }
     },
+    "Loading the secrets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the secrets"
+          }
+        }
+      }
+    },
+    "Loading the story": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the story"
+          }
+        }
+      }
+    },
     "Mark %@ as met?": {
       "extractionState": "manual",
       "localizations": {

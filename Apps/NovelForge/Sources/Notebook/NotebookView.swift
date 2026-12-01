@@ -36,7 +36,7 @@ struct NotebookLoaded<Content: View>: View {
   var body: some View {
     switch model.state {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      ShadowLoading(Text("Loading the notebook", tableName: "Notebook"))
     case .failed(let error):
       ShadowContentUnavailable(Text("The Notebook could not be read", tableName: "Notebook"), kind: .error, message: error.text) {
         Button {

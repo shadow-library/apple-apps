@@ -66,7 +66,7 @@ struct ChapterView: View {
   private var content: some View {
     switch observer.state {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      ShadowLoading(Text("Loading the chapter", tableName: "Reader"))
     case .failed(let error):
       ShadowContentUnavailable(Text("This chapter could not be read", tableName: "Reader"), systemImage: "exclamationmark.triangle", message: error.text) {
         Button {
@@ -127,7 +127,7 @@ struct ChapterView: View {
   private func missingNotice(_ kind: MissingChapter) -> some View {
     switch kind {
     case .pending:
-      ProgressView().frame(maxWidth: .infinity, minHeight: 160)
+      ShadowLoading(Text("Loading the chapter", tableName: "Reader"), extent: .section)
     case .undetermined:
       ShadowContentUnavailable(
         Text("This chapter has no draft on this device", tableName: "Reader"), systemImage: "text.book.closed",
@@ -193,6 +193,7 @@ struct ChapterView: View {
           Label(title: { Text("Checks", tableName: "Checks") }, icon: { Image(systemName: "checklist") })
         }
         .shadowBarItem()
+        .accessibilityIdentifier(ChapterAccessibilityID.chapterChecks)
       }
     }
     .sheet(isPresented: $checking) {
@@ -284,16 +285,19 @@ struct ChapterView: View {
       .keyboardShortcut("k", modifiers: .command)
       .disabled(draft.editable.body.allSatisfy(\.isWhitespace))
       .shadowBarItem()
+      .accessibilityIdentifier(ChapterAccessibilityID.chapterComment)
       NavigationLink(value: ReaderRoute.versions(chapter)) {
         Label(title: { Text("Versions", tableName: "Reader") }, icon: { Image(systemName: "clock.arrow.circlepath") })
       }
       .shadowBarItem()
+      .accessibilityIdentifier(ChapterAccessibilityID.chapterVersions)
       Button {
         importing = true
       } label: {
         Label(title: { Text("Import Draft…", tableName: "Reader") }, icon: { Image(systemName: "square.and.arrow.down") })
       }
       .shadowBarItem()
+      .accessibilityIdentifier(ChapterAccessibilityID.chapterImportDraft)
     }
   }
 

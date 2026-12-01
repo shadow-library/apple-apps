@@ -18,6 +18,7 @@ struct NovelRow: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier(LibraryAccessibilityID.novelRow(entry.novel.id))
   }
 
   @ViewBuilder

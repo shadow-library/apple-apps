@@ -26,10 +26,12 @@ struct ChapterEditorView: View {
       } label: {
         Text("Leave", tableName: "Reader")
       }
+      .accessibilityIdentifier(ChapterAccessibilityID.editorLeaveConfirm)
       Button(role: .cancel) {
       } label: {
         Text("Stay", tableName: "Reader")
       }
+      .accessibilityIdentifier(ChapterAccessibilityID.editorLeaveStay)
     } message: {
       Text(verbatim: editor.status.leaveWarning)
     }
@@ -49,12 +51,14 @@ struct ChapterEditorView: View {
           } label: {
             Text("Keep My Text", tableName: "Reader")
           }
+          .accessibilityIdentifier(ChapterAccessibilityID.editorKeepMine)
           .disabled(editor.theirs == nil)
           Button {
             replaced = editor.takeTheirs()
           } label: {
             Text("Use the Newer Version", tableName: "Reader")
           }
+          .accessibilityIdentifier(ChapterAccessibilityID.editorUseNewer)
           .disabled(editor.theirs == nil)
           copyButton
           leaveButton
@@ -88,6 +92,7 @@ struct ChapterEditorView: View {
         } label: {
           Text("Try Again", tableName: "Reader")
         }
+        .accessibilityIdentifier(ChapterAccessibilityID.editorRetry)
       }
     case .idle, .saving:
       if let replacedText = replaced {
@@ -98,6 +103,7 @@ struct ChapterEditorView: View {
           } label: {
             Text("Undo", tableName: "Reader")
           }
+          .accessibilityIdentifier(ChapterAccessibilityID.editorUndo)
         }
       }
     }
@@ -109,6 +115,7 @@ struct ChapterEditorView: View {
     } label: {
       Text("Leave Editor", tableName: "Reader")
     }
+    .accessibilityIdentifier(ChapterAccessibilityID.editorLeave)
   }
 
   private var copyButton: some View {
@@ -117,6 +124,7 @@ struct ChapterEditorView: View {
     } label: {
       Text("Copy My Text", tableName: "Reader")
     }
+    .accessibilityIdentifier(ChapterAccessibilityID.editorCopy)
   }
 
   private var footer: some View {

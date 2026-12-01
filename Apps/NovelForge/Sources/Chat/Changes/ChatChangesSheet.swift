@@ -43,7 +43,7 @@ private struct ChatChangesList: View {
   private var content: some View {
     switch model.state {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, minHeight: 240)
+      ShadowLoading(Text("Loading the changes", tableName: "ChatChanges"), extent: .section)
     case .failed(let error):
       ShadowContentUnavailable(Text("The change history could not be read", tableName: "ChatChanges"), kind: .error, message: error.text) {
         Button {

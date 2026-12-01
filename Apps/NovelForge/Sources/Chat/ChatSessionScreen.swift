@@ -26,7 +26,7 @@ struct ChatSessionScreen: View {
   private var content: some View {
     switch model.state {
     case .loading:
-      ProgressView().fillingSurface()
+      ShadowLoading(Text("Loading the chat", tableName: "Chat")).fillingSurface()
     case .failed(let error):
       ShadowContentUnavailable(Text("This chat could not be read", tableName: "Chat"), kind: .error, message: error.text) {
         Button {

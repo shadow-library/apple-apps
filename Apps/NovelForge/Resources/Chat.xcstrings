@@ -700,6 +700,28 @@
         }
       }
     },
+    "Loading the chat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the chat"
+          }
+        }
+      }
+    },
+    "Loading the details": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the details"
+          }
+        }
+      }
+    },
     "Looked something up": {
       "extractionState": "manual",
       "localizations": {

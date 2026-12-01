@@ -144,7 +144,7 @@ struct FinalizeReviewDialog: View {
   private func content(_ presentation: FinalizePresentation?, waiting: ChapterJobLine?, runtime: JobRuntime?) -> some View {
     switch screen.state {
     case .loading:
-      ProgressView().frame(maxWidth: .infinity, minHeight: 160)
+      ShadowLoading(Text("Loading the review", tableName: "Finalize"), extent: .section)
     case .failed(let error):
       ShadowCallout(Text("Couldn't load the review", tableName: "Finalize"), message: error.text, intent: .danger) {
         Button {
