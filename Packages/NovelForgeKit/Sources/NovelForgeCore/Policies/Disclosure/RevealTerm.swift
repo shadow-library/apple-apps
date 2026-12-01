@@ -23,7 +23,7 @@ func cluesNamingTerms(_ clues: [String]?, _ terms: [String]?) throws(DisclosureE
   for term in terms ?? [] {
     if let pattern = try revealTermPattern(term) { patterns.append((term.jsTrim(), pattern)) }
   }
-  return (clues ?? []).flatMap { clue in patterns.filter { $0.pattern.test(clue) }.map { "\"\(clue)\" names \"\($0.term)\"" } }
+  return (clues ?? []).flatMap { clue in patterns.filter { $0.pattern.test(clue, whenExhausted: true) }.map { "\"\(clue)\" names \"\($0.term)\"" } }
 }
 
 struct ClueTermFields: Equatable, Sendable {

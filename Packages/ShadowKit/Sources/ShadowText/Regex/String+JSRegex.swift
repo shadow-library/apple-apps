@@ -43,6 +43,7 @@ extension String {
       }
       position = pieceStart
     }
+    if machine.isExhausted { return [self] }
     pieces.append(JSText.string(fromCodeUnits: units[pieceStart...]))
     return pieces
   }

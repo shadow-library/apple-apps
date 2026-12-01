@@ -46,7 +46,7 @@ func scheduledReveals(_ facts: [PlanFact], unlockHolds: (UnlockCondition) -> Boo
 }
 
 func mentionsTerm(_ text: String, _ term: String) throws(DisclosureError) -> Bool {
-  try revealTermPattern(term)?.test(text) ?? false
+  try revealTermPattern(term)?.test(text, whenExhausted: true) ?? false
 }
 
 // apps/novel-forge-server/src/modules/ai/context/canon-guard.ts:221

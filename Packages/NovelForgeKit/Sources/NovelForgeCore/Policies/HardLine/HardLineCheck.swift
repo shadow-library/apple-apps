@@ -7,8 +7,9 @@ private let segmentBreak = builtInPattern(#"[.!?;\n]+|"\s*,\s*""#)
 func findHardLine(_ texts: [String], scope: HardLineScope = .supplied, lexicon: HardLineLexicon = .standard) -> HardLineRule? {
   let pairing = scope == .supplied ? lexicon.sexual : lexicon.explicit
   for text in texts {
-    if lexicon.standalone.contains(where: { $0.test(text) }) { return .standaloneTerm }
-    for segment in text.jsSplit(segmentBreak) where lexicon.minor.contains(where: { $0.test(segment) }) && pairing.contains(where: { $0.test(segment) }) {
+    if lexicon.standalone.contains(where: { $0.test(text, whenExhausted: true) }) { return .standaloneTerm }
+    for segment in text.jsSplit(segmentBreak)
+    where lexicon.minor.contains(where: { $0.test(segment, whenExhausted: true) }) && pairing.contains(where: { $0.test(segment, whenExhausted: true) }) {
       return scope == .supplied ? .minorWithSexualContent : .minorWithExplicitAct
     }
   }

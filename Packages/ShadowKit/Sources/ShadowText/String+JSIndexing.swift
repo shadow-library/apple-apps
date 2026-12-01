@@ -57,19 +57,11 @@ extension String {
   }
 
   public func jsStartsWith(_ search: String, _ position: Int = 0) -> Bool {
-    let units = jsCodeUnits
-    let needle = search.jsCodeUnits
-    let start = JSText.clamped(position, length: units.count)
-    guard needle.count <= units.count - start else { return false }
-    return units[start..<(start + needle.count)].elementsEqual(needle)
+    JSText.startsWith(jsCodeUnits, search.jsCodeUnits, at: position)
   }
 
   public func jsEndsWith(_ search: String, _ endPosition: Int? = nil) -> Bool {
-    let units = jsCodeUnits
-    let needle = search.jsCodeUnits
-    let end = JSText.clamped(endPosition ?? units.count, length: units.count)
-    guard needle.count <= end else { return false }
-    return units[(end - needle.count)..<end].elementsEqual(needle)
+    JSText.endsWith(jsCodeUnits, search.jsCodeUnits, at: endPosition)
   }
 
   private func scalarAligned(from start: Int, to end: Int) -> String {

@@ -1,5 +1,6 @@
 public enum JSText {
-  /// Drops the dangling half wherever JavaScript would produce a lone surrogate, which no Swift string can hold.
+  /// A Swift string cannot hold a lone surrogate, so a half that JavaScript would keep is dropped here: the string is shorter than its code units
+  /// and a JSON escape such as `\ud800` reads as an empty string. Callers that must see every unit work on `[UInt16]` (`jsCodeUnits`, `jsSliceCodeUnits`).
   /// Writes UTF-8 in place: appending to a `UnicodeScalarView` scalar by scalar costs several times as much.
   @inlinable
   public static func string<Units: Collection<UInt16>>(fromCodeUnits units: Units) -> String {
@@ -64,5 +65,17 @@ public enum JSText {
       if haystack[candidate..<(candidate + needle.count)].elementsEqual(needle) { return candidate }
     }
     return -1
+  }
+
+  public static func startsWith(_ units: [UInt16], _ needle: [UInt16], at position: Int = 0) -> Bool {
+    let start = clamped(position, length: units.count)
+    guard needle.count <= units.count - start else { return false }
+    return units[start..<(start + needle.count)].elementsEqual(needle)
+  }
+
+  public static func endsWith(_ units: [UInt16], _ needle: [UInt16], at endPosition: Int? = nil) -> Bool {
+    let end = clamped(endPosition ?? units.count, length: units.count)
+    guard needle.count <= end else { return false }
+    return units[(end - needle.count)..<end].elementsEqual(needle)
   }
 }

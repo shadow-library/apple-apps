@@ -1,3 +1,5 @@
+public struct JSRegexExhausted: Error, Equatable, Sendable {}
+
 /// A JavaScript `RegExp` built from the same source and flags, matching on UTF-16 code units (code points with `u`) exactly as ECMAScript does.
 public struct JSRegex: Sendable, Hashable, CustomStringConvertible {
   private static let knownFlags: Set<Character> = ["d", "g", "i", "m", "s", "u", "v", "y"]
@@ -9,6 +11,7 @@ public struct JSRegex: Sendable, Hashable, CustomStringConvertible {
   let ignoreCase: Bool
   let unicode: Bool
   private let program: JSRegexProgram
+  private var baseStepLimit = JSRegexMachine.baseStepLimit
 
   public init(_ source: String, flags: String = "") throws(JSRegexError) {
     var seen = Set<Character>()
@@ -49,16 +52,45 @@ public struct JSRegex: Sendable, Hashable, CustomStringConvertible {
 
   /// `re.exec(text)` from `lastIndex` 0; a call site that relies on `lastIndex` between calls uses `JSRegexCursor`.
   public func exec(_ text: String) -> JSRegexMatch? {
-    let units = text.jsCodeUnits
-    return firstMatchSlots(in: units, from: 0).map { JSRegexMatch(slots: $0, units: units) }
+    exec(in: text.jsCodeUnits)
+  }
+
+  public func exec(in units: [UInt16], from start: Int = 0) -> JSRegexMatch? {
+    firstMatchSlots(in: units, from: start).map { JSRegexMatch(slots: $0, units: units) }
   }
 
   public func test(_ text: String) -> Bool {
-    firstMatchSlots(in: text.jsCodeUnits, from: 0) != nil
+    test(in: text.jsCodeUnits)
+  }
+
+  public func test(in units: [UInt16], from start: Int = 0) -> Bool {
+    firstMatchSlots(in: units, from: start) != nil
+  }
+
+  /// The same expression with a different fixed part of its work bound; a test uses a tiny one to force exhaustion.
+  public func limitingWork(to baseStepLimit: Int) -> JSRegex {
+    var limited = self
+    limited.baseStepLimit = baseStepLimit
+    return limited
   }
 
   public func machine(for units: [UInt16]) -> JSRegexMachine {
-    JSRegexMachine(program, units: units)
+    JSRegexMachine(program, units: units, baseStepLimit: baseStepLimit)
+  }
+
+  /// A safety check's `test`: `fallback` is the answer when the work bound ran out before the text was decided.
+  public func test(_ text: String, whenExhausted fallback: Bool) -> Bool {
+    var machine = machine(for: text.jsCodeUnits)
+    let found = machine.search(from: 0) != nil
+    return machine.isExhausted ? fallback : found
+  }
+
+  public func execChecked(_ text: String) throws(JSRegexExhausted) -> JSRegexMatch? {
+    let units = text.jsCodeUnits
+    var machine = machine(for: units)
+    let slots = machine.search(from: 0)
+    if machine.isExhausted { throw JSRegexExhausted() }
+    return slots.map { JSRegexMatch(slots: $0, units: units) }
   }
 
   public func firstMatchSlots(in units: [UInt16], from start: Int) -> [Int]? {

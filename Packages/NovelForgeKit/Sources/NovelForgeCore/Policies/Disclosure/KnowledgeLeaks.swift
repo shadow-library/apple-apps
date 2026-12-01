@@ -109,12 +109,19 @@ func writerSafeLeakLines(prescan: [PrescanLeak], judgeIssues: [JudgeIssue], forb
 }
 
 // apps/novel-forge-server/src/modules/bible/fact/knowledge-view.ts:328
-func scanKnowledgeLeaks(_ body: String, hidden: [DisclosureFact]) throws(DisclosureError) -> [KnowledgeLeakIssue] {
+func scanKnowledgeLeaks(
+  _ body: String, hidden: [DisclosureFact], pattern: (String) throws(DisclosureError) -> JSRegex? = { term throws(DisclosureError) in try revealTermPattern(term) }
+) throws(DisclosureError) -> [KnowledgeLeakIssue] {
   var issues: [KnowledgeLeakIssue] = []
   for fact in hidden {
     for term in fact.terms ?? [] {
-      guard let match = try revealTermPattern(term)?.exec(body) else { continue }
-      issues.append(KnowledgeLeakIssue(factKey: fact.factKey, term: term, excerpt: excerptAround(body, index: match.index, length: match.length)))
+      guard let regex = try pattern(term) else { continue }
+      do {
+        guard let match = try regex.execChecked(body) else { continue }
+        issues.append(KnowledgeLeakIssue(factKey: fact.factKey, term: term, excerpt: excerptAround(body, index: match.index, length: match.length)))
+      } catch {
+        issues.append(KnowledgeLeakIssue(factKey: fact.factKey, term: term, excerpt: excerptAround(body, index: 0, length: 0)))
+      }
       break
     }
   }

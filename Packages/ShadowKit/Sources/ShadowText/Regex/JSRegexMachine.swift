@@ -1,5 +1,7 @@
 /// A backtracking matcher with an explicit stack, so input length never deepens the call stack; only nested lookarounds recurse.
 /// A choice whose guard refuses the input is never pushed, and a greedy atom backs off straight to a position its follow admits.
+/// The work is bounded (`stepLimit`): once a machine has spent it, every later search finds nothing and `isExhausted` is set, so pathological text
+/// cannot hang the caller. A no-match from an exhausted machine is not a verdict on the text.
 public struct JSRegexMachine {
   private struct Read {
     let value: UInt32
@@ -33,10 +35,17 @@ public struct JSRegexMachine {
   private var stack: [Frame] = []
   /// Instructions run, choices taken back and units scanned.
   private(set) var steps = 0
+  /// Callers that gate a safety decision must check this and refuse; a bare no-match after exhaustion proves nothing.
+  public private(set) var isExhausted = false
+  private let stepLimit: Int
 
-  init(_ program: JSRegexProgram, units: [UInt16]) {
+  static let baseStepLimit = 1_000_000
+  static let stepLimitPerUnit = 128
+
+  init(_ program: JSRegexProgram, units: [UInt16], baseStepLimit: Int = JSRegexMachine.baseStepLimit) {
     self.program = program
     self.units = units
+    stepLimit = baseStepLimit + Self.stepLimitPerUnit * units.count
     unicode = program.mode.unicode
     ignoreCase = program.mode.ignoreCase
     slots = Array(repeating: -1, count: program.slotCount)
@@ -46,6 +55,7 @@ public struct JSRegexMachine {
 
   /// The capture slots of a match starting exactly at `start`, as UTF-16 offsets with -1 for an unmatched group.
   mutating func match(at start: Int) -> [Int]? {
+    if isExhausted { return nil }
     if program.anchoredAtStart, start != 0 { return nil }
     if let firstUnits = program.firstUnits, !firstUnits.admits(units, at: start) { return nil }
     var index = 0
@@ -64,7 +74,7 @@ public struct JSRegexMachine {
   public mutating func search(from start: Int) -> [Int]? {
     var index = max(start, 0)
     if unicode, index > 0, index < units.count, Self.isLow(units[index]), Self.isHigh(units[index - 1]) { index -= 1 }
-    while index <= units.count {
+    while index <= units.count, !isExhausted {
       if let firstUnits = program.firstUnits {
         let next = firstUnits.next(in: units, from: index, unicode: unicode)
         steps += next - index
@@ -85,7 +95,7 @@ public struct JSRegexMachine {
       matches.append(slots)
       lastIndex = slots[1] == slots[0] ? advance(slots[1]) : slots[1]
     }
-    return matches
+    return isExhausted ? [] : matches
   }
 
   func advance(_ index: Int) -> Int {
@@ -99,6 +109,10 @@ public struct JSRegexMachine {
     var position = start
     while true {
       steps += 1
+      if steps > stepLimit {
+        isExhausted = true
+        return nil
+      }
       var matched = true
       switch program.instructions[pc] {
       case .atom(let atom, let direction):
@@ -150,6 +164,7 @@ public struct JSRegexMachine {
       case .lookaround(let body, let negated, let next):
         let mark = stack.count
         let found = run(from: body, at: position) != nil
+        if isExhausted { return nil }
         if found, negated { unwind(to: mark) }
         if found, !negated { keepRestores(above: mark) }
         matched = found != negated

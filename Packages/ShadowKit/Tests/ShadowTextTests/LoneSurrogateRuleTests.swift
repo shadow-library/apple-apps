@@ -3,6 +3,7 @@ import Testing
 
 @testable import ShadowText
 
+@Suite("Lone surrogate rule", TestTimeLimit.standard)
 struct LoneSurrogateRuleTests {
   @Test func shouldDropTheDanglingHalfOfACutSurrogatePair() {
     #expect(JSText.string(fromCodeUnits: [0xD83D, 0x61]) == "a")
@@ -16,6 +17,13 @@ struct LoneSurrogateRuleTests {
     #expect("a😀b".jsSlice(2) == "b")
     #expect("😀".jsCharAt(0).isEmpty)
     #expect("😀".jsSplit("") == ["", ""])
+  }
+
+  @Test func shouldDropALoneSurrogateEscapeFromParsedJSONAndKeepTheRest() throws {
+    #expect(try OrderedJSON(parsing: #""\ud800""#) == .string(""))
+    #expect(try OrderedJSON(parsing: #""\udc00x\ud800""#) == .string("x"))
+    #expect(try OrderedJSON(parsing: #"{"k\ud800":"\ud83d\ude00\ude00"}"#).jsonText == #"{"k":"😀"}"#)
+    #expect(try OrderedJSON(parsing: #""a\ud800""#).jsonText == #""a""#)
   }
 
   @Test func shouldKeepEveryCodeUnitWhenAskedForCodeUnits() {

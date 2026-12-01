@@ -121,6 +121,7 @@ extension OrderedJSON {
   static let maximumParsingDepth = 128
 
   /// Accepts what `JSON.parse` accepts. An integer without fraction or exponent that fits Int64 is `.int` except `-0`, which is `.double(-0.0)`; every other number is `.double`, nearest-rounded as JavaScript does.
+  /// A `\ud800`-style escape that names a lone surrogate is dropped from the string (see `JSText.string(fromCodeUnits:)`), where `JSON.parse` keeps it.
   public init(parsing text: String) throws(OrderedJSONParseError) {
     var parser = OrderedJSONParser(bytes: Array(text.utf8))
     self = try parser.parse()
