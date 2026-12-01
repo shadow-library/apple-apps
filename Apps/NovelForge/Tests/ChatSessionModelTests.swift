@@ -2,6 +2,7 @@ import Foundation
 import NovelForgeCore
 import ShadowAI
 import ShadowAppShell
+import ShadowCore
 import ShadowStore
 import ShadowTestSupport
 import Testing
@@ -363,7 +364,8 @@ struct ChatConsentTests {
   @Test("should keep one runtime per open vault")
   func shouldKeepOneRuntimePerOpenVault() throws {
     let runtimes = ChatRuntimes(
-      adult: AdultConfirmationModel(store: AdultConfirmationStore(defaults: try #require(UserDefaults(suiteName: "ChatSessionModelTests-\(UUID().uuidString)")))))
+      adult: AdultConfirmationModel(store: AdultConfirmationStore(defaults: try #require(UserDefaults(suiteName: "ChatSessionModelTests-\(UUID().uuidString)")))),
+      trustedClock: TrustedClock())
     let services = AIServices.novelForge(defaults: try #require(UserDefaults(suiteName: "ChatSessionModelTests-\(UUID().uuidString)")))
     let store = try NovelForgeStore.openInMemory()
     #expect(runtimes.runtime(for: store, services: services) === runtimes.runtime(for: store, services: services))

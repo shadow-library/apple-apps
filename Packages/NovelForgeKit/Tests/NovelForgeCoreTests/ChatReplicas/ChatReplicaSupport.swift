@@ -2,6 +2,7 @@ import Foundation
 import GRDB
 import ShadowAI
 import ShadowCore
+import ShadowJobs
 import ShadowStore
 import ShadowTestSupport
 import ShadowText
@@ -161,7 +162,7 @@ enum ChatReplicaWorld {
       let timing = ChatTurnEngine.Timing(flushInterval: .seconds(3_600), monotonic: ChatTurnEngine.Timing.standard.monotonic, now: { Date() })
       let engine = ChatTurnEngine(
         store: store, router: { router }, consent: CompactionWorld.consent, upkeep: RecordedUpkeep().seam, timing: timing,
-        unrestrictedAvailable: true)
+        unrestrictedAvailable: true, leases: LeaseClock(trusted: nil))
       _ = try await replicas.write(index) { _ in }
       devices.append(ChatDevice(index: index, store: store, model: model, router: router, engine: engine))
     }

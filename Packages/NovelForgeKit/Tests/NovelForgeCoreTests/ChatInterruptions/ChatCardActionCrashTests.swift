@@ -1,6 +1,7 @@
 import Foundation
 import ShadowAI
 import ShadowCore
+import ShadowJobs
 import ShadowStore
 import ShadowTestSupport
 import ShadowText
@@ -78,7 +79,7 @@ struct ActionCrash: Sendable, CustomTestStringConvertible {
         continue
       }
       do throws(StoreError) {
-        _ = try await book.store.write { try ProposalApply.runAction(proposal: card, index: index, novel: novel, requester: SchemaFixture.requester, in: &$0) }
+        _ = try await book.store.write { try ProposalApply.runAction(proposal: card, index: index, novel: novel, caller: .test, in: &$0) }
       } catch {
         guard case .aborted(let cause) = error, case .action(_, let refusal)? = cause as? ProposalApplyError else { throw error }
         _ = try await book.run { try ProposalApply.failAction(proposal: card, index: index, novel: novel, failure: ProposalChangeFailure(refusal), in: &$0) }
@@ -94,7 +95,7 @@ struct ActionCrash: Sendable, CustomTestStringConvertible {
     let book = try vault.open()
     let card = try await cardedActions(book)
     try await prepare(book)
-    _ = try await book.store.applyProposal(card, selection: .indexes([0, 1]), context: book.context())
+    _ = try await book.store.applyProposal(card, selection: .indexes([0, 1]), context: book.context(), leases: LeaseClock(trusted: nil))
     return try await ActionFootprint.of(card, in: book)
   }
 }
@@ -143,7 +144,7 @@ struct ChatCardActionCrashTests {
     #expect(try await Crash.interruptedApplies(in: launched.store).isEmpty)
 
     let relaunched = try vault.open()
-    let again = try await relaunched.store.resumeProposalActions(card, novel: relaunched.novel)
+    let again = try await relaunched.store.resumeProposalActions(card, novel: relaunched.novel, device: .test)
     #expect(again == [ProposalActionResult(index: 0, outcome: .known(.applied)), ProposalActionResult(index: 1, outcome: .known(.applied))])
     #expect(try await relaunched.approvals(3).count == 1)
     #expect(idle.requests.isEmpty)
@@ -157,12 +158,12 @@ struct ChatCardActionCrashTests {
     let head = try #require(try await book.head(3))
     try await appliedContentOnly(card, in: book)
     let novel = book.novel
-    let approved = try await book.run { try ProposalApply.runAction(proposal: card, index: 0, novel: novel, requester: SchemaFixture.requester, in: &$0) }
+    let approved = try await book.run { try ProposalApply.runAction(proposal: card, index: 0, novel: novel, caller: .test, in: &$0) }
     #expect(approved == .ran(summary: "approved chapter 3's draft"))
 
     let launched = try vault.open()
     #expect(try await Crash.interruptedApplies(in: launched.store) == [card])
-    let results = try await launched.store.resumeProposalActions(card, novel: novel)
+    let results = try await launched.store.resumeProposalActions(card, novel: novel, device: .test)
     #expect(results == [ProposalActionResult(index: 0, outcome: .known(.applied)), ProposalActionResult(index: 1, outcome: .known(.applied), summary: "finalized chapter 3")])
     #expect(try await launched.approvals(3).map(\.draftRevision) == [head])
     #expect(try await launched.final(3) != nil)
@@ -190,8 +191,8 @@ struct ChatCardActionCrashTests {
     try await replicas.settle()
     #expect(try await Crash.interruptedApplies(in: there.store) == [card])
 
-    async let resumedHere = here.store.resumeProposalActions(card, novel: novel)
-    async let resumedThere = there.store.resumeProposalActions(card, novel: novel)
+    async let resumedHere = here.store.resumeProposalActions(card, novel: novel, device: .test)
+    async let resumedThere = there.store.resumeProposalActions(card, novel: novel, device: .test)
     let (one, two) = try await (resumedHere, resumedThere)
     #expect(one.map(\.outcome) == [.known(.applied), .known(.applied)] && two.map(\.outcome) == [.known(.applied), .known(.applied)])
     _ = try await replicas.write(0) { _ in }
@@ -205,7 +206,7 @@ struct ChatCardActionCrashTests {
       #expect(try await book.change(card, 1).actionOutcome == .known(.applied))
       #expect(try await Crash.interruptedApplies(in: book.store).isEmpty)
       let approvals = try await book.approvals(3).count
-      #expect(try await book.store.resumeProposalActions(card, novel: novel).map(\.summary) == [nil, nil])
+      #expect(try await book.store.resumeProposalActions(card, novel: novel, device: .test).map(\.summary) == [nil, nil])
       #expect(try await book.approvals(3).count == approvals)
     }
     #expect(try await here.approvals(3).count == there.approvals(3).count)

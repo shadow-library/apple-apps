@@ -4,19 +4,28 @@ import ShadowCore
 import ShadowStore
 
 /// What this device keeps beside the vault about a chat: its turns, their frames and stop marks (`LocalTurnStore`), the exchanges a next turn replays
-/// (`ChatContextExchangeLog`), the turns' records (`ChatTurnRecords`), their last requests (`ChatCallInspector`) and the naming it owes
-/// (`LocalSessionNamings`). None of it syncs, so a deletion clears it on the deleting device and leaves another device's own rows to that device.
+/// (`ChatContextExchangeLog`), the turns' records and staging marks (`ChatTurnRecords`, `TurnStagingMarks`), their last requests (`ChatCallInspector`) and
+/// the naming it owes (`LocalSessionNamings`). None of it syncs, so a deletion clears it on the deleting device and leaves another device's own rows to that
+/// device.
 enum ChatLocalCleanup {
+  /// Every table that names the chat it belongs to in a `session` column.
+  private static let sessionTables = [
+    LocalTurnStore.turnTable, ChatContextExchangeLog.table, ChatTurnRecords.table, ChatTurnRecords.callTable, TurnStagingMarks.table, ChatCallInspector.table,
+  ]
+
   static func forget(session: UUID, in database: Database) throws(StoreError) {
     try forgetTurns(where: "session = ?", [session], in: database)
     try forgetSessionRows(session, in: database)
   }
 
-  /// Every session the novel's derived chats or this device's turns name, a deleted one included, with the novel's writer Inspector rows, pinned packs and
-  /// retrieval index.
+  /// Every session the novel's derived chats or this device's turns name, a deleted one included, with the novel's writer Inspector rows, pinned packs,
+  /// retrieval index, card actions left pending and draft working copies.
   static func forget(novel: UUID, in database: Database) throws(StoreError) {
     let sessions = try execute(in: database) { () throws -> Set<UUID> in
-      var sessions = Set(try UUID.fetchAll(database, sql: "SELECT session FROM \(ChatSessionState.databaseTableName) WHERE novel = ?", arguments: [novel]))
+      var sessions = Set<UUID>()
+      if try database.tableExists(ChatSessionState.databaseTableName) {
+        sessions.formUnion(try UUID.fetchAll(database, sql: "SELECT session FROM \(ChatSessionState.databaseTableName) WHERE novel = ?", arguments: [novel]))
+      }
       if try database.tableExists(LocalTurnStore.turnTable) {
         sessions.formUnion(try UUID.fetchAll(database, sql: "SELECT session FROM \(LocalTurnStore.turnTable) WHERE novel = ?", arguments: [novel]))
       }
@@ -28,6 +37,8 @@ enum ChatLocalCleanup {
     try WriterSnapshots.forget(novel: novel, in: database)
     try WriterPackPins.forget(novel: novel, in: database)
     try RetrievalTables.forget(novel: novel, in: database)
+    try PendingActions.forget(novel: novel, in: database)
+    try DraftWorkingCopy.forget(novel: novel, in: database)
   }
 
   /// The replayed exchanges, the turn records, the Inspector's requests and the owed naming of one session.
@@ -44,11 +55,8 @@ enum ChatLocalCleanup {
   static func forgetRemovedSessions(in database: Database) throws(StoreError) -> [UUID] {
     let kept = try execute(in: database) { () throws -> Set<UUID> in
       var sessions = Set<UUID>()
-      if try database.tableExists(LocalTurnStore.turnTable) {
-        sessions.formUnion(try UUID.fetchAll(database, sql: "SELECT DISTINCT session FROM \(LocalTurnStore.turnTable)"))
-      }
-      if try database.tableExists(ChatContextExchangeLog.table) {
-        sessions.formUnion(try UUID.fetchAll(database, sql: "SELECT DISTINCT session FROM \(ChatContextExchangeLog.table)"))
+      for table in sessionTables where try database.tableExists(table) {
+        sessions.formUnion(try UUID.fetchAll(database, sql: "SELECT DISTINCT session FROM \(table)"))
       }
       return sessions
     }.union(try LocalSessionNamings.sessions(in: database))
@@ -61,8 +69,9 @@ enum ChatLocalCleanup {
     return removed
   }
 
-  /// A record this version cannot read counts as deleted when its own `removed` flag says so.
-  private static func isRemoved(_ session: UUID, in transaction: ReadTransaction) throws(StoreError) -> Bool {
+  /// Whether the chat reads as deleted: a record this version cannot read counts as deleted when its own `removed` flag says so, and one this device has no
+  /// record of does not.
+  static func isRemoved<Transaction: StateReading & ~Copyable>(_ session: UUID, in transaction: borrowing Transaction) throws(StoreError) -> Bool {
     let ref = ChatSessionRecord.ref(session)
     let state = try transaction.state(of: ref, scope: .vault)
     switch ChatSessionRecord.reading(state, of: ref) {

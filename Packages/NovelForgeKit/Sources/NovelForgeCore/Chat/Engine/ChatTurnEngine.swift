@@ -2,6 +2,7 @@ import Foundation
 import OSLog
 import ShadowAI
 import ShadowCore
+import ShadowJobs
 import ShadowStore
 import Synchronization
 
@@ -51,8 +52,17 @@ public final class ChatTurnEngine: Sendable {
   }
 
   final class Control: Sendable {
+    private struct State {
+      var stop: Stop?
+      var task: Task<ChatTurnOutcome, Never>?
+      var stream: ChatTurnStream?
+      var released = false
+      /// Waiting for the run to be attached, or for the turn to be released without one.
+      var waiters: [CheckedContinuation<Void, Never>] = []
+    }
+
     let session: UUID
-    private let state = Mutex<(stop: Stop?, task: Task<ChatTurnOutcome, Never>?, stream: ChatTurnStream?)>((nil, nil, nil))
+    private let state = Mutex(State())
 
     init(session: UUID) {
       self.session = session
@@ -63,12 +73,14 @@ public final class ChatTurnEngine: Sendable {
     var stream: ChatTurnStream? { state.withLock { $0.stream } }
 
     func attach(_ task: Task<ChatTurnOutcome, Never>, stream: ChatTurnStream) {
-      let stopped = state.withLock { state in
+      let (stopped, waiters) = state.withLock { state in
         state.task = task
         state.stream = stream
-        return state.stop != nil
+        defer { state.waiters = [] }
+        return (state.stop != nil, state.waiters)
       }
       if stopped { task.cancel() }
+      for waiter in waiters { waiter.resume() }
     }
 
     func stop(_ reason: Stop) {
@@ -77,6 +89,28 @@ public final class ChatTurnEngine: Sendable {
         return state.task
       }
       task?.cancel()
+    }
+
+    func released() {
+      let waiters = state.withLock { state in
+        state.released = true
+        defer { state.waiters = [] }
+        return state.waiters
+      }
+      for waiter in waiters { waiter.resume() }
+    }
+
+    /// Returns once the turn's run has ended, or once the turn was released before a run began; a cancelled caller waits all the same.
+    func ended() async {
+      await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+        let waiting = state.withLock { state in
+          guard state.task == nil, !state.released else { return false }
+          state.waiters.append(continuation)
+          return true
+        }
+        if !waiting { continuation.resume() }
+      }
+      _ = await state.withLock { $0.task }?.value
     }
   }
 
@@ -90,6 +124,8 @@ public final class ChatTurnEngine: Sendable {
   /// The build's flag (orchestrator decision 5), which tests replace.
   let buildsUnrestricted: Bool
   let ageGate: AgeGate
+  /// The job engine's lease clock, which the card actions the launch sweep runs judge other devices' leases by.
+  let leases: LeaseClock
   let embedders: (any EmbedderProvider)?
   private let running = Mutex<[UUID: Control]>([:])
   private let namings = Mutex<[UUID: (token: UUID, answer: Task<[UUID]?, Never>, settled: Task<Void, Never>)]>([:])
@@ -97,7 +133,7 @@ public final class ChatTurnEngine: Sendable {
   init(
     store: VaultStore, router: @escaping @Sendable () async -> TaskRouter, consent: AIConsentRequirement, upkeep: ChatSessionUpkeep,
     grace: any ChatTurnGrace = NoChatTurnGrace(), timing: Timing = .standard, faults: Faults = .none, unrestrictedAvailable: Bool = UnrestrictedWriting.isAvailable,
-    ageGate: AgeGate = AgeGate(passed: true), embedders: (any EmbedderProvider)? = nil
+    ageGate: AgeGate = AgeGate(passed: true), leases: LeaseClock, embedders: (any EmbedderProvider)? = nil
   ) {
     self.store = store
     self.router = router
@@ -108,16 +144,18 @@ public final class ChatTurnEngine: Sendable {
     self.faults = faults
     self.buildsUnrestricted = unrestrictedAvailable
     self.ageGate = ageGate
+    self.leases = leases
     self.embedders = embedders
   }
 
   /// `router` builds the router for each turn, so a change to the AI settings holds from the next turn; `consent` is what a chat turn sends. `ageGate` is this
-  /// device's, read at each turn. `embedders` embeds a lookup's query once the novel's vectors exist; nil searches by words alone.
+  /// device's, read at each turn, and `leases` the job engine's lease clock. `embedders` embeds a lookup's query once the novel's vectors exist; nil searches
+  /// by words alone.
   public convenience init(
-    store: VaultStore, router: @escaping @Sendable () async -> TaskRouter, consent: AIConsentRequirement, ageGate: AgeGate,
+    store: VaultStore, router: @escaping @Sendable () async -> TaskRouter, consent: AIConsentRequirement, ageGate: AgeGate, leases: LeaseClock,
     grace: any ChatTurnGrace = NoChatTurnGrace(), embedders: (any EmbedderProvider)? = nil
   ) {
-    self.init(store: store, router: router, consent: consent, upkeep: .vault(store), grace: grace, ageGate: ageGate, embedders: embedders)
+    self.init(store: store, router: router, consent: consent, upkeep: .vault(store), grace: grace, ageGate: ageGate, leases: leases, embedders: embedders)
   }
 
   /// Whether a turn may be written unrestricted now: the build's flag, withheld while this device's age gate is not passed.
@@ -288,7 +326,7 @@ public final class ChatTurnEngine: Sendable {
   @concurrent
   @discardableResult
   func resumeInterruptedActions() async -> [PendingActionResume] {
-    let resumes = await store.resumePendingActions()
+    let resumes = await store.resumePendingActions(device: ProposalActionDevice(unrestrictedAvailable: unrestrictedAvailable, leases: leases))
     for resume in resumes {
       switch resume {
       case .resumed: continue
@@ -350,6 +388,22 @@ public final class ChatTurnEngine: Sendable {
     control(turn)?.stop(.interrupted)
   }
 
+  /// The author deletes the chat: its turn running here stops as `cancel(turn:)` stops it.
+  public func cancel(session: UUID) {
+    guard let turn = running.withLock({ $0.first { $0.value.session == session }?.key }) else { return }
+    cancel(turn: turn)
+  }
+
+  /// Interrupts every turn running here and returns once each run and every naming beside them has ended, so nothing writes once the library closes;
+  /// the turns stay pending to resume. A turn still being prepared is waited for and stopped as its run starts.
+  public func stopRunning() async {
+    while case let controls = running.withLock({ Array($0.values) }), !controls.isEmpty {
+      for control in controls { control.stop(.interrupted) }
+      for control in controls { await control.ended() }
+    }
+    await namingsSettled()
+  }
+
   /// The session's turn as the transcript shows it here.
   @concurrent
   public func activity(session: UUID) async throws(StoreError) -> ChatTurnActivity {
@@ -373,16 +427,19 @@ public final class ChatTurnEngine: Sendable {
       prepared = try await prepare(authored, session: session, novel: novel, turn: turn, router: router)
       let replica = store.replica
       let now = timing.now()
-      try await storeCall { () async throws(StoreError) in
+      let removed = try await storeCall { () async throws(StoreError) in
         try await store.write { transaction in
+          guard try !ChatLocalCleanup.isRemoved(session, in: transaction) else { return true }
           if let message = prepared.message { _ = try message.append(in: &transaction) }
           let basis = prepared.basis
           try LocalTurnStore.begin(turn, novel: novel, session: session, userMessage: basis.userMessage, replica: replica, at: now, in: transaction.database)
           try ChatTurnRecords.save(basis, in: transaction.database)
           try ChatTurnRecords.forgetCalls(turn, in: transaction.database)
           if basis.namesSession { try LocalSessionNamings.owe(ChatSessionNaming(basis), replica: replica, in: transaction.database) }
+          return false
         }
       }
+      if removed { throw .sessionNotFound }
     } catch {
       release(turn)
       throw error
@@ -456,7 +513,7 @@ public final class ChatTurnEngine: Sendable {
   }
 
   func release(_ turn: UUID) {
-    _ = running.withLock { $0.removeValue(forKey: turn) }
+    running.withLock { $0.removeValue(forKey: turn) }?.released()
   }
 
   private func control(_ turn: UUID) -> Control? {

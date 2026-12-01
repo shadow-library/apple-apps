@@ -2,6 +2,7 @@ import Foundation
 import NovelForgeCore
 import Observation
 import ShadowAppShell
+import ShadowJobs
 import ShadowStore
 
 struct ActionFailure: Identifiable, Equatable {
@@ -19,12 +20,14 @@ final class LibraryModel {
   private(set) var generation = 0
   private let service: LibraryService
   private let ageGate: AgeGate
+  private let leases: LeaseClock
   private let observer = ReadObserver<LibraryList>()
   private var awaiting = Set<UUID>()
 
-  init(store: VaultStore, ageGate: AgeGate = AgeGate(passed: false)) {
+  init(store: VaultStore, ageGate: AgeGate = AgeGate(passed: false), leases: LeaseClock = LeaseClock(trusted: nil)) {
     self.store = store
     self.ageGate = ageGate
+    self.leases = leases
     service = LibraryService(store: store)
   }
 
@@ -45,7 +48,7 @@ final class LibraryModel {
   }
 
   func context(for novel: UUID) -> NovelContext {
-    NovelContext(store: store, novel: novel, ageGate: ageGate)
+    NovelContext(store: store, novel: novel, ageGate: ageGate, leases: leases)
   }
 
   var knownNovels: Set<UUID> {

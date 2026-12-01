@@ -51,4 +51,13 @@ public struct DraftWorkingCopy: Sendable, Equatable {
       throw StoreError(projecting: error)
     }
   }
+
+  static func forget(novel: UUID, in database: Database) throws(StoreError) {
+    do {
+      guard try database.tableExists(table) else { return }
+      try database.execute(sql: "DELETE FROM \(table) WHERE novel = ?", arguments: [novel])
+    } catch {
+      throw StoreError(projecting: error)
+    }
+  }
 }

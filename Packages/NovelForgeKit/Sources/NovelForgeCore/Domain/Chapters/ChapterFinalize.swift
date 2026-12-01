@@ -16,13 +16,17 @@ public enum FinalizeInitiator: Sendable, Hashable {
 /// a chapter with no ready read of its head refuses FRV_002 where the reference would extract continuity on the direct path (chapter-finalization.graph.ts:319-385).
 public enum ChapterFinalize {
   /// Finalizes `chapter`, or the lowest approved one, refusing with every refusal `FinalizeCommitGate` names, then writes in one transaction the new entities
-  /// its kept items name, the canon with its review binding, and the chapter's canon_refresh request (generation.service.ts:590-602).
+  /// its kept items name, the canon with its review binding, and the chapter's canon_refresh request (generation.service.ts:590-602). Edits this device has
+  /// not saved over the approved head were never approved, so it refuses them as an unapproved draft (DRF_004) whoever asks, and the copy stays.
   @discardableResult
   public static func finalize(
     novel: UUID, chapter: Int? = nil, by initiator: FinalizeInitiator = .author, origin: JSONValue = .null, in transaction: inout WriteTransaction
   ) throws(DomainError) -> Int {
     let target = try FinalizeCommitGate.check(novel: novel, chapter: chapter, by: initiator, in: transaction)
     let chapter = target.chapter
+    if try storeCall({ () throws(StoreError) in try holdsUnsavedEdits(over: target.head, novel: novel, chapter: chapter, in: transaction) }) {
+      throw .draftNotApproved(chapter)
+    }
     let draft = target.head.content
     let plan = try transaction.planHead(novel: novel, chapter: chapter)
     let title = draft.title.map(normalizeLineEndings).flatMap { $0.isEmpty ? nil : $0 }
@@ -44,6 +48,15 @@ public enum ChapterFinalize {
       novel: novel, chapter: chapter, canonDigest: record.canonDigest, review: CanonRefreshReview(binding.review), origin: origin, requester: change.clock.replica,
       in: &transaction)
     return chapter
+  }
+
+  /// Whether this device holds edits over `head` it has not saved: approving or finalizing the head would bind text the author no longer sees. A copy with
+  /// the head's own text changes nothing.
+  static func holdsUnsavedEdits(over head: DraftHead, novel: UUID, chapter: Int, in transaction: borrowing WriteTransaction) throws(StoreError) -> Bool {
+    guard let copy = try DraftWorkingCopy.read(novel: novel, chapter: chapter, in: transaction.database), copy.base.utf8.elementsEqual(head.revision.utf8) else {
+      return false
+    }
+    return !sameDraftText(copy.content, head.content)
   }
 
   /// apps/novel-forge-server/src/common/provisional-knowledge.ts:130 at finalize, for a chapter that has a plan: what it shows the reader on the plan world as it

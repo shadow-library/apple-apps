@@ -1,5 +1,6 @@
 import Foundation
 import ShadowCore
+import ShadowJobs
 import ShadowStore
 import ShadowTestSupport
 import Testing
@@ -38,7 +39,8 @@ struct ChatWaitingOnYouTests {
     let store = try await World.store()
     let stale = try await World.premiseCard(in: store)
     try await World.editBrief("A new brief", in: store)
-    let outcome = try await store.applyProposal(stale.id, selection: .whole, context: ProposalApplyContext(novel: World.novel, now: Date(), ageGate: AgeGate(passed: true)))
+    let outcome = try await store.applyProposal(
+      stale.id, selection: .whole, context: ProposalApplyContext(novel: World.novel, now: Date(), ageGate: AgeGate(passed: true)), leases: LeaseClock(trusted: nil))
     guard case .conflicted = outcome else {
       Issue.record("the apply did not conflict")
       return

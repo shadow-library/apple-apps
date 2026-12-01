@@ -27,7 +27,7 @@ final class NovelForgeDemoRun {
   init(vault: NovelForgeVault, ai: AIServices) {
     self.vault = vault
     self.ai = ai
-    chats = ChatRuntimes(adult: adult)
+    chats = ChatRuntimes(adult: adult, trustedClock: vault.trustedClock)
     jobs = JobRuntimes(ageGate: adult.gate, platform: .mac)
   }
 
@@ -67,8 +67,11 @@ final class NovelForgeDemoRun {
     return run
   }
 
-  /// Stops every runtime on the demo library, then closes it so nothing writes while its files go.
+  /// Stops every runtime on the demo library, then closes it so nothing writes while its files go: its chat turns and job runs are interrupted and waited
+  /// for first.
   func stop() async {
+    await chats.stopRunning()
+    await jobs.active?.stopBeforeQuitting()
     jobs.shutDown()
     await retrieval.shutDown()
     await sync.shutDown()

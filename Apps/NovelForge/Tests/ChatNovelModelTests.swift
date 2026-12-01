@@ -3,6 +3,7 @@ import NovelForgeCore
 import ShadowAI
 import ShadowAppShell
 import ShadowStore
+import ShadowTestSupport
 import Testing
 
 @testable import NovelForge
@@ -99,4 +100,30 @@ struct ChatNovelModelTests {
 
     #expect(model.failure?.error.detail == "CHT_001")
   }
+
+  @Test("should stop the turn of a chat deleted while it runs, so nothing of it lands")
+  func shouldStopTheTurnOfADeletedChat() async throws {
+    let world = try await ChatWorld.make([ChatScript.paused("Thinking", then: " it over.", for: .seconds(600))])
+    let model = ChatNovelModel(context: world.context, engine: world.engine)
+    let session = try await world.session()
+    let turn = try await world.engine.send("Who is Mara?", session: session, novel: world.novel)
+    try await ChatWait.until("the reply streams") { !world.provider.requests.isEmpty }
+    let ended = TurnEnd()
+    Task { ended.outcome = await turn.outcome() }
+
+    await model.confirmDelete(session)
+
+    try await ChatWait.until("the turn ends") { ended.outcome != nil }
+    #expect(ended.outcome == .cancelled)
+    #expect(model.failure == nil)
+    let replies = try await world.store.read { transaction in
+      try ChatMessageRecord.listing(in: transaction).entries.map(\.record).filter { $0.role == .known(.assistant) }
+    }
+    #expect(replies.isEmpty)
+  }
+}
+
+@MainActor
+private final class TurnEnd {
+  var outcome: ChatTurnOutcome?
 }

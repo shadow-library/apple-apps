@@ -242,13 +242,15 @@ final class ChatNovelModel {
     }
   }
 
-  /// chat.tsx:447-451: deleting the open chat drops the author into the newest active one, or the opening composer.
+  /// chat.tsx:447-451: deleting the open chat drops the author into the newest active one, or the opening composer. Its turn running here stops; whatever
+  /// the turn would still write of the deleted chat the core refuses.
   func confirmDelete(_ session: UUID) async {
     deleting = nil
     let (store, novel) = (context.store, context.novel)
     let deleted = await attempt { () async throws(ChatSessionError) in try await store.deleteChatSession(session, novel: novel) }
-    guard deleted, choice == .session(session) else { return }
-    choice = .latest
+    guard deleted else { return }
+    engine.cancel(session: session)
+    if choice == .session(session) { choice = .latest }
   }
 
   @discardableResult

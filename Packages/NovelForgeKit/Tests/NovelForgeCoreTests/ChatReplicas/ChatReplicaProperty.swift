@@ -1,6 +1,7 @@
 import Foundation
 import ShadowAI
 import ShadowCore
+import ShadowJobs
 import ShadowStore
 import ShadowTestSupport
 import Synchronization
@@ -189,7 +190,9 @@ struct ChatReplicaProperty: Sendable {
       }
       ledger.targetSelection = chosen
       let selection: ApplySelection = chosen == indexes ? .whole : .indexes(chosen.sorted())
-      guard case .applied = try await store.applyProposal(id, selection: selection, context: ChatReplicaWorld.applyContext) else { return "conflicted" }
+      guard case .applied = try await store.applyProposal(id, selection: selection, context: ChatReplicaWorld.applyContext, leases: LeaseClock(trusted: nil)) else {
+        return "conflicted"
+      }
       ledger.applied(id, on: device.index, selecting: chosen)
     case .discard:
       guard let (id, _) = try await card(ledger.cards, on: device, &ledger, &generator) else { return "no card" }

@@ -1,5 +1,6 @@
 import Foundation
 import ShadowCore
+import ShadowJobs
 import ShadowStore
 import ShadowText
 import Testing
@@ -23,6 +24,18 @@ enum StagingText {
 
   static func quoted(_ text: String) -> String {
     OrderedJSON.string(text).jsonText
+  }
+}
+
+extension ProposalActionDevice {
+  /// A device running a card's actions as the build allows, reading leases at its own clock.
+  static var test: ProposalActionDevice { ProposalActionDevice(unrestrictedAvailable: UnrestrictedWriting.isAvailable, leases: LeaseClock(trusted: nil)) }
+}
+
+extension ProposalActionCaller {
+  /// The test replica running a card's actions as the build allows, reading leases at the device's clock now.
+  static var test: ProposalActionCaller {
+    ProposalActionCaller(requester: SchemaFixture.requester, unrestrictedAvailable: UnrestrictedWriting.isAvailable, now: LeaseInstant(date: Date(), source: .device))
   }
 }
 

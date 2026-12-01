@@ -1,6 +1,8 @@
 import NovelForgeCore
 import ShadowAppShell
+import ShadowCore
 import ShadowDesignSystem
+import ShadowJobs
 import ShadowStore
 import SwiftUI
 
@@ -11,8 +13,9 @@ struct NovelForgeShell: View {
   @Environment(LibraryWelcomeModel.self) private var welcome
   @Environment(\.horizontalSizeClass) private var sizeClass
 
-  init(store: VaultStore, ageGate: AgeGate) {
-    _library = State(initialValue: LibraryModel(store: store, ageGate: ageGate))
+  /// `trustedClock` is the vault's, from which the card actions' lease clock is built as the job runtime builds its own.
+  init(store: VaultStore, ageGate: AgeGate, trustedClock: TrustedClock) {
+    _library = State(initialValue: LibraryModel(store: store, ageGate: ageGate, leases: LeaseClock(trusted: trustedClock)))
   }
 
   var body: some View {

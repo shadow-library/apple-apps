@@ -14,7 +14,7 @@ enum PlanChapterExecutor: ProposalActionExecutor {
     }
     let request = ChapterPlanJobRequest(
       novel: action.novel, chapter: plan.chapter, steer: .card(intent: plan.intent, direction: plan.direction, origin: origin), empty: plan.empty ?? false)
-    let now = JobActionRequest.requestTime()
+    let now = action.caller.now
     let assessment: PlanAssessment
     do throws(ChapterPlanError) {
       assessment = try PlanRequests.assess(request, at: now, in: JobActionRequest.reading(transaction))

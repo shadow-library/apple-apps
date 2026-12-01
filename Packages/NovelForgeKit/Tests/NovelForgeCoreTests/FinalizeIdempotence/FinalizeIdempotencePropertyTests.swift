@@ -30,7 +30,7 @@ private func answerRefusal(_ book: ChapterBook, chapter: Int, item: String) asyn
 
 private func resume(_ card: UUID?, on book: ChapterBook) async throws {
   guard let card else { return }
-  _ = try await book.store.resumeProposalActions(card, novel: book.novel)
+  _ = try await book.store.resumeProposalActions(card, novel: book.novel, device: .test)
 }
 
 /// Replica 0 commits once and then asks again by every path; nothing the second asks may write.
@@ -58,11 +58,12 @@ private func finalizeTwice(_ finalizeCase: FinalizeCase, _ book: ChapterBook, ca
   try await expectUnchanged(book, since: once, after: "finalizing again directly")
   guard let card else { return }
 
-  let replayed = try await book.store.resumeProposalActions(card, novel: book.novel)
+  let replayed = try await book.store.resumeProposalActions(card, novel: book.novel, device: .test)
   let settled: StoredEnum<ProposalChangeStatus> = finalized ? .known(.applied) : .known(.failed)
   try expect(replayed == [ProposalActionResult(index: 0, outcome: settled)], "replaying the card's action gave \(replayed)")
-  try expect(try await book.store.retryPendingActions(card, novel: book.novel).isEmpty, "Try Again left actions pending")
-  let swept = await book.store.resumePendingActions()
+  try expect(
+    try await book.store.retryPendingActions(card, novel: book.novel, ageGate: AgeGate(passed: true), leases: LeaseClock(trusted: nil)).isEmpty, "Try Again left actions pending")
+  let swept = await book.store.resumePendingActions(device: .test)
   try expect(swept.isEmpty, "the launch sweep found \(swept)")
   try await expectUnchanged(book, since: once, after: "replaying the card's action")
 }

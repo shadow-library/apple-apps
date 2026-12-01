@@ -174,6 +174,8 @@ enum TurnStagingError: ShadowError, Equatable {
   case misalignedSources
   case staging(ProposalStagingError)
   case store(StoreError)
+  /// The turn's chat was deleted while it ran, here or on another device (CHT_001): nothing of it is staged.
+  case sessionRemoved
   /// A card that failed after earlier attempts left approvals out, with why each was left out, for the reply.
   indirect case unsaved(TurnStagingError, replyNotes: [String])
 
@@ -183,6 +185,7 @@ enum TurnStagingError: ShadowError, Equatable {
     case .misalignedSources: "refinement.misaligned_sources"
     case .staging(let error): error.code
     case .store(let error): error.code
+    case .sessionRemoved: "CHT_001"
     case .unsaved(let error, _): error.code
     }
   }
@@ -193,6 +196,7 @@ enum TurnStagingError: ShadowError, Equatable {
     case .misalignedSources: "a split carries one source per applied op"
     case .staging(let error): error.errorDescription
     case .store(let error): error.errorDescription
+    case .sessionRemoved: "Chat session not found"
     case .unsaved(let error, _): error.errorDescription
     }
   }

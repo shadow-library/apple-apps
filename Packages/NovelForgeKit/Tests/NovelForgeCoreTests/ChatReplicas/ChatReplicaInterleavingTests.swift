@@ -1,6 +1,7 @@
 import Foundation
 import ShadowAI
 import ShadowCore
+import ShadowJobs
 import ShadowStore
 import ShadowTestSupport
 import ShadowText
@@ -106,7 +107,7 @@ struct ChatReplicaInterleavingTests {
     let card = try #require(try await chat.reply(turn, on: 0).cardProposal)
     try await chat.replicas.settle()
 
-    guard case .applied = try await chat.store(1).applyProposal(card, selection: .whole, context: World.applyContext) else {
+    guard case .applied = try await chat.store(1).applyProposal(card, selection: .whole, context: World.applyContext, leases: LeaseClock(trusted: nil)) else {
       Issue.record("the card did not apply")
       return
     }
@@ -299,7 +300,7 @@ struct ChatReplicaInterleavingTests {
     let newer = try #require(try await chat.reply(second, on: 0).cardProposal)
     #expect(try await chat.proposal(older, on: 0)?.decision == .known(.superseded))
     #expect(try await chat.proposal(newer, on: 0)?.card.supersedes == [older])
-    guard case .applied = try await chat.store(1).applyProposal(older, selection: .whole, context: World.applyContext) else {
+    guard case .applied = try await chat.store(1).applyProposal(older, selection: .whole, context: World.applyContext, leases: LeaseClock(trusted: nil)) else {
       Issue.record("the older card did not apply")
       return
     }
@@ -312,7 +313,7 @@ struct ChatReplicaInterleavingTests {
       #expect(try await chat.proposal(older, on: device)?.decision == .known(.applied))
       #expect(try await chat.proposal(newer, on: device)?.decision == .known(.pending))
     }
-    guard case .conflicted = try await chat.store(0).applyProposal(newer, selection: .whole, context: World.applyContext) else {
+    guard case .conflicted = try await chat.store(0).applyProposal(newer, selection: .whole, context: World.applyContext, leases: LeaseClock(trusted: nil)) else {
       Issue.record("the superseding card applied over the change the superseded one made")
       return
     }

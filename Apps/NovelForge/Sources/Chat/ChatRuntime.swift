@@ -3,6 +3,8 @@ import NovelForgeCore
 import OSLog
 import Observation
 import ShadowAppShell
+import ShadowCore
+import ShadowJobs
 import ShadowStore
 
 /// One turn engine per open vault, shared by every window: the engine alone knows which turns run here, so a second engine on the same vault would read a
@@ -12,16 +14,19 @@ import ShadowStore
 final class ChatRuntimes {
   @ObservationIgnored private var current: (store: ObjectIdentifier, runtime: ChatRuntime)?
   @ObservationIgnored private let adult: AdultConfirmationModel
+  @ObservationIgnored private let trustedClock: TrustedClock
 
-  init(adult: AdultConfirmationModel) {
+  /// `trustedClock` is the vault's, which the engine's card actions read leases at, as the job runtime does.
+  init(adult: AdultConfirmationModel, trustedClock: TrustedClock) {
     self.adult = adult
+    self.trustedClock = trustedClock
     adult.changed = { [weak self] confirmed in self?.current?.runtime.ageConfirmationChanged(confirmed: confirmed) }
   }
 
   func runtime(for store: VaultStore, services: AIServices) -> ChatRuntime {
     if let current, current.store == ObjectIdentifier(store) { return current.runtime }
     current?.runtime.shutDown()
-    let created = ChatRuntime.live(store: store, services: services, adult: adult)
+    let created = ChatRuntime.live(store: store, services: services, adult: adult, trustedClock: trustedClock)
     current = (ObjectIdentifier(store), created)
     return created
   }
@@ -33,6 +38,11 @@ final class ChatRuntimes {
 
   /// The store the current runtime serves.
   var store: VaultStore? { current?.runtime.store }
+
+  /// Interrupts the turns running on the current vault and returns once they ended, before its library closes.
+  func stopRunning() async {
+    await current?.runtime.engine.stopRunning()
+  }
 }
 
 @MainActor
@@ -57,10 +67,11 @@ final class ChatRuntime {
     self.providerReady = providerReady
   }
 
-  static func live(store: VaultStore, services: AIServices, adult: AdultConfirmationModel) -> ChatRuntime {
+  /// `trustedClock` is the vault's: the card actions the launch sweep runs read leases at it, as the job runtime does.
+  static func live(store: VaultStore, services: AIServices, adult: AdultConfirmationModel, trustedClock: TrustedClock) -> ChatRuntime {
     let engine = ChatTurnEngine(
       store: store, router: { await services.router(store: store) }, consent: ConsentDisclosure.novelText.requirement, ageGate: adult.gate,
-      embedders: services.embedders)
+      leases: LeaseClock(trusted: trustedClock), embedders: services.embedders)
     return ChatRuntime(
       store: store, engine: engine, settler: services.settler(for: store), access: .live(services: services, adult: adult),
       providerReady: { services.isReadyForStandardCalls })

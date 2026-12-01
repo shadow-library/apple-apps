@@ -450,13 +450,16 @@ public final class JobEngine: Sendable {
     return handle
   }
 
-  private func forgetSettledPacks() async {
-    let replica = store.replica
-    do throws(StoreError) {
-      _ = try await store.write { transaction in try WriterPackPins.forgetSettled(keeping: replica, in: transaction.database) }
-    } catch {
-      Self.logger.notice("Could not clear the writer packs of settled attempts code=\(error.code, privacy: .public)")
-    }
+  /// Detached from its caller, since a store write from a cancelled task is refused: a screen's task reading a run's end is cancelled as the screen goes.
+  func forgetSettledPacks() async {
+    let (store, replica) = (store, store.replica)
+    await Task.detached {
+      do throws(StoreError) {
+        _ = try await store.write { transaction in try WriterPackPins.forgetSettled(keeping: replica, in: transaction.database) }
+      } catch {
+        Self.logger.notice("Could not clear the writer packs of settled attempts code=\(error.code, privacy: .public)")
+      }
+    }.value
   }
 
   private func observeLeased<Value: Sendable & Equatable & LeaseTimed>(

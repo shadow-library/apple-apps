@@ -1,5 +1,6 @@
 import Foundation
 import ShadowCore
+import ShadowJobs
 import ShadowStore
 
 enum ProposalActionStep: Sendable, Equatable {
@@ -22,7 +23,7 @@ extension ProposalApply {
   /// the content left. A thrown `.action` abandons the transaction; the caller then settles the change as failed in another. The action's effect and its
   /// settled change commit together, so a change read as settled is an action that took effect and never runs again.
   static func runAction(
-    proposal id: UUID, index: Int, novel: UUID, requester: ReplicaID, in transaction: inout WriteTransaction
+    proposal id: UUID, index: Int, novel: UUID, caller: ProposalActionCaller, in transaction: inout WriteTransaction
   ) throws(ProposalApplyError) -> ProposalActionStep {
     let (proposal, op, ref, change) = try actionChange(id, index: index, novel: novel, in: transaction)
     guard change.actionOutcome == .known(.pending) else {
@@ -32,7 +33,7 @@ extension ProposalApply {
     guard let executor = ProposalActionRegistry.executor(for: op.type) else { return .unavailable }
     let summary: String
     do throws(ApplyError) {
-      summary = try executor.execute(ProposalAction(proposal: proposal, index: index, op: op, requester: requester), in: &transaction)
+      summary = try executor.execute(ProposalAction(proposal: proposal, index: index, op: op, caller: caller), in: &transaction)
     } catch {
       throw .action(index: index, error)
     }
@@ -126,13 +127,17 @@ extension ProposalApply {
 
 extension VaultStore {
   /// proposal-apply.service.ts:109-230: the content of the selection, its change records and the decision commit together; the selected actions then run
-  /// in index order, each in its own transaction, and once one fails the rest are settled as skipped while the content stays applied.
-  public func applyProposal(_ id: UUID, selection: ApplySelection, context: ProposalApplyContext) async throws(ProposalApplyError) -> ProposalApplyOutcome {
+  /// in index order, each in its own transaction, and once one fails the rest are settled as skipped while the content stays applied. The actions write
+  /// unrestricted only as far as `context` allows, and their job requests read other devices' leases at `leases`, the job engine's clock.
+  public func applyProposal(_ id: UUID, selection: ApplySelection, context: ProposalApplyContext, leases: LeaseClock) async throws(ProposalApplyError)
+    -> ProposalApplyOutcome
+  {
     let outcome = try await writeProposal { transaction throws(ProposalApplyError) in
       try ProposalApply.apply(proposal: id, selection: selection, context: context, in: &transaction)
     }
     guard case .applied(var changes) = outcome else { return outcome }
-    let results = await runProposalActions(id, novel: context.novel, indexes: changes.filter { $0.status == .pending }.map(\.index))
+    let device = ProposalActionDevice(unrestrictedAvailable: context.unrestrictedAvailable, leases: leases)
+    let results = await runProposalActions(id, novel: context.novel, indexes: changes.filter { $0.status == .pending }.map(\.index), device: device)
     for result in results {
       guard let position = changes.firstIndex(where: { $0.index == result.index }) else { continue }
       changes[position].status = result.outcome.known ?? .pending
@@ -144,7 +149,7 @@ extension VaultStore {
 
   /// Runs what is still pending of an applied card's actions, after an apply was interrupted between its content commit and its actions; an action settled
   /// as failed skips the ones after it, as in the apply that recorded them.
-  func resumeProposalActions(_ id: UUID, novel: UUID) async throws(ProposalApplyError) -> [ProposalActionResult] {
+  func resumeProposalActions(_ id: UUID, novel: UUID, device: ProposalActionDevice) async throws(ProposalApplyError) -> [ProposalActionResult] {
     let indexes: [Int]
     do {
       indexes = try await read { transaction in try ProposalApply.recordedActions(proposal: id, novel: novel, in: transaction) }
@@ -152,13 +157,13 @@ extension VaultStore {
       if case .aborted(let cause) = error, let apply = cause as? ProposalApplyError { throw apply }
       throw .store(error)
     }
-    return await runProposalActions(id, novel: novel, indexes: indexes)
+    return await runProposalActions(id, novel: novel, indexes: indexes, device: device)
   }
 
   /// At launch, once per row of `PendingActions`, oldest first: resumes the actions of every apply this device stopped between its content and its actions.
   /// Never throws and never loops: a row whose card is gone or holds no pending action is removed, one the sweep leaves pending is kept with its fault, and
   /// a row `PendingActions.attemptLimit` sweeps started on is skipped.
-  func resumePendingActions() async -> [PendingActionResume] {
+  func resumePendingActions(device: ProposalActionDevice) async -> [PendingActionResume] {
     let rows: [PendingActionRow]
     do {
       rows = try await read { transaction in try PendingActions.rows(in: transaction.database) }
@@ -167,12 +172,12 @@ extension VaultStore {
     }
     var resumes = [PendingActionResume]()
     for row in rows {
-      resumes.append(await resumePendingActions(row))
+      resumes.append(await resumePendingActions(row, device: device))
     }
     return resumes
   }
 
-  private func resumePendingActions(_ row: PendingActionRow) async -> PendingActionResume {
+  private func resumePendingActions(_ row: PendingActionRow, device: ProposalActionDevice) async -> PendingActionResume {
     let proposal = row.proposal
     guard row.attempts < PendingActions.attemptLimit else { return .skipped(proposal: proposal, fault: row.fault) }
     do {
@@ -183,7 +188,7 @@ extension VaultStore {
     let novel = row.novel
     let results: [ProposalActionResult]
     do throws(ProposalApplyError) {
-      results = try await resumeProposalActions(proposal, novel: novel)
+      results = try await resumeProposalActions(proposal, novel: novel, device: device)
     } catch {
       guard case .notFound = error else { return await faultPendingActions(proposal, code: error.code) }
       return await forgetPendingActions(proposal, code: error.code)
@@ -198,9 +203,11 @@ extension VaultStore {
     return await faultPendingActions(proposal, code: Self.stall(of: results))
   }
 
-  /// Try Again for actions the sweep gave up on: runs them as it does, without counting an attempt, and returns the indexes still pending.
-  public func retryPendingActions(_ proposal: UUID, novel: UUID) async throws(ProposalApplyError) -> [Int] {
-    let results = try await resumeProposalActions(proposal, novel: novel)
+  /// Try Again for actions the sweep gave up on: runs them as it does, without counting an attempt, and returns the indexes still pending. Unrestricted
+  /// writing is available to them as far as this build allows and `ageGate` lets it on this device; `leases` is the job engine's clock.
+  public func retryPendingActions(_ proposal: UUID, novel: UUID, ageGate: AgeGate, leases: LeaseClock) async throws(ProposalApplyError) -> [Int] {
+    let device = ProposalActionDevice(unrestrictedAvailable: UnrestrictedWriting.isAvailable && ageGate.isPassed, leases: leases)
+    let results = try await resumeProposalActions(proposal, novel: novel, device: device)
     guard let left = try await settleSweptRow(proposal, novel: novel) else { return [] }
     _ = await faultPendingActions(proposal, code: Self.stall(of: results))
     return left
@@ -232,12 +239,12 @@ extension VaultStore {
 
   /// Never throws: the content has committed, so an action this run could not settle (the store failed under it) stays pending, reported with why, and the
   /// actions after it are left for a resume.
-  private func runProposalActions(_ id: UUID, novel: UUID, indexes: [Int]) async -> [ProposalActionResult] {
+  private func runProposalActions(_ id: UUID, novel: UUID, indexes: [Int], device: ProposalActionDevice) async -> [ProposalActionResult] {
     var results = [ProposalActionResult]()
     var failed = false
     for index in indexes.sorted() {
       do throws(ProposalApplyError) {
-        guard let result = try await runProposalAction(id, index: index, novel: novel, afterFailure: failed) else { return results }
+        guard let result = try await runProposalAction(id, index: index, novel: novel, afterFailure: failed, device: device) else { return results }
         results.append(result)
         failed = failed || result.outcome == .known(.failed)
       } catch {
@@ -250,13 +257,15 @@ extension VaultStore {
   }
 
   /// nil when this version cannot run the action, which stays pending for a device that can.
-  private func runProposalAction(_ id: UUID, index: Int, novel: UUID, afterFailure: Bool) async throws(ProposalApplyError) -> ProposalActionResult? {
+  private func runProposalAction(_ id: UUID, index: Int, novel: UUID, afterFailure: Bool, device: ProposalActionDevice) async throws(ProposalApplyError)
+    -> ProposalActionResult?
+  {
     if afterFailure { return try await failProposalAction(id, index: index, novel: novel, failure: .previousActionFailed) }
     let step: ProposalActionStep
     do throws(ProposalApplyError) {
-      let requester = replica
+      let caller = ProposalActionCaller(requester: replica, unrestrictedAvailable: device.unrestrictedAvailable, now: device.leases.now())
       step = try await writeProposal { transaction throws(ProposalApplyError) in
-        try ProposalApply.runAction(proposal: id, index: index, novel: novel, requester: requester, in: &transaction)
+        try ProposalApply.runAction(proposal: id, index: index, novel: novel, caller: caller, in: &transaction)
       }
     } catch {
       guard case .action(_, let cause) = error, !cause.isStoreFailure else { throw error }

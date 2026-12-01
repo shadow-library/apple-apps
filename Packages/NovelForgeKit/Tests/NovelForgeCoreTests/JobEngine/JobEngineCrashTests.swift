@@ -84,4 +84,23 @@ struct JobEngineCrashTests {
     #expect(await handle.result == .settled(.succeeded))
     try await world.expectOutputsWrittenOnce(job)
   }
+
+  // A screen's task that reads a run's end is cancelled as the screen goes; the packs of settled attempts are cleared all the same
+  @Test func shouldClearTheSettledPacksForACallerThatWasCancelled() async throws {
+    let world = try await JobEngineWorld(provider: ScriptedModelProvider(calls: [JobEngineWorld.reply(), JobEngineWorld.reply()]))
+    let killed = try world.engine(.once(at: .afterCommit(step: 0)))
+    let handle = try await killed.run(job: try await world.request(killed).ref)
+    #expect(await handle.result == .interrupted)
+    killed.relinquish()
+    try await world.store.write { transaction in try JobsLocal.forget(handle.attempt, in: transaction.database) }
+    #expect(try await world.pinnedPacks() == 1)
+
+    let engine = try world.engine()
+    let cancelled = Task {
+      withUnsafeCurrentTask { $0?.cancel() }
+      await engine.forgetSettledPacks()
+    }
+    await cancelled.value
+    #expect(try await world.pinnedPacks() == 0)
+  }
 }

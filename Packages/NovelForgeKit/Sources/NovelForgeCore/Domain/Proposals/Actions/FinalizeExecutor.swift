@@ -12,9 +12,6 @@ enum FinalizeExecutor: ProposalActionExecutor {
     let chapter = try handlerDomain { () throws(DomainError) in
       try ChapterFinalize.finalize(novel: novel, chapter: finalize.upTo, by: .author, origin: origin, in: &transaction)
     }
-    // edits this device has not saved over the head the canon froze were never approved; the throw abandons the canon with the action's transaction
-    let head = try DraftHandlers.reading(chapter) { () throws(DomainError) in try transaction.liveDraft(novel: novel, chapter: chapter) }
-    if try holdsUnsavedEdits(over: head, novel: novel, chapter: chapter, in: transaction) { throw .domain(.draftNotApproved(chapter)) }
     return "finalized chapter \(chapter)"
   }
 

@@ -31,8 +31,8 @@ extension VaultStore {
     try await writeChat { transaction throws(ChatSessionError) in try ChatSessionOperations.delete(session, novel: novel, in: &transaction) }
   }
 
-  /// Clears everything this device keeps of the novel beside the vault: its chats' turns and replayed exchanges, its writer Inspector rows and pinned packs,
-  /// and its retrieval index. The novel's deletion, which a later phase brings, calls it.
+  /// Clears everything this device keeps of the novel beside the vault: its chats' turns, records and replayed exchanges, its writer Inspector rows and
+  /// pinned packs, its retrieval index, its cards' pending actions and its draft working copies. The novel's deletion, which a later phase brings, calls it.
   public func forgetLocalState(novel: UUID) async throws(StoreError) {
     try await write { transaction in try ChatLocalCleanup.forget(novel: novel, in: transaction.database) }
   }

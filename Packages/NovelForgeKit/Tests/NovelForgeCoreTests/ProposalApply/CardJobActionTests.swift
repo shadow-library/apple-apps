@@ -56,6 +56,30 @@ extension ChapterBook {
   }
 }
 
+/// The job engine's clock on a device whose own clock is an hour off: ahead of the trusted estimate, or behind the trusted time it restored with no estimate
+/// yet, which `LeaseClock` lifts to that lower bound.
+enum SkewedDevice: CaseIterable, Sendable {
+  case aheadOfTheEstimate
+  case behindTheRestoredLowerBound
+
+  func leases(trustedNow now: Date) -> LeaseClock {
+    switch self {
+    case .aheadOfTheEstimate:
+      let trusted = TrustedClock()
+      trusted.record(serverDate: now)
+      return LeaseClock(trusted: trusted, device: { now.addingTimeInterval(3_600) })
+    case .behindTheRestoredLowerBound:
+      return LeaseClock(trusted: TrustedClock(restored: TrustedClockSnapshot(serverDate: now)), device: { now.addingTimeInterval(-3_600) })
+    }
+  }
+
+  /// The same device's clock with its trusted time left out.
+  func deviceOnly(trustedNow now: Date) -> LeaseClock {
+    let offset: TimeInterval = self == .aheadOfTheEstimate ? 3_600 : -3_600
+    return LeaseClock(trusted: nil, device: { now.addingTimeInterval(offset) })
+  }
+}
+
 // hub-action.registrar.ts:39-61, action-job.service.ts:57-61: the job actions only request their job, with the card as its origin
 @Suite("Card job actions", TestTimeLimit.standard)
 struct CardJobActionTests {
@@ -136,7 +160,7 @@ struct CardJobActionTests {
     try await book.draft(4)
     try await book.run {
       _ = try NovelJobRequest(kind: .generate, novel: novel, chapter: 4, fingerprint: "open").enqueue(
-        replica: SchemaFixture.requester, now: JobActionRequest.requestTime(), in: &$0)
+        replica: SchemaFixture.requester, now: LeaseInstant(date: Date(), source: .device), in: &$0)
     }
     #expect(try await book.failure(of: try await book.card(#"{"op":"action.judge_draft","chapter":4}"#))?.code == "REV_007")
     #expect(try await book.requestedJobs().map(\.kind) == ["generate"])
@@ -147,11 +171,11 @@ struct CardJobActionTests {
     let id = try await book.card(Cards.judge3)
     let (novel, context) = (book.novel, book.context())
     _ = try await book.run { try ProposalApply.apply(proposal: id, selection: .indexes([0]), context: context, in: &$0) }
-    let run = { try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, requester: SchemaFixture.requester, in: &$0) } }
+    let run = { try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, caller: .test, in: &$0) } }
     #expect(try await run() == .ran(summary: "requested a judge review of chapter 3"))
     #expect(try await run() == .settled(.known(.applied)))
-    #expect(await book.store.resumePendingActions().isEmpty)
-    #expect(try await book.store.retryPendingActions(id, novel: novel).isEmpty)
+    #expect(await book.store.resumePendingActions(device: .test).isEmpty)
+    #expect(try await book.store.retryPendingActions(id, novel: novel, ageGate: AgeGate(passed: true), leases: LeaseClock(trusted: nil)).isEmpty)
     #expect(try await book.requestedJobs().count == 1)
   }
 
@@ -162,10 +186,10 @@ struct CardJobActionTests {
     _ = try await book.run { try ProposalApply.apply(proposal: id, selection: .indexes([0]), context: context, in: &$0) }
     #expect(try await book.requestedJobs().isEmpty)
     #expect(
-      await book.store.resumePendingActions() == [
+      await book.store.resumePendingActions(device: .test) == [
         .resumed(proposal: id, [ProposalActionResult(index: 0, outcome: .known(.applied), summary: "planning chapter 4 — the plan arrives as a card")])
       ])
-    #expect(await book.store.resumePendingActions().isEmpty)
+    #expect(await book.store.resumePendingActions(device: .test).isEmpty)
     #expect(try await book.requestedJobs() == [RequestedJob(kind: "plan", target: NovelJobAddress.target(chapter: 4), origin: Cards.origin(id))])
   }
 
@@ -204,12 +228,12 @@ struct CardJobActionTests {
     let id = try await book.card(Cards.judge3)
     let (novel, context) = (book.novel, book.context())
     _ = try await book.run { try ProposalApply.apply(proposal: id, selection: .indexes([0]), context: context, in: &$0) }
-    let run = { try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, requester: SchemaFixture.requester, in: &$0) } }
+    let run = { try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, caller: .test, in: &$0) } }
     #expect(try await run() == .ran(summary: "requested a judge review of chapter 3"))
     let job = try #require(try await book.jobRecords().first)
     try await book.run { _ = try JobRecords.cancel(job.ref, in: &$0) }
     #expect(try await run() == .settled(.known(.applied)))
-    #expect(await book.store.resumePendingActions().isEmpty)
+    #expect(await book.store.resumePendingActions(device: .test).isEmpty)
     #expect(try await book.jobRecords().count == 1)
   }
 
@@ -223,7 +247,61 @@ struct CardJobActionTests {
     #expect(try await book.change(id, 0).actionOutcome == .known(.pending))
     #expect(try await book.requestedJobs().isEmpty)
     try await book.run { transaction in try transaction.database.execute(sql: "DROP TRIGGER fail_job") }
-    #expect(try await book.store.resumeProposalActions(id, novel: book.novel).map(\.outcome) == [.known(.applied)])
+    #expect(try await book.store.resumeProposalActions(id, novel: book.novel, device: .test).map(\.outcome) == [.known(.applied)])
     #expect(try await book.requestedJobs().count == 1)
+  }
+
+  // AGENTS.md: unrestricted writing is the build's flag narrowed by this device's age gate, which the card's apply carries into its job actions
+  @Test(arguments: [false, true])
+  func shouldRequestAnUnrestrictedChapterOnlyWhenTheApplyMayWriteUnrestricted(_ available: Bool) async throws {
+    let book = try await StagingWorld.workspace()
+    let novel = book.novel
+    let plan = ChapterPlanContent(body: "Mara climbs the lighthouse.", contentMode: .known(.unrestricted))
+    try await book.run { transaction in
+      try PlanWorldWrites.putPlan(novel: novel, chapter: 3, plan, in: &transaction)
+      try PlanWorldWrites.putPlan(novel: novel, chapter: 4, plan, in: &transaction)
+    }
+    let (generate, judge) = (try await book.card(#"{"op":"action.generate_chapter","chapter":4}"#), try await book.card(Cards.judge3))
+    let context = book.context(unrestricted: available)
+    let outcomes = [try await book.applied(generate, .indexes([0]), context: context), try await book.applied(judge, .indexes([0]), context: context)]
+    #expect(outcomes.map { $0.first?.failure?.code } == (available ? [nil, nil] : ["AI_024", "AI_024"]))
+    #expect(try await book.requestedJobs().map(\.kind).sorted() == (available ? ["generate", "review"] : []))
+  }
+
+  /// A generate job of chapter 1 whose latest attempt failed while another device's attempt, leased at the book's trusted time, still runs.
+  private func liveElsewhere() async throws -> ChapterBook {
+    let book = try await StagingWorld.book()
+    try await book.planned(1)
+    let (novel, now) = (book.novel, book.clock.now)
+    let (holder, failing) = (JobWorld.replicas[1], JobWorld.replicas[2])
+    try await book.run { transaction in
+      let job = try NovelJobRequest(kind: .generate, novel: novel, chapter: 1, fingerprint: "elsewhere").enqueue(
+        replica: holder, now: LeaseInstant(date: now, source: .trusted), in: &transaction
+      ).ref
+      for (replica, offset) in [(holder, -20.0), (failing, -10.0)] {
+        let started = now.addingTimeInterval(offset)
+        let attempt = try AttemptID(UUID.v7(at: started))
+        let start = AttemptStart(job: job, replica: replica, started: LeaseInstant(date: started, source: .trusted), byHand: false, pinned: .null)
+        _ = try AttemptRecords.start(attempt, start, step: nil, in: &transaction)
+        if replica == failing {
+          try AttemptRecords.update(attempt, AttemptUpdate(settlement: .failed(AttemptFailure(code: "jobs.failed", message: "failed"))), by: replica, in: &transaction)
+        }
+      }
+    }
+    return book
+  }
+
+  // Read at the device's raw clock, another device's live run looks lapsed (ahead) or too far ahead to trust (behind), and the chapter is requested twice
+  @Test(arguments: SkewedDevice.allCases)
+  func shouldReadAnotherDevicesLeaseAtTheJobEnginesClock(_ device: SkewedDevice) async throws {
+    let book = try await liveElsewhere()
+    let id = try await book.card(Cards.generate1)
+    #expect(try await book.applied(id, .indexes([0]), leases: device.leases(trustedNow: book.clock.now)).first?.failure?.code == "DRF_010")
+    #expect(try await book.requestedJobs().count == 1)
+
+    let raw = try await liveElsewhere()
+    let again = try await raw.card(Cards.generate1)
+    #expect(try await raw.applied(again, .indexes([0]), leases: device.deviceOnly(trustedNow: raw.clock.now)).first?.status == .applied)
+    #expect(try await raw.requestedJobs().count == 2)
   }
 }

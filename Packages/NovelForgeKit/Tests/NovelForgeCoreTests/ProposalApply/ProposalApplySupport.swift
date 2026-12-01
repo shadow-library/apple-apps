@@ -1,5 +1,6 @@
 import Foundation
 import ShadowCore
+import ShadowJobs
 import ShadowStore
 import Testing
 
@@ -23,20 +24,27 @@ extension ChapterBook {
     ProposalApplyContext(novel: novel, now: clock.now, automatic: automatic, sources: sources, unrestrictedAvailable: unrestricted)
   }
 
-  func apply(_ id: UUID, _ selection: ApplySelection = .whole, context: ProposalApplyContext? = nil) async throws -> ProposalApplyOutcome {
-    let outcome = try await store.applyProposal(id, selection: selection, context: context ?? self.context())
+  /// The job engine's clock on this book's device: no trusted time, the book's own clock.
+  var leases: LeaseClock { LeaseClock(trusted: nil, device: clock.function) }
+
+  func apply(_ id: UUID, _ selection: ApplySelection = .whole, context: ProposalApplyContext? = nil, leases: LeaseClock? = nil) async throws
+    -> ProposalApplyOutcome
+  {
+    let outcome = try await store.applyProposal(id, selection: selection, context: context ?? self.context(), leases: leases ?? self.leases)
     try await Projection.expectNoFaults(in: store)
     return outcome
   }
 
-  func applied(_ id: UUID, _ selection: ApplySelection = .whole, context: ProposalApplyContext? = nil) async throws -> [ProposalChangeOutcome] {
-    guard case .applied(let outcomes) = try await apply(id, selection, context: context) else { throw ProposalApplyTestError.conflicted }
+  func applied(_ id: UUID, _ selection: ApplySelection = .whole, context: ProposalApplyContext? = nil, leases: LeaseClock? = nil) async throws
+    -> [ProposalChangeOutcome]
+  {
+    guard case .applied(let outcomes) = try await apply(id, selection, context: context, leases: leases) else { throw ProposalApplyTestError.conflicted }
     return outcomes
   }
 
   func applyError(_ id: UUID, _ selection: ApplySelection = .whole, context: ProposalApplyContext? = nil) async -> ProposalApplyError? {
     do {
-      _ = try await store.applyProposal(id, selection: selection, context: context ?? self.context())
+      _ = try await store.applyProposal(id, selection: selection, context: context ?? self.context(), leases: leases)
       return nil
     } catch {
       return error

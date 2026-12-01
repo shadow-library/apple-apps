@@ -1,4 +1,5 @@
 import Foundation
+import ShadowJobs
 import ShadowStore
 import Testing
 
@@ -29,7 +30,7 @@ struct ChatPendingActionStandingTests {
     let novel = book.novel
     for _ in 0..<PendingActions.attemptLimit { try await book.run { try PendingActions.attempt(proposal: id, in: $0.database) } }
 
-    #expect(try await book.store.retryPendingActions(id, novel: novel).isEmpty)
+    #expect(try await book.store.retryPendingActions(id, novel: novel, ageGate: AgeGate(passed: true), leases: LeaseClock(trusted: nil)).isEmpty)
 
     #expect(try await book.pendingActionRows().isEmpty)
     #expect(try await book.change(id, 0).actionOutcome == .known(.applied))
@@ -44,7 +45,7 @@ struct ChatPendingActionStandingTests {
     try await book.run { try PendingActions.fault(proposal: id, code: "earlier.fault", in: $0.database) }
     try await book.tamper("DROP TABLE IF EXISTS nf_local_draft_working_copy; CREATE TABLE nf_local_draft_working_copy (novel BLOB, chapter INTEGER)")
 
-    #expect(try await book.store.retryPendingActions(id, novel: novel) == [0, 1])
+    #expect(try await book.store.retryPendingActions(id, novel: novel, ageGate: AgeGate(passed: true), leases: LeaseClock(trusted: nil)) == [0, 1])
 
     let row = try #require(try await book.pendingActionRows().first)
     #expect(row.attempts == PendingActions.attemptLimit && row.actions == [0, 1])
@@ -56,11 +57,11 @@ struct ChatPendingActionStandingTests {
     let book = try await StagingWorld.workspace()
     let id = try await book.contentOnly()
     let novel = book.novel
-    for index in [0, 1] { _ = try await book.run { try ProposalApply.runAction(proposal: id, index: index, novel: novel, requester: SchemaFixture.requester, in: &$0) } }
+    for index in [0, 1] { _ = try await book.run { try ProposalApply.runAction(proposal: id, index: index, novel: novel, caller: .test, in: &$0) } }
     try await book.run { try PendingActions.record(proposal: id, novel: novel, actions: [1], at: Date(), in: $0.database) }
     try await book.tamper("UPDATE nf_local_pending_action SET actions = '1,x'")
 
-    #expect(try await book.store.retryPendingActions(id, novel: novel).isEmpty)
+    #expect(try await book.store.retryPendingActions(id, novel: novel, ageGate: AgeGate(passed: true), leases: LeaseClock(trusted: nil)).isEmpty)
     #expect(try await book.pendingActionRows().isEmpty)
   }
 

@@ -2,6 +2,7 @@ import Foundation
 import GRDB
 import ShadowAI
 import ShadowCore
+import ShadowJobs
 import ShadowStore
 import ShadowTestSupport
 import ShadowText
@@ -158,7 +159,7 @@ enum CrashWorld {
         await routing()
         return router
       }, consent: consent, upkeep: upkeep ?? RecordedUpkeep().seam, timing: timing, faults: faults,
-      unrestrictedAvailable: true)
+      unrestrictedAvailable: true, leases: LeaseClock(trusted: nil))
   }
 
   /// The session upkeep of the vault, raising `named` once a naming finished.

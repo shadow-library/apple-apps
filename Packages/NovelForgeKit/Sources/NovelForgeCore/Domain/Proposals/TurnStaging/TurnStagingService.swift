@@ -238,12 +238,13 @@ struct TurnStoreSteps: TurnStagingSteps {
     }
     let empty = TurnCardStaging(proposal: nil, replyNotes: leftOut)
     let recorded = notes(empty)
-    do {
-      try await store.write { transaction in
+    try await store.turnWrite { transaction throws(TurnStagingError) in
+      try Self.requireLiveSession(request, in: transaction)
+      do throws(StoreError) {
         try TurnStagingMarks.record(.cards(proposal: nil), notes: recorded, reply: request.reply, session: request.session, in: transaction.database)
+      } catch {
+        throw .store(error)
       }
-    } catch {
-      throw .store(error)
     }
     return empty
   }
@@ -252,6 +253,7 @@ struct TurnStoreSteps: TurnStagingSteps {
   private static func stage(
     _ ops: [ChangeOp], warnings: [String], entityMaterialization: Bool, request: TurnStagingRequest, in transaction: inout WriteTransaction
   ) throws(TurnStagingError) -> StagedProposal {
+    try requireLiveSession(request, in: transaction)
     let changeSet: ValidatedChangeSet
     do throws(ChangeSetError) {
       changeSet = try ValidatedChangeSet(
@@ -269,10 +271,21 @@ struct TurnStoreSteps: TurnStagingSteps {
     }
   }
 
+  /// Checked in every staging transaction, so a chat deleted while its turn ran, here or on another device, changes nothing of the novel.
+  private static func requireLiveSession(_ request: TurnStagingRequest, in transaction: borrowing WriteTransaction) throws(TurnStagingError) {
+    let removed: Bool
+    do throws(StoreError) {
+      removed = try ChatLocalCleanup.isRemoved(request.session, in: transaction)
+    } catch {
+      throw .store(error)
+    }
+    if removed { throw .sessionRemoved }
+  }
+
   private static func failureNote(_ error: TurnStagingError) -> String {
     switch error {
     case .staging(let cause): TurnStagingFlow.failureNote(cause)
-    case .store, .misalignedSources: applyFailedNote
+    case .store, .misalignedSources, .sessionRemoved: applyFailedNote
     case .changeSet: error.errorDescription ?? applyFailedNote
     case .unsaved(let cause, _): failureNote(cause)
     }

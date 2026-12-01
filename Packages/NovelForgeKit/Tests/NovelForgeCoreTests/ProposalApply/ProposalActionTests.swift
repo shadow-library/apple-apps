@@ -211,9 +211,9 @@ struct ProposalActionTests {
     #expect(try await book.change(id, 1).actionOutcome == .known(.pending))
     #expect(try await book.approvals(3).isEmpty)
 
-    let resumed = try await book.store.resumeProposalActions(id, novel: book.novel)
+    let resumed = try await book.store.resumeProposalActions(id, novel: book.novel, device: .test)
     #expect(resumed == [ProposalActionResult(index: 1, outcome: .known(.applied), summary: "approved chapter 3's draft")])
-    #expect(try await book.store.resumeProposalActions(id, novel: book.novel) == [ProposalActionResult(index: 1, outcome: .known(.applied))])
+    #expect(try await book.store.resumeProposalActions(id, novel: book.novel, device: .test) == [ProposalActionResult(index: 1, outcome: .known(.applied))])
     #expect(try await book.approvals(3).map(\.draftRevision) == [head])
   }
 
@@ -223,7 +223,7 @@ struct ProposalActionTests {
     let id = try await book.stage(World.finalize3).proposal.id
     #expect(try await book.applied(id, .indexes([0])).map(\.status) == [.failed])
     try await book.approve(3)
-    #expect(try await book.store.resumeProposalActions(id, novel: book.novel) == [ProposalActionResult(index: 0, outcome: .known(.failed))])
+    #expect(try await book.store.resumeProposalActions(id, novel: book.novel, device: .test) == [ProposalActionResult(index: 0, outcome: .known(.failed))])
     #expect(try await book.final(3) == nil)
   }
 
@@ -235,7 +235,7 @@ struct ProposalActionTests {
     _ = try await book.run { try ProposalApply.apply(proposal: id, selection: .indexes([0, 1]), context: context, in: &$0) }
     let written = try #require(try await book.head(3))
     try await book.save(3, "Mine.\n\n\(Text.body)", title: "The Bout", summary: "It turns.", base: written)
-    let resumed = try await book.store.resumeProposalActions(id, novel: book.novel)
+    let resumed = try await book.store.resumeProposalActions(id, novel: book.novel, device: .test)
     #expect(resumed.map(\.failure) == [ProposalChangeFailure(.domain(.draftConflict(chapter: 3, head: written)))])
     #expect(try await book.approvals(3).isEmpty)
   }
@@ -249,7 +249,7 @@ struct ProposalActionTests {
     _ = try await book.run { try ProposalApply.apply(proposal: id, selection: .indexes([0, 1]), context: context, in: &$0) }
     let failure = ProposalChangeFailure(code: "DRF_004", message: "not approved")
     _ = try await book.run { try ProposalApply.failAction(proposal: id, index: 0, novel: novel, failure: failure, in: &$0) }
-    let resumed = try await book.store.resumeProposalActions(id, novel: novel)
+    let resumed = try await book.store.resumeProposalActions(id, novel: novel, device: .test)
     #expect(resumed == [ProposalActionResult(index: 0, outcome: .known(.failed)), ProposalActionResult(index: 1, outcome: .known(.failed), failure: .previousActionFailed)])
     #expect(try await book.approvals(3).isEmpty)
   }
@@ -262,7 +262,7 @@ struct ProposalActionTests {
       let changes = try [0, 1].map { try ProposalChangeRecord(novel: proposal.novel, proposal: proposal.id, index: $0, status: .pending) }
       _ = try ProposalRecord.recordApply(proposal.ref, changes: changes, postState: ArtifactStates(), automatic: false, in: &transaction)
     }
-    #expect(try await book.store.resumeProposalActions(proposal.id, novel: book.novel).isEmpty)
+    #expect(try await book.store.resumeProposalActions(proposal.id, novel: book.novel, device: .test).isEmpty)
     #expect(try await book.change(proposal.id, 1).actionOutcome == .known(.pending))
     #expect(try await book.approvals(3).isEmpty)
   }
@@ -280,7 +280,7 @@ struct ProposalActionTests {
       Issue.record("the corrupted change still reads")
       return
     }
-    #expect(try await book.store.resumeProposalActions(id, novel: novel).isEmpty)
+    #expect(try await book.store.resumeProposalActions(id, novel: novel, device: .test).isEmpty)
     #expect(try await book.change(id, 1).actionOutcome == .known(.pending))
     #expect(try await book.approvals(3).isEmpty)
   }
@@ -302,7 +302,7 @@ struct ProposalActionTests {
     #expect(try await book.change(id, 1).actionOutcome == .known(.pending))
     #expect(try await book.change(id, 2).actionOutcome == .known(.pending))
     try await book.run { transaction in try transaction.database.execute(sql: "DROP TABLE nf_local_draft_working_copy") }
-    let resumed = try await book.store.resumeProposalActions(id, novel: book.novel)
+    let resumed = try await book.store.resumeProposalActions(id, novel: book.novel, device: .test)
     #expect(resumed.map(\.outcome) == [.known(.applied), .known(.applied)])
     #expect(try await book.final(3) != nil)
   }
@@ -317,7 +317,7 @@ struct ProposalActionTests {
     let ref = try ProposalChangeRecord.ref(novel: novel, proposal: id, index: 0)
     try await book.run { transaction in _ = try transaction.set(ref, [ProposalChangeField.status.rawValue: StoredEnum.known(ProposalChangeStatus.pending).json]) }
     #expect(try await book.change(id, 0).status == .known(.pending))
-    #expect(try await book.store.resumeProposalActions(id, novel: novel) == [ProposalActionResult(index: 0, outcome: .known(.failed))])
+    #expect(try await book.store.resumeProposalActions(id, novel: novel, device: .test) == [ProposalActionResult(index: 0, outcome: .known(.failed))])
     #expect(try await book.final(3) == nil)
   }
 
@@ -328,13 +328,13 @@ struct ProposalActionTests {
     let context = book.context()
     _ = try await book.run { try ProposalApply.apply(proposal: id, selection: .indexes([0, 1]), context: context, in: &$0) }
     let written = try #require(try await book.head(3))
-    #expect(try await book.store.resumeProposalActions(id, novel: book.novel).map(\.outcome) == [.known(.applied)])
+    #expect(try await book.store.resumeProposalActions(id, novel: book.novel, device: .test).map(\.outcome) == [.known(.applied)])
     #expect(try await book.approvals(3).map(\.draftRevision) == [written])
 
     let moved = try await book.stage(#"{"op":"draft.update","chapter":3,"title":"The Bout Again"}"#, World.approve3, session: nil).proposal.id
     _ = try await book.run { try ProposalApply.apply(proposal: moved, selection: .indexes([0, 1]), context: context, in: &$0) }
     try await book.reviseElsewhere(3, "Theirs.\n\n\(Text.body)")
-    let resumed = try await book.store.resumeProposalActions(moved, novel: book.novel)
+    let resumed = try await book.store.resumeProposalActions(moved, novel: book.novel, device: .test)
     #expect(resumed.map(\.failure?.code) == ["DRF_013"])
   }
 }

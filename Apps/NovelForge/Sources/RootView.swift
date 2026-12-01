@@ -13,7 +13,7 @@ struct RootView: View {
       case .opening:
         ShadowLoading(Text("Opening your library")).background(ShadowColor.surfaceApp)
       case .ready(let store):
-        NovelForgeShell(store: store, ageGate: adult.gate)
+        NovelForgeShell(store: store, ageGate: adult.gate, trustedClock: vault.trustedClock)
       case .locked:
         VaultLockedView { Task { await vault.open() } }
       case .failed(let error):

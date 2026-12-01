@@ -10,10 +10,6 @@ enum JobActionRequest {
     action.proposal.card.session.map { ChapterPlanOrigin(session: $0, message: action.proposal.card.message, proposal: action.proposal.id, opIndex: action.index) }
   }
 
-  static func requestTime() -> LeaseInstant {
-    LeaseInstant(date: Date(), source: .device)
-  }
-
   static func reading(_ transaction: borrowing WriteTransaction) -> ReadTransaction {
     ReadTransaction(database: transaction.database, registry: NovelForgeSchema.registry)
   }

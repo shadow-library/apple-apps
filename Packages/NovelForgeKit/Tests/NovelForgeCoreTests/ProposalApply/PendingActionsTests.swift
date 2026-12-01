@@ -51,13 +51,13 @@ struct PendingActionsTests {
     let id = try await book.contentOnly()
     let novel = book.novel
     #expect(
-      try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, requester: SchemaFixture.requester, in: &$0) }
+      try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, caller: .test, in: &$0) }
         == .ran(summary: "approved chapter 3's draft"))
     #expect(try await book.pendingActionRows().map(\.actions) == [[1]])
-    #expect(try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, requester: SchemaFixture.requester, in: &$0) } == .settled(.known(.applied)))
+    #expect(try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, caller: .test, in: &$0) } == .settled(.known(.applied)))
     #expect(try await book.pendingActionRows().map(\.actions) == [[1]])
     #expect(
-      try await book.run { try ProposalApply.runAction(proposal: id, index: 1, novel: novel, requester: SchemaFixture.requester, in: &$0) } == .ran(summary: "finalized chapter 3"))
+      try await book.run { try ProposalApply.runAction(proposal: id, index: 1, novel: novel, caller: .test, in: &$0) } == .ran(summary: "finalized chapter 3"))
     #expect(try await book.pendingActionRows().isEmpty)
   }
 
@@ -68,7 +68,7 @@ struct PendingActionsTests {
     _ = try await book.save(3, "Mine.\n\n\(StagingText.body)", summary: "It turns.", base: head)
     let novel = book.novel
     await #expect(throws: (any Error).self) {
-      try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, requester: SchemaFixture.requester, in: &$0) }
+      try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, caller: .test, in: &$0) }
     }
     #expect(try await book.pendingActionRows().map(\.actions) == [[0, 1]])
     let failure = ProposalChangeFailure(.domain(.draftConflict(chapter: 3, head: head)))
@@ -94,7 +94,7 @@ struct PendingActionsTests {
     try await book.tamper("INSERT INTO nf_local_pending_action (proposal, novel, actions, recorded_at, attempts) VALUES (X'00', X'00', '0', 0, 0)")
     try await book.tamper("UPDATE nf_local_pending_action SET actions = '1,x' WHERE length(proposal) = 16")
     #expect(try await book.pendingActionRows() == [PendingActionRow(proposal: id, novel: novel, actions: nil, attempts: 0, fault: nil)])
-    _ = try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, requester: SchemaFixture.requester, in: &$0) }
+    _ = try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, caller: .test, in: &$0) }
     #expect(try await book.pendingActionRows().map(\.actions) == [nil])
     try await book.run { try PendingActions.attempt(proposal: id, in: $0.database) }
     try await book.run { try PendingActions.fault(proposal: id, code: "store.failed", in: $0.database) }
@@ -104,7 +104,7 @@ struct PendingActionsTests {
   @Test func shouldReadNothingBeforeAnyApplyRecordedActions() async throws {
     let book = try await StagingWorld.workspace()
     #expect(try await book.pendingActionRows().isEmpty)
-    #expect(await book.store.resumePendingActions().isEmpty)
+    #expect(await book.store.resumePendingActions(device: .test).isEmpty)
     try await book.run { try PendingActions.settle(proposal: UUID(), index: 0, in: $0.database) }
   }
 
@@ -112,9 +112,9 @@ struct PendingActionsTests {
     let book = try await StagingWorld.workspace()
     let id = try await book.contentOnly()
     let novel = book.novel
-    for index in [0, 1] { _ = try await book.run { try ProposalApply.runAction(proposal: id, index: index, novel: novel, requester: SchemaFixture.requester, in: &$0) } }
+    for index in [0, 1] { _ = try await book.run { try ProposalApply.runAction(proposal: id, index: index, novel: novel, caller: .test, in: &$0) } }
     try await book.run { try PendingActions.record(proposal: id, novel: novel, actions: [0], at: Date(), in: $0.database) }
-    #expect(try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, requester: SchemaFixture.requester, in: &$0) } == .settled(.known(.applied)))
+    #expect(try await book.run { try ProposalApply.runAction(proposal: id, index: 0, novel: novel, caller: .test, in: &$0) } == .settled(.known(.applied)))
     #expect(try await book.pendingActionRows().isEmpty)
   }
 
@@ -122,7 +122,7 @@ struct PendingActionsTests {
     let book = try await StagingWorld.workspace()
     let (stray, novel) = (UUID(), book.novel)
     try await book.run { try PendingActions.record(proposal: stray, novel: novel, actions: [0], at: Date(), in: $0.database) }
-    #expect(await book.store.resumePendingActions() == [.forgotten(proposal: stray, code: "RFN_001")])
+    #expect(await book.store.resumePendingActions(device: .test) == [.forgotten(proposal: stray, code: "RFN_001")])
     #expect(try await book.pendingActionRows().isEmpty)
   }
 
@@ -130,11 +130,11 @@ struct PendingActionsTests {
     let book = try await StagingWorld.workspace()
     let id = try await book.contentOnly()
     let novel = book.novel
-    for index in [0, 1] { _ = try await book.run { try ProposalApply.runAction(proposal: id, index: index, novel: novel, requester: SchemaFixture.requester, in: &$0) } }
+    for index in [0, 1] { _ = try await book.run { try ProposalApply.runAction(proposal: id, index: index, novel: novel, caller: .test, in: &$0) } }
     try await book.run { try PendingActions.record(proposal: id, novel: novel, actions: [1], at: Date(), in: $0.database) }
     try await book.tamper("UPDATE nf_local_pending_action SET actions = '1,x'")
     let settled = [ProposalActionResult(index: 0, outcome: .known(.applied)), ProposalActionResult(index: 1, outcome: .known(.applied))]
-    #expect(await book.store.resumePendingActions() == [.resumed(proposal: id, settled)])
+    #expect(await book.store.resumePendingActions(device: .test) == [.resumed(proposal: id, settled)])
     #expect(try await book.pendingActionRows().isEmpty)
     #expect(try await book.approvals(3).count == 1)
   }
@@ -145,13 +145,13 @@ struct PendingActionsTests {
     let novel = book.novel
     try await book.tamper("UPDATE nf_local_pending_action SET actions = '1,x'")
     try await book.tamper("DROP TABLE IF EXISTS nf_local_draft_working_copy; CREATE TABLE nf_local_draft_working_copy (novel BLOB, chapter INTEGER)")
-    let resumes = await book.store.resumePendingActions()
+    let resumes = await book.store.resumePendingActions(device: .test)
     let row = try #require(try await book.pendingActionRows().first)
     #expect(resumes == [.faulted(proposal: id, code: try #require(row.fault))])
     #expect(row == PendingActionRow(proposal: id, novel: novel, actions: nil, attempts: 1, fault: row.fault))
 
     try await book.tamper("DROP TABLE nf_local_draft_working_copy")
-    guard case .resumed(id, let results)? = await book.store.resumePendingActions().first else { throw PendingActionsTestError.notResumed }
+    guard case .resumed(id, let results)? = await book.store.resumePendingActions(device: .test).first else { throw PendingActionsTestError.notResumed }
     #expect(results.map(\.outcome) == [.known(.applied), .known(.applied)])
     #expect(try await book.pendingActionRows().isEmpty)
     #expect(try await book.final(3) != nil)

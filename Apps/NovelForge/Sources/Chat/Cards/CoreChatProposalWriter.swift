@@ -1,22 +1,25 @@
 import Foundation
 import NovelForgeCore
+import ShadowJobs
 import ShadowStore
 
 /// The cards' writes on NovelForgeCore's proposal entry points, with each refusal reduced to its code and the indexes it names.
 struct CoreChatProposalWriter: ChatProposalWriting {
   let store: VaultStore
   let ageGate: AgeGate
+  let leases: LeaseClock
   var now: @Sendable () -> Date = { Date() }
 
   init(context: NovelContext, now: @escaping @Sendable () -> Date = { Date() }) {
     store = context.store
     ageGate = context.ageGate
+    leases = context.leases
     self.now = now
   }
 
   func apply(_ proposal: UUID, indexes: [Int], novel: UUID) async throws(ChatCardRefusal) -> ChatApplyResult {
     do throws(ProposalApplyError) {
-      switch try await store.applyProposal(proposal, selection: .indexes(indexes), context: ProposalApplyContext(novel: novel, now: now(), ageGate: ageGate)) {
+      switch try await store.applyProposal(proposal, selection: .indexes(indexes), context: ProposalApplyContext(novel: novel, now: now(), ageGate: ageGate), leases: leases) {
       case .conflicted(let mismatches): return .conflicted(indexes: Array(Set(mismatches.flatMap(\.indexes))).sorted())
       case .applied(let outcomes): return .applied(outcomes.map { ChatChangeResult(index: $0.index, status: $0.status, failureCode: $0.failure?.code) })
       }

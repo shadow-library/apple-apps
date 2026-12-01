@@ -343,7 +343,8 @@ final class ChatTurnRun: Sendable {
 
   /// chat.service.ts:447-487 in two steps: the staging (its own transactions) with the reply's id, then the reply appended in one transaction with its
   /// exchange and the end of the local turn. What staging left is saved first, and staging never runs twice for one reply: a run that starts from a saved
-  /// answer first reads which staging transactions committed, and fails rather than stage when it cannot read them.
+  /// answer first reads which staging transactions committed, and fails rather than stage when it cannot read them. A chat deleted while the turn ran, here
+  /// or on another device, stages nothing and takes no reply, and what this device kept of it goes in the reply's transaction instead.
   private func finish(_ answer: ChatTurnSettled) async -> Ending {
     var outcome = staged
     if outcome == nil, settled != nil {
@@ -381,14 +382,20 @@ final class ChatTurnRun: Sendable {
     let fault = engine.faults.inject(.appending)
     if fault == .crash { return .crashed }
     let (basis, pending, now) = (basis, stream.take(), engine.timing.now())
+    let appended: Bool
     do throws(StoreError) {
       if fault == .failure { throw .database("an injected failure of the reply's write") }
-      try await store.write { transaction in
+      appended = try await store.write { transaction in
+        if try ChatLocalCleanup.isRemoved(basis.session, in: transaction) {
+          try ChatLocalCleanup.forget(session: basis.session, in: transaction.database)
+          return false
+        }
         _ = try reply.append(in: &transaction)
         if let exchange { try ChatContextExchangeLog.record(exchange, reply: basis.reply, session: basis.session, in: transaction.database) }
         if let attempt = pending.attempt { try ChatCallInspector.record(attempt, turn: basis.turn, session: basis.session, at: now, in: transaction.database) }
         try LocalTurnStore.finish(basis.turn, in: transaction.database)
         try ChatTurnRecords.forget(basis.turn, in: transaction.database)
+        return true
       }
     } catch {
       stream.requeue(pending)
@@ -397,6 +404,7 @@ final class ChatTurnRun: Sendable {
       guard result.appliedProposal == nil else { return .failed(TurnFailure(code: unlinkedFailureCode, message: unlinkedNote)) }
       return .failed(ChatTurnFailures.failure(error))
     }
+    guard appended else { return .stopped }
     stream.emit(.done(reply: basis.reply))
     return .answered
   }
@@ -562,6 +570,10 @@ final class ChatTurnRun: Sendable {
     let (turn, pending, now, session) = (basis.turn, stream.take(), engine.timing.now(), basis.session)
     do {
       try await store.write { transaction in
+        if try ChatLocalCleanup.isRemoved(session, in: transaction) {
+          try ChatLocalCleanup.forget(session: session, in: transaction.database)
+          return
+        }
         try Self.write(pending, turn: turn, session: session, at: now, in: transaction.database)
         if let end { try LocalTurnStore.end(turn, as: end, at: now, in: transaction.database) }
       }
@@ -571,8 +583,10 @@ final class ChatTurnRun: Sendable {
     return outcome
   }
 
+  /// Writes nothing for a turn no longer pending here, as when its chat was deleted, so no Inspector row outlives the chat.
   static func write(_ pending: ChatTurnStream.Pending, turn: UUID, session: UUID, at now: Date, in database: Database) throws(StoreError) {
     try LocalTurnStore.append(pending.frames, turn: turn, at: now, in: database)
-    if let attempt = pending.attempt { try ChatCallInspector.record(attempt, turn: turn, session: session, at: now, in: database) }
+    guard let attempt = pending.attempt, try LocalTurnStore.isPendingTurn(turn, in: database) else { return }
+    try ChatCallInspector.record(attempt, turn: turn, session: session, at: now, in: database)
   }
 }

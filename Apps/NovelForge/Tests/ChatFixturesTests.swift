@@ -2,6 +2,7 @@ import Foundation
 import NovelForgeCore
 import ShadowAI
 import ShadowAppShell
+import ShadowJobs
 import ShadowStore
 import ShadowTestSupport
 import Testing
@@ -70,7 +71,7 @@ struct ChatWorld {
         try AIConsent.decide(.granted, provider: binding.host, dataClass: consent.dataClass, summary: consent.id, atMillis: 1, in: &transaction)
       }
     }
-    return ChatTurnEngine(store: store, router: { router }, consent: ConsentDisclosure.novelText.requirement, ageGate: AgeGate(passed: true))
+    return ChatTurnEngine(store: store, router: { router }, consent: ConsentDisclosure.novelText.requirement, ageGate: AgeGate(passed: true), leases: LeaseClock(trusted: nil))
   }
 }
 

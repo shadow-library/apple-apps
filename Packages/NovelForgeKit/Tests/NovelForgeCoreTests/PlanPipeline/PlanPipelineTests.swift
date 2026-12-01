@@ -118,7 +118,8 @@ struct PlanPipelineTests {
     #expect(waiting.cards.map(\.state.proposal) == [proposal.id] && waiting.cards.first?.session == ChatProposalSession.none)
 
     let outcome = try await world.store.applyProposal(
-      proposal.id, selection: .whole, context: ProposalApplyContext(novel: novel, now: world.engineWorld.clock.now, ageGate: AgeGate(passed: true)))
+      proposal.id, selection: .whole, context: ProposalApplyContext(novel: novel, now: world.engineWorld.clock.now, ageGate: AgeGate(passed: true)),
+      leases: LeaseClock(trusted: nil))
     guard case .applied = outcome else {
       Issue.record("the plan card did not apply: \(outcome)")
       return

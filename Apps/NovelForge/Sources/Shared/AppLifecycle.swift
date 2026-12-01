@@ -20,7 +20,7 @@ final class NovelForgeAppDelegate: NSObject {
   let ai = AIServices.novelForge()
   let adult = AdultConfirmationModel.live()
   let welcome = LibraryWelcomeModel.live()
-  private(set) lazy var chats = ChatRuntimes(adult: adult)
+  private(set) lazy var chats = ChatRuntimes(adult: adult, trustedClock: vault.trustedClock)
   private(set) lazy var jobs = JobRuntimes(host: JobRunHosts.system(), ageGate: adult.gate)
   let retrieval = RetrievalRuntimes()
   let demo = NovelForgeDemoRun.session()

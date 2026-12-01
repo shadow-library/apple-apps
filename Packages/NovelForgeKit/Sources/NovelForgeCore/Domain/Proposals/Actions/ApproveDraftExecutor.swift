@@ -12,8 +12,9 @@ enum ApproveDraftExecutor: ProposalActionExecutor {
     let chapter = approval.chapter
     let head = try DraftHandlers.reading(chapter) { () throws(DomainError) in try transaction.liveDraft(novel: novel, chapter: chapter) }
     try requireCopyOverHead(head, novel: novel, chapter: chapter, in: transaction)
+    let unsaved = try handlerStore { () throws(StoreError) in try ChapterFinalize.holdsUnsavedEdits(over: head, novel: novel, chapter: chapter, in: transaction) }
     // generation.service.ts:463 (DRF_013): the revision approved is the one the author sees
-    guard try binds(approval, head: head, action: action, in: transaction), try !holdsUnsavedEdits(over: head, novel: novel, chapter: chapter, in: transaction) else {
+    guard try binds(approval, head: head, action: action, in: transaction), !unsaved else {
       throw .domain(.draftConflict(chapter: chapter, head: head.revision))
     }
     try handlerDomain { () throws(DomainError) in

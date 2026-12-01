@@ -2,6 +2,7 @@ import Foundation
 import NovelForgeCore
 import ShadowAI
 import ShadowAppShell
+import ShadowJobs
 import ShadowStore
 import ShadowTestSupport
 import Synchronization
@@ -146,7 +147,7 @@ struct ChatCardsReplicas {
     try await store.write { transaction in
       try AIConsent.decide(.granted, provider: binding.host, dataClass: consent.dataClass, summary: consent.id, atMillis: 1, in: &transaction)
     }
-    return ChatTurnEngine(store: store, router: { router }, consent: consent.requirement, ageGate: AgeGate(passed: true))
+    return ChatTurnEngine(store: store, router: { router }, consent: consent.requirement, ageGate: AgeGate(passed: true), leases: LeaseClock(trusted: nil))
   }
 }
 

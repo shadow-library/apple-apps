@@ -1,16 +1,31 @@
 import Foundation
 import ShadowCore
+import ShadowJobs
 import ShadowStore
+
+/// The device that runs a card's actions: whether unrestricted writing is available to it (the build's flag narrowed by its age gate) and the lease clock
+/// its job requests judge other devices' leases by, the job engine's own.
+struct ProposalActionDevice: Sendable {
+  let unrestrictedAvailable: Bool
+  let leases: LeaseClock
+}
+
+/// One run of an action on this device: the replica that requests any job the action asks for, and the instant its request judges leases at.
+struct ProposalActionCaller: Sendable {
+  let requester: ReplicaID
+  let unrestrictedAvailable: Bool
+  let now: LeaseInstant
+}
 
 /// A selected action of an applied card, run after the card's content committed (proposal-apply.service.ts:224-226).
 struct ProposalAction: Sendable {
   let proposal: ProposalRecord
   let index: Int
   let op: ChangeOp
-  /// The replica applying the card, which requests any job the action asks for.
-  let requester: ReplicaID
+  let caller: ProposalActionCaller
 
   var novel: UUID { proposal.novel }
+  var requester: ReplicaID { caller.requester }
 }
 
 /// apps/novel-forge-server/src/modules/refinement/action-registry.ts:21: an executor reads every record it needs and throws before its first write; it
@@ -34,12 +49,4 @@ public enum ProposalActionRegistry {
     default: nil
     }
   }
-}
-
-/// Whether this device holds edits over `head` it has not saved: approving or finalizing the head would bind text the author no longer sees. A copy with the
-/// head's own text changes nothing.
-func holdsUnsavedEdits(over head: DraftHead, novel: UUID, chapter: Int, in transaction: borrowing WriteTransaction) throws(ApplyError) -> Bool {
-  let copy = try handlerStore { () throws(StoreError) in try DraftWorkingCopy.read(novel: novel, chapter: chapter, in: transaction.database) }
-  guard let copy, copy.base.utf8.elementsEqual(head.revision.utf8) else { return false }
-  return !sameDraftText(copy.content, head.content)
 }

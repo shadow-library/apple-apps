@@ -2,6 +2,7 @@ import Foundation
 import NovelForgeCore
 import ShadowAI
 import ShadowAppShell
+import ShadowCore
 import ShadowStore
 import ShadowTestSupport
 import Testing
@@ -45,7 +46,7 @@ struct AgeGateTests {
     let world = try await ChatWorld.make()
     let adult = AdultConfirmationModel(store: AdultConfirmationStore(defaults: try Self.defaults()))
     adult.confirm()
-    let runtimes = ChatRuntimes(adult: adult)
+    let runtimes = ChatRuntimes(adult: adult, trustedClock: TrustedClock())
     let services = AIServices.novelForge(defaults: try Self.defaults())
     let chats = runtimes.runtime(for: world.store, services: services).model(for: world.context)
     let session = chats.session(try await world.session())
@@ -123,7 +124,7 @@ struct AgeGateTests {
     #expect(ChatReplyOffer(novel: NovelRecord(id: UUID(), name: "Ashfall"), unrestricted: access.offer(languageCovered: true)).unrestricted == .hidden)
 
     let world = try await ChatWorld.make()
-    let runtime = ChatRuntimes(adult: adult).runtime(for: world.store, services: AIServices.novelForge(defaults: try Self.defaults()))
+    let runtime = ChatRuntimes(adult: adult, trustedClock: TrustedClock()).runtime(for: world.store, services: AIServices.novelForge(defaults: try Self.defaults()))
     #expect(!runtime.engine.unrestrictedAvailable)
     let chats = runtime.model(for: world.context)
     let observing = Task { await chats.observe() }

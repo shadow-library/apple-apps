@@ -82,6 +82,13 @@ enum PendingActions {
     }
   }
 
+  static func forget(novel: UUID, in database: Database) throws(StoreError) {
+    try execute {
+      guard try database.tableExists(table) else { return }
+      try database.execute(sql: "DELETE FROM \(table) WHERE novel = ?", arguments: [novel])
+    }
+  }
+
   static func attempt(proposal: UUID, in database: Database) throws(StoreError) {
     try execute {
       guard try database.tableExists(table) else { return }

@@ -59,7 +59,7 @@ struct NovelForgeDemoModeTests {
     let run = try #require(session.active)
     let demo = try #require(run.vault.store)
     try await grantNovelText(in: demo)
-    let chat = ChatRuntime.live(store: demo, services: run.ai, adult: run.adult).engine
+    let chat = ChatRuntime.live(store: demo, services: run.ai, adult: run.adult, trustedClock: run.vault.trustedClock).engine
     let created = try await demo.createChatSession(novel: NovelForgeDemo.novel)
     let turn = try await chat.send("Tell me about the cast", session: created.id, novel: NovelForgeDemo.novel)
     #expect(await turn.outcome() != .cancelled)
@@ -82,7 +82,7 @@ struct NovelForgeDemoModeTests {
     let request = AIConsentRequest(provider: .demo, host: DemoModelProvider.host, dataClass: ConsentDisclosure.novelText.dataClass, disclosure: ConsentDisclosure.novelText.id)
 
     try await run.ai.grant(request, in: demo)
-    let engine = ChatRuntime.live(store: demo, services: run.ai, adult: run.adult).engine
+    let engine = ChatRuntime.live(store: demo, services: run.ai, adult: run.adult, trustedClock: run.vault.trustedClock).engine
     let session = try await demo.createChatSession(novel: NovelForgeDemo.novel)
     let turn = try await engine.send("What should happen next?", session: session.id, novel: NovelForgeDemo.novel)
     guard case .answered = await turn.outcome() else { throw DemoModeTestError.missing("an answer") }
@@ -145,6 +145,29 @@ struct NovelForgeDemoModeTests {
     #expect(!FileManager.default.fileExists(atPath: demoDirectory.path(percentEncoded: false)))
   }
 
+  @Test("should stop the demo's chat turns and job runs before its library closes")
+  func shouldStopWhatRunsBeforeClosingTheLibrary() async throws {
+    defer { try? FileManager.default.removeItem(at: root) }
+    let run = await NovelForgeDemoRun.start(in: try Self.directory(root), pace: .milliseconds(50))
+    let demo = try #require(run.vault.store)
+    try await grantNovelText(in: demo)
+    let runtime = run.jobs.runtime(for: demo, services: run.ai, trustedClock: run.vault.trustedClock)
+    await runtime.launch()
+    try await JobsWait.until("the demo's jobs run here") { runtime.mode == .running }
+    guard case .running(let generation) = try await #require(runtime.engine).generateChapter(novel: NovelForgeDemo.novel, chapter: 1) else {
+      throw DemoModeTestError.missing("a generation run here")
+    }
+    runtime.follow(generation, origin: .person)
+    let chat = run.chats.runtime(for: demo, services: run.ai).engine
+    let session = try await demo.createChatSession(novel: NovelForgeDemo.novel)
+    let turn = try await chat.send("Tell me about the cast", session: session.id, novel: NovelForgeDemo.novel)
+
+    await run.stop()
+
+    #expect(await turn.outcome() == .interrupted)
+    #expect(await generation.result == .interrupted)
+  }
+
   private static func directory(_ root: URL) throws -> URL {
     let url = root.appending(path: DemoDirectory.name, directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -185,7 +208,7 @@ struct NovelForgeWindowRuntimesTests {
     return NovelForgeRuntimeSet(
       vault: NovelForgeVault(open: { wallClock throws(VaultOpenError) in try await VaultOpener.open(.inMemory, wallClock: wallClock) }, hasUnlockedSinceBoot: { true }),
       ai: AIServices.novelForge(defaults: try defaults()), sync: sync, adult: adult, welcome: LibraryWelcomeModel(store: LibraryWelcomeStore(defaults: try defaults())),
-      chats: ChatRuntimes(adult: adult), jobs: JobRuntimes(host: host, ageGate: adult.gate), retrieval: RetrievalRuntimes(stopsInBackground: true))
+      chats: ChatRuntimes(adult: adult, trustedClock: TrustedClock()), jobs: JobRuntimes(host: host, ageGate: adult.gate), retrieval: RetrievalRuntimes(stopsInBackground: true))
   }
 
   private func windows(_ owner: NovelForgeRuntimeSet) -> NovelForgeWindowRuntimes {

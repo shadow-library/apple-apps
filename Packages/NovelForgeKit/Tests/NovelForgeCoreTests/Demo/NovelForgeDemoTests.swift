@@ -66,7 +66,7 @@ struct NovelForgeDemoTests {
   func shouldAnswerChatFromTheScript() async throws {
     let world = try await DemoWorld()
     let session = try await world.store.createChatSession(novel: NovelForgeDemo.novel)
-    let engine = ChatTurnEngine(store: world.store, router: { world.router(nil) }, consent: Self.consent, ageGate: AgeGate(passed: false))
+    let engine = ChatTurnEngine(store: world.store, router: { world.router(nil) }, consent: Self.consent, ageGate: AgeGate(passed: false), leases: LeaseClock(trusted: nil))
 
     let general = try await world.reply(to: "Hello there", in: session.id, engine: engine)
     #expect(general.hasPrefix("Happy to help with The Salt Clock."), "\(general)")

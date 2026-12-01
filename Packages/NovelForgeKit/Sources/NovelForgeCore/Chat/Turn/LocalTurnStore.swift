@@ -194,6 +194,10 @@ enum LocalTurnStore {
     try database.execute(sql: "DELETE FROM \(stopTable) WHERE turn = ?", arguments: [turn])
   }
 
+  static func isPendingTurn(_ turn: UUID, in database: Database) throws(StoreError) -> Bool {
+    try storeExecute(in: database) { try isPending(turn, in: database) }
+  }
+
   static func isPending(_ turn: UUID, in database: Database) throws -> Bool {
     guard try database.tableExists(turnTable) else { return false }
     let sql = "SELECT EXISTS (SELECT 1 FROM \(turnTable) WHERE id = ? AND state = ?)"

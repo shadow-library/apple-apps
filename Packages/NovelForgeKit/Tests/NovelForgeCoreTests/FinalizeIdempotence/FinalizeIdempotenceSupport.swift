@@ -189,7 +189,9 @@ extension ChapterBook {
   func accept(_ card: UUID?, chapter: Int) async -> FinalizeAttempt {
     guard let card else { return .refused("no card") }
     do throws(ProposalApplyError) {
-      guard case .applied(let changes) = try await store.applyProposal(card, selection: .indexes([0]), context: context()), let change = changes.first else {
+      guard case .applied(let changes) = try await store.applyProposal(card, selection: .indexes([0]), context: context(), leases: LeaseClock(trusted: nil)),
+        let change = changes.first
+      else {
         return .refused("conflicted")
       }
       if let failure = change.failure { return .refused(failure.code) }
@@ -209,11 +211,10 @@ extension ChapterBook {
   /// A process that ends inside the commit's transaction, the card's action's once its content committed: the commit runs in full and its transaction never
   /// commits.
   func crashInsideCommit(_ finalizeCase: FinalizeCase, card: UUID?) async throws {
-    let (novel, chapter, requester) = (novel, finalizeCase.chapter, store.replica)
+    let (novel, chapter) = (novel, finalizeCase.chapter)
     if let card {
-      try await expectCrash { transaction in
-        _ = try ProposalApply.runAction(proposal: card, index: 0, novel: novel, requester: requester, in: &transaction)
-      }
+      let caller = ProposalActionCaller(requester: store.replica, unrestrictedAvailable: false, now: LeaseInstant(date: Date(), source: .device))
+      try await expectCrash { transaction in _ = try ProposalApply.runAction(proposal: card, index: 0, novel: novel, caller: caller, in: &transaction) }
       return
     }
     let named = finalizeCase.path == .named ? chapter : nil
@@ -223,7 +224,7 @@ extension ChapterBook {
   /// The relaunch after `crashInsideCommit`: the launch sweep for a card, the author's finalize again otherwise.
   func resumeAfterCrash(_ finalizeCase: FinalizeCase, card: UUID?) async -> FinalizeAttempt {
     guard let card else { return await attempt(finalizeCase, card: nil) }
-    guard case .resumed(_, let results) = await store.resumePendingActions().first, let result = results.first else { return .refused("not resumed") }
+    guard case .resumed(_, let results) = await store.resumePendingActions(device: .test).first, let result = results.first else { return .refused("not resumed") }
     if let failure = result.failure { return .refused(failure.code) }
     return result.outcome == .known(.applied) ? .finalized(finalizeCase.chapter) : .refused(result.outcome.rawValue)
   }

@@ -233,7 +233,7 @@ struct ChainProcess: Sendable {
   /// What a launch runs before anything else: the pending-action sweep, then every attempt this device was running, each to its end. False when killed.
   func launch(at stage: ChainStage) async throws -> (swept: [PendingActionResume], finished: Bool) {
     faults.enter(stage)
-    let swept = await store.resumePendingActions()
+    let swept = await store.resumePendingActions(device: .test)
     for handle in try await engine.resumeInterruptedAttempts() {
       guard try await finished(handle) else { return (swept, false) }
     }
@@ -321,7 +321,9 @@ struct ChainProcess: Sendable {
       _ = try await store.write { transaction in try ProposalApply.apply(proposal: card, selection: .indexes([0]), context: context, in: &transaction) }
       return false
     }
-    guard case .applied(let changes) = try await store.applyProposal(card, selection: .indexes([0]), context: context), changes.map(\.status) == [.applied] else {
+    guard case .applied(let changes) = try await store.applyProposal(card, selection: .indexes([0]), context: context, leases: LeaseClock(trusted: nil)),
+      changes.map(\.status) == [.applied]
+    else {
       throw ChainError.refused("the finalize card's action did not apply")
     }
     return true

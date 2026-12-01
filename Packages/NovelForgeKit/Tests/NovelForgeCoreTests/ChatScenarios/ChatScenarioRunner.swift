@@ -1,6 +1,7 @@
 import Foundation
 import ShadowAI
 import ShadowCore
+import ShadowJobs
 import ShadowStore
 import ShadowTestSupport
 import ShadowText
@@ -146,7 +147,8 @@ final class ChatScenarioRunner {
     let selection: ApplySelection = apply["selection"]?.arrayValue.map { .indexes($0.compactMap(\.intValue).map { Int($0) }) } ?? .whole
     let outcome: ProposalApplyOutcome
     do {
-      outcome = try await store.applyProposal(proposal, selection: selection, context: ProposalApplyContext(novel: novel, now: book.clock.now, ageGate: AgeGate(passed: true)))
+      outcome = try await store.applyProposal(
+        proposal, selection: selection, context: ProposalApplyContext(novel: novel, now: book.clock.now, ageGate: AgeGate(passed: true)), leases: LeaseClock(trusted: nil))
     } catch {
       return ["outcome": .string("error:\(error.code)")]
     }

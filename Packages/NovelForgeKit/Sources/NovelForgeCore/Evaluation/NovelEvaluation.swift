@@ -1,5 +1,6 @@
 import Foundation
 import ShadowCore
+import ShadowJobs
 import ShadowStore
 import ShadowText
 
@@ -92,7 +93,8 @@ public enum NovelEvaluation {
   public static func applyPlanCard(of job: EntityRef, novel: UUID, in store: VaultStore, now: Date) async throws(ProposalApplyError) -> Bool {
     guard
       case .applied = try await store.applyProposal(
-        PlanCards.id(of: job), selection: .whole, context: ProposalApplyContext(novel: novel, now: now, ageGate: AgeGate(passed: false)))
+        PlanCards.id(of: job), selection: .whole, context: ProposalApplyContext(novel: novel, now: now, ageGate: AgeGate(passed: false)),
+        leases: LeaseClock(trusted: nil, device: { now }))
     else { return false }
     return true
   }
