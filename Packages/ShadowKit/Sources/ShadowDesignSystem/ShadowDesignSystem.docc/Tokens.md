@@ -44,14 +44,15 @@ mise run tokens
 
 Never edit the generated files. CI runs the generator and fails when the output differs from what is committed, so commit the regenerated files together with the JSON change.
 
-The generator resolves aliases, requires a value for both light and dark, and fails on unknown aliases, cycles and invalid colours.
+The generator resolves aliases, requires a value for both light and dark (and takes optional `light-increased` and `dark-increased` values for Increase Contrast), and fails on unknown aliases, cycles and invalid colours.
 
 ## Contrast guarantees
 
 `ContrastTests` computes WCAG contrast ratios from the token values. Every text pair listed there must reach 4.5:1 in both light and dark:
 
 - `textPrimary`, `textSecondary` and `accentText` on `surfaceCard` and `surfaceApp`; `textPrimary` and `textSecondary` on `surfaceRaised`.
-- `destructiveLabel` and `textTertiary` on `surfaceCard`; `accentText` on `accentSoft`.
+- `textTertiary` and `textPlaceholder` on `surfaceApp`, `surfaceCard`, `surfaceRaised` and `surfaceWell`; `textOnTooltip` on `surfaceTooltip`.
+- `destructiveLabel` on `surfaceCard`; `accentText` on `accentSoft`.
 - `neutralText` and `infoText` on `surfaceCard` and `surfaceApp`; `dangerText` on `surfaceCard` and `surfaceApp`.
 - Each intent's `…TextOnSubtle` on its `…BgSubtle` fill.
 - `onAccent` on `accent`, `accentHover`, `accentActive` and `selectionRow`.
@@ -59,6 +60,10 @@ The generator resolves aliases, requires a value for both light and dark, and fa
 - `warningOnSolid` on `warningSolidStrong`; `neutralOnSolid` on `neutralSolid`.
 - `textPrimary` on `bgHover`, `bgPressed` and `surfaceWell`.
 - White (`onAccent`) on every swipe-action tile kind.
+
+With Increase Contrast, `textPrimary`, `textSecondary`, `textTertiary` and `textPlaceholder` reach 7:1 on the same four surfaces. A token takes its own values for it from `light-increased` and `dark-increased` in `Design/tokens.json`; `ShadowColorToken.color` follows the system setting, and `rgba(for:increasedContrast:)` gives the values.
+
+`textPlaceholder` is `textTertiary`: a placeholder only illustrates a value, so the word that tells the owner what a field takes, such as "Optional", belongs in the field's label or footer.
 
 Translucent fills, such as the dark `…BgSubtle` tokens, are composited over `surfaceCard` before measuring.
 

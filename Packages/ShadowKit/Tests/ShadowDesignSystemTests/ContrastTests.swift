@@ -7,26 +7,34 @@ struct ContrastCase: Sendable, CustomTestStringConvertible {
   let foreground: ShadowColorToken
   let background: ShadowColorToken
   let colorScheme: ColorScheme
+  var isIncreased = false
 
-  var testDescription: String { "\(foreground.rawValue) on \(background.rawValue) (\(colorScheme))" }
+  var testDescription: String { "\(foreground.rawValue) on \(background.rawValue) (\(colorScheme)\(isIncreased ? ", increased contrast" : ""))" }
 
   var ratio: Double {
     // Translucent fills such as dark *-bg-subtle are composited over surface-card, where they sit.
-    let base = ShadowColorToken.surfaceCard.rgba(for: colorScheme)
-    let surface = background.rgba(for: colorScheme).composited(over: base)
-    return foreground.rgba(for: colorScheme).composited(over: surface).contrastRatio(against: surface)
+    let base = ShadowColorToken.surfaceCard.rgba(for: colorScheme, increasedContrast: isIncreased)
+    let surface = background.rgba(for: colorScheme, increasedContrast: isIncreased).composited(over: base)
+    return foreground.rgba(for: colorScheme, increasedContrast: isIncreased).composited(over: surface).contrastRatio(against: surface)
   }
 
-  static func pairs(_ foregrounds: [ShadowColorToken], on backgrounds: [ShadowColorToken], in schemes: [ColorScheme] = ColorScheme.allCases) -> [Self] {
+  static func pairs(
+    _ foregrounds: [ShadowColorToken], on backgrounds: [ShadowColorToken], in schemes: [ColorScheme] = ColorScheme.allCases, increased: Bool = false
+  ) -> [Self] {
     foregrounds.flatMap { foreground in
-      backgrounds.flatMap { background in schemes.map { Self(foreground: foreground, background: background, colorScheme: $0) } }
+      backgrounds.flatMap { background in schemes.map { Self(foreground: foreground, background: background, colorScheme: $0, isIncreased: increased) } }
     }
   }
+
+  static let textTokens: [ShadowColorToken] = [.textPrimary, .textSecondary, .textTertiary, .textPlaceholder]
+  static let textSurfaces: [ShadowColorToken] = [.surfaceApp, .surfaceCard, .surfaceRaised, .surfaceWell]
 
   static let documented: [Self] =
     pairs([.textPrimary, .textSecondary, .accentText], on: [.surfaceCard, .surfaceApp])
     + pairs([.textPrimary, .textSecondary], on: [.surfaceRaised])
-    + pairs([.destructiveLabel, .textTertiary], on: [.surfaceCard])
+    + pairs([.destructiveLabel], on: [.surfaceCard])
+    + pairs(textTokens, on: textSurfaces)
+    + pairs([.textOnTooltip], on: [.surfaceTooltip])
     + pairs([.accentText], on: [.accentSoft])
     + pairs([.neutralText, .infoText], on: [.surfaceCard, .surfaceApp])
     + pairs([.dangerText], on: [.surfaceCard, .surfaceApp])
@@ -48,6 +56,36 @@ struct ContrastTests {
   @Test("should reach 4.5:1 for every documented text pair", arguments: ContrastCase.documented)
   func reachesTextContrast(pair: ContrastCase) {
     #expect(pair.ratio >= 4.5, "\(pair.testDescription) is \(pair.ratio):1")
+  }
+
+  @Test(
+    "should reach 7:1 for every text token on every text surface with Increase Contrast",
+    arguments: ContrastCase.pairs([.textPrimary, .textSecondary, .textTertiary], on: ContrastCase.textSurfaces, increased: true))
+  func reachesIncreasedTextContrast(pair: ContrastCase) {
+    #expect(pair.ratio >= 7, "\(pair.testDescription) is \(pair.ratio):1")
+  }
+
+  @Test("should give Increase Contrast a darker or lighter variant of each secondary text token and keep primary text", arguments: ColorScheme.allCases)
+  func increasedVariantsDiffer(scheme: ColorScheme) {
+    for token in [ShadowColorToken.textSecondary, .textTertiary, .textPlaceholder] {
+      #expect(token.rgba(for: scheme, increasedContrast: true) != token.rgba(for: scheme), "\(token.rawValue) in \(scheme)")
+    }
+    #expect(ShadowColorToken.textPrimary.rgba(for: scheme, increasedContrast: true) == ShadowColorToken.textPrimary.rgba(for: scheme))
+  }
+
+  @Test(
+    "should reach 4.5:1 for placeholders on every text surface with Increase Contrast",
+    arguments: ContrastCase.pairs([.textPlaceholder], on: ContrastCase.textSurfaces, increased: true))
+  func reachesIncreasedPlaceholderContrast(pair: ContrastCase) {
+    #expect(pair.ratio >= 4.5, "\(pair.testDescription) is \(pair.ratio):1")
+  }
+
+  @Test("should keep placeholders lighter than entered text and secondary text, also with Increase Contrast", arguments: ColorScheme.allCases, [false, true])
+  func placeholderIsNotPrimary(scheme: ColorScheme, increased: Bool) {
+    let surface = ShadowColorToken.surfaceCard.rgba(for: scheme, increasedContrast: increased)
+    func ratio(_ token: ShadowColorToken) -> Double { token.rgba(for: scheme, increasedContrast: increased).contrastRatio(against: surface) }
+    #expect(ratio(.textPlaceholder) < ratio(.textPrimary))
+    if increased { #expect(ratio(.textPlaceholder) < ratio(.textSecondary)) }
   }
 
   @Test("should reach 4.5:1 for white text on every swipe tile", arguments: ShadowRowActionKind.allCases, ColorScheme.allCases)

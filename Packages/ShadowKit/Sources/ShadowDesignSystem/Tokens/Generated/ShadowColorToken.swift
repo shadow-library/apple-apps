@@ -109,8 +109,8 @@ nonisolated public enum ShadowColorToken: String, CaseIterable, Sendable {
     case .bgPressed: ShadowRGBA(hex: 0xE5E7EB)
     case .textPrimary: ShadowRGBA(hex: 0x111214)
     case .textSecondary: ShadowRGBA(hex: 0x525866)
-    case .textTertiary: ShadowRGBA(hex: 0x707784)
-    case .textPlaceholder: ShadowRGBA(hex: 0x9CA3AF)
+    case .textTertiary: ShadowRGBA(hex: 0x666D7A)
+    case .textPlaceholder: ShadowRGBA(hex: 0x666D7A)
     case .textOnTooltip: ShadowRGBA(hex: 0xFAFAFB)
     case .accent: ShadowRGBA(hex: 0x4F46E5)
     case .accentHover: ShadowRGBA(hex: 0x4338CA)
@@ -209,8 +209,8 @@ nonisolated public enum ShadowColorToken: String, CaseIterable, Sendable {
     case .bgPressed: ShadowRGBA(hex: 0x343842)
     case .textPrimary: ShadowRGBA(hex: 0xF5F6F8)
     case .textSecondary: ShadowRGBA(hex: 0x9CA3AF)
-    case .textTertiary: ShadowRGBA(hex: 0x79808D)
-    case .textPlaceholder: ShadowRGBA(hex: 0x707784)
+    case .textTertiary: ShadowRGBA(hex: 0x7F8693)
+    case .textPlaceholder: ShadowRGBA(hex: 0x7F8693)
     case .textOnTooltip: ShadowRGBA(hex: 0x111214)
     case .accent: ShadowRGBA(hex: 0x5B5CEB)
     case .accentHover: ShadowRGBA(hex: 0x4F46E5)
@@ -294,6 +294,24 @@ nonisolated public enum ShadowColorToken: String, CaseIterable, Sendable {
     case .glassRim: ShadowRGBA(hex: 0xFFFFFF, alpha: 0.28)
     case .glassRimSoft: ShadowRGBA(hex: 0xFFFFFF, alpha: 0.08)
     case .selectionRow: ShadowRGBA(hex: 0x5B5CEB)
+    }
+  }
+
+  public var lightIncreased: ShadowRGBA {
+    switch self {
+    case .textSecondary: ShadowRGBA(hex: 0x343842)
+    case .textTertiary: ShadowRGBA(hex: 0x343842)
+    case .textPlaceholder: ShadowRGBA(hex: 0x525866)
+    default: light
+    }
+  }
+
+  public var darkIncreased: ShadowRGBA {
+    switch self {
+    case .textSecondary: ShadowRGBA(hex: 0xC8CDD4)
+    case .textTertiary: ShadowRGBA(hex: 0xC8CDD4)
+    case .textPlaceholder: ShadowRGBA(hex: 0x9CA3AF)
+    default: dark
     }
   }
 }

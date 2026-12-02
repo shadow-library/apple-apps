@@ -31,6 +31,7 @@ struct ShellAccessibilityIDTests {
   @Test("should name the demo banner and the provider sheet controls under the shell prefix")
   func shouldNameTheDemoBannerAndTheProviderSheetControlsUnderTheShellPrefix() {
     #expect(ShellAccessibilityID.demoBanner.id == "shell.demo.banner")
+    #expect(ShellAccessibilityID.demoDetails.id == "shell.demo.details")
     #expect(ShellAccessibilityID.providerNotNow.id == "shell.provider-sheet.not-now")
     #expect(ShellAccessibilityID.useSavedKey.id == "shell.provider-sheet.use-saved-key")
     #expect(ShellAccessibilityID.tryDemo.id == "shell.provider-sheet.try-demo")

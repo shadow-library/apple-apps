@@ -14,6 +14,7 @@ let project = Project.app(
   ],
   includesUITests: true,
   macUITests: true,
+  accentColor: true,
   capabilities: [
     .iCloud(),
     .pushNotifications,

@@ -28,3 +28,9 @@ nonisolated struct ShadowProminenceStyle: ShapeStyle {
     prominence == .increased ? prominent : standard
   }
 }
+
+extension View {
+  public func shadowSidebarRowForeground(_ token: ShadowColorToken) -> some View {
+    foregroundStyle(ShadowProminenceStyle(token))
+  }
+}

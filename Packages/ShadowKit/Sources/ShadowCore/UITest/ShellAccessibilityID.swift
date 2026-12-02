@@ -2,6 +2,7 @@ import Foundation
 
 nonisolated public enum ShellAccessibilityID: String, Sendable, CaseIterable {
   case demoBanner = "shell.demo.banner"
+  case demoDetails = "shell.demo.details"
   case demoTry = "shell.demo.try"
   case demoLeave = "shell.demo.leave"
   case demoFailureDismiss = "shell.demo.failure-dismiss"

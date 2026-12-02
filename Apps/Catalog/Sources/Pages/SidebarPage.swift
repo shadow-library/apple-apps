@@ -24,6 +24,15 @@ enum SidebarDemoItem: String, Hashable, CaseIterable, Identifiable {
     }
   }
 
+  var subtitle: String? {
+    switch self {
+    case .glassAndAsh: "Chapters 3/12"
+    case .saltKings: "Chapters 0/1"
+    case .lanternCourt: "Chapters 8/8"
+    default: nil
+    }
+  }
+
   var badge: ShadowSidebarBadge? {
     switch self {
     case .chapters: .count(DemoChapter.all.count)
@@ -40,7 +49,7 @@ enum SidebarDemoItem: String, Hashable, CaseIterable, Identifiable {
 struct SidebarPage: View {
   @State private var selection: SidebarDemoItem? = DemoPlatform.opensDetail ? .chapters : nil
   @State private var compactColumn = NavigationSplitViewColumn.sidebar
-  @State private var showsCollections = false
+  @State private var showsCollections = true
   @State private var novel = SidebarDemoNovel.all[0].id
 
   var body: some View {
@@ -96,8 +105,17 @@ private struct SidebarDemoRow: View {
   let item: SidebarDemoItem
 
   var body: some View {
-    ShadowSidebarLabel(Text(verbatim: item.rawValue), systemImage: item.systemImage, badge: item.badge)
+    if let subtitle = item.subtitle {
+      VStack(alignment: .leading, spacing: Spacing.space05) {
+        Text(verbatim: item.rawValue).shadowFont(.body).shadowSidebarRowForeground(.textPrimary)
+        Text(verbatim: subtitle).shadowFont(.footnote).shadowSidebarRowForeground(.textSecondary)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
       .tag(item)
+    } else {
+      ShadowSidebarLabel(Text(verbatim: item.rawValue), systemImage: item.systemImage, badge: item.badge)
+        .tag(item)
+    }
   }
 }
 

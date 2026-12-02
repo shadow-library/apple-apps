@@ -33,11 +33,13 @@ nonisolated public enum ShadowColor {
   /// Subtitles, row detail text and field labels on every surface. At least 4.5:1 on surface-app in both themes.
   public static let textSecondary: Color = ShadowColorToken.textSecondary.color
 
-  /// Footnotes, section footers and timestamps on surface-card (4.8:1 light). Source pair flagged: 4.2:1 on surface-app in light, so on the bare
-  /// background use it only at 15px+ or switch to text-secondary.
+  /// Footnotes, section footers, timestamps and hints on surface-app, surface-card, surface-raised and surface-well. At least 4.5:1 on all four
+  /// in both themes (4.6:1 on surface-well in light, 4.7:1 in dark); 7:1 or better with Increase Contrast.
   public static let textTertiary: Color = ShadowColorToken.textTertiary.color
 
-  /// Placeholder text in empty fields only; never for content. Decorative contrast by design (below 4.5:1).
+  /// Placeholder text in empty fields; the same colour as text-tertiary (lighter than text-secondary, and still 4.5:1 or better with Increase
+  /// Contrast), so 4.5:1 or better on surface-card and surface-well. A placeholder only illustrates a value: the hint that tells the owner what a
+  /// field is, such as Optional, belongs in its label or footer.
   public static let textPlaceholder: Color = ShadowColorToken.textPlaceholder.color
 
   /// Text on surface-tooltip.

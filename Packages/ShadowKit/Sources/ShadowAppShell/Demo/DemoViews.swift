@@ -70,12 +70,13 @@ public struct TryDemoSection: View {
   }
 }
 
-/// The bar shown above everything while the demo runs, with the way out of it; stacked at accessibility text sizes.
+/// The bar shown above everything while the demo runs, with the way out of it; its chip opens the full note, which accessibility text sizes keep off the bar.
 public struct DemoBanner: View {
   private let identity: AppIdentity
   private let leave: () -> Void
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var isConfirming = false
+  @State private var isExpanded = false
 
   public init(identity: AppIdentity, leave: @escaping () -> Void) {
     self.identity = identity
@@ -83,24 +84,22 @@ public struct DemoBanner: View {
   }
 
   public var body: some View {
-    Group {
-      if dynamicTypeSize.isAccessibilitySize {
-        VStack(alignment: .leading, spacing: Spacing.space2) {
-          badge
-          note
+    VStack(alignment: .leading, spacing: Spacing.space1) {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Spacing.space3) {
+          details
           leaveButton
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-      } else {
-        HStack(spacing: Spacing.space3) {
-          badge
-          note.lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: Spacing.space1) {
+          details
           leaveButton
         }
       }
+      if isExpanded { fullNote }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, Spacing.space4)
-    .padding(.vertical, Spacing.space2)
+    .padding(.vertical, Spacing.space1)
     .background(ShadowColor.surfaceRaised)
     .overlay(alignment: .bottom) { ShadowColor.borderSubtle.frame(height: 1) }
     .accessibilityElement(children: .contain)
@@ -115,14 +114,41 @@ public struct DemoBanner: View {
     .appIdentity(identity)
   }
 
+  private var details: some View {
+    Button {
+      isExpanded.toggle()
+    } label: {
+      HStack(spacing: Spacing.space2) {
+        badge
+        if !dynamicTypeSize.isAccessibilitySize {
+          Text("Sample content", tableName: "Demo", bundle: .module)
+            .shadowFont(.footnote)
+            .foregroundStyle(ShadowColor.textSecondary)
+            .lineLimit(1)
+        }
+        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+          .shadowFont(.footnote)
+          .foregroundStyle(ShadowColor.textSecondary)
+          .accessibilityHidden(true)
+      }
+      .frame(minHeight: ShadowDensity.current.controlHeight(.medium))
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityValue(Text(isExpanded ? "Expanded" : "Collapsed", tableName: "Demo", bundle: .module))
+    .shellID(.demoDetails)
+  }
+
   private var badge: some View {
     ShadowBadge(Text("Demo", tableName: "Demo", bundle: .module), intent: .accent, systemImage: "play.circle")
   }
 
-  private var note: some View {
+  private var fullNote: some View {
     Text("Sample content with scripted answers. Nothing here is kept.", tableName: "Demo", bundle: .module)
       .shadowFont(.footnote)
       .foregroundStyle(ShadowColor.textSecondary)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.bottom, Spacing.space2)
   }
 
   private var leaveButton: some View {

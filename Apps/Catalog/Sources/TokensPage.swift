@@ -15,6 +15,10 @@ struct TokensPage: View {
         }
       }
       .shadowColumnSpan(.full)
+      StateSection("Text on surfaces", note: "Secondary text, footers and placeholders on every surface; Increase Contrast darkens them to 7:1 or better.") {
+        TextSurfaceSamples()
+      }
+      .shadowColumnSpan(.full)
       StateSection("Spacing") {
         VStack(alignment: .leading, spacing: Spacing.space2) {
           ForEach(Spacing.tokens) { token in
@@ -37,6 +41,29 @@ struct TokensPage: View {
         }
       }
       .shadowColumnSpan(.full)
+    }
+  }
+}
+
+private struct TextSurfaceSamples: View {
+  private static let surfaces: [(name: String, fill: ShadowColorToken)] = [
+    ("surface-app", .surfaceApp), ("surface-card", .surfaceCard), ("surface-raised", .surfaceRaised), ("surface-well", .surfaceWell),
+  ]
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Spacing.space2) {
+      ForEach(Self.surfaces, id: \.name) { surface in
+        VStack(alignment: .leading, spacing: Spacing.space05) {
+          Text(verbatim: "Chapters 3/12 · text-secondary").foregroundStyle(ShadowColor.textSecondary)
+          Text(verbatim: "Only a one-off can be paid from savings · text-tertiary").foregroundStyle(ShadowColor.textTertiary)
+          Text(verbatim: "Optional · text-placeholder").foregroundStyle(ShadowColor.textPlaceholder)
+        }
+        .shadowFont(.footnote)
+        .padding(Spacing.space3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(surface.fill.color, in: .rect(cornerRadius: Radius.md))
+        .overlay { RoundedRectangle(cornerRadius: Radius.md).strokeBorder(ShadowColor.borderDefault) }
+      }
     }
   }
 }

@@ -105,8 +105,8 @@ struct App {
 }
 
 let apps = [
-  App(name: "NovelForge", displayName: "Novel Forge", category: "public.app-category.productivity", pushes: true, accentColor: false),
-  App(name: "Memoir", displayName: "Memoir", category: "public.app-category.lifestyle", pushes: true, accentColor: false),
+  App(name: "NovelForge", displayName: "Novel Forge", category: "public.app-category.productivity", pushes: true, accentColor: true),
+  App(name: "Memoir", displayName: "Memoir", category: "public.app-category.lifestyle", pushes: true, accentColor: true),
   App(name: "Catalog", displayName: "Catalog", category: nil, pushes: false, accentColor: true),
 ]
 

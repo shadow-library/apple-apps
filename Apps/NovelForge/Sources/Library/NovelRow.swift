@@ -9,12 +9,12 @@ struct NovelRow: View {
     VStack(alignment: .leading, spacing: Spacing.space05) {
       Text(verbatim: entry.novel.displayTitle)
         .shadowFont(.body)
-        .foregroundStyle(ShadowColor.textPrimary)
+        .shadowSidebarRowForeground(.textPrimary)
         .lineLimit(2)
       if entry.novel.hasDistinctName {
-        Text(verbatim: entry.novel.name).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).lineLimit(1)
+        Text(verbatim: entry.novel.name).shadowFont(.footnote).shadowSidebarRowForeground(.textSecondary).lineLimit(1)
       }
-      progress.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+      progress.shadowFont(.footnote).shadowSidebarRowForeground(.textSecondary)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .combine)

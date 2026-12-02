@@ -35,9 +35,14 @@ enum Theme: String, CaseIterable {
   case dark
 }
 
+enum Contrast {
+  case standard
+  case increased
+}
+
 enum TokenValue: Decodable {
   case shared(String)
-  case themed(light: String, dark: String)
+  case themed(light: String, dark: String, lightIncreased: String?, darkIncreased: String?)
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.singleValueContainer()
@@ -49,13 +54,19 @@ enum TokenValue: Decodable {
     guard let light = values[Theme.light.rawValue], let dark = values[Theme.dark.rawValue] else {
       throw DecodingError.dataCorruptedError(in: container, debugDescription: "Themed values need light and dark")
     }
-    self = .themed(light: light, dark: dark)
+    self = .themed(light: light, dark: dark, lightIncreased: values["light-increased"], darkIncreased: values["dark-increased"])
   }
 
-  func value(for theme: Theme) -> String {
+  func value(for theme: Theme, contrast: Contrast = .standard) -> String {
     switch self {
     case .shared(let value): value
-    case .themed(let light, let dark): theme == .light ? light : dark
+    case .themed(let light, let dark, let lightIncreased, let darkIncreased):
+      switch (theme, contrast) {
+      case (.light, .standard): light
+      case (.dark, .standard): dark
+      case (.light, .increased): lightIncreased ?? light
+      case (.dark, .increased): darkIncreased ?? dark
+      }
     }
   }
 }
@@ -153,6 +164,8 @@ struct ColorToken {
   let usage: String?
   let light: RGBA
   let dark: RGBA
+  let lightIncreased: RGBA?
+  let darkIncreased: RGBA?
 }
 
 struct ScalarToken {
@@ -244,11 +257,11 @@ func isPrimitive(_ token: SourceToken) -> Bool {
 struct ColorResolver {
   let sources: [String: TokenValue]
 
-  func resolve(_ name: String, theme: Theme, chain: [String] = []) throws(GeneratorError) -> RGBA {
+  func resolve(_ name: String, theme: Theme, contrast: Contrast = .standard, chain: [String] = []) throws(GeneratorError) -> RGBA {
     guard !chain.contains(name) else { throw .cyclicAlias(chain + [name]) }
     guard let source = sources[name] else { throw .unknownAlias(name, referencedBy: chain.last ?? name) }
-    let value = source.value(for: theme)
-    if let target = aliasTarget(value) { return try resolve(target, theme: theme, chain: chain + [name]) }
+    let value = source.value(for: theme, contrast: contrast)
+    if let target = aliasTarget(value) { return try resolve(target, theme: theme, contrast: contrast, chain: chain + [name]) }
     return try RGBA(parsing: value, token: name)
   }
 }
@@ -261,7 +274,12 @@ func colorTokens(from group: ColorGroup, resolver: ColorResolver) throws(Generat
     let light = try resolver.resolve(source.name, theme: .light)
     let dark = try resolver.resolve(source.name, theme: .dark)
     guard !isPrimitive(source) else { continue }
-    tokens.append(ColorToken(identifier: try identifier(for: source.name), name: source.name, usage: source.usage, light: light, dark: dark))
+    let lightIncreased = try resolver.resolve(source.name, theme: .light, contrast: .increased)
+    let darkIncreased = try resolver.resolve(source.name, theme: .dark, contrast: .increased)
+    tokens.append(
+      ColorToken(
+        identifier: try identifier(for: source.name), name: source.name, usage: source.usage, light: light, dark: dark,
+        lightIncreased: lightIncreased == light ? nil : lightIncreased, darkIncreased: darkIncreased == dark ? nil : darkIncreased))
   }
   try requireUniqueIdentifiers(tokens.map { ($0.identifier, $0.name) })
   return tokens
@@ -352,6 +370,12 @@ func file(imports: [String], body: [String]) -> String {
   return ([Generator.header, ""] + importLines + body).joined(separator: "\n") + "\n"
 }
 
+func increasedTable(_ property: String, _ fallback: String, _ tokens: [ColorToken], _ value: (ColorToken) -> RGBA?) -> [String] {
+  ["  public var \(property): ShadowRGBA {", "    switch self {"]
+    + tokens.compactMap { token in value(token).map { "    case .\(token.identifier): \($0.swiftLiteral)" } }
+    + ["    default: \(fallback)", "    }", "  }"]
+}
+
 func colorTokenFile(_ tokens: [ColorToken]) -> String {
   func table(_ property: String, _ value: (ColorToken) -> RGBA) -> [String] {
     ["  public var \(property): ShadowRGBA {", "    switch self {"]
@@ -360,7 +384,8 @@ func colorTokenFile(_ tokens: [ColorToken]) -> String {
   }
   var body = ["nonisolated public enum ShadowColorToken: String, CaseIterable, Sendable {"]
   body += tokens.map { "  case \($0.identifier) = \"\($0.name)\"" }
-  body += [""] + table("light", \.light) + [""] + table("dark", \.dark) + ["}"]
+  body += [""] + table("light", \.light) + [""] + table("dark", \.dark)
+  body += [""] + increasedTable("lightIncreased", "light", tokens, \.lightIncreased) + [""] + increasedTable("darkIncreased", "dark", tokens, \.darkIncreased) + ["}"]
   return file(imports: [], body: body)
 }
 
