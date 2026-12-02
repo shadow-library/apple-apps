@@ -5,8 +5,9 @@ import ShadowStore
 import Synchronization
 
 /// What a turn shows and records while it runs: one emitter and one event log for the whole turn (each model call has its own relay), the trace, and the
-/// last request sent. Every event goes at once to each subscriber, which first receives everything this run showed; frames and the request are written
-/// only when the engine flushes, at a round's end, at the end and every few seconds, since every store write wakes every observer.
+/// last request sent. Each subscriber first receives everything this run showed and then every event, in order, through a `StreamOutbox` that hands them
+/// out after the lock; frames and the request are written only when the engine flushes, at a round's end, at the end and every few seconds, since every
+/// store write wakes every observer.
 final class ChatTurnStream: Sendable {
   private struct State {
     var emitter = TurnStreamEmitter()
@@ -18,6 +19,12 @@ final class ChatTurnStream: Sendable {
     var shown: [TurnStreamEvent] = []
     var subscribers: [UUID: AsyncStream<TurnStreamEvent>.Continuation] = [:]
     var isClosed = false
+    var outbox = StreamOutbox<TurnStreamEvent>()
+
+    mutating func show(_ events: [TurnStreamEvent]) {
+      shown += events
+      for event in events { outbox.queue(event, to: subscribers.values) }
+    }
   }
 
   struct Pending: Sendable {
@@ -42,24 +49,25 @@ final class ChatTurnStream: Sendable {
   func subscribe(after earlier: [TurnStreamEvent] = []) -> AsyncStream<TurnStreamEvent> {
     let (events, continuation) = AsyncStream.makeStream(of: TurnStreamEvent.self)
     let id = UUID()
-    let closed = state.withLock { state -> Bool in
-      for event in earlier + state.shown { continuation.yield(event) }
-      if !state.isClosed { state.subscribers[id] = continuation }
-      return state.isClosed
+    continuation.onTermination = { [weak self] _ in self?.unsubscribe(id) }
+    state.withLock { state in
+      for event in earlier + state.shown { state.outbox.queue(event, to: continuation) }
+      if state.isClosed {
+        state.outbox.queueFinish(of: continuation)
+      } else {
+        state.subscribers[id] = continuation
+      }
     }
-    if closed {
-      continuation.finish()
-    } else {
-      continuation.onTermination = { [weak self] _ in self?.unsubscribe(id) }
-    }
+    deliver()
     return events
   }
 
   func emit(_ event: TurnStreamEvent) {
     state.withLock { state in
       state.log.record(event)
-      Self.show([event], in: &state)
+      state.show([event])
     }
+    deliver()
   }
 
   /// A relay's events, as the trace observes them before the emitter decides what reaches the stream (chat.service.ts:315).
@@ -70,8 +78,9 @@ final class ChatTurnStream: Sendable {
       for event in events { state.trace.observe(event, at: at) }
       let shown = state.emitter.relay(events)
       state.log.record(shown)
-      Self.show(shown, in: &state)
+      state.show(shown)
     }
+    deliver()
   }
 
   // chat.service.ts:316
@@ -122,22 +131,19 @@ final class ChatTurnStream: Sendable {
   }
 
   func close() {
-    let subscribers = state.withLock { state in
+    state.withLock { state in
       state.isClosed = true
-      defer { state.subscribers = [:] }
-      return Array(state.subscribers.values)
+      state.outbox.queueFinish(of: state.subscribers.values)
+      state.subscribers = [:]
     }
-    for subscriber in subscribers { subscriber.finish() }
+    deliver()
   }
 
   private func unsubscribe(_ id: UUID) {
     _ = state.withLock { $0.subscribers.removeValue(forKey: id) }
   }
 
-  private static func show(_ events: [TurnStreamEvent], in state: inout State) {
-    state.shown += events
-    for event in events {
-      for subscriber in state.subscribers.values { subscriber.yield(event) }
-    }
+  private func deliver() {
+    StreamOutbox.deliver(from: state, \.outbox)
   }
 }

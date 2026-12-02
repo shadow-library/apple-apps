@@ -1,15 +1,15 @@
 import Foundation
+import ShadowCore
 import Synchronization
 
-/// Hands every subscriber the current status first and then each change, in order. A continuation is never resumed under the lock: cancelling a waiting
-/// subscriber holds its task's status lock while `onTermination` takes this one, and resuming that subscriber takes the two in the other order.
-/// Publishing outside the lock keeps the order because only the runtime's actor publishes.
+/// Hands every subscriber the current status first and then each change, in order, through a `StreamOutbox`, never under the lock.
 final class SyncStatusFeed: Sendable {
   private struct State {
     var current: SyncStatus
     var subscribers: [Int: AsyncStream<SyncStatus>.Continuation] = [:]
     var nextID = 0
     var isFinished = false
+    var outbox = StreamOutbox<SyncStatus>()
   }
 
   private let state: Mutex<State>
@@ -21,12 +21,12 @@ final class SyncStatusFeed: Sendable {
   var current: SyncStatus { state.withLock { $0.current } }
 
   func publish(_ status: SyncStatus) {
-    let subscribers = state.withLock { state -> [AsyncStream<SyncStatus>.Continuation] in
-      guard !state.isFinished, state.current != status else { return [] }
+    state.withLock { state in
+      guard !state.isFinished, state.current != status else { return }
       state.current = status
-      return Array(state.subscribers.values)
+      state.outbox.queue(status, to: state.subscribers.values)
     }
-    for subscriber in subscribers { subscriber.yield(status) }
+    deliver()
   }
 
   func stream() -> AsyncStream<SyncStatus> {
@@ -36,27 +36,32 @@ final class SyncStatusFeed: Sendable {
       return state.nextID
     }
     continuation.onTermination = { [weak self] _ in self?.remove(id) }
-    let isFinished = state.withLock { state in
-      continuation.yield(state.current)
-      if !state.isFinished { state.subscribers[id] = continuation }
-      return state.isFinished
+    state.withLock { state in
+      state.outbox.queue(state.current, to: continuation)
+      if state.isFinished {
+        state.outbox.queueFinish(of: continuation)
+      } else {
+        state.subscribers[id] = continuation
+      }
     }
-    if isFinished { continuation.finish() }
+    deliver()
     return stream
   }
 
   func finish() {
-    let subscribers = state.withLock { state in
-      defer {
-        state.subscribers = [:]
-        state.isFinished = true
-      }
-      return Array(state.subscribers.values)
+    state.withLock { state in
+      state.isFinished = true
+      state.outbox.queueFinish(of: state.subscribers.values)
+      state.subscribers = [:]
     }
-    for subscriber in subscribers { subscriber.finish() }
+    deliver()
   }
 
   private func remove(_ id: Int) {
     state.withLock { _ = $0.subscribers.removeValue(forKey: id) }
+  }
+
+  private func deliver() {
+    StreamOutbox.deliver(from: state, \.outbox)
   }
 }

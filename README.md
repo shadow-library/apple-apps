@@ -688,7 +688,8 @@ needs an entry in the manifest of every app that links it; `mise run privacy:che
 | `mise run icons:placeholder` | Redraws Novel Forge's and Memoir's placeholder app icons |
 | `mise run check:build-options` | Checks the store-build options in the generated manifests |
 | `mise run screenshots`    | Captures Catalog pages (see Screenshot harness)       |
-| `mise run lint`           | `swift format lint --strict`, then `privacy:check`    |
+| `mise run lint`           | `swift format lint --strict`, then `check:stream-locks` and `privacy:check` |
+| `mise run check:stream-locks` | Fails on a continuation's `yield(…)`, `finish()` or `finish(throwing:)` inside a `withLock` body, or on a bare, `self.` or `Self.` call there to a function of the same file whose own body makes one; a lock no `onTermination` takes is marked `// yield-under-lock: <why>` on the lock's line or the call's. It reads text only: it misses a helper in another file, one two calls deep or called on another receiver, and `lock()`/`unlock()` pairs, and it reads a bare `/…/` regex as code and a closure only defined inside the body as run there |
 | `mise run privacy:check`  | Fails when an app uses a required-reason API its privacy manifest does not declare |
 | `mise run lint:graph`     | Fails on implicit or redundant module dependencies    |
 | `mise run format`         | Formats sources in place                              |

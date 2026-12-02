@@ -102,7 +102,7 @@ final class RunProgressBoard: Sendable {
   /// the resume continues from, and finishes the observers of the run before it.
   func begin(_ attempt: AttemptID) -> UUID {
     let token = UUID()
-    delivery.withLock { _ in
+    delivery.withLock { _ in  // yield-under-lock: no onTermination takes delivery
       let ended = runs.withLock { runs -> [AsyncStream<JobRunProgress>.Continuation] in
         var run = runs[attempt] ?? Run()
         let ended = run.token == nil ? [] : Array(run.observers.values)
@@ -117,7 +117,7 @@ final class RunProgressBoard: Sendable {
   }
 
   func end(_ attempt: AttemptID, token: UUID) {
-    delivery.withLock { _ in
+    delivery.withLock { _ in  // yield-under-lock: no onTermination takes delivery
       let ended = runs.withLock { runs -> [AsyncStream<JobRunProgress>.Continuation] in
         guard let run = runs[attempt], run.token == token else { return [] }
         runs[attempt] = nil
@@ -147,7 +147,7 @@ final class RunProgressBoard: Sendable {
     continuation.onTermination = { [weak self] _ in
       _ = self?.runs.withLock { $0[attempt]?.observers.removeValue(forKey: id) }
     }
-    delivery.withLock { _ in
+    delivery.withLock { _ in  // yield-under-lock: no onTermination takes delivery
       let current = runs.withLock { runs -> JobRunProgress? in
         guard runs[attempt] != nil else { return nil }
         runs[attempt]?.observers[id] = continuation
@@ -160,7 +160,7 @@ final class RunProgressBoard: Sendable {
   }
 
   private func update(_ attempt: AttemptID, _ change: (inout Tally) -> Void) {
-    delivery.withLock { _ in
+    delivery.withLock { _ in  // yield-under-lock: no onTermination takes delivery
       let (progress, observers) = runs.withLock { runs -> (JobRunProgress, [AsyncStream<JobRunProgress>.Continuation]) in
         var run = runs[attempt] ?? Run()
         let before = run.tally.progress(of: attempt)

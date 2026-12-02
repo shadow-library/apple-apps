@@ -80,9 +80,7 @@ final class ControlledProvider: StorageProvider {
   }
 
   func notify() {
-    state.withLock { state in
-      for notice in state.notices.values { notice.yield() }
-    }
+    for notice in state.withLock({ Array($0.notices.values) }) { notice.yield() }
   }
 
   func list(prefix: String, after cursor: ListCursor?) async throws(StorageError) -> ListPage {
