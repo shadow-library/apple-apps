@@ -32,11 +32,11 @@ nonisolated enum VaultDeletionError: ShadowError, Equatable {
 }
 
 /// Deletes the vault on this device and starts it again empty, so the app returns to onboarding. Sync is turned off first (`SyncRuntime.detach()`,
-/// which keeps a later launch from attaching the old location on its own) and every runtime stops; a failure there erases nothing. Then the day turns,
-/// reminders (pending and delivered), insights, exchange rates, the modules' effects and the budget closes (an enforce or a close under way included)
-/// stop, the vault closes while its three store directories (blobs included), the waiting export archives and this device's Memoir defaults are
-/// removed, and it opens again. What sync already sent stays at its location and on the other devices, since nothing in the sync kernel deletes a vault
-/// there, and the keychain keeps the vault's synced keys, which those devices still use.
+/// which keeps a later launch from attaching the old location on its own) and every runtime stops; a failure there erases nothing. Then the day
+/// turns, reminders (pending and delivered), insights, exchange rates, the modules' effects, the budget closes and the Health imports (an enforce, a
+/// close or an import under way included) stop, the vault closes while its three store directories (blobs included), the waiting export archives and
+/// this device's Memoir defaults are removed, and it opens again. What sync already sent stays at its location and on the other devices, since
+/// nothing in the sync kernel deletes a vault there, and the keychain keeps the vault's synced keys, which those devices still use.
 @MainActor
 @Observable
 final class MemoirVaultDeletion {
@@ -58,6 +58,7 @@ final class MemoirVaultDeletion {
   @ObservationIgnored private let rates: MemoirRates?
   @ObservationIgnored private let modules: MemoirModuleEffects?
   @ObservationIgnored private let closer: BudgetPeriodCloser?
+  @ObservationIgnored private let health: MemoirHealthImports?
   @ObservationIgnored private let location: @Sendable () throws(MemoirVaultOpenError) -> MemoirVaultLocation
   @ObservationIgnored private let defaults: MemoirDeviceDefaults
   @ObservationIgnored private let exports: MemoirExports
@@ -66,7 +67,7 @@ final class MemoirVaultDeletion {
 
   init(
     vault: MemoirVaultModel, sync: SyncRuntimes, dayTurns: MemoirDayTurns, reminders: ReminderScheduler, insights: MemoirInsights,
-    rates: MemoirRates? = nil, modules: MemoirModuleEffects? = nil, closer: BudgetPeriodCloser? = nil,
+    rates: MemoirRates? = nil, modules: MemoirModuleEffects? = nil, closer: BudgetPeriodCloser? = nil, health: MemoirHealthImports? = nil,
     location: @escaping @Sendable () throws(MemoirVaultOpenError) -> MemoirVaultLocation = MemoirVaultOpener.appLocation,
     defaults: UserDefaults = MemoirDeviceDefaults.suite, exports: MemoirExports = .live, vaultChanged: @escaping @MainActor () async -> Void
   ) {
@@ -78,6 +79,7 @@ final class MemoirVaultDeletion {
     self.rates = rates
     self.modules = modules
     self.closer = closer
+    self.health = health
     self.location = location
     self.defaults = MemoirDeviceDefaults(defaults: defaults)
     self.exports = exports
@@ -94,7 +96,8 @@ final class MemoirVaultDeletion {
   }
 
   private func run() async -> Result<Void, VaultDeletionError> {
-    guard let stores = vault.opened?.stores else { return .failure(.notOpen) }
+    guard let opened = vault.opened else { return .failure(.notOpen) }
+    let stores = opened.stores
     let location: MemoirVaultLocation
     do {
       location = try self.location()
@@ -115,6 +118,7 @@ final class MemoirVaultDeletion {
     rates?.follow(nil)
     await modules?.stop()
     await closer?.stop()
+    await health?.stop(opened)
     await Self.clearLocalTables(in: stores)
     do {
       let exports = exports

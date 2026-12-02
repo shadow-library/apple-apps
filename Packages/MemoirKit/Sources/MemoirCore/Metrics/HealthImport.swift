@@ -43,7 +43,8 @@ public struct HealthImport: Sendable {
     self.wallClock = wallClock
   }
 
-  /// Throws `notReader` on any device but the designated one, after clearing what this device had indexed.
+  /// Throws `notReader` on any device but the designated one, after clearing what this device had indexed. A cancelled run stops before its next metric
+  /// and reports the metrics it had read.
   public func run(_ metrics: [BuiltinMetric] = BuiltinMetric.allCases, days: Int = defaultDays) async throws(MetricsError) -> HealthImportReport {
     let designation = try await metricsCall { () async throws(StoreError) in try await stores.main.read { transaction in try HealthSettings.designation(in: transaction) } }
     guard let designation, designation.device == device.id else {
@@ -52,7 +53,7 @@ public struct HealthImport: Sendable {
     }
     let windows = try windows(days: max(days, 1))
     var report = HealthImportReport()
-    for metric in metrics {
+    for metric in metrics where !Task.isCancelled {
       switch metric.healthSource {
       case .total(let quantity):
         try await importTotals(quantity, as: metric, windows: windows, into: &report, metric.syncClass.metricClass)

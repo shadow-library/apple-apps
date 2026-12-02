@@ -137,7 +137,7 @@ struct MemoirDemoTests {
     try await grant(ReceiptStructuring.consent, in: opened.stores.main)
     let reading = try await ReceiptStructuring.read("HARBOUR ST BAKERY\nTOTAL 14.80", router: demo.ai.router(store: opened.stores.main))
 
-    #expect(reading.amount == "14.80")
+    #expect(reading.total == .read("14.80"))
     #expect(reading.merchant == "Harbour Street Bakery")
     #expect(reading.category == CategoryKey("food"))
     #expect(!reading.needsReview)

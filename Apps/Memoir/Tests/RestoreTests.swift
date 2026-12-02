@@ -92,6 +92,24 @@ struct RestoreTests {
     #expect(await RestoreModel.settled(world.runtimes), "no location is attached and none attaches on its own")
   }
 
+  @Test("should count inert sync as settled at once, and never sync that cannot run here")
+  func shouldJudgeSyncWithoutARuntime() async throws {
+    let world = try DataWorld()
+    defer { world.remove() }
+    let opened = try await world.open()
+    let inert = SyncRuntimes(identity: .memoir, factory: nil)
+    let unavailable = SyncRuntimes(identity: .memoir) { _, _ in nil }
+
+    #expect(await RestoreModel.settled(inert), "inert sync, as under a UI test, brings nothing")
+    await unavailable.launch(MemoirSyncRoutes.vault(opened.stores), trustedClock: world.vault.trustedClock)
+    #expect(await !RestoreModel.settled(unavailable), "a saved location sync cannot read here may still hold this vault")
+
+    let model = RestoreWorld.model(opened, in: world)
+    model.syncSettled = { await RestoreModel.settled(inert) }
+    await model.refresh()
+    #expect(model.isOffered)
+  }
+
   @Test("should neither offer nor restore while sync has not settled")
   func shouldWaitForSync() async throws {
     let source = try DataWorld()

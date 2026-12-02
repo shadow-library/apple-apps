@@ -27,7 +27,7 @@ final class MemoirAppDelegate: NSObject {
   lazy var insights = MemoirInsights(ai: ai, trustedClock: vault.trustedClock)
   lazy var deletion = MemoirVaultDeletion(
     vault: vault, sync: sync, dayTurns: dayTurns, reminders: reminders, insights: insights, rates: rates, modules: modules,
-    closer: closer
+    closer: closer, health: health
   ) { [weak self] in
     await self?.vaultChanged()
   }

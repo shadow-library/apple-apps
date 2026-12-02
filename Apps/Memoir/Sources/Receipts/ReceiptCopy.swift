@@ -22,11 +22,7 @@ enum ReceiptCopy {
     }
   }
 
-  static func presented(_ error: ReceiptWriteError) -> PresentedError? {
-    switch error {
-    case .blob(let blob):
-      PresentedError(headline: String(localized: "The receipt photo couldn’t be kept. Try again, or remove it to save without one.", table: "Receipts"), detail: blob.code)
-    case .write(let write): WritingErrors.presented(write)
-    }
+  static func photoNotKept(_ error: BlobError) -> PresentedError {
+    PresentedError(headline: String(localized: "The receipt photo couldn’t be kept. Try again, or remove it to save without one.", table: "Receipts"), detail: error.code)
   }
 }

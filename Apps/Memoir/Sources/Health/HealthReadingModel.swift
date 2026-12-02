@@ -19,6 +19,8 @@ final class HealthReadingModel {
   let environment: HealthEnvironment
   let stores: MemoirStores
   let clock: MemoirClock
+  /// The app's Health imports, which every import here runs through; until the screen hands them over (and in the demo) nothing is imported.
+  var imports: MemoirHealthImports?
   let designation = ReadObserver<HealthReaderDesignation?>()
   private(set) var reading: Set<BuiltinMetric>
   private(set) var busy: BuiltinMetric?
@@ -27,10 +29,11 @@ final class HealthReadingModel {
   private(set) var failure: PresentedError?
   var takeover: Takeover?
 
-  init(environment: HealthEnvironment, stores: MemoirStores, clock: MemoirClock) {
+  init(environment: HealthEnvironment, stores: MemoirStores, clock: MemoirClock, imports: MemoirHealthImports? = nil) {
     self.environment = environment
     self.stores = stores
     self.clock = clock
+    self.imports = imports
     reading = environment.preferences.metrics
   }
 
@@ -92,10 +95,11 @@ final class HealthReadingModel {
   }
 
   func importNow() async {
-    guard !isImporting else { return }
+    guard !isImporting, let imports else { return }
     isImporting = true
     defer { isImporting = false }
-    outcome = await HealthImportRunner(environment: environment, stores: stores, clock: clock).run()
+    guard let outcome = await imports.importNow(HealthImportRunner(environment: environment, stores: stores, clock: clock)) else { return }
+    self.outcome = outcome
     reading = environment.preferences.metrics
   }
 

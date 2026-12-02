@@ -352,8 +352,20 @@ struct SyncRuntimesTests {
     await runtimes.launch(store, trustedClock: clock)
     await runtimes.phaseChanged(.active)
 
+    #expect(runtimes.isInert, "nothing can bring the vault data")
     #expect(runtimes.runtime == nil)
     #expect(runtimes.status == .off)
     #expect(await !runtimes.changeNotice())
+  }
+
+  @Test func shouldNotCountSyncThatCannotRunHereAsInert() async throws {
+    let runtimes = SyncRuntimes(identity: .fixture) { _, _ in nil }
+    let (store, clock) = try SyncWorld.openStore()
+
+    await runtimes.launch(store, trustedClock: clock)
+
+    #expect(!runtimes.isInert, "a saved location it cannot read may still hold the vault")
+    #expect(runtimes.runtime == nil && !runtimes.hasStarted)
+    #expect(runtimes.status == .off)
   }
 }

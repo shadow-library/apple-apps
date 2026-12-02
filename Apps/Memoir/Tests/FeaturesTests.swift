@@ -327,7 +327,7 @@ struct MemoirModuleEffectsTests {
     defer { world.stop() }
     let source = FakeHealthSource()
     let environment = LogTesting.environment(source: source)
-    let reading = HealthReadingModel(environment: environment, stores: world.context.stores, clock: world.context.clock)
+    let reading = HealthReadingModel(environment: environment, stores: world.context.stores, clock: world.context.clock, imports: MemoirHealthImports())
     try await QuestsObservation { await reading.observe() }.during {
       await reading.set(.steps, reading: true)
       try await until("this device reads") { reading.isReading(.steps) }

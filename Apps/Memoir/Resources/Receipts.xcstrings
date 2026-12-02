@@ -507,13 +507,35 @@
         }
       }
     },
-    "The receipt’s total doesn’t fit this expense’s currency, so it is left out.": {
+    "The receipt’s total couldn’t be read, so it is left out. Type it yourself.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The receipt’s total doesn’t fit this expense’s currency, so it is left out."
+            "value": "The receipt’s total couldn’t be read, so it is left out. Type it yourself."
+          }
+        }
+      }
+    },
+    "The receipt’s total has more decimal places than %@ uses, so it is left out.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The receipt’s total has more decimal places than %@ uses, so it is left out."
+          }
+        }
+      }
+    },
+    "The receipt’s total is larger than Memoir tracks, so it is left out.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The receipt’s total is larger than Memoir tracks, so it is left out."
           }
         }
       }

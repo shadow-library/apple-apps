@@ -32,6 +32,9 @@ public final class SyncRuntimes {
   public private(set) var runtime: SyncRuntime?
   /// Whether `runtime` has finished its launch run, so its phase and `status` say what it found rather than that it has not looked yet.
   public private(set) var hasStarted = false
+  /// Sync never runs in this process (XCTest or a UI test hosts the app, the demo, a preview), so no storage can bring a vault anything. Sync that is
+  /// wanted but cannot run here, as when its files have no place, is not inert: its factory makes no runtime.
+  public var isInert: Bool { factory == nil }
   private(set) var routed: [SyncStoreRoute: RoutedRuntime] = [:]
   /// The routes whose stores sync now beside the primary.
   public var syncingRoutes: Set<SyncStoreRoute> { Set(routed.keys) }
@@ -82,7 +85,7 @@ public final class SyncRuntimes {
       wiring = try SyncWiring.live(identity: identity)
     } catch {
       logger.error("Sync is off: its files have no place code=\(error.code, privacy: .public)")
-      return SyncRuntimes(identity: identity, factory: nil)
+      return SyncRuntimes(identity: identity, factory: { _, _ in nil })
     }
     return SyncRuntimes(
       identity: identity,

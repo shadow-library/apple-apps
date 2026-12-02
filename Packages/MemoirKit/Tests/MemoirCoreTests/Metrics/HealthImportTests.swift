@@ -50,6 +50,21 @@ struct HealthImportTests {
     #expect(try await HealthFixture.entityCount(.command, in: stores.main) == 0)
   }
 
+  @Test func shouldStopBeforeTheNextMetricOnceCancelled() async throws {
+    let stores = try MemoirStores.openInMemory()
+    let reader = FakeHealthReader()
+    HealthFixture.week(into: reader)
+    _ = try await HealthFixture.claim(HealthFixture.phone, in: stores)
+    let importer = HealthImport(
+      reader: CancellingTotalsReader(inner: reader), stores: stores, device: HealthFixture.phone, clock: HealthFixture.utc, wallClock: HealthFixture.wallClock())
+
+    let report = try await Task { try await importer.run([.steps, .weight, .sleep]) }.value
+
+    #expect(report.failed == [.steps: .failed("cancelled")], "the metric under way ends as it would, and the next one is never started")
+    #expect(report.changedDays.isEmpty)
+    #expect(try await HealthFixture.entityCount(.healthMetricDay, in: stores.restricted) == 0)
+  }
+
   @Test func shouldConvergeTwoReadersOnOneRecordPerMetricAndDay() async throws {
     let phone = try MemoirStores.openInMemory()
     let tablet = try MemoirStores.openInMemory()
@@ -218,5 +233,19 @@ struct HealthImportTests {
     }
     #expect(try await HealthFixture.anchors(in: stores.restricted).isEmpty)
     #expect(try await HealthFixture.values(.weight, HealthMetric.self, in: stores).count == 7)
+  }
+}
+
+/// Cancels the task reading a total, as a deletion stopping an import would, and reports the read as failed.
+private struct CancellingTotalsReader: HealthReader {
+  let inner: FakeHealthReader
+
+  func totals(of quantity: HealthTotal, in windows: [HealthWindow]) async throws(HealthReadError) -> [LocalDate: DecimalText] {
+    withUnsafeCurrentTask { $0?.cancel() }
+    throw .failed("cancelled")
+  }
+
+  func changes(of kind: HealthSampleKind, after anchor: HealthAnchor?, since startMillis: Int64) async throws(HealthReadError) -> HealthSampleChanges {
+    try await inner.changes(of: kind, after: anchor, since: startMillis)
   }
 }

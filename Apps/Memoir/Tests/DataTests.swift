@@ -6,6 +6,7 @@ import ShadowCore
 import ShadowStore
 import ShadowSync
 import ShadowSyncRuntime
+import Synchronization
 import Testing
 
 @testable import Memoir
@@ -284,6 +285,43 @@ struct MemoirVaultDeletionTests {
     #expect(world.vaultChanges == 1)
   }
 
+  @Test("should stop Health imports under way before erasing, and start none into the deleted vault, from a foreground or from Health settings")
+  func stopsHealthImports() async throws {
+    let world = try DataWorld()
+    defer { world.remove() }
+    let opened = try await world.open()
+    let source = HeldHealthSource()
+    let environment = HealthEnvironment(
+      availability: .available, device: HealthReaderDevice(id: UUID(), name: "Phone"), source: source, preferences: HealthPreferences(suiteName: LogTesting.suite()))
+    environment.preferences.metrics = [.steps, .weight]
+    try await FeaturesTesting.claim(environment, in: MemoirScreenContext(opened))
+    let imports = MemoirHealthImports(environment: { environment })
+    let settings = HealthReadingModel(environment: environment, stores: opened.stores, clock: opened.clock, imports: imports)
+    let deletion = world.deletion(health: imports)
+    let importing = try #require(imports.foregrounded(opened))
+    let asked = Task { await settings.importNow() }
+    try await MemoirSyncWorld.until("both imports read Health") { source.reads == 2 }
+
+    let deleting = Task { try await deletion.delete() }
+    try await MemoirSyncWorld.until("the deletion stops both imports") { source.cancelled == 2 }
+
+    #expect(deletion.notice == nil && world.vault.opened?.stores.main === opened.stores.main, "nothing is erased while an import runs")
+    #expect(imports.foregrounded(opened) == nil)
+    source.release()
+    try await deleting.value
+    await importing.value
+    await asked.value
+    #expect(deletion.notice == .erased)
+    #expect(source.reads(of: .bodyMass) == 0, "a stopped import starts no further metric")
+    let reads = source.reads
+    #expect(imports.foregrounded(opened) == nil, "the deleted vault is never read for again")
+    await settings.importNow()
+    #expect(source.reads == reads, "nor from Health settings")
+    let reopened = try #require(world.vault.opened)
+    let fresh = try #require(imports.foregrounded(reopened), "the vault opened in its place is read for")
+    await fresh.value
+  }
+
   @Test("should erase nothing when the vault is not open or its location cannot be named")
   func refusesWithoutTouchingAnything() async throws {
     let world = try DataWorld()
@@ -408,5 +446,60 @@ struct ExportArchiveFileTests {
     provider.register(ExportArchiveFile(url: url))
 
     #expect(provider.suggestedName == "memoir-export-20260101.zip")
+  }
+}
+
+/// Health that answers nothing until released, so a test can act while an import is under way; it notes a read whose task was cancelled meanwhile.
+nonisolated final class HeldHealthSource: HealthSampleSource {
+  private struct State {
+    var reads = 0
+    var cancelled = 0
+    var kinds: [HealthSampleKind] = []
+    var released = false
+    var waiting: [CheckedContinuation<Void, Never>] = []
+  }
+
+  private let state = Mutex(State())
+
+  var reads: Int { state.withLock { $0.reads } }
+  var cancelled: Int { state.withLock { $0.cancelled } }
+
+  func reads(of kind: HealthSampleKind) -> Int { state.withLock { state in state.kinds.count(where: { $0 == kind }) } }
+
+  func release() {
+    let waiting = state.withLock { state in
+      state.released = true
+      defer { state.waiting = [] }
+      return state.waiting
+    }
+    for continuation in waiting { continuation.resume() }
+  }
+
+  func requestReading(_ sources: Set<HealthSource>) async throws(HealthReadError) {}
+
+  func sum(of total: HealthTotal, from start: Date, to end: Date) async throws(HealthReadError) -> Double? {
+    await hold()
+    return nil
+  }
+
+  func changes(of kind: HealthSampleKind, after anchor: Data?, since: Date) async throws(HealthReadError) -> HealthRawChanges {
+    state.withLock { $0.kinds.append(kind) }
+    await hold()
+    return HealthRawChanges(added: [], deleted: [], anchor: anchor ?? Data([1]))
+  }
+
+  private func hold() async {
+    await withTaskCancellationHandler {
+      await withCheckedContinuation { continuation in
+        let released = state.withLock { state in
+          state.reads += 1
+          if !state.released { state.waiting.append(continuation) }
+          return state.released
+        }
+        if released { continuation.resume() }
+      }
+    } onCancel: {
+      state.withLock { $0.cancelled += 1 }
+    }
   }
 }

@@ -80,11 +80,13 @@ final class DataWorld {
     exports = MemoirExports(directory: directory.appending(path: "Exports", directoryHint: .isDirectory))
   }
 
-  func deletion(location: (@Sendable () throws(MemoirVaultOpenError) -> MemoirVaultLocation)? = nil) -> MemoirVaultDeletion {
+  func deletion(
+    location: (@Sendable () throws(MemoirVaultOpenError) -> MemoirVaultLocation)? = nil, health: MemoirHealthImports? = nil
+  ) -> MemoirVaultDeletion {
     let fixed = self.location
     return MemoirVaultDeletion(
       vault: vault, sync: runtimes, dayTurns: dayTurns, reminders: reminders, insights: insights, rates: rates, modules: modules, closer: closer,
-      location: location ?? { fixed },
+      health: health, location: location ?? { fixed },
       defaults: defaults, exports: exports
     ) { [weak self] in await self?.vaultChanged() }
   }

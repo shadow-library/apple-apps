@@ -82,7 +82,7 @@ struct HealthReadingModelTests {
     source.setTotal(9_000, of: .stepCount)
     let suite = LogTesting.suite()
     let environment = LogTesting.environment(source: source, suite: suite)
-    let model = HealthReadingModel(environment: environment, stores: context.stores, clock: context.clock)
+    let model = HealthReadingModel(environment: environment, stores: context.stores, clock: context.clock, imports: MemoirHealthImports())
 
     try await QuestsObservation { await model.observe() }.during {
       try await TestClock.until("the designation loads") { model.designation.state != .loading }
@@ -104,8 +104,8 @@ struct HealthReadingModelTests {
     let context = try QuestsTesting.context()
     let phone = LogTesting.environment(device: HealthReaderDevice(id: UUID(), name: "Phone"))
     let pad = LogTesting.environment(device: HealthReaderDevice(id: UUID(), name: "Pad"))
-    let first = HealthReadingModel(environment: phone, stores: context.stores, clock: context.clock)
-    let second = HealthReadingModel(environment: pad, stores: context.stores, clock: context.clock)
+    let first = HealthReadingModel(environment: phone, stores: context.stores, clock: context.clock, imports: MemoirHealthImports())
+    let second = HealthReadingModel(environment: pad, stores: context.stores, clock: context.clock, imports: MemoirHealthImports())
     await first.set(.water, reading: true)
 
     try await QuestsObservation { await second.observe() }.during {
@@ -136,8 +136,8 @@ struct HealthReadingModelTests {
     let context = try QuestsTesting.context()
     let phone = LogTesting.environment(device: HealthReaderDevice(id: UUID(), name: "Phone"))
     let pad = LogTesting.environment(device: HealthReaderDevice(id: UUID(), name: "Pad"))
-    let first = HealthReadingModel(environment: phone, stores: context.stores, clock: context.clock)
-    let second = HealthReadingModel(environment: pad, stores: context.stores, clock: context.clock)
+    let first = HealthReadingModel(environment: phone, stores: context.stores, clock: context.clock, imports: MemoirHealthImports())
+    let second = HealthReadingModel(environment: pad, stores: context.stores, clock: context.clock, imports: MemoirHealthImports())
     await first.set(.water, reading: true)
     await first.set(.sleep, reading: true)
 
@@ -162,7 +162,7 @@ struct HealthReadingModelTests {
     let context = try QuestsTesting.context()
     let source = FakeHealthSource()
     source.setTotal(5_000, of: .stepCount)
-    let model = HealthReadingModel(environment: LogTesting.environment(source: source), stores: context.stores, clock: context.clock)
+    let model = HealthReadingModel(environment: LogTesting.environment(source: source), stores: context.stores, clock: context.clock, imports: MemoirHealthImports())
     await model.set(.steps, reading: true)
     await model.set(.water, reading: true)
 
@@ -181,7 +181,7 @@ struct HealthReadingModelTests {
       let context = try QuestsTesting.context()
       let source = FakeHealthSource()
       let environment = LogTesting.environment(availability, source: source)
-      let model = HealthReadingModel(environment: environment, stores: context.stores, clock: context.clock)
+      let model = HealthReadingModel(environment: environment, stores: context.stores, clock: context.clock, imports: MemoirHealthImports())
 
       await model.set(.steps, reading: true)
 
@@ -194,7 +194,7 @@ struct HealthReadingModelTests {
   @Test("should say there is no Health data yet for a metric read here that Health gave nothing for, as a refusal looks")
   func showsNoDataForARefusal() async throws {
     let context = try QuestsTesting.context()
-    let model = HealthReadingModel(environment: LogTesting.environment(), stores: context.stores, clock: context.clock)
+    let model = HealthReadingModel(environment: LogTesting.environment(), stores: context.stores, clock: context.clock, imports: MemoirHealthImports())
 
     try await QuestsObservation { await model.observe() }.during {
       await model.set(.steps, reading: true)

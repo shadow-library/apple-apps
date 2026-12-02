@@ -16,7 +16,10 @@ nonisolated enum ReceiptsAccessibilityID {
 
   static let suggestionEmpty = "memoir.receipts.suggestion.empty"
   static let suggestionAmount = "memoir.receipts.suggestion.amount"
-  static let suggestionAmountRefused = "memoir.receipts.suggestion.amount-refused"
+  static let suggestionAmountUnreadable = "memoir.receipts.suggestion.amount-unreadable"
+  static let suggestionAmountUnusableCurrency = "memoir.receipts.suggestion.amount-unusable-currency"
+  static let suggestionAmountTooPrecise = "memoir.receipts.suggestion.amount-too-precise"
+  static let suggestionAmountAboveMaximum = "memoir.receipts.suggestion.amount-above-maximum"
   static let suggestionMerchant = "memoir.receipts.suggestion.merchant"
   static let suggestionDate = "memoir.receipts.suggestion.date"
   static let suggestionCategory = "memoir.receipts.suggestion.category"
@@ -54,7 +57,10 @@ nonisolated enum ReceiptsAccessibilityID {
     formTryAgain,
     suggestionEmpty,
     suggestionAmount,
-    suggestionAmountRefused,
+    suggestionAmountUnreadable,
+    suggestionAmountUnusableCurrency,
+    suggestionAmountTooPrecise,
+    suggestionAmountAboveMaximum,
     suggestionMerchant,
     suggestionDate,
     suggestionCategory,

@@ -316,10 +316,12 @@ final class ExpenseForm {
         }
       }
       do throws(ReceiptWriteError) {
-        return try await ReceiptWrites.create(expense, attaching: receipt.attachment, blobs: receipt.blobs, writer: writer).id
-      } catch {
-        failure = ReceiptCopy.presented(error)
+        return try await ReceiptWrites.create(expense, attaching: receipt.attachment, requiringLive: moved, blobs: receipt.blobs, writer: writer).id
+      } catch .blob(let error) {
+        failure = ReceiptCopy.photoNotKept(error)
         return nil
+      } catch .write(let error) {
+        throw error
       }
     } catch {
       failure = WritingErrors.presented(error, savings: savingsAmounts)

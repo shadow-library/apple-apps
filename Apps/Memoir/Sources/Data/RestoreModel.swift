@@ -4,11 +4,12 @@ import Observation
 import ShadowAppShell
 import ShadowSyncRuntime
 
-/// "Restore from an export" (the owner's decision: only into an empty vault, never a merge or a replacement). It is offered while every store is empty
-/// and sync has settled: known to be off (no location attached and none attached automatically), or up to date with storage that brought nothing, so the
-/// storage holds none of this vault's data; before sync has looked, nothing is offered. Picking an archive reads and checks all of it and shows what it
-/// holds; nothing is written before the owner confirms, and the restore checks both again then. Once it is in, onboarding gives way to the app on its own.
-/// A restore that committed some stores and not the main one is offered only an erase, after which the vault opens empty and can be restored again.
+/// "Restore from an export" (the owner's decision: only into an empty vault, never a merge or a replacement). It is offered while every store is
+/// empty and sync has settled: inert in this process, known to be off (no location attached and none attached automatically), or up to date with
+/// storage that brought nothing, so the storage holds none of this vault's data; before sync has looked, or while it cannot run here, nothing is
+/// offered. Picking an archive reads and checks all of it and shows what it holds; nothing is written before the owner confirms, and the restore
+/// checks both again then. Once it is in, onboarding gives way to the app on its own. A restore that committed some stores and not the main one is
+/// offered only an erase, after which the vault opens empty and can be restored again.
 @MainActor
 @Observable
 final class RestoreModel {
@@ -57,9 +58,12 @@ final class RestoreModel {
     }
   }
 
-  /// Until the primary runtime has finished its launch run, or with no runtime at all, nothing says the storage is empty.
+  /// Inert sync brings nothing. Otherwise, until the primary runtime has finished its launch run, or with no runtime because sync cannot run here (a
+  /// saved location it cannot read may still hold this vault), nothing says the storage is empty.
   static func settled(_ sync: SyncRuntimes?) async -> Bool {
-    guard let sync, sync.hasStarted, let runtime = sync.runtime else { return false }
+    guard let sync else { return false }
+    if sync.isInert { return true }
+    guard sync.hasStarted, let runtime = sync.runtime else { return false }
     return syncAllows(sync.status, phase: await runtime.currentPhase)
   }
 

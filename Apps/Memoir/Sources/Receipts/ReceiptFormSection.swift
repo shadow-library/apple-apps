@@ -163,15 +163,25 @@ private struct ReceiptSuggestionSection: View {
         Text("Nothing read from this receipt fits this expense.", tableName: "Receipts").foregroundStyle(ShadowColor.textSecondary)
           .accessibilityIdentifier(ReceiptsAccessibilityID.suggestionEmpty)
       }
-      if let amount = suggestion.amount {
+      switch suggestion.total {
+      case .amount(let amount):
         row(Text("Amount", tableName: "Receipts"), MoneyText.formatted(amount, locale: locale), identifier: ReceiptsAccessibilityID.suggestionAmount)
-      } else if let currency = suggestion.unusableCurrency {
-        Text("The receipt is in \(currency.code), which this expense can’t use, so its total is left out.", tableName: "Receipts")
-          .foregroundStyle(ShadowColor.warningText)
-          .accessibilityIdentifier(ReceiptsAccessibilityID.suggestionAmountRefused)
-      } else {
-        Text("The receipt’s total doesn’t fit this expense’s currency, so it is left out.", tableName: "Receipts").foregroundStyle(ShadowColor.warningText)
-          .accessibilityIdentifier(ReceiptsAccessibilityID.suggestionAmountRefused)
+      case .unreadable:
+        leftOut(
+          Text("The receipt’s total couldn’t be read, so it is left out. Type it yourself.", tableName: "Receipts"),
+          identifier: ReceiptsAccessibilityID.suggestionAmountUnreadable)
+      case .unusableCurrency(let currency):
+        leftOut(
+          Text("The receipt is in \(currency.code), which this expense can’t use, so its total is left out.", tableName: "Receipts"),
+          identifier: ReceiptsAccessibilityID.suggestionAmountUnusableCurrency)
+      case .tooPrecise(let currency):
+        leftOut(
+          Text("The receipt’s total has more decimal places than \(currency.code) uses, so it is left out.", tableName: "Receipts"),
+          identifier: ReceiptsAccessibilityID.suggestionAmountTooPrecise)
+      case .aboveMaximum:
+        leftOut(
+          Text("The receipt’s total is larger than Memoir tracks, so it is left out.", tableName: "Receipts"),
+          identifier: ReceiptsAccessibilityID.suggestionAmountAboveMaximum)
       }
       if let merchant = suggestion.merchant { row(Text("Merchant", tableName: "Receipts"), merchant, identifier: ReceiptsAccessibilityID.suggestionMerchant) }
       if let date = suggestion.occurredOn {
@@ -197,6 +207,10 @@ private struct ReceiptSuggestionSection: View {
         ? Text("Read from the photo, nothing saved yet. The reading is unsure — check every value before you save.", tableName: "Receipts")
         : Text("Read from the photo, nothing saved yet. Correct anything and save.", tableName: "Receipts")
     }
+  }
+
+  private func leftOut(_ reason: Text, identifier: String) -> some View {
+    reason.foregroundStyle(ShadowColor.warningText).accessibilityIdentifier(identifier)
   }
 
   private func row(_ label: Text, _ value: String, identifier: String) -> some View {

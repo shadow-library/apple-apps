@@ -16,7 +16,8 @@ final class MemoirModuleEffects {
   nonisolated private static var logger: Logger { Logger(subsystem: AppIdentity.memoir.id, category: "modules") }
 
   @ObservationIgnored private let sync: SyncRuntimes
-  @ObservationIgnored private let health: MemoirHealthImports
+  /// The app's Health imports, which Health settings run their imports through.
+  @ObservationIgnored let health: MemoirHealthImports
   @ObservationIgnored private var opened: MemoirOpenedVault?
   @ObservationIgnored private var following: Task<Void, Never>?
   @ObservationIgnored private var enforcing: Task<Void, Never>?

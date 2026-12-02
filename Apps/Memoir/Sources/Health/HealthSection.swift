@@ -10,6 +10,7 @@ import SwiftUI
 /// Which metrics this device fills from Apple Health, which device reads for the vault, and why this one cannot.
 struct HealthSection: View {
   let model: HealthReadingModel
+  @Environment(MemoirModuleEffects.self) private var effects: MemoirModuleEffects?
 
   var body: some View {
     ShadowCard {
@@ -32,6 +33,7 @@ struct HealthSection: View {
         }
       }
     }
+    .onAppear { model.imports = effects?.health }
     .confirmationDialog(
       Text("Read Health on this device instead?", tableName: "Health"),
       isPresented: Binding(get: { model.takeover != nil }, set: { if !$0 { model.cancelTakeover() } }), titleVisibility: .visible, presenting: model.takeover

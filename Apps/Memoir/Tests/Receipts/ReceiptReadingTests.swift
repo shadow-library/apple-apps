@@ -20,26 +20,89 @@ struct ReceiptReadingTests {
       receipt: ReceiptDraft(blobs: blobs.blobs, reader: reader))
   }
 
-  @Test("should read the reference's reply shape and refuse a total off its pattern")
+  @Test("should read the reference's reply shape and refuse a reply with nothing the form can use")
   func parsesReplies() throws {
     let reading = try ReceiptStructuring.reading(parsing: Data(Self.reply.utf8))
     #expect(
       reading
         == ReceiptReading(
-          amount: "214.00", currency: MoneyFixture.krone, merchant: "Rema 1000 Torggata", category: CategoryKey("groceries"), date: TestClock.day(-1),
+          total: .read("214.00"), currency: MoneyFixture.krone, merchant: "Rema 1000 Torggata", category: CategoryKey("groceries"), date: TestClock.day(-1),
           confidence: 0.92))
 
     let loose = try ReceiptStructuring.reading(
       parsing: Data(#"{"amount":" 12 ","currency":"euro","merchant":"  ","category":"Snacks","date":"yesterday","confidence":7}"#.utf8))
-    #expect(loose == ReceiptReading(amount: "12", currency: nil, merchant: nil, category: nil, date: nil, confidence: 1), "what the reply gets wrong is left out")
+    #expect(loose == ReceiptReading(total: .read("12"), currency: nil, merchant: nil, category: nil, date: nil, confidence: 1), "what the reply gets wrong is left out")
 
-    for amount in ["12.345", "1,200.00", "-5", "", "1234567890123", ".5", "12."] {
-      #expect(Self.isUnusable(Data(#"{"amount":"\#(amount)"}"#.utf8)), "\(amount) is off the reference's pattern")
+    for amount in ["12.34567", "1,200.00", "-5", "", "1234567890123", ".5", "12."] {
+      #expect(Self.isUnusable(Data(#"{"amount":"\#(amount)"}"#.utf8)), "\(amount) is off the pattern and nothing else was read")
     }
     #expect(Self.isUnusable(Data("not json".utf8)))
     #expect(ReceiptStructuring.isAmount("123456789012.99"))
     let long = try ReceiptStructuring.reading(parsing: Data(#"{"amount":"1","merchant":"\#(String(repeating: "é", count: 250))"}"#.utf8))
     #expect(long.merchant?.unicodeScalars.count == ReceiptStructuring.maximumMerchantLength, "the reference's varchar(200)")
+  }
+
+  @Test("should read a total with a decimal comma or a currency's three or four places, and keep the rest for review when the total cannot be read")
+  func readsTotalsAsReceiptsPrintThem() async throws {
+    let comma = try ReceiptStructuring.reading(parsing: Data(#"{"amount":"12,50","merchant":"Café Lumière","date":"2026-03-01","confidence":0.95}"#.utf8))
+    #expect(comma.total == .readFromDecimalComma("12.50"))
+    #expect(comma.merchant == "Café Lumière" && comma.date == TestClock.day(-1))
+    #expect(comma.needsReview, "a total written against the prompt is checked")
+
+    let dinar = try ReceiptStructuring.reading(parsing: Data(#"{"amount":"4.250","currency":"KWD","confidence":0.9}"#.utf8))
+    #expect(dinar.total == .read("4.250") && !dinar.needsReview)
+    #expect(ReceiptStructuring.isAmount("1.2345"), "CLF and UYW have four places")
+    #expect(!ReceiptStructuring.isAmount("1.23456"))
+
+    for amount in ["1,250", "1.234,56", "1,234.56", "1 234,56", "about twelve", "12,", ",5"] {
+      let kept = try ReceiptStructuring.reading(
+        parsing: Data(#"{"amount":"\#(amount)","merchant":"Rema 1000","date":"2026-03-01","confidence":0.95}"#.utf8))
+      #expect(kept.total == .unreadable, "\(amount) is not read as a total")
+      #expect(kept.merchant == "Rema 1000" && kept.date == TestClock.day(-1), "the rest of the reading is kept")
+      #expect(kept.needsReview)
+    }
+    let missing = try ReceiptStructuring.reading(parsing: Data(#"{"amount":null,"merchant":"Rema 1000","confidence":1}"#.utf8))
+    #expect(missing.total == .unreadable && missing.needsReview)
+
+    let context = try await MoneyFixture.context()
+    let form = try await Self.form(context, reader: nil)
+    let suggestion = form.suggestion(from: comma)
+    #expect(suggestion.total == .amount(MoneyAmount(amountMinor: 1250, currency: MoneyFixture.euro)))
+    #expect(suggestion.merchant == "Café Lumière" && suggestion.needsReview)
+  }
+
+  @Test("should say why a total is left out: unreadable or missing, above what Memoir tracks, too precise for its currency, or in a currency it can't use")
+  func namesWhyATotalIsLeftOut() async throws {
+    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.yen])
+    try await ReceiptFixture.grant(context.stores.main)
+    let provider = ScriptedModelProvider()
+    provider.enqueueReply(#"{"amount":null,"merchant":"Rema 1000","date":"2026-03-01","confidence":0.95}"#)
+    provider.enqueueReply(#"{"amount":"1,250","merchant":"Rema 1000","confidence":0.95}"#)
+    let form = try await Self.form(context, reader: ReceiptFixture.reader(provider, store: context.stores.main))
+    let draft = try #require(form.receipt)
+    await draft.take(ReceiptFixture.png(width: 60, height: 120))
+
+    for reply in ["a null total", "an ambiguous total"] {
+      await draft.read()
+      guard case .read(let reading) = draft.reading else {
+        Issue.record("\(reply) still offers the rest of the reading, not \(draft.reading)")
+        continue
+      }
+      let suggestion = form.suggestion(from: reading)
+      #expect(suggestion.total == .unreadable, "\(reply)")
+      #expect(suggestion.merchant == "Rema 1000" && suggestion.needsReview && !suggestion.isEmpty)
+      draft.dismissReading()
+    }
+
+    func total(_ amount: String, in currency: CurrencyCode? = nil) -> ReceiptSuggestedTotal {
+      form.suggestion(from: ReceiptReading(total: .read(amount), currency: currency, merchant: nil, category: nil, date: nil, confidence: 1)).total
+    }
+    #expect(total("123456789012") == .aboveMaximum)
+    #expect(total("0") == .unreadable, "a zero total is no total")
+    #expect(total("12.50", in: MoneyFixture.yen) == .tooPrecise(MoneyFixture.yen))
+    let won = try #require(CurrencyCode("KRW"))
+    #expect(total("15000", in: won) == .unusableCurrency(won))
+    #expect(total("12.50") == .amount(MoneyAmount(amountMinor: 1250, currency: MoneyFixture.euro)))
   }
 
   private static func isUnusable(_ reply: Data) -> Bool {
@@ -85,7 +148,7 @@ struct ReceiptReadingTests {
       Issue.record("the reading is offered, not \(draft.reading)")
       return
     }
-    #expect(reading.amount == "214.00")
+    #expect(reading.total == .read("214.00"))
     let sent = try #require(provider.requests.first)
     let userText = sent.messages.map(\.text).joined()
     #expect(userText.contains("TOTAL 214.00"), "the recognised text is sent")
@@ -114,7 +177,6 @@ struct ReceiptReadingTests {
 
     let suggestion = form.suggestion(from: reading)
     #expect(suggestion.amount == MoneyAmount(amountMinor: 21_400, currency: MoneyFixture.krone))
-    #expect(suggestion.unusableCurrency == nil)
     #expect(suggestion.occurredOn == TestClock.day(-1))
     #expect(suggestion.category == CategoryKey("groceries"))
     #expect(!suggestion.needsReview)
@@ -138,12 +200,12 @@ struct ReceiptReadingTests {
   func filtersTheSuggestion() async throws {
     let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.yen])
     let form = try await Self.form(context, reader: nil)
-    let reading = ReceiptReading(amount: "12.50", currency: MoneyFixture.yen, merchant: nil, category: nil, date: TestClock.day(3), confidence: 0.3)
+    let reading = ReceiptReading(total: .read("12.50"), currency: MoneyFixture.yen, merchant: nil, category: nil, date: TestClock.day(3), confidence: 0.3)
 
     let suggestion = form.suggestion(from: reading)
 
     #expect(suggestion.amount == nil, "the yen has no decimals")
-    #expect(suggestion.unusableCurrency == nil, "the yen is offered; only its amount does not fit")
+    #expect(suggestion.total == .tooPrecise(MoneyFixture.yen), "the yen is offered; only its amount does not fit")
     #expect(suggestion.occurredOn == nil, "the form takes no date after today")
     #expect(suggestion.needsReview)
     #expect(suggestion.isEmpty)
@@ -152,14 +214,14 @@ struct ReceiptReadingTests {
     #expect(form.currency == MoneyFixture.euro, "the currency never switches without the amount")
     #expect(form.amountText == "1250" && form.amount == .success(125_000), "the typed euro amount stays as typed")
 
-    let euro = form.suggestion(from: ReceiptReading(amount: "12.50", currency: nil, merchant: nil, category: nil, date: nil, confidence: 1))
+    let euro = form.suggestion(from: ReceiptReading(total: .read("12.50"), currency: nil, merchant: nil, category: nil, date: nil, confidence: 1))
     #expect(euro.amount == MoneyAmount(amountMinor: 1250, currency: MoneyFixture.euro), "without a currency the form's own is used")
     #expect(!euro.needsReview)
 
     let won = try #require(CurrencyCode("KRW"))
-    let foreign = form.suggestion(from: ReceiptReading(amount: "15000", currency: won, merchant: "Olive Young", category: nil, date: nil, confidence: 0.95))
+    let foreign = form.suggestion(from: ReceiptReading(total: .read("15000"), currency: won, merchant: "Olive Young", category: nil, date: nil, confidence: 0.95))
     #expect(foreign.amount == nil, "a total in a currency the form does not offer is never read in the form's own")
-    #expect(foreign.unusableCurrency == won)
+    #expect(foreign.total == .unusableCurrency(won))
     #expect(foreign.needsReview, "the owner is asked to check")
     form.use(foreign)
     #expect(form.currency == MoneyFixture.euro && form.amountText == "1250")
