@@ -24,12 +24,8 @@ struct StoryBibleModelTests {
     return World(store: store, novel: novel, model: StoryBibleModel(context: NovelContext(store: store, novel: novel)))
   }
 
-  private func waitUntil(_ message: String, _ condition: @MainActor () -> Bool) async throws {
-    for _ in 0..<12_000 {
-      if condition() { return }
-      try await Task.sleep(for: .milliseconds(10))
-    }
-    Issue.record("timed out waiting for \(message)")
+  private func waitUntil(_ message: String, sourceLocation: SourceLocation = #_sourceLocation, _ condition: @escaping @MainActor () -> Bool) async throws {
+    await ObservedWait.until(message, sourceLocation: sourceLocation, condition)
   }
 
   private func pages(_ model: StoryBibleModel) -> [String]? { model.state.value?.pages.value?.items.map(\.slug) }

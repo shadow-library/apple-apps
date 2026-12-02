@@ -85,6 +85,44 @@ struct IdentifierCoverageTests {
     #expect(IdentifierCoverage.missingIdentifiers(in: tree, exemptions: []) == ["Switch without a label at (10, 10)"])
   }
 
+  @Test("should leave out the bare button inside a SwiftUI menu's identified button, and still list a labelled one")
+  func shouldExemptBareButtonNestedInMenu() {
+    let menu = UIElementNode(
+      role: .button, identifier: "novelforge.chat.composer.mode", label: "Mode", frame: Self.spot,
+      children: [UIElementNode(role: .button, frame: Self.spot), UIElementNode(role: .button, label: "Info", frame: Self.spot)])
+    #expect(IdentifierCoverage.missingIdentifiers(in: Self.app([menu])) == ["Button “Info”"])
+    #expect(IdentifierCoverage.missingIdentifiers(in: Self.app([menu]), exemptions: []) == ["Button without a label at (10, 10)", "Button “Info”"])
+  }
+
+  @Test("should still list a bare button inside an outer button that has no identifier")
+  func shouldListBareButtonInsideUnidentifiedButton() {
+    let outer = UIElementNode(role: .button, label: "Mode", frame: Self.spot, children: [UIElementNode(role: .button, frame: Self.spot)])
+    #expect(IdentifierCoverage.missingIdentifiers(in: Self.app([outer])) == ["Button “Mode”", "Button without a label at (10, 10)"])
+  }
+
+  @Test("should leave out the keyboard's input assistant and the Emoji key in the keyboard's window")
+  func shouldExemptTheInputAssistant() {
+    let keyboardWindow = UIElementNode(
+      role: .window, frame: Self.screen,
+      children: [
+        UIElementNode(
+          role: .other, identifier: "SystemInputAssistantView", frame: Self.spot,
+          children: [UIElementNode(role: .other, frame: Self.spot, children: [UIElementNode(role: .button, label: "Login", frame: Self.spot)])]),
+        UIElementNode(role: .keyboard, frame: Self.spot, children: [UIElementNode(role: .button, label: "shift", frame: Self.spot)]),
+        UIElementNode(role: .other, frame: Self.spot, children: [UIElementNode(role: .button, label: "Emoji", frame: Self.spot)]),
+      ])
+    let appWindow = UIElementNode(role: .window, frame: Self.screen, children: [UIElementNode(role: .button, label: "Save", frame: Self.spot)])
+    let tree = Self.app([appWindow, keyboardWindow])
+    #expect(IdentifierCoverage.missingIdentifiers(in: tree) == ["Button “Save”"])
+    #expect(IdentifierCoverage.missingIdentifiers(in: tree, exemptions: []) == ["Button “Save”", "Button “Login”", "Button “shift”", "Button “Emoji”"])
+  }
+
+  @Test("should still list an app's own Emoji button outside the keyboard's window")
+  func shouldListAnAppsEmojiButton() {
+    let tree = Self.app([UIElementNode(role: .button, label: "Emoji", frame: Self.spot)])
+    #expect(IdentifierCoverage.missingIdentifiers(in: tree) == ["Button “Emoji”"])
+  }
+
   @Test("should still list a button inside a toggle's switch")
   func shouldListButtonInsideSwitch() {
     let toggle = UIElementNode(

@@ -19,6 +19,7 @@ struct NovelForgeApp: App {
   init() {
     #if DEBUG
       UITestMode.validateLaunch()
+      NovelForgeUITestMode.applyLaunchSettings()
     #endif
     #if os(macOS)
       NSWindow.allowsAutomaticWindowTabbing = false
@@ -43,6 +44,7 @@ struct NovelForgeApp: App {
         .task(id: active.vault.store.map(ObjectIdentifier.init)) { await delegate.windows.launchActive() }
         .demoSession(delegate.demo, identity: .novelForge)
         .shadowTheme()
+        .uiTestPresentation()
         .flushingUnsavedWork()
         #if os(macOS)
           .frame(minWidth: 900, minHeight: 600)
@@ -62,6 +64,7 @@ struct NovelForgeApp: App {
         )
         .diagnostics(.novelForge(store: active.vault.store, sync: active.sync, ai: active.ai))
         .demoOffer(delegate.demo)
+        .uiTestPresentation()
       }
       WorkerMenuBar(worker: delegate.worker, tabs: settingsTabs)
     #endif

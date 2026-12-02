@@ -16,6 +16,7 @@ struct AccessibilityIDTests {
     ("library", LibraryAccessibilityID.fixed),
     ("worker", WorkerAccessibilityID.fixed),
     ("navigation", NavigationAccessibilityID.fixed),
+    ("export", ExportAccessibilityID.fixed),
   ]
 
   private static func isWellFormed(_ id: String) -> Bool { id.wholeMatch(of: /novelforge(\.[a-z0-9]+(-[a-z0-9]+)*){3,}/) != nil }
@@ -40,7 +41,11 @@ struct AccessibilityIDTests {
   func shouldNameRowIdentifiers() {
     let novel = UUID()
     let rows =
-      [LibraryAccessibilityID.novelRow(novel), ChapterAccessibilityID.chapterRow(12), ChapterAccessibilityID.volumeRow("Volume_1|a"), ChapterAccessibilityID.volumeRow("")]
+      [
+        LibraryAccessibilityID.novelRow(novel), LibraryAccessibilityID.checklistActions("first_volume_goal"), ChapterAccessibilityID.chapterRow(12),
+        ChapterAccessibilityID.volumeRow("Volume_1|a"), ChapterAccessibilityID.volumeRow(""), PendingAccessibilityID.open("job:generate:Novel/Chapter:2"),
+        PendingAccessibilityID.reviewUpdates(chapter: 3), PendingAccessibilityID.retryActions(novel),
+      ]
       + NovelSection.allCases.map { NavigationAccessibilityID.sectionRow($0.accessibilityKey) }
     #expect(Set(rows).count == rows.count)
     for row in rows { #expect(Self.isWellFormed(row) && row.contains(".row."), "\(row)") }

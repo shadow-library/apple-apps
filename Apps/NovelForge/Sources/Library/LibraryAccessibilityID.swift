@@ -6,6 +6,18 @@ nonisolated enum LibraryAccessibilityID {
     case contextMenu = "context-menu"
   }
 
+  enum OverviewTile: String, CaseIterable {
+    case chaptersFinal = "chapters-final"
+    case drafted
+    case approved
+    case stale
+    case nextChapter = "next-chapter"
+    case activeVolume = "active-volume"
+    case milestones
+    case storyBible = "story-bible"
+    case notebook
+  }
+
   enum NovelAction: String, CaseIterable {
     case edit
     case clone
@@ -35,10 +47,18 @@ nonisolated enum LibraryAccessibilityID {
   static let vaultFailureTryAgain = "novelforge.library.vault-failure.try-again"
   static let vaultLockedUnavailable = "novelforge.library.vault-locked.unavailable"
   static let vaultLockedTryAgain = "novelforge.library.vault-locked.try-again"
+  static let checklistRetry = "novelforge.library.checklist.retry"
+  static let checklistBringBack = "novelforge.library.checklist.bring-back"
 
   static let novelRowBase = "novelforge.library.sidebar.novel"
+  static let checklistActionsBase = "novelforge.library.checklist.actions"
 
   static func novelRow(_ novel: UUID) -> String { "\(novelRowBase).row.\(novel.uuidString.lowercased())" }
+
+  static func overviewTile(_ tile: OverviewTile) -> String { "novelforge.library.overview.\(tile.rawValue)" }
+
+  /// A checklist row is named by its item's key, whose words are joined by `_`.
+  static func checklistActions(_ key: String) -> String { "\(checklistActionsBase).row.\(key.replacing("_", with: "-"))" }
 
   static func action(_ action: NovelAction, in placement: ActionPlacement) -> String { "novelforge.library.\(placement.rawValue).\(action.rawValue)" }
 
@@ -66,6 +86,9 @@ nonisolated enum LibraryAccessibilityID {
       vaultFailureTryAgain,
       vaultLockedUnavailable,
       vaultLockedTryAgain,
+      checklistRetry,
+      checklistBringBack,
     ]
+    + OverviewTile.allCases.map(overviewTile)
     + NovelAction.allCases.flatMap { action in [ActionPlacement.toolbar, .contextMenu].map { Self.action(action, in: $0) } }
 }

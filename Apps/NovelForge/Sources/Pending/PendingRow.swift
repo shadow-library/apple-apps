@@ -31,6 +31,7 @@ struct PendingRow: View {
       .buttonStyle(.plain)
       .disabled(destination == nil)
       .accessibilityHint(Text("Opens where you can settle it", tableName: "Pending"))
+      .accessibilityIdentifier(PendingAccessibilityID.open(item.id))
       buttons(runtime: runtime)
     }
     .contextMenu { menu(runtime: runtime) }
@@ -79,6 +80,7 @@ struct PendingRow: View {
       }
       .buttonStyle(.bordered)
       .controlSize(.small)
+      .accessibilityIdentifier(PendingAccessibilityID.reviewUpdates(chapter: chapter))
     case .chat(let chat):
       if case .actions(_, .faulted(_, true)) = chat.kind, case .proposal(let proposal) = chat.target, let tray = chats?.waiting {
         HStack(spacing: Spacing.space2) {
@@ -89,6 +91,7 @@ struct PendingRow: View {
           }
           .buttonStyle(.bordered)
           .controlSize(.small)
+          .accessibilityIdentifier(PendingAccessibilityID.retryActions(proposal))
           .disabled(tray.retrying != nil)
           if tray.retrying == proposal { ProgressView().controlSize(.small) }
         }

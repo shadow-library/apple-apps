@@ -15,15 +15,18 @@ struct ExportMenu: View {
       } label: {
         Label(title: { Text("Export Manuscript…", tableName: "Export") }, icon: { Image(systemName: "doc.text") })
       }
+      .accessibilityIdentifier(ExportAccessibilityID.manuscript)
       Button {
         Task { await model.prepare(.package, title: title) }
       } label: {
         Label(title: { Text("Export as .novel Package…", tableName: "Export") }, icon: { Image(systemName: "shippingbox") })
       }
+      .accessibilityIdentifier(ExportAccessibilityID.package)
     } label: {
       Label(title: { Text("Export", tableName: "Export") }, icon: { Image(systemName: "square.and.arrow.up") })
     }
     .disabled(model.isPreparing)
+    .accessibilityIdentifier(ExportAccessibilityID.menu)
   }
 }
 

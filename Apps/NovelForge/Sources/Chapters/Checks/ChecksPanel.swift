@@ -163,6 +163,7 @@ struct ChecksPanel: View {
           if model.starting == kind { ProgressView().controlSize(.small) } else { Text(verbatim: ChecksDisplay.runLabel(kind, hasReview: review != nil)) }
         }
         .disabled(!canRun(kind))
+        .accessibilityIdentifier(ChapterAccessibilityID.checksRun)
         if ChecksDisplay.isModelKind(kind) { pacePicker }
       }
       if ChecksDisplay.isModelKind(kind), jobsUnavailable {

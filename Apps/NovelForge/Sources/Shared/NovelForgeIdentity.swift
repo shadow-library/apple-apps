@@ -2,7 +2,7 @@ import ShadowAppShell
 import ShadowStore
 
 extension AppIdentity {
-  static let novelForge = AppIdentity(
+  nonisolated static let novelForge = AppIdentity(
     id: "com.shadow.apps.novelforge", displayName: "Novel Forge", vaultNoun: "library", vaultTitle: "Library", exampleBucketName: "my-novels")
 }
 

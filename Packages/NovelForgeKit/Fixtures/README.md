@@ -10,3 +10,4 @@ Data generated from the TypeScript reference product, so the Swift port can be c
 - The outputs are committed; rerun the generator and commit again when the reference changes.
 - Tests read fixtures through `ReferenceFixture` (`Tests/NovelForgeCoreTests/Support/ReferenceFixture.swift`).
 - The reference checkout is read, never written: no install, build or output file inside it.
+- `uitest-scenarios/` is the exception: each file is the fingerprint of a `NovelForgeUITestScenario`, recorded by `NovelForgeUITestScenarioTests` (`NOVELFORGE_UITEST_SCENARIOS_RECORD=1`), not generated from the reference.

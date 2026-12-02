@@ -1,5 +1,6 @@
 import Foundation
 import NovelForgeCore
+import Observation
 import ShadowAppShell
 import ShadowCore
 import ShadowStore
@@ -265,15 +266,10 @@ struct ChatChangesTrayTests {
 @MainActor
 private func observingGenerations(_ model: ChatSessionModel) -> Task<Void, Never> {
   Task {
-    var generation: Int?
     var reading: Task<Void, Never>?
-    while !Task.isCancelled {
-      if model.generation != generation {
-        generation = model.generation
-        reading?.cancel()
-        reading = Task { await model.observe() }
-      }
-      try? await Task.sleep(for: .milliseconds(10))
+    for await _ in Observations({ model.generation }) {
+      reading?.cancel()
+      reading = Task { await model.observe() }
     }
     reading?.cancel()
   }

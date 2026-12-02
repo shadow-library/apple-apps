@@ -31,6 +31,7 @@ struct NovelForgeSettingsLinks: View {
         } label: {
           AboutLabel(identity: .novelForge)
         }
+        .accessibilityIdentifier(SettingsAccessibilityID.aiSettingsAbout)
       }
     #endif
   }
@@ -54,6 +55,7 @@ struct DevicesAndWorkerLink: View {
           Image(systemName: "macbook.and.iphone")
         }
       }
+      .accessibilityIdentifier(SettingsAccessibilityID.aiSettingsDevices)
     #endif
   }
 }

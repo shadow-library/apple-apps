@@ -21,6 +21,7 @@ struct StatTile: View {
   }
 
   let title: Text
+  let identifier: String
   let reading: Reading
   let opening: Opening?
   @Environment(NovelNavigator.self) private var navigator: NovelNavigator?
@@ -31,9 +32,11 @@ struct StatTile: View {
         if let navigator { opening.perform(navigator) }
       } label: {
         tile
-      }.buttonStyle(.plain)
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier(identifier)
     } else {
-      tile
+      tile.accessibilityIdentifier(identifier)
     }
   }
 
@@ -54,10 +57,11 @@ struct StatTile: View {
 
 extension StatTile {
   init<Value: Sendable & Equatable>(
-    _ title: Text, _ derived: Derived<Value>, opens section: NovelSection, deepLink: (Value) -> Opening? = { _ in nil }, value: (Value) -> Text,
+    _ title: Text, identifier: String, _ derived: Derived<Value>, opens section: NovelSection, deepLink: (Value) -> Opening? = { _ in nil }, value: (Value) -> Text,
     caption: (Value) -> Text? = { _ in nil }
   ) {
     self.title = title
+    self.identifier = identifier
     opening = derived.value.flatMap(deepLink) ?? .section(section)
     reading = Reading(derived, value: value, caption: caption)
   }

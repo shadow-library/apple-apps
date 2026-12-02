@@ -76,6 +76,8 @@ public struct ShadowSheetCancel {
 
 public struct ShadowSheetConfirm {
   public static let accessibilityIdentifier = "shadow-sheet-confirm"
+  /// UI automation still lists the hidden Command-Return twin of the confirm button, so it carries the confirm's id with this suffix.
+  public static let shortcutSuffix = ".shortcut"
 
   let title: Text
   let systemImage: String
@@ -299,6 +301,7 @@ private struct ShadowSheetHeaderModifier: ViewModifier {
         .disabled(confirm.isDisabled)
         .opacity(0)
         .accessibilityHidden(true)
+        .accessibilityIdentifier(confirm.identifier + ShadowSheetConfirm.shortcutSuffix)
         .allowsHitTesting(false)
     }
   }

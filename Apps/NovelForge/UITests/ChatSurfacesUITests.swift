@@ -10,21 +10,8 @@
     }
 
     @MainActor
-    func testShouldShowTheChangesSheetWithItsCloseAndEmptyState() throws {
-      let app = try CompactNavigationUITests.openDemoNovel()
-      CompactNavigationUITests.tap(app.buttons[ChatAccessibilityID.changesButton], in: app)
-
-      XCTAssertTrue(app.buttons[ChatAccessibilityID.changesClose].waitForExistence(timeout: 20), "The Changes sheet has no Close button: \(app.debugDescription)")
-      XCTAssertTrue(app.descendants(matching: .any)[ChatAccessibilityID.changesEmpty].waitForExistence(timeout: 20), "The Changes sheet has no empty state")
-      attach(app, "changes-sheet")
-
-      app.buttons[ChatAccessibilityID.changesClose].tap()
-      XCTAssertTrue(CompactNavigationUITests.waitForAbsence(of: app.buttons[ChatAccessibilityID.changesClose]), "Close did not dismiss the Changes sheet")
-    }
-
-    @MainActor
     func testShouldAskForPermissionStraightAwayWhenMakingThePlan() throws {
-      let app = try CompactNavigationUITests.openDemoNovel()
+      let app = try Self.openDemoNovel()
       makeThePlan(in: app)
 
       XCTAssertTrue(app.buttons["shell.consent.allow"].waitForExistence(timeout: 20), "Make the Plan did not present the consent sheet: \(app.debugDescription)")
@@ -38,7 +25,7 @@
       app.launchArguments = ["-ShadowDemo", "YES", "-ShadowUITest", "YES"]
       app.launch()
       XCTAssertTrue(app.otherElements[ShellAccessibilityID.demoBanner.id].waitForExistence(timeout: 40))
-      CompactNavigationUITests.tap(app.buttons[LibraryAccessibilityID.sidebarNewNovel], in: app)
+      Self.tap(app.buttons[LibraryAccessibilityID.sidebarNewNovel], in: app)
 
       let title = app.descendants(matching: .any)[LibraryAccessibilityID.novelFormTitle]
       let notes = app.descendants(matching: .any)[LibraryAccessibilityID.novelFormNotes]
@@ -52,7 +39,7 @@
 
     @MainActor
     func testShouldInsetTheConsentSheetContentFromTheScreenEdges() throws {
-      let app = try CompactNavigationUITests.openDemoNovel()
+      let app = try Self.openDemoNovel()
       makeThePlan(in: app)
       let allow = app.buttons["shell.consent.allow"]
       XCTAssertTrue(allow.waitForExistence(timeout: 20), "Make the Plan did not present the consent sheet")
@@ -67,7 +54,7 @@
 
     @MainActor
     func testShouldKeepTheWaitingTrayInsideTheMarginsAndBelowThePlanCard() throws {
-      let app = try CompactNavigationUITests.openDemoNovel()
+      let app = try Self.openDemoNovel()
       makeThePlan(in: app)
       let allow = app.buttons["shell.consent.allow"]
       XCTAssertTrue(allow.waitForExistence(timeout: 20), "Make the Plan did not present the consent sheet")
@@ -95,7 +82,7 @@
 
     @MainActor
     func testShouldFitTheComposerControlsInTheWindowAtDefaultSize() throws {
-      let app = try CompactNavigationUITests.openDemoNovel()
+      let app = try Self.openDemoNovel()
       expectComposerFits(in: app)
       let prose = app.descendants(matching: .any)[ChatAccessibilityID.composerProseEdits]
       XCTAssertLessThan(prose.frame.height, 60, "Edit prose wraps over several lines: \(prose.frame)")
@@ -104,15 +91,34 @@
 
     @MainActor
     func testShouldFitTheComposerControlsInTheWindowAtTheLargestAccessibilitySize() throws {
-      let app = try CompactNavigationUITests.openDemoNovel(extraArguments: Self.accessibilitySize)
+      let app = try Self.openDemoNovel(extraArguments: Self.accessibilitySize)
       expectComposerFits(in: app)
       attach(app, "composer-accessibility")
     }
 
     @MainActor
+    private static func openDemoNovel(extraArguments: [String] = []) throws -> XCUIApplication {
+      try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "Compact navigation is the iPhone's layout")
+      let app = XCUIApplication()
+      app.launchArguments = ["-ShadowDemo", "YES", "-ShadowUITest", "YES"] + extraArguments
+      app.launch()
+      XCTAssertTrue(app.otherElements[ShellAccessibilityID.demoBanner.id].waitForExistence(timeout: 40))
+      let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", LibraryAccessibilityID.novelRowBase + ".row.")).firstMatch
+      tap(row, in: app)
+      XCTAssertTrue(app.descendants(matching: .any)[ChatAccessibilityID.composerMessage].waitForExistence(timeout: 30), "The novel did not open on its chat")
+      return app
+    }
+
+    @MainActor
+    private static func tap(_ element: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+      XCTAssertTrue(element.waitForExistence(timeout: 30), "\(element) did not appear in \(app.debugDescription)", file: file, line: line)
+      element.tap()
+    }
+
+    @MainActor
     private func makeThePlan(in app: XCUIApplication) {
-      CompactNavigationUITests.tap(app.buttons[ChatAccessibilityID.planStartChip], in: app)
-      CompactNavigationUITests.tap(app.buttons[ChatAccessibilityID.planStartMake], in: app)
+      Self.tap(app.buttons[ChatAccessibilityID.planStartChip], in: app)
+      Self.tap(app.buttons[ChatAccessibilityID.planStartMake], in: app)
     }
 
     @MainActor

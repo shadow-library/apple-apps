@@ -15,7 +15,7 @@ final class NovelForgeAppDelegate: NSObject {
   static let pushDeadline = Duration.seconds(25)
   static let quitDeadline = Duration.seconds(3)
 
-  let vault = NovelForgeVault { wallClock throws(VaultOpenError) in try await VaultOpener.open(try VaultOpener.appLocation(), wallClock: wallClock) }
+  let vault = NovelForgeVault { wallClock throws(VaultOpenError) in try await VaultOpener.openApp(wallClock: wallClock) }
   let sync = SyncRuntimes.live(identity: .novelForge)
   let ai = AIServices.novelForge()
   let adult = AdultConfirmationModel.live()

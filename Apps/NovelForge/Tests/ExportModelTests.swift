@@ -1,13 +1,14 @@
 import Foundation
 import NovelForgeCore
 import ShadowAppShell
+import ShadowStore
 import ShadowTestSupport
 import Testing
 
 @testable import NovelForge
 
 @MainActor
-@Suite("ExportModel")
+@Suite("ExportModel", TestTimeLimit.standard)
 struct ExportModelTests {
   @Test("should export the manuscript as the bytes the core produces")
   func exportsTheManuscript() async throws {
@@ -66,15 +67,25 @@ struct ExportModelTests {
     #expect(ExportModel.filename("  ", extension: "md") == "Novel.md")
   }
 
-  @Test("should send nothing to a model while exporting")
-  func exportsWithoutAModel() async throws {
+  @Test("should write nothing to the library while exporting")
+  func exportsWithoutWriting() async throws {
     let world = try await AmendWorld.make()
     try await world.final()
+    let before = try await Self.states(of: world.store)
     let model = ExportModel(context: world.context)
 
     await model.prepare(.manuscript, title: "Ashfall")
+    model.finish()
     await model.prepare(.package, title: "Ashfall")
 
-    #expect(world.provider.requests.isEmpty)
+    #expect(model.prepared?.type == ExportDocument.novelPackage)
+    #expect(try await Self.states(of: world.store) == before)
+  }
+
+  private static func states(of store: VaultStore) async throws -> [[EntityRef: EntityState]] {
+    let kinds = store.registry.schemas.map(\.kind).sorted { $0.rawValue < $1.rawValue }
+    return try await store.read { transaction in
+      try kinds.map { kind in Dictionary(uniqueKeysWithValues: try transaction.states(ofKind: kind, scope: .vault).map { ($0.ref, $0.state) }) }
+    }
   }
 }

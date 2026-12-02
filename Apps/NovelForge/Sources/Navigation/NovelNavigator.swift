@@ -14,6 +14,8 @@ final class NovelNavigator {
   private(set) var paths: [NovelSection: NavigationPath] = [:]
   private(set) var compactPath = NavigationPath()
   let compactRoot: CompactNovel
+  /// Compact Waiting on you; not the novel view's `@State`, which the shared stack reads fresh when it rebuilds that view to resolve a pushed stop.
+  let pending = PendingModel()
   @ObservationIgnored private var chosen = false
   /// In compact, how many stops sit below the current section's own: the novel's own stop, and more after `openAbove`.
   @ObservationIgnored private var sectionDepth = 1

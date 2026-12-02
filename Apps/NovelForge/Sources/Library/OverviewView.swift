@@ -112,19 +112,21 @@ struct OverviewView: View {
   private func chapterStats(_ chapters: Derived<ChapterTally>) -> some View {
     section(Text("Chapters", tableName: "Library")) {
       StatTile(
-        Text("Chapters final", tableName: "Library"), chapters, opens: .reader, value: { Text(verbatim: "\($0.finals) / \($0.known)") },
+        Text("Chapters final", tableName: "Library"), identifier: LibraryAccessibilityID.overviewTile(.chaptersFinal), chapters, opens: .reader,
+        value: { Text(verbatim: "\($0.finals) / \($0.known)") },
         caption: { _ in Text("Final of those planned or written", tableName: "Library") })
       StatTile(
-        Text("Drafted", tableName: "Library"), chapters, opens: .reader, value: { Text(verbatim: "\($0.drafted)") },
+        Text("Drafted", tableName: "Library"), identifier: LibraryAccessibilityID.overviewTile(.drafted), chapters, opens: .reader, value: { Text(verbatim: "\($0.drafted)") },
         caption: { _ in Text("Chapters with a draft", tableName: "Library") })
       StatTile(
-        Text("Approved", tableName: "Library"), chapters, opens: .reader, value: { Text(verbatim: "\($0.approved)") },
+        Text("Approved", tableName: "Library"), identifier: LibraryAccessibilityID.overviewTile(.approved), chapters, opens: .reader, value: { Text(verbatim: "\($0.approved)") },
         caption: { _ in Text("Ready to finalize", tableName: "Library") })
       StatTile(
-        Text("Stale", tableName: "Library"), chapters, opens: .reader, value: { Text(verbatim: "\($0.stale)") },
+        Text("Stale", tableName: "Library"), identifier: LibraryAccessibilityID.overviewTile(.stale), chapters, opens: .reader, value: { Text(verbatim: "\($0.stale)") },
         caption: { $0.stale > 0 ? Text("Need attention", tableName: "Library") : Text("All up to date", tableName: "Library") })
       StatTile(
-        Text("Next chapter", tableName: "Library"), chapters, opens: .reader, deepLink: { .route(.reader, ReaderRoute.chapter($0.next)) }, value: { Text(verbatim: "\($0.next)") },
+        Text("Next chapter", tableName: "Library"), identifier: LibraryAccessibilityID.overviewTile(.nextChapter), chapters, opens: .reader,
+        deepLink: { .route(.reader, ReaderRoute.chapter($0.next)) }, value: { Text(verbatim: "\($0.next)") },
         caption: { _ in Text("To write next", tableName: "Library") })
     }
   }
@@ -132,18 +134,21 @@ struct OverviewView: View {
   private func storyStats(_ overview: NovelOverview) -> some View {
     section(Text("Story", tableName: "Library")) {
       StatTile(
-        Text("Active volume", tableName: "Library"), overview.activeVolume, opens: .story,
+        Text("Active volume", tableName: "Library"), identifier: LibraryAccessibilityID.overviewTile(.activeVolume), overview.activeVolume, opens: .story,
         deepLink: { $0.map { .route(.story, StoryRoute.volume($0.volume)) } },
         value: { $0.map { Text(verbatim: $0.title ?? $0.volume) } ?? Text("None", tableName: "Library") },
         caption: { $0 == nil ? Text("No volume is active", tableName: "Library") : Text("In progress", tableName: "Library") })
       StatTile(
-        Text("Milestones", tableName: "Library"), overview.milestones, opens: .story, value: { Text(verbatim: "\($0.reached) / \($0.open + $0.planned + $0.reached)") },
+        Text("Milestones", tableName: "Library"), identifier: LibraryAccessibilityID.overviewTile(.milestones), overview.milestones, opens: .story,
+        value: { Text(verbatim: "\($0.reached) / \($0.open + $0.planned + $0.reached)") },
         caption: { Text("\($0.open) open, \($0.planned) planned", tableName: "Library") })
       StatTile(
-        Text("Story Bible", tableName: "Library"), overview.bible, opens: .storyBible, value: { Text("\($0.pages) pages", tableName: "Library") },
+        Text("Story Bible", tableName: "Library"), identifier: LibraryAccessibilityID.overviewTile(.storyBible), overview.bible, opens: .storyBible,
+        value: { Text("\($0.pages) pages", tableName: "Library") },
         caption: { Text("\($0.entities) entities", tableName: "Library") })
       StatTile(
-        Text("Notebook", tableName: "Library"), overview.notebookEntries, opens: .notebook, value: { Text(verbatim: "\($0)") },
+        Text("Notebook", tableName: "Library"), identifier: LibraryAccessibilityID.overviewTile(.notebook), overview.notebookEntries, opens: .notebook,
+        value: { Text(verbatim: "\($0)") },
         caption: { _ in Text("Active entries", tableName: "Library") })
     }
   }

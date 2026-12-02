@@ -14,6 +14,7 @@ nonisolated enum ChapterAccessibilityID {
   static let generationConfirm = "novelforge.chapters.generation.confirm"
   static let checksStopConfirm = "novelforge.chapters.checks.stop-confirm"
   static let checksStopKeep = "novelforge.chapters.checks.stop-keep"
+  static let checksRun = "novelforge.chapters.checks.run"
   static let finalizeReadAgain = "novelforge.chapters.finalize.read-again"
   static let finalizeWaitingRead = "novelforge.chapters.finalize.waiting-read"
   static let summarizeRun = "novelforge.chapters.summarize.run"
@@ -93,6 +94,7 @@ nonisolated enum ChapterAccessibilityID {
     generationConfirm,
     checksStopConfirm,
     checksStopKeep,
+    checksRun,
     finalizeReadAgain,
     finalizeWaitingRead,
     summarizeRun,

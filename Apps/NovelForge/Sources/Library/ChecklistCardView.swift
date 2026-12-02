@@ -71,6 +71,7 @@ struct ChecklistCardView: View {
       } label: {
         Text("Try Again", tableName: "Library")
       }
+      .accessibilityIdentifier(LibraryAccessibilityID.checklistRetry)
     }
   }
 
@@ -155,6 +156,7 @@ struct ChecklistCardView: View {
     .menuStyle(.borderlessButton)
     .fixedSize()
     .disabled(model.busy.contains(item.key))
+    .accessibilityIdentifier(LibraryAccessibilityID.checklistActions(item.key.rawValue))
   }
 
   @ViewBuilder
@@ -174,6 +176,7 @@ struct ChecklistCardView: View {
       }
       .menuStyle(.borderlessButton)
       .fixedSize()
+      .accessibilityIdentifier(LibraryAccessibilityID.checklistBringBack)
     }
   }
 }

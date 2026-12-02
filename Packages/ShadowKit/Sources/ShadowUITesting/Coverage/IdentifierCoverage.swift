@@ -96,6 +96,12 @@ public enum CoverageExemption: Sendable, Equatable {
   case descendants(of: UIElementRole)
   case role(UIElementRole)
   case nested(UIElementRole, in: UIElementRole)
+  /// An element of the role with neither an identifier nor a label whose nearest container-role ancestor carries an identifier.
+  case unlabeledNested(UIElementRole, in: UIElementRole)
+  /// A button with this label and no identifier in the window that holds the keyboard, never in the app's own windows.
+  case keyboardKey(label: String)
+  /// Every element inside the element with this identifier, such as one of the system's own views.
+  case inside(identifier: String)
   case label(String)
 }
 
@@ -103,11 +109,14 @@ public enum IdentifierCoverage {
   /// The keyboard is the system's, the segments of a segmented control or the buttons of a radio group (a Mac picker) take the control's own identifier, and
   /// SwiftUI's `.searchable` field takes none, nor do the buttons inside it (iOS's clear button, the Mac's search and cancel buttons); flows find it as
   /// `searchFields`. SwiftUI's `Toggle` is an outer switch carrying the identifier, label and value, with the UIKit switch nested inside it bare; a switch with
-  /// no identifier of its own that is not inside another switch is still listed.
+  /// no identifier of its own that is not inside another switch is still listed. A SwiftUI `Menu` or `Picker` with a custom label is likewise an outer button
+  /// with a bare button inside it. iOS puts the keyboard's suggestions in an input assistant view and its Emoji key beside the keyboard in the keyboard's window, not inside it.
   public static let defaultExemptions: [CoverageExemption] = [
     .descendants(of: .keyboard), .descendants(of: .segmentedControl), .descendants(of: .radioGroup), .role(.searchField), .descendants(of: .searchField),
-    .nested(.switch, in: .switch),
+    .nested(.switch, in: .switch), .unlabeledNested(.button, in: .button), .inside(identifier: inputAssistantIdentifier), .keyboardKey(label: "Emoji"),
   ]
+
+  static let inputAssistantIdentifier = "SystemInputAssistantView"
 
   /// AppKit gives some controls an `_NS:<n>` identifier of its own, which changes between builds.
   static let generatedIdentifierPrefix = "_NS:"
@@ -117,7 +126,9 @@ public enum IdentifierCoverage {
     var seen: Set<String> = []
     var missing: [String] = []
     walk(root, bounds: root.frame.isEmpty ? nil : root.frame, ancestors: []) { node, ancestors, isVisible in
-      guard isVisible, UIElementRole.interactive.contains(node.role), !hasIdentifier(node), !isExempt(node, ancestors: ancestors, exemptions: exemptions) else { return }
+      guard isVisible, UIElementRole.interactive.contains(node.role), !hasIdentifier(node), !isExempt(node, ancestors: ancestors, exemptions: exemptions) else {
+        return
+      }
       let description = describe(node)
       if seen.insert(description).inserted { missing.append(description) }
     }
@@ -131,12 +142,12 @@ public enum IdentifierCoverage {
   }
 
   static func walk(
-    _ node: UIElementNode, bounds: CGRect?, ancestors: [UIElementRole], visit: (_ node: UIElementNode, _ ancestors: [UIElementRole], _ isVisible: Bool) -> Void
+    _ node: UIElementNode, bounds: CGRect?, ancestors: [UIElementNode], visit: (_ node: UIElementNode, _ ancestors: [UIElementNode], _ isVisible: Bool) -> Void
   ) {
     let bounds = node.role == .window && !node.frame.isEmpty ? node.frame : bounds
     let isVisible = !node.frame.isEmpty && (bounds.map { $0.intersects(node.frame) } ?? true)
     visit(node, ancestors, isVisible)
-    let path = ancestors + [node.role]
+    let path = ancestors + [node]
     for child in node.children { walk(child, bounds: bounds, ancestors: path, visit: visit) }
   }
 
@@ -145,14 +156,27 @@ public enum IdentifierCoverage {
     return !identifier.isEmpty && !identifier.hasPrefix(generatedIdentifierPrefix)
   }
 
-  private static func isExempt(_ node: UIElementNode, ancestors: [UIElementRole], exemptions: [CoverageExemption]) -> Bool {
+  private static func isExempt(_ node: UIElementNode, ancestors: [UIElementNode], exemptions: [CoverageExemption]) -> Bool {
     exemptions.contains { exemption in
       switch exemption {
-      case .descendants(let role): ancestors.contains(role)
+      case .descendants(let role): ancestors.contains { $0.role == role }
       case .role(let role): node.role == role
-      case .nested(let role, let container): node.role == role && ancestors.contains(container)
+      case .nested(let role, let container): node.role == role && ancestors.contains { $0.role == container }
+      case .unlabeledNested(let role, let container):
+        node.role == role && describesNothing(node) && ancestors.last { $0.role == container }.map(hasIdentifier) == true
+      case .keyboardKey(let label):
+        node.role == .button && node.label == label && ancestors.last { $0.role == .window }.map(holdsKeyboard) == true
+      case .inside(let identifier): ancestors.contains { $0.identifier == identifier }
       case .label(let label): node.label == label
       }
     }
+  }
+
+  private static func holdsKeyboard(_ node: UIElementNode) -> Bool {
+    node.children.contains { $0.role == .keyboard || holdsKeyboard($0) }
+  }
+
+  private static func describesNothing(_ node: UIElementNode) -> Bool {
+    [node.label, node.title].allSatisfy { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
   }
 }

@@ -14,7 +14,7 @@ A field's identifier goes through `shadowField(identifier:)`, not `.accessibilit
 
 | Component | Identifier lands on |
 | --- | --- |
-| ``ShadowSheetCancel``, ``ShadowSheetConfirm`` | the toolbar button; confirm falls back to `shadow-sheet-confirm` only when a sheet passes none |
+| ``ShadowSheetCancel``, ``ShadowSheetConfirm`` | the toolbar button; confirm falls back to `shadow-sheet-confirm` only when a sheet passes none, and its hidden Command-Return twin (`submitShortcut`) takes the confirm's id plus `.shortcut` |
 | ``ShadowCallout`` | the whole callout (its `.contain` element), and `.dismiss` on the dismiss button |
 | ``ShadowTag`` | the tag; a removable tag's whole `.contain` element, and `.remove` on the remove button |
 | ``ShadowContentUnavailable`` | its title, never the container, so the identifiers of its actions stay |
