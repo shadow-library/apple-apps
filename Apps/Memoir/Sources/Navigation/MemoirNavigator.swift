@@ -16,6 +16,8 @@ final class MemoirNavigator {
     didSet { if map.kept(detailPath) != detailPath { detailPath = map.kept(detailPath) } }
   }
   var tab: MemoirTab
+  var wantsMealEntry = false
+  private(set) var pendingRoutes: PendingRoutes?
   var paths: [MemoirTab: [MemoirRoute]] = [:] {
     didSet { if kept(paths) != paths { paths = kept(paths) } }
   }
@@ -23,6 +25,7 @@ final class MemoirNavigator {
   var layout: MemoirLayout? {
     didSet {
       guard let layout, let oldValue, layout != oldValue else { return }
+      pendingRoutes = nil
       switch layout {
       case .tabs: enterTabs()
       case .sidebar: enterSidebar()
@@ -59,8 +62,40 @@ final class MemoirNavigator {
     journalDraft.requestLeave { [weak self] in self?.selection = destination }
   }
 
+  func open(_ destination: MemoirDestination, pushing routes: [MemoirRoute] = [], addingMeal: Bool = false) {
+    guard map.shows(destination) else { return }
+    guard layout != .tabs, selection == .journal, destination != .journal, journalDraft.hasUnsavedText else {
+      place(destination, pushing: routes, addingMeal: addingMeal)
+      return
+    }
+    journalDraft.requestLeave { [weak self] in self?.place(destination, pushing: routes, addingMeal: addingMeal) }
+  }
+
+  func addMeal() {
+    open(.meals, addingMeal: true)
+  }
+
+  func consumePendingRoutes(for destination: MemoirDestination) {
+    guard let pending = pendingRoutes, pending.destination == destination, selection == destination else { return }
+    pendingRoutes = nil
+    detailPath = pending.routes
+  }
+
   func push(_ destination: MemoirDestination, in tab: MemoirTab) {
     paths[tab, default: []].append(.destination(destination))
+  }
+
+  private func place(_ destination: MemoirDestination, pushing routes: [MemoirRoute], addingMeal: Bool) {
+    wantsMealEntry = addingMeal
+    guard layout == .tabs else {
+      selection = destination
+      detailPath = []
+      pendingRoutes = routes.isEmpty ? nil : PendingRoutes(destination: destination, routes: routes)
+      return
+    }
+    pendingRoutes = nil
+    tab = map.tab(of: destination)
+    paths[tab] = map.stack([.destination(destination)] + routes, in: tab)
   }
 
   private func kept(_ paths: [MemoirTab: [MemoirRoute]]) -> [MemoirTab: [MemoirRoute]] {
@@ -106,4 +141,9 @@ final class MemoirNavigator {
     selection = destination
     detailPath = Array(stack[stack.index(after: index)...])
   }
+}
+
+struct PendingRoutes: Equatable {
+  let destination: MemoirDestination
+  let routes: [MemoirRoute]
 }

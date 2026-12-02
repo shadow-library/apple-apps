@@ -14,6 +14,7 @@ let project = Project.app(
     .shared(.syncS3), .shared(.appShell),
   ],
   includesUITests: true,
+  macUITests: true,
   accentColor: true,
   infoPlist: [
     "UTExportedTypeDeclarations": [

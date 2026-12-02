@@ -8,6 +8,7 @@ struct MealsView: View {
   @State private var model: MealsModel
   @State private var isAddingMeal = false
   @State private var editingPreset: PresetEditing?
+  @Environment(MemoirNavigator.self) private var navigator: MemoirNavigator?
 
   init(context: MemoirScreenContext) {
     _model = State(initialValue: MealsModel(context: context))
@@ -34,6 +35,11 @@ struct MealsView: View {
       try? await Task.sleep(for: MealsModel.relogConfirm)
       model.endConfirm()
     }
+    .onChange(of: navigator?.wantsMealEntry ?? false, initial: true) { _, wants in
+      guard wants else { return }
+      navigator?.wantsMealEntry = false
+      isAddingMeal = true
+    }
     .sheet(isPresented: $isAddingMeal) { MealEntrySheet(model: model, presets: model.overview.state.value?.presets.map(\.preset) ?? []) }
     .sheet(item: $editingPreset) { editing in MealPresetSheet(model: model, existing: editing.preset) }
   }
@@ -57,7 +63,6 @@ struct MealsView: View {
             Text("Add meal", tableName: "Log")
           }
           .buttonStyle(.shadowFilled)
-          .keyboardShortcut("n", modifiers: .command)
           .accessibilityIdentifier(LogAccessibilityID.mealsAdd)
         }
         if overview.meals.isEmpty {

@@ -67,6 +67,17 @@
         }
       }
     },
+    "New Window": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Window"
+          }
+        }
+      }
+    },
     "Notebook": {
       "extractionState": "manual",
       "localizations": {

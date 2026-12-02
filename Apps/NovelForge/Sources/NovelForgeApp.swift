@@ -20,6 +20,9 @@ struct NovelForgeApp: App {
     #if DEBUG
       UITestMode.validateLaunch()
     #endif
+    #if os(macOS)
+      NSWindow.allowsAutomaticWindowTabbing = false
+    #endif
   }
 
   private var active: NovelForgeRuntimeSet { delegate.windows.active }

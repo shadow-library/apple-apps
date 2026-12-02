@@ -43,6 +43,7 @@ private struct TodayScreen: View {
   @State private var isKeepingRecovery = false
   @State private var generation = 0
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.undoManager) private var undoManager
 
   var body: some View {
     Group {
@@ -67,6 +68,8 @@ private struct TodayScreen: View {
     .navigationTitle(Text(MemoirDestination.today.title))
     .shadowScreen(.root)
     .task(id: generation) { await model.observe() }
+    .onChange(of: toasts.current?.id, initial: true) { TodayUndo.sync(toasts, with: undoManager) }
+    .onDisappear { TodayUndo.clear(toasts, in: undoManager) }
     .sheet(item: $presentation) { presentation in
       QuestActionSheet(host: model, presentation: presentation, dayLabel: dayLabel(for: presentation.occurrence), finished: finished)
     }

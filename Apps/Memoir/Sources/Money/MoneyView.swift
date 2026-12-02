@@ -39,7 +39,6 @@ struct MoneyView: View {
         NavigationLink(value: MemoirRoute.money(.newExpense)) {
           Label(title: { Text("Add expense", tableName: "Money") }, icon: { Image(systemName: "plus") })
         }
-        .keyboardShortcut("n", modifiers: [.command])
         .disabled(model.overview.state.value == .some(nil))
         .shadowBarItem()
         .accessibilityIdentifier(MoneyAccessibilityID.overviewAddExpense)

@@ -362,4 +362,118 @@ struct MemoirNavigatorTests {
 
     #expect(navigator.selection == .journal)
   }
+
+  @Test("should hold the routes of a sidebar open until the screen's stack takes them")
+  func holdsRoutesForTheStack() {
+    let navigator = MemoirNavigator(layout: .sidebar)
+
+    navigator.open(.money, pushing: [.money(.newExpense)])
+
+    #expect(navigator.selection == .money)
+    #expect(navigator.detailPath.isEmpty)
+    #expect(navigator.pendingRoutes == PendingRoutes(destination: .money, routes: [.money(.newExpense)]))
+
+    navigator.consumePendingRoutes(for: .today)
+
+    #expect(navigator.detailPath.isEmpty)
+
+    navigator.consumePendingRoutes(for: .money)
+
+    #expect(navigator.detailPath == [.money(.newExpense)])
+    #expect(navigator.pendingRoutes == nil)
+  }
+
+  @Test("should end on the routes of the latest open of the same screen")
+  func latestOpenWins() {
+    let navigator = MemoirNavigator(layout: .sidebar)
+
+    navigator.open(.money, pushing: [.money(.newExpense)])
+    navigator.open(.money, pushing: [.money(.budgets), .money(.newBudget)])
+    navigator.consumePendingRoutes(for: .money)
+
+    #expect(navigator.detailPath == [.money(.budgets), .money(.newBudget)])
+
+    navigator.open(.money, pushing: [.money(.newExpense)])
+    navigator.consumePendingRoutes(for: .money)
+
+    #expect(navigator.detailPath == [.money(.newExpense)])
+  }
+
+  @Test("should drop held routes when another screen is opened or the layout changes")
+  func dropsHeldRoutes() {
+    let navigator = MemoirNavigator(layout: .sidebar)
+    navigator.open(.money, pushing: [.money(.newExpense)])
+
+    navigator.open(.history)
+    navigator.consumePendingRoutes(for: .money)
+
+    #expect(navigator.selection == .history)
+    #expect(navigator.detailPath.isEmpty)
+
+    navigator.open(.money, pushing: [.money(.newExpense)])
+    navigator.layout = .tabs
+    navigator.layout = .sidebar
+    navigator.consumePendingRoutes(for: navigator.selection)
+
+    #expect(navigator.pendingRoutes == nil)
+  }
+
+  @Test("should push the add command's routes on its screen", arguments: [MemoirAdd.quest, .expense, .budget, .goal, .subscription])
+  func pushesAddRoutes(add: MemoirAdd) {
+    let sidebar = MemoirNavigator(layout: .sidebar)
+    sidebar.open(add.destination, pushing: add.routes)
+    sidebar.consumePendingRoutes(for: add.destination)
+
+    #expect(sidebar.selection == add.destination)
+    #expect(sidebar.detailPath == add.routes)
+
+    let tabs = MemoirNavigator(layout: .tabs)
+    tabs.open(add.destination, pushing: add.routes)
+
+    #expect(tabs.paths[add.destination.tab]?.suffix(add.routes.count) == add.routes[...])
+  }
+
+  @Test("should open the tab holding the screen with the routes above its root")
+  func opensWithRoutesInTabs() {
+    let navigator = MemoirNavigator(layout: .tabs)
+    let route = MemoirRoute.money(.newExpense)
+
+    navigator.open(.money, pushing: [route])
+
+    #expect(navigator.tab == .money)
+    #expect(navigator.paths[.money] == [route])
+
+    navigator.open(.quests, pushing: [.quest(.new)])
+
+    #expect(navigator.tab == .plan)
+    #expect(navigator.paths[.plan] == [.destination(.quests), .quest(.new)])
+  }
+
+  @Test("should open nothing for a screen the modules hide")
+  func ignoresAHiddenScreen() throws {
+    let navigator = MemoirNavigator(layout: .sidebar, modules: try selection([.quests, .hero]))
+    let before = navigator.selection
+
+    navigator.open(.money, pushing: [.money(.newExpense)])
+
+    #expect(navigator.selection == before)
+    #expect(navigator.detailPath.isEmpty)
+  }
+
+  @Test("should hold a command's move while unsaved journal text waits for an answer")
+  func holdsACommandForTheJournal() {
+    let navigator = MemoirNavigator(layout: .sidebar)
+    navigator.selection = .journal
+    navigator.journalDraft.text = "Kept"
+
+    navigator.addMeal()
+
+    #expect(navigator.selection == .journal)
+    #expect(!navigator.wantsMealEntry)
+
+    navigator.journalDraft.proceedLeave()
+
+    #expect(navigator.selection == .meals)
+    #expect(navigator.wantsMealEntry)
+  }
 }

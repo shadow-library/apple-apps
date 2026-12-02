@@ -41,7 +41,6 @@ struct QuestsView: View {
         NavigationLink(value: MemoirRoute.quest(.new)) {
           Label(title: { Text("New quest", tableName: "Quests") }, icon: { Image(systemName: "plus") })
         }
-        .keyboardShortcut("n", modifiers: [.command, .shift])
         .accessibilityIdentifier(QuestsAccessibilityID.listNewQuest)
         .shadowBarItem()
       }

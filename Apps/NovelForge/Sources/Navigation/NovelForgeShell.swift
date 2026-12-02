@@ -24,6 +24,7 @@ struct NovelForgeShell: View {
     layout
       .environment(library)
       .focusedSceneValue(\.newNovel, library.presenting == nil ? { library.present(.create) } : nil)
+      .focusedSceneValue(\.novelNavigator, library.selection.map { navigators.navigator(for: $0) })
       .onChange(of: NovelLayout(sizeClass: sizeClass), initial: true) { _, layout in navigators.layout = layout }
       .onChange(of: library.selection) { old, selection in
         if old == nil, selection != nil, columnVisibility == .doubleColumn { columnVisibility = .all }

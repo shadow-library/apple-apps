@@ -31,7 +31,6 @@ struct SubscriptionsView: View {
         NavigationLink(value: MemoirRoute.money(.newSubscription)) {
           Label(title: { Text("Add subscription", tableName: "Money") }, icon: { Image(systemName: "plus") })
         }
-        .keyboardShortcut("n", modifiers: [.command])
         .disabled(model.overview.state.value == .some(nil))
         .shadowBarItem()
         .accessibilityIdentifier(MoneyAccessibilityID.subscriptionsAdd)

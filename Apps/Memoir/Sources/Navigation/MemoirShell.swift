@@ -43,6 +43,8 @@ private struct MemoirShellLayout: View {
     .onChange(of: MemoirLayout(sizeClass: sizeClass), initial: true) { _, layout in navigator.layout = layout }
     .onChange(of: modules) { _, modules in navigator.modules = modules }
     .environment(navigator.journalDraft)
+    .environment(navigator)
+    .focusedSceneValue(\.memoirNavigator, navigator)
   }
 }
 

@@ -1942,6 +1942,17 @@
         }
       }
     },
+    "Quest Change": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quest Change"
+          }
+        }
+      }
+    },
     "Quiet Climber": {
       "extractionState": "manual",
       "localizations": {

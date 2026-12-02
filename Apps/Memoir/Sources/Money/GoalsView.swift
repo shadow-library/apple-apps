@@ -27,7 +27,6 @@ struct GoalsView: View {
         NavigationLink(value: MemoirRoute.money(.newGoal)) {
           Label(title: { Text("Add goal", tableName: "Money") }, icon: { Image(systemName: "plus") })
         }
-        .keyboardShortcut("n", modifiers: [.command])
         .disabled(!(model.savings.value?.canAddGoal ?? false))
         .shadowBarItem()
         .accessibilityIdentifier(MoneyAccessibilityID.goalsAdd)

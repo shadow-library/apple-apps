@@ -7,9 +7,13 @@ struct MemoirDestinationView: View {
   let context: MemoirScreenContext
   @Environment(MemoirModules.self) private var modules: MemoirModules?
   @Environment(JournalDraft.self) private var journalDraft
+  @Environment(MemoirNavigator.self) private var navigator: MemoirNavigator?
 
   var body: some View {
-    if modules?.shows(.destination(destination)) ?? true { screen }
+    Group {
+      if modules?.shows(.destination(destination)) ?? true { screen }
+    }
+    .onChange(of: navigator?.pendingRoutes, initial: true) { navigator?.consumePendingRoutes(for: destination) }
   }
 
   @ViewBuilder

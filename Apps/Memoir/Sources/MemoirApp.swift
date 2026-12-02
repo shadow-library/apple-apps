@@ -20,6 +20,9 @@ struct MemoirApp: App {
       UITestMode.validateLaunch()
       MemoirUITestMode.applyLaunchSettings()
     #endif
+    #if os(macOS)
+      NSWindow.allowsAutomaticWindowTabbing = false
+    #endif
   }
 
   private var windows: MemoirWindowRuntimes { delegate.windows }
@@ -53,6 +56,7 @@ struct MemoirApp: App {
     .onChange(of: scenePhase, initial: true) { _, phase in
       Task { await windows.phaseChanged(phase) }
     }
+    .commands { MemoirCommands() }
     #if os(macOS)
       Settings {
         MemoirSettingsScene(
