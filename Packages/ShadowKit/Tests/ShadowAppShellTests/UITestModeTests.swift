@@ -61,7 +61,7 @@ struct UITestModeTests {
     #expect(mode.options.animations == .off)
     #expect(mode.timeZone == nil)
     #expect(mode.colorScheme == nil)
-    #expect(mode.requiresDemoAI)
+    #expect(mode.requiresOfflineAI)
   }
 
   @Test("should refuse invalid options with the contract's code, and UI-test flags given without -ShadowUITest")

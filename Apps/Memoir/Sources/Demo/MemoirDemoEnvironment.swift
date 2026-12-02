@@ -127,10 +127,12 @@ extension DemoRule {
     replies: [.json(["amount": "14.80", "currency": .null, "merchant": "Harbour Street Bakery", "category": "food", "date": .null, "confidence": 1])])
 }
 
+extension DemoScript {
+  nonisolated static let memoir = DemoScript(rules: MemoirDemo.insightRules() + [.memoirReceipt], fallback: MemoirDemo.fallback)
+}
+
 extension AIServices {
   static func memoirDemo(pace: Duration = DemoModelProvider.readingPace) -> AIServices {
-    demo(
-      identity: .memoir, script: DemoScript(rules: MemoirDemo.insightRules + [.memoirReceipt], fallback: MemoirDemo.fallback), disclosures: ConsentDisclosure.memoirDemo,
-      requestGuard: { _ in nil }, pace: pace)
+    demo(identity: .memoir, script: .memoir, disclosures: ConsentDisclosure.memoirDemo, requestGuard: { _ in nil }, pace: pace)
   }
 }

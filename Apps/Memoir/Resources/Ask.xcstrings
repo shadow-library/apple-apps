@@ -155,6 +155,17 @@
         }
       }
     },
+    "Asking opens a request to allow your quests, progress and logs first. Nothing is read if you decline.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking opens a request to allow your quests, progress and logs first. Nothing is read if you decline."
+          }
+        }
+      }
+    },
     "Cancel": {
       "extractionState": "manual",
       "localizations": {

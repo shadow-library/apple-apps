@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import ShadowSyncRuntime
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The first run of an empty vault (`features/onboarding/onboarding-screen.tsx`): no account, the steps the chosen modules need, and the app after them.
 struct OnboardingView: View {
@@ -56,7 +55,7 @@ struct OnboardingView: View {
       restore.syncSettled = { await RestoreModel.settled(sync) }
       await restore.refresh()
     }
-    .fileImporter(isPresented: $restore.isPicking, allowedContentTypes: [.zip]) { result in Task { await restore.picked(result) } }
+    .restoreArchivePicker(restore)
     .sheet(isPresented: Binding(get: { restore.isPresentingConfirmation }, set: { if !$0 { restore.cancel() } })) {
       RestoreConfirmation(model: restore)
     }

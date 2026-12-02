@@ -9,6 +9,7 @@ nonisolated enum AskAccessibilityID {
   static let providerDemo = "memoir.ask.provider.demo"
   static let question = "memoir.ask.composer.question"
   static let submit = "memoir.ask.composer.submit"
+  static let consentNote = "memoir.ask.composer.consent-note"
   static let clear = "memoir.ask.composer.clear"
   static let notice = "memoir.ask.notice.banner"
   static let noticeFailure = "memoir.ask.notice.failure"
@@ -30,7 +31,7 @@ nonisolated enum AskAccessibilityID {
   static let noticeCallout = "memoir.ask.notice.callout"
 
   static let fixed: [String] = [
-    loadFailure, retry, providerCallout, providerSettings, providerRecheck, providerDemo, question, submit, clear, notice, noticeFailure, activeCard,
+    loadFailure, retry, providerCallout, providerSettings, providerRecheck, providerDemo, question, submit, consentNote, clear, notice, noticeFailure, activeCard,
     activeStatus, activeStop, activeRetry, spendCard, spendCap, historyToggle, scheduleCard, scheduleQuestion, scheduleTime, scheduleSet, scheduleChange,
     scheduleTurnOff, scheduleSave, scheduleCancel,
     noticeCallout,

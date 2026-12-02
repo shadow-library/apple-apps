@@ -1,15 +1,16 @@
 #if DEBUG
   import Foundation
   import MemoirCore
+  import ShadowAI
   import ShadowAppShell
   import ShadowCore
   import SwiftUI
   import Synchronization
 
   /// Debug builds only: a UI-test launch (`UITestMode`) as Memoir's seams take it. The clock and the zone are the launch's, or its scenario's when the
-  /// launch fixes none; the vault opens in the run's directory or in memory and is seeded once; device choices go to the `.uitest` suite; AI is the
-  /// demo's; rates are never fetched, Health is never read and reminders are never scheduled. Every other gate takes the vault for the owner's, so
-  /// budget closes run and Settings shows what the owner sees.
+  /// launch fixes none; the vault opens in the run's directory or in memory and is seeded once; device choices go to the `.uitest` suite; AI is a
+  /// scripted route of the owner's, not the demo; rates are never fetched, Health is never read and reminders are never scheduled. Every other gate
+  /// takes the vault for the owner's, so budget closes run and Settings shows what the owner sees.
   nonisolated struct MemoirUITestMode: Sendable {
     /// Read at launch, so a launch naming a scenario Memoir does not have stops there.
     @TaskLocal static var current: MemoirUITestMode? = launched(UITestMode.current)
@@ -217,10 +218,19 @@
     }
   }
 
+  extension DemoScript {
+    nonisolated static let memoirUITest = DemoScript(
+      rules: MemoirDemo.insightRules(
+        limitationNote: "The answer is scripted, so it supports only rough patterns.", quest: MemoirUITestScenario.everythingDefault.recordID(.quest, "walk"))
+        + [.memoirReceipt],
+      fallback: "This answer comes from a script on this device rather than from a model.")
+  }
+
   extension AIServices {
-    /// The demo's scripted answers under a UI test, so no flow needs a key and nothing is sent.
+    /// The owner's Anthropic route answered by a script under a UI test, so no flow needs a key, nothing is sent and no screen says it is the demo.
     static func memoirApp(in mode: MemoirUITestMode?, defaults: UserDefaults? = nil) -> AIServices {
-      mode == nil ? memoir(defaults: defaults) : memoirDemo()
+      guard let mode else { return memoir(defaults: defaults) }
+      return scripted(identity: .memoir, script: .memoirUITest, disclosures: ConsentDisclosure.memoir, requestGuard: { _ in nil }, defaults: defaults ?? mode.defaults())
     }
   }
 

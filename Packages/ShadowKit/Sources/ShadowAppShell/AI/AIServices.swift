@@ -156,7 +156,7 @@ public final class AIServices {
     let openRouterConfiguration = Self.openRouterConfiguration(identity: identity)
     self.init(
       identity: identity, keys: keys, settingsStore: settingsStore, settings: settingsStore.load(), transport: transport, disclosures: disclosures,
-      requestGuard: requestGuard, offersUnrestrictedModel: offersUnrestrictedModel, now: now, demo: nil,
+      requestGuard: requestGuard, offersUnrestrictedModel: offersUnrestrictedModel, now: now, demo: nil, scripted: nil,
       validation: validation ?? Self.liveValidation(configuration: openRouterConfiguration, transport: transport),
       listing: listing ?? { () async throws(ModelError) -> [RemoteModel] in
         try await OpenRouterProvider(configuration: openRouterConfiguration, credential: keys.credentialLoader(for: .openRouter), transport: transport).models()
@@ -166,7 +166,7 @@ public final class AIServices {
   private init(
     identity: AppIdentity, keys: ProviderKeys, settingsStore: AISettingsStore?, settings: AISettings, transport: any HTTPTransport & HTTPStreamingTransport,
     disclosures: [ConsentDisclosure], requestGuard: @escaping RequestGuard, offersUnrestrictedModel: Bool, now: @escaping @Sendable () -> Date,
-    demo: DemoModelProvider?, validation: @escaping CredentialValidation, listing: @escaping ModelListing
+    demo: DemoModelProvider?, scripted: DemoModelProvider?, validation: @escaping CredentialValidation, listing: @escaping ModelListing
   ) {
     let openRouterConfiguration = Self.openRouterConfiguration(identity: identity)
     self.identity = identity
@@ -189,7 +189,9 @@ public final class AIServices {
       openRouter = nil
       return
     }
-    anthropic = ProviderBinding(anthropic: AnthropicProvider(credential: keys.credentialLoader(for: .anthropic), transport: transport))
+    anthropic =
+      scripted.flatMap { ProviderBinding(origin: AnthropicConfiguration.defaultOrigin, provider: $0) }
+      ?? ProviderBinding(anthropic: AnthropicProvider(credential: keys.credentialLoader(for: .anthropic), transport: transport))
     openRouter = ProviderBinding(
       openRouter: OpenRouterProvider(configuration: openRouterConfiguration, credential: keys.credentialLoader(for: .openRouter), transport: transport))
   }
@@ -211,7 +213,7 @@ public final class AIServices {
     settings.provider = .demo
     return AIServices(
       identity: identity, keys: ProviderKeys(store: DemoKeyStore(), origins: [:]), settingsStore: nil, settings: settings, transport: transport,
-      disclosures: disclosures, requestGuard: requestGuard, offersUnrestrictedModel: false, now: now, demo: provider,
+      disclosures: disclosures, requestGuard: requestGuard, offersUnrestrictedModel: false, now: now, demo: provider, scripted: nil,
       validation: { (_, credential) async throws(ModelError) -> CredentialStatus in try await provider.validate(credential) },
       listing: { [] })
   }
@@ -268,6 +270,26 @@ public final class AIServices {
   }
 
   #if DEBUG
+    /// The owner's Anthropic route answered by `script` on this device, for a UI test that must read as the owner's app: it is not the demo (`isDemo` is false,
+    /// the provider is Anthropic and consent is asked of it), a placeholder key sits in an in-memory store, and nothing is sent.
+    public static func scripted(
+      identity: AppIdentity, script: DemoScript, disclosures: [ConsentDisclosure], requestGuard: @escaping RequestGuard, defaults: UserDefaults,
+      pace: Duration = .zero
+    ) -> AIServices {
+      let store = UITestMode.current?.secureStore(service: identity.aiKeychainService) ?? UITestKeychain().store(service: identity.aiKeychainService)
+      let keys = ProviderKeys.standard(store: store)
+      let transport = OfflineTransport()
+      let settingsStore = AISettingsStore(identity: identity, defaults: defaults)
+      let services = AIServices(
+        identity: identity, keys: keys, settingsStore: settingsStore, settings: settingsStore.load(), transport: transport, disclosures: disclosures,
+        requestGuard: requestGuard, offersUnrestrictedModel: false, now: { Date() }, demo: nil, scripted: DemoModelProvider(script: script, pace: pace),
+        validation: liveValidation(configuration: openRouterConfiguration(identity: identity), transport: transport), listing: { [] })
+      if let credential = keys.makeCredential(scriptedKey, for: .anthropic) { try? services.saveKey(credential, for: .anthropic) }
+      return services
+    }
+
+    private static let scriptedKey = "uitest-scripted-key"
+
     static func live(
       identity: AppIdentity, disclosures: [ConsentDisclosure], requestGuard: @escaping RequestGuard, offersUnrestrictedModel: Bool, defaults: UserDefaults?,
       in mode: UITestMode?

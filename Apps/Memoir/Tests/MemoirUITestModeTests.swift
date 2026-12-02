@@ -1,5 +1,6 @@
 import Foundation
 import MemoirCore
+import ShadowAI
 import ShadowAppShell
 import ShadowCore
 import ShadowStore
@@ -167,12 +168,13 @@ struct MemoirUITestModeTests {
     #expect(Set(MemoirDeviceDefaults(defaults: suite).forget()).isSuperset(of: [RatesDeviceSetting.key, ReminderDeviceSetting.key, HealthPreferences.key]))
   }
 
-  @Test("should answer with the demo's scripted AI, fetch no rates, schedule no reminder, read no Health and keep its own temporary folders")
+  @Test("should answer with a scripted AI of the owner's route, fetch no rates, schedule no reminder, read no Health and keep its own temporary folders")
   func shouldHoldEveryOutsideEffectBack() async throws {
     let mode = try mode()
     let health = HealthEnvironment.live(in: mode)
 
-    #expect(AIServices.memoirApp(in: mode).isDemo)
+    let ai = AIServices.memoirApp(in: mode)
+    #expect(!ai.isDemo && ai.hasUsableProvider && ai.settings.provider == .anthropic)
     await #expect(throws: RatesClientError.unavailable("a UI test fetches no exchange rates")) {
       try await MemoirRates.liveClient(in: mode).rates(for: [], on: Self.june15)
     }
@@ -184,7 +186,7 @@ struct MemoirUITestModeTests {
     #expect(MemoirTemporaryFolder.name("restores", in: mode) == "com.shadow.apps.memoir.uitest.restores")
   }
 
-  @Test("should take the launch's clock, zone, memory vault, demo AI and held-back effects at every entry point the app calls")
+  @Test("should take the launch's clock, zone, memory vault, scripted AI and held-back effects at every entry point the app calls")
   func shouldTakeTheLaunchAtEveryEntryPoint() throws {
     let mode = try mode(clock: .fixed(Self.instant, .frozen), timeZone: Self.tokyo)
 
@@ -195,12 +197,27 @@ struct MemoirUITestModeTests {
       #expect(try MemoirVaultOpener.appLocation() == .inMemory)
       #expect(MemoirExports.live.directory.lastPathComponent == "com.shadow.apps.memoir.uitest.exports")
       #expect(MemoirRestores.live.directory.lastPathComponent == "com.shadow.apps.memoir.uitest.restores")
-      #expect(AIServices.memoirApp().isDemo)
+      #expect(!AIServices.memoirApp().isDemo)
       #expect(MemoirRates.liveClient() is UITestRatesClient)
       #expect(ReminderScheduler.liveNotifications() is InertReminderNotifications)
       #expect(!HealthEnvironment.live().canRead)
       #expect(HealthEnvironment.live().source == nil)
     }
+  }
+
+  @Test("should build the restore archive of its scenario in the UI test's own temporary folder, and read it back as a restore preview")
+  func shouldBuildTheRestoreArchive() async throws {
+    defer { try? FileManager.default.removeItem(at: MemoirUITestRestoreSource.directory) }
+    let restores = MemoirRestores(directory: try temporaryDirectory())
+    defer { restores.clear() }
+
+    let archive = try await MemoirUITestRestoreSource.archive(appVersion: "1.0").get()
+    let preview = try await MemoirImporter.read(archive, into: restores)
+
+    #expect(archive.deletingLastPathComponent() == MemoirUITestRestoreSource.directory)
+    #expect(MemoirUITestRestoreSource.directory.lastPathComponent == "com.shadow.apps.memoir.uitest.restore-source")
+    #expect(preview.appVersion == "1.0")
+    #expect((preview.entries[.main] ?? 0) > 0)
   }
 
   @Test("should open the app's vault in the run's directory for a disk vault")

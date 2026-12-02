@@ -34,36 +34,49 @@ public enum MemoirDemo {
 
   public static let fallback = "This is the demo, so this answer comes from a script on this device rather than from a model."
 
-  /// The insight call's replies, given in turn; each suggestion names a quest the seed creates, so the guardrails keep it.
-  public static var insightRules: [DemoRule] {
-    [DemoRule(DemoMatch(schema: InsightPrompt.schemaName), replies: insightReplies.map(DemoReply.json))]
+  public static let demoLimitation = "This is the demo: the answer is scripted, and a week of sample data supports only rough patterns."
+
+  /// A question naming one of these is answered about spending; none of them occurs in the data an insight call carries around the question.
+  static let spendingPhrases = ["spending", "spent", "spend on", "my money"]
+
+  /// The insight call's replies, the spending one first for a question naming spending and the general one otherwise; each suggestion names a quest the
+  /// seed creates, or `quest` when a vault holds others, so the guardrails keep it.
+  public static func insightRules(limitationNote: String = demoLimitation, quest: UUID? = nil) -> [DemoRule] {
+    let replies = insightReplies(limitationNote: limitationNote, quest: quest)
+    return spendingPhrases.map { DemoRule(DemoMatch(schema: InsightPrompt.schemaName, phrase: $0), replies: [.json(replies[1])]) }
+      + [DemoRule(DemoMatch(schema: InsightPrompt.schemaName), replies: [.json(replies[0])])]
   }
 
-  static var insightReplies: [JSONValue] {
+  static func insightReplies(limitationNote: String = demoLimitation, quest: UUID? = nil) -> [JSONValue] {
+    [generalReply(limitationNote: limitationNote, quest: quest ?? reading), spendingReply(limitationNote: limitationNote, quest: quest ?? walk)]
+  }
+
+  private static func generalReply(limitationNote: String, quest: UUID) -> JSONValue {
     [
-      [
-        "answer": .string(
-          "Over the past week your morning quests held best: the three lines were written on six of seven days and the walk happened on five. Evening reading slipped on the days that also had a late expense or a long work day logged."
-        ),
-        "patterns": ["Morning quests are kept far more often than evening ones.", "Reading slips on the days a journal entry mentions work running late."],
-        "suggestions": [
-          [
-            "kind": "shift_time", "questId": .string(reading.uuidString.lowercased()),
-            "text": "Try reading at nine instead of half past, before the evening fills up.",
-          ]
-        ],
-        "limitationNote": "This is the demo: the answer is scripted, and a week of sample data supports only rough patterns.",
+      "answer": .string(
+        "Over the past week your morning quests held best: the three lines were written on six of seven days and the walk happened on five. Evening reading slipped on the days that also had a late expense or a long work day logged."
+      ),
+      "patterns": ["Morning quests are kept far more often than evening ones.", "Reading slips on the days a journal entry mentions work running late."],
+      "suggestions": [
+        [
+          "kind": "shift_time", "questId": .string(quest.uuidString.lowercased()),
+          "text": "Try reading at nine instead of half past, before the evening fills up.",
+        ]
       ],
-      [
-        "answer": .string(
-          "Spending was steady through the week, with food and groceries the largest share. The days you walked in the morning were also the days with the fewest small purchases."
-        ),
-        "patterns": ["Food and groceries make up most of the week's spending."],
-        "suggestions": [
-          ["kind": "adjust_duration", "questId": .string(walk.uuidString.lowercased()), "text": "A shorter walk on busy mornings may keep it going."]
-        ],
-        "limitationNote": "This is the demo: the answer is scripted, and a week of sample data supports only rough patterns.",
+      "limitationNote": .string(limitationNote),
+    ]
+  }
+
+  private static func spendingReply(limitationNote: String, quest: UUID) -> JSONValue {
+    [
+      "answer": .string(
+        "Spending has been steady lately, with food and groceries the largest share. The days you walked in the morning were also the days with the fewest small purchases."
+      ),
+      "patterns": ["Food and groceries make up most of the spending."],
+      "suggestions": [
+        ["kind": "adjust_duration", "questId": .string(quest.uuidString.lowercased()), "text": "A shorter walk on busy mornings may keep it going."]
       ],
+      "limitationNote": .string(limitationNote),
     ]
   }
 

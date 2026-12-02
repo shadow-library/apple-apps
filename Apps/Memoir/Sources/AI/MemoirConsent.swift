@@ -46,7 +46,7 @@ extension AIServices {
     live(identity: .memoir, disclosures: ConsentDisclosure.memoir, requestGuard: { _ in nil }, defaults: defaults)
   }
 
-  /// The app's own: the owner's live services, or under a UI test the demo's (`memoirApp(in:defaults:)`).
+  /// The app's own: the owner's live services, or under a UI test the scripted route (`memoirApp(in:defaults:)`).
   static func memoirApp() -> AIServices {
     #if DEBUG
       memoirApp(in: MemoirUITestMode.current)

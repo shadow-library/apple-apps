@@ -123,6 +123,11 @@ final class AskModel {
     return board.value?.active?.status != .running
   }
 
+  var asksBeforeReading: Bool {
+    guard case .ready(let granted) = setup else { return false }
+    return !granted.contains(.call)
+  }
+
   func run() async {
     await refreshSetup()
     defer {

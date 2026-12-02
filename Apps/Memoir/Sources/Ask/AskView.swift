@@ -180,6 +180,7 @@ extension AskConsentKind {
 
 struct AskComposer: View {
   @Bindable var model: AskModel
+  @FocusState private var isQuestionFocused: Bool
 
   var body: some View {
     ShadowCard {
@@ -194,8 +195,10 @@ struct AskComposer: View {
         .disabled(model.isSubmitting)
         .accessibilityLabel(Text("Your question", tableName: "Ask"))
         .accessibilityIdentifier(AskAccessibilityID.question)
+        .focused($isQuestionFocused)
         HStack(spacing: Spacing.space3) {
           Button {
+            isQuestionFocused = false
             Task { await model.submit() }
           } label: {
             if model.isSubmitting { ProgressView() } else { Text("Ask", tableName: "Ask") }
@@ -215,6 +218,12 @@ struct AskComposer: View {
         Text("What Memoir may read is decided by your consents, not by this question.", tableName: "Ask")
           .shadowFont(.footnote)
           .foregroundStyle(ShadowColor.textSecondary)
+        if model.asksBeforeReading {
+          Text("Asking opens a request to allow your quests, progress and logs first. Nothing is read if you decline.", tableName: "Ask")
+            .shadowFont(.footnote)
+            .foregroundStyle(ShadowColor.textSecondary)
+            .accessibilityIdentifier(AskAccessibilityID.consentNote)
+        }
       }
     } header: {
       AskCardHeader(Text("Ask a question", tableName: "Ask"))

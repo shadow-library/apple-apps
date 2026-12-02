@@ -139,4 +139,30 @@ struct DemoServicesTests {
     try world.services.keys.save(try #require(world.services.keys.makeCredential(SettingsFixtures.secret, for: .anthropic)), for: .anthropic)
     #expect(world.services.hasUsableProvider)
   }
+
+  #if DEBUG
+    @Test("should answer a scripted UI-test route as the owner's Anthropic route, not as the demo, and send nothing")
+    func shouldAnswerAScriptedRouteAsTheOwnersAnthropic() async throws {
+      let store = try ShellStore.open()
+      let defaults = try #require(UserDefaults(suiteName: "shell.scripted.\(UUID().uuidString)"))
+      let services = AIServices.scripted(
+        identity: .fixture, script: DemoScript(rules: [DemoRule(DemoMatch(phrase: "hello"), replies: [.text("Hi there.")])], fallback: "Nothing."),
+        disclosures: [.fixtureText], requestGuard: { _ in nil }, defaults: defaults)
+
+      #expect(!services.isDemo && services.hasUsableProvider)
+      #expect(services.settings.provider == .anthropic)
+      let request = try #require(await Self.consentRequest(services, store))
+      #expect(request.provider == .anthropic && request.host == "api.anthropic.com")
+      try await services.grant(request, in: store)
+      let chat = try await services.router(store: store).prepare(Self.call)
+      var text = ""
+      for try await event in chat.provider.stream(chat.request(system: [], messages: [.user("Hello")])) {
+        if case .textDelta(let delta) = event { text += delta }
+      }
+      await chat.settled()
+
+      #expect(text == "Hi there.")
+      #expect(try await services.grantedConsents(in: store).map(\.provider) == [.anthropic])
+    }
+  #endif
 }
