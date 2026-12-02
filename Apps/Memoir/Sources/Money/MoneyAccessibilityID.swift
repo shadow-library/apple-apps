@@ -23,6 +23,7 @@ nonisolated enum MoneyAccessibilityID {
 
   static let budgetsAdd = "memoir.money.budgets.add"
   static let budgetsFailure = "memoir.money.budgets.failure"
+  static let budgetsEndedShowAll = "memoir.money.budgets.ended-show-all"
   static let budgetsUnreadable = "memoir.money.budgets.unreadable"
   static let budgetsHomeCurrencyNote = "memoir.money.budgets.home-currency-note"
   static let budgetsConsolidated = "memoir.money.budgets.consolidated"
@@ -225,6 +226,7 @@ nonisolated enum MoneyAccessibilityID {
   static let goalFormLoadFailure = "memoir.money.goal-form.load-failure"
   static let goalsNoCurrency = "memoir.money.goals.no-currency"
   static let goalGone = "memoir.money.goal.gone"
+  static let goalDeletedBack = "memoir.money.goal.deleted-back"
   static let overviewNoCurrency = "memoir.money.overview.no-currency"
   static let subscriptionFormGone = "memoir.money.subscription-form.gone"
   static let subscriptionFormLoadFailure = "memoir.money.subscription-form.load-failure"
@@ -252,6 +254,7 @@ nonisolated enum MoneyAccessibilityID {
     overviewSubscriptionsAll,
     budgetsAdd,
     budgetsFailure,
+    budgetsEndedShowAll,
     budgetsUnreadable,
     budgetsHomeCurrencyNote,
     budgetsConsolidated,
@@ -440,6 +443,7 @@ nonisolated enum MoneyAccessibilityID {
     goalFormLoadFailure,
     goalsNoCurrency,
     goalGone,
+    goalDeletedBack,
     overviewNoCurrency,
     subscriptionFormGone,
     subscriptionFormLoadFailure,

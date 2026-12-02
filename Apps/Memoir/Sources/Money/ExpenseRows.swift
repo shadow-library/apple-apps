@@ -10,6 +10,7 @@ struct ExpenseRows: View {
   let locale: Locale
   @State private var rateEntry: ExpenseRecord?
   @State private var refunding: ExpenseRecord?
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     if listing.rows.items.isEmpty {
@@ -26,6 +27,7 @@ struct ExpenseRows: View {
           let key = row.expense.id
           let link = NavigationLink(value: MemoirRoute.money(.expense(row.expense.id))) { ExpenseRowView(content: content) }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: content.spoken))
             .accessibilityIdentifier(MoneyAccessibilityID.expenseRow(key))
           let canRefund = row.expense.amountMinor > 0
           if content.isRatePending || canRefund {
@@ -50,6 +52,7 @@ struct ExpenseRows: View {
           } else {
             link
           }
+          if dynamicTypeSize.isAccessibilitySize && row.expense.id != listing.rows.items.last?.expense.id { Divider() }
         }
       }
       .sheet(isPresented: Binding(get: { rateEntry != nil }, set: { if !$0 { rateEntry = nil } })) {

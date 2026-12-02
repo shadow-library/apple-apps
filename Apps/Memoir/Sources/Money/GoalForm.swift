@@ -36,7 +36,7 @@ final class GoalForm {
     self.format = format
     opening = goal.map(GoalDraft.init)
     name = goal?.name ?? ""
-    symbol = goal?.symbol ?? GoalCopy.symbols[0]
+    symbol = goal?.symbol ?? GoalCopy.defaultSymbol
     targetText = goal.map { MoneyText.editable($0.targetMinor, $0.currency, format: format) } ?? ""
     hasTargetDate = goal?.targetDate != nil
     targetDate = goal?.targetDate ?? today.adding(months: 6) ?? today

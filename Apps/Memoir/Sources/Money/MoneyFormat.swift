@@ -17,6 +17,11 @@ nonisolated enum MoneyText {
     return decimal(minor, exponent: exponent).formatted(.currency(code: currency.code).locale(locale).precision(.fractionLength(exponent)))
   }
 
+  static func spoken(_ minor: Int64, _ currency: CurrencyCode, locale: Locale) -> String {
+    guard let exponent = exponent(of: currency) else { return "\(minor) \(currency.code)" }
+    return decimal(minor, exponent: exponent).formatted(.currency(code: currency.code).presentation(.fullName).locale(locale).precision(.fractionLength(exponent)))
+  }
+
   static func formatted(_ amount: MoneyAmount, locale: Locale) -> String {
     formatted(amount.amountMinor, amount.currency, locale: locale)
   }

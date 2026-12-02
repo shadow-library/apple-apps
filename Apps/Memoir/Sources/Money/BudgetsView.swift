@@ -64,10 +64,13 @@ struct BudgetsView: View {
         }
         ShadowAdaptiveColumns {
           MoneyCard(Text("Your budgets", tableName: "Money")) {
-            ForEach(standings.budgets) { standing in
+            ForEach(standings.running) { standing in
               BudgetLink(content: BudgetRowContent(standing, locale: locale), isHome: standing.budget.isHome) { await model.delete(standing.id) }
                 .disabled(model.working.contains(standing.id))
             }
+          }
+          if !standings.ended.isEmpty {
+            EndedBudgets(model: model, ended: standings.ended)
           }
           if standings.offersConsolidated {
             MoneyCard(Text("Added up", tableName: "Money")) {
@@ -85,6 +88,39 @@ struct BudgetsView: View {
         }
       }
       .padding(Spacing.space4)
+    }
+  }
+}
+
+struct EndedBudgets: View {
+  static let shownFirst = 3
+  let model: BudgetsModel
+  let ended: [BudgetPeriodStanding]
+  @State private var showsAll = false
+  @Environment(\.locale) private var locale
+
+  static func shown<T>(_ ended: [T], showsAll: Bool) -> [T] {
+    showsAll ? ended : Array(ended.prefix(shownFirst))
+  }
+
+  static func offersMore<T>(_ ended: [T], showsAll: Bool) -> Bool {
+    !showsAll && ended.count > shownFirst
+  }
+
+  var body: some View {
+    MoneyCard(Text("Ended trips", tableName: "Money")) {
+      ForEach(Self.shown(ended, showsAll: showsAll)) { standing in
+        BudgetLink(content: BudgetRowContent(standing, locale: locale), isHome: false) { await model.delete(standing.id) }
+          .disabled(model.working.contains(standing.id))
+      }
+      if Self.offersMore(ended, showsAll: showsAll) {
+        Button {
+          showsAll = true
+        } label: {
+          Text("Show \(ended.count - Self.shownFirst) earlier", tableName: "Money")
+        }
+        .accessibilityIdentifier(MoneyAccessibilityID.budgetsEndedShowAll)
+      }
     }
   }
 }

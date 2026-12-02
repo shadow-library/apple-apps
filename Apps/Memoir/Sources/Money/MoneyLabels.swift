@@ -43,7 +43,7 @@ nonisolated enum MoneyLabels {
     case "shopping": "bag"
     case "home": "house"
     case "subs": "repeat"
-    default: "questionmark"
+    default: "tag"
     }
   }
 

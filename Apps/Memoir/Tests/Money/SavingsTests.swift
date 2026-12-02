@@ -243,10 +243,12 @@ struct GoalFormTests {
   func offersSymbols() async throws {
     let world = try await W(goals: [])
     var goal = W.goal(W.bike)
-    goal.symbol = "star.fill"
+    goal.symbol = "circle.hexagongrid"
     let form = GoalForm(editing: goal, home: MoneyFixture.euro, today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
-    #expect(form.symbols.first == "star.fill" && form.symbols.count == GoalCopy.symbols.count + 1)
-    for symbol in GoalCopy.symbols { #expect(GoalCopy.symbolName(symbol) != GoalCopy.symbolName("star.fill"), "\(symbol) has its own name") }
+    #expect(form.symbols.first == "circle.hexagongrid" && form.symbols.count == GoalCopy.symbols.count + 1)
+    for symbol in GoalCopy.symbols {
+      #expect(GoalCopy.symbolName(symbol) != GoalCopy.symbolName("circle.hexagongrid") || symbol == GoalCopy.defaultSymbol, "\(symbol) has its own name")
+    }
   }
 }
 

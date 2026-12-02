@@ -1034,6 +1034,29 @@
         }
       }
     },
+    "%lld weeks in a row": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld week in a row"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld weeks in a row"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "+%lld XP": {
       "extractionState": "manual",
       "localizations": {
@@ -1850,6 +1873,17 @@
         }
       }
     },
+    "Back to goals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to goals"
+          }
+        }
+      }
+    },
     "Back to the default.": {
       "extractionState": "manual",
       "localizations": {
@@ -2500,6 +2534,17 @@
         }
       }
     },
+    "Ended trips": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ended trips"
+          }
+        }
+      }
+    },
     "Enter a name": {
       "extractionState": "manual",
       "localizations": {
@@ -2573,6 +2618,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entered in your base currency."
+          }
+        }
+      }
+    },
+    "Error code %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error code %@"
           }
         }
       }
@@ -2743,6 +2799,17 @@
         }
       }
     },
+    "Expenses that bought it keep their savings part.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expenses that bought it keep their savings part."
+          }
+        }
+      }
+    },
     "Fill later": {
       "extractionState": "manual",
       "localizations": {
@@ -2772,6 +2839,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filling now"
+          }
+        }
+      }
+    },
+    "Finished over by %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finished over by %@"
+          }
+        }
+      }
+    },
+    "Finished within budget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finished within budget"
           }
         }
       }
@@ -3117,6 +3206,28 @@
         }
       }
     },
+    "It moves to the bought goals for good, and what it held beyond the expenses that bought it goes back to savings. You can’t undo this.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It moves to the bought goals for good, and what it held beyond the expenses that bought it goes back to savings. You can’t undo this."
+          }
+        }
+      }
+    },
+    "It moves to the bought goals for good, what it held beyond the expenses that bought it goes back to savings, and its rewards go to your hero. You can’t undo this.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It moves to the bought goals for good, what it held beyond the expenses that bought it goes back to savings, and its rewards go to your hero. You can’t undo this."
+          }
+        }
+      }
+    },
     "It needs about %@ more a month, about %@ a day.": {
       "extractionState": "manual",
       "localizations": {
@@ -3216,13 +3327,25 @@
         }
       }
     },
-    "Last week counts: %lld of %lld days logged": {
+    "Last week counts: %lld days logged, goal met": {
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last week counts: %lld of %lld days logged"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Last week counts: %lld day logged, goal met"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Last week counts: %lld days logged, goal met"
+                }
+              }
+            }
           }
         }
       }
@@ -3403,6 +3526,17 @@
         }
       }
     },
+    "Mark this goal as bought?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark this goal as bought?"
+          }
+        }
+      }
+    },
     "Marked essential. Goal tips won’t suggest spending less on it.": {
       "extractionState": "manual",
       "localizations": {
@@ -3432,29 +3566,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Money streak"
-          }
-        }
-      }
-    },
-    "Money streak: %lld weeks": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Money streak: %lld week"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Money streak: %lld weeks"
-                }
-              }
-            }
           }
         }
       }
@@ -4560,6 +4671,17 @@
         }
       }
     },
+    "Show %lld earlier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %lld earlier"
+          }
+        }
+      }
+    },
     "Show all": {
       "extractionState": "manual",
       "localizations": {
@@ -5250,6 +5372,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "This week"
+          }
+        }
+      }
+    },
+    "This week: %lld days logged, goal met": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This week: %lld day logged, goal met"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This week: %lld days logged, goal met"
+                }
+              }
+            }
           }
         }
       }

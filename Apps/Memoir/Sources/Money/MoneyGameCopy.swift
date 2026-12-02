@@ -5,7 +5,7 @@ import ShadowAppShell
 /// Money in the game's words on the Money screen and in the money cards Today shows, localized in `Money.xcstrings`.
 enum MoneyGameCopy {
   static func streak(_ weeks: Int) -> String {
-    String(localized: "Money streak: \(weeks) weeks", table: "Money")
+    String(localized: "\(weeks) weeks in a row", table: "Money")
   }
 
   static var notStarted: String {
@@ -13,13 +13,22 @@ enum MoneyGameCopy {
   }
 
   static func week(_ week: MoneyWeekProgress) -> String {
-    String(localized: "This week: \(week.covered.count) of \(week.required) days logged", table: "Money")
+    self.week(covered: week.covered.count, required: week.required)
+  }
+
+  static func week(covered: Int, required: Int) -> String {
+    guard covered >= required else { return String(localized: "This week: \(covered) of \(required) days logged", table: "Money") }
+    return String(localized: "This week: \(covered) days logged, goal met", table: "Money")
   }
 
   /// The week before, while its last days can still be logged.
   static func settling(_ week: MoneyWeekProgress) -> String {
-    guard !week.isAccounted else { return String(localized: "Last week counts: \(week.covered.count) of \(week.required) days logged", table: "Money") }
-    return String(localized: "Last week: \(week.covered.count) of \(week.required) days logged, still open", table: "Money")
+    settling(covered: week.covered.count, required: week.required)
+  }
+
+  static func settling(covered: Int, required: Int) -> String {
+    guard covered < required else { return String(localized: "Last week counts: \(covered) days logged, goal met", table: "Money") }
+    return String(localized: "Last week: \(covered) of \(required) days logged, still open", table: "Money")
   }
 
   static func savingStreak(_ closes: Int) -> String {

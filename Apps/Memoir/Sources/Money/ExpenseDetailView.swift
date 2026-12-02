@@ -106,7 +106,7 @@ struct ExpenseDetailView: View {
   private func content(_ expense: ExpenseRecord) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
-        if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.expenseFailure) }
+        if let failure = model.failure { MoneyFailureMessage(failure: failure, identifier: MoneyAccessibilityID.expenseFailure) }
         ShadowAdaptiveColumns {
           summary(expense)
           details(expense)
@@ -128,8 +128,12 @@ struct ExpenseDetailView: View {
   private func summary(_ expense: ExpenseRecord) -> some View {
     let typed = MoneyText.formatted(expense.amountMinor, expense.currency, locale: locale)
     let shown = model.home.flatMap { home in model.inHome?.minor.map { MoneyText.formatted($0, home, locale: locale) } } ?? typed
+    let spoken =
+      model.home.flatMap { home in model.inHome?.minor.map { MoneyText.spoken($0, home, locale: locale) } }
+      ?? MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)
     return ShadowCard {
       Text(verbatim: shown).shadowFont(.largeTitle).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
+        .accessibilityLabel(Text(verbatim: spoken))
         .accessibilityIdentifier(MoneyAccessibilityID.expenseSummary)
       MoneyProse(Text(verbatim: rateLine(expense, typed: typed))).accessibilityIdentifier(MoneyAccessibilityID.expenseRateLine)
       if let refund = model.refund {
@@ -191,6 +195,9 @@ struct ExpenseDetailView: View {
       } label: {
         Text("Amount as entered", tableName: "Money")
       }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text("Amount as entered", tableName: "Money"))
+      .accessibilityValue(Text(verbatim: MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)))
       .accessibilityIdentifier(MoneyAccessibilityID.expenseAmount)
       LabeledContent {
         Text(verbatim: converted(expense))
@@ -225,7 +232,7 @@ struct ExpenseDetailView: View {
       identifier: MoneyAccessibilityID.expenseDeleted
     ) {
       VStack(spacing: Spacing.space2) {
-        if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.expenseFailure) }
+        if let failure = model.failure { MoneyFailureMessage(failure: failure, identifier: MoneyAccessibilityID.expenseFailure) }
         if deletion.canUndo {
           Button {
             Task { await model.undo() }

@@ -82,6 +82,7 @@ struct ExpenseRowContent: Equatable {
   let isRatePending: Bool
   let hasReceipt: Bool
   let refund: String?
+  let spoken: String
 
   init(_ row: ExpenseRow, home: CurrencyCode?, categoryName: (CategoryKey) -> String, locale: Locale) {
     let expense = row.expense
@@ -92,48 +93,102 @@ struct ExpenseRowContent: Equatable {
     hasReceipt = expense.receipt != nil
     refund = row.refund.map { RefundLabels.badge($0, currency: expense.currency, locale: locale) }
     let typed = MoneyText.formatted(expense.amountMinor, expense.currency, locale: locale)
+    let typedSpoken = MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)
     let foreign = home.map { $0 != expense.currency } ?? false
+    let spokenAmount: String
+    var spokenSecondary: String?
     switch (row.inHome, home) {
     case (.converted(let minor), let home?):
       amount = MoneyText.formatted(minor, home, locale: locale)
+      spokenAmount = MoneyText.spoken(minor, home, locale: locale)
       secondary = foreign ? typed : nil
+      spokenSecondary = foreign ? typedSpoken : nil
       isRatePending = false
     case (.awaitingRate, _):
       amount = typed
+      spokenAmount = typedSpoken
       secondary = foreign ? String(localized: "Rate pending", table: "Money") : nil
+      spokenSecondary = secondary
       isRatePending = foreign
     default:
       amount = typed
+      spokenAmount = typedSpoken
       secondary = foreign ? String(localized: "Can’t be converted", table: "Money") : nil
+      spokenSecondary = secondary
       isRatePending = false
     }
+    let receiptNote = hasReceipt ? String(localized: "Receipt attached", table: "Money") : nil
+    spoken = [title, title == category ? nil : category, date, spokenAmount, refund, spokenSecondary, receiptNote].compactMap(\.self).joined(separator: ", ")
   }
 }
 
 struct ExpenseRowView: View {
   let content: ExpenseRowContent
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
-    ShadowListRow(
-      title: Text(verbatim: content.title),
-      subtitle: Text(verbatim: [content.category, content.date].joined(separator: " · ")),
-      caption: content.hasReceipt ? Text("Receipt attached", tableName: "Money") : nil,
-      accessory: .chevron
-    ) {
-      ShadowSymbolTile(systemImage: content.symbol)
-    } trailing: {
-      VStack(alignment: .trailing, spacing: Spacing.space05) {
-        Text(verbatim: content.amount).shadowFont(.body).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
-        if let refund = content.refund {
-          ShadowBadge(Text(verbatim: refund))
-        }
-        if let secondary = content.secondary {
-          Text(verbatim: secondary).shadowFont(.caption).monospacedDigit()
-            .foregroundStyle(content.isRatePending ? ShadowColor.warningText : ShadowColor.textSecondary)
+    if dynamicTypeSize.isAccessibilitySize {
+      stacked
+    } else {
+      ShadowListRow(
+        title: Text(verbatim: content.title),
+        subtitle: Text(verbatim: [content.category, content.date].joined(separator: " · ")),
+        caption: content.hasReceipt ? Text("Receipt attached", tableName: "Money") : nil,
+        accessory: .chevron
+      ) {
+        ShadowSymbolTile(systemImage: content.symbol)
+      } trailing: {
+        VStack(alignment: .trailing, spacing: Spacing.space05) {
+          Text(verbatim: content.amount).shadowFont(.body).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
+          if let refund = content.refund {
+            ShadowBadge(Text(verbatim: refund))
+          }
+          if let secondary = content.secondary {
+            Text(verbatim: secondary).shadowFont(.caption).monospacedDigit()
+              .foregroundStyle(content.isRatePending ? ShadowColor.warningText : ShadowColor.textSecondary)
+          }
         }
       }
+      .shadowListRowSingleLineTitle()
     }
-    .shadowListRowSingleLineTitle()
+  }
+
+  private var stacked: some View {
+    VStack(alignment: .leading, spacing: Spacing.space1) {
+      ShadowListRow(
+        title: Text(verbatim: content.title),
+        subtitle: Text(verbatim: [content.category, content.date].joined(separator: " · ")),
+        caption: content.hasReceipt ? Text("Receipt attached", tableName: "Money") : nil,
+        accessory: .chevron
+      ) {
+        ShadowSymbolTile(systemImage: content.symbol)
+      }
+      Text(verbatim: content.amount).shadowFont(.headline).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
+      if let refund = content.refund {
+        ShadowBadge(Text(verbatim: refund))
+      }
+      if let secondary = content.secondary {
+        Text(verbatim: secondary).shadowFont(.subheadline).monospacedDigit()
+          .foregroundStyle(content.isRatePending ? ShadowColor.warningText : ShadowColor.textSecondary)
+      }
+    }
+    .padding(.vertical, Spacing.space2)
+  }
+}
+
+struct MoneyFailureMessage: View {
+  let failure: PresentedError
+  let identifier: String
+
+  var body: some View {
+    ShadowValidationMessage(failure.text, identifier: identifier).moneyFailureSpeech(failure)
+  }
+}
+
+extension View {
+  func moneyFailureSpeech(_ failure: PresentedError) -> some View {
+    accessibilityLabel(Text(verbatim: failure.headline))
+      .accessibilityValue(failure.detail.map { Text("Error code \($0)", tableName: "Money") } ?? Text(verbatim: ""))
   }
 }
 
@@ -213,4 +268,11 @@ struct MoneyRateField: View {
   }
 
   private var label: Text { Text("\(home.code) for 1 \(currency.code)", tableName: "Money") }
+}
+
+extension View {
+  @ViewBuilder
+  func accessibilityHint(_ hint: Text, when condition: Bool) -> some View {
+    if condition { accessibilityHint(hint) } else { self }
+  }
 }

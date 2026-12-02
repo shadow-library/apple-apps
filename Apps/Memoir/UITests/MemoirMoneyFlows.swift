@@ -568,8 +568,9 @@ nonisolated final class MemoirGoalFlows: MemoirMoneyFlowCase {
           try context.openGoals()
           try context.tapRevealed(MoneyAccessibilityID.goalRow(headphones))
           try context.tapRevealed(MoneyAccessibilityID.goalMarkBought)
+          try context.tap(MoneyAccessibilityID.goalConfirm)
         } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.goalFailure, contains: [FinanceCode.goalNotPurchased])
+          try context.expectErrorCode(MoneyAccessibilityID.goalFailure, FinanceCode.goalNotPurchased)
           try context.waitFor(MoneyAccessibilityID.goalMarkBought)
         }
       ]
@@ -610,6 +611,7 @@ nonisolated final class MemoirGoalFlows: MemoirMoneyFlowCase {
           try context.navigateBack()
           try context.tapRevealed(MoneyAccessibilityID.goalRow(bike))
           try context.tapRevealed(MoneyAccessibilityID.goalMarkBought)
+          try context.tap(MoneyAccessibilityID.goalConfirm)
         } assertions: { context in
           try context.waitFor(MoneyAccessibilityID.goalNoticeRewarded)
           try context.waitForAbsence(MoneyAccessibilityID.goalMarkBought, timeout: 5)
@@ -758,7 +760,7 @@ private final class Captured {
   }
 }
 
-private enum ScenarioRecord: String {
+enum ScenarioRecord: String {
   case budget
   case goal
   case expense
@@ -771,7 +773,7 @@ private enum ScenarioRecord: String {
   }
 }
 
-private enum MoneyRowPrefix {
+enum MoneyRowPrefix {
   private static let probe = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
 
   static let expense = String(MoneyAccessibilityID.expenseRow(probe).dropLast(probe.uuidString.count))
@@ -987,6 +989,18 @@ extension FlowContext {
     guard !excludes.contains(where: label.contains) else {
       throw FlowExpectationFailure("\(identifier) reads “\(label)”, which holds \(excludes.filter(label.contains))", file: file, line: line)
     }
+  }
+
+  fileprivate func expectErrorCode(_ identifier: String, _ code: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    try reveal(identifier, file: file, line: line)
+    let deadline = Date().addingTimeInterval(10)
+    var value = ""
+    repeat {
+      value = (element(identifier).value as? String) ?? ""
+      if value.contains(code) { return }
+      Thread.sleep(forTimeInterval: 0.25)
+    } while Date() < deadline
+    throw FlowExpectationFailure("\(identifier) holds the value “\(value)”, which lacks the code \(code)", file: file, line: line)
   }
 
   /// Several notes share one identifier; one of them must hold `needle`.

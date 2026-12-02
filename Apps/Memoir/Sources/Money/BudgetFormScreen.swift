@@ -117,6 +117,9 @@ private struct BudgetFormFields: View {
             Text("Currency", tableName: "Money")
           }
           .disabled(!form.canChangeKindAndCurrency)
+          .accessibilityHint(
+            Text("A budget keeps its currency and kind. To use another, add a new budget.", tableName: "Money"), when: !form.canChangeKindAndCurrency
+          )
           .accessibilityIdentifier(MoneyAccessibilityID.budgetFormCurrency)
         }
       } footer: {

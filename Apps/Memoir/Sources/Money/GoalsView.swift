@@ -54,7 +54,7 @@ private struct GoalsList: View {
   var body: some View {
     List {
       if let failure = model.failure {
-        Section { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.goalsFailure) }
+        Section { MoneyFailureMessage(failure: failure, identifier: MoneyAccessibilityID.goalsFailure) }
       } else if let notice = model.notice {
         Section { Text(verbatim: GoalCopy.notice(notice)).foregroundStyle(ShadowColor.successText).accessibilityIdentifier(MoneyAccessibilityID.goalsNotice) }
       }
@@ -176,7 +176,9 @@ struct GoalView: View {
 
   var body: some View {
     MoneyLoadState(model.savings.snapshot.state) { snapshot in
-      if let snapshot, let goal = snapshot.goal(id) {
+      if model.notice == .deleted {
+        GoalDeleted()
+      } else if let snapshot, let goal = snapshot.goal(id) {
         GoalDetail(model: model, snapshot: snapshot, goal: goal)
       } else if snapshot == nil {
         GoalsNoCurrency()
@@ -201,16 +203,35 @@ struct GoalView: View {
   }
 }
 
+private struct GoalDeleted: View {
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    ShadowContentUnavailable(
+      Text(verbatim: GoalCopy.notice(.deleted)), systemImage: "trash", message: Text("Expenses that bought it keep their savings part.", tableName: "Money"),
+      identifier: GoalCopy.identifier(of: .deleted)
+    ) {
+      Button {
+        dismiss()
+      } label: {
+        Text("Back to goals", tableName: "Money")
+      }
+      .buttonStyle(.borderedProminent)
+      .accessibilityIdentifier(MoneyAccessibilityID.goalDeletedBack)
+    }
+  }
+}
+
 private struct GoalDetail: View {
   let model: GoalsModel
   let snapshot: SavingsSnapshot
   let goal: SavingsGoalRecord
   @State private var confirming: Confirmation?
   @Environment(\.locale) private var locale
-  @Environment(\.dismiss) private var dismiss
   @Environment(MemoirModules.self) private var modules: MemoirModules?
 
   private enum Confirmation: Identifiable {
+    case bought
     case abandon
     case delete
 
@@ -222,13 +243,16 @@ private struct GoalDetail: View {
   private var isActive: Bool { goal.state == .known(.active) }
   private var isFilling: Bool { isActive && goal.currency == snapshot.home }
   private var showsRewards: Bool { modules?.selection.contains(.hero) ?? true }
+  private var earnsRewards: Bool { showsRewards && snapshot.overview.rewards[goal.id]?.isEligible == true }
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let failure = model.failure {
           ShadowCallout(
-            Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger, identifier: MoneyAccessibilityID.goalFailure)
+            Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger, identifier: MoneyAccessibilityID.goalFailure
+          )
+          .moneyFailureSpeech(failure)
         } else if let notice = model.notice {
           ShadowCallout(Text(verbatim: GoalCopy.notice(notice)), intent: .success, identifier: GoalCopy.identifier(of: notice))
         }
@@ -256,13 +280,22 @@ private struct GoalDetail: View {
     }
     .disabled(model.working.contains(goal.id))
     .confirmationDialog(confirmationTitle, isPresented: isConfirming, titleVisibility: .visible, presenting: confirming) { confirmation in
-      Button(role: .destructive) {
-        Task { await perform(confirmation) }
-      } label: {
-        confirmation == .abandon ? Text("Set aside", tableName: "Money") : Text("Delete goal", tableName: "Money")
+      if confirmation == .bought {
+        Button {
+          Task { await perform(confirmation) }
+        } label: {
+          Text("Mark as bought", tableName: "Money")
+        }
+        .accessibilityIdentifier(MoneyAccessibilityID.goalConfirm)
+      } else {
+        Button(role: .destructive) {
+          Task { await perform(confirmation) }
+        } label: {
+          confirmation == .abandon ? Text("Set aside", tableName: "Money") : Text("Delete goal", tableName: "Money")
+        }
+        .shadowDestructiveDialogAction()
+        .accessibilityIdentifier(MoneyAccessibilityID.goalConfirm)
       }
-      .shadowDestructiveDialogAction()
-      .accessibilityIdentifier(MoneyAccessibilityID.goalConfirm)
       Button(role: .cancel) {
       } label: {
         Text("Cancel", tableName: "Money")
@@ -271,6 +304,7 @@ private struct GoalDetail: View {
       .accessibilityIdentifier(MoneyAccessibilityID.goalConfirmCancel)
     } message: { confirmation in
       switch confirmation {
+      case .bought: Text(verbatim: GoalCopy.boughtWarning(rewarded: earnsRewards))
       case .abandon: Text("What it holds goes back to savings for the goals after it. You can’t pick it up again.", tableName: "Money")
       case .delete: Text("Expenses that bought it keep their savings part, which then counts as any other draw. Rewards it earned stay.", tableName: "Money")
       }
@@ -329,7 +363,7 @@ private struct GoalDetail: View {
   @ViewBuilder
   private var buyingButtons: some View {
     Button {
-      Task { await model.markBought(goal.id) }
+      confirming = .bought
     } label: {
       Text("Mark as bought", tableName: "Money")
     }
@@ -349,13 +383,18 @@ private struct GoalDetail: View {
   }
 
   private var confirmationTitle: Text {
-    confirming == .delete ? Text("Delete this goal?", tableName: "Money") : Text("Set this goal aside?", tableName: "Money")
+    switch confirming {
+    case .bought: Text("Mark this goal as bought?", tableName: "Money")
+    case .delete: Text("Delete this goal?", tableName: "Money")
+    case .abandon, nil: Text("Set this goal aside?", tableName: "Money")
+    }
   }
 
   private func perform(_ confirmation: Confirmation) async {
     switch confirmation {
+    case .bought: await model.markBought(goal.id)
     case .abandon: await model.abandon(goal.id)
-    case .delete: if await model.delete(goal.id) { dismiss() }
+    case .delete: await model.delete(goal.id)
     }
   }
 }

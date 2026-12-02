@@ -101,20 +101,26 @@ struct BudgetRowContent: Equatable, Identifiable, Sendable {
       amount = String(localized: "\(spent) spent", table: "Money")
       progress = nil
     }
-    switch standing.pace {
-    case .noLimit:
+    switch (standing.phase, standing.pace) {
+    case (_, .noLimit):
       status = String(localized: "No limit set", table: "Money")
       tone = .neutral
-    case .onTrack:
+    case (.ended, .over(let by)):
+      status = String(localized: "Finished over by \(money(by))", table: "Money")
+      tone = .warning
+    case (.ended, _):
+      status = String(localized: "Finished within budget", table: "Money")
+      tone = .neutral
+    case (_, .onTrack):
       status = String(localized: "On track", table: "Money")
       tone = .success
-    case .atRisk(.mostlySpent):
+    case (_, .atRisk(.mostlySpent)):
       status = String(localized: "At risk: mostly spent", table: "Money")
       tone = .warning
-    case .atRisk(.projectedOver):
+    case (_, .atRisk(.projectedOver)):
       status = String(localized: "At risk: on pace to go over", table: "Money")
       tone = .warning
-    case .over(let by):
+    case (_, .over(let by)):
       status = String(localized: "Over by \(money(by))", table: "Money")
       tone = .danger
     }
@@ -212,6 +218,21 @@ struct BudgetSummary: Equatable, Sendable {
 }
 
 extension BudgetStandings {
+  var running: [BudgetPeriodStanding] {
+    budgets.filter { standing in
+      if case .ended = standing.phase { return false }
+      return true
+    }
+  }
+
+  var ended: [BudgetPeriodStanding] {
+    budgets.filter { standing in
+      if case .ended = standing.phase { return true }
+      return false
+    }
+    .sorted { $0.period.end > $1.period.end }
+  }
+
   /// Adding up is offered only when more than one budget's period holds today.
   var offersConsolidated: Bool { consolidated.budgets.count > 1 }
 

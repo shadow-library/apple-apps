@@ -12,6 +12,7 @@ struct MoneyView: View {
   @State private var game: MoneyGameModel
   @State private var savings: SavingsModel
   @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(MemoirModules.self) private var modules: MemoirModules?
 
   init(context: MemoirScreenContext) {
@@ -55,7 +56,7 @@ struct MoneyView: View {
 
   /// memoir-web `headerMeta`: the range and what it spent; each budget's standing, in its own currency, is on the budgets rail.
   private var subtitle: Text {
-    guard let overview = model.overview.state.value ?? nil else { return Text(verbatim: "") }
+    guard !dynamicTypeSize.isAccessibilitySize, let overview = model.overview.state.value ?? nil else { return Text(verbatim: "") }
     let spent = MoneyText.formatted(overview.spend(model.range).spent.totalMinor, overview.home, locale: locale)
     return Text("\(MoneyLabels.periodTitle(model.range)) · \(spent)", tableName: "Money")
   }

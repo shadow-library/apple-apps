@@ -74,13 +74,16 @@ nonisolated enum SavingsCopy {
 /// Savings goals in the owner's words, localized in `Money.xcstrings`. A forecast says what would help, never what went wrong.
 nonisolated enum GoalCopy {
   /// The symbols a goal can be given; a goal synced from another device keeps one outside them.
+  static let defaultSymbol = "target"
+
   static let symbols = [
-    "bicycle", "car.fill", "airplane", "house.fill", "sofa.fill", "laptopcomputer", "iphone", "camera.fill", "headphones", "gamecontroller.fill",
+    defaultSymbol, "bicycle", "car.fill", "airplane", "house.fill", "sofa.fill", "laptopcomputer", "iphone", "camera.fill", "headphones", "gamecontroller.fill",
     "guitars.fill", "gift.fill", "graduationcap.fill", "pawprint.fill", "tent.fill", "heart.fill",
   ]
 
   static func symbolName(_ symbol: String) -> String {
     switch symbol {
+    case defaultSymbol: String(localized: "Target", table: "Money")
     case "bicycle": String(localized: "Bike", table: "Money")
     case "car.fill": String(localized: "Car", table: "Money")
     case "airplane": String(localized: "Travel", table: "Money")
@@ -235,6 +238,15 @@ nonisolated enum GoalCopy {
 
   static func limit(_ maximum: Int) -> String {
     String(localized: "Up to \(maximum) goals fill at once, in the order you put them. Buy or set one aside to start another.", table: "Money")
+  }
+
+  static func boughtWarning(rewarded: Bool) -> String {
+    rewarded
+      ? String(
+        localized:
+          "It moves to the bought goals for good, what it held beyond the expenses that bought it goes back to savings, and its rewards go to your hero. You can’t undo this.",
+        table: "Money")
+      : String(localized: "It moves to the bought goals for good, and what it held beyond the expenses that bought it goes back to savings. You can’t undo this.", table: "Money")
   }
 
   static func identifier(of notice: GoalActionNotice) -> String {
