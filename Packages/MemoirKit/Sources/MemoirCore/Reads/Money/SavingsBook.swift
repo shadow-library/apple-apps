@@ -19,7 +19,13 @@ public struct SavingsBook: Sendable, Equatable {
     self.essentials = essentials
   }
 
+  private static let memoKey = ReadMemoKey("com.shadow.library.memoircore.savings-book")
+
   public static func load(from transaction: ReadTransaction) throws(MemoirReadError) -> SavingsBook {
+    try transaction.memoized(memoKey) { () throws(MemoirReadError) in try reading(transaction) }
+  }
+
+  private static func reading(_ transaction: ReadTransaction) throws(MemoirReadError) -> SavingsBook {
     let budgets = try BudgetBook.load(from: transaction)
     do throws(StoreError) {
       let records = try BudgetRecord.listing(in: transaction)

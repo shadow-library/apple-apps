@@ -22,12 +22,14 @@ public final class VaultStore: Sendable {
   private let ids: UUIDv7Generator
   private let clock: Mutex<HybridLogicalClock?>
   private let currentReplica: Mutex<ReplicaID>
+  private let memos: ReadMemos
 
   private init(
     writer: any DatabaseWriter, settlement: Settlement, row: KernelRow, directory: URL?, databaseName: String?, files: any VaultFiles, backup: StoreBackupPolicy,
-    wallClock: @escaping @Sendable () -> Date
+    wallClock: @escaping @Sendable () -> Date, memos: ReadMemos
   ) {
     self.writer = writer
+    self.memos = memos
     self.directory = directory
     self.databaseName = databaseName
     self.files = files
@@ -112,8 +114,11 @@ public final class VaultStore: Sendable {
         try KernelRow.saveRegistry(registry, in: db)
         return row
       }
+      let memos = ReadMemos()
+      try writer.writeWithoutTransaction { db in db.add(transactionObserver: memos, extent: .observerLifetime) }
       return VaultStore(
-        writer: writer, settlement: settlement, row: row, directory: directory, databaseName: databaseName, files: files, backup: backup, wallClock: wallClock)
+        writer: writer, settlement: settlement, row: row, directory: directory, databaseName: databaseName, files: files, backup: backup, wallClock: wallClock,
+        memos: memos)
     }
   }
 
@@ -133,8 +138,7 @@ public final class VaultStore: Sendable {
   }
 
   public func read<T: Sendable>(_ body: @Sendable (ReadTransaction) throws -> T) async throws(StoreError) -> T {
-    let registry = registry
-    return try await reading { db in try body(ReadTransaction(database: db, registry: registry)) }
+    try await readingTransaction(body)
   }
 
   public func write<T: Sendable>(_ body: @Sendable (inout WriteTransaction) throws -> T) async throws(StoreError) -> T {
@@ -281,6 +285,18 @@ public final class VaultStore: Sendable {
       return try await writer.read(body)
     } catch {
       throw StoreError(converting: error)
+    }
+  }
+
+  /// The generation is read before the snapshot is taken and again after, so a transaction whose state belongs to one generation carries it.
+  func readingTransaction<T: Sendable>(_ body: @Sendable (ReadTransaction) throws -> T) async throws(StoreError) -> T {
+    let registry = registry
+    let memos = memos
+    let generation = memos.current
+    return try await reading { db in
+      try db.storeExecute("SELECT 1 FROM kernel_state LIMIT 1", [])
+      let pinned = generation.isMultiple(of: 2) && memos.current == generation
+      return try body(ReadTransaction(database: db, registry: registry, memo: pinned ? (memos, generation) : nil))
     }
   }
 

@@ -46,7 +46,7 @@ extension VaultStore {
         try await addCommitObserver(observer)
         var last: Value?
         repeat {
-          let value = try await reading { database in try read(ReadTransaction(database: database, registry: self.registry)) }
+          let value = try await readingTransaction(read)
           if value != last { continuation.yield(value) }
           last = value
         } while await commits.first(where: { _ in true }) != nil

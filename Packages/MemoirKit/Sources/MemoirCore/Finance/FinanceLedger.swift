@@ -7,7 +7,17 @@ public struct FinanceLedger: Sendable {
   public let rates: [FxRateRecord]
   public let unreadable: Int
 
+  private static let memoKey = ReadMemoKey("com.shadow.library.memoircore.finance-ledger")
+
+  public static func load(from transaction: ReadTransaction) throws(FinanceError) -> FinanceLedger {
+    try transaction.memoized(memoKey) { () throws(FinanceError) in try reading(transaction) }
+  }
+
   public static func load<Source: RecordSource & ~Copyable>(from source: borrowing Source) throws(FinanceError) -> FinanceLedger {
+    try reading(source)
+  }
+
+  private static func reading<Source: RecordSource & ~Copyable>(_ source: borrowing Source) throws(FinanceError) -> FinanceLedger {
     let expenses: MemoirListing<MemoirEntry<ExpenseRecord>>
     let rates: MemoirListing<MemoirEntry<FxRateRecord>>
     do throws(StoreError) {

@@ -6,10 +6,16 @@ public struct ReadTransaction {
   public let database: Database
 
   let registry: SchemaRegistry
+  let memo: (memos: ReadMemos, generation: UInt64)?
 
   public init(database: Database, registry: SchemaRegistry) {
+    self.init(database: database, registry: registry, memo: nil)
+  }
+
+  init(database: Database, registry: SchemaRegistry, memo: (memos: ReadMemos, generation: UInt64)?) {
     self.database = database
     self.registry = registry
+    self.memo = memo
   }
 
   public func state(of ref: EntityRef, scope: StateScope = .vault) throws(StoreError) -> EntityState? {

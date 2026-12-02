@@ -63,20 +63,26 @@ public struct HLCTimestamp: Hashable, Comparable, Sendable, Codable, CustomStrin
   }
 
   public init?(_ description: String) {
-    let bytes = Array(description.utf8)
+    var text = description
+    guard let timestamp = text.withUTF8(Self.init(canonical:)) else { return nil }
+    self = timestamp
+  }
+
+  private init?(canonical bytes: UnsafeBufferPointer<UInt8>) {
     guard bytes.count == Self.textLength else { return nil }
-    let separators: [(Int, UInt8)] = [(4, 0x2D), (7, 0x2D), (10, 0x54), (13, 0x3A), (16, 0x3A), (19, 0x2E), (23, 0x5A), (24, 0x2D), (29, 0x2D)]
-    guard separators.allSatisfy({ bytes[$0.0] == $0.1 }) else { return nil }
     guard
-      let year = Self.digits(bytes, 0..<4), let month = Self.digits(bytes, 5..<7), let day = Self.digits(bytes, 8..<10),
-      let hour = Self.digits(bytes, 11..<13), let minute = Self.digits(bytes, 14..<16), let second = Self.digits(bytes, 17..<19),
-      let millis = Self.digits(bytes, 20..<23), let counter = Self.hex(bytes, 25..<29),
-      (1...12).contains(month), (1...CivilCalendar.daysIn(month: month, year: year)).contains(day), hour < 24, minute < 60, second < 60,
-      let replica = ReplicaID(String(decoding: bytes[30...], as: UTF8.self))
+      bytes[4] == 0x2D, bytes[7] == 0x2D, bytes[10] == 0x54, bytes[13] == 0x3A, bytes[16] == 0x3A, bytes[19] == 0x2E, bytes[23] == 0x5A, bytes[24] == 0x2D,
+      bytes[29] == 0x2D
+    else { return nil }
+    guard
+      let year = Self.digits(bytes, 0, 4), let month = Self.digits(bytes, 5, 2), let day = Self.digits(bytes, 8, 2), let hour = Self.digits(bytes, 11, 2),
+      let minute = Self.digits(bytes, 14, 2), let second = Self.digits(bytes, 17, 2), let millis = Self.digits(bytes, 20, 3),
+      let counter = Self.hex(bytes, 25, 4), (1...12).contains(month), (1...CivilCalendar.daysIn(month: month, year: year)).contains(day), hour < 24,
+      minute < 60, second < 60, let replica = ReplicaID(canonical: UnsafeBufferPointer(rebasing: bytes[30...]))
     else { return nil }
     let days = CivilCalendar.daysFromCivil(year: year, month: month, day: day)
     let wall = days * CivilCalendar.millisPerDay + ((hour * 60 + minute) * 60 + second) * 1_000 + millis
-    self.init(wallMillis: wall, counter: UInt16(counter), replica: replica)
+    self.init(wallMillis: wall, counter: counter, replica: replica)
   }
 
   public var description: String {
@@ -129,20 +135,21 @@ public struct HLCTimestamp: Hashable, Comparable, Sendable, Codable, CustomStrin
     try container.encode(description)
   }
 
-  private static func digits(_ bytes: [UInt8], _ range: Range<Int>) -> Int64? {
+  private static func digits(_ bytes: UnsafeBufferPointer<UInt8>, _ start: Int, _ count: Int) -> Int64? {
     var value: Int64 = 0
-    for index in range {
-      guard (0x30...0x39).contains(bytes[index]) else { return nil }
-      value = value * 10 + Int64(bytes[index] - 0x30)
+    for index in start..<start + count {
+      let digit = bytes[index] &- 0x30
+      guard digit < 10 else { return nil }
+      value = value * 10 + Int64(digit)
     }
     return value
   }
 
-  private static func hex(_ bytes: [UInt8], _ range: Range<Int>) -> Int? {
-    var value = 0
-    for index in range {
-      guard let digit = hexDigits.firstIndex(of: bytes[index]) else { return nil }
-      value = value * 16 + digit
+  private static func hex(_ bytes: UnsafeBufferPointer<UInt8>, _ start: Int, _ count: Int) -> UInt16? {
+    var value: UInt16 = 0
+    for index in start..<start + count {
+      guard let digit = CanonicalHex.digit(bytes[index]) else { return nil }
+      value = value << 4 | UInt16(digit)
     }
     return value
   }

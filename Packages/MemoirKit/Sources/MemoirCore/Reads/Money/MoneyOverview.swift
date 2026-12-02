@@ -162,6 +162,6 @@ struct OverviewSource: Sendable, Equatable {
 
   static func load(from transaction: ReadTransaction) throws(MemoirReadError) -> OverviewSource {
     let book = try MoneyBook.load(from: transaction)
-    return OverviewSource(book: book, budgets: try BudgetBook.load(from: transaction, money: book))
+    return OverviewSource(book: book, budgets: try BudgetBook.load(from: transaction))
   }
 }

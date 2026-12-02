@@ -41,7 +41,13 @@ public struct MoneyBook: Sendable, Equatable {
     categoryKeys = Self.builtInCategories + Set(categoryRecords.map(\.categoryKey)).subtracting(Self.builtInCategories).sorted { $0.key < $1.key }
   }
 
+  private static let memoKey = ReadMemoKey("com.shadow.library.memoircore.money-book")
+
   public static func load(from transaction: ReadTransaction) throws(MemoirReadError) -> MoneyBook {
+    try transaction.memoized(memoKey) { () throws(MemoirReadError) in try reading(transaction) }
+  }
+
+  private static func reading(_ transaction: ReadTransaction) throws(MemoirReadError) -> MoneyBook {
     let ledger: FinanceLedger
     do throws(FinanceError) {
       ledger = try FinanceLedger.load(from: transaction)

@@ -51,18 +51,18 @@ public struct BudgetBook: Sendable, Equatable {
       && lhs.replayHalt == rhs.replayHalt
   }
 
-  public static func load(from transaction: ReadTransaction) throws(MemoirReadError) -> BudgetBook {
-    let ledger: FinanceLedger
-    do throws(FinanceError) {
-      ledger = try FinanceLedger.load(from: transaction)
-    } catch {
-      throw .finance(error)
-    }
-    return try load(from: transaction, settings: ledger.settings, expenses: ledger.expenses, rates: ledger.rates)
-  }
+  private static let memoKey = ReadMemoKey("com.shadow.library.memoircore.budget-book")
 
-  static func load(from transaction: ReadTransaction, money book: MoneyBook) throws(MemoirReadError) -> BudgetBook {
-    try load(from: transaction, settings: book.settings, expenses: book.expenses, rates: book.rates)
+  public static func load(from transaction: ReadTransaction) throws(MemoirReadError) -> BudgetBook {
+    try transaction.memoized(memoKey) { () throws(MemoirReadError) in
+      let ledger: FinanceLedger
+      do throws(FinanceError) {
+        ledger = try FinanceLedger.load(from: transaction)
+      } catch {
+        throw .finance(error)
+      }
+      return try load(from: transaction, settings: ledger.settings, expenses: ledger.expenses, rates: ledger.rates)
+    }
   }
 
   private static func load(from transaction: ReadTransaction, settings: AccountSettingsRecord?, expenses: [ExpenseRecord], rates: [FxRateRecord]) throws(MemoirReadError)

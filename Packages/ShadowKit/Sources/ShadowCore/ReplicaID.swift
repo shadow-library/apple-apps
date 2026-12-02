@@ -8,17 +8,32 @@ public struct ReplicaID: Hashable, Comparable, Sendable, Codable, CustomStringCo
   }
 
   public init?(_ description: String) {
-    let bytes = Array(description.utf8)
+    var text = description
+    guard let replica = text.withUTF8(Self.init(canonical:)) else { return nil }
+    self = replica
+  }
+
+  init?(canonical bytes: UnsafeBufferPointer<UInt8>) {
     guard bytes.count == 36 else { return nil }
-    for (index, byte) in bytes.enumerated() {
-      if [8, 13, 18, 23].contains(index) {
-        guard byte == 0x2D else { return nil }
-        continue
+    var value: uuid_t = (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    let parsed = withUnsafeMutableBytes(of: &value) { octets in
+      var octet = 0
+      var index = 0
+      while index < bytes.count {
+        if index == 8 || index == 13 || index == 18 || index == 23 {
+          guard bytes[index] == 0x2D else { return false }
+          index += 1
+          continue
+        }
+        guard let high = CanonicalHex.digit(bytes[index]), let low = CanonicalHex.digit(bytes[index + 1]) else { return false }
+        octets[octet] = high << 4 | low
+        octet += 1
+        index += 2
       }
-      guard (0x30...0x39).contains(byte) || (0x61...0x66).contains(byte) else { return nil }
+      return true
     }
-    guard let uuid = UUID(uuidString: description) else { return nil }
-    self.uuid = uuid
+    guard parsed else { return nil }
+    uuid = UUID(uuid: value)
   }
 
   public var description: String {
@@ -41,5 +56,15 @@ public struct ReplicaID: Hashable, Comparable, Sendable, Codable, CustomStringCo
   public func encode(to encoder: any Encoder) throws {
     var container = encoder.singleValueContainer()
     try container.encode(description)
+  }
+}
+
+enum CanonicalHex {
+  static func digit(_ byte: UInt8) -> UInt8? {
+    switch byte {
+    case 0x30...0x39: byte - 0x30
+    case 0x61...0x66: byte - 0x61 + 10
+    default: nil
+    }
   }
 }
