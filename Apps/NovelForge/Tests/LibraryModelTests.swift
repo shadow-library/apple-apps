@@ -80,7 +80,7 @@ struct LibraryModelTests {
     #expect(model.failure != nil)
   }
 
-  @Test("should list a clone under the typed name and keep the source title as the reference does")
+  @Test("should list a clone under the typed name as its headline so it differs from the source")
   func cloneAppearsWithName() async throws {
     let model = try makeModel()
     let task = observing(model)
@@ -92,8 +92,8 @@ struct LibraryModelTests {
     try await waitUntil { model.state.value?.novels.count == 2 }
     let clone = try #require(model.state.value?.novels.first { $0.novel.id == copy }?.novel)
     #expect(clone.name == "Ashfall (copy)")
-    #expect(clone.displayTitle == "Ashfall")
-    #expect(clone.hasDistinctName)
+    #expect(clone.displayTitle == "Ashfall (copy)")
+    #expect(!clone.hasDistinctName)
     #expect(model.selection == copy)
   }
 
@@ -196,15 +196,22 @@ struct NovelFormTests {
     #expect(!form.isSubmitting)
   }
 
+  @Test("should prefill a clone's name with the source title and (copy) and treat it as unchanged")
+  func clonePrefillsACopyName() {
+    let form = NovelForm(mode: .clone(source: UUID(), title: "Ashfall"))
+
+    #expect(form.title == "Ashfall (copy)")
+    #expect(form.canSubmit && !form.hasChanges)
+    #expect(LibraryCounting.characters(in: NovelForm.copyName(of: String(repeating: "é", count: 300))) == LibraryLimits.titleCharactersOnCreate)
+  }
+
   @Test("should require a name to clone")
   func cloneRequiresName() {
     let form = NovelForm(mode: .clone(source: UUID(), title: "Ashfall"))
-
-    #expect(!form.canSubmit)
     form.title = "   "
     #expect(!form.canSubmit)
     form.title = "Copy"
-    #expect(form.canSubmit)
+    #expect(form.canSubmit && form.hasChanges)
   }
 
   @Test("should save only the fields that changed when editing")

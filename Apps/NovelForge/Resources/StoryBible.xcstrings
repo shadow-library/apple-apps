@@ -1367,6 +1367,17 @@
         }
       }
     },
+    "Use “%@” instead: addresses use lowercase letters, digits and single hyphens." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use “%@” instead: addresses use lowercase letters, digits and single hyphens."
+          }
+        }
+      }
+    },
     "Use at least one letter or digit." : {
       "extractionState" : "manual",
       "localizations" : {

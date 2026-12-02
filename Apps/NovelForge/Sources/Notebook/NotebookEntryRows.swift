@@ -37,7 +37,7 @@ struct NotebookEntryRow: View {
   var body: some View {
     ShadowListRow(
       title: Text(verbatim: entry.record.statement), subtitle: entry.record.why.map { Text(verbatim: $0) }, caption: Text(verbatim: entry.record.topic),
-      value: entry.status == .active ? nil : Text(entry.status.notebookTitle), accessory: .chevron
+      value: entry.status == .active ? nil : Text(entry.status.notebookTitle)
     )
   }
 }

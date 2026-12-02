@@ -78,7 +78,7 @@ struct LibraryWelcome: View {
         } label: {
           Text("Start Writing", tableName: "Library")
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.shadowFilled)
         .accessibilityIdentifier(LibraryAccessibilityID.welcomeStart)
         if !hasProvider {
           VStack(spacing: Spacing.space1) {
@@ -87,6 +87,7 @@ struct LibraryWelcome: View {
             } label: {
               Text("Connect a Provider", tableName: "Library")
             }
+            .buttonStyle(.shadowBordered)
             .accessibilityHint(Text("Anthropic recommended", tableName: "Library"))
             .accessibilityIdentifier(LibraryAccessibilityID.welcomeConnect)
             Text("Anthropic recommended", tableName: "Library").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary).accessibilityHidden(true)
@@ -96,6 +97,7 @@ struct LibraryWelcome: View {
           Button(action: tryDemo) {
             Text("Try the Demo", tableName: "Library")
           }
+          .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(LibraryAccessibilityID.welcomeTryDemo)
         }
         Button {

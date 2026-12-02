@@ -10,6 +10,7 @@ struct NovelForgeShell: View {
   @State private var library: LibraryModel
   @State private var navigators = NovelNavigators()
   @State private var readers = NovelReaders()
+  @State private var columnVisibility = Self.launchVisibility
   @Environment(LibraryWelcomeModel.self) private var welcome
   @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -24,6 +25,9 @@ struct NovelForgeShell: View {
       .environment(library)
       .focusedSceneValue(\.newNovel, library.presenting == nil ? { library.present(.create) } : nil)
       .onChange(of: NovelLayout(sizeClass: sizeClass), initial: true) { _, layout in navigators.layout = layout }
+      .onChange(of: library.selection) { old, selection in
+        if old == nil, selection != nil, columnVisibility == .doubleColumn { columnVisibility = .all }
+      }
       .task(id: library.generation) { await library.observe() }
       .onChange(of: library.state) {
         library.reconcileSelection()
@@ -48,12 +52,20 @@ struct NovelForgeShell: View {
       }
   }
 
+  private static var launchVisibility: NavigationSplitViewVisibility {
+    #if os(iOS)
+      .doubleColumn
+    #else
+      .automatic
+    #endif
+  }
+
   @ViewBuilder
   private var layout: some View {
     switch NovelLayout(sizeClass: sizeClass) {
     case .regular:
-      NavigationSplitView {
-        LibrarySidebar(library: library)
+      NavigationSplitView(columnVisibility: $columnVisibility) {
+        LibrarySidebar(library: library, layout: .regular)
       } content: {
         sections
       } detail: {
@@ -68,11 +80,19 @@ struct NovelForgeShell: View {
   private var sections: some View {
     if let novel = library.selection {
       NovelSectionList(navigator: navigators.navigator(for: novel))
+    } else {
+      unselectedContent
+    }
+  }
+
+  @ViewBuilder
+  private var unselectedContent: some View {
+    if columnVisibility == .doubleColumn {
+      LibrarySidebar(library: library, layout: .regular)
     } else if let list = library.state.value, welcome.shows(list) {
       Color.clear.fillingSurface()
     } else {
-      ShadowContentUnavailable(Text("Choose a novel", tableName: "Navigation"), systemImage: "book.closed")
-        .fillingSurface()
+      ShadowContentUnavailable(Text("Choose a novel", tableName: "Navigation"), systemImage: "book.closed").fillingSurface()
     }
   }
 

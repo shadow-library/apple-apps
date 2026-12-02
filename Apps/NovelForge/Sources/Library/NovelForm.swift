@@ -31,9 +31,16 @@ final class NovelForm {
   init(mode: NovelFormMode) {
     self.mode = mode
     switch mode {
-    case .create, .clone: title = ""
+    case .create: title = ""
     case .edit(_, let title): self.title = title
+    case .clone(_, let title): self.title = Self.copyName(of: title)
     }
+  }
+
+  static func copyName(of title: String) -> String {
+    let suffix = " (copy)"
+    let kept = String.UnicodeScalarView(title.unicodeScalars.prefix(LibraryLimits.titleCharactersOnCreate - suffix.unicodeScalars.count))
+    return String(kept) + suffix
   }
 
   var titleLimit: Int { mode.titleLimit }
@@ -71,7 +78,7 @@ final class NovelForm {
     switch mode {
     case .create: !trimmedTitle.isEmpty || !trimmedNotes.isEmpty
     case .edit(_, let original): changedTitle(original) != nil || changedNotes != nil
-    case .clone: !trimmedTitle.isEmpty
+    case .clone(_, let source): trimmedTitle != Self.copyName(of: source).trimmingCharacters(in: .whitespacesAndNewlines)
     }
   }
 

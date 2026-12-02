@@ -82,4 +82,21 @@ struct CostsWriterInspectorTests {
     #expect(kept.budget == ["notes", "a section"])
     #expect(WriterDisplay.keptBack(.null) == WriterDisplay.KeptBack(secrecy: [], budget: []))
   }
+
+  @Test func shouldNameTheRolesTheCoreRecordsAndNumberAttemptsFromOne() async throws {
+    #expect(WriterDisplay.messageLabel("human") == "Material and request")
+    #expect(WriterDisplay.messageLabel("ai") == "Earlier reply")
+    #expect(WriterDisplay.messageLabel("system") == "Instructions")
+
+    let draft = Self.summary(revision: "r1", attempt: 0, role: .draft)
+    let repair = Self.summary(revision: "r1", attempt: 1, role: .repair)
+    let model = WriterInspectorModel(reader: .init(attempts: { [draft, repair] }, view: { _ in nil }))
+    await model.load()
+    #expect(model.attemptNumber == 2)
+    await model.select(attempt: draft.id)
+    #expect(model.attemptNumber == 1)
+    #expect(WriterDisplay.what(draft, number: 1, of: 2) == "First draft. A check found a problem, so it was repaired.")
+    #expect(WriterDisplay.what(repair, number: 2, of: 2).hasSuffix("this became the chapter."))
+    #expect(WriterDisplay.what(draft, number: 1, of: 1) == "First draft, written from the plan.")
+  }
 }

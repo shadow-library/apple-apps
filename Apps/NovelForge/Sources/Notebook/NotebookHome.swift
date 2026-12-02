@@ -7,24 +7,25 @@ struct NotebookHome: View {
 
   var body: some View {
     NotebookLoaded(model: model) { snapshot in
-      VStack(spacing: Spacing.space3) {
-        VStack(spacing: Spacing.space3) {
-          if snapshot.unreadable > 0 { UnreadableCallout(count: snapshot.unreadable) }
-          if isEmpty(snapshot) {
-            ShadowCallout(
-              Text("Your Notebook is empty", tableName: "Notebook"),
-              message: Text("Decisions, directions and the ideas you turn down are collected here as you work.", tableName: "Notebook"), systemImage: "note.text")
+      List {
+        if snapshot.unreadable > 0 || isEmpty(snapshot) {
+          Section {
+            if snapshot.unreadable > 0 { UnreadableCallout(count: snapshot.unreadable) }
+            if isEmpty(snapshot) {
+              ShadowCallout(
+                Text("Your Notebook is empty", tableName: "Notebook"),
+                message: Text("Decisions, directions and the ideas you turn down are collected here as you work.", tableName: "Notebook"), systemImage: "note.text")
+            }
           }
+          .listRowBackground(Color.clear)
+          .listRowSeparator(.hidden)
+          .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: Spacing.space2, trailing: 0))
         }
-        .padding(.horizontal, Spacing.space4)
-        .padding(.top, Spacing.space3)
-        List {
-          ForEach(NotebookTopic.allCases) { topic in
-            NavigationLink(value: NotebookRoute.topic(topic)) { row(topic, snapshot) }.shadowListRowChrome()
-          }
+        ForEach(NotebookTopic.allCases) { topic in
+          NavigationLink(value: NotebookRoute.topic(topic)) { row(topic, snapshot) }.shadowListRowChrome()
         }
-        .shadowListStyle()
       }
+      .shadowListStyle()
     }
     .navigationTitle(Text(NovelSection.notebook.title))
     .toolbar { NotebookAddToolbar(model: model, kind: .direction) }
@@ -39,7 +40,7 @@ struct NotebookHome: View {
     let earlier = snapshot.earlierCount(in: topic)
     return ShadowListRow(
       title: Text(topic.title), subtitle: Text(topic.summary), caption: earlier > 0 ? Text("\(earlier) earlier", tableName: "Notebook") : nil,
-      value: topic == .notes ? nil : Text(verbatim: active.formatted()), accessory: .chevron
+      value: topic == .notes ? nil : Text(verbatim: active.formatted())
     ) {
       ShadowSymbolTile(systemImage: topic.systemImage)
     }

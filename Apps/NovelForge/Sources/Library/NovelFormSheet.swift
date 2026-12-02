@@ -152,7 +152,7 @@ struct NovelFormSheet: View {
     switch form.mode {
     case .create: Text("Untitled novel", tableName: "Library")
     case .edit(_, let title): Text(verbatim: title)
-    case .clone(_, let title): Text("e.g. \(title) (copy)", tableName: "Library")
+    case .clone: Text("New novel name", tableName: "Library")
     }
   }
 

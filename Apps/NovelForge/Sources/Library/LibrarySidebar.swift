@@ -11,8 +11,8 @@ struct LibrarySidebar: View {
   #endif
 
   @Bindable var library: LibraryModel
+  let layout: NovelLayout
   @Environment(LibraryWelcomeModel.self) private var welcome
-  @Environment(\.horizontalSizeClass) private var sizeClass
 
   var body: some View {
     content
@@ -51,7 +51,15 @@ struct LibrarySidebar: View {
         .accessibilityIdentifier(LibraryAccessibilityID.sidebarRetry)
       }
     case .loaded(let list):
-      listView(list)
+      if welcome.shows(list) && layout == .compact {
+        ScrollView {
+          LibraryWelcome(welcome: welcome, library: library).containerRelativeFrame(.vertical, alignment: .center)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .onChange(of: list, initial: true) { welcome.libraryChanged(list) }
+      } else {
+        listView(list)
+      }
     }
   }
 
@@ -83,9 +91,7 @@ struct LibrarySidebar: View {
     .listStyle(.sidebar)
     .onChange(of: list, initial: true) { welcome.libraryChanged(list) }
     .overlay {
-      if welcome.shows(list) && NovelLayout(sizeClass: sizeClass) == .compact {
-        LibraryWelcome(welcome: welcome, library: library)
-      } else if list.novels.isEmpty && list.archived.isEmpty {
+      if list.novels.isEmpty && list.archived.isEmpty {
         ShadowContentUnavailable(
           Text("No novels yet", tableName: "Library"), systemImage: "book.closed",
           message: Text("Start a novel from a title and, if you like, your notes.", tableName: "Library")
@@ -105,7 +111,7 @@ struct LibrarySidebar: View {
   private func row(_ entry: LibraryEntry) -> some View {
     HStack(spacing: Spacing.space2) {
       NovelRow(entry: entry)
-      if NovelLayout(sizeClass: sizeClass) == .compact {
+      if layout == .compact {
         Image(systemName: "chevron.forward").shadowFont(.footnote).foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
       }
     }

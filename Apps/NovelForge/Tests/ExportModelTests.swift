@@ -49,6 +49,17 @@ struct ExportModelTests {
     #expect(model.failure == nil)
   }
 
+  @Test("should refuse a manuscript with no final chapters instead of saving an empty file")
+  func refusesAnEmptyManuscript() async throws {
+    let world = try await AmendWorld.make()
+    let model = ExportModel(context: world.context)
+
+    await model.prepare(.manuscript, title: "Ashfall")
+
+    #expect(!model.isExporting && model.prepared == nil)
+    #expect(model.failure?.detail == "EXP_001" && model.failure?.headline == ExportErrors.headline(code: "EXP_001"))
+  }
+
   @Test("should make a safe file name from a title")
   func namesTheFile() {
     #expect(ExportModel.filename("A/B: C?", extension: "md") == "A B C.md")

@@ -50,14 +50,14 @@ enum WriterDisplay {
     String(localized: "\(label(run.role)) · \(ChatReplyTag.time(run.started))", table: "Costs")
   }
 
-  static func what(_ snapshot: WriterSnapshotSummary, of total: Int) -> String {
+  static func what(_ snapshot: WriterSnapshotSummary, number: Int, of total: Int) -> String {
     switch snapshot.role {
     case .repair:
-      total > 1 && snapshot.attempt == total
+      total > 1 && number == total
         ? String(localized: "The repair: the earlier attempt's draft plus the check's note — this became the chapter.", table: "Costs")
         : String(localized: "The repair: the earlier attempt's draft plus the check's note.", table: "Costs")
     case .draft:
-      total > 1 && snapshot.attempt < total
+      total > 1 && number < total
         ? String(localized: "First draft. A check found a problem, so it was repaired.", table: "Costs")
         : String(localized: "First draft, written from the plan.", table: "Costs")
     case .passage: String(localized: "A rewrite of one passage you selected, with the rest of the chapter for context.", table: "Costs")
@@ -69,8 +69,8 @@ enum WriterDisplay {
   static func messageLabel(_ role: String) -> String {
     switch role {
     case "system": String(localized: "Instructions", table: "Costs")
-    case "user": String(localized: "Material and request", table: "Costs")
-    case "assistant": String(localized: "Earlier reply", table: "Costs")
+    case "human", "user": String(localized: "Material and request", table: "Costs")
+    case "ai", "assistant": String(localized: "Earlier reply", table: "Costs")
     default: role
     }
   }
@@ -140,6 +140,11 @@ final class WriterInspectorModel {
   var run: WriterRun? {
     guard let runs = runs.value else { return nil }
     return runs.first { $0.key == runKey } ?? runs.first
+  }
+
+  var attemptNumber: Int? {
+    guard let run, let attempt else { return nil }
+    return run.attempts.firstIndex { $0.id == attempt.id }.map { $0 + 1 }
   }
 
   var attempt: WriterSnapshotSummary? {
@@ -224,8 +229,8 @@ struct WriterInspector: View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
       if runs.count > 1, let run = model.run { runPicker(runs, selected: run) }
       if let run = model.run, run.attempts.count > 1, let attempt = model.attempt { attemptPicker(run, selected: attempt) }
-      if let attempt = model.attempt, let total = model.run?.attempts.count {
-        Text(verbatim: WriterDisplay.what(attempt, of: total)).shadowFont(.body)
+      if let attempt = model.attempt, let number = model.attemptNumber, let total = model.run?.attempts.count {
+        Text(verbatim: WriterDisplay.what(attempt, number: number, of: total)).shadowFont(.body)
       }
       detail
       safeguards
@@ -242,7 +247,7 @@ struct WriterInspector: View {
 
   private func attemptPicker(_ run: WriterRun, selected: WriterSnapshotSummary) -> some View {
     Picker(selection: Binding(get: { selected.id }, set: { id in Task { await model.select(attempt: id) } })) {
-      ForEach(run.attempts, id: \.id) { attempt in Text("Attempt \(attempt.attempt)", tableName: "Costs").tag(attempt.id) }
+      ForEach(Array(run.attempts.enumerated()), id: \.element.id) { index, attempt in Text("Attempt \(index + 1)", tableName: "Costs").tag(attempt.id) }
     } label: {
       Text("Attempt", tableName: "Costs")
     }
@@ -263,7 +268,7 @@ struct WriterInspector: View {
       )
       .frame(maxWidth: .infinity, minHeight: 120)
     case .loaded(let view?):
-      WriterAttemptView(view: view, total: model.run?.attempts.count ?? 1)
+      WriterAttemptView(view: view, number: model.attemptNumber ?? 1, total: model.run?.attempts.count ?? 1)
     }
   }
 
@@ -294,6 +299,7 @@ struct WriterInspector: View {
 
 private struct WriterAttemptView: View {
   let view: WriterSnapshotView
+  let number: Int
   let total: Int
 
   var body: some View {
@@ -312,11 +318,10 @@ private struct WriterAttemptView: View {
   }
 
   private var meta: some View {
-    let attempt = view.summary.attempt
     let text =
       view.planRevision.map { plan in
-        String(localized: "Stored at writing time · attempt \(attempt) of \(total) · plan version \(String(plan.prefix(8)))", table: "Costs")
-      } ?? String(localized: "Stored at writing time · attempt \(attempt) of \(total)", table: "Costs")
+        String(localized: "Stored at writing time · attempt \(number) of \(total) · plan version \(String(plan.prefix(8)))", table: "Costs")
+      } ?? String(localized: "Stored at writing time · attempt \(number) of \(total)", table: "Costs")
     return Text(verbatim: text).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
   }
 
@@ -332,7 +337,7 @@ private struct WriterAttemptView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, Spacing.space2)
         } label: {
-          Text("\(WriterDisplay.messageLabel(message.role)) · \(message.content.count) characters", tableName: "Costs")
+          Text("\(WriterDisplay.messageLabel(message.role)) · \(message.content.count) characters", tableName: "Costs").foregroundStyle(ShadowColor.textPrimary)
         }
         .padding(Spacing.space3)
       }

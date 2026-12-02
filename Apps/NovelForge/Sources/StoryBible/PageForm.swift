@@ -48,12 +48,17 @@ final class PageForm {
 
   var canSubmit: Bool {
     guard !isSubmitting, hasChanges else { return false }
-    return !isCreating || !resolvedSlug.isEmpty
+    return !isCreating || (!resolvedSlug.isEmpty && slugIssue == nil)
   }
 
   var slugIssue: String? {
-    guard isCreating, !title.isEmpty || slugEdited, resolvedSlug.isEmpty else { return nil }
-    return String(localized: "Use at least one letter or digit.", table: "StoryBible")
+    guard isCreating, !title.isEmpty || slugEdited else { return nil }
+    guard !resolvedSlug.isEmpty else { return String(localized: "Use at least one letter or digit.", table: "StoryBible") }
+    let normalised = BibleKey.slug(from: resolvedSlug)
+    guard normalised != resolvedSlug else { return nil }
+    return normalised.isEmpty
+      ? String(localized: "Use at least one letter or digit.", table: "StoryBible")
+      : String(localized: "Use “\(normalised)” instead: addresses use lowercase letters, digits and single hyphens.", table: "StoryBible")
   }
 
   func editSlug(_ text: String) {

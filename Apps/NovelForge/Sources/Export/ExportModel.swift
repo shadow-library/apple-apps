@@ -52,6 +52,7 @@ final class ExportModel {
     switch kind {
     case .manuscript:
       let text = try await context.store.exportManuscript(novel: context.novel)
+      guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw .noChapters }
       return Prepared(document: ExportDocument(data: Data(text.utf8)), type: ExportDocument.markdown, filename: Self.filename(title, extension: "md"))
     case .package:
       let package = try await context.store.exportPackage(novel: context.novel)

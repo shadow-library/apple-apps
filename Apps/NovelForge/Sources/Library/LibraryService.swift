@@ -23,7 +23,13 @@ nonisolated struct LibraryService: Sendable {
 
   func clone(source: UUID, name: String) async throws(DomainError) -> UUID {
     let copy = NovelCopy(name: name)
-    return try await store.writeDomain { transaction throws(DomainError) in try Library.clone(novel: source, as: copy, in: &transaction) }
+    return try await store.writeDomain { transaction throws(DomainError) in
+      let id = try Library.clone(novel: source, as: copy, in: &transaction)
+      var changes = NovelChanges()
+      changes.title = .set(copy.name)
+      try Library.edit(novel: id, changes, in: &transaction)
+      return id
+    }
   }
 
   func setArchived(_ archived: Bool, novel: UUID) async throws(DomainError) {

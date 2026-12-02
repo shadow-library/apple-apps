@@ -349,4 +349,28 @@ struct StoryBibleModelTests {
 
     try await waitUntil("the removal") { observer.state.value?.presence == .removed(title: "City") }
   }
+
+  @Test("should flag a typed address that is not in its normal form and offer that form")
+  func pageAddressIsNormalisedAndFlagged() {
+    let form = PageForm(mode: .create)
+    form.title = "Bad Slug"
+    form.editSlug("Bad Slug With Spaces!")
+
+    #expect(form.slugIssue == "Use “bad-slug-with-spaces” instead: addresses use lowercase letters, digits and single hyphens.")
+    #expect(!form.canSubmit)
+    form.editSlug("bad-slug-with-spaces")
+    #expect(form.slugIssue == nil && form.canSubmit)
+    form.editSlug("a--b-")
+    #expect(form.slugIssue?.contains("“a-b”") == true)
+    form.editSlug("!!!")
+    #expect(form.slugIssue == "Use at least one letter or digit." && !form.canSubmit)
+  }
+
+  @Test("should accept the address derived from the title and unicode letters")
+  func derivedAddressIsValid() {
+    let form = PageForm(mode: .create)
+    form.title = "Café Ünïcode 2"
+
+    #expect(form.slugIssue == nil && form.canSubmit && form.resolvedSlug == "café-ünïcode-2")
+  }
 }

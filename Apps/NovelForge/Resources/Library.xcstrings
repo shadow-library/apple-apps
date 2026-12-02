@@ -1402,17 +1402,6 @@
           }
         }
       }
-    },
-    "e.g. %@ (copy)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "e.g. %@ (copy)"
-          }
-        }
-      }
     }
   },
   "version": "1.0"
