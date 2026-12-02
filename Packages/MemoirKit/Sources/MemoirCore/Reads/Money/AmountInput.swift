@@ -38,6 +38,8 @@ public enum AmountInputRefusal: ShadowError, Equatable {
   case tooPrecise(allowedPlaces: Int)
   case outOfRange
   case unknownCurrency(CurrencyCode)
+  case notAboveZero
+  case aboveMaximum(maximumMinor: Int64)
 
   public var code: String {
     switch self {
@@ -49,6 +51,8 @@ public enum AmountInputRefusal: ShadowError, Equatable {
     case .tooPrecise: "memoir_amount.too_precise"
     case .outOfRange: "memoir_amount.out_of_range"
     case .unknownCurrency: "memoir_amount.unknown_currency"
+    case .notAboveZero: "memoir_amount.not_above_zero"
+    case .aboveMaximum: "memoir_amount.above_maximum"
     }
   }
 
@@ -62,6 +66,8 @@ public enum AmountInputRefusal: ShadowError, Equatable {
     case .tooPrecise(let places): "The currency has \(places) decimal places, and the amount has more that are not zero."
     case .outOfRange: "The amount does not fit in 64-bit minor units."
     case .unknownCurrency(let currency): "\(currency) is not an ISO 4217 currency with minor units."
+    case .notAboveZero: "The amount is not above zero."
+    case .aboveMaximum(let maximum): "The amount is above \(maximum) minor units."
     }
   }
 }
@@ -74,6 +80,35 @@ public enum AmountInputRefusal: ShadowError, Equatable {
 /// - digits past the currency's ISO 4217 exponent must be zeros (`12.50` JPY is refused, `12.00` JPY is 12);
 /// - a minus sign is refused, and anything other than digits, the two separators and surrounding spaces is refused.
 public enum AmountInput {
+  /// The most whole currency units a typed amount may hold, in every currency: far past any expense, budget or goal, and low enough that no sum or
+  /// conversion nears `Int64`.
+  public static let maximumWholeUnits: Int64 = 9_999_999_999
+
+  public static func maximumMinorUnits(of currency: CurrencyCode) throws(AmountInputRefusal) -> Int64 {
+    let exponent: Int
+    do throws(FinanceError) {
+      exponent = try ISO4217.exponent(of: currency)
+    } catch {
+      throw .unknownCurrency(currency)
+    }
+    return (0..<exponent).reduce(maximumWholeUnits) { total, _ in total * 10 + 9 }
+  }
+
+  /// ``minorUnits(_:currency:format:)`` held to the ceiling of ``maximumWholeUnits``, and above zero unless `allowsZero`.
+  public static func boundedMinorUnits(_ text: String, currency: CurrencyCode, format: AmountFormat, allowsZero: Bool = false) throws(AmountInputRefusal) -> Int64 {
+    let maximum = try maximumMinorUnits(of: currency)
+    let minor: Int64
+    do throws(AmountInputRefusal) {
+      minor = try minorUnits(text, currency: currency, format: format)
+    } catch {
+      guard error == .outOfRange else { throw error }
+      throw .aboveMaximum(maximumMinor: maximum)
+    }
+    guard minor <= maximum else { throw .aboveMaximum(maximumMinor: maximum) }
+    guard allowsZero || minor > 0 else { throw .notAboveZero }
+    return minor
+  }
+
   public static func minorUnits(_ text: String, currency: CurrencyCode, format: AmountFormat) throws(AmountInputRefusal) -> Int64 {
     let exponent: Int
     do throws(FinanceError) {

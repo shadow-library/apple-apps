@@ -6,6 +6,7 @@ import SwiftUI
 
 struct RefundSheet: View {
   @State private var model: RefundModel
+  @State private var dismissGuard = ShadowDismissGuard()
   @Environment(\.dismiss) private var dismiss
 
   init(expense: ExpenseRecord, context: MemoirScreenContext, locale: Locale) {
@@ -47,10 +48,11 @@ struct RefundSheet: View {
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
         Button {
-          dismiss()
+          if dismissGuard.requestDismiss() { dismiss() }
         } label: {
           Text("Cancel", tableName: "Money")
         }
+        .keyboardShortcut(.cancelAction)
         .accessibilityIdentifier(MoneyAccessibilityID.refundCancel)
       }
       ToolbarItem(placement: .confirmationAction) {
@@ -64,5 +66,11 @@ struct RefundSheet: View {
         .accessibilityIdentifier(MoneyAccessibilityID.refundSave)
       }
     }
+    .shadowDismissGuard(
+      $dismissGuard, title: Text("Discard this refund?", tableName: "Money"), discardTitle: Text("Discard", tableName: "Money"),
+      keepEditingTitle: Text("Keep editing", tableName: "Money"), onDiscard: { dismiss() }
+    )
+    .onChange(of: model.hasChanges, initial: true) { dismissGuard.hasUnsavedChanges = model.hasChanges }
+    .onChange(of: model.isSaving) { dismissGuard.isBusy = model.isSaving }
   }
 }

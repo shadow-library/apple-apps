@@ -15,8 +15,11 @@ public struct MoneyBook: Sendable, Equatable {
   public let subscriptions: [SubscriptionRecord]
   public let confirmations: [CycleConfirmation]
   public let categoryRecords: [ExpenseCategoryRecord]
-  /// Per expense whose latest amount-moving edit was a refund: the total refunded by the refunds since the amount was last set by anything else.
+  /// Per refunded expense: the total of all its refunds, kept after a later edit of the amount.
   public let refundedMinor: [UUID: Int64]
+  /// Per expense whose latest amount-moving edit is a refund: what the refunds since the amount was last set by anything else returned, so that the
+  /// amount before them is the amount plus this.
+  public let latestRefundRunMinor: [UUID: Int64]
   public let unreadable: Int
   /// The built-in categories in their order, then any other category a record names, by key.
   public let categoryKeys: [CategoryKey]
@@ -24,7 +27,7 @@ public struct MoneyBook: Sendable, Equatable {
   public init(
     settings: AccountSettingsRecord?, expenses: [ExpenseRecord], rates: [FxRateRecord], subscriptions: [SubscriptionRecord] = [],
     confirmations: [CycleConfirmation] = [], categoryRecords: [ExpenseCategoryRecord] = [], refundedMinor: [UUID: Int64] = [:],
-    unreadable: Int = 0
+    latestRefundRunMinor: [UUID: Int64] = [:], unreadable: Int = 0
   ) {
     self.settings = settings
     self.expenses = expenses
@@ -33,6 +36,7 @@ public struct MoneyBook: Sendable, Equatable {
     self.confirmations = confirmations
     self.categoryRecords = categoryRecords
     self.refundedMinor = refundedMinor
+    self.latestRefundRunMinor = latestRefundRunMinor
     self.unreadable = unreadable
     categoryKeys = Self.builtInCategories + Set(categoryRecords.map(\.categoryKey)).subtracting(Self.builtInCategories).sorted { $0.key < $1.key }
   }
@@ -53,10 +57,11 @@ public struct MoneyBook: Sendable, Equatable {
         return confirmation
       }
       let changes = try ExpenseChangeRecord.listing(in: transaction)
+      let refunds = ExpenseRefundState.refunded(changes.entries)
       return MoneyBook(
         settings: ledger.settings, expenses: ledger.expenses, rates: ledger.rates, subscriptions: subscriptions.records, confirmations: confirmations,
         categoryRecords: categories.entries.map(\.record),
-        refundedMinor: ExpenseRefundState.refunded(changes.entries),
+        refundedMinor: refunds.totals, latestRefundRunMinor: refunds.latestRun,
         unreadable: ledger.unreadable + subscriptions.unreadable + categories.unreadable + commands.unreadable + changes.unreadable)
     } catch {
       throw MemoirReadError(error)

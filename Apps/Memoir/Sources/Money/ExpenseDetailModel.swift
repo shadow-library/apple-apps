@@ -113,8 +113,8 @@ final class ExpenseDetailModel {
   }
 
   var amountBeforeRefund: Int64? {
-    guard let expense, let refundedMinor else { return nil }
-    return expense.amountMinor + refundedMinor
+    guard let expense, let run = book.state.value?.latestRefundRunMinor[id] else { return nil }
+    return expense.amountMinor + run
   }
 
   var canRefund: Bool { (expense?.amountMinor ?? 0) > 0 }

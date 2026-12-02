@@ -111,7 +111,7 @@ final class SubscriptionForm {
 
   var amount: Result<Int64, AmountInputRefusal> {
     do throws(AmountInputRefusal) {
-      return .success(try AmountInput.minorUnits(amountText, currency: currency, format: format))
+      return .success(try AmountInput.boundedMinorUnits(amountText, currency: currency, format: format, allowsZero: original?.amountMinor == 0))
     } catch {
       return .failure(error)
     }
@@ -119,7 +119,7 @@ final class SubscriptionForm {
 
   var amountIssue: String? {
     guard !amountText.trimmingCharacters(in: .whitespaces).isEmpty, case .failure(let refusal) = amount else { return nil }
-    return MoneyLabels.amountIssue(refusal, currency: currency, format: format)
+    return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
   }
 
   var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }

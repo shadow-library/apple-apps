@@ -45,6 +45,8 @@ final class RefundModel {
     format = AmountFormat(locale: locale)
   }
 
+  var hasChanges: Bool { mode == .partial && !amountText.trimmingCharacters(in: .whitespaces).isEmpty }
+
   var currency: CurrencyCode { expense.currency }
   var left: Int64 { expense.amountMinor }
 
@@ -64,7 +66,7 @@ final class RefundModel {
   var amountIssue: String? {
     guard mode == .partial, !amountText.trimmingCharacters(in: .whitespaces).isEmpty, case .failure(let refusal) = refundMinor else { return nil }
     switch refusal {
-    case .unreadable(let refusal): return MoneyLabels.amountIssue(refusal, currency: currency, format: format)
+    case .unreadable(let refusal): return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
     case .notPositive: return String(localized: "A refund has to be more than zero.", table: "Money")
     case .exceeds(let left): return String(localized: "That is more than the \(MoneyText.formatted(left, currency, locale: locale)) left on this expense.", table: "Money")
     }

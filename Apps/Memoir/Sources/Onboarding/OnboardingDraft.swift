@@ -143,7 +143,7 @@ nonisolated struct OnboardingDraft: Hashable, Sendable {
   var budgetLimit: Result<Int64?, AmountInputRefusal> {
     let trimmed = budgetText.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return .success(nil) }
-    return Result { () throws(AmountInputRefusal) in try AmountInput.minorUnits(trimmed, currency: currency, format: format) }
+    return Result { () throws(AmountInputRefusal) in try AmountInput.boundedMinorUnits(trimmed, currency: currency, format: format, allowsZero: true) }
   }
 
   func problem(at step: OnboardingStep) -> OnboardingProblem? {

@@ -31,7 +31,7 @@ public enum GoalEdits {
     guard let settings = try FinanceLedger.settings(in: transaction) else { throw .settingsAbsent }
     let name = try required(draft.name, else: .goalNameRequired)
     let symbol = try required(draft.symbol, else: .goalSymbolRequired)
-    try checkTarget(draft.targetMinor)
+    try checkTarget(draft.targetMinor, currency: settings.defaultCurrency)
     if let date = draft.targetDate { try checkTargetDate(date, today: today) }
     guard case .absent = try reading(id, in: transaction) else { throw .goalExists(id) }
     let active = try activeGoals(in: transaction)
@@ -61,7 +61,7 @@ public enum GoalEdits {
     updated.symbol = try required(draft.symbol, else: .goalSymbolRequired)
     if draft.targetMinor != opening.targetMinor || draft.targetDate != opening.targetDate {
       guard current.state == .known(.active) else { throw .goalNotActive(id) }
-      try checkTarget(draft.targetMinor)
+      try checkTarget(draft.targetMinor, currency: current.currency)
       if let date = draft.targetDate, date != opening.targetDate { try checkTargetDate(date, today: today) }
       updated.targetMinor = draft.targetMinor
       updated.targetDate = draft.targetDate
@@ -210,8 +210,9 @@ public enum GoalEdits {
     return trimmed
   }
 
-  private static func checkTarget(_ target: Int64) throws(FinanceError) {
+  private static func checkTarget(_ target: Int64, currency: CurrencyCode) throws(FinanceError) {
     guard target > 0 else { throw .goalTargetNotPositive(target) }
+    try AmountLimits.check(target, currency: currency, requiresPositive: true)
   }
 
   private static func checkTargetDate(_ date: LocalDate, today: LocalDate) throws(FinanceError) {

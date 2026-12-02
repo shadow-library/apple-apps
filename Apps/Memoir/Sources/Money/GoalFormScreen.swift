@@ -127,6 +127,7 @@ private struct GoalFormFields: View {
         } label: {
           Text("Cancel", tableName: "Money")
         }
+        .keyboardShortcut(.cancelAction)
         .accessibilityIdentifier(MoneyAccessibilityID.goalFormCancel)
       }
       ToolbarItem(placement: .confirmationAction) {

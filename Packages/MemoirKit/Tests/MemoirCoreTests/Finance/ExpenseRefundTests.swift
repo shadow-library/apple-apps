@@ -169,15 +169,39 @@ struct ExpenseRefundTests {
     }
   }
 
-  @Test func shouldDropTheRefundStateWhenALaterEditMovesTheAmountAgain() async throws {
+  private static func latestRun(_ id: UUID, in stores: MemoirStores) async throws -> Int64? {
+    try await stores.main.read { transaction in try MoneyBook.load(from: transaction).latestRefundRunMinor[id] }
+  }
+
+  @Test func shouldKeepTheRefundWhenALaterEditMovesTheAmountAgain() async throws {
     let stores = try await Self.stores()
     try await Self.refund(.partial(500), in: stores, hour: 9)
+    #expect(try await Self.latestRun(Self.id, in: stores) == 500)
     _ = try await stores.main.write { transaction in try ExpenseEdits.update(Self.id, issuer: Self.issuer(hour: 10), in: &transaction) { $0.note = "Dinner" } }
     #expect(try await Self.state(of: Self.id, in: stores) == .partial(refundedMinor: 500), "an edit that leaves the amount alone keeps the refund")
+    #expect(try await Self.latestRun(Self.id, in: stores) == 500)
     _ = try await stores.main.write { transaction in try ExpenseEdits.update(Self.id, issuer: Self.issuer(hour: 11), in: &transaction) { $0.amountMinor = 900 } }
-    #expect(try await Self.state(of: Self.id, in: stores) == nil, "an amount the owner set is not a refund")
+    #expect(try await Self.state(of: Self.id, in: stores) == .partial(refundedMinor: 500), "the refund recorded stays after the owner sets another amount")
+    #expect(try await Self.latestRun(Self.id, in: stores) == nil, "the amount no longer follows the refund")
+    #expect(try await Self.expense(in: stores).amountMinor == 900)
+  }
+
+  @Test func shouldTotalEveryRefundAcrossAnEditBetweenThem() async throws {
+    let stores = try await Self.stores()
+    try await Self.refund(.partial(500), in: stores, hour: 9)
+    _ = try await stores.main.write { transaction in try ExpenseEdits.update(Self.id, issuer: Self.issuer(hour: 10), in: &transaction) { $0.amountMinor = 900 } }
     try await Self.refund(.partial(100), in: stores, hour: 12)
-    #expect(try await Self.state(of: Self.id, in: stores) == .partial(refundedMinor: 100), "only the refunds since the owner's edit count")
+    #expect(try await Self.state(of: Self.id, in: stores) == .partial(refundedMinor: 600), "both refunds count")
+    #expect(try await Self.latestRun(Self.id, in: stores) == 100, "only the refunds since the edit are the last run")
+    try await Self.refund(.full, in: stores, hour: 13)
+    #expect(try await Self.state(of: Self.id, in: stores) == .full)
+  }
+
+  @Test func shouldKeepAFullRefundAfterTheAmountIsEditedAboveZero() async throws {
+    let stores = try await Self.stores()
+    try await Self.refund(.full, in: stores, hour: 9)
+    _ = try await stores.main.write { transaction in try ExpenseEdits.update(Self.id, issuer: Self.issuer(hour: 10), in: &transaction) { $0.amountMinor = 700 } }
+    #expect(try await Self.state(of: Self.id, in: stores) == .partial(refundedMinor: 2_000))
   }
 
   @Test func shouldListTheRefundAgainstTheAmountTheMergeKeepsWhenADeviceClockRunsBehind() async throws {

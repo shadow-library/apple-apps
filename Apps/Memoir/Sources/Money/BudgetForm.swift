@@ -156,7 +156,7 @@ final class BudgetForm {
 
   var limitIssue: String? {
     guard !limitText.trimmingCharacters(in: .whitespaces).isEmpty, case .failure(let refusal) = limit else { return nil }
-    return MoneyLabels.amountIssue(refusal, currency: currency, format: format)
+    return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
   }
 
   /// Empty is the automatic threshold.
@@ -167,7 +167,7 @@ final class BudgetForm {
 
   var oneOffIssue: String? {
     guard case .failure(let refusal) = oneOff else { return nil }
-    return MoneyLabels.amountIssue(refusal, currency: currency, format: format)
+    return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
   }
 
   var period: BudgetPeriodKind {
@@ -182,8 +182,20 @@ final class BudgetForm {
       return String(
         localized: "\(MoneyDates.month(start, locale: locale)) has already closed, so the trip can’t take in or give back its days.", table: "Money")
     }
+    if let other = overlappingTrip {
+      return String(localized: "This trip shares a day with \(BudgetCopy.name(of: other)). Change the dates so they don’t overlap.", table: "Money")
+    }
     guard let earliest = earliestStart, from < earliest, startMoved else { return nil }
     return String(localized: "A trip can start on \(MoneyDates.text(earliest, locale: locale)) at the earliest.", table: "Money")
+  }
+
+  /// The first other trip sharing a day with the dates, as `BudgetEdits` refuses on save; an edit that leaves the dates as saved is not asked again.
+  var overlappingTrip: LiveBudget? {
+    guard kind == .trip, from <= through, opening == nil || period != opening?.period else { return nil }
+    return options.budgets.first { other in
+      guard other.id != editing?.id, case .trip(let otherFrom, let otherThrough) = other.record.period else { return false }
+      return from <= otherThrough && otherFrom <= through
+    }
   }
 
   /// What `BudgetEdits` would write for the draft, or its refusal; nil for a new budget, an amount that does not read, or a draft that moves nothing.
@@ -365,7 +377,7 @@ final class BudgetForm {
 
   private static func amount(_ text: String, currency: CurrencyCode, format: AmountFormat) -> Result<Int64, AmountInputRefusal> {
     do throws(AmountInputRefusal) {
-      return .success(try AmountInput.minorUnits(text, currency: currency, format: format))
+      return .success(try AmountInput.boundedMinorUnits(text, currency: currency, format: format, allowsZero: true))
     } catch {
       return .failure(error)
     }

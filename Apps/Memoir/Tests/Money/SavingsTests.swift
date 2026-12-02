@@ -214,9 +214,9 @@ struct GoalFormTests {
     #expect(!form.canSave)
     #expect(await form.save() == nil)
     form.targetText = "0"
-    #expect(form.canSave, "the core refuses a zero target")
+    #expect(form.targetIssue == MoneyLabels.amountIssue(.notAboveZero, currency: MoneyFixture.euro, format: form.format))
+    #expect(!form.canSave)
     #expect(await form.save() == nil)
-    #expect(form.failure?.headline == String(localized: "A goal’s target has to be more than zero.", table: "Writing"))
     #expect(try await world.goals().isEmpty)
   }
 

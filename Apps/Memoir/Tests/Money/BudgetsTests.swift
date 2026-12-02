@@ -246,9 +246,9 @@ struct BudgetFormTests {
     form.limitText = "100"
     form.from = TestClock.day(3)
     form.through = TestClock.day(6)
+    #expect(form.datesIssue == String(localized: "This trip shares a day with \("Lisbon"). Change the dates so they don’t overlap.", table: "Money"))
+    #expect(!form.canSave)
     #expect(await form.save() == nil)
-    #expect(form.failure?.headline == String(localized: "This trip shares a day with \("Lisbon"). Change the dates so they don’t overlap.", table: "Writing"))
-    #expect(form.failure?.detail == "memoir_finance.trips_overlap")
   }
 
   @Test("should fall back to the unnamed overlap refusal when the trip arrived after the form opened")

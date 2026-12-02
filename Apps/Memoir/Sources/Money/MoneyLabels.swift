@@ -136,10 +136,16 @@ nonisolated enum MoneyLabels {
   }
 
   /// What the amount field says about an amount `AmountInput` refused.
-  static func amountIssue(_ refusal: AmountInputRefusal, currency: CurrencyCode, format: AmountFormat) -> String {
+  static func amountIssue(_ refusal: AmountInputRefusal, currency: CurrencyCode, format: AmountFormat, locale: Locale = .autoupdatingCurrent) -> String {
     switch refusal {
     case .empty: String(localized: "Enter an amount, for example \(MoneyText.example(currency, format: format))", table: "Money")
-    case .negative: String(localized: "Enter an amount of zero or more.", table: "Money")
+    case .negative: String(localized: "An amount can’t be negative.", table: "Money")
+    case .notAboveZero: String(localized: "Enter an amount above zero.", table: "Money")
+    case .aboveMaximum(let maximum): String(localized: "An amount can be at most \(MoneyText.formatted(maximum, currency, locale: locale)).", table: "Money")
+    case .unexpectedCharacter(let character) where character.isWhitespace:
+      String(localized: "An amount can’t contain a space. Remove it and type the digits together.", table: "Money")
+    case .unexpectedCharacter(let character) where character.isInvisible:
+      String(localized: "An amount can’t contain a hidden character. Retype it.", table: "Money")
     case .unexpectedCharacter(let character): String(localized: "“\(String(character))” can’t be part of an amount.", table: "Money")
     case .repeatedDecimalSeparator: String(localized: "An amount has only one decimal separator.", table: "Money")
     case .misplacedGrouping: String(localized: "Check the digit grouping: the last group before the decimal separator has three digits.", table: "Money")
@@ -154,10 +160,21 @@ nonisolated enum MoneyLabels {
     let example = "0\(format.decimalSeparator)0934"
     return switch refusal {
     case .unreadable(.negative), .notPositive: String(localized: "Enter a rate above zero.", table: "Money")
+    case .unreadable(.unexpectedCharacter(let character)) where character.isWhitespace:
+      String(localized: "A rate can’t contain a space. Remove it and type the digits together.", table: "Money")
+    case .unreadable(.unexpectedCharacter(let character)) where character.isInvisible:
+      String(localized: "A rate can’t contain a hidden character. Retype it.", table: "Money")
     case .unreadable(.unexpectedCharacter(let character)): String(localized: "“\(String(character))” can’t be part of a rate.", table: "Money")
+    case .aboveMaximum: String(localized: "A rate has at most \(RateInput.maximumWholeDigits) digits before the decimal separator.", table: "Money")
     case .unreadable(.repeatedDecimalSeparator): String(localized: "A rate has only one decimal separator.", table: "Money")
     case .tooPrecise(let places): String(localized: "A rate has at most \(places) decimal places.", table: "Money")
     case .unreadable, .outOfRange: String(localized: "Enter a rate such as \(example).", table: "Money")
     }
+  }
+}
+
+nonisolated extension Character {
+  fileprivate var isInvisible: Bool {
+    unicodeScalars.allSatisfy { [.format, .control, .unassigned].contains($0.properties.generalCategory) }
   }
 }

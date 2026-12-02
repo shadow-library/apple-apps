@@ -572,6 +572,39 @@
           }
         }
       }
+    },
+    "An amount has to be more than zero.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An amount has to be more than zero."
+          }
+        }
+      }
+    },
+    "That amount is larger than Memoir tracks.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That amount is larger than Memoir tracks."
+          }
+        }
+      }
+    },
+    "That exchange rate is larger than Memoir accepts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That exchange rate is larger than Memoir accepts."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

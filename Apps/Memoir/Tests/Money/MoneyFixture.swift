@@ -35,6 +35,7 @@ enum MoneyFixture {
     try await MoneyOptions.load(context)
   }
 
+  /// A zero expense is what a confirmed free-trial cycle writes, never what `ExpenseEdits.create` takes for a new id, so it is seeded as a record.
   @discardableResult
   static func expense(
     _ context: MemoirScreenContext, _ amountMinor: Int64, _ currency: CurrencyCode = euro, on date: LocalDate = TestClock.day0, category: CategoryKey = food,
@@ -43,7 +44,11 @@ enum MoneyFixture {
     let expense = ExpenseRecord(
       id: UUID.v7(at: context.clock.now()), amountMinor: amountMinor, currency: currency, occurredOn: date, category: category, merchant: merchant, note: note,
       loggedAtMillis: MemoirClock.millis(context.clock.now()))
-    return try await context.writer.write { issuer, transaction in try ExpenseEdits.create(expense, issuer: issuer, in: &transaction).expense }
+    guard amountMinor == 0 else {
+      return try await context.writer.write { issuer, transaction in try ExpenseEdits.create(expense, issuer: issuer, in: &transaction).expense }
+    }
+    _ = try await context.writer.write { _, transaction in try expense.create(in: &transaction) }
+    return expense
   }
 
   static func bodies(_ context: MemoirScreenContext) async throws -> [MemoirCommandBody] {

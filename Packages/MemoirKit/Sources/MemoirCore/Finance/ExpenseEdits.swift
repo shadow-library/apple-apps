@@ -13,7 +13,8 @@ public enum RefundAmount: Sendable, Hashable {
 /// on every device; a creation or a deletion purges the expense's change records, which hold its old notes and merchants
 /// (`ExpenseAuditRepository.removeForExpense`).
 public enum ExpenseEdits {
-  /// Creates the expense with its rate captured, refusing a part paid from savings or a goal `SavingsWithdrawals` does not admit. An id already held as a
+  /// Creates the expense with its rate captured, refusing an amount of zero or past `AmountLimits` (an id held as a deleted expense comes back as it was, zero
+  /// included), a typed rate past them, and a part paid from savings or a goal `SavingsWithdrawals` does not admit. An id already held as a
   /// deleted expense is created again: its fields take the new values, but the currency must be the one it was first written with (`FIN_006`), and it
   /// keeps its first rate, logging time and cycle seed, which never change. It comes back without the receipt it had: the deletion purged that receipt's
   /// record.
@@ -26,6 +27,7 @@ public enum ExpenseEdits {
     try SavingsWithdrawals.check(expense, replacing: nil, issuer: issuer, in: transaction)
     switch try reading(ref, in: transaction) {
     case .absent:
+      try checkLimits(of: expense, replacing: nil, requiresPositive: true)
       do throws(FinanceError) {
         written = try expense.createCapturingRate(in: &transaction)
       } catch {
@@ -36,6 +38,7 @@ public enum ExpenseEdits {
     case .readable(let entry):
       guard entry.isRemoved else { throw .refused(.finance(.expenseExists(expense.id))) }
       guard entry.record.currency == expense.currency else { throw .refused(.finance(.expenseFieldFixed(ExpenseField.currency.rawValue))) }
+      try checkLimits(of: expense, replacing: nil, requiresPositive: false)
       var recreated = expense
       recreated.rate = entry.record.rate
       recreated.loggedAtMillis = entry.record.loggedAtMillis
@@ -102,6 +105,7 @@ public enum ExpenseEdits {
     guard !changes.isEmpty else { return nil }
     if edited.occurredOn != current.occurredOn || edited.budget != current.budget { try checkPeriodMove(from: current, to: edited, issuer: issuer, in: transaction) }
     try SavingsWithdrawals.check(edited, replacing: current, issuer: issuer, in: transaction)
+    try checkLimits(of: edited, replacing: current, requiresPositive: reason == nil)
     let command = try issuer.issue(.expenseUpdate(RecordReference(id: id)), in: &transaction)
     let updated = edited
     try record { () throws(MemoirRecordError) in
@@ -172,6 +176,17 @@ public enum ExpenseEdits {
       try checkPeriod(
         of: edited, replacing: current, subscriptionOverride: subscriptionOverride, budgets: book.assignments.budgets,
         settled: BudgetCloseReads.settled(book, today: today, nowMillis: start))
+    } catch {
+      throw .refused(.finance(error))
+    }
+  }
+
+  private static func checkLimits(of expense: ExpenseRecord, replacing current: ExpenseRecord?, requiresPositive: Bool) throws(CommandIssueError) {
+    do throws(FinanceError) {
+      if expense.amountMinor != current?.amountMinor {
+        try AmountLimits.check(expense.amountMinor, currency: expense.currency, requiresPositive: requiresPositive)
+      }
+      if let manual = expense.manualRate, manual != current?.manualRate { try AmountLimits.check(rate: manual.rate) }
     } catch {
       throw .refused(.finance(error))
     }

@@ -5,9 +5,10 @@ import ShadowAppShell
 import ShadowStore
 
 /// A subscription's record writes with their commands, in the caller's main-store write: the record carries the owner's words and terms, the command
-/// names it by id (`subscription.create`, `.update`, `.delete`), and the reference's checks on the terms run before either is written.
+/// names it by id (`subscription.create`, `.update`, `.delete`), and the reference's checks on the terms and `AmountLimits` run before either is written.
 nonisolated enum SubscriptionWrites {
   static func create(_ subscription: SubscriptionRecord, issuer: CommandIssuer, in transaction: inout WriteTransaction) throws {
+    try AmountLimits.check(subscription.amountMinor, currency: subscription.currency, requiresPositive: true)
     try issuer.issue(.subscriptionCreate(RecordReference(id: subscription.id)), content: subscription, in: &transaction)
     try subscription.create(in: &transaction)
   }
@@ -19,6 +20,7 @@ nonisolated enum SubscriptionWrites {
     var edited = current
     change(&edited)
     guard edited != current else { return false }
+    if edited.amountMinor != current.amountMinor { try AmountLimits.check(edited.amountMinor, currency: edited.currency, requiresPositive: true) }
     let updated = edited
     try issuer.issue(.subscriptionUpdate(RecordReference(id: id)), content: updated, in: &transaction)
     try SubscriptionRecord.edit(id: id, in: &transaction) { $0 = updated }

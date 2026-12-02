@@ -43,8 +43,8 @@ public enum BudgetEdits {
     _ = try ISO4217.exponent(of: draft.currency)
     let name = try requiredName(draft.name)
     guard let limit = draft.limitMinor else { throw .budgetLimitRequired }
-    try checkAmount(limit)
-    if let threshold = draft.oneOffFromMinor { try checkAmount(threshold) }
+    try checkAmount(limit, currency: draft.currency)
+    if let threshold = draft.oneOffFromMinor { try checkAmount(threshold, currency: draft.currency) }
     try checkDates(draft.period)
     try checkStart(draft.period, today: today)
     guard case .absent = try reading(id, in: transaction) else { throw .budgetExists(id) }
@@ -95,7 +95,7 @@ public enum BudgetEdits {
     var limitChange: BudgetStagedChange?
     if draft.limitMinor != opening.limitMinor {
       guard let limit = draft.limitMinor else { throw .budgetLimitRequired }
-      try checkAmount(limit)
+      try checkAmount(limit, currency: budget.currency)
       let staging: BudgetStaging
       switch updated.period {
       case .monthly: staging = try budget.limitStaging.monthlyLimit(to: limit, today: today)
@@ -110,7 +110,7 @@ public enum BudgetEdits {
     }
     var oneOffChange: BudgetStagedChange?
     if draft.oneOffFromMinor != opening.oneOffFromMinor {
-      if let threshold = draft.oneOffFromMinor { try checkAmount(threshold) }
+      if let threshold = draft.oneOffFromMinor { try checkAmount(threshold, currency: budget.currency) }
       let staging = try budget.oneOffStaging.oneOff(to: draft.oneOffFromMinor, today: today)
       updated.oneOffFromMinor = staging.base
       updated.stagedOneOff = staging.staged
@@ -132,8 +132,9 @@ public enum BudgetEdits {
     return trimmed
   }
 
-  private static func checkAmount(_ amount: Int64) throws(FinanceError) {
+  private static func checkAmount(_ amount: Int64, currency: CurrencyCode) throws(FinanceError) {
     guard amount >= 0 else { throw .negativeLimit(amount) }
+    try AmountLimits.check(amount, currency: currency, requiresPositive: false)
   }
 
   private static func checkDates(_ period: BudgetPeriodKind) throws(FinanceError) {

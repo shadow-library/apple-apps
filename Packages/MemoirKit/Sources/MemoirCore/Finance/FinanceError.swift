@@ -9,6 +9,9 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
   case rateNotPositive(DecimalText)
   case rateOutOfRange(DecimalText)
   case negativeBudget(Int64)
+  case amountNotPositive(Int64)
+  case amountAboveMaximum(maximumMinor: Int64)
+  case rateAboveMaximum(DecimalText)
   case unknownFrequency(String)
   case customIntervalNotPositive(Int)
   case billingDayOutOfRange(Int)
@@ -70,6 +73,9 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .rateNotPositive: "memoir_finance.rate_not_positive"
     case .rateOutOfRange: "memoir_finance.rate_out_of_range"
     case .negativeBudget: "memoir_finance.negative_budget"
+    case .amountNotPositive: "memoir_finance.amount_not_positive"
+    case .amountAboveMaximum: "memoir_finance.amount_above_maximum"
+    case .rateAboveMaximum: "memoir_finance.rate_above_maximum"
     case .unknownFrequency: "memoir_finance.unknown_frequency"
     case .customIntervalNotPositive: "memoir_finance.custom_interval_not_positive"
     case .billingDayOutOfRange: "memoir_finance.billing_day_out_of_range"
@@ -129,6 +135,9 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .rateOutOfRange(let rate):
       "The exchange rate \(rate) needs more than \(ExchangeRate.maximumScale) decimal places or 18 significant digits."
     case .negativeBudget(let amount): "A monthly budget is zero or more, not \(amount)."
+    case .amountNotPositive(let amount): "An amount is above zero, not \(amount)."
+    case .amountAboveMaximum(let maximum): "An amount is at most \(maximum) minor units."
+    case .rateAboveMaximum(let rate): "The exchange rate \(rate) has more than \(RateInput.maximumWholeDigits) digits before the decimal separator."
     case .unknownFrequency(let frequency): "\"\(frequency)\" is not a billing frequency this version knows."
     case .customIntervalNotPositive(let days): "A custom billing interval is one day or more, not \(days)."
     case .billingDayOutOfRange(let day): "Billing day \(day) is not between 1 and 31."

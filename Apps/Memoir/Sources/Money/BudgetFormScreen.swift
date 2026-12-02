@@ -193,6 +193,7 @@ private struct BudgetFormFields: View {
         } label: {
           Text("Cancel", tableName: "Money")
         }
+        .keyboardShortcut(.cancelAction)
         .accessibilityIdentifier(MoneyAccessibilityID.budgetFormCancel)
       }
       ToolbarItem(placement: .confirmationAction) {

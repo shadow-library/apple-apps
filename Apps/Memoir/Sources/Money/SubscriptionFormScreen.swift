@@ -154,6 +154,7 @@ private struct SubscriptionFormFields: View {
         } label: {
           Text("Cancel", tableName: "Money")
         }
+        .keyboardShortcut(.cancelAction)
         .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormCancel)
       }
       ToolbarItem(placement: .confirmationAction) {

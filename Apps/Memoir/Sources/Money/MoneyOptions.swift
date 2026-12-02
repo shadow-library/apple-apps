@@ -21,6 +21,8 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
   /// Nil before the vault has settings.
   let savings: SavingsDrawOptions?
   let settledPeriods: Set<MoneyCloseKey>
+  /// What every refunded expense was refunded in all, as `MoneyBook` totals it.
+  let refundedMinor: [UUID: Int64]
 
   static func load(_ context: MemoirScreenContext) async throws -> MoneyOptions {
     let today = try await context.today().date
@@ -36,7 +38,8 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
     for subscription in subscriptions { overrides[subscription.id] = subscription.budget }
     return MoneyOptions(
       home: book.settings?.defaultCurrency, enabled: book.settings?.enabledCurrencies ?? [], categories: categories, today: today, budgets: budgets,
-      subscriptionBudgets: overrides, savings: savings, settledPeriods: settled)
+      subscriptionBudgets: overrides, savings: savings, settledPeriods: settled,
+      refundedMinor: book.refundedMinor)
   }
 
   static func budgets(in stores: MemoirStores) async throws -> Budgets {

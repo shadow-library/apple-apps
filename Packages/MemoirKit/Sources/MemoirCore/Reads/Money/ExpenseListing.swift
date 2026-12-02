@@ -18,7 +18,7 @@ public struct ExpenseQuery: Sendable, Hashable {
   }
 }
 
-/// What a refund left of an expense: nothing, or the total refunded while the rest still stands.
+/// What the refunds of an expense came to: nothing, or the total refunded while the rest still stands. An edit of the amount afterwards does not cancel it.
 public enum ExpenseRefundState: Sendable, Hashable {
   case full
   case partial(refundedMinor: Int64)
@@ -28,8 +28,9 @@ public enum ExpenseRefundState: Sendable, Hashable {
     self = expense.amountMinor == 0 ? .full : .partial(refundedMinor: refundedMinor)
   }
 
-  /// A refund is in force while the latest edit that moved an expense's amount is a refund; the total runs back over the refunds in a row.
-  static func refunded(_ changes: [AppendedEntry<ExpenseChangeRecord>]) -> [UUID: Int64] {
+  /// The total of every refund recorded for an expense, whatever the owner edited since, and for the expenses whose latest amount-moving edit is a
+  /// refund the total of the refunds in that last run, which the amount's before-refund value is built from.
+  static func refunded(_ changes: [AppendedEntry<ExpenseChangeRecord>]) -> (totals: [UUID: Int64], latestRun: [UUID: Int64]) {
     var moves = [UUID: [(clock: HLCTimestamp, refund: Bool, by: Int64)]]()
     for entry in changes {
       let change = entry.record
@@ -38,15 +39,18 @@ public enum ExpenseRefundState: Sendable, Hashable {
       moves[change.expense, default: []].append((entry.clock, refund, by))
     }
     var totals = [UUID: Int64]()
+    var runs = [UUID: Int64]()
     for (expense, list) in moves {
-      var total: Int64 = 0
+      let total = list.lazy.filter(\.refund).reduce(Int64(0)) { $0 + $1.by }
+      if total > 0 { totals[expense] = total }
+      var run: Int64 = 0
       for move in list.sorted(by: { $0.clock < $1.clock }).reversed() {
         guard move.refund else { break }
-        total += move.by
+        run += move.by
       }
-      if total > 0 { totals[expense] = total }
+      if run > 0 { runs[expense] = run }
     }
-    return totals
+    return (totals, runs)
   }
 }
 

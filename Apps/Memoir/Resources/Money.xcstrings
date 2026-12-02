@@ -364,6 +364,17 @@
         }
       }
     },
+    "%@ of this expense was refunded. The amount is what remains.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of this expense was refunded. The amount is what remains."
+          }
+        }
+      }
+    },
     "%@ over": {
       "extractionState": "manual",
       "localizations": {
@@ -1233,6 +1244,28 @@
         }
       }
     },
+    "A rate can’t contain a hidden character. Retype it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A rate can’t contain a hidden character. Retype it."
+          }
+        }
+      }
+    },
+    "A rate can’t contain a space. Remove it and type the digits together.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A rate can’t contain a space. Remove it and type the digits together."
+          }
+        }
+      }
+    },
     "A rate has at most %lld decimal places.": {
       "extractionState": "manual",
       "localizations": {
@@ -1240,6 +1273,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "A rate has at most %lld decimal places."
+          }
+        }
+      }
+    },
+    "A rate has at most %lld digits before the decimal separator.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A rate has at most %lld digits before the decimal separator."
           }
         }
       }
@@ -1571,6 +1615,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Amount refunded"
+          }
+        }
+      }
+    },
+    "An amount can be at most %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An amount can be at most %@."
+          }
+        }
+      }
+    },
+    "An amount can’t be negative.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An amount can’t be negative."
+          }
+        }
+      }
+    },
+    "An amount can’t contain a hidden character. Retype it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An amount can’t contain a hidden character. Retype it."
+          }
+        }
+      }
+    },
+    "An amount can’t contain a space. Remove it and type the digits together.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An amount can’t contain a space. Remove it and type the digits together."
           }
         }
       }
@@ -2291,6 +2379,17 @@
         }
       }
     },
+    "Discard this refund?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard this refund?"
+          }
+        }
+      }
+    },
     "Discard your changes?": {
       "extractionState": "manual",
       "localizations": {
@@ -2434,13 +2533,13 @@
         }
       }
     },
-    "Enter an amount of zero or more.": {
+    "Enter an amount above zero.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter an amount of zero or more."
+            "value": "Enter an amount above zero."
           }
         }
       }
@@ -4880,6 +4979,17 @@
         }
       }
     },
+    "The amount was edited after the refund.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The amount was edited after the refund."
+          }
+        }
+      }
+    },
     "The change to %@ planned for %@ is dropped.": {
       "extractionState": "manual",
       "localizations": {
@@ -5118,6 +5228,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "This threshold starts on %@, since a lower one waits for the next month."
+          }
+        }
+      }
+    },
+    "This trip shares a day with %@. Change the dates so they don’t overlap.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This trip shares a day with %@. Change the dates so they don’t overlap."
           }
         }
       }

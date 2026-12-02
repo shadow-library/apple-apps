@@ -15,6 +15,7 @@ final class GoalForm {
   let currency: CurrencyCode
   let today: LocalDate
   let format: AmountFormat
+  let locale: Locale
   var name: String
   var symbol: String
   var targetText: String
@@ -30,6 +31,7 @@ final class GoalForm {
     currency = goal?.currency ?? home
     self.today = today
     self.context = context
+    self.locale = locale
     let format = AmountFormat(locale: locale)
     self.format = format
     opening = goal.map(GoalDraft.init)
@@ -50,7 +52,7 @@ final class GoalForm {
 
   var target: Result<Int64, AmountInputRefusal> {
     do throws(AmountInputRefusal) {
-      return .success(try AmountInput.minorUnits(targetText, currency: currency, format: format))
+      return .success(try AmountInput.boundedMinorUnits(targetText, currency: currency, format: format, allowsZero: editing?.targetMinor == 0))
     } catch {
       return .failure(error)
     }
@@ -58,7 +60,7 @@ final class GoalForm {
 
   var targetIssue: String? {
     guard !targetText.trimmingCharacters(in: .whitespaces).isEmpty, case .failure(let refusal) = target else { return nil }
-    return MoneyLabels.amountIssue(refusal, currency: currency, format: format)
+    return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
   }
 
   var draft: GoalDraft? {

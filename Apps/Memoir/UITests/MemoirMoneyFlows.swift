@@ -233,17 +233,17 @@ nonisolated final class MemoirSpendingFlows: MemoirMoneyFlowCase {
   @MainActor
   func testShouldRefuseOverlappingTrips() throws {
     try Flow(
-      id: "memoir.trips.no-overlap", title: "A trip overlapping another is refused naming it", app: "Memoir", checklist: ["13.5"], tags: ["money", "trips"],
+      id: "memoir.trips.no-overlap", title: "A trip overlapping another is flagged while typing, naming it", app: "Memoir", checklist: ["13.5"], tags: ["money", "trips"],
       launch: Self.moneyHistory, coverageExemptions: Self.datePickerParts,
       steps: [
-        Step("Create a second trip overlapping the first", expected: "Refused, naming the trip it shares a day with.") { context in
+        Step("Create a second trip overlapping the first", expected: "The dates say which trip they share a day with, and Save stays off.") { context in
           try context.openBudgets()
           try context.tap(MoneyAccessibilityID.budgetsAdd)
           try context.enter("Overlap", into: MoneyAccessibilityID.budgetFormName)
           try context.enter("1000", into: MoneyAccessibilityID.budgetFormLimit)
-          try context.tap(MoneyAccessibilityID.budgetFormSave)
         } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.budgetFormFailure, contains: [FinanceCode.tripsOverlap, "Copenhagen weekend"])
+          try context.expectLabel(MoneyAccessibilityID.budgetFormDatesIssue, contains: ["Copenhagen weekend"])
+          try context.expectDisabled(MoneyAccessibilityID.budgetFormSave)
         }
       ]
     ).run(in: self)
@@ -743,7 +743,6 @@ private enum GoalReadyCoins {
 
 /// The error codes `PresentedError` shows under a refusal, which flows match instead of its words.
 private enum FinanceCode {
-  static let tripsOverlap = "memoir_finance.trips_overlap"
   static let notOneOff = "memoir_finance.not_one_off"
   static let goalNotPurchased = "memoir_finance.goal_not_purchased"
   static let coolingOffNotMet = "memoir_finance.cooling_off_not_met"

@@ -69,6 +69,9 @@ private struct ExpenseFormFields: View {
         } else if let preview = form.preview(locale: locale) {
           Text(verbatim: preview).accessibilityIdentifier(MoneyAccessibilityID.expenseFormPreview)
         }
+        if let note = form.refundNote {
+          Text(verbatim: note).accessibilityIdentifier(MoneyAccessibilityID.expenseFormRefundNote)
+        }
       }
       if form.offersRate, let home = form.options.home {
         Section {
@@ -122,6 +125,7 @@ private struct ExpenseFormFields: View {
         } label: {
           Text("Cancel", tableName: "Money")
         }
+        .keyboardShortcut(.cancelAction)
         .accessibilityIdentifier(MoneyAccessibilityID.expenseFormCancel)
       }
       ToolbarItem(placement: .confirmationAction) {

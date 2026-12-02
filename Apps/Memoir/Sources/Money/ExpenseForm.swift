@@ -92,6 +92,11 @@ final class ExpenseForm {
 
   var isEditing: Bool { original != nil }
 
+  var refundNote: String? {
+    guard let original, let refundedMinor = options.refundedMinor[original.id], refundedMinor > 0 else { return nil }
+    return String(localized: "\(MoneyText.formatted(refundedMinor, currency, locale: locale)) of this expense was refunded. The amount is what remains.", table: "Money")
+  }
+
   /// memoir-web `LOCKED_CURRENCY_HELPER`: a saved expense keeps its currency (`FIN_006`).
   var canChangeCurrency: Bool { original == nil }
 
@@ -110,7 +115,7 @@ final class ExpenseForm {
 
   var amount: Result<Int64, AmountInputRefusal> {
     do throws(AmountInputRefusal) {
-      return .success(try AmountInput.minorUnits(amountText, currency: currency, format: format))
+      return .success(try AmountInput.boundedMinorUnits(amountText, currency: currency, format: format, allowsZero: original?.amountMinor == 0))
     } catch {
       return .failure(error)
     }
@@ -142,7 +147,7 @@ final class ExpenseForm {
   /// Shown once something is typed, as memoir-web marks the field only when it holds text.
   var amountIssue: String? {
     guard !amountText.trimmingCharacters(in: .whitespaces).isEmpty, case .failure(let refusal) = amount else { return nil }
-    return MoneyLabels.amountIssue(refusal, currency: currency, format: format)
+    return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
   }
 
   var hasChanges: Bool {
@@ -202,7 +207,7 @@ final class ExpenseForm {
   var fromSavings: Result<Int64?, AmountInputRefusal> {
     guard !fromSavingsText.trimmingCharacters(in: .whitespaces).isEmpty else { return .success(nil) }
     do throws(AmountInputRefusal) {
-      return .success(try AmountInput.minorUnits(fromSavingsText, currency: currency, format: format))
+      return .success(try AmountInput.boundedMinorUnits(fromSavingsText, currency: currency, format: format, allowsZero: true))
     } catch {
       return .failure(error)
     }
@@ -210,7 +215,7 @@ final class ExpenseForm {
 
   var fromSavingsIssue: String? {
     guard case .failure(let refusal) = fromSavings else { return nil }
-    return MoneyLabels.amountIssue(refusal, currency: currency, format: format)
+    return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
   }
 
   /// The active goals, and the one the expense already names when it no longer fills, so opening and saving never drops it.

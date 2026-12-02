@@ -132,11 +132,15 @@ struct ExpenseDetailView: View {
       Text(verbatim: shown).shadowFont(.largeTitle).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
         .accessibilityIdentifier(MoneyAccessibilityID.expenseSummary)
       MoneyProse(Text(verbatim: rateLine(expense, typed: typed))).accessibilityIdentifier(MoneyAccessibilityID.expenseRateLine)
-      if let refund = model.refund, let before = model.amountBeforeRefund {
+      if let refund = model.refund {
         ShadowBadge(Text(verbatim: RefundLabels.badge(refund, currency: expense.currency, locale: locale)), systemImage: "arrow.uturn.backward")
           .accessibilityIdentifier(refund == .full ? MoneyAccessibilityID.expenseRefundedBadgeFull : MoneyAccessibilityID.expenseRefundedBadgePartial)
-        MoneyProse(Text("Was \(MoneyText.formatted(before, expense.currency, locale: locale)), now \(typed).", tableName: "Money"))
-          .accessibilityIdentifier(MoneyAccessibilityID.expenseRefundNote)
+        if let before = model.amountBeforeRefund {
+          MoneyProse(Text("Was \(MoneyText.formatted(before, expense.currency, locale: locale)), now \(typed).", tableName: "Money"))
+            .accessibilityIdentifier(MoneyAccessibilityID.expenseRefundNote)
+        } else {
+          MoneyProse(Text("The amount was edited after the refund.", tableName: "Money")).accessibilityIdentifier(MoneyAccessibilityID.expenseRefundNote)
+        }
       }
       if model.isAwaitingRate {
         Button {
