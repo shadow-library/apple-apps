@@ -56,6 +56,7 @@ nonisolated public enum ShellAccessibilityID: String, Sendable, CaseIterable {
   case aboutSupport = "shell.about.support"
   case aboutContact = "shell.about.contact"
   case aboutAcknowledgements = "shell.about.acknowledgements"
+  case aboutAcknowledgementsText = "shell.about.acknowledgements-text"
   case aboutDiagnostics = "shell.about.diagnostics"
 
   case diagnosticsDemoNotice = "shell.diagnostics.demo-notice"

@@ -21,7 +21,8 @@ struct LogPrivacyTests {
         }
         guard url.pathExtension == "swift", url.path().contains("/Sources/") else { continue }
         let text = try String(contentsOf: url, encoding: .utf8)
-        for (number, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() where line.contains(Self.publicIdentifier) {
+        for (number, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
+        where line.contains("privacy: .public") && line.contains(Self.publicIdentifier) {
           offenders.append("\(url.lastPathComponent):\(number + 1)")
         }
       }

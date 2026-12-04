@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
@@ -16,6 +17,7 @@ struct AcknowledgementsView: View {
       .frame(maxWidth: 640, alignment: .leading)
       .frame(maxWidth: .infinity)
     }
+    .shellID(.aboutAcknowledgementsText)
     .shadowScreen(.pushed)
     .navigationTitle(Text("Acknowledgements", tableName: "About", bundle: .module))
   }

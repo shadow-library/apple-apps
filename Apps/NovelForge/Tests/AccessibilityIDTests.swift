@@ -1,4 +1,6 @@
 import Foundation
+import ShadowAppShell
+import ShadowCore
 import ShadowTestSupport
 import Testing
 
@@ -76,9 +78,16 @@ struct AccessibilityIDTests {
     let files = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
     var literals: [String] = []
     for case let url as URL in files where url.pathExtension == "swift" {
-      if try String(contentsOf: url, encoding: .utf8).contains(".accessibilityIdentifier(\"") { literals.append(url.lastPathComponent) }
+      let source = try String(contentsOf: url, encoding: .utf8).replacing(#/\b(?:Locale|TimeZone|Calendar)\(identifier:\s*"[^"]*"/#, with: "")
+      if source.contains(#/[iI]dentifier:\s*"|accessibilityIdentifier\(\s*"/#) { literals.append(url.lastPathComponent) }
     }
     #expect(literals.isEmpty, "\(literals)")
+  }
+
+  @Test("should keep every allowed-sharing row identifier distinct")
+  func shouldKeepConsentRowIdentifiersDistinct() {
+    let consents = ["api.anthropic.com", "openrouter.ai"].flatMap { host in ConsentDisclosure.novelForge.map { "\(host)|\($0.dataClass)" } }
+    #expect(Set(consents.map(ShellAccessibilityID.aiConsentRevoke.row)).count == consents.count)
   }
 
   @Test("should not reuse the shared sheet confirm identifier")

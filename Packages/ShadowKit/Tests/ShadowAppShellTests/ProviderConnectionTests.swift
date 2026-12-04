@@ -1,5 +1,6 @@
 import Foundation
 import ShadowAI
+import ShadowKeychain
 import ShadowTestSupport
 import Synchronization
 import Testing
@@ -181,6 +182,28 @@ struct ProviderConnectionTests {
 
     #expect(connection.isFinished)
     #expect(world.services.settings.provider == .anthropic)
+  }
+
+  @Test("should ask for a new key rather than offer a saved one that cannot be sent")
+  func shouldNotOfferAnUnreadableSavedKey() async throws {
+    let world = try SettingsFixtures.world()
+    defer { world.tearDown() }
+    try world.secure.setString("sk-ant-abc def", forKey: "ai.anthropic.api-key")
+    world.services.update { $0.provider = .openRouter }
+    let connection = ProviderConnectionModel(services: world.services)
+    await connection.load()
+    #expect(connection.settings.storedKeys == [.anthropic])
+    #expect(!connection.hasStoredChoice)
+
+    connection.useSavedKey()
+
+    #expect(!connection.isConnected)
+    #expect(world.services.settings.provider == .openRouter)
+
+    connection.settings.keyDrafts[.anthropic] = SettingsFixtures.secret
+    await connection.settings.submitKey(for: .anthropic)
+
+    #expect(connection.hasStoredChoice && connection.isFinished)
   }
 
   @Test("should keep OpenRouter connecting until every pace has a model, listing OpenRouter's models once the key is saved")

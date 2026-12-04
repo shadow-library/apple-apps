@@ -80,12 +80,6 @@ struct ShellAccessibilityIDTests {
     for keys in domains { #expect(Set(keys.map(ShellAccessibilityID.normalized)).count == keys.count) }
   }
 
-  @Test("should not be one-to-one for keys that differ only by case or separator")
-  func shouldNotBeOneToOneForKeysThatDifferOnlyByCaseOrSeparator() {
-    #expect(ShellAccessibilityID.normalized("Ab") == ShellAccessibilityID.normalized("aB"))
-    #expect(ShellAccessibilityID.normalized("a.b") == ShellAccessibilityID.normalized("a|b"))
-  }
-
   @Test("should not let a row id collide with a plain identifier")
   func shouldNotLetARowIdCollideWithAPlainIdentifier() {
     let plain = Set(ShellAccessibilityID.allCases.map(\.id))

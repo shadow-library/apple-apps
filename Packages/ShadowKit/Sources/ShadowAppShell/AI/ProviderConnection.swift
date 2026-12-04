@@ -27,7 +27,7 @@ final class ProviderConnectionModel {
     settings.keySaved = { [weak self] provider in self?.saved(provider) }
   }
 
-  var hasStoredChoice: Bool { settings.storedKeys.contains(choice) }
+  var hasStoredChoice: Bool { settings.storedKeys.contains(choice) && settings.unreadableKeys[choice] == nil }
 
   var needsModels: Bool { choice == .openRouter && Pace.allCases.contains { settings.assignedModels[$0]?.isEmpty != false } }
 
