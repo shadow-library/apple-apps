@@ -93,6 +93,7 @@ struct TodayHeroCard: View {
     .background(ShadowColor.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("Level \(hero.level.level)", tableName: "Today"))
+    .accessibilityAddTraits(.isStaticText)
     .accessibilityIdentifier(TodayAccessibilityID.heroCardLevel)
   }
 
@@ -151,6 +152,7 @@ struct TodayHeroCard: View {
     .contentShape(Rectangle())
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("HP \(hp.hpEnd) of \(hp.hpMax)", tableName: "Today"))
+    .accessibilityAddTraits(.isStaticText)
     .accessibilityIdentifier(TodayAccessibilityID.heroCardHp)
   }
 

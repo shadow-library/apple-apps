@@ -216,6 +216,7 @@ struct ContinueReadingAccessory: View {
         .foregroundStyle(ShadowColor.accentText)
     }
     .padding(.horizontal, Spacing.space4)
+    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
   }
 }
 

@@ -17,7 +17,7 @@ struct CatalogDemoHost: View {
   let close: () -> Void
 
   var body: some View {
-    component.demo
+    component.page
       .environment(\.catalogCloseDemo, CatalogCloseDemoAction(close: close))
       .accessibilityIdentifier("catalog-demo-\(component.id)")
   }
@@ -44,17 +44,5 @@ struct CatalogDemoCloseItem: ToolbarContent {
     #else
       .topBarLeading
     #endif
-  }
-}
-
-struct PendingDemo: View {
-  let component: CatalogComponent
-
-  var body: some View {
-    NavigationStack {
-      PendingComponentPage(component: component)
-        .navigationTitle(component.title)
-        .toolbar { CatalogDemoCloseItem() }
-    }
   }
 }

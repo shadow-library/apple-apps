@@ -49,15 +49,6 @@ extension CatalogComponent {
     case .alert: AlertPage()
     case .popover: PopoverPage()
     case .toast: ToastPage()
-    default: PendingComponentPage(component: self)
-    }
-  }
-}
-
-extension CatalogComponent {
-  @ViewBuilder
-  var demo: some View {
-    switch self {
     case .tabBar: TabBarPage()
     case .navigationBar: NavigationBarPage()
     case .toolbar: ToolbarPage()
@@ -67,7 +58,6 @@ extension CatalogComponent {
     case .iPhoneScreens: IPhoneScreensPage()
     case .iPadScreen: IPadScreenPage()
     case .macScreen: MacScreenPage()
-    default: PendingDemo(component: self)
     }
   }
 }

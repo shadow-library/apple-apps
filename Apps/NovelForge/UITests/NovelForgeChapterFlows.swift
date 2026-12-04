@@ -129,6 +129,37 @@
       ).run(in: self)
     }
 
+    @MainActor
+    func testShouldAskForAProviderBeforeRunningAReviewFromChecks() throws {
+      try Flow(
+        id: "novelforge.chapters.checks-provider", title: "A review run here from Checks asks for a provider first (QA-009)", app: NovelForgeFlows.app,
+        tags: ["chapters", "provider"], launch: NovelForgeFlows.drafted, devices: [.phone], coverageExemptions: [.label("Sheet Grabber")],
+        steps: [
+          Step("Open Checks on chapter 1", expected: "Checks is in the chapter's own bar, not an overflow menu, and opens the sheet.") { context in
+            try context.openNovel()
+            try context.openChapter(1)
+            try context.tap(ChapterAccessibilityID.chapterChecks)
+            try context.waitFor(ChapterAccessibilityID.checksRun)
+          },
+          Step("Ask for the AI review", expected: "On an iPhone the review is queued, with Run on This Device offered and no provider asked for.") { context in
+            try context.tap(ChapterAccessibilityID.checksRun)
+            _ = try context.requireFirst(withPrefix: Self.checksRunHere, because: "the review is queued for the device that runs jobs")
+          } assertions: { context in
+            try context.requireAbsent(ShellAccessibilityID.providerPicker.id, because: "queuing for another device sends nothing from here")
+          },
+          Step("Run it on this device", expected: "The provider sheet asks before anything is sent; Not Now leaves the review queued.") { context in
+            try context.tapFirst(withPrefix: Self.checksRunHere, because: "the queued review offers it")
+            try context.waitFor(ShellAccessibilityID.providerPicker.id)
+            try context.tap(ShellAccessibilityID.providerNotNow.id)
+            try context.waitForAbsence(ShellAccessibilityID.providerPicker.id)
+          } assertions: { context in
+            _ = try context.requireFirst(withPrefix: Self.checksRunHere, because: "the review is still queued")
+          },
+        ]
+      ).run(in: self)
+    }
+
+    private static let checksRunHere = "novelforge.chapters.checks.\(ChapterAccessibilityID.JobLineAction.runHere.rawValue).row."
     private static let stripRunHere = ChapterAccessibilityID.jobLineAction(.runHere, line: ChapterAccessibilityID.jobLine(kind: "generate", review: nil), on: .strip)
     private static let waitingRunHere = "novelforge.pending.waiting.\(ChapterAccessibilityID.JobLineAction.runHere.rawValue).row.chapter-2-"
 

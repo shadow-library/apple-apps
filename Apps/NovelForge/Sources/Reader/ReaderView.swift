@@ -156,7 +156,7 @@ struct ReaderView: View {
         if !collapsed.insert(group.key).inserted { collapsed.remove(group.key) }
       } label: {
         HStack(spacing: Spacing.space2) {
-          Image(systemName: collapsed.contains(group.key) ? "chevron.right" : "chevron.down").shadowFont(.caption).frame(width: Spacing.space4)
+          Image(systemName: collapsed.contains(group.key) ? "chevron.forward" : "chevron.down").shadowFont(.caption).frame(width: Spacing.space4)
           Text("Volume \(number)", tableName: "Reader").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
           Text(verbatim: ChapterDisplay.title(volume.title) ?? "").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
           Spacer(minLength: Spacing.space2)

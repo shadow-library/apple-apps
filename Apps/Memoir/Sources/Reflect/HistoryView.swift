@@ -200,7 +200,7 @@ private struct HistoryScreen: View {
           Label {
             Text("Previous page", tableName: "Reflect")
           } icon: {
-            Image(systemName: "chevron.left")
+            Image(systemName: "chevron.backward")
           }
         }
         .disabled(model.page <= 1)
@@ -217,7 +217,7 @@ private struct HistoryScreen: View {
         } label: {
           HStack(spacing: Spacing.space1) {
             Text("Next page", tableName: "Reflect")
-            Image(systemName: "chevron.right").accessibilityHidden(true)
+            Image(systemName: "chevron.forward").accessibilityHidden(true)
           }
         }
         .disabled(model.page >= model.pageCount)

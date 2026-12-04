@@ -51,6 +51,12 @@ struct TodayCopyTests {
     #expect(QuestActionCopy.rule(.complete, for: row) == "Records it as kept and earns its XP. Body gains a point.")
   }
 
+  @Test("should say the goal is met instead of counting past the required days")
+  func saysGoalMet() {
+    #expect(TodayMoneyCopy.days(covered: 7, required: 5) == "This week: 7 days logged, goal met")
+    #expect(TodayMoneyCopy.days(covered: 1, required: 5) == "1 of 5 days this week")
+  }
+
   @Test("should keep the main column at least 420 pt wide beside the rail")
   func sizesTheBesideLayout() {
     #expect(TodayColumnsLayout.besideWidth - Spacing.space5 - ShadowMetrics.inspector == 420)

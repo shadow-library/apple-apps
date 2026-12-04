@@ -203,6 +203,7 @@ struct JournalView: View {
         .shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         TextField(text: $model.search, prompt: Text("Search entries", tableName: "Log")) { Text("Search journal entries", tableName: "Log") }
           .shadowField(identifier: LogAccessibilityID.journalSearch)
+          .accessibilityLabel(Text("Search journal entries", tableName: "Log"))
         if matching.isEmpty {
           if query.isEmpty {
             ShadowContentUnavailable(

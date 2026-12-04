@@ -33,8 +33,6 @@ private struct BarAppearanceModifier: ViewModifier {
   func body(content: Content) -> some View {
     #if os(iOS)
       content.toolbarTitleDisplayMode(level == .root ? .large : .inline)
-    #elseif os(macOS)
-      content.toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
     #else
       content
     #endif

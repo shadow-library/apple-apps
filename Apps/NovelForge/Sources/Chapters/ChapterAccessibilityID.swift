@@ -12,9 +12,13 @@ nonisolated enum ChapterAccessibilityID {
   static let finalizeConfirm = "novelforge.chapters.finalize.confirm"
   static let generationCancel = "novelforge.chapters.generation.cancel"
   static let generationConfirm = "novelforge.chapters.generation.confirm"
+  static let generationAutoFix = "novelforge.chapters.generation.auto-fix"
+  static let generationMaxFixes = "novelforge.chapters.generation.max-fixes"
   static let checksStopConfirm = "novelforge.chapters.checks.stop-confirm"
   static let checksStopKeep = "novelforge.chapters.checks.stop-keep"
   static let checksRun = "novelforge.chapters.checks.run"
+  static let checksPace = "novelforge.chapters.checks.pace"
+  static let checksKindBase = "novelforge.chapters.checks.kind"
   static let finalizeReadAgain = "novelforge.chapters.finalize.read-again"
   static let finalizeWaitingRead = "novelforge.chapters.finalize.waiting-read"
   static let summarizeRun = "novelforge.chapters.summarize.run"
@@ -54,6 +58,8 @@ nonisolated enum ChapterAccessibilityID {
   static let chapterRowBase = "novelforge.chapters.reader.chapter"
   static let volumeRowBase = "novelforge.chapters.reader.volume"
 
+  static func checksKind(_ kind: String) -> String { "\(checksKindBase).row.\(normalized(kind))" }
+
   static func chapterRow(_ chapter: Int) -> String { "\(chapterRowBase).row.\(chapter)" }
 
   static func volumeRow(_ key: String) -> String { "\(volumeRowBase).row.\(normalized(key))" }
@@ -92,9 +98,12 @@ nonisolated enum ChapterAccessibilityID {
     finalizeConfirm,
     generationCancel,
     generationConfirm,
+    generationAutoFix,
+    generationMaxFixes,
     checksStopConfirm,
     checksStopKeep,
     checksRun,
+    checksPace,
     finalizeReadAgain,
     finalizeWaitingRead,
     summarizeRun,

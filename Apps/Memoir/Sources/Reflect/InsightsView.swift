@@ -280,6 +280,7 @@ private struct InsightMeters: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: bar.accessibilityLabel))
+        .accessibilityAddTraits(.isStaticText)
       }
     }
   }
@@ -342,6 +343,7 @@ private struct InsightTrend: View {
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("\(name) over the period: \(reading)", tableName: "Reflect"))
+    .accessibilityAddTraits(.isStaticText)
   }
 }
 

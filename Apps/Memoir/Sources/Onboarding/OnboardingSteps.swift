@@ -34,7 +34,7 @@ struct OnboardingDayStep: View {
           HStack {
             Text(verbatim: SettingsCopy.zone(model.draft.timeZone)).foregroundStyle(ShadowColor.textPrimary)
             Spacer()
-            Image(systemName: "chevron.right").foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
+            Image(systemName: "chevron.forward").foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
           }
           .contentShape(Rectangle())
         }

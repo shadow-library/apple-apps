@@ -138,7 +138,7 @@ struct SummarizeSheet: View {
   private func stateField(_ text: String) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       Text("Continuation state", tableName: "Amend").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
-      Text(verbatim: text).font(.body.monospaced()).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+      Text(verbatim: text).shadowFont(.monoBody).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
       Text("What the next chapter builds on. It is shown for review only; this screen cannot save it yet.", tableName: "Amend")
         .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
     }

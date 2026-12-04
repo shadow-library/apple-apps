@@ -73,7 +73,7 @@ public struct AboutView: View {
           ShadowListRow(title: title(of: link)) {
             Image(systemName: systemImage(of: link)).foregroundStyle(ShadowColor.textSecondary)
           } trailing: {
-            Image(systemName: "arrow.up.right").foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
+            Image(systemName: "arrow.up.forward").foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
           }
         }
         .buttonStyle(.shadowRow)

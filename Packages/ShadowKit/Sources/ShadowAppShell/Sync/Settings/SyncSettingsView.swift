@@ -281,7 +281,7 @@ private struct MoveNoticeSection: View {
       Text(verbatim: headline),
       message: Text(
         "This device sends nothing more here. Follow the move to keep syncing with your other devices, or stay here; a device that stays no longer sees their changes.",
-        tableName: "SyncSettings", bundle: .module), intent: .warning, systemImage: "arrow.right.circle",
+        tableName: "SyncSettings", bundle: .module), intent: .warning, systemImage: "arrow.forward.circle",
       identifier: ShellAccessibilityID.syncSettingsMoveNotice.id
     ) {
       if model.confirmation == nil {

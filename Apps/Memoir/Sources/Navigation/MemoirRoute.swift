@@ -7,9 +7,7 @@ enum MemoirRoute: Hashable {
   case quest(QuestRoute)
   case money(MoneyRoute)
   case hero(HeroRoute)
-  case log(LogRoute)
   case reflect(ReflectRoute)
-  case ask(AskRoute)
   case settings(SettingsRoute)
 
   var destination: MemoirDestination? {
@@ -24,9 +22,7 @@ enum MemoirRoute: Hashable {
     case .quest: .module(.quests)
     case .money: .module(.money)
     case .hero: .module(.hero)
-    case .log: .always
     case .reflect: MemoirDestination.history.requirement
-    case .ask: MemoirDestination.ask.requirement
     case .settings: MemoirDestination.settings.requirement
     }
   }

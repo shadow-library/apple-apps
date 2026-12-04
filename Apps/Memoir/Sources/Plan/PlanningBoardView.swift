@@ -57,7 +57,7 @@ struct PlanningBoardView: View {
         Button {
           model.step(-1)
         } label: {
-          Label(title: { Text("Previous period", tableName: "Plan") }, icon: { Image(systemName: "chevron.left") }).labelStyle(.iconOnly)
+          Label(title: { Text("Previous period", tableName: "Plan") }, icon: { Image(systemName: "chevron.backward") }).labelStyle(.iconOnly)
         }
         .keyboardShortcut(.leftArrow, modifiers: .command)
         .accessibilityIdentifier(PlanAccessibilityID.controlsPrevious)
@@ -67,7 +67,7 @@ struct PlanningBoardView: View {
         Button {
           model.step(1)
         } label: {
-          Label(title: { Text("Next period", tableName: "Plan") }, icon: { Image(systemName: "chevron.right") }).labelStyle(.iconOnly)
+          Label(title: { Text("Next period", tableName: "Plan") }, icon: { Image(systemName: "chevron.forward") }).labelStyle(.iconOnly)
         }
         .keyboardShortcut(.rightArrow, modifiers: .command)
         .accessibilityIdentifier(PlanAccessibilityID.controlsNext)

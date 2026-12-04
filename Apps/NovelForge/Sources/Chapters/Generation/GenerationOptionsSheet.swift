@@ -28,10 +28,12 @@ struct GenerationOptionsSheet: View {
       Toggle(isOn: $autoFix) {
         Text("Repair what the checks find", tableName: "Generation")
       }
+      .accessibilityIdentifier(ChapterAccessibilityID.generationAutoFix)
       if autoFix {
         Stepper(value: $maxFixes, in: Self.fixRange) {
           Text("Repair at most \(maxFixes) times", tableName: "Generation")
         }
+        .accessibilityIdentifier(ChapterAccessibilityID.generationMaxFixes)
       }
     }
     .padding(Spacing.space6)

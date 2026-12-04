@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import ShadowText
+@_spi(Testing) @testable import ShadowText
 
 @Suite("JSRegex work bound", TestTimeLimit.standard)
 struct JSRegexWorkBoundTests {

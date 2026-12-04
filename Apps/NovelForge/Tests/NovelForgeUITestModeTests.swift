@@ -9,8 +9,8 @@ import Testing
 
 @Suite("NovelForgeUITestMode", TestTimeLimit.standard)
 struct NovelForgeUITestModeTests {
-  private func mode(scenario: String? = nil, clock: UITestLaunchOptions.Clock = .system, directory: URL? = nil) throws -> NovelForgeUITestMode {
-    let options = try UITestLaunchOptions(scenario: scenario, clock: clock, vault: directory == nil ? .memory : .disk, runID: directory == nil ? nil : "run-1")
+  private func mode(scenario: String? = nil, clock: UITestLaunchOptions.Clock = .system, timeZone: TimeZone? = nil, directory: URL? = nil) throws -> NovelForgeUITestMode {
+    let options = try UITestLaunchOptions(scenario: scenario, clock: clock, timeZone: timeZone, vault: directory == nil ? .memory : .disk, runID: directory == nil ? nil : "run-1")
     return try NovelForgeUITestMode(options: options) { directory }
   }
 
@@ -47,6 +47,13 @@ struct NovelForgeUITestModeTests {
     let instant = Date(timeIntervalSince1970: 1_780_000_000)
     #expect(throws: UITestLaunchError.invalidValue(flag: "-ShadowUITestNow", value: instant.formatted(.iso8601))) {
       try mode(clock: .fixed(instant, .frozen))
+    }
+  }
+
+  @Test("should refuse a time zone, which Novel Forge does not read")
+  func shouldRefuseATimeZone() {
+    #expect(throws: UITestLaunchError.invalidValue(flag: "-ShadowUITestTimeZone", value: "Europe/Berlin")) {
+      try mode(timeZone: TimeZone(identifier: "Europe/Berlin"))
     }
   }
 

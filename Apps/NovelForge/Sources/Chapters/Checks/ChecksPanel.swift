@@ -46,6 +46,7 @@ struct ChecksPanel: View {
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(candidate == kind ? .isSelected : [])
+    .accessibilityIdentifier(ChapterAccessibilityID.checksKind(candidate.rawValue))
   }
 
   private func unavailable(_ count: Int) -> some View {
@@ -189,5 +190,6 @@ struct ChecksPanel: View {
       Text("Pace for this review", tableName: "Checks")
     }
     .fixedSize()
+    .accessibilityIdentifier(ChapterAccessibilityID.checksPace)
   }
 }

@@ -8,13 +8,14 @@
   /// Debug builds only: a UI-test launch (`UITestMode`) as Novel Forge's seams take it. The library opens in the run's directory or in memory, never the
   /// owner's, and is seeded with the launch's scenario; device choices go to the `.uitest` suite through `AppDefaults`; AI is the live services the shell
   /// builds for a UI test (keys in memory, nothing sent), so every AI action meets the provider sheet, and a flow that needs answers enters the demo.
-  /// Novel Forge keeps the wall clock, so a launch that fixes an instant stops here.
+  /// Novel Forge keeps the wall clock and the device's zone, so a launch that fixes an instant or names a zone stops here.
   nonisolated struct NovelForgeUITestMode: Sendable {
     /// Read at launch, so a launch naming a scenario Novel Forge does not have stops there.
     static let current: NovelForgeUITestMode? = launched(UITestMode.current)
 
     static let scenarioFlag = UITestLaunchOptions.flag + "Scenario"
     static let nowFlag = UITestLaunchOptions.flag + "Now"
+    static let timeZoneFlag = UITestLaunchOptions.flag + "TimeZone"
     static let markerName = ".novelforge-scenario"
 
     let options: UITestLaunchOptions
@@ -23,6 +24,7 @@
 
     init(options: UITestLaunchOptions, vaultDirectory: @escaping @Sendable () throws(VaultOpenError) -> URL?) throws(UITestLaunchError) {
       if case .fixed(let now, _) = options.clock { throw .invalidValue(flag: Self.nowFlag, value: now.formatted(.iso8601)) }
+      if let timeZone = options.timeZone { throw .invalidValue(flag: Self.timeZoneFlag, value: timeZone.identifier) }
       scenario = try options.scenario.map { name throws(UITestLaunchError) in try Self.scenario(named: name) }
       self.options = options
       self.vaultDirectory = vaultDirectory

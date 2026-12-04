@@ -81,6 +81,7 @@ public struct ShadowStatistic<Accessory: View>: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .shadowCard()
     .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isStaticText)
   }
 }
 
@@ -131,6 +132,7 @@ public struct ShadowCapacityStatistic: View {
     }
     .shadowCard()
     .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isStaticText)
   }
 }
 

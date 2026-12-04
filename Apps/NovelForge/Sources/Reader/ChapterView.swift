@@ -15,6 +15,9 @@ struct ChapterView: View {
   @State private var commenting = false
   @State private var checking = false
   @State private var listing = ReadObserver<ChapterList>()
+  #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  #endif
 
   var body: some View {
     content
@@ -186,7 +189,7 @@ struct ChapterView: View {
     .shadowScreen(.pushed)
     .chapterTextActions(context: context, chapter: chapter, body: loaded.body)
     .toolbar {
-      ToolbarItem {
+      ToolbarItem(placement: checksPlacement) {
         Button {
           checking = true
         } label: {
@@ -200,6 +203,15 @@ struct ChapterView: View {
       ChecksSheet(context: context, chapter: chapter, isApproved: loaded.row?.review == .approved, reloadToken: ChecksSheet.reloadToken(loaded.body))
     }
     .chapterDetails(context: context, chapter: chapter)
+  }
+
+  /// An iPhone moves a crowded bar's trailing items into the system overflow menu, which drops their ids.
+  private var checksPlacement: ToolbarItemPlacement {
+    #if os(iOS)
+      horizontalSizeClass == .compact ? .bottomBar : .automatic
+    #else
+      .automatic
+    #endif
   }
 
   private func header(_ loaded: ChapterContent, title: String?, amended: Bool) -> some View {

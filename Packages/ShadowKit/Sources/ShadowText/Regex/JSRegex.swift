@@ -1,4 +1,6 @@
-public struct JSRegexExhausted: Error, Equatable, Sendable {}
+public struct JSRegexExhausted: Error, Equatable, Sendable {
+  public init() {}
+}
 
 /// A JavaScript `RegExp` built from the same source and flags, matching on UTF-16 code units (code points with `u`) exactly as ECMAScript does.
 public struct JSRegex: Sendable, Hashable, CustomStringConvertible {
@@ -67,7 +69,7 @@ public struct JSRegex: Sendable, Hashable, CustomStringConvertible {
     firstMatchSlots(in: units, from: start) != nil
   }
 
-  /// The same expression with a different fixed part of its work bound; a test uses a tiny one to force exhaustion.
+  @_spi(Testing)
   public func limitingWork(to baseStepLimit: Int) -> JSRegex {
     var limited = self
     limited.baseStepLimit = baseStepLimit
@@ -101,5 +103,12 @@ public struct JSRegex: Sendable, Hashable, CustomStringConvertible {
   public func allMatchSlots(in units: [UInt16]) -> [[Int]] {
     var machine = machine(for: units)
     return machine.allMatches()
+  }
+
+  public func allMatchSlotsChecked(in units: [UInt16]) throws(JSRegexExhausted) -> [[Int]] {
+    var machine = machine(for: units)
+    let matches = machine.allMatches()
+    if machine.isExhausted { throw JSRegexExhausted() }
+    return matches
   }
 }

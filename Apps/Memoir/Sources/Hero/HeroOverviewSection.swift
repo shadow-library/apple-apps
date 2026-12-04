@@ -50,6 +50,7 @@ struct HeroCrestCard: View {
     .background(ShadowColor.accentSoft, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("Level \(deck.level.level)", tableName: "Hero"))
+    .accessibilityAddTraits(.isStaticText)
     .accessibilityIdentifier(HeroAccessibilityID.crestLevel)
   }
 
@@ -108,6 +109,7 @@ struct HeroHPTally: View {
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text("HP \(hp.hpEnd) of \(hp.hpMax)", tableName: "Hero"))
+      .accessibilityAddTraits(.isStaticText)
     } else {
       Text(verbatim: HeroCopy.noHPYet).shadowFont(.headline)
     }

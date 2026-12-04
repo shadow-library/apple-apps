@@ -35,7 +35,7 @@ struct Withholding: Sendable {
   /// The weights the reference could have kept for this pattern; see `uniqueByPattern`.
   var possibleWeights: ClosedRange<Int>
   /// Nil when unknown: no body given, or one the pattern does not wrap.
-  let reach: WithholdingReach?
+  var reach: WithholdingReach?
 
   init(pattern: JSRegex, weight: Int, copyFieldsOnly: Bool, body: [BodyAtom]? = nil) {
     self.pattern = pattern

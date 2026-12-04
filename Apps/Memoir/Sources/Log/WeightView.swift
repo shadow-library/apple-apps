@@ -96,6 +96,7 @@ struct WeightView: View {
             Text("Weight in \(LogFormat.unitSymbol(model.unit))", tableName: "Log")
           }
           .shadowField(identifier: LogAccessibilityID.weightInput)
+          .accessibilityLabel(Text("Weight in \(LogFormat.unitSymbol(model.unit))", tableName: "Log"))
           #if os(iOS)
             .keyboardType(.decimalPad)
           #endif

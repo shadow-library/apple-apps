@@ -74,6 +74,7 @@ public struct ShadowSteps: View {
           .shadowAnimation(.normal, value: current)
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(Text("\(position(currentPosition)), \(titles[current])"))
+          .accessibilityAddTraits(.isStaticText)
       }
     }
   }

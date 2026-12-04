@@ -23,8 +23,8 @@ struct ScrubUnits: Hashable, Sendable {
   }
 
   /// `text.replace(pattern, () => '[withheld]')` for a global pattern; nil when it matches nothing.
-  func replacing(_ pattern: JSRegex) -> (scrubbed: ScrubUnits, count: Int)? {
-    let matches = pattern.allMatchSlots(in: units)
+  func replacing(_ pattern: JSRegex) throws(JSRegexExhausted) -> (scrubbed: ScrubUnits, count: Int)? {
+    let matches = try pattern.allMatchSlotsChecked(in: units)
     if matches.isEmpty { return nil }
     var next = ScrubUnits(units: [], origins: [])
     var cursor = 0
@@ -86,10 +86,12 @@ private struct SearchNode: Hashable {
 
 /// Every text one run can leave, over every order of its members. A path applies patterns that match; it may end once each unapplied member has matched nothing at
 /// some point along it, since an order can place that member there.
-private func runOutcomes(_ run: [Int], _ withholdings: [Withholding], from start: ScrubUnits, budget: inout Int, cost: inout OrderSearchCost) -> Set<ScrubUnits>? {
+private func runOutcomes(_ run: [Int], _ withholdings: [Withholding], from start: ScrubUnits, budget: inout Int, cost: inout OrderSearchCost) throws(JSRegexExhausted)
+  -> Set<ScrubUnits>?
+{
   if run.count == 1, let index = run.first {
     cost.scannedUnits += start.units.count
-    return [start.replacing(withholdings[index].pattern)?.scrubbed ?? start]
+    return [try start.replacing(withholdings[index].pattern)?.scrubbed ?? start]
   }
   var outcomes = Set<ScrubUnits>()
   var seen = Set<SearchNode>()
@@ -103,7 +105,7 @@ private func runOutcomes(_ run: [Int], _ withholdings: [Withholding], from start
     var idle = Set(node.idle)
     var applied: [(index: Int, state: ScrubUnits)] = []
     for index in node.remaining {
-      if let next = node.state.replacing(withholdings[index].pattern) { applied.append((index, next.scrubbed)) } else { idle.insert(index) }
+      if let next = try node.state.replacing(withholdings[index].pattern) { applied.append((index, next.scrubbed)) } else { idle.insert(index) }
     }
     if node.remaining.allSatisfy(idle.contains) { outcomes.insert(node.state) }
     for (index, state) in applied {
@@ -125,7 +127,7 @@ private struct Component {
 /// that takes marker text reaches through what others can hide, its own sites included, so its sites grow to a fixpoint. A withholding that rewrites marker letters
 /// only matters beside one that takes marker text. Components are stretches of text, not sets of withholdings: a withholding that reaches two apart has independent
 /// matches in each, and what any order withholds is the union of what it withholds in each.
-private func components(_ withholdings: [Withholding], in units: [UInt16]) -> [Component] {
+private func components(_ withholdings: [Withholding], in units: [UInt16]) throws(JSRegexExhausted) -> [Component] {
   var spans: [(range: Range<Int>, member: Int)] = []
   var takingMarkers: [(member: Int, pieceMatches: [[Range<Int>]])] = []
   var rewriters: [Int] = []
@@ -134,10 +136,12 @@ private func components(_ withholdings: [Withholding], in units: [UInt16]) -> [C
     case nil:
       return [Component(members: Array(withholdings.indices), spans: nil)]
     case .body(let body, let rewritesMarkers):
-      spans += bodyMatches(body, in: units).map { ($0, index) }
+      spans += try bodyMatches(body, in: units).map { ($0, index) }
       if rewritesMarkers { rewriters.append(index) }
     case .markers(let pieces):
-      takingMarkers.append((index, pieces.map { bodyMatches($0, in: units) }))
+      var pieceMatches: [[Range<Int>]] = []
+      for piece in pieces { pieceMatches.append(try bodyMatches(piece, in: units)) }
+      takingMarkers.append((index, pieceMatches))
     }
   }
   if !takingMarkers.isEmpty {
@@ -177,10 +181,14 @@ private func components(_ withholdings: [Withholding], in units: [UInt16]) -> [C
 }
 
 /// Where the body matches starting at each offset, overlapping ones included.
-private func bodyMatches(_ body: JSRegex, in units: [UInt16]) -> [Range<Int>] {
+private func bodyMatches(_ body: JSRegex, in units: [UInt16]) throws(JSRegexExhausted) -> [Range<Int>] {
   var matches: [Range<Int>] = []
   var from = 0
-  while from <= units.count, let slots = body.firstMatchSlots(in: units, from: from) {
+  while from <= units.count {
+    var machine = body.machine(for: units)
+    let found = machine.search(from: from)
+    if machine.isExhausted { throw JSRegexExhausted() }
+    guard let slots = found else { break }
     matches.append(slots[0]..<max(slots[1], slots[0] + 1))
     from = slots[0] + (slots[0] < units.count && UTF16.isLeadSurrogate(units[slots[0]]) ? 2 : 1)
   }
@@ -203,7 +211,9 @@ private enum ComponentResult {
 }
 
 /// What one component withholds under any order of its tied members; orders that withhold the same code units agree, whatever marker text they leave.
-private func componentHidden(_ component: Component, _ withholdings: [Withholding], in units: [UInt16], budget: Int, cost: inout OrderSearchCost) -> ComponentResult {
+private func componentHidden(_ component: Component, _ withholdings: [Withholding], in units: [UInt16], budget: Int, cost: inout OrderSearchCost) throws(JSRegexExhausted)
+  -> ComponentResult
+{
   let members = component.members.map { withholdings[$0] }
   let runs = tieRuns(members)
   guard runs.contains(where: { $0.count > 1 }) else { return .agrees }
@@ -215,7 +225,7 @@ private func componentHidden(_ component: Component, _ withholdings: [Withholdin
   for run in runs {
     var next = Set<ScrubUnits>()
     for state in frontier {
-      guard let outcomes = runOutcomes(run, members, from: state, budget: &remaining, cost: &cost) else {
+      guard let outcomes = try runOutcomes(run, members, from: state, budget: &remaining, cost: &cost) else {
         return .exhausted(component.spans.map { $0.flatMap { Array($0) } } ?? Array(units.indices))
       }
       next.formUnion(outcomes)
@@ -231,16 +241,28 @@ private func componentHidden(_ component: Component, _ withholdings: [Withholdin
   return .widened(Array(hiddenSets.reduce(into: Set<Int>()) { $0.formUnion($1) }))
 }
 
+/// A pattern that runs out of its work bound proves nothing about the text, so all of it is withheld.
+func applyWithholdings(_ withholdings: [Withholding], to text: String, budget: Int = orderSearchBudget) -> WithholdingOutcome {
+  do {
+    return try decidedWithholdings(withholdings, to: text, budget: budget)
+  } catch {
+    let units = text.jsCodeUnits
+    let hidden = Array(repeating: true, count: units.count)
+    return WithholdingOutcome(
+      text: marked(units, hidden: hidden), count: 0, hidden: hidden, exhaustedComponents: 1, exhaustedWholeText: true, searchCost: OrderSearchCost())
+  }
+}
+
 /// The withholdings applied to `text` in the reference's order, unless orders of tied withholdings withhold different code units: then every code unit any order
 /// withholds is withheld, each withheld stretch of the whole text under one marker. Orders that differ only in the marker text they leave keep the reference order's
 /// text, one of their outputs. Orders are searched only within components of withholdings that can affect one another; a component with more orders than `budget`
 /// allows is withheld over every stretch its matches could reach.
-func applyWithholdings(_ withholdings: [Withholding], to text: String, budget: Int = orderSearchBudget) -> WithholdingOutcome {
+private func decidedWithholdings(_ withholdings: [Withholding], to text: String, budget: Int) throws(JSRegexExhausted) -> WithholdingOutcome {
   let start = ScrubUnits(text)
   var canonical = start
   var count = 0
   for withholding in withholdings {
-    guard let next = canonical.replacing(withholding.pattern) else { continue }
+    guard let next = try canonical.replacing(withholding.pattern) else { continue }
     canonical = next.scrubbed
     count += next.count
   }
@@ -254,8 +276,8 @@ func applyWithholdings(_ withholdings: [Withholding], to text: String, budget: I
   var exhausted = 0
   var exhaustedWholeText = false
   var cost = OrderSearchCost()
-  for component in components(withholdings, in: start.units) {
-    switch componentHidden(component, withholdings, in: start.units, budget: budget, cost: &cost) {
+  for component in try components(withholdings, in: start.units) {
+    switch try componentHidden(component, withholdings, in: start.units, budget: budget, cost: &cost) {
     case .agrees:
       continue
     case .widened(let offsets):

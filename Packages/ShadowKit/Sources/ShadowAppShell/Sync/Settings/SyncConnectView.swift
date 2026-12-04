@@ -138,7 +138,7 @@ private struct ProviderRow: View {
           Text(verbatim: option.reason(app: app) ?? option.summary).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         }
         Spacer(minLength: Spacing.space2)
-        if option.isAvailable { Image(systemName: "chevron.right").foregroundStyle(ShadowColor.textTertiary) }
+        if option.isAvailable { Image(systemName: "chevron.forward").foregroundStyle(ShadowColor.textTertiary) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .contentShape(Rectangle())
@@ -261,7 +261,7 @@ private struct FinishedView: View {
   let finish: SyncConnectModel.Finish
 
   var body: some View {
-    ShadowCallout(text, intent: intent, systemImage: intent == .success ? "checkmark.circle" : "arrow.right.circle", identifier: ShellAccessibilityID.syncConnectFinished.id) {
+    ShadowCallout(text, intent: intent, systemImage: intent == .success ? "checkmark.circle" : "arrow.forward.circle", identifier: ShellAccessibilityID.syncConnectFinished.id) {
       EmptyView()
     }
   }

@@ -108,7 +108,7 @@ struct TodayQuestRow: View {
     HStack(alignment: .center, spacing: Spacing.space3) {
       Button(action: complete) {
         Image(systemName: checkSymbol)
-          .font(.title2)
+          .shadowFont(.title2)
           .foregroundStyle(checkColor)
           .frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget)
           .contentShape(Rectangle())

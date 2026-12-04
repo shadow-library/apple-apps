@@ -1,4 +1,4 @@
-import ShadowText
+@_spi(Testing) import ShadowText
 import Testing
 
 @testable import NovelForgeCore
@@ -7,6 +7,22 @@ import Testing
 struct FailClosedTests {
   private static let exhausted = try! JSRegex("a").limitingWork(to: -10_000)
   private static let ordinary = try! JSRegex("zzz")
+
+  @Test func shouldWithholdTheWholeTextWhenAWithholdingPatternRanOutOfWork() {
+    let outcome = applyWithholdings([Withholding(pattern: Self.exhausted, weight: 1, copyFieldsOnly: false)], to: "The heir is Mara.")
+    #expect(outcome.text == withheldMarker)
+    #expect(outcome.hidden.allSatisfy { $0 })
+    #expect(outcome.exhaustedWholeText)
+  }
+
+  @Test func shouldWithholdTheWholeTextWhenAReachBodyRanOutOfWork() throws {
+    var first = Withholding(pattern: Self.ordinary, weight: 1, copyFieldsOnly: false)
+    first.reach = .body(Self.exhausted, rewritesMarkers: false)
+    let second = Withholding(pattern: try JSRegex("Mara"), weight: 1, copyFieldsOnly: false)
+    let outcome = applyWithholdings([first, second], to: "The heir is Mara.")
+    #expect(outcome.text == withheldMarker)
+    #expect(outcome.exhaustedWholeText)
+  }
 
   @Test func shouldRefuseAStandaloneTermPatternThatRanOutOfWork() {
     let lexicon = HardLineLexicon(standalone: [Self.exhausted], minor: [], sexual: [], explicit: [])

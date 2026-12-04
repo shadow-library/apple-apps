@@ -6,7 +6,12 @@ enum TodayMoneyCopy {
   static func streak(_ weeks: Int, week: MoneyWeekProgress?) -> String {
     let streak = String(localized: "Money streak \(String(localized: "\(weeks) weeks", table: "Today"))", table: "Today")
     guard let week else { return streak }
-    return [streak, String(localized: "\(week.covered.count) of \(week.required) days this week", table: "Today")].joined(separator: " · ")
+    return [streak, days(covered: week.covered.count, required: week.required)].joined(separator: " · ")
+  }
+
+  static func days(covered: Int, required: Int) -> String {
+    guard covered < required else { return MoneyGameCopy.week(covered: covered, required: required) }
+    return String(localized: "\(covered) of \(required) days this week", table: "Today")
   }
 
   /// The week before, while its last days can still be logged and it is still short.

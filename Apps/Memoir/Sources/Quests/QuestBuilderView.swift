@@ -163,6 +163,7 @@ struct QuestBuilderView: View {
     ) {
       TextField(text: name, prompt: Text("Read 20 pages", tableName: "Quests")) { Text("Quest name", tableName: "Quests") }
         .shadowField(identifier: QuestsAccessibilityID.builderName)
+        .accessibilityLabel(Text("Quest name", tableName: "Quests"))
         .shadowValidation(missing ? Text("Give the quest a name.", tableName: "Quests") : nil, identifier: QuestsAccessibilityID.builderNameProblem)
       if model.form.nameLength >= QuestForm.nameLimit - QuestForm.nameCounterLead {
         Text("\(model.form.nameLength) / \(QuestForm.nameLimit)", tableName: "Quests")
