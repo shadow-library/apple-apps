@@ -1,12 +1,12 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "A file of technical details to send with a support request. It never holds your %@'s content, your keys or anything that names you.": {
+    "A file of technical details to send with a support request. It never holds your %@’s content, your keys or anything that names you.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A file of technical details to send with a support request. It never holds your %@'s content, your keys or anything that names you."
+            "value": "A file of technical details to send with a support request. It never holds your %@’s content, your keys or anything that names you."
           }
         }
       }
@@ -61,12 +61,12 @@
         }
       }
     },
-    "Never your %@'s content, names you gave, file or folder names, keys, passwords, tokens or your email address.": {
+    "Never your %@’s content, names you gave, file or folder names, keys, passwords, tokens or your email address.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Never your %@'s content, names you gave, file or folder names, keys, passwords, tokens or your email address."
+            "value": "Never your %@’s content, names you gave, file or folder names, keys, passwords, tokens or your email address."
           }
         }
       }
@@ -151,12 +151,12 @@
         }
       }
     },
-    "The app's version, the system's version and the kind of device": {
+    "The app’s version, the system’s version and the kind of device": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The app's version, the system's version and the kind of device"
+            "value": "The app’s version, the system’s version and the kind of device"
           }
         }
       }
@@ -181,22 +181,22 @@
         }
       }
     },
-    "The file describes the demo's %@, not yours, but its log lines are all of %@'s since it last opened, with personal values hidden.": {
+    "The file describes the demo’s %@, not yours, but its log lines are all of %@’s since it last opened, with personal values hidden.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The file describes the demo's %@, not yours, but its log lines are all of %@'s since it last opened, with personal values hidden."
+            "value": "The file describes the demo’s %@, not yours, but its log lines are all of %@’s since it last opened, with personal values hidden."
           }
         }
       }
     },
-    "The format versions of the demo's %@": {
+    "The format versions of the demo’s %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The format versions of the demo's %@"
+            "value": "The format versions of the demo’s %@"
           }
         }
       }
@@ -231,12 +231,12 @@
         }
       }
     },
-    "Whether sync is on, the kind of storage, and each store's sync state, counts and error codes": {
+    "Whether sync is on, the kind of storage, and each store’s sync state, counts and error codes": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Whether sync is on, the kind of storage, and each store's sync state, counts and error codes"
+            "value": "Whether sync is on, the kind of storage, and each store’s sync state, counts and error codes"
           }
         }
       }

@@ -114,10 +114,10 @@ nonisolated struct ChatOp: Equatable, Sendable {
     case "action.validate":
       guard fields["chapter"]?.intValue != nil else { return String(localized: "Check the novel for continuity", table: "ChatCards") }
       return String(localized: "Check chapter \(chapter) for continuity", table: "ChatCards")
-    case "action.organise_notes": return String(localized: "Organise your notes", table: "ChatCards")
+    case "action.organise_notes": return String(localized: "Organize your notes", table: "ChatCards")
     case "action.audit_bible": return String(localized: "Audit the Story Bible", table: "ChatCards")
     case "action.enhance_premise": return String(localized: "Strengthen the premise", table: "ChatCards")
-    case "action.advance_volume": return String(localized: "Mark this volume's goal met and start the next", table: "ChatCards")
+    case "action.advance_volume": return String(localized: "Mark this volume’s goal met and start the next", table: "ChatCards")
     default: return String(localized: "Run an action", table: "ChatCards")
     }
   }

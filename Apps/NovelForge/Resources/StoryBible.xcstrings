@@ -300,6 +300,17 @@
         }
       }
     },
+    "Edit Page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Page"
+          }
+        }
+      }
+    },
     "Empty pages" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -520,13 +531,13 @@
         }
       }
     },
-    "Leave it blank to use the page's first heading." : {
+    "Leave it blank to use the page’s first heading." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leave it blank to use the page's first heading."
+            "value" : "Leave it blank to use the page’s first heading."
           }
         }
       }
@@ -670,6 +681,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New Entity…"
+          }
+        }
+      }
+    },
+    "New Page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Page"
           }
         }
       }

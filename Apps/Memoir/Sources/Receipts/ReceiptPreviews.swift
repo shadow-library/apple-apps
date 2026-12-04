@@ -85,7 +85,7 @@ private struct ReceiptFormPreview: View {
   }
 }
 
-#Preview("Receipt photo") { ReceiptViewerPreview(failure: nil) }
+#Preview("Receipt Photo") { ReceiptViewerPreview(failure: nil) }
 
 #Preview("Sync off") { ReceiptViewerPreview(failure: .syncOff) }
 

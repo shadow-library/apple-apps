@@ -237,7 +237,7 @@ nonisolated struct ChatUndoImpactText: Equatable {
       ? String(localized: "\(impact.finalUnaffected) final chapters and plans also rely on it and stay as they are.", table: "ChatCards") : nil
     unreadableNote =
       impact.unreadable > 0
-      ? String(localized: "\(impact.unreadable) records can't be read on this device, so this list may be missing what relies on them.", table: "ChatCards") : nil
+      ? String(localized: "\(impact.unreadable) records can’t be read on this device, so this list may be missing what relies on them.", table: "ChatCards") : nil
   }
 
   var isEmpty: Bool { rows.isEmpty && finalNote == nil && unreadableNote == nil }
@@ -327,7 +327,7 @@ struct ChatRevertSheet: View {
       .shadowFont(.body)
       .foregroundStyle(ShadowColor.textSecondary)
     case .failed(let error):
-      ShadowCallout(Text("Couldn't check what relies on this change", tableName: "ChatCards"), message: error.text, intent: .danger) {
+      ShadowCallout(Text("Couldn’t check what relies on this change", tableName: "ChatCards"), message: error.text, intent: .danger) {
         Button {
           flow.retryImpact()
         } label: {
@@ -336,7 +336,7 @@ struct ChatRevertSheet: View {
       }
     case .unknown:
       ShadowCallout(
-        Text("What relies on this change can't be read on this device right now", tableName: "ChatCards"),
+        Text("What relies on this change can’t be read on this device right now", tableName: "ChatCards"),
         message: Text("You can still undo it.", tableName: "ChatCards"), intent: .warning
       ) { EmptyView() }
     case .notShown:
@@ -398,7 +398,7 @@ struct ChatRevertSheet: View {
   private func changedDeclinedPrompt(_ indexes: [Int]) -> some View {
     ShadowCallout(
       Text("Some changes left out of this card have changed since", tableName: "ChatCards"),
-      message: Text("They may be your own edits, or another device's changes still arriving. Undo anyway, treating them as never applied?", tableName: "ChatCards"),
+      message: Text("They may be your own edits, or another device’s changes still arriving. Undo anyway, treating them as never applied?", tableName: "ChatCards"),
       intent: .warning
     ) {
       HStack(spacing: Spacing.space2) {

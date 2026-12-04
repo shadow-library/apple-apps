@@ -3,7 +3,7 @@ import MemoirCore
 import Observation
 import ShadowAppShell
 
-/// `features/settings/delete-screen.tsx` without the server's sign-in step: two statements to tick, then the typed word, then a last question; "Stop here"
+/// `features/settings/delete-screen.tsx` without the server's sign-in step: two statements to tick, then the typed word, then a last question; "Stop Here"
 /// clears the statements, and nothing is erased before the last answer.
 @MainActor
 @Observable
@@ -69,7 +69,7 @@ final class DeleteVaultModel {
     isAskingToStop = true
   }
 
-  /// "Stop here": the statements and the typed word are cleared, so starting again begins from the top.
+  /// "Stop Here": the statements and the typed word are cleared, so starting again begins from the top.
   func stop() {
     guard stage != .deleting else { return }
     isAskingToStop = false

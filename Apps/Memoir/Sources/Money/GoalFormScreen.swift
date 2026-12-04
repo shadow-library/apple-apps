@@ -44,7 +44,7 @@ struct GoalFormScreen: View {
         }
       }
     }
-    .navigationTitle(editing == nil ? Text("Add goal", tableName: "Money") : Text("Edit goal", tableName: "Money"))
+    .navigationTitle(editing == nil ? Text("Add Goal", tableName: "Money") : Text("Edit Goal", tableName: "Money"))
     .shadowScreen(.pushed)
     .task { await load() }
   }
@@ -134,7 +134,7 @@ private struct GoalFormFields: View {
         Button {
           Task { if await form.save() != nil { dismiss() } }
         } label: {
-          form.isEditing ? Text("Save changes", tableName: "Money") : Text("Save goal", tableName: "Money")
+          form.isEditing ? Text("Save Changes", tableName: "Money") : Text("Save Goal", tableName: "Money")
         }
         .disabled(!form.canSave)
         .keyboardShortcut(.defaultAction)
@@ -144,7 +144,7 @@ private struct GoalFormFields: View {
     .navigationBarBackButtonHidden(dismissGuard.hasUnsavedChanges)
     .shadowDismissGuard(
       $dismissGuard, title: Text("Discard your changes?", tableName: "Money"), discardTitle: Text("Discard", tableName: "Money"),
-      keepEditingTitle: Text("Keep editing", tableName: "Money"), onDiscard: { dismiss() }
+      keepEditingTitle: Text("Keep Editing", tableName: "Money"), onDiscard: { dismiss() }
     )
     .onChange(of: form.hasChanges, initial: true) { dismissGuard.hasUnsavedChanges = form.hasChanges }
     .onChange(of: form.isSaving) { dismissGuard.isBusy = form.isSaving }

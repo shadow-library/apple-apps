@@ -65,10 +65,10 @@ nonisolated enum HeroCopy {
 
   static func crownNote(_ crown: CrownWindow) -> String {
     switch crown.cadence {
-    case .daily: String(localized: "Closes at the end of today · \(crown.keptPercent)% kept.", table: "Hero")
+    case .daily: String(localized: "Closes at the end of today · \(crown.keptPercent.formatted(.percent)) kept.", table: "Hero")
     case .weekly:
       String(
-        localized: "Day \(crown.dayIndex) of \(crown.dayCount) · closes \(HeroDates.text(crown.closesOn, year: false)) · \(crown.keptPercent)% kept.",
+        localized: "Day \(crown.dayIndex) of \(crown.dayCount) · closes \(HeroDates.text(crown.closesOn, year: false)) · \(crown.keptPercent.formatted(.percent)) kept.",
         table: "Hero")
     }
   }

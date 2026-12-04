@@ -18,7 +18,7 @@ struct ChatHome: View {
 
   var body: some View {
     content
-      .navigationTitle(Text(verbatim: model.current.map(model.title(of:)) ?? String(localized: "New chat", table: "Chat")))
+      .navigationTitle(Text(verbatim: model.current.map(model.title(of:)) ?? String(localized: "New Chat", table: "Chat")))
       .toolbar { ChatToolbar(model: model, session: model.current) }
       .sheet(item: $model.presenting) { sheet in
         switch sheet {

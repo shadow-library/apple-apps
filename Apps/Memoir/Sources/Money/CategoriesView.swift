@@ -54,9 +54,9 @@ struct CategoriesView: View {
             MoneyProse(Text("Archiving hides a category from new entries. Its past expenses keep it, and Insights keeps its history.", tableName: "Money"))
           }
           if let uncategorised = overview.uncategorised, uncategorised.count > 0 {
-            MoneyCard(Text("Uncategorised", tableName: "Money")) {
+            MoneyCard(Text("Uncategorized", tableName: "Money")) {
               MoneyProse(Text(verbatim: uncategorisedText(uncategorised)))
-              NavigationLink(value: MemoirRoute.money(.expenses(ExpenseListScope(category: uncategorised.category)))) { Text("Categorise now", tableName: "Money") }
+              NavigationLink(value: MemoirRoute.money(.expenses(ExpenseListScope(category: uncategorised.category)))) { Text("Categorize Now", tableName: "Money") }
                 .accessibilityIdentifier(MoneyAccessibilityID.categoriesCategoriseNow)
             }
           }
@@ -91,7 +91,7 @@ struct CategoriesView: View {
                 Button {
                   Task { await model.setEssential(entry.key, nil) }
                 } label: {
-                  Text("Use the default", tableName: "Money")
+                  Text("Use the Default", tableName: "Money")
                 }
                 .accessibilityIdentifier(MoneyAccessibilityID.categoryRowDefault(entry.key.key))
               }
@@ -119,7 +119,7 @@ struct CategoriesView: View {
   private func uncategorisedText(_ slice: CategorySlice) -> String {
     let total = model.amount(of: slice, locale: locale)
     return String(
-      localized: "\(slice.count) expenses, \(total) this month. Categorising them takes about twenty seconds.", table: "Money")
+      localized: "\(slice.count) expenses, \(total) this month. Categorizing them takes about twenty seconds.", table: "Money")
   }
 }
 

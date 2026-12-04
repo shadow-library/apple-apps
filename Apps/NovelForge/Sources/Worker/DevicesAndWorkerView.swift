@@ -82,7 +82,7 @@ private struct WorkerStateText: View {
     switch worker {
     case nil: Text("Which Mac runs jobs shows once the library is open here.", tableName: "Worker")
     case .some(.none): Text("No Mac runs jobs.", tableName: "Worker")
-    case .unreadable: Text("This device can't read which Mac runs jobs.", tableName: "Worker")
+    case .unreadable: Text("This device can’t read which Mac runs jobs.", tableName: "Worker")
     case .retired: Text("The Mac that ran jobs has left this library.", tableName: "Worker")
     case .named(let device) where device.isHere: Text("This Mac runs jobs.", tableName: "Worker")
     case .named(let device):
@@ -106,7 +106,7 @@ private struct DevicesSection: View {
     } header: {
       Text("Devices", tableName: "Worker").shadowFont(.headline)
     } footer: {
-      Text("Each device names itself when it joins this library's sync. A library that doesn't sync lists only this device.", tableName: "Worker")
+      Text("Each device names itself when it joins this library’s sync. A library that doesn’t sync lists only this device.", tableName: "Worker")
     }
   }
 }
@@ -165,7 +165,7 @@ private struct DeviceRow: View {
     private var unattached: Text {
       guard worker.isOn else { return Text("Open the library in this copy of Novel Forge to turn this on.", tableName: "Worker") }
       return Text(
-        "The library isn't open in this copy of Novel Forge. Turning this off stops this Mac at once, and your other devices learn of it once the library opens here again.",
+        "The library isn’t open in this copy of Novel Forge. Turning this off stops this Mac at once, and your other devices learn of it once the library opens here again.",
         tableName: "Worker")
     }
   }
@@ -185,7 +185,7 @@ private struct DeviceRow: View {
       case .takenOver(let name?): Text("\(name) now runs jobs, so worker mode turned off on this Mac.", tableName: "Worker")
       case .takenOver(nil): Text("Another Mac now runs jobs, so worker mode turned off on this Mac.", tableName: "Worker")
       case .stoppedElsewhere: Text("No Mac runs jobs any more, so worker mode turned off on this Mac.", tableName: "Worker")
-      case .libraryChanged: Text("Worker mode was on for another library, so it turned off. Turn it on again to run this library's jobs.", tableName: "Worker")
+      case .libraryChanged: Text("Worker mode was on for another library, so it turned off. Turn it on again to run this library’s jobs.", tableName: "Worker")
       }
     }
   }
@@ -216,7 +216,7 @@ private struct DeviceRow: View {
         }
       case .status(.notRegistered):
         HStack {
-          Text("Doesn't open when you log in.", tableName: "Worker").foregroundStyle(ShadowColor.textSecondary)
+          Text("Doesn’t open when you log in.", tableName: "Worker").foregroundStyle(ShadowColor.textSecondary)
           Spacer(minLength: Spacing.space3)
           Button {
             worker.registerLoginItem()
@@ -226,13 +226,13 @@ private struct DeviceRow: View {
         }
       case .status(.notFound), .refused(LoginItemError(reason: .invalidSignature)):
         ShadowCallout(
-          Text("This build can't open at login", tableName: "Worker"),
-          message: Text("Opening at login needs a build signed with a development team. Worker mode runs while Novel Forge is open.", tableName: "Worker"),
+          Text("This copy can’t open at login", tableName: "Worker"),
+          message: Text("This copy of Novel Forge can’t open at login. Worker mode runs while Novel Forge is open.", tableName: "Worker"),
           intent: .warning, identifier: WorkerAccessibilityID.loginItemUnsigned
         ) { EmptyView() }
       case .refused(let error):
         ShadowCallout(
-          Text("Novel Forge couldn't be added to Login Items", tableName: "Worker"), message: Text(verbatim: error.code), intent: .warning,
+          Text("Novel Forge couldn’t be added to Login Items", tableName: "Worker"), message: Text(verbatim: error.code), intent: .warning,
           identifier: WorkerAccessibilityID.loginItemRefused
         ) {
           Button {

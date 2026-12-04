@@ -195,7 +195,7 @@ struct ChatReadRow: View {
     switch status {
     case .running: Text("reading", tableName: "Chat")
     case .ok: Text("read", tableName: "Chat")
-    case .error: Text("couldn't be read", tableName: "Chat")
+    case .error: Text("couldn’t be read", tableName: "Chat")
     }
   }
 }

@@ -258,7 +258,7 @@ struct AskNoticeView: View {
         EmptyView()
       }
     case .cancelled:
-      ShadowCallout(Text("That question was cancelled.", tableName: "Ask"), intent: .neutral, dismiss: dismissal, identifier: AskAccessibilityID.noticeCallout) { EmptyView() }
+      ShadowCallout(Text("That question was canceled.", tableName: "Ask"), intent: .neutral, dismiss: dismissal, identifier: AskAccessibilityID.noticeCallout) { EmptyView() }
     case .waitingForSpend(let decision):
       ShadowCallout(AskSpendCard.capText(decision), intent: .warning, dismiss: dismissal, identifier: AskAccessibilityID.noticeCallout) { EmptyView() }
     case .failure(let error):
@@ -506,7 +506,7 @@ struct AskHistoryCard: View {
           Button {
             expanded.toggle()
           } label: {
-            expanded ? Text("Show the latest \(Self.preview)", tableName: "Ask") : Text("Show all \(requests.count)", tableName: "Ask")
+            expanded ? Text("Show the Latest \(Self.preview)", tableName: "Ask") : Text("Show All \(requests.count)", tableName: "Ask")
           }
           .accessibilityIdentifier(AskAccessibilityID.historyToggle)
         }

@@ -41,7 +41,7 @@ struct ChatProposalCard: View {
   private func absent(_ snapshot: ChatCardSnapshot) -> some View {
     Label {
       if snapshot.state == nil && snapshot.decision == nil {
-        Text("These suggested changes haven't arrived on this device yet.", tableName: "ChatCards")
+        Text("These suggested changes haven’t arrived on this device yet.", tableName: "ChatCards")
       } else {
         Text("These suggested changes are stored in a form this version cannot read.", tableName: "ChatCards")
       }

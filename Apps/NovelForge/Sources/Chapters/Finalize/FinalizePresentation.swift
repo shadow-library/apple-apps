@@ -154,9 +154,9 @@ struct FinalizePresentation: Equatable {
   var unavailableMessage: String? {
     switch phase {
     case .unavailable(.unreadable):
-      String(localized: "Part of this chapter's Story Bible review is stored in a form this version of Novel Forge can't read. You may need to update the app.", table: "Finalize")
-    case .unavailable(.rebuilding): String(localized: "This chapter's jobs are being rebuilt on this device. Try again in a moment.", table: "Finalize")
-    default: readinessUnavailable ? String(localized: "This chapter's Story Bible review can't be read on this device right now.", table: "Finalize") : nil
+      String(localized: "Part of this chapter’s Story Bible review is stored in a form this version of Novel Forge can’t read. You may need to update the app.", table: "Finalize")
+    case .unavailable(.rebuilding): String(localized: "This chapter’s jobs are being rebuilt on this device. Try again in a moment.", table: "Finalize")
+    default: readinessUnavailable ? String(localized: "This chapter’s Story Bible review can’t be read on this device right now.", table: "Finalize") : nil
     }
   }
 

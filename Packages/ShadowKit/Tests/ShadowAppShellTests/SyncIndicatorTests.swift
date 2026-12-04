@@ -80,7 +80,7 @@ struct SyncIndicatorTests {
     #expect(try #require(SyncIndicator(.attentionNeeded(.failed(code: "sync.example")), app: .fixture)).code == "sync.example")
     #expect(try #require(SyncIndicator(.attentionNeeded(.storageUnreachable), app: .fixture)).code == nil)
     let keychain = try #require(SyncIndicator(.attentionNeeded(.keychainUnavailable), app: .fixture))
-    #expect(keychain.headline == "Sync needs a signed build" && keychain.code == nil)
+    #expect(keychain.headline == "Sync can’t run in this copy of the app" && keychain.code == nil)
   }
 
   @Test(arguments: SyncIndicatorTests.reasons)

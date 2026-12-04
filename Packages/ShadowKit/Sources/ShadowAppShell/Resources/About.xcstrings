@@ -121,12 +121,12 @@
         }
       }
     },
-    "While iCloud Keychain is on, %@ keeps your AI provider keys, your %@'s sync keys and your storage credentials in it, end-to-end encrypted by Apple.": {
+    "While iCloud Keychain is on, %@ keeps your AI provider keys, your %@’s sync keys and your storage credentials in it, end-to-end encrypted by Apple.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "While iCloud Keychain is on, %@ keeps your AI provider keys, your %@'s sync keys and your storage credentials in it, end-to-end encrypted by Apple."
+            "value": "While iCloud Keychain is on, %@ keeps your AI provider keys, your %@’s sync keys and your storage credentials in it, end-to-end encrypted by Apple."
           }
         }
       }

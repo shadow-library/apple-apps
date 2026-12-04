@@ -76,12 +76,12 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
           Button {
             submit(.reschedule(occurrenceID, toMinute: Self.minute(of: time), acceptBeyondCap: true), occurrence)
           } label: {
-            Text("Move it anyway", tableName: "Today")
+            Text("Move It Anyway", tableName: "Today")
           }
           .accessibilityIdentifier(TodayAccessibilityID.actionSheetCapMoveAnyway)
           Button(role: .cancel) {
           } label: {
-            Text("Keep the plan", tableName: "Today")
+            Text("Keep the Plan", tableName: "Today")
           }
           .shadowDialogCancelAction()
           .accessibilityIdentifier(TodayAccessibilityID.actionSheetCapKeepPlan)
@@ -131,7 +131,7 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
       }
       .shadowSheetHeader(
         Text("Postpone — \(name)", tableName: "Today"),
-        contentInsets: .none, cancel: ShadowSheetCancel(Text("Keep today", tableName: "Today"), identifier: TodayAccessibilityID.actionSheetKeepToday) { dismiss() },
+        contentInsets: .none, cancel: ShadowSheetCancel(Text("Keep Today", tableName: "Today"), identifier: TodayAccessibilityID.actionSheetKeepToday) { dismiss() },
         confirm: confirm(Text("Postpone", tableName: "Today"), occurrence, identifier: TodayAccessibilityID.actionSheetPostponeConfirm) {
           .postpone(occurrenceID, breakingLock: occurrence.actions.postpone == .needsConfirmation(.breaksPlanLock))
         })
@@ -139,9 +139,9 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
       form { rescheduleFields(occurrence) }
         .shadowSheetHeader(
           Text("Reschedule — \(name)", tableName: "Today"),
-          contentInsets: .none, cancel: ShadowSheetCancel(Text("Keep the plan", tableName: "Today"), identifier: TodayAccessibilityID.actionSheetRescheduleCancel) { dismiss() },
+          contentInsets: .none, cancel: ShadowSheetCancel(Text("Keep the Plan", tableName: "Today"), identifier: TodayAccessibilityID.actionSheetRescheduleCancel) { dismiss() },
           confirm: ShadowSheetConfirm(
-            Text("Move it", tableName: "Today"), isDisabled: isBusy, submitShortcut: true, identifier: TodayAccessibilityID.actionSheetRescheduleConfirm
+            Text("Move It", tableName: "Today"), isDisabled: isBusy, submitShortcut: true, identifier: TodayAccessibilityID.actionSheetRescheduleConfirm
           ) { move(occurrence) })
     case .attachReason:
       form {

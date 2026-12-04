@@ -490,13 +490,13 @@
         }
       }
     },
-    "Add meal": {
+    "Add Meal": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add meal"
+            "value": "Add Meal"
           }
         }
       }
@@ -578,13 +578,13 @@
         }
       }
     },
-    "Body & health": {
+    "Body & Health": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Body & health"
+            "value": "Body & Health"
           }
         }
       }
@@ -688,13 +688,13 @@
         }
       }
     },
-    "Complete the quest": {
+    "Complete the Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Complete the quest"
+            "value": "Complete the Quest"
           }
         }
       }
@@ -1051,13 +1051,13 @@
         }
       }
     },
-    "Keep editing": {
+    "Keep Editing": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep editing"
+            "value": "Keep Editing"
           }
         }
       }
@@ -1139,24 +1139,24 @@
         }
       }
     },
-    "Log a side quest": {
+    "Log a Side Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Log a side quest"
+            "value": "Log a Side Quest"
           }
         }
       }
     },
-    "Log it": {
+    "Log It": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Log it"
+            "value": "Log It"
           }
         }
       }
@@ -1414,13 +1414,13 @@
         }
       }
     },
-    "New preset": {
+    "New Preset": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New preset"
+            "value": "New Preset"
           }
         }
       }
@@ -1755,46 +1755,46 @@
         }
       }
     },
-    "Save entry": {
+    "Save Entry": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save entry"
+            "value": "Save Entry"
           }
         }
       }
     },
-    "Save meal": {
+    "Save Meal": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save meal"
+            "value": "Save Meal"
           }
         }
       }
     },
-    "Save metric": {
+    "Save Metric": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save metric"
+            "value": "Save Metric"
           }
         }
       }
     },
-    "Save preset": {
+    "Save Preset": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save preset"
+            "value": "Save Preset"
           }
         }
       }
@@ -1843,13 +1843,13 @@
         }
       }
     },
-    "Show more": {
+    "Show More": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show more"
+            "value": "Show More"
           }
         }
       }
@@ -1865,13 +1865,13 @@
         }
       }
     },
-    "Side quests": {
+    "Side Quests": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Side quests"
+            "value": "Side Quests"
           }
         }
       }

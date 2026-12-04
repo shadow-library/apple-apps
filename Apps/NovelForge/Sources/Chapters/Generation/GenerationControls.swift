@@ -92,7 +92,7 @@ struct GenerationControls: View {
     case .runningElsewhere?:
       note(Text("Another device is already writing this chapter.", tableName: "Generation"))
     case .waitingForConsent?:
-      note(Text("Waiting for your permission to send this novel's text to the AI provider.", tableName: "Generation"))
+      note(Text("Waiting for your permission to send this novel’s text to the AI provider.", tableName: "Generation"))
     default: EmptyView()
     }
   }

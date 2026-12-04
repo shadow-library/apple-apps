@@ -18,7 +18,7 @@ struct PendingView: View {
     let chats = chatRuntimes.runtime(for: context.store, services: services).model(for: context)
     let standing = runtimes.existing(for: context.store)?.standing ?? .starting
     content(model.list(replica: context.store.replica, standing: standing), chats: chats)
-      .navigationTitle(Text("Waiting on you", tableName: "Pending"))
+      .navigationTitle(Text("Waiting on You", tableName: "Pending"))
       .shadowScreen(.pushed)
       .pendingPresentations(actions, context: context)
   }
@@ -50,7 +50,7 @@ struct PendingView: View {
     ShadowContentUnavailable(
       Text("Nothing is waiting on you", tableName: "Pending"), systemImage: "tray",
       message: isPartial
-        ? Text("Some of this novel isn't up to date on this device yet, so something may still be on its way.", tableName: "Pending")
+        ? Text("Some of this novel isn’t up to date on this device yet, so something may still be on its way.", tableName: "Pending")
         : Text("Cards to apply, drafts to review, Story Bible updates and jobs that need you show up here.", tableName: "Pending")
     )
     .fillingSurface()
@@ -59,7 +59,7 @@ struct PendingView: View {
   private func rows(_ list: PendingList, chats: ChatNovelModel) -> some View {
     List {
       if list.isPartial {
-        Text("Some of this novel isn't up to date on this device yet, so this list may be incomplete.", tableName: "Pending")
+        Text("Some of this novel isn’t up to date on this device yet, so this list may be incomplete.", tableName: "Pending")
           .shadowFont(.footnote).foregroundStyle(ShadowColor.warningText)
       }
       if !list.chats.isEmpty {

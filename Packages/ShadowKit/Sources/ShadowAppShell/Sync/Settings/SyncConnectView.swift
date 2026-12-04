@@ -194,11 +194,11 @@ private struct DiscoveryView: View {
       switch discovery {
       case .empty:
         Text("No \(app.vaultNoun) syncs here yet. Create one with the \(app.vaultNoun) on this device.", tableName: "SyncSettings", bundle: .module)
-        action(Text("Create a Vault Here", tableName: "SyncSettings", bundle: .module), id: .syncConnectCreate) { await model.attach(.create) }
+        action(Text("Create a \(app.vaultTitle) Here", tableName: "SyncSettings", bundle: .module), id: .syncConnectCreate) { await model.attach(.create) }
       case .found(let vault):
         Text("A synced \(app.vaultNoun) is already here. Joining it merges your \(app.vaultNoun) on this device into it.", tableName: "SyncSettings", bundle: .module)
         Text(verbatim: vault.rawValue).shadowFont(.caption).monospaced().foregroundStyle(ShadowColor.textSecondary).textSelection(.enabled)
-        action(Text("Join the Vault Found Here", tableName: "SyncSettings", bundle: .module), id: .syncConnectJoin) { await model.attach(.join(vault)) }
+        action(Text("Join the \(app.vaultTitle) Found Here", tableName: "SyncSettings", bundle: .module), id: .syncConnectJoin) { await model.attach(.join(vault)) }
       case .newerFormat:
         ShadowValidationMessage(Text(verbatim: SyncSettingsErrors(app: app).newerFormatHeadline), identifier: ShellAccessibilityID.syncConnectDiscoveryFailure.id)
       case .unrecognized:
@@ -274,7 +274,7 @@ private struct FinishedView: View {
   private var text: Text {
     switch finish {
     case .attached(.vault(.awaitingKey)):
-      Text("Sync is on. This device waits for your \(app.vaultNoun)'s key from one of your other devices.", tableName: "SyncSettings", bundle: .module)
+      Text("Sync is on. This device waits for your \(app.vaultNoun)’s key from one of your other devices.", tableName: "SyncSettings", bundle: .module)
     case .attached: Text("Sync is on.", tableName: "SyncSettings", bundle: .module)
     case .moved(let location):
       Text(

@@ -2,7 +2,7 @@ import Foundation
 import MemoirCore
 import ShadowAppShell
 
-/// "Not now" on Coming back sets the choices aside for the account's day on this device only, as memoir-web keeps it in its local meta
+/// "Not Now" on Coming back sets the choices aside for the account's day on this device only, as memoir-web keeps it in its local meta
 /// (`synced-hero-provider.ts:366-375`); they come back when the day turns.
 struct ComingBackDismissal {
   static let key = "\(AppIdentity.memoir.id).hero.coming-back-dismissed-on"

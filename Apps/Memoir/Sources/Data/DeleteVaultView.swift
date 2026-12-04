@@ -3,7 +3,7 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// "Delete your data" (`features/settings/delete-screen.tsx`): what would be erased and what stays, two statements, the typed word, then the last
+/// "Delete Your Data" (`features/settings/delete-screen.tsx`): what would be erased and what stays, two statements, the typed word, then the last
 /// question.
 struct DeleteVaultView: View {
   @Environment(MemoirVaultDeletion.self) private var deletion: MemoirVaultDeletion?
@@ -44,7 +44,7 @@ struct DeleteVaultView: View {
       DeleteVaultStays()
       if model.stage == .acknowledging { lighterOptions }
     }
-    .navigationTitle(Text("Delete your data", tableName: "Data"))
+    .navigationTitle(Text("Delete Your Data", tableName: "Data"))
     .shadowScreen(.pushed)
     .task { await model.load() }
     .confirmationDialog(Text("Delete all your data now?", tableName: "Data"), isPresented: $model.isAskingToDelete, titleVisibility: .visible) {
@@ -59,7 +59,7 @@ struct DeleteVaultView: View {
       Button(role: .cancel) {
         model.isAskingToDelete = false
       } label: {
-        Text("Keep my data", tableName: "Data")
+        Text("Keep My Data", tableName: "Data")
       }
       .shadowDialogCancelAction()
       .accessibilityIdentifier(DataAccessibilityID.deleteDialogKeep)
@@ -72,13 +72,13 @@ struct DeleteVaultView: View {
       Button {
         model.stop()
       } label: {
-        Text("Stop here", tableName: "Data")
+        Text("Stop Here", tableName: "Data")
       }
       .accessibilityIdentifier(DataAccessibilityID.deleteStopDialogStop)
       Button(role: .cancel) {
         model.isAskingToStop = false
       } label: {
-        Text("Keep going", tableName: "Data")
+        Text("Keep Going", tableName: "Data")
       }
       .shadowDialogCancelAction()
       .accessibilityIdentifier(DataAccessibilityID.deleteStopDialogKeepGoing)
@@ -103,12 +103,12 @@ struct DeleteVaultView: View {
       Button(role: .destructive) {
         model.continueToConfirmation()
       } label: {
-        Text("Continue to confirmation", tableName: "Data")
+        Text("Continue to Confirmation", tableName: "Data")
       }
       .disabled(!model.canContinue)
       .accessibilityIdentifier(DataAccessibilityID.deleteContinue)
       NavigationLink(value: MemoirRoute.settings(.export)) {
-        Text("Export first", tableName: "Data")
+        Text("Export First", tableName: "Data")
       }
       .accessibilityIdentifier(DataAccessibilityID.deleteExportFirst)
     } header: {
@@ -146,7 +146,7 @@ struct DeleteVaultView: View {
       Button {
         model.askToStop()
       } label: {
-        Text("Stop here", tableName: "Data")
+        Text("Stop Here", tableName: "Data")
       }
       .accessibilityIdentifier(DataAccessibilityID.deleteStop)
     } header: {

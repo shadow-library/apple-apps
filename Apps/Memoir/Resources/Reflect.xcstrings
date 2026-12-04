@@ -1214,13 +1214,13 @@
         }
       }
     },
-    "Ask the coach about this": {
+    "Ask the Coach About This": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask the coach about this"
+            "value": "Ask the Coach About This"
           }
         }
       }
@@ -1269,13 +1269,13 @@
         }
       }
     },
-    "Back to reflection": {
+    "Back to Reflection": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Back to reflection"
+            "value": "Back to Reflection"
           }
         }
       }
@@ -1313,13 +1313,13 @@
         }
       }
     },
-    "Body & health": {
+    "Body & Health": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Body & health"
+            "value": "Body & Health"
           }
         }
       }
@@ -1390,13 +1390,13 @@
         }
       }
     },
-    "Clear the filters": {
+    "Clear the Filters": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear the filters"
+            "value": "Clear the Filters"
           }
         }
       }
@@ -1610,13 +1610,13 @@
         }
       }
     },
-    "Finish the review": {
+    "Finish the Review": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finish the review"
+            "value": "Finish the Review"
           }
         }
       }
@@ -2314,13 +2314,13 @@
         }
       }
     },
-    "Open the board": {
+    "Open the Board": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open the board"
+            "value": "Open the Board"
           }
         }
       }
@@ -2391,13 +2391,13 @@
         }
       }
     },
-    "Plan next week": {
+    "Plan Next Week": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plan next week"
+            "value": "Plan Next Week"
           }
         }
       }
@@ -2699,13 +2699,13 @@
         }
       }
     },
-    "Side quests": {
+    "Side Quests": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Side quests"
+            "value": "Side Quests"
           }
         }
       }
@@ -3062,13 +3062,13 @@
         }
       }
     },
-    "Try again": {
+    "Try Again": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try again"
+            "value": "Try Again"
           }
         }
       }
@@ -3084,13 +3084,13 @@
         }
       }
     },
-    "Uncategorised": {
+    "Uncategorized": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uncategorised"
+            "value": "Uncategorized"
           }
         }
       }

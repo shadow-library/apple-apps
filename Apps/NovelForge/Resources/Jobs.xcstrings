@@ -67,24 +67,24 @@
         }
       }
     },
-    "Another copy of Novel Forge is running this library's jobs.": {
+    "Another copy of Novel Forge is running this library’s jobs.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Another copy of Novel Forge is running this library's jobs."
+            "value": "Another copy of Novel Forge is running this library’s jobs."
           }
         }
       }
     },
-    "Another copy of Novel Forge on this Mac is running this library's jobs, so this copy shows them but doesn't run them.": {
+    "Another copy of Novel Forge on this Mac is running this library’s jobs, so this copy shows them but doesn’t run them.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Another copy of Novel Forge on this Mac is running this library's jobs, so this copy shows them but doesn't run them."
+            "value": "Another copy of Novel Forge on this Mac is running this library’s jobs, so this copy shows them but doesn’t run them."
           }
         }
       }
@@ -166,13 +166,13 @@
         }
       }
     },
-    "Couldn't reach the model. Try again shortly.": {
+    "Couldn’t reach the model. Try again shortly.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't reach the model. Try again shortly."
+            "value": "Couldn’t reach the model. Try again shortly."
           }
         }
       }
@@ -287,13 +287,13 @@
         }
       }
     },
-    "Jobs aren't running in this copy of Novel Forge.": {
+    "Jobs aren’t running in this copy of Novel Forge.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jobs aren't running in this copy of Novel Forge."
+            "value": "Jobs aren’t running in this copy of Novel Forge."
           }
         }
       }
@@ -727,13 +727,13 @@
         }
       }
     },
-    "The job didn't finish.": {
+    "The job didn’t finish.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The job didn't finish."
+            "value": "The job didn’t finish."
           }
         }
       }
@@ -749,13 +749,13 @@
         }
       }
     },
-    "The model's answer crossed a hard line, so nothing it wrote was kept.": {
+    "The model’s answer crossed a hard line, so nothing it wrote was kept.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The model's answer crossed a hard line, so nothing it wrote was kept."
+            "value": "The model’s answer crossed a hard line, so nothing it wrote was kept."
           }
         }
       }
@@ -793,13 +793,13 @@
         }
       }
     },
-    "This chapter's jobs can't be read on this device right now.": {
+    "This chapter’s jobs can’t be read on this device right now.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This chapter's jobs can't be read on this device right now."
+            "value": "This chapter’s jobs can’t be read on this device right now."
           }
         }
       }
@@ -826,24 +826,24 @@
         }
       }
     },
-    "This job hasn't arrived on this device yet.": {
+    "This job hasn’t arrived on this device yet.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This job hasn't arrived on this device yet."
+            "value": "This job hasn’t arrived on this device yet."
           }
         }
       }
     },
-    "This job was cancelled.": {
+    "This job was canceled.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This job was cancelled."
+            "value": "This job was canceled."
           }
         }
       }
@@ -859,13 +859,13 @@
         }
       }
     },
-    "This version of Novel Forge can't run this job yet.": {
+    "This version of Novel Forge can’t run this job yet.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This version of Novel Forge can't run this job yet."
+            "value": "This version of Novel Forge can’t run this job yet."
           }
         }
       }
@@ -903,13 +903,13 @@
         }
       }
     },
-    "Unrestricted writing isn't available right now.": {
+    "Unrestricted writing isn’t available right now.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unrestricted writing isn't available right now."
+            "value": "Unrestricted writing isn’t available right now."
           }
         }
       }
@@ -958,13 +958,13 @@
         }
       }
     },
-    "Waiting for your permission to send this novel's text to the AI provider": {
+    "Waiting for your permission to send this novel’s text to the AI provider": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for your permission to send this novel's text to the AI provider"
+            "value": "Waiting for your permission to send this novel’s text to the AI provider"
           }
         }
       }
@@ -1046,13 +1046,13 @@
         }
       }
     },
-    "This build can't use the keychain, so your AI key can't be read on this device.": {
+    "This copy of Novel Forge can’t use the keychain, so your AI key can’t be read on this device.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This build can't use the keychain, so your AI key can't be read on this device."
+            "value": "This copy of Novel Forge can’t use the keychain, so your AI key can’t be read on this device."
           }
         }
       }
@@ -1068,24 +1068,24 @@
         }
       }
     },
-    "Your saved AI key can't be used. Paste it again in AI settings.": {
+    "Your saved AI key can’t be used. Paste it again in AI settings.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your saved AI key can't be used. Paste it again in AI settings."
+            "value": "Your saved AI key can’t be used. Paste it again in AI settings."
           }
         }
       }
     },
-    "Your AI key couldn't be read. Try again in a moment.": {
+    "Your AI key couldn’t be read. Try again in a moment.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your AI key couldn't be read. Try again in a moment."
+            "value": "Your AI key couldn’t be read. Try again in a moment."
           }
         }
       }

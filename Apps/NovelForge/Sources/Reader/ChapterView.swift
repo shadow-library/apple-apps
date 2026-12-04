@@ -179,7 +179,7 @@ struct ChapterView: View {
         keptCallout(loaded)
         ProseView(markdown: markdown)
         if let note = ChapterDisplay.title(note) {
-          ShadowCallout(Text("Author's note", tableName: "Reader"), message: Text(verbatim: note), intent: .info) { EmptyView() }
+          ShadowCallout(Text("Author’s note", tableName: "Reader"), message: Text(verbatim: note), intent: .info) { EmptyView() }
         }
       }
       .padding(Spacing.space6)

@@ -70,7 +70,7 @@ private struct WeeklyReviewScreen: View {
           Button {
             generation += 1
           } label: {
-            Text("Try again", tableName: "Reflect")
+            Text("Try Again", tableName: "Reflect")
           }
           .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(ReflectAccessibilityID.reviewRetry)
@@ -118,7 +118,7 @@ private struct WeeklyReviewScreen: View {
         Text("Anything you decide here reaches the Planning Board as a suggestion. The board never rewrites itself.", tableName: "Reflect")
           .shadowFont(.subheadline)
           .foregroundStyle(ShadowColor.textSecondary)
-        NavigationLink(value: MemoirRoute.destination(.planningBoard)) { Text("Open the board", tableName: "Reflect") }
+        NavigationLink(value: MemoirRoute.destination(.planningBoard)) { Text("Open the Board", tableName: "Reflect") }
           .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(ReflectAccessibilityID.reviewOpenBoard)
       }
@@ -191,7 +191,7 @@ private struct ReviewStepBar: View {
       if model.step == .done {
         if model.isComplete {
           if modules?.shows(.destination(.planningBoard)) ?? true {
-            NavigationLink(value: MemoirRoute.destination(.planningBoard)) { Text("Plan next week", tableName: "Reflect") }
+            NavigationLink(value: MemoirRoute.destination(.planningBoard)) { Text("Plan Next Week", tableName: "Reflect") }
               .buttonStyle(.shadowFilled)
               .accessibilityIdentifier(ReflectAccessibilityID.reviewPlanNextWeek)
           }
@@ -199,7 +199,7 @@ private struct ReviewStepBar: View {
           Button {
             Task { await model.show(.reflect) }
           } label: {
-            Text("Back to reflection", tableName: "Reflect")
+            Text("Back to Reflection", tableName: "Reflect")
           }
           .buttonStyle(.shadowFilled)
           .accessibilityIdentifier(ReflectAccessibilityID.reviewBackToReflection)
@@ -208,7 +208,7 @@ private struct ReviewStepBar: View {
         Button {
           Task { await model.advance() }
         } label: {
-          model.step == .reflect && !model.isComplete ? Text("Finish the review", tableName: "Reflect") : Text("Continue", tableName: "Reflect")
+          model.step == .reflect && !model.isComplete ? Text("Finish the Review", tableName: "Reflect") : Text("Continue", tableName: "Reflect")
         }
         .buttonStyle(.shadowFilled)
         .shadowLoading(model.isFinishing)

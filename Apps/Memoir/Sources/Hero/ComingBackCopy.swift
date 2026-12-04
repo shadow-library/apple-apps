@@ -58,7 +58,7 @@ struct ComingBackChoiceCopy {
   init(_ choice: ComingBackChoice, recovery: RecoveryOffer?) {
     let anyQuest = String(localized: "Pick whichever quest on today’s list feels manageable. There is nothing to catch up on.", table: "Hero")
     let asUsual = String(localized: "Grants experience as usual.", table: "Hero")
-    let today = String(localized: "Go to today", table: "Hero")
+    let today = String(localized: "Go to Today", table: "Hero")
     switch choice {
     case .keepOneQuestToday:
       self.init(title: String(localized: "Keep one quest today", table: "Hero"), body: anyQuest, effect: asUsual, action: today, destination: .today)
@@ -66,7 +66,7 @@ struct ComingBackChoiceCopy {
       let body =
         recovery?.sourceName.map { String(localized: "The lighter version of \($0) is on today’s list and judged on the day rather than the hour.", table: "Hero") }
         ?? String(localized: "It is on today’s list and judged on the day rather than the hour.", table: "Hero")
-      self.init(title: String(localized: "Keep the recovery quest", table: "Hero"), body: body, effect: asUsual, action: today, destination: .today)
+      self.init(title: String(localized: "Keep the Recovery Quest", table: "Hero"), body: body, effect: asUsual, action: today, destination: .today)
     case .keepComebackQuest:
       self.init(
         title: String(localized: "Keep an anchor or routine quest", table: "Hero"), body: anyQuest,
@@ -74,7 +74,7 @@ struct ComingBackChoiceCopy {
     case .reviewWeek:
       self.init(
         title: String(localized: "Look over the week", table: "Hero"), body: String(localized: "Moving or pausing a quest can make the coming days lighter.", table: "Hero"),
-        effect: String(localized: "Nothing changes until you move or pause something.", table: "Hero"), action: String(localized: "See the week", table: "Hero"),
+        effect: String(localized: "Nothing changes until you move or pause something.", table: "Hero"), action: String(localized: "See the Week", table: "Hero"),
         destination: .planningBoard)
     }
   }

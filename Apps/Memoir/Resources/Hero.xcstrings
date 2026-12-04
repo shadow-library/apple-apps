@@ -271,13 +271,13 @@
         }
       }
     },
-    "%lld of %lld achievements in the catalogue are yours so far. They arrive on their own — there is nothing to claim.": {
+    "%lld of %lld achievements in the catalog are yours so far. They arrive on their own — there is nothing to claim.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld of %lld achievements in the catalogue are yours so far. They arrive on their own — there is nothing to claim."
+            "value": "%lld of %lld achievements in the catalog are yours so far. They arrive on their own — there is nothing to claim."
           }
         }
       }
@@ -334,17 +334,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "%lld%%": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld%%"
           }
         }
       }
@@ -933,24 +922,24 @@
         }
       }
     },
-    "Clear displayed title": {
+    "Clear Displayed Title": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear displayed title"
+            "value": "Clear Displayed Title"
           }
         }
       }
     },
-    "Closes at the end of today · %lld%% kept.": {
+    "Closes at the end of today · %@ kept.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Closes at the end of today · %lld%% kept."
+            "value": "Closes at the end of today · %@ kept."
           }
         }
       }
@@ -1054,13 +1043,13 @@
         }
       }
     },
-    "Coming back": {
+    "Coming Back": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coming back"
+            "value": "Coming Back"
           }
         }
       }
@@ -1186,13 +1175,13 @@
         }
       }
     },
-    "Crown %@: %lld%% kept": {
+    "Crown %@: %@ kept": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crown %@: %lld%% kept"
+            "value": "Crown %@: %@ kept"
           }
         }
       }
@@ -1252,13 +1241,13 @@
         }
       }
     },
-    "Day %lld of %lld · closes %@ · %lld%% kept.": {
+    "Day %lld of %lld · closes %@ · %@ kept.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Day %lld of %lld · closes %@ · %lld%% kept."
+            "value": "Day %lld of %lld · closes %@ · %@ kept."
           }
         }
       }
@@ -1439,13 +1428,13 @@
         }
       }
     },
-    "Experience towards level %lld": {
+    "Experience toward level %lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Experience towards level %lld"
+            "value": "Experience toward level %lld"
           }
         }
       }
@@ -1571,13 +1560,13 @@
         }
       }
     },
-    "Go to today": {
+    "Go to Today": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Go to today"
+            "value": "Go to Today"
           }
         }
       }
@@ -1802,13 +1791,13 @@
         }
       }
     },
-    "Keep the recovery quest": {
+    "Keep the Recovery Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep the recovery quest"
+            "value": "Keep the Recovery Quest"
           }
         }
       }
@@ -2121,13 +2110,13 @@
         }
       }
     },
-    "Not now": {
+    "Not Now": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not now"
+            "value": "Not Now"
           }
         }
       }
@@ -2485,13 +2474,13 @@
         }
       }
     },
-    "See the week": {
+    "See the Week": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See the week"
+            "value": "See the Week"
           }
         }
       }
@@ -2980,13 +2969,13 @@
         }
       }
     },
-    "The rest of the catalogue arrives on its own, with no hints and no counters.": {
+    "The rest of the catalog arrives on its own, with no hints and no counters.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rest of the catalogue arrives on its own, with no hints and no counters."
+            "value": "The rest of the catalog arrives on its own, with no hints and no counters."
           }
         }
       }

@@ -22,7 +22,7 @@ struct ReceiptViewer: View {
       content
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ShadowColor.surfaceApp)
-        .navigationTitle(Text("Receipt photo", tableName: "Receipts"))
+        .navigationTitle(Text("Receipt Photo", tableName: "Receipts"))
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
             Button {
@@ -50,7 +50,7 @@ struct ReceiptViewer: View {
               .keyboardShortcut("+", modifiers: [.command])
               .disabled(!zoom.canZoomIn)
               .accessibilityIdentifier(ReceiptsAccessibilityID.viewerZoomIn)
-              ShareLink(item: ReceiptFile(file: shown.file), preview: SharePreview(Text("Receipt photo", tableName: "Receipts"), image: Image(decorative: shown.image, scale: 1)))
+              ShareLink(item: ReceiptFile(file: shown.file), preview: SharePreview(Text("Receipt Photo", tableName: "Receipts"), image: Image(decorative: shown.image, scale: 1)))
                 .accessibilityIdentifier(ReceiptsAccessibilityID.viewerShare)
             }
           }

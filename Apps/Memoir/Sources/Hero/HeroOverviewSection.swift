@@ -127,7 +127,7 @@ struct HeroLevelProgress: View {
       } else {
         ProgressView(value: Double(min(level.xpIntoLevel, level.xpForNextLevel)), total: Double(level.xpForNextLevel))
           .progressViewStyle(.shadowLinear)
-          .accessibilityLabel(Text("Experience towards level \(level.level + 1)", tableName: "Hero"))
+          .accessibilityLabel(Text("Experience toward level \(level.level + 1)", tableName: "Hero"))
         ViewThatFits(in: .horizontal) {
           HStack(spacing: Spacing.space3) { foot }
           VStack(alignment: .leading, spacing: Spacing.space05) { foot }
@@ -227,7 +227,7 @@ struct HeroOverviewSection: View {
         HeroCardTitle(Text("Crown · \(label)", tableName: "Hero"))
         ProgressView(value: Double(crown.keptPercent), total: 100)
           .progressViewStyle(.shadowLinear)
-          .accessibilityLabel(Text("Crown \(label): \(crown.keptPercent)% kept", tableName: "Hero"))
+          .accessibilityLabel(Text("Crown \(label): \(crown.keptPercent.formatted(.percent)) kept", tableName: "Hero"))
         Text(verbatim: HeroCopy.crownNote(crown)).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
         if !deck.crownHistory.isEmpty {
           HStack(spacing: Spacing.space2) {

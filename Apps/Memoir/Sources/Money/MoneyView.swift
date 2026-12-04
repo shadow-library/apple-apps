@@ -38,7 +38,7 @@ struct MoneyView: View {
     .toolbar {
       ToolbarItem {
         NavigationLink(value: MemoirRoute.money(.newExpense)) {
-          Label(title: { Text("Add expense", tableName: "Money") }, icon: { Image(systemName: "plus") })
+          Label(title: { Text("Add Expense", tableName: "Money") }, icon: { Image(systemName: "plus") })
         }
         .disabled(model.overview.state.value == .some(nil))
         .shadowBarItem()
@@ -219,7 +219,7 @@ private struct BreakdownCard: View {
 
   var body: some View {
     MoneyCard(Text("Where it went", tableName: "Money")) {
-      NavigationLink(value: MemoirRoute.money(.categories)) { Text("Manage categories", tableName: "Money") }
+      NavigationLink(value: MemoirRoute.money(.categories)) { Text("Manage Categories", tableName: "Money") }
         .accessibilityIdentifier(MoneyAccessibilityID.overviewCategoriesManage)
     } content: {
       if spend.categories.isEmpty {

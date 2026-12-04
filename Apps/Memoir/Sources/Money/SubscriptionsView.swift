@@ -29,7 +29,7 @@ struct SubscriptionsView: View {
     .toolbar {
       ToolbarItem {
         NavigationLink(value: MemoirRoute.money(.newSubscription)) {
-          Label(title: { Text("Add subscription", tableName: "Money") }, icon: { Image(systemName: "plus") })
+          Label(title: { Text("Add Subscription", tableName: "Money") }, icon: { Image(systemName: "plus") })
         }
         .disabled(model.overview.state.value == .some(nil))
         .shadowBarItem()
@@ -67,7 +67,7 @@ struct SubscriptionsView: View {
           MoneyCard(Text("Recurring charges", tableName: "Money")) {
             if overview.items.isEmpty {
               MoneyProse(Text("Add one and Memoir will prepare its expense for you to confirm when the cycle comes due.", tableName: "Money"))
-              NavigationLink(value: MemoirRoute.money(.newSubscription)) { Text("Add one", tableName: "Money") }
+              NavigationLink(value: MemoirRoute.money(.newSubscription)) { Text("Add One", tableName: "Money") }
                 .accessibilityIdentifier(MoneyAccessibilityID.subscriptionsAddEmpty)
             }
             ForEach(overview.items, id: \.subscription.id) { standing in
@@ -154,7 +154,7 @@ private struct SubscriptionRow: View {
           Button {
             Task { await model.confirm(standing, locale: locale) }
           } label: {
-            Text("Confirm charge", tableName: "Money")
+            Text("Confirm Charge", tableName: "Money")
           }
           .buttonStyle(.bordered)
           .accessibilityIdentifier(MoneyAccessibilityID.subscriptionRowConfirm(subscription.id))

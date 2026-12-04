@@ -34,7 +34,7 @@ extension TodaySnapshot {
       crown.append(
         TodayUpcomingEntry(
           id: "crown", when: TodayFormat.relativeDay(window.closesOn, from: today), title: String(localized: "Crown closes", table: "Today"),
-          meta: String(localized: "\(window.keptPercent)% kept so far", table: "Today")))
+          meta: String(localized: "\(window.keptPercent.formatted(.percent)) kept so far", table: "Today")))
     }
     return Array((later + next + crown).prefix(Self.upcomingLimit))
   }

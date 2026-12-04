@@ -147,7 +147,7 @@ extension PendingItem {
 }
 
 @MainActor
-@Suite("Waiting on you", TestTimeLimit.standard)
+@Suite("Waiting on You", TestTimeLimit.standard)
 struct PendingTests {
   @Test func shouldListNothingForANovelWithNothingWaiting() async throws {
     let world = try await PendingWorld.make()

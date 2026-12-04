@@ -61,12 +61,12 @@
         }
       }
     },
-    "There is no room left for this device's changes.": {
+    "There is no room left for this device’s changes.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There is no room left for this device's changes."
+            "value": "There is no room left for this device’s changes."
           }
         }
       }
@@ -121,12 +121,12 @@
         }
       }
     },
-    "Your %@'s synced copy is gone from its storage. The %@ on this device is untouched.": {
+    "Your %@’s synced copy is gone from its storage. The %@ on this device is untouched.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your %@'s synced copy is gone from its storage. The %@ on this device is untouched."
+            "value": "Your %@’s synced copy is gone from its storage. The %@ on this device is untouched."
           }
         }
       }
@@ -141,12 +141,12 @@
         }
       }
     },
-    "%@'s iCloud data was deleted in Settings. The %@ on this device is untouched.": {
+    "%@’s iCloud data was deleted in Settings. The %@ on this device is untouched.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@'s iCloud data was deleted in Settings. The %@ on this device is untouched."
+            "value": "%@’s iCloud data was deleted in Settings. The %@ on this device is untouched."
           }
         }
       }
@@ -161,12 +161,12 @@
         }
       }
     },
-    "Your %@'s iCloud copy was removed with it. The %@ on this device is untouched.": {
+    "Your %@’s iCloud copy was removed with it. The %@ on this device is untouched.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your %@'s iCloud copy was removed with it. The %@ on this device is untouched."
+            "value": "Your %@’s iCloud copy was removed with it. The %@ on this device is untouched."
           }
         }
       }
@@ -181,12 +181,12 @@
         }
       }
     },
-    "Your %@'s iCloud copy is gone. The %@ on this device is untouched.": {
+    "Your %@’s iCloud copy is gone. The %@ on this device is untouched.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your %@'s iCloud copy is gone. The %@ on this device is untouched."
+            "value": "Your %@’s iCloud copy is gone. The %@ on this device is untouched."
           }
         }
       }
@@ -231,12 +231,12 @@
         }
       }
     },
-    "Waiting for this %@'s key": {
+    "Waiting for this %@’s key": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for this %@'s key"
+            "value": "Waiting for this %@’s key"
           }
         }
       }
@@ -291,12 +291,12 @@
         }
       }
     },
-    "This device's clock is wrong": {
+    "This device’s clock is wrong": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device's clock is wrong"
+            "value": "This device’s clock is wrong"
           }
         }
       }
@@ -351,22 +351,22 @@
         }
       }
     },
-    "Sync needs a signed build": {
+    "Sync can’t run in this copy of the app": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sync needs a signed build"
+            "value": "Sync can’t run in this copy of the app"
           }
         }
       }
     },
-    "This build cannot use the keychain that keeps your %@'s key, so nothing syncs here.": {
+    "This copy of the app cannot use the keychain that keeps your %@’s key, so nothing syncs here.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This build cannot use the keychain that keeps your %@'s key, so nothing syncs here."
+            "value": "This copy of the app cannot use the keychain that keeps your %@’s key, so nothing syncs here."
           }
         }
       }

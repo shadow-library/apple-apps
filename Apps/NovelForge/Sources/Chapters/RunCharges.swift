@@ -46,18 +46,8 @@ enum RunChargesDisplay {
     return String(localized: "Run \(run.run) · \(time)", table: "Costs")
   }
 
-  // apps/novel-forge-web/src/lib/usage.ts:166-171
-  static func tokens(_ usage: TokenUsage) -> String {
-    let value = usage.input.addingReportingOverflow(usage.output).partialValue
-    if value < 1_000 { return value.formatted() }
-    if value < 100_000 { return trimmed(Double(value) / 1_000) + "k" }
-    if value < 1_000_000 { return "\(Int((Double(value) / 1_000).rounded()))k" }
-    return trimmed(Double(value) / 1_000_000) + "M"
-  }
-
-  private static func trimmed(_ value: Double) -> String {
-    let text = String(format: "%.1f", value)
-    return text.hasSuffix(".0") ? String(text.dropLast(2)) : text
+  static func tokens(_ usage: TokenUsage, locale: Locale = .current) -> String {
+    usage.input.addingReportingOverflow(usage.output).partialValue.formatted(.number.notation(.compactName).locale(locale))
   }
 }
 
@@ -90,7 +80,7 @@ struct RunCharges: View {
   private func loaded(_ loaded: ChapterRunCharges) -> some View {
     switch RunChargesDisplay.state(runs: loaded.runs, total: loaded.total) {
     case .unavailable:
-      unavailable(Text("The costs of this chapter can't be read on this device right now.", tableName: "Costs"))
+      unavailable(Text("The costs of this chapter can’t be read on this device right now.", tableName: "Costs"))
     case .empty:
       ShadowContentUnavailable(
         Text("No runs yet", tableName: "Costs"), systemImage: "creditcard",

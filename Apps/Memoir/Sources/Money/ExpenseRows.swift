@@ -17,7 +17,7 @@ struct ExpenseRows: View {
       VStack(alignment: .leading, spacing: Spacing.space2) {
         Text(verbatim: emptyTitle).shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
         MoneyProse(emptyMessage)
-        NavigationLink(value: MemoirRoute.money(.newExpense)) { Text("Add expense", tableName: "Money") }
+        NavigationLink(value: MemoirRoute.money(.newExpense)) { Text("Add Expense", tableName: "Money") }
           .accessibilityIdentifier(MoneyAccessibilityID.expensesAddEmpty)
       }
     } else {
@@ -36,7 +36,7 @@ struct ExpenseRows: View {
                 Button {
                   rateEntry = row.expense
                 } label: {
-                  Label(title: { Text("Enter the rate", tableName: "Money") }, icon: { Image(systemName: "arrow.left.arrow.right") })
+                  Label(title: { Text("Enter the Rate", tableName: "Money") }, icon: { Image(systemName: "arrow.left.arrow.right") })
                 }
                 .accessibilityIdentifier(MoneyAccessibilityID.expenseRowEnterRate(key))
               }
@@ -72,13 +72,13 @@ struct ExpenseRows: View {
         Spacer()
         if listing.rows.hasMore {
           if list.limit <= ExpenseListModel.overviewPageSize {
-            NavigationLink(value: MemoirRoute.money(.expenses(list.scope))) { Text("Show all", tableName: "Money") }
+            NavigationLink(value: MemoirRoute.money(.expenses(list.scope))) { Text("Show All", tableName: "Money") }
               .accessibilityIdentifier(MoneyAccessibilityID.expensesShowAll)
           } else {
             Button {
               list.showMore()
             } label: {
-              Text("Show more", tableName: "Money")
+              Text("Show More", tableName: "Money")
             }
             .accessibilityIdentifier(MoneyAccessibilityID.expensesShowMore)
           }

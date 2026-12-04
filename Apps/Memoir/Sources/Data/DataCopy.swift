@@ -28,7 +28,7 @@ enum DataCopy {
     case .journalEntries: String(localized: "Entries", table: "Data")
     case .weights: String(localized: "Weights", table: "Data")
     case .meals: String(localized: "Meals", table: "Data")
-    case .sideQuests: String(localized: "Side quests", table: "Data")
+    case .sideQuests: String(localized: "Side Quests", table: "Data")
     case .metricDays: String(localized: "Metric days", table: "Data")
     case .coachingResults: String(localized: "Results", table: "Data")
     }

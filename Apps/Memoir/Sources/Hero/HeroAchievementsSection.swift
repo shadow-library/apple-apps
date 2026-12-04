@@ -92,7 +92,7 @@ struct HeroAchievementsSection: View {
               tableName: "Hero")
           } else {
             Text(
-              "\(earnedCount) of \(achievements.count) achievements in the catalogue are yours so far. They arrive on their own — there is nothing to claim.",
+              "\(earnedCount) of \(achievements.count) achievements in the catalog are yours so far. They arrive on their own — there is nothing to claim.",
               tableName: "Hero")
           }
         }

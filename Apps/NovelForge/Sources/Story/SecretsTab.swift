@@ -170,7 +170,7 @@ struct SecretDetailView: View {
         Text(verbatim: secret.secret).shadowFont(.footnote).foregroundStyle(ShadowColor.textTertiary).textSelection(.enabled)
         (model.timing(of: secret) ?? Text("No reveal timing set", tableName: "Story")).shadowFont(.body).foregroundStyle(ShadowColor.textSecondary)
         SecretViolationsCallout(model: model, secret: secret.secret)
-        note(Text("Writer's note", tableName: "Story"), secret.writerNote)
+        note(Text("Writer’s note", tableName: "Story"), secret.writerNote)
         note(Text("Constraint", tableName: "Story"), secret.constraintNote)
         knowers(of: secret)
       }
@@ -338,8 +338,8 @@ struct SecretFormSheet: View {
         if keyTaken { ShadowValidationMessage(Text("A secret with this key already exists.", tableName: "Story")) }
       }
       timing
-      StoryField(Text("Writer's note", tableName: "Story")) {
-        TextField(text: $writerNote, prompt: Text("Optional", tableName: "Story")) { Text("Writer's note", tableName: "Story") }.shadowField()
+      StoryField(Text("Writer’s note", tableName: "Story")) {
+        TextField(text: $writerNote, prompt: Text("Optional", tableName: "Story")) { Text("Writer’s note", tableName: "Story") }.shadowField()
       }
       StoryField(Text("Constraint", tableName: "Story"), hint: Text("A rule for how the secret may be hinted at.", tableName: "Story")) {
         TextField(text: $constraintNote, prompt: Text("Optional", tableName: "Story")) { Text("Constraint", tableName: "Story") }.shadowField()

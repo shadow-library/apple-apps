@@ -9,7 +9,7 @@ extension ConsentDisclosure {
     explanation: { provider in
       String(
         localized:
-          "To answer a question, Memoir sends it with your quests and their history, your hero's progress, your money, meals, side quests and general metrics to \(provider). \(provider) processes them under its own terms.",
+          "To answer a question, Memoir sends it with your quests and their history, your hero’s progress, your money, meals, side quests and general metrics to \(provider). \(provider) processes them under its own terms.",
         table: "AI")
     })
 

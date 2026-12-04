@@ -40,7 +40,7 @@ struct UnrestrictedWritingSettings: View {
     ShadowGroupedSection {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         if let day = adult.confirmedOn {
-          Text("You confirmed you're 18 or older on \(day.formatted(date: .long, time: .omitted)).", tableName: "AgeGate")
+          Text("You confirmed you’re 18 or older on \(day.formatted(date: .long, time: .omitted)).", tableName: "AgeGate")
           Button(role: .destructive) {
             withdrawing = true
           } label: {
@@ -76,7 +76,7 @@ struct UnrestrictedWritingSettings: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(Spacing.space3)
     } header: {
-      Text("When It's Offered", tableName: "AgeGate").shadowFont(.headline)
+      Text("When It’s Offered", tableName: "AgeGate").shadowFont(.headline)
     } footer: {
       Text(
         "Unrestricted appears for a novel once a model is chosen, your age is confirmed here and the novel is written in English, the language the safety screen covers.",

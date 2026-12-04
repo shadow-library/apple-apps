@@ -24,7 +24,7 @@ struct OnboardingDayStep: View {
         DatePicker(selection: minute(\.sleepMinute), displayedComponents: .hourAndMinute) { Text("Sleep time", tableName: "Onboarding") }.labelsHidden()
           .accessibilityIdentifier(OnboardingAccessibilityID.daySleep)
       }
-      OnboardingField(label: Text("Time zone", tableName: "Onboarding"), helper: zoneHelper) {
+      OnboardingField(label: Text("Time Zone", tableName: "Onboarding"), helper: zoneHelper) {
         NavigationLink {
           TimeZoneList(selected: model.draft.timeZone, deviceZone: model.deviceZone) { identifier in
             model.draft.timeZone = identifier
@@ -395,7 +395,7 @@ struct OnboardingStrictnessStep: View {
         Button {
           model.setStartMinute(OnboardingDraft.standardAnchorStart)
         } label: {
-          Text("Choose a start time", tableName: "Onboarding")
+          Text("Choose a Start Time", tableName: "Onboarding")
         }
         .buttonStyle(.shadowBordered)
         .accessibilityIdentifier(OnboardingAccessibilityID.strictnessChooseStartTime)
@@ -475,7 +475,7 @@ struct OnboardingReadyStep: View {
           Button {
             Task { await model.finish() }
           } label: {
-            Text("Try again", tableName: "Onboarding")
+            Text("Try Again", tableName: "Onboarding")
           }
           .disabled(model.isSaving)
           .accessibilityIdentifier(OnboardingAccessibilityID.readyRetry)

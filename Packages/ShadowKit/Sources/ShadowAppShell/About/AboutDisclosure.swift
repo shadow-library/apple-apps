@@ -31,7 +31,7 @@ public nonisolated struct AboutDisclosure: Identifiable, Sendable {
     AboutDisclosure(
       id: "keychain", systemImage: "key",
       text: LocalizedStringResource(
-        "While iCloud Keychain is on, \(app.displayName) keeps your AI provider keys, your \(app.vaultNoun)'s sync keys and your storage credentials in it, end-to-end encrypted by Apple.",
+        "While iCloud Keychain is on, \(app.displayName) keeps your AI provider keys, your \(app.vaultNoun)’s sync keys and your storage credentials in it, end-to-end encrypted by Apple.",
         table: "About", bundle: .shell))
   }
 

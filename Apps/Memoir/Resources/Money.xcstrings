@@ -869,13 +869,13 @@
         }
       }
     },
-    "%lld expenses, %@ this month. Categorising them takes about twenty seconds.": {
+    "%lld expenses, %@ this month. Categorizing them takes about twenty seconds.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%#@expenses@, %2$@ this month. Categorising %#@them@ takes about twenty seconds."
+            "value": "%#@expenses@, %2$@ this month. Categorizing %#@them@ takes about twenty seconds."
           },
           "substitutions": {
             "expenses": {
@@ -1455,57 +1455,57 @@
         }
       }
     },
-    "Add a goal": {
+    "Add a Goal": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a goal"
+            "value": "Add a Goal"
           }
         }
       }
     },
-    "Add budget": {
+    "Add Budget": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add budget"
+            "value": "Add Budget"
           }
         }
       }
     },
-    "Add expense": {
+    "Add Expense": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add expense"
+            "value": "Add Expense"
           }
         }
       }
     },
-    "Add goal": {
+    "Add Goal": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add goal"
+            "value": "Add Goal"
           }
         }
       }
     },
-    "Add one": {
+    "Add One": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add one"
+            "value": "Add One"
           }
         }
       }
@@ -1532,13 +1532,13 @@
         }
       }
     },
-    "Add subscription": {
+    "Add Subscription": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add subscription"
+            "value": "Add Subscription"
           }
         }
       }
@@ -1873,13 +1873,13 @@
         }
       }
     },
-    "Back to goals": {
+    "Back to Goals": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Back to goals"
+            "value": "Back to Goals"
           }
         }
       }
@@ -2116,13 +2116,13 @@
         }
       }
     },
-    "Categorise now": {
+    "Categorize Now": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Categorise now"
+            "value": "Categorize Now"
           }
         }
       }
@@ -2182,13 +2182,13 @@
         }
       }
     },
-    "Confirm charge": {
+    "Confirm Charge": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Confirm charge"
+            "value": "Confirm Charge"
           }
         }
       }
@@ -2281,46 +2281,46 @@
         }
       }
     },
-    "Delete budget": {
+    "Delete Budget": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete budget"
+            "value": "Delete Budget"
           }
         }
       }
     },
-    "Delete expense": {
+    "Delete Expense": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete expense"
+            "value": "Delete Expense"
           }
         }
       }
     },
-    "Delete goal": {
+    "Delete Goal": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete goal"
+            "value": "Delete Goal"
           }
         }
       }
     },
-    "Delete subscription": {
+    "Delete Subscription": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete subscription"
+            "value": "Delete Subscription"
           }
         }
       }
@@ -2479,24 +2479,24 @@
         }
       }
     },
-    "Edit expense": {
+    "Edit Expense": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edit expense"
+            "value": "Edit Expense"
           }
         }
       }
     },
-    "Edit goal": {
+    "Edit Goal": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edit goal"
+            "value": "Edit Goal"
           }
         }
       }
@@ -2600,13 +2600,13 @@
         }
       }
     },
-    "Enter the rate": {
+    "Enter the Rate": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter the rate"
+            "value": "Enter the Rate"
           }
         }
       }
@@ -2810,24 +2810,24 @@
         }
       }
     },
-    "Fill later": {
+    "Fill Later": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fill later"
+            "value": "Fill Later"
           }
         }
       }
     },
-    "Fill sooner": {
+    "Fill Sooner": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fill sooner"
+            "value": "Fill Sooner"
           }
         }
       }
@@ -3052,13 +3052,13 @@
         }
       }
     },
-    "Got it": {
+    "Got It": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Got it"
+            "value": "Got It"
           }
         }
       }
@@ -3294,13 +3294,13 @@
         }
       }
     },
-    "Keep editing": {
+    "Keep Editing": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep editing"
+            "value": "Keep Editing"
           }
         }
       }
@@ -3493,13 +3493,13 @@
         }
       }
     },
-    "Manage categories": {
+    "Manage Categories": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manage categories"
+            "value": "Manage Categories"
           }
         }
       }
@@ -3515,13 +3515,13 @@
         }
       }
     },
-    "Mark as bought": {
+    "Mark as Bought": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mark as bought"
+            "value": "Mark as Bought"
           }
         }
       }
@@ -3636,13 +3636,13 @@
         }
       }
     },
-    "Name something to save towards, and what your budgets leave unspent fills it month by month.": {
+    "Name something to save toward, and what your budgets leave unspent fills it month by month.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Name something to save towards, and what your budgets leave unspent fills it month by month."
+            "value": "Name something to save toward, and what your budgets leave unspent fills it month by month."
           }
         }
       }
@@ -4483,57 +4483,57 @@
         }
       }
     },
-    "Save budget": {
+    "Save Budget": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save budget"
+            "value": "Save Budget"
           }
         }
       }
     },
-    "Save changes": {
+    "Save Changes": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save changes"
+            "value": "Save Changes"
           }
         }
       }
     },
-    "Save expense": {
+    "Save Expense": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save expense"
+            "value": "Save Expense"
           }
         }
       }
     },
-    "Save goal": {
+    "Save Goal": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save goal"
+            "value": "Save Goal"
           }
         }
       }
     },
-    "Save subscription": {
+    "Save Subscription": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save subscription"
+            "value": "Save Subscription"
           }
         }
       }
@@ -4627,13 +4627,13 @@
         }
       }
     },
-    "Set aside": {
+    "Set Aside": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set aside"
+            "value": "Set Aside"
           }
         }
       }
@@ -4671,35 +4671,35 @@
         }
       }
     },
-    "Show %lld earlier": {
+    "Show %lld Earlier": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show %lld earlier"
+            "value": "Show %lld Earlier"
           }
         }
       }
     },
-    "Show all": {
+    "Show All": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show all"
+            "value": "Show All"
           }
         }
       }
     },
-    "Show more": {
+    "Show More": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show more"
+            "value": "Show More"
           }
         }
       }
@@ -5542,13 +5542,13 @@
         }
       }
     },
-    "Turn on another currency": {
+    "Turn On Another Currency": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn on another currency"
+            "value": "Turn On Another Currency"
           }
         }
       }
@@ -5564,13 +5564,13 @@
         }
       }
     },
-    "Uncategorised": {
+    "Uncategorized": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uncategorised"
+            "value": "Uncategorized"
           }
         }
       }
@@ -5642,13 +5642,13 @@
         }
       }
     },
-    "Use the default": {
+    "Use the Default": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use the default"
+            "value": "Use the Default"
           }
         }
       }

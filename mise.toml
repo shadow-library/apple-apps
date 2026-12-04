@@ -43,16 +43,21 @@ description = "Run every test"
 depends = ["test:packages", "test:apps"]
 
 [tasks.lint]
-description = "Check formatting, style, stream locks and the privacy manifests"
+description = "Check formatting, style, stream locks, copy and the privacy manifests"
 run = [
   "swift format lint --strict --recursive --parallel Apps Packages Scripts Tuist Tuist.swift Workspace.swift",
   "swift -O Scripts/check-stream-locks.swift",
+  "swift Scripts/check-copy.swift",
   "swift Scripts/check-privacy-manifests.swift",
 ]
 
 [tasks."check:stream-locks"]
 description = "Fail when an AsyncStream continuation is yielded or finished inside a withLock body"
 run = "swift -O Scripts/check-stream-locks.swift"
+
+[tasks."check:copy"]
+description = "Fail on straight apostrophes, British spelling, case-only label pairs and the vault word in shell catalogs"
+run = "swift Scripts/check-copy.swift"
 
 [tasks."privacy:check"]
 description = "Fail when an app uses a required-reason API its privacy manifest does not declare"

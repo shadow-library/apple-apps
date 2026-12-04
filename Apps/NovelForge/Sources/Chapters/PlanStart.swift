@@ -62,7 +62,7 @@ struct PlanStart: View {
       }
       .shadowDestructiveDialogAction()
     } message: { _ in
-      Text("Nothing in it becomes the chapter's plan. You can plan the chapter again.", tableName: "PlanCard")
+      Text("Nothing in it becomes the chapter’s plan. You can plan the chapter again.", tableName: "PlanCard")
     }
     .confirmationDialog(Text("Stop planning?", tableName: "PlanCard"), isPresented: isStopping, presenting: stopping) { line in
       Button(role: .destructive) {
@@ -118,7 +118,7 @@ struct PlanStart: View {
         chip(next)
       }
     } else {
-      note(Text("Which chapter comes next can't be read on this device right now.", tableName: "PlanCard"))
+      note(Text("Which chapter comes next can’t be read on this device right now.", tableName: "PlanCard"))
     }
     jobLines(snapshot, runtime: runtime)
     if snapshot.cardsUnavailable {
@@ -204,7 +204,7 @@ struct PlanStart: View {
       if runtime?.needsAppOpen(line.job) == true { note(ContinuedProcessingText.keepOpen) }
     }
     if snapshot.jobsUnavailable {
-      note(Text("Whether a plan is being made can't be read on this device right now.", tableName: "PlanCard"))
+      note(Text("Whether a plan is being made can’t be read on this device right now.", tableName: "PlanCard"))
     }
   }
 

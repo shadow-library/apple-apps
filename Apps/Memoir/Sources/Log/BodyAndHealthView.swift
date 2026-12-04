@@ -44,7 +44,7 @@ struct BodyAndHealthView: View {
         .padding(Spacing.space4)
       }
     }
-    .navigationTitle(Text("Body & health", tableName: "Log"))
+    .navigationTitle(Text("Body & Health", tableName: "Log"))
     .shadowScreen(.pushed)
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
@@ -80,7 +80,7 @@ struct BodyAndHealthView: View {
           Button {
             Task { await model.complete(offer) }
           } label: {
-            Text("Complete the quest", tableName: "Log")
+            Text("Complete the Quest", tableName: "Log")
           }
           .buttonStyle(.shadowFilled)
           .disabled(model.completing != nil)
@@ -270,7 +270,7 @@ struct MetricFormSheet: View {
       metric == nil ? Text("New metric", tableName: "Log") : Text("Edit metric", tableName: "Log"),
       contentInsets: .none, cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log"), identifier: LogAccessibilityID.metricFormCancel) { dismiss() },
       confirm: ShadowSheetConfirm(
-        Text("Save metric", tableName: "Log"), isDisabled: draft.trimmedName.isEmpty || model.isWriting, submitShortcut: true, identifier: LogAccessibilityID.metricFormSave
+        Text("Save Metric", tableName: "Log"), isDisabled: draft.trimmedName.isEmpty || model.isWriting, submitShortcut: true, identifier: LogAccessibilityID.metricFormSave
       ) {
         Task {
           let saved = if let metric { await model.update(metric, to: draft) } else { await model.create(draft) }

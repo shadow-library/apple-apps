@@ -6,13 +6,13 @@ struct DataSettingsRows: View {
   var body: some View {
     NavigationLink(value: MemoirRoute.settings(.export)) {
       row(
-        Text("Export your data", tableName: "Data"),
+        Text("Export Your Data", tableName: "Data"),
         help: Text("Everything you have logged, health data included, in formats you can open without this app.", tableName: "Data"))
     }
     .accessibilityIdentifier(DataAccessibilityID.settingsExport)
     NavigationLink(value: MemoirRoute.settings(.deleteVault)) {
       row(
-        Text("Delete your data", tableName: "Data"),
+        Text("Delete Your Data", tableName: "Data"),
         help: Text("Erases everything on this device and turns sync off. It cannot be stopped or undone.", tableName: "Data"))
     }
     .accessibilityIdentifier(DataAccessibilityID.settingsDelete)

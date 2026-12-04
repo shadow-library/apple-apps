@@ -144,7 +144,7 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
           try context.requireAbsent(TodayAccessibilityID.questsRowState(memo.key), because: "nothing is written until the question is answered")
         },
         Step(
-          "Keep the plan", expected: "The question closes, the reschedule step stays and nothing is written.", audit: .skip,
+          "Keep the Plan", expected: "The question closes, the reschedule step stays and nothing is written.", audit: .skip,
           coverageExemptions: [.descendants(of: .datePicker)]
         ) { context in
           if context.device.kind == .mac {
@@ -158,7 +158,7 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
           try context.requirePresent(TodayAccessibilityID.actionSheetStep("reschedule"), because: "keeping the plan leaves the sheet open")
           try context.requireAbsent(TodayAccessibilityID.questsRowState(memo.key), because: "keeping the plan closed nothing")
         },
-        Step("Move it anyway", expected: "The quest is recorded as postponed, as the question said it would be.", audit: .skip) { context in
+        Step("Move It Anyway", expected: "The quest is recorded as postponed, as the question said it would be.", audit: .skip) { context in
           try context.confirmSheet(TodayAccessibilityID.actionSheetRescheduleConfirm)
           try context.waitFor(TodayAccessibilityID.actionSheetCapMoveAnyway)
           try context.tap(TodayAccessibilityID.actionSheetCapMoveAnyway)

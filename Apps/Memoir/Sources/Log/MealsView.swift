@@ -60,7 +60,7 @@ struct MealsView: View {
           Button {
             isAddingMeal = true
           } label: {
-            Text("Add meal", tableName: "Log")
+            Text("Add Meal", tableName: "Log")
           }
           .buttonStyle(.shadowFilled)
           .accessibilityIdentifier(LogAccessibilityID.mealsAdd)
@@ -138,7 +138,7 @@ struct MealsView: View {
           Button {
             editingPreset = PresetEditing(preset: nil)
           } label: {
-            Text("New preset", tableName: "Log")
+            Text("New Preset", tableName: "Log")
           }
           .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(LogAccessibilityID.mealsNewPreset)
@@ -260,9 +260,9 @@ struct MealEntrySheet: View {
     }
     .shadowSheetStyle(.form)
     .shadowSheetHeader(
-      Text("Add meal", tableName: "Log"), contentInsets: .none,
+      Text("Add Meal", tableName: "Log"), contentInsets: .none,
       cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log"), identifier: LogAccessibilityID.mealEntryCancel) { dismiss() },
-      confirm: ShadowSheetConfirm(Text("Save meal", tableName: "Log"), isDisabled: !model.canSaveMeal, submitShortcut: true, identifier: LogAccessibilityID.mealEntrySave) {
+      confirm: ShadowSheetConfirm(Text("Save Meal", tableName: "Log"), isDisabled: !model.canSaveMeal, submitShortcut: true, identifier: LogAccessibilityID.mealEntrySave) {
         Task { if await model.saveMeal() { dismiss() } }
       })
   }
@@ -297,10 +297,10 @@ struct MealPresetSheet: View {
     }
     .shadowSheetStyle(.form)
     .shadowSheetHeader(
-      existing == nil ? Text("New preset", tableName: "Log") : Text("Edit preset", tableName: "Log"),
+      existing == nil ? Text("New Preset", tableName: "Log") : Text("Edit preset", tableName: "Log"),
       contentInsets: .none, cancel: ShadowSheetCancel(Text("Cancel", tableName: "Log"), identifier: LogAccessibilityID.mealPresetCancel) { dismiss() },
       confirm: ShadowSheetConfirm(
-        Text("Save preset", tableName: "Log"), isDisabled: !draft.isComplete || model.isSaving, submitShortcut: true, identifier: LogAccessibilityID.mealPresetSave
+        Text("Save Preset", tableName: "Log"), isDisabled: !draft.isComplete || model.isSaving, submitShortcut: true, identifier: LogAccessibilityID.mealPresetSave
       ) {
         Task { if await model.savePreset(draft, editing: existing) { dismiss() } }
       })

@@ -26,7 +26,7 @@ struct HeroTitlesSection: View {
         }
         VStack(alignment: .leading, spacing: Spacing.space1) {
           if earned.count < deck.titles.count {
-            Text("The rest of the catalogue arrives on its own, with no hints and no counters.", tableName: "Hero")
+            Text("The rest of the catalog arrives on its own, with no hints and no counters.", tableName: "Hero")
           }
           Text("One title is shown at a time, and every one you have earned is kept whatever you display.", tableName: "Hero")
         }
@@ -36,7 +36,7 @@ struct HeroTitlesSection: View {
           Button {
             Task { await model.clearTitle() }
           } label: {
-            Text("Clear displayed title", tableName: "Hero")
+            Text("Clear Displayed Title", tableName: "Hero")
           }
           .buttonStyle(.shadowPlain)
           .disabled(model.pending != nil)

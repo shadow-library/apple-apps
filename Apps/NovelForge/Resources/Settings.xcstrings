@@ -23,13 +23,13 @@
         }
       }
     },
-    "Your novel's text": {
+    "Your novel’s text": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your novel's text"
+            "value": "Your novel’s text"
           }
         }
       }

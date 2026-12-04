@@ -59,10 +59,10 @@
       case .running(nil, _, _): Text("Running a job", tableName: "Worker")
       case .waiting(.libraryClosed): Text("Waiting for the library to open", tableName: "Worker")
       case .waiting(.starting): Text("Getting ready to run jobs", tableName: "Worker")
-      case .waiting(.anotherCopy): Text("Another copy of Novel Forge runs this library's jobs", tableName: "Worker")
-      case .waiting(.unavailable): Text("Jobs can't run on this Mac right now", tableName: "Worker")
-      case .waiting(.consent): Text("Waiting for your permission to send the novel's text", tableName: "Worker")
-      case .waiting(.workerUnreadable): Text("This Mac can't read which Mac runs jobs", tableName: "Worker")
+      case .waiting(.anotherCopy): Text("Another copy of Novel Forge runs this library’s jobs", tableName: "Worker")
+      case .waiting(.unavailable): Text("Jobs can’t run on this Mac right now", tableName: "Worker")
+      case .waiting(.consent): Text("Waiting for your permission to send the novel’s text", tableName: "Worker")
+      case .waiting(.workerUnreadable): Text("This Mac can’t read which Mac runs jobs", tableName: "Worker")
       }
     }
 

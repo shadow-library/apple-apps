@@ -30,7 +30,7 @@ struct PlanningBoardView: View {
     .navigationTitle(Text("Planning Board", tableName: "Plan"))
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
-        NavigationLink(value: MemoirRoute.destination(.weeklyReview)) { Text("Weekly review", tableName: "Plan") }
+        NavigationLink(value: MemoirRoute.destination(.weeklyReview)) { Text("Weekly Review", tableName: "Plan") }
           .accessibilityIdentifier(PlanAccessibilityID.toolbarWeeklyReview)
           .shadowBarItem()
       }
@@ -57,7 +57,7 @@ struct PlanningBoardView: View {
         Button {
           model.step(-1)
         } label: {
-          Label(title: { Text("Previous period", tableName: "Plan") }, icon: { Image(systemName: "chevron.backward") }).labelStyle(.iconOnly)
+          Label(title: { Text("Previous Period", tableName: "Plan") }, icon: { Image(systemName: "chevron.backward") }).labelStyle(.iconOnly)
         }
         .keyboardShortcut(.leftArrow, modifiers: .command)
         .accessibilityIdentifier(PlanAccessibilityID.controlsPrevious)
@@ -67,7 +67,7 @@ struct PlanningBoardView: View {
         Button {
           model.step(1)
         } label: {
-          Label(title: { Text("Next period", tableName: "Plan") }, icon: { Image(systemName: "chevron.forward") }).labelStyle(.iconOnly)
+          Label(title: { Text("Next Period", tableName: "Plan") }, icon: { Image(systemName: "chevron.forward") }).labelStyle(.iconOnly)
         }
         .keyboardShortcut(.rightArrow, modifiers: .command)
         .accessibilityIdentifier(PlanAccessibilityID.controlsNext)
@@ -103,7 +103,7 @@ struct PlanningBoardView: View {
         .accessibilityIdentifier(PlanAccessibilityID.lockNotThisWeek)
     case .lock(let quests, let availability, let capacity):
       VStack(alignment: .leading, spacing: Spacing.space1) {
-        lockButton(Text("Lock today’s plan", tableName: "Plan"), availability: availability)
+        lockButton(Text("Lock Today’s Plan", tableName: "Plan"), availability: availability)
         if case .unavailable(let block) = availability, let reason = QuestsCopy.block(block) {
           Text(verbatim: reason).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(PlanAccessibilityID.lockReason)
         } else if let capacity, capacity.warning != .none {
@@ -113,7 +113,7 @@ struct PlanningBoardView: View {
         }
       }
     case .unlock(let availability):
-      lockButton(Text("Unlock today’s plan", tableName: "Plan"), availability: availability)
+      lockButton(Text("Unlock Today’s Plan", tableName: "Plan"), availability: availability)
     }
   }
 
@@ -144,7 +144,7 @@ struct PlanningBoardView: View {
         Text("Nothing planned yet", tableName: "Plan"), systemImage: MemoirDestination.planningBoard.systemImage,
         message: Text("Create your first quest and it will show up here.", tableName: "Plan"), identifier: PlanAccessibilityID.emptyState
       ) {
-        NavigationLink(value: MemoirRoute.quest(.new)) { Text("New quest", tableName: "Plan") }
+        NavigationLink(value: MemoirRoute.quest(.new)) { Text("New Quest", tableName: "Plan") }
           .buttonStyle(.shadowFilled)
           .accessibilityIdentifier(PlanAccessibilityID.emptyNewQuest)
       }
@@ -183,7 +183,7 @@ struct PlanningBoardView: View {
         "\(name) was scheduled and not completed. Its best run, \(carryOver.longestDays) days, stays in History. Review the quest, or leave it.", tableName: "Plan")
       : Text("\(name) was scheduled and not completed. The record stays in History. Review the quest, or leave it.", tableName: "Plan")
     return ShadowCallout(title, message: message, intent: .warning) {
-      NavigationLink(value: MemoirRoute.quest(.detail(carryOver.quest))) { Text("Review the quest", tableName: "Plan") }
+      NavigationLink(value: MemoirRoute.quest(.detail(carryOver.quest))) { Text("Review the Quest", tableName: "Plan") }
         .buttonStyle(.shadowBordered)
         .accessibilityIdentifier(PlanAccessibilityID.carryOverReview)
     }

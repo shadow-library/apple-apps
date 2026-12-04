@@ -15,7 +15,7 @@ struct ComingBackView: View {
 
   var body: some View {
     content
-      .navigationTitle(Text("Coming back", tableName: "Hero"))
+      .navigationTitle(Text("Coming Back", tableName: "Hero"))
       .task(id: generation) { await model.run() }
       .alert(failureTitle, isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }), presenting: model.failure) { _ in
         Button {
@@ -64,7 +64,7 @@ struct ComingBackView: View {
           if model.isDismissed {
             ShadowCard {
               VStack(alignment: .leading, spacing: Spacing.space2) {
-                HeroCardTitle(Text("Not now", tableName: "Hero"))
+                HeroCardTitle(Text("Not Now", tableName: "Hero"))
                 Text("These choices are set aside for today. They come back tomorrow if they still apply.", tableName: "Hero")
                   .shadowFont(.subheadline)
                   .foregroundStyle(ShadowColor.textSecondary)
@@ -117,7 +117,7 @@ struct ComingBackView: View {
     }
     if let crown = value.crown {
       HeroTally(label: Text("Crown kept", tableName: "Hero")) {
-        Text("\(crown.keptPercent)%", tableName: "Hero").shadowFont(.headline).monospacedDigit()
+        Text(verbatim: crown.keptPercent.formatted(.percent)).shadowFont(.headline).monospacedDigit()
       }
     }
   }
@@ -162,7 +162,7 @@ struct ComingBackView: View {
         Button {
           model.dismiss()
         } label: {
-          Text("Not now", tableName: "Hero")
+          Text("Not Now", tableName: "Hero")
         }
         .buttonStyle(.shadowPlain)
         .accessibilityIdentifier(HeroAccessibilityID.comingBackNotNow)

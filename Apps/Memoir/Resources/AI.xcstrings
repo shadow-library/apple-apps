@@ -11,12 +11,12 @@
         }
       }
     },
-    "To answer a question, Memoir sends it with your quests and their history, your hero's progress, your money, meals, side quests and general metrics to %@. %@ processes them under its own terms.": {
+    "To answer a question, Memoir sends it with your quests and their history, your hero’s progress, your money, meals, side quests and general metrics to %@. %@ processes them under its own terms.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To answer a question, Memoir sends it with your quests and their history, your hero's progress, your money, meals, side quests and general metrics to %@. %@ processes them under its own terms."
+            "value": "To answer a question, Memoir sends it with your quests and their history, your hero’s progress, your money, meals, side quests and general metrics to %@. %@ processes them under its own terms."
           }
         }
       }

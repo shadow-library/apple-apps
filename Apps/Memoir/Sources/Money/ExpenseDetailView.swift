@@ -73,7 +73,7 @@ struct ExpenseDetailView: View {
             Button(role: .destructive) {
               Task { await model.delete() }
             } label: {
-              Text("Delete expense", tableName: "Money")
+              Text("Delete Expense", tableName: "Money")
             }
             .shadowDestructiveDialogAction()
             .accessibilityIdentifier(MoneyAccessibilityID.expenseDeleteConfirm)
@@ -150,7 +150,7 @@ struct ExpenseDetailView: View {
         Button {
           isEditing = true
         } label: {
-          Label(title: { Text("Enter the rate", tableName: "Money") }, icon: { Image(systemName: "arrow.left.arrow.right") })
+          Label(title: { Text("Enter the Rate", tableName: "Money") }, icon: { Image(systemName: "arrow.left.arrow.right") })
         }
         .buttonStyle(.bordered)
         .accessibilityIdentifier(MoneyAccessibilityID.expenseEnterRate)

@@ -13,7 +13,7 @@ struct SyncSettingsErrors {
   }
 
   var teamlessHeadline: String {
-    String(localized: "This build of \(app.displayName) cannot use the keychain on this device, so it cannot sync.", table: "SyncSettings", bundle: .module)
+    String(localized: "This copy of \(app.displayName) cannot use the keychain on this device, so it cannot sync.", table: "SyncSettings", bundle: .module)
   }
 
   /// The keychain refuses a build without an application identifier (a Mac build signed without a team), whichever layer reports it.
@@ -81,7 +81,7 @@ struct SyncSettingsErrors {
     case .vaultNotFound: String(localized: "The \(app.vaultNoun) is no longer at this location. Look at it again.", table: "SyncSettings", bundle: .module)
     case .newerFormat: newerFormatHeadline
     case .unrecognized: unrecognizedHeadline
-    case .cancelled: String(localized: "Setting up sync was cancelled before anything was written.", table: "SyncSettings", bundle: .module)
+    case .cancelled: String(localized: "Setting up sync was canceled before anything was written.", table: "SyncSettings", bundle: .module)
     }
   }
 
@@ -109,10 +109,10 @@ struct SyncSettingsErrors {
     case .moveInProgress: String(localized: "Another move is still in progress on this device. Finish or abandon it first.", table: "SyncSettings", bundle: .module)
     case .verificationFailed:
       String(localized: "What was copied did not read back correctly. Your \(app.vaultNoun) still syncs where it did; try again.", table: "SyncSettings", bundle: .module)
-    case .sourceNotSettled: String(localized: "This device's latest changes could not be sent first. Try again once sync is up to date.", table: "SyncSettings", bundle: .module)
+    case .sourceNotSettled: String(localized: "This device’s latest changes could not be sent first. Try again once sync is up to date.", table: "SyncSettings", bundle: .module)
     case .source(let storage): headline(for: storage, kind: nil)
     case .target(let storage): headline(for: storage, kind: kind)
-    case .sync(.awaitingKey): String(localized: "This device does not have your \(app.vaultNoun)'s key yet.", table: "SyncSettings", bundle: .module)
+    case .sync(.awaitingKey): String(localized: "This device does not have your \(app.vaultNoun)’s key yet.", table: "SyncSettings", bundle: .module)
     case .sync(.keyRing(.deviceLocked)): lockedHeadline
     case .sync(.keyRing): keychainHeadline
     case .sync(.storage(let storage)): headline(for: storage, kind: nil)

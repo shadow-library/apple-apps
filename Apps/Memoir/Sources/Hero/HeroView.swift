@@ -121,7 +121,7 @@ struct HeroView: View {
     if model.deck.state.value?.comingBack != nil, offersComingBack {
       ToolbarItem {
         NavigationLink(value: MemoirRoute.hero(.comingBack)) {
-          Label(title: { Text("Coming back", tableName: "Hero") }, icon: { Image(systemName: "arrow.uturn.backward.circle") })
+          Label(title: { Text("Coming Back", tableName: "Hero") }, icon: { Image(systemName: "arrow.uturn.backward.circle") })
         }
         .accessibilityIdentifier(HeroAccessibilityID.screenComingBackLink)
         .shadowBarItem()

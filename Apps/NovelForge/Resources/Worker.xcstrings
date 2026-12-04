@@ -45,13 +45,13 @@
         }
       }
     },
-    "Another copy of Novel Forge runs this library's jobs": {
+    "Another copy of Novel Forge runs this library’s jobs": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Another copy of Novel Forge runs this library's jobs"
+            "value": "Another copy of Novel Forge runs this library’s jobs"
           }
         }
       }
@@ -100,24 +100,24 @@
         }
       }
     },
-    "Doesn't open when you log in.": {
+    "Doesn’t open when you log in.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doesn't open when you log in."
+            "value": "Doesn’t open when you log in."
           }
         }
       }
     },
-    "Each device names itself when it joins this library's sync. A library that doesn't sync lists only this device.": {
+    "Each device names itself when it joins this library’s sync. A library that doesn’t sync lists only this device.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each device names itself when it joins this library's sync. A library that doesn't sync lists only this device."
+            "value": "Each device names itself when it joins this library’s sync. A library that doesn’t sync lists only this device."
           }
         }
       }
@@ -133,13 +133,13 @@
         }
       }
     },
-    "Jobs can't run on this Mac right now": {
+    "Jobs can’t run on this Mac right now": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jobs can't run on this Mac right now"
+            "value": "Jobs can’t run on this Mac right now"
           }
         }
       }
@@ -210,13 +210,13 @@
         }
       }
     },
-    "Novel Forge couldn't be added to Login Items": {
+    "Novel Forge couldn’t be added to Login Items": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Novel Forge couldn't be added to Login Items"
+            "value": "Novel Forge couldn’t be added to Login Items"
           }
         }
       }
@@ -287,13 +287,13 @@
         }
       }
     },
-    "Opening at login needs a build signed with a development team. Worker mode runs while Novel Forge is open.": {
+    "This copy of Novel Forge can’t open at login. Worker mode runs while Novel Forge is open.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opening at login needs a build signed with a development team. Worker mode runs while Novel Forge is open."
+            "value": "This copy of Novel Forge can’t open at login. Worker mode runs while Novel Forge is open."
           }
         }
       }
@@ -386,13 +386,13 @@
         }
       }
     },
-    "The library isn't open in this copy of Novel Forge. Turning this off stops this Mac at once, and your other devices learn of it once the library opens here again.": {
+    "The library isn’t open in this copy of Novel Forge. Turning this off stops this Mac at once, and your other devices learn of it once the library opens here again.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The library isn't open in this copy of Novel Forge. Turning this off stops this Mac at once, and your other devices learn of it once the library opens here again."
+            "value": "The library isn’t open in this copy of Novel Forge. Turning this off stops this Mac at once, and your other devices learn of it once the library opens here again."
           }
         }
       }
@@ -408,13 +408,13 @@
         }
       }
     },
-    "This Mac can't read which Mac runs jobs": {
+    "This Mac can’t read which Mac runs jobs": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Mac can't read which Mac runs jobs"
+            "value": "This Mac can’t read which Mac runs jobs"
           }
         }
       }
@@ -430,24 +430,24 @@
         }
       }
     },
-    "This build can't open at login": {
+    "This copy can’t open at login": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This build can't open at login"
+            "value": "This copy can’t open at login"
           }
         }
       }
     },
-    "This device can't read which Mac runs jobs.": {
+    "This device can’t read which Mac runs jobs.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device can't read which Mac runs jobs."
+            "value": "This device can’t read which Mac runs jobs."
           }
         }
       }
@@ -485,13 +485,13 @@
         }
       }
     },
-    "Waiting for your permission to send the novel's text": {
+    "Waiting for your permission to send the novel’s text": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for your permission to send the novel's text"
+            "value": "Waiting for your permission to send the novel’s text"
           }
         }
       }
@@ -529,13 +529,13 @@
         }
       }
     },
-    "Worker mode was on for another library, so it turned off. Turn it on again to run this library's jobs.": {
+    "Worker mode was on for another library, so it turned off. Turn it on again to run this library’s jobs.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Worker mode was on for another library, so it turned off. Turn it on again to run this library's jobs."
+            "value": "Worker mode was on for another library, so it turned off. Turn it on again to run this library’s jobs."
           }
         }
       }

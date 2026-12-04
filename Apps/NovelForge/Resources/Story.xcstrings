@@ -173,13 +173,13 @@
         }
       }
     },
-    "A chapter plan or a secret's unlock condition still uses this milestone. Remove those references first.": {
+    "A chapter plan or a secret’s unlock condition still uses this milestone. Remove those references first.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A chapter plan or a secret's unlock condition still uses this milestone. Remove those references first."
+            "value": "A chapter plan or a secret’s unlock condition still uses this milestone. Remove those references first."
           }
         }
       }
@@ -1098,13 +1098,13 @@
         }
       }
     },
-    "Only the active volume's goal can be marked met.": {
+    "Only the active volume’s goal can be marked met.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only the active volume's goal can be marked met."
+            "value": "Only the active volume’s goal can be marked met."
           }
         }
       }
@@ -1912,13 +1912,13 @@
         }
       }
     },
-    "Writer's note": {
+    "Writer’s note": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Writer's note"
+            "value": "Writer’s note"
           }
         }
       }

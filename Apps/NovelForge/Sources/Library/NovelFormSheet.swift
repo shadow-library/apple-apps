@@ -159,7 +159,7 @@ struct NovelFormSheet: View {
   private var titleHint: Text? {
     switch form.mode {
     case .create: Text("Optional. You can rename it any time.", tableName: "Library")
-    case .edit: Text("Leave it blank to show the novel's name.", tableName: "Library")
+    case .edit: Text("Leave it blank to show the novel’s name.", tableName: "Library")
     case .clone: nil
     }
   }

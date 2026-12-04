@@ -47,7 +47,7 @@ nonisolated final class MemoirQuestsFlows: XCTestCase {
           try context.tap(QuestsAccessibilityID.builderCancel)
           try context.waitFor(QuestsAccessibilityID.builderDiscard)
         },
-        Step("Keep editing", expected: "The question closes and the builder stays open.", audit: .skip) { context in
+        Step("Keep Editing", expected: "The question closes and the builder stays open.", audit: .skip) { context in
           switch context.device.kind {
           case .phone, .pad: context.app.otherElements["PopoverDismissRegion"].tap()
           case .mac: try context.tap(QuestsAccessibilityID.builderKeepEditing)

@@ -88,7 +88,7 @@ private struct GetKeySection: View {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         if isWaiting {
           Label {
-            Text("Waiting for this \(app.vaultNoun)'s key from your other devices", tableName: "SyncKeys", bundle: .module).foregroundStyle(ShadowColor.textPrimary)
+            Text("Waiting for this \(app.vaultNoun)’s key from your other devices", tableName: "SyncKeys", bundle: .module).foregroundStyle(ShadowColor.textPrimary)
           } icon: {
             ProgressView().controlSize(.small)
           }
@@ -98,7 +98,7 @@ private struct GetKeySection: View {
           )
           .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         } else {
-          Text("Some of your \(app.vaultNoun)'s changes are sealed with a key that has not reached this device.", tableName: "SyncKeys", bundle: .module)
+          Text("Some of your \(app.vaultNoun)’s changes are sealed with a key that has not reached this device.", tableName: "SyncKeys", bundle: .module)
             .foregroundStyle(ShadowColor.textPrimary)
         }
         ShadowFlowLayout {
@@ -192,7 +192,7 @@ private struct RecoveryPhraseSection: View {
       Text("Recovery Phrase", tableName: "SyncKeys", bundle: .module).shadowFont(.headline)
     } footer: {
       Text(
-        "A recovery phrase is 24 words that open your \(app.vaultNoun)'s keys on any device, for when none of your other devices is at hand.", tableName: "SyncKeys",
+        "A recovery phrase is 24 words that open your \(app.vaultNoun)’s keys on any device, for when none of your other devices is at hand.", tableName: "SyncKeys",
         bundle: .module)
     }
   }
@@ -209,7 +209,7 @@ private struct RecoveryPhraseSection: View {
       ShadowCallout(
         Text("Your recovery phrase was replaced on another device.", tableName: "SyncKeys", bundle: .module),
         message: Text(
-          "The phrase you wrote down on this device no longer opens your \(app.vaultNoun)'s keys. Use the new phrase, or make a new one here.", tableName: "SyncKeys",
+          "The phrase you wrote down on this device no longer opens your \(app.vaultNoun)’s keys. Use the new phrase, or make a new one here.", tableName: "SyncKeys",
           bundle: .module),
         intent: .warning, systemImage: "exclamationmark.shield", identifier: ShellAccessibilityID.syncKeysPhraseReplacedNotice.id
       ) { EmptyView() }
@@ -247,7 +247,7 @@ private struct SendKeySection: View {
       Text("Other Devices", tableName: "SyncKeys", bundle: .module).shadowFont(.headline)
     } footer: {
       Text(
-        "For a device that is waiting for your \(app.vaultNoun)'s key: it shows a code, this device scans it, and the two compare six digits.", tableName: "SyncKeys",
+        "For a device that is waiting for your \(app.vaultNoun)’s key: it shows a code, this device scans it, and the two compare six digits.", tableName: "SyncKeys",
         bundle: .module)
     }
   }
@@ -329,7 +329,7 @@ private struct NoticeCallout: View {
     switch notice {
     case .keyArrived:
       ShadowCallout(
-        Text("Your \(app.vaultNoun)'s key is on this device. Sync starts now.", tableName: "SyncKeys", bundle: .module), intent: .success, systemImage: "key",
+        Text("Your \(app.vaultNoun)’s key is on this device. Sync starts now.", tableName: "SyncKeys", bundle: .module), intent: .success, systemImage: "key",
         identifier: ShellAccessibilityID.syncKeysNotice.id
       ) {
         EmptyView()

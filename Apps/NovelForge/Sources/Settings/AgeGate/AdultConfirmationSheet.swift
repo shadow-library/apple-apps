@@ -10,8 +10,8 @@ struct AdultConfirmationSheet: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space3) {
-        Text("Unrestricted writing is for dark or explicit material, so it's only for adults.", tableName: "AgeGate")
-        Text("Confirm that you're 18 or older to use it on this device.", tableName: "AgeGate")
+        Text("Unrestricted writing is for dark or explicit material, so it’s only for adults.", tableName: "AgeGate")
+        Text("Confirm that you’re 18 or older to use it on this device.", tableName: "AgeGate")
         AdultConfirmationText.kept.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -21,7 +21,7 @@ struct AdultConfirmationSheet: View {
     .shadowSheetHeader(
       Text("Confirm Your Age", tableName: "AgeGate"),
       cancel: ShadowSheetCancel(Text("Not Now", tableName: "AgeGate"), identifier: SettingsAccessibilityID.adultCancel) { dismiss() },
-      confirm: ShadowSheetConfirm(Text("I'm 18 or Older", tableName: "AgeGate"), identifier: SettingsAccessibilityID.adultConfirm) {
+      confirm: ShadowSheetConfirm(Text("I’m 18 or Older", tableName: "AgeGate"), identifier: SettingsAccessibilityID.adultConfirm) {
         adult.confirm()
         confirmed()
         dismiss()

@@ -133,13 +133,13 @@
         }
       }
     },
-    "Uncategorised and Subscriptions are always kept, so they can’t be archived.": {
+    "Uncategorized and Subscriptions are always kept, so they can’t be archived.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uncategorised and Subscriptions are always kept, so they can’t be archived."
+            "value": "Uncategorized and Subscriptions are always kept, so they can’t be archived."
           }
         }
       }

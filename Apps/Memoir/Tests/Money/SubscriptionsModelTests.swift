@@ -213,7 +213,7 @@ struct CategoriesModelTests {
 
     await model.setArchived(MoneyFixture.uncategorised, true)
 
-    #expect(model.failure?.headline == String(localized: "Uncategorised and Subscriptions are always kept, so they can’t be archived.", table: "Writing"))
+    #expect(model.failure?.headline == String(localized: "Uncategorized and Subscriptions are always kept, so they can’t be archived.", table: "Writing"))
     #expect(try await MoneyFixture.bodies(context).isEmpty)
   }
 }

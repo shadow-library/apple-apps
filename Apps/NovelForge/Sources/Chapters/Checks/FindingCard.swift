@@ -72,7 +72,7 @@ struct FindingCard: View {
         Button {
           Task { _ = await onAnswer(.fixingMyself, nil) }
         } label: {
-          Text("I'll Fix It Myself", tableName: "Checks")
+          Text("I’ll Fix It Myself", tableName: "Checks")
         }
         Button {
           open(.dismissed)

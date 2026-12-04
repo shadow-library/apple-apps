@@ -34,7 +34,7 @@ enum ChapterDisplay {
     case .ancestorDraft(let chapter, _): Text("Chapter \(chapter) changed after this draft was written.", tableName: "Reader")
     case .ancestorKnowledge(let chapter, true): Text("Chapter \(chapter) lost its approval.", tableName: "Reader")
     case .ancestorKnowledge(let chapter, false): Text("The plan of chapter \(chapter) changed what its cast learns.", tableName: "Reader")
-    case .reveal: Text("A reveal in this chapter's plan no longer holds.", tableName: "Reader")
+    case .reveal: Text("A reveal in this chapter’s plan no longer holds.", tableName: "Reader")
     }
   }
 

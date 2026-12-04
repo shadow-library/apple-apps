@@ -96,7 +96,7 @@ struct AboutTests {
     for disclosure in disclosures { #expect(disclosure.text.isInCatalog, "\(disclosure.id)") }
     #expect(String(localized: disclosures[0].text).contains("Shell Test sends what the request needs from your own devices"))
     #expect(String(localized: disclosures[1].text).hasPrefix("When you turn on sync, your library is encrypted"))
-    #expect(String(localized: disclosures[2].text).contains("Shell Test keeps your AI provider keys, your library's sync keys"))
+    #expect(String(localized: disclosures[2].text).contains("Shell Test keeps your AI provider keys, your library’s sync keys"))
     #expect(String(localized: disclosures[3].text).contains("Shell Test has no account"))
   }
 
@@ -121,7 +121,8 @@ struct AboutTests {
 
     #expect(acknowledgements.blocks.first == .heading(level: 1, text: "Third-party notices"))
     #expect(acknowledgements.blocks.contains(.heading(level: 2, text: "BIP-39 English word list")))
-    #expect(acknowledgements.blocks.contains { if case .preformatted(let text) = $0 { text.hasPrefix("MIT License") } else { false } })
+    #expect(acknowledgements.blocks.contains(.paragraph("MIT License")))
+    #expect(!acknowledgements.blocks.contains { String(describing: $0).contains("Packages/") })
   }
 
   @Test("should bundle the repository's notices unchanged")
@@ -143,18 +144,18 @@ struct AboutTests {
 
   @Test("should read headings, items, paragraphs and fenced blocks")
   func shouldReadHeadingsItemsParagraphsAndFencedBlocks() {
-    let markdown = "# Notices\n\n## One\n\n- Used in: `A.swift`.\n- Licence: MIT.\n\nFirst line\nsecond line.\n\n```\nMIT License\n\n  indented\n```\n#not a heading\n"
+    let markdown = "# Notices\n\n## One\n\n- Used in: `A.swift`.\n- License: MIT.\n\nFirst line\nsecond line.\n\n```\nMIT License\n\n  indented\n```\n#not a heading\n"
 
     #expect(
       Acknowledgements(markdown: markdown).blocks == [
-        .heading(level: 1, text: "Notices"), .heading(level: 2, text: "One"), .item("Used in: `A.swift`."), .item("Licence: MIT."),
+        .heading(level: 1, text: "Notices"), .heading(level: 2, text: "One"), .item("Used in: `A.swift`."), .item("License: MIT."),
         .paragraph("First line second line."), .preformatted("MIT License\n\n  indented"), .paragraph("#not a heading"),
       ])
   }
 
   @Test("should keep an unclosed fence as preformatted text")
   func shouldKeepAnUnclosedFenceAsPreformattedText() {
-    #expect(Acknowledgements(markdown: "Intro\n```\nlicence text").blocks == [.paragraph("Intro"), .preformatted("licence text")])
+    #expect(Acknowledgements(markdown: "Intro\n```\nlicense text").blocks == [.paragraph("Intro"), .preformatted("license text")])
   }
 }
 

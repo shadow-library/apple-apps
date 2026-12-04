@@ -76,7 +76,7 @@ struct ChapterEditorView: View {
       }
     case .deleted:
       ShadowCallout(
-        Text("This chapter's draft was removed", tableName: "Reader"), message: Text("Your edits cannot be saved here. Copy them before you leave.", tableName: "Reader"),
+        Text("This chapter’s draft was removed", tableName: "Reader"), message: Text("Your edits cannot be saved here. Copy them before you leave.", tableName: "Reader"),
         intent: .warning
       ) {
         HStack {

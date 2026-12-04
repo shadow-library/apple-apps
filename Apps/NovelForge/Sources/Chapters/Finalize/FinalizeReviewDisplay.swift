@@ -57,12 +57,12 @@ enum FinalizeReviewDisplay {
     switch item.flag {
     case .missedMilestone?:
       return item.dependents.isEmpty
-        ? String(localized: "Keeping it locked means later chapters can't count on it.", table: "Finalize")
+        ? String(localized: "Keeping it locked means later chapters can’t count on it.", table: "Finalize")
         : String(localized: "Keeping it locked leaves \(list) without the milestone it needs.", table: "Finalize")
     case .unplannedDisclosure?:
       return item.dependents.isEmpty
         ? String(localized: "A character learns something the plan keeps locked here.", table: "Finalize") : String(localized: "Still waiting on: \(list).", table: "Finalize")
-    case .unclaimedMilestone?: return String(localized: "The plan doesn't claim this milestone for this chapter.", table: "Finalize")
+    case .unclaimedMilestone?: return String(localized: "The plan doesn’t claim this milestone for this chapter.", table: "Finalize")
     case .renamedRecord?: return String(localized: "The Story Bible already has this record under another name.", table: "Finalize")
     case .reopenedPromise?: return String(localized: "The Story Bible has this settled; keeping it opens it again.", table: "Finalize")
     case nil: return nil
@@ -116,7 +116,7 @@ enum FinalizeReviewDisplay {
     let ask = open == 0 ? String(localized: "Nothing needs your call.", table: "Finalize") : String(localized: "\(open) updates need your call.", table: "Finalize")
     let read = String(localized: "Read from the version you approved.", table: "Finalize")
     let skip = String(
-      localized: "Skipping only means “don't record this”. It doesn't unsay what the reader saw; to change what happened, edit the chapter before finalizing.", table: "Finalize")
+      localized: "Skipping only means “don’t record this”. It doesn’t unsay what the reader saw; to change what happened, edit the chapter before finalizing.", table: "Finalize")
     return "\(read) \(ask) \(skip)"
   }
 

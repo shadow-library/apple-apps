@@ -14,7 +14,7 @@ struct FinalizeTwoSetsNotice: View {
       ShadowCallout(
         Text("Chapter \(chapter) was finalized on two devices with different updates", tableName: "Finalize"),
         message: Text(
-          "The first finalize stands, and its updates are in the Story Bible. The other finalize's updates were not applied, except that new entries it created in the Story Bible stay. Check that the Story Bible holds what you want.",
+          "The first finalize stands, and its updates are in the Story Bible. The other finalize’s updates were not applied, except that new entries it created in the Story Bible stay. Check that the Story Bible holds what you want.",
           tableName: "Finalize"),
         intent: .warning
       ) {
@@ -34,7 +34,7 @@ struct FinalizeTwoSetsNotice: View {
               .shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
           }
         } else {
-          Text("What the other finalize kept can't be read on this device yet.", tableName: "Finalize")
+          Text("What the other finalize kept can’t be read on this device yet.", tableName: "Finalize")
             .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         }
       }

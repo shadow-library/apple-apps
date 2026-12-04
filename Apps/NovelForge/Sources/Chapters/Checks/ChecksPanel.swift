@@ -51,7 +51,7 @@ struct ChecksPanel: View {
 
   private func unavailable(_ count: Int) -> some View {
     ShadowCallout(
-      Text("Unavailable", tableName: "Checks"), message: Text("\(count) saved reviews can't be read by this version of Novel Forge.", tableName: "Checks"), intent: .warning
+      Text("Unavailable", tableName: "Checks"), message: Text("\(count) saved reviews can’t be read by this version of Novel Forge.", tableName: "Checks"), intent: .warning
     ) {
       EmptyView()
     }
@@ -101,7 +101,7 @@ struct ChecksPanel: View {
     }
     if record.disposition == .known(.failed) {
       ShadowCallout(
-        Text("Not assessed", tableName: "Checks"), message: Text("This review couldn't be read, so it checked nothing. Run it again.", tableName: "Checks"), intent: .neutral
+        Text("Not assessed", tableName: "Checks"), message: Text("This review couldn’t be read, so it checked nothing. Run it again.", tableName: "Checks"), intent: .neutral
       ) {
         EmptyView()
       }
@@ -135,7 +135,7 @@ struct ChecksPanel: View {
 
   private func checked(_ items: [String]) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
-      Text("What was checked", tableName: "Checks").shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+      Text("What Was Checked", tableName: "Checks").shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
       ForEach(items, id: \.self) { item in Label(title: { Text(verbatim: item) }, icon: { Image(systemName: "checkmark") }).shadowFont(.footnote) }
       if ChecksDisplay.isModelKind(kind) {
         Text("A model does these checks. “No issue detected” means it found nothing, not that nothing is there.", tableName: "Checks").shadowFont(.caption)
@@ -176,7 +176,7 @@ struct ChecksPanel: View {
   private func phaseText(_ phase: ReviewJobPhase) -> Text {
     switch phase {
     case .queued(.startsHere): Text("\(ChecksDisplay.label(kind)) is queued — it starts in a moment.", tableName: "Checks")
-    case .queued(.permission): Text("\(ChecksDisplay.label(kind)) is waiting for your permission to send this novel's text.", tableName: "Checks")
+    case .queued(.permission): Text("\(ChecksDisplay.label(kind)) is waiting for your permission to send this novel’s text.", tableName: "Checks")
     case .queued(.elsewhere): Text("\(ChecksDisplay.label(kind)) is queued — it starts when the device that runs jobs takes it, or when you run it here.", tableName: "Checks")
     case .running: Text("\(ChecksDisplay.label(kind)) is reading the chapter — this can take a minute.", tableName: "Checks")
     }
@@ -184,7 +184,7 @@ struct ChecksPanel: View {
 
   private var pacePicker: some View {
     Picker(selection: $pace) {
-      Text("Novel's Pace", tableName: "Checks").tag(Pace?.none)
+      Text("Novel’s Pace", tableName: "Checks").tag(Pace?.none)
       ForEach(Pace.allCases, id: \.self) { option in Text(verbatim: option.displayName).tag(Pace?.some(option)) }
     } label: {
       Text("Pace for this review", tableName: "Checks")

@@ -234,7 +234,7 @@ enum ChatTrayText {
     case .unreadableCard: String(localized: "A card this version cannot read", table: "ChatChanges")
     case .elsewhere: String(localized: "Your message is being answered on another device", table: "ChatChanges")
     case .interrupted: String(localized: "A reply to your message was interrupted", table: "ChatChanges")
-    case .failed: String(localized: "Your message didn't get a reply", table: "ChatChanges")
+    case .failed: String(localized: "Your message didn’t get a reply", table: "ChatChanges")
     case .card, .actions, .question: item.title ?? String(localized: "A card this version cannot read", table: "ChatChanges")
     }
   }
@@ -250,16 +250,16 @@ enum ChatTrayText {
     case .card(let conflicts?):
       String(localized: "\(conflicts.count) changes no longer match your story. Apply what still fits, or discard the card.", table: "ChatChanges")
     case .actions(let indexes, .notHere):
-      String(localized: "\(indexes.count) actions haven't finished on the device that applied this card.", table: "ChatChanges")
+      String(localized: "\(indexes.count) actions haven’t finished on the device that applied this card.", table: "ChatChanges")
     case .actions(let indexes, .faulted(_, false)):
       String(localized: "\(indexes.count) actions stopped before they ran. Novel Forge tries them again the next time it opens.", table: "ChatChanges")
     case .actions(let indexes, .faulted(_, true)):
       String(localized: "\(indexes.count) actions stopped before they ran, and Novel Forge has stopped retrying them.", table: "ChatChanges")
-    case .elsewhere(.folded?): String(localized: "It was folded into the chat's summary, so it can't be answered now.", table: "ChatChanges")
+    case .elsewhere(.folded?): String(localized: "It was folded into the chat’s summary, so it can’t be answered now.", table: "ChatChanges")
     case .elsewhere(.unrestricted?) where UnrestrictedWriting.isAvailable:
       String(localized: "It asks for unrestricted writing, which needs your age confirmed on this device.", table: "ChatChanges")
     case .elsewhere(.unrestricted?): String(localized: "It asks for unrestricted writing, which this version cannot do.", table: "ChatChanges")
-    case .elsewhere(.unreadable?): String(localized: "This device can't read it, or a passage it points at.", table: "ChatChanges")
+    case .elsewhere(.unreadable?): String(localized: "This device can’t read it, or a passage it points at.", table: "ChatChanges")
     case .card(nil), .unreadableCard, .question, .elsewhere(nil), .interrupted, .failed: nil
     }
   }
@@ -267,6 +267,6 @@ enum ChatTrayText {
 
 /// The transcript's copy for a waiting message it cannot answer, beside the chat's own unrestricted note.
 enum ChatAnswerBlockText {
-  static let folded = Text("It was folded into the chat's summary, so it can't be answered now. Send it again for a reply.", tableName: "ChatChanges")
-  static let unreadable = Text("This device can't read it, or a passage it points at, so it can't be answered here.", tableName: "ChatChanges")
+  static let folded = Text("It was folded into the chat’s summary, so it can’t be answered now. Send it again for a reply.", tableName: "ChatChanges")
+  static let unreadable = Text("This device can’t read it, or a passage it points at, so it can’t be answered here.", tableName: "ChatChanges")
 }

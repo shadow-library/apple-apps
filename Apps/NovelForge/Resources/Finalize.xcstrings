@@ -1,13 +1,13 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@ can't be empty.": {
+    "%@ can’t be empty.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ can't be empty."
+            "value": "%@ can’t be empty."
           }
         }
       }
@@ -149,13 +149,13 @@
         }
       }
     },
-    "A reveal in this chapter's plan no longer holds, so it can't be approved as written. Fix the plan first.": {
+    "A reveal in this chapter’s plan no longer holds, so it can’t be approved as written. Fix the plan first.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A reveal in this chapter's plan no longer holds, so it can't be approved as written. Fix the plan first."
+            "value": "A reveal in this chapter’s plan no longer holds, so it can’t be approved as written. Fix the plan first."
           }
         }
       }
@@ -326,7 +326,7 @@
         }
       }
     },
-    "Approving records %lld blocking findings as overridden, including any you marked “I'll fix it myself”.": {
+    "Approving records %lld blocking findings as overridden, including any you marked “I’ll fix it myself”.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -335,13 +335,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Approving records %lld blocking finding as overridden, including any you marked “I'll fix it myself”."
+                  "value": "Approving records %lld blocking finding as overridden, including any you marked “I’ll fix it myself”."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Approving records %lld blocking findings as overridden, including any you marked “I'll fix it myself”."
+                  "value": "Approving records %lld blocking findings as overridden, including any you marked “I’ll fix it myself”."
                 }
               }
             }
@@ -349,13 +349,13 @@
         }
       }
     },
-    "Approving records every blocking finding still open as overridden, including any you marked “I'll fix it myself”.": {
+    "Approving records every blocking finding still open as overridden, including any you marked “I’ll fix it myself”.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Approving records every blocking finding still open as overridden, including any you marked “I'll fix it myself”."
+            "value": "Approving records every blocking finding still open as overridden, including any you marked “I’ll fix it myself”."
           }
         }
       }
@@ -415,13 +415,13 @@
         }
       }
     },
-    "Chapter %lld can't be finalized yet": {
+    "Chapter %lld can’t be finalized yet": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chapter %lld can't be finalized yet"
+            "value": "Chapter %lld can’t be finalized yet"
           }
         }
       }
@@ -492,13 +492,13 @@
         }
       }
     },
-    "Chapter %lld isn't approved. Approve it first.": {
+    "Chapter %lld isn’t approved. Approve it first.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chapter %lld isn't approved. Approve it first."
+            "value": "Chapter %lld isn’t approved. Approve it first."
           }
         }
       }
@@ -514,13 +514,13 @@
         }
       }
     },
-    "Chapter %lld's Story Bible updates": {
+    "Chapter %lld’s Story Bible updates": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chapter %lld's Story Bible updates"
+            "value": "Chapter %lld’s Story Bible updates"
           }
         }
       }
@@ -558,46 +558,46 @@
         }
       }
     },
-    "Couldn't approve": {
+    "Couldn’t approve": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't approve"
+            "value": "Couldn’t approve"
           }
         }
       }
     },
-    "Couldn't check whether this chapter can be finalized": {
+    "Couldn’t check whether this chapter can be finalized": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't check whether this chapter can be finalized"
+            "value": "Couldn’t check whether this chapter can be finalized"
           }
         }
       }
     },
-    "Couldn't finalize": {
+    "Couldn’t finalize": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't finalize"
+            "value": "Couldn’t finalize"
           }
         }
       }
     },
-    "Couldn't load the review": {
+    "Couldn’t load the review": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't load the review"
+            "value": "Couldn’t load the review"
           }
         }
       }
@@ -889,13 +889,13 @@
         }
       }
     },
-    "Keeping it locked means later chapters can't count on it.": {
+    "Keeping it locked means later chapters can’t count on it.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keeping it locked means later chapters can't count on it."
+            "value": "Keeping it locked means later chapters can’t count on it."
           }
         }
       }
@@ -1131,13 +1131,13 @@
         }
       }
     },
-    "Open blocking findings can't be counted on this device right now.": {
+    "Open blocking findings can’t be counted on this device right now.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open blocking findings can't be counted on this device right now."
+            "value": "Open blocking findings can’t be counted on this device right now."
           }
         }
       }
@@ -1153,13 +1153,13 @@
         }
       }
     },
-    "Part of this chapter's Story Bible review is stored in a form this version of Novel Forge can't read. You may need to update the app.": {
+    "Part of this chapter’s Story Bible review is stored in a form this version of Novel Forge can’t read. You may need to update the app.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Part of this chapter's Story Bible review is stored in a form this version of Novel Forge can't read. You may need to update the app."
+            "value": "Part of this chapter’s Story Bible review is stored in a form this version of Novel Forge can’t read. You may need to update the app."
           }
         }
       }
@@ -1340,13 +1340,13 @@
         }
       }
     },
-    "Run the AI review first: it turns the judge's conflict into findings you can fix, dismiss or override.": {
+    "Run the AI review first: it turns the judge’s conflict into findings you can fix, dismiss or override.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run the AI review first: it turns the judge's conflict into findings you can fix, dismiss or override."
+            "value": "Run the AI review first: it turns the judge’s conflict into findings you can fix, dismiss or override."
           }
         }
       }
@@ -1362,13 +1362,13 @@
         }
       }
     },
-    "Say why you're skipping this update.": {
+    "Say why you’re skipping this update.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Say why you're skipping this update."
+            "value": "Say why you’re skipping this update."
           }
         }
       }
@@ -1417,13 +1417,13 @@
         }
       }
     },
-    "Skipping only means “don't record this”. It doesn't unsay what the reader saw; to change what happened, edit the chapter before finalizing.": {
+    "Skipping only means “don’t record this”. It doesn’t unsay what the reader saw; to change what happened, edit the chapter before finalizing.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skipping only means “don't record this”. It doesn't unsay what the reader saw; to change what happened, edit the chapter before finalizing."
+            "value": "Skipping only means “don’t record this”. It doesn’t unsay what the reader saw; to change what happened, edit the chapter before finalizing."
           }
         }
       }
@@ -1527,24 +1527,24 @@
         }
       }
     },
-    "The first finalize stands, and its updates are in the Story Bible. The other finalize's updates were not applied, except that new entries it created in the Story Bible stay. Check that the Story Bible holds what you want.": {
+    "The first finalize stands, and its updates are in the Story Bible. The other finalize’s updates were not applied, except that new entries it created in the Story Bible stay. Check that the Story Bible holds what you want.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The first finalize stands, and its updates are in the Story Bible. The other finalize's updates were not applied, except that new entries it created in the Story Bible stay. Check that the Story Bible holds what you want."
+            "value": "The first finalize stands, and its updates are in the Story Bible. The other finalize’s updates were not applied, except that new entries it created in the Story Bible stay. Check that the Story Bible holds what you want."
           }
         }
       }
     },
-    "The plan doesn't claim this milestone for this chapter.": {
+    "The plan doesn’t claim this milestone for this chapter.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The plan doesn't claim this milestone for this chapter."
+            "value": "The plan doesn’t claim this milestone for this chapter."
           }
         }
       }
@@ -1604,13 +1604,13 @@
         }
       }
     },
-    "The updates read from the version you approved were checked against what the plan still keeps locked at this chapter. It's a model reading, so “nothing detected” is not a guarantee.": {
+    "The updates read from the version you approved were checked against what the plan still keeps locked at this chapter. It’s a model reading, so “nothing detected” is not a guarantee.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The updates read from the version you approved were checked against what the plan still keeps locked at this chapter. It's a model reading, so “nothing detected” is not a guarantee."
+            "value": "The updates read from the version you approved were checked against what the plan still keeps locked at this chapter. It’s a model reading, so “nothing detected” is not a guarantee."
           }
         }
       }
@@ -1781,13 +1781,13 @@
         }
       }
     },
-    "This chapter isn't approved. Approve it first.": {
+    "This chapter isn’t approved. Approve it first.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This chapter isn't approved. Approve it first."
+            "value": "This chapter isn’t approved. Approve it first."
           }
         }
       }
@@ -1803,35 +1803,35 @@
         }
       }
     },
-    "This chapter's Story Bible review can't be read on this device right now.": {
+    "This chapter’s Story Bible review can’t be read on this device right now.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This chapter's Story Bible review can't be read on this device right now."
+            "value": "This chapter’s Story Bible review can’t be read on this device right now."
           }
         }
       }
     },
-    "This chapter's draft is stored in a form this version cannot read.": {
+    "This chapter’s draft is stored in a form this version cannot read.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This chapter's draft is stored in a form this version cannot read."
+            "value": "This chapter’s draft is stored in a form this version cannot read."
           }
         }
       }
     },
-    "This chapter's jobs are being rebuilt on this device. Try again in a moment.": {
+    "This chapter’s jobs are being rebuilt on this device. Try again in a moment.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This chapter's jobs are being rebuilt on this device. Try again in a moment."
+            "value": "This chapter’s jobs are being rebuilt on this device. Try again in a moment."
           }
         }
       }
@@ -1957,13 +1957,13 @@
         }
       }
     },
-    "What the other finalize kept can't be read on this device yet.": {
+    "What the other finalize kept can’t be read on this device yet.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What the other finalize kept can't be read on this device yet."
+            "value": "What the other finalize kept can’t be read on this device yet."
           }
         }
       }

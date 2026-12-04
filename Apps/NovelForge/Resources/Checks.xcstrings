@@ -34,13 +34,13 @@
         }
       }
     },
-    "%@ is waiting for your permission to send this novel's text.": {
+    "%@ is waiting for your permission to send this novel’s text.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ is waiting for your permission to send this novel's text."
+            "value": "%@ is waiting for your permission to send this novel’s text."
           }
         }
       }
@@ -67,7 +67,7 @@
         }
       }
     },
-    "%lld saved reviews can't be read by this version of Novel Forge.": {
+    "%lld saved reviews can’t be read by this version of Novel Forge.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -76,13 +76,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld saved review can't be read by this version of Novel Forge."
+                  "value": "%lld saved review can’t be read by this version of Novel Forge."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld saved reviews can't be read by this version of Novel Forge."
+                  "value": "%lld saved reviews can’t be read by this version of Novel Forge."
                 }
               }
             }
@@ -112,13 +112,13 @@
         }
       }
     },
-    "An editor's read against the plan, the canon and your style, with proofreading: grammar, spelling, punctuation, tense and point-of-view slips, names and references.": {
+    "An editor’s read against the plan, the canon and your style, with proofreading: grammar, spelling, punctuation, tense and point-of-view slips, names and references.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An editor's read against the plan, the canon and your style, with proofreading: grammar, spelling, punctuation, tense and point-of-view slips, names and references."
+            "value": "An editor’s read against the plan, the canon and your style, with proofreading: grammar, spelling, punctuation, tense and point-of-view slips, names and references."
           }
         }
       }
@@ -233,24 +233,24 @@
         }
       }
     },
-    "Dismissed — won't be raised again for this text": {
+    "Dismissed — won’t be raised again for this text": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dismissed — won't be raised again for this text"
+            "value": "Dismissed — won’t be raised again for this text"
           }
         }
       }
     },
-    "Dismissed: %@ — won't be raised again for this text": {
+    "Dismissed: %@ — won’t be raised again for this text": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dismissed: %@ — won't be raised again for this text"
+            "value": "Dismissed: %@ — won’t be raised again for this text"
           }
         }
       }
@@ -277,13 +277,13 @@
         }
       }
     },
-    "Editor's read": {
+    "Editor’s read": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Editor's read"
+            "value": "Editor’s read"
           }
         }
       }
@@ -310,13 +310,13 @@
         }
       }
     },
-    "I'll Fix It Myself": {
+    "I’ll Fix It Myself": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "I'll Fix It Myself"
+            "value": "I’ll Fix It Myself"
           }
         }
       }
@@ -475,13 +475,13 @@
         }
       }
     },
-    "Novel's Pace": {
+    "Novel’s Pace": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Novel's Pace"
+            "value": "Novel’s Pace"
           }
         }
       }
@@ -871,13 +871,13 @@
         }
       }
     },
-    "This review couldn't be read, so it checked nothing. Run it again.": {
+    "This review couldn’t be read, so it checked nothing. Run it again.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This review couldn't be read, so it checked nothing. Run it again."
+            "value": "This review couldn’t be read, so it checked nothing. Run it again."
           }
         }
       }
@@ -981,13 +981,13 @@
         }
       }
     },
-    "What was checked": {
+    "What Was Checked": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What was checked"
+            "value": "What Was Checked"
           }
         }
       }
@@ -1036,35 +1036,35 @@
         }
       }
     },
-    "You'll fix it yourself — it still holds the next chapter until a new review finds it fixed": {
+    "You’ll fix it yourself — it still holds the next chapter until a new review finds it fixed": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You'll fix it yourself — it still holds the next chapter until a new review finds it fixed"
+            "value": "You’ll fix it yourself — it still holds the next chapter until a new review finds it fixed"
           }
         }
       }
     },
-    "You'll fix it yourself — rechecked on the next review": {
+    "You’ll fix it yourself — rechecked on the next review": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You'll fix it yourself — rechecked on the next review"
+            "value": "You’ll fix it yourself — rechecked on the next review"
           }
         }
       }
     },
-    "editor's read": {
+    "editor’s read": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "editor's read"
+            "value": "editor’s read"
           }
         }
       }

@@ -28,7 +28,7 @@ struct RestoreConfirmation: View {
           EmptyView()
         }
       }
-      .navigationTitle(Text("Restore from an export", tableName: "Data"))
+      .navigationTitle(Text("Restore from an Export", tableName: "Data"))
       .shadowScreen(.pushed)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

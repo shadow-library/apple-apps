@@ -4,7 +4,7 @@
   import ShadowAppShell
   import ShadowStore
 
-  /// Debug builds only: under a UI test, onboarding's "Restore from an export…" hands `RestoreModel` an archive the app exports from a seeded scenario into
+  /// Debug builds only: under a UI test, onboarding's "Restore from an Export…" hands `RestoreModel` an archive the app exports from a seeded scenario into
   /// its own temporary folder, since a flow cannot drive the system's file picker.
   nonisolated enum MemoirUITestRestoreSource {
     static let scenario = MemoirUITestScenario.everythingDefault

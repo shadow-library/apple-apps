@@ -32,18 +32,18 @@ nonisolated struct SyncProviderOption: Equatable, Identifiable, Sendable {
     case .localFolder: String(localized: "A folder on this device or a drive, which you can back up or share with another sync tool.", table: "SyncSettings", bundle: .module)
     case .s3: String(localized: "A bucket on Amazon S3 or a compatible service, with your own access key.", table: "SyncSettings", bundle: .module)
     case .oneDrive: String(localized: "The app folder of your OneDrive.", table: "SyncSettings", bundle: .module)
-    case .googleDrive: String(localized: "Google Drive's hidden app data folder.", table: "SyncSettings", bundle: .module)
+    case .googleDrive: String(localized: "Google Drive’s hidden app data folder.", table: "SyncSettings", bundle: .module)
     }
   }
 
   func reason(app: AppIdentity) -> String? {
     switch unavailability {
     case nil: nil
-    case .notSignedForICloud: String(localized: "This build of \(app.displayName) was not signed for iCloud, so it cannot use it.", table: "SyncSettings", bundle: .module)
+    case .notSignedForICloud: String(localized: "This copy of \(app.displayName) is not set up for iCloud, so it cannot use it.", table: "SyncSettings", bundle: .module)
     case .noAppRegistration where kind == .oneDrive:
-      String(localized: "Not available yet: \(app.displayName) is not registered with Microsoft, so it cannot sign in to OneDrive.", table: "SyncSettings", bundle: .module)
+      String(localized: "OneDrive sync is not available in \(app.displayName) yet.", table: "SyncSettings", bundle: .module)
     case .noAppRegistration:
-      String(localized: "Not available yet: \(app.displayName) is not registered with Google, so it cannot sign in to Google Drive.", table: "SyncSettings", bundle: .module)
+      String(localized: "Google Drive sync is not available in \(app.displayName) yet.", table: "SyncSettings", bundle: .module)
     }
   }
 

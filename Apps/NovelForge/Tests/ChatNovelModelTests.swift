@@ -57,7 +57,7 @@ struct ChatNovelModelTests {
     model.renameText = "   "
     model.renaming = nil
     await model.commitRename(session)
-    try await ChatWait.until("the title clears") { model.title(of: session) == String(localized: "New chat", table: "Chat") }
+    try await ChatWait.until("the title clears") { model.title(of: session) == String(localized: "New Chat", table: "Chat") }
 
     await model.setArchived(session, true)
     try await ChatWait.until("the chat is archived") { model.isArchived(session) }

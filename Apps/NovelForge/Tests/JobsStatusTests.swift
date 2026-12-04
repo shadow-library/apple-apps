@@ -180,7 +180,7 @@ struct JobsStatusTests {
     let status = try await world.status(.phone)
     #expect(status.lines == [ChapterJobLine(job: job, kind: .generate, state: .failed(failure), actions: [.tryAgain])])
     #expect(try await world.status(.mac, here: .elsewhere).lines.map(\.actions) == [[]])
-    #expect(JobsErrors.failure(failure) == String(localized: "Couldn't reach the model. Try again shortly.", table: "Jobs"))
+    #expect(JobsErrors.failure(failure) == String(localized: "Couldn’t reach the model. Try again shortly.", table: "Jobs"))
   }
 
   @Test func shouldExplainAJobStoppedByAnUnreadableKeyByItsReason() {

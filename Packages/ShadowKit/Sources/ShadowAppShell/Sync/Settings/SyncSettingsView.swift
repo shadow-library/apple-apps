@@ -84,7 +84,7 @@ private struct TeamlessCallout: View {
     ShadowCallout(
       Text(verbatim: SyncSettingsErrors(app: app).teamlessHeadline),
       message: Text(
-        "Sync keeps your \(app.vaultNoun)'s keys in the keychain, and the system refuses the keychain to a build signed without a development team. Use a build signed with a team to sync on this device.",
+        "Sync keeps your \(app.vaultNoun)’s keys in the keychain, and this copy of the app is not allowed to use it, so it cannot sync on this device.",
         tableName: "SyncSettings", bundle: .module), intent: .danger, systemImage: "lock.trianglebadge.exclamationmark",
       identifier: ShellAccessibilityID.syncSettingsTeamlessNotice.id
     ) { EmptyView() }

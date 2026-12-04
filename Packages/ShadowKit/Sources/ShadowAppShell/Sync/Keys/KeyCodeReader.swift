@@ -45,15 +45,15 @@ struct KeyCodeReader: View {
       #if os(macOS)
         cameraNote(
           Text(
-            "Camera access is off for \(app.displayName). Turn it on in System Settings › Privacy & Security › Camera to scan, or paste the code's text below.",
+            "Camera access is off for \(app.displayName). Turn it on in System Settings › Privacy & Security › Camera to scan, or paste the code’s text below.",
             tableName: "SyncKeys", bundle: .module))
       #else
-        cameraNote(Text("Camera access is off for \(app.displayName). Turn it on in Settings to scan, or paste the code's text below.", tableName: "SyncKeys", bundle: .module))
+        cameraNote(Text("Camera access is off for \(app.displayName). Turn it on in Settings to scan, or paste the code’s text below.", tableName: "SyncKeys", bundle: .module))
       #endif
     case .unsupported:
-      cameraNote(Text("This device cannot scan codes. Paste the code's text below.", tableName: "SyncKeys", bundle: .module))
+      cameraNote(Text("This device cannot scan codes. Paste the code’s text below.", tableName: "SyncKeys", bundle: .module))
     case .noCamera:
-      cameraNote(Text("This Mac has no camera. Paste the code's text below.", tableName: "SyncKeys", bundle: .module))
+      cameraNote(Text("This Mac has no camera. Paste the code’s text below.", tableName: "SyncKeys", bundle: .module))
     }
   }
 
@@ -69,7 +69,7 @@ struct KeyCodeReader: View {
 
   private var pasteRow: some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
-      Text("Or paste the code's text", tableName: "SyncKeys", bundle: .module).shadowFont(.subheadline)
+      Text("Or paste the code’s text", tableName: "SyncKeys", bundle: .module).shadowFont(.subheadline)
       HStack(spacing: Spacing.space2) {
         TextField(text: $pasted, prompt: Text(verbatim: "SLX1:…")) { Text("Code text", tableName: "SyncKeys", bundle: .module) }
           .shadowField(identifier: ShellAccessibilityID.syncKeysPastedField.id)

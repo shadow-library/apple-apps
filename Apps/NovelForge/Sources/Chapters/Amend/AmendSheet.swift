@@ -74,13 +74,13 @@ struct AmendSheet: View {
             tableName: "Amend"), intent: .warning
         ) { EmptyView() }
         field(Text("Prose", tableName: "Amend")) {
-          ShadowTextEditor(text: model.body, placeholder: Text("The chapter's text", tableName: "Amend"), minHeight: 240) { _ in Text(verbatim: "") }
+          ShadowTextEditor(text: model.body, placeholder: Text("The chapter’s text", tableName: "Amend"), minHeight: 240) { _ in Text(verbatim: "") }
         }
         field(Text("Title", tableName: "Amend")) {
           TextField(text: model.title, prompt: Text("Untitled chapter", tableName: "Amend")) { Text("Title", tableName: "Amend") }.shadowField()
         }
-        field(Text("Author's note", tableName: "Amend")) {
-          TextField(text: model.note, prompt: Text("Leave empty to keep the current note", tableName: "Amend")) { Text("Author's note", tableName: "Amend") }.shadowField()
+        field(Text("Author’s note", tableName: "Amend")) {
+          TextField(text: model.note, prompt: Text("Leave empty to keep the current note", tableName: "Amend")) { Text("Author’s note", tableName: "Amend") }.shadowField()
           Text("Reaches the reader.", tableName: "Amend").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         }
       }

@@ -56,7 +56,7 @@ enum JobDisplay {
         starter(wait.starter), wait.requested.map { String(localized: "requested \(relative($0, now: now))", table: "Jobs") },
         wait.stopped.flatMap { stop(line.kind, $0, now: now) })
     case .interrupted(let stop): joined(String(localized: "Interrupted on this device", table: "Jobs"), self.stop(line.kind, stop, now: now))
-    case .waitingForConsent: String(localized: "Waiting for your permission to send this novel's text to the AI provider", table: "Jobs")
+    case .waitingForConsent: String(localized: "Waiting for your permission to send this novel’s text to the AI provider", table: "Jobs")
     case .failed(let failure): JobsErrors.failure(failure)
     }
   }

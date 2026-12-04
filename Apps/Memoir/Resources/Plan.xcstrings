@@ -355,13 +355,13 @@
         }
       }
     },
-    "Lock today’s plan": {
+    "Lock Today’s Plan": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lock today’s plan"
+            "value": "Lock Today’s Plan"
           }
         }
       }
@@ -399,24 +399,24 @@
         }
       }
     },
-    "New quest": {
+    "New Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New quest"
+            "value": "New Quest"
           }
         }
       }
     },
-    "Next period": {
+    "Next Period": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next period"
+            "value": "Next Period"
           }
         }
       }
@@ -476,13 +476,13 @@
         }
       }
     },
-    "Previous period": {
+    "Previous Period": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Previous period"
+            "value": "Previous Period"
           }
         }
       }
@@ -498,13 +498,13 @@
         }
       }
     },
-    "Review the quest": {
+    "Review the Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Review the quest"
+            "value": "Review the Quest"
           }
         }
       }
@@ -586,13 +586,13 @@
         }
       }
     },
-    "Unlock today’s plan": {
+    "Unlock Today’s Plan": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unlock today’s plan"
+            "value": "Unlock Today’s Plan"
           }
         }
       }
@@ -608,13 +608,13 @@
         }
       }
     },
-    "Weekly review": {
+    "Weekly Review": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weekly review"
+            "value": "Weekly Review"
           }
         }
       }

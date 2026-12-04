@@ -286,9 +286,9 @@ final class ChatTrayModel {
     defer { retrying = nil }
     do throws(ProposalApplyError) {
       let left = try await context.store.retryPendingActions(proposal, novel: context.novel, ageGate: context.ageGate, leases: context.leases)
-      retryNotices[proposal] = left.isEmpty ? nil : PresentedError(headline: String(localized: "\(left.count) actions still didn't run.", table: "ChatChanges"), detail: nil)
+      retryNotices[proposal] = left.isEmpty ? nil : PresentedError(headline: String(localized: "\(left.count) actions still didn’t run.", table: "ChatChanges"), detail: nil)
     } catch {
-      retryNotices[proposal] = PresentedError(headline: String(localized: "The actions couldn't run again.", table: "ChatChanges"), detail: error.code)
+      retryNotices[proposal] = PresentedError(headline: String(localized: "The actions couldn’t run again.", table: "ChatChanges"), detail: error.code)
     }
   }
 

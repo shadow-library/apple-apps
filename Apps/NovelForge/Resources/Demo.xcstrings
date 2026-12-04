@@ -12,13 +12,13 @@
         }
       }
     },
-    "The sample novel's text": {
+    "The sample novel’s text": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The sample novel's text"
+            "value": "The sample novel’s text"
           }
         }
       }

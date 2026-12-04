@@ -188,13 +188,13 @@
         }
       }
     },
-    "Cancelled": {
+    "Canceled": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cancelled"
+            "value": "Canceled"
           }
         }
       }
@@ -507,24 +507,24 @@
         }
       }
     },
-    "Show all %lld": {
+    "Show All %lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show all %lld"
+            "value": "Show All %lld"
           }
         }
       }
     },
-    "Show the latest %lld": {
+    "Show the Latest %lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show the latest %lld"
+            "value": "Show the Latest %lld"
           }
         }
       }
@@ -551,13 +551,13 @@
         }
       }
     },
-    "That question was cancelled.": {
+    "That question was canceled.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That question was cancelled."
+            "value": "That question was canceled."
           }
         }
       }
@@ -606,13 +606,13 @@
         }
       }
     },
-    "The request was cancelled.": {
+    "The request was canceled.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The request was cancelled."
+            "value": "The request was canceled."
           }
         }
       }

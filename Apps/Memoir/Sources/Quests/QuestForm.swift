@@ -76,7 +76,7 @@ nonisolated struct QuestForm: Hashable, Sendable {
     reminderLeadMinutes = record?.reminderLeadMinutes ?? Self.standardReminderLead
   }
 
-  /// "Duplicate as a new quest" (`quest-detail-screen.tsx:174-190`, `quest-duplicate.search.ts`): a field outside what the builder writes falls back to the
+  /// "Duplicate as a New Quest" (`quest-detail-screen.tsx:174-190`, `quest-duplicate.search.ts`): a field outside what the builder writes falls back to the
   /// new quest's default, and only the builder's own threshold is carried over.
   static func duplicating(_ quest: QuestSnapshot, record: QuestRecord?, threshold: QuestThresholdSummary?) -> QuestForm {
     var form = QuestForm()

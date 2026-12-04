@@ -45,24 +45,24 @@
         }
       }
     },
-    "Confirm that you're 18 or older to use it on this device.": {
+    "Confirm that you’re 18 or older to use it on this device.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Confirm that you're 18 or older to use it on this device."
+            "value": "Confirm that you’re 18 or older to use it on this device."
           }
         }
       }
     },
-    "I'm 18 or Older": {
+    "I’m 18 or Older": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "I'm 18 or Older"
+            "value": "I’m 18 or Older"
           }
         }
       }
@@ -122,13 +122,13 @@
         }
       }
     },
-    "Unrestricted writing is for dark or explicit material, so it's only for adults.": {
+    "Unrestricted writing is for dark or explicit material, so it’s only for adults.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unrestricted writing is for dark or explicit material, so it's only for adults."
+            "value": "Unrestricted writing is for dark or explicit material, so it’s only for adults."
           }
         }
       }
@@ -155,13 +155,13 @@
         }
       }
     },
-    "When It's Offered": {
+    "When It’s Offered": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When It's Offered"
+            "value": "When It’s Offered"
           }
         }
       }
@@ -199,13 +199,13 @@
         }
       }
     },
-    "You confirmed you're 18 or older on %@.": {
+    "You confirmed you’re 18 or older on %@.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You confirmed you're 18 or older on %@."
+            "value": "You confirmed you’re 18 or older on %@."
           }
         }
       }

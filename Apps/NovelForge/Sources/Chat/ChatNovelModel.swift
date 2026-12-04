@@ -103,7 +103,7 @@ final class ChatNovelModel {
   }
 
   func title(of session: UUID) -> String {
-    overview(of: session)?.record?.displayTitle ?? String(localized: "New chat", table: "Chat")
+    overview(of: session)?.record?.displayTitle ?? String(localized: "New Chat", table: "Chat")
   }
 
   func isArchived(_ session: UUID) -> Bool {

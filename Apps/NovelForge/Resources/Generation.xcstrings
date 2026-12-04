@@ -166,24 +166,24 @@
         }
       }
     },
-    "Chapter %lld can't be written before chapter %lld has a draft. Chapters are written in order.": {
+    "Chapter %lld can’t be written before chapter %lld has a draft. Chapters are written in order.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chapter %lld can't be written before chapter %lld has a draft. Chapters are written in order."
+            "value": "Chapter %lld can’t be written before chapter %lld has a draft. Chapters are written in order."
           }
         }
       }
     },
-    "Chapter %lld can't be written yet. Chapters are written in order.": {
+    "Chapter %lld can’t be written yet. Chapters are written in order.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chapter %lld can't be written yet. Chapters are written in order."
+            "value": "Chapter %lld can’t be written yet. Chapters are written in order."
           }
         }
       }
@@ -419,13 +419,13 @@
         }
       }
     },
-    "One of them is stored in a form this version of Novel Forge doesn't understand.": {
+    "One of them is stored in a form this version of Novel Forge doesn’t understand.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One of them is stored in a form this version of Novel Forge doesn't understand."
+            "value": "One of them is stored in a form this version of Novel Forge doesn’t understand."
           }
         }
       }
@@ -596,13 +596,13 @@
         }
       }
     },
-    "These versions can't be read": {
+    "These versions can’t be read": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "These versions can't be read"
+            "value": "These versions can’t be read"
           }
         }
       }
@@ -662,13 +662,13 @@
         }
       }
     },
-    "This chapter's plan is out of date. Refresh the plan before writing it.": {
+    "This chapter’s plan is out of date. Refresh the plan before writing it.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This chapter's plan is out of date. Refresh the plan before writing it."
+            "value": "This chapter’s plan is out of date. Refresh the plan before writing it."
           }
         }
       }
@@ -684,13 +684,13 @@
         }
       }
     },
-    "Waiting for your permission to send this novel's text to the AI provider.": {
+    "Waiting for your permission to send this novel’s text to the AI provider.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for your permission to send this novel's text to the AI provider."
+            "value": "Waiting for your permission to send this novel’s text to the AI provider."
           }
         }
       }

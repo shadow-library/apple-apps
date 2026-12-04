@@ -76,7 +76,7 @@ struct MemoirNavigationTests {
     let titles = MemoirDestination.allCases.map { String(localized: $0.title) }
     #expect(
       titles == [
-        "Today", "Planning Board", "Quests", "Journal", "Meals", "Weight", "Body & health", "Side quests", "Money", "History", "Insights", "Weekly Review", "Ask", "Hero",
+        "Today", "Planning Board", "Quests", "Journal", "Meals", "Weight", "Body & Health", "Side Quests", "Money", "History", "Insights", "Weekly Review", "Ask", "Hero",
         "Settings",
       ])
     #expect(MemoirTab.allCases.map { String(localized: MemoirNavigationMap.all.title(of: $0)) } == ["Today", "Plan", "Log", "Money", "Hero"])

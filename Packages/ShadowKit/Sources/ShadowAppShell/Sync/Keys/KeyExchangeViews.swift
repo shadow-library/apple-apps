@@ -42,7 +42,7 @@ struct KeyRequestView: View {
         if model.step == .adding { KeyFlowProgress(text: Text("Adding the key…", tableName: "SyncKeys", bundle: .module)) }
       case .finished:
         ShadowCallout(
-          Text("Your \(app.vaultNoun)'s key is on this device.", tableName: "SyncKeys", bundle: .module), intent: .success, systemImage: "key",
+          Text("Your \(app.vaultNoun)’s key is on this device.", tableName: "SyncKeys", bundle: .module), intent: .success, systemImage: "key",
           identifier: ShellAccessibilityID.syncKeysFlowFinished.id
         ) { EmptyView() }
       case .ended(let reason):
@@ -60,7 +60,7 @@ struct KeyRequestView: View {
       Button {
         isScanning.toggle()
       } label: {
-        isScanning ? Text("Show This Device's Code", tableName: "SyncKeys", bundle: .module) : Text("Next: Scan Their Code", tableName: "SyncKeys", bundle: .module)
+        isScanning ? Text("Show This Device’s Code", tableName: "SyncKeys", bundle: .module) : Text("Next: Scan Their Code", tableName: "SyncKeys", bundle: .module)
       }
       .buttonStyle(isScanning ? .shadowBordered : .shadowFilled)
       .shellID(.syncKeysToggleScan)

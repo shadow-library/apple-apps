@@ -37,7 +37,7 @@ nonisolated final class MemoirJournalFlows: XCTestCase {
         } assertions: { context in
           try context.requirePresent(LogAccessibilityID.journalDiscard, because: "the confirmation offers Discard")
         },
-        Step("Keep editing", expected: "The confirmation closes and the text is kept.") { context in
+        Step("Keep Editing", expected: "The confirmation closes and the text is kept.") { context in
           switch context.device.kind {
           case .phone, .pad: context.app.otherElements["PopoverDismissRegion"].tap()
           case .mac: try context.tap(LogAccessibilityID.journalKeepEditing)

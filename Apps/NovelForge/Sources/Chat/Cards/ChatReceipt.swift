@@ -72,7 +72,7 @@ struct ChatReceiptRow: View {
           .shadowFont(.callout)
           .foregroundStyle(ShadowColor.textPrimary)
           .strikethrough(model.state(of: op) == .reverted)
-        if model.isIdea(op) { ShadowBadge(Text("Forge's idea", tableName: "ChatCards"), intent: .accent) }
+        if model.isIdea(op) { ShadowBadge(Text("Forge’s idea", tableName: "ChatCards"), intent: .accent) }
         Spacer(minLength: Spacing.space2)
         if let state = model.state(of: op), state != .applied { ChatEntryBadge(state: state) }
         if model.busy == op.index { ProgressView().controlSize(.small) }

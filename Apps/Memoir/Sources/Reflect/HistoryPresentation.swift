@@ -118,7 +118,7 @@ struct HistoryPresentation: Equatable {
         HistoryField(label: String(localized: "Value", table: "Reflect"), value: shown),
         HistoryField(label: String(localized: "Source", table: "Reflect"), value: source),
       ]
-      link = HistoryLink(route: .destination(.bodyAndHealth), section: String(localized: "Body & health", table: "Reflect"))
+      link = HistoryLink(route: .destination(.bodyAndHealth), section: String(localized: "Body & Health", table: "Reflect"))
     case .sideQuest(let sideQuest, let reward):
       text = sideQuest.name
       value = reward.map { String(localized: "+\($0.xp) XP", table: "Reflect") } ?? ReflectFormat.count(0)
@@ -130,7 +130,7 @@ struct HistoryPresentation: Equatable {
             ?? String(localized: "None — only the first \(Ruleset.current.quickLogs[.sideQuest].maxRewardedPerDay) a day are rewarded", table: "Reflect")),
         HistoryField(label: String(localized: "Streak", table: "Reflect"), value: String(localized: "Side quests never carry one", table: "Reflect")),
       ]
-      link = HistoryLink(route: .destination(.sideQuests), section: String(localized: "Side quests", table: "Reflect"))
+      link = HistoryLink(route: .destination(.sideQuests), section: String(localized: "Side Quests", table: "Reflect"))
     case .unlock(let unlock):
       let kindName = ReflectCopy.unlockKind(unlock.kind)
       let name = ReflectCopy.unlockName(unlock)

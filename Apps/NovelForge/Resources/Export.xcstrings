@@ -45,13 +45,13 @@
         }
       }
     },
-    "Some final chapters are stored in a form this version can't read, so the export would leave them out.": {
+    "Some final chapters are stored in a form this version can’t read, so the export would leave them out.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Some final chapters are stored in a form this version can't read, so the export would leave them out."
+            "value": "Some final chapters are stored in a form this version can’t read, so the export would leave them out."
           }
         }
       }
@@ -67,13 +67,13 @@
         }
       }
     },
-    "The package couldn't be named. Rename the novel and try again.": {
+    "The package couldn’t be named. Rename the novel and try again.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The package couldn't be named. Rename the novel and try again."
+            "value": "The package couldn’t be named. Rename the novel and try again."
           }
         }
       }
@@ -111,13 +111,13 @@
         }
       }
     },
-    "This novel isn't there any more.": {
+    "This novel isn’t there any more.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This novel isn't there any more."
+            "value": "This novel isn’t there any more."
           }
         }
       }

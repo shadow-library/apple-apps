@@ -644,13 +644,13 @@
         }
       }
     },
-    "Clear search": {
+    "Clear Search": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear search"
+            "value": "Clear Search"
           }
         }
       }
@@ -710,24 +710,24 @@
         }
       }
     },
-    "Create quest": {
+    "Create Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create quest"
+            "value": "Create Quest"
           }
         }
       }
     },
-    "Create your first quest": {
+    "Create Your First Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create your first quest"
+            "value": "Create Your First Quest"
           }
         }
       }
@@ -776,13 +776,13 @@
         }
       }
     },
-    "Delete quest": {
+    "Delete Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete quest"
+            "value": "Delete Quest"
           }
         }
       }
@@ -831,24 +831,24 @@
         }
       }
     },
-    "Duplicate as a new quest": {
+    "Duplicate as a New Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Duplicate as a new quest"
+            "value": "Duplicate as a New Quest"
           }
         }
       }
     },
-    "Edit quest": {
+    "Edit Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edit quest"
+            "value": "Edit Quest"
           }
         }
       }
@@ -1139,13 +1139,13 @@
         }
       }
     },
-    "Keep editing": {
+    "Keep Editing": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep editing"
+            "value": "Keep Editing"
           }
         }
       }
@@ -1360,13 +1360,13 @@
         }
       }
     },
-    "New quest": {
+    "New Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New quest"
+            "value": "New Quest"
           }
         }
       }
@@ -1855,13 +1855,13 @@
         }
       }
     },
-    "Save changes": {
+    "Save Changes": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save changes"
+            "value": "Save Changes"
           }
         }
       }

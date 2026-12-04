@@ -68,7 +68,7 @@ struct RefundSheet: View {
     }
     .shadowDismissGuard(
       $dismissGuard, title: Text("Discard this refund?", tableName: "Money"), discardTitle: Text("Discard", tableName: "Money"),
-      keepEditingTitle: Text("Keep editing", tableName: "Money"), onDiscard: { dismiss() }
+      keepEditingTitle: Text("Keep Editing", tableName: "Money"), onDiscard: { dismiss() }
     )
     .onChange(of: model.hasChanges, initial: true) { dismissGuard.hasUnsavedChanges = model.hasChanges }
     .onChange(of: model.isSaving) { dismissGuard.isBusy = model.isSaving }

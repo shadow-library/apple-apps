@@ -69,8 +69,8 @@ struct CompareVersionsSheet: View {
     case .loading: ShadowLoading(Text("Loading the versions", tableName: "Generation"), extent: .section)
     case .unreadable:
       ShadowContentUnavailable(
-        Text("These versions can't be read", tableName: "Generation"), systemImage: "exclamationmark.triangle",
-        message: Text("One of them is stored in a form this version of Novel Forge doesn't understand.", tableName: "Generation"))
+        Text("These versions can’t be read", tableName: "Generation"), systemImage: "exclamationmark.triangle",
+        message: Text("One of them is stored in a form this version of Novel Forge doesn’t understand.", tableName: "Generation"))
     case .same:
       ShadowContentUnavailable(
         Text("Pick two different versions", tableName: "Generation"), systemImage: "arrow.left.arrow.right",

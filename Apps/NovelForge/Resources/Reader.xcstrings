@@ -79,13 +79,13 @@
         }
       }
     },
-    "A reveal in this chapter's plan no longer holds.": {
+    "A reveal in this chapter’s plan no longer holds.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A reveal in this chapter's plan no longer holds."
+            "value": "A reveal in this chapter’s plan no longer holds."
           }
         }
       }
@@ -123,13 +123,13 @@
         }
       }
     },
-    "Author's note": {
+    "Author’s note": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Author's note"
+            "value": "Author’s note"
           }
         }
       }
@@ -1179,24 +1179,24 @@
         }
       }
     },
-    "This chapter's draft was removed": {
+    "This chapter’s draft was removed": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This chapter's draft was removed"
+            "value": "This chapter’s draft was removed"
           }
         }
       }
     },
-    "This chapter's draft was removed, so your edits cannot be saved to it. They stay on this device, not in the chapter, and can be shown, copied or discarded from the chapter afterwards.": {
+    "This chapter’s draft was removed, so your edits cannot be saved to it. They stay on this device, not in the chapter, and can be shown, copied or discarded from the chapter afterwards.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This chapter's draft was removed, so your edits cannot be saved to it. They stay on this device, not in the chapter, and can be shown, copied or discarded from the chapter afterwards."
+            "value": "This chapter’s draft was removed, so your edits cannot be saved to it. They stay on this device, not in the chapter, and can be shown, copied or discarded from the chapter afterwards."
           }
         }
       }

@@ -60,7 +60,7 @@ private struct CompactToolbar: ToolbarContent {
           if waiting > 0 { ShadowBadge(count: waiting).fixedSize() }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Waiting on you", tableName: "Navigation"))
+        .accessibilityLabel(Text("Waiting on You", tableName: "Navigation"))
       }
       .accessibilityValue(Text("\(waiting) waiting", tableName: "Navigation"))
       .accessibilityIdentifier(NavigationAccessibilityID.compactWaiting)

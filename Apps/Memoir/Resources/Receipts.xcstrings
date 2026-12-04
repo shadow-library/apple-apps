@@ -309,13 +309,13 @@
         }
       }
     },
-    "Receipt photo": {
+    "Receipt Photo": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Receipt photo"
+            "value": "Receipt Photo"
           }
         }
       }
@@ -628,13 +628,13 @@
         }
       }
     },
-    "View receipt": {
+    "View Receipt": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "View receipt"
+            "value": "View Receipt"
           }
         }
       }

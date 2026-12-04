@@ -108,7 +108,7 @@ struct SyncKeysWaitingCallout: View {
 
   var body: some View {
     ShadowCallout(
-      Text("Waiting for this \(app.vaultNoun)'s key from your other devices", tableName: "SyncKeys", bundle: .module),
+      Text("Waiting for this \(app.vaultNoun)’s key from your other devices", tableName: "SyncKeys", bundle: .module),
       message: Text("Enter your recovery phrase, or scan from another device, to bring it here now.", tableName: "SyncKeys", bundle: .module), intent: .info, systemImage: "key",
       identifier: ShellAccessibilityID.syncSettingsWaitingNotice.id
     ) {

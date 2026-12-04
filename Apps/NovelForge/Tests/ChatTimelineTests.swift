@@ -36,7 +36,7 @@ struct ChatTimelineTests {
   func shouldNameLookupsAsTheReferenceDoes() {
     #expect(ChatLookupLabel.label(tool: "get_entity", argumentsJSON: #"{"entityKey":"character:mara_vance"}"#) == "Profile of Mara vance")
     #expect(ChatLookupLabel.label(tool: "get_draft", argumentsJSON: #"{"chapter":3}"#) == "Chapter 3 draft")
-    #expect(ChatLookupLabel.label(tool: "get_chapter_summaries", argumentsJSON: #"{"from":2,"to":2}"#) == "Summary of chapter 2")
+    #expect(ChatLookupLabel.label(tool: "get_chapter_summaries", argumentsJSON: #"{"from":2,"to":2}"#) == "Chapter 2 summary")
     #expect(
       ChatLookupLabel.label(tool: "get_notes", argumentsJSON: #"{"query":"a very long question about the harbour and the tides"}"#)
         == "Notes mentioning “a very long question about the harbour a…”")
@@ -48,14 +48,14 @@ struct ChatTimelineTests {
 
   @Test("should format elapsed time, costs and failures as the reference does")
   func shouldFormatElapsedCostsAndFailures() {
-    #expect(ChatTurnTimeline.elapsed(9.7) == "9s")
-    #expect(ChatTurnTimeline.elapsed(65) == "1m 05s")
+    #expect(ChatTurnTimeline.elapsed(9.7, locale: Locale(identifier: "en_US")) == "9s")
+    #expect(ChatTurnTimeline.elapsed(65, locale: Locale(identifier: "en_US")) == "1m 5s")
     #expect(ChatReplyTag.usd(Cost(nanoUSD: 400_000)).hasPrefix("<"))
     #expect(ChatReplyTag.usd(Cost(nanoUSD: 12_300_000)).contains("0.012"))
     #expect(ChatReplyTag.usd(Cost(nanoUSD: 1_500_000_000)).contains("1.50"))
     #expect(ChatErrors.copy(for: TurnFailure(code: "CHT_013", message: "")).title == String(localized: "This reply was interrupted", table: "Chat"))
     #expect(ChatErrors.copy(for: TurnFailure(code: "routing.credential_missing", message: "")).opensSettings)
-    #expect(ChatErrors.copy(for: TurnFailure(code: "new.code", message: "")).title == String(localized: "That turn didn't finish", table: "Chat"))
+    #expect(ChatErrors.copy(for: TurnFailure(code: "new.code", message: "")).title == String(localized: "That turn didn’t finish", table: "Chat"))
   }
 
   @Test("should explain a key the keychain cannot read by its reason, never as a missing key or a generic failure")

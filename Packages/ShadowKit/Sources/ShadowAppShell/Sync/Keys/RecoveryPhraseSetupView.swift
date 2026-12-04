@@ -25,7 +25,7 @@ struct RecoveryPhraseSetupView: View {
       ShadowCallout(
         Text("Your recovery phrase is set up.", tableName: "SyncKeys", bundle: .module),
         message: Text(
-          "With it, any device can open your \(app.vaultNoun)'s keys, even when none of your devices is at hand. Keep it somewhere safe.", tableName: "SyncKeys", bundle: .module),
+          "With it, any device can open your \(app.vaultNoun)’s keys, even when none of your devices is at hand. Keep it somewhere safe.", tableName: "SyncKeys", bundle: .module),
         intent: .success, systemImage: "checkmark.shield", identifier: ShellAccessibilityID.syncKeysFlowFinished.id
       ) { EmptyView() }
       if !isComplete {

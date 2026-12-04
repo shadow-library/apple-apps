@@ -34,7 +34,7 @@ enum GenerationErrors {
   static func headline(code: String) -> String? {
     switch code {
     case "BRF_001": String(localized: "This chapter has no plan yet. Plan it before writing it.", table: "Generation")
-    case "BRF_002": String(localized: "This chapter's plan is out of date. Refresh the plan before writing it.", table: "Generation")
+    case "BRF_002": String(localized: "This chapter’s plan is out of date. Refresh the plan before writing it.", table: "Generation")
     case "CHP_008": String(localized: "This chapter is final. Its text changes only through an amendment.", table: "Generation")
     case "DRF_015": String(localized: "This chapter already has a draft. Regenerate it from the chapter itself.", table: "Generation")
     default: JobsErrors.headline(code: code)
@@ -42,8 +42,8 @@ enum GenerationErrors {
   }
 
   private static func outOfOrder(_ chapter: Int, _ blocker: Int?) -> String {
-    guard let blocker else { return String(localized: "Chapter \(chapter) can't be written yet. Chapters are written in order.", table: "Generation") }
-    return String(localized: "Chapter \(chapter) can't be written before chapter \(blocker) has a draft. Chapters are written in order.", table: "Generation")
+    guard let blocker else { return String(localized: "Chapter \(chapter) can’t be written yet. Chapters are written in order.", table: "Generation") }
+    return String(localized: "Chapter \(chapter) can’t be written before chapter \(blocker) has a draft. Chapters are written in order.", table: "Generation")
   }
 
   private static var generic: String { String(localized: "Something went wrong.", table: "Generation") }

@@ -46,7 +46,7 @@ struct JournalView: View {
     .navigationBarBackButtonHidden(dismissGuard.hasUnsavedChanges)
     .shadowDismissGuard(
       $dismissGuard, title: Text("Discard this entry?", tableName: "Log"), discardTitle: Text("Discard", tableName: "Log"),
-      keepEditingTitle: Text("Keep editing", tableName: "Log"),
+      keepEditingTitle: Text("Keep Editing", tableName: "Log"),
       discardIdentifier: LogAccessibilityID.journalDiscard, keepEditingIdentifier: LogAccessibilityID.journalKeepEditing, onDiscard: discard
     )
     .onChange(of: model.draft.hasUnsavedText, initial: true) { dismissGuard.hasUnsavedChanges = model.draft.hasUnsavedText }
@@ -99,7 +99,7 @@ struct JournalView: View {
           Button {
             Task { await model.save() }
           } label: {
-            Text("Save entry", tableName: "Log")
+            Text("Save Entry", tableName: "Log")
           }
           .buttonStyle(.shadowFilled)
           .disabled(!model.canSave)
@@ -233,7 +233,7 @@ struct JournalView: View {
           Button {
             model.showMore()
           } label: {
-            Text("Show more", tableName: "Log")
+            Text("Show More", tableName: "Log")
           }
           .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(LogAccessibilityID.journalShowMore)

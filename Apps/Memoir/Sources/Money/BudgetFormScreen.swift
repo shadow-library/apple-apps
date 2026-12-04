@@ -41,7 +41,7 @@ struct BudgetFormScreen: View {
   }
 
   private var title: Text {
-    guard editing != nil else { return Text("Add budget", tableName: "Money") }
+    guard editing != nil else { return Text("Add Budget", tableName: "Money") }
     return Text("Budget", tableName: "Money")
   }
 
@@ -108,7 +108,7 @@ private struct BudgetFormFields: View {
           }
         }
         if form.isMonthlyUnavailable {
-          NavigationLink(value: MemoirRoute.settings(.currencies)) { Text("Turn on another currency", tableName: "Money") }
+          NavigationLink(value: MemoirRoute.settings(.currencies)) { Text("Turn On Another Currency", tableName: "Money") }
             .accessibilityIdentifier(MoneyAccessibilityID.budgetFormTurnOnCurrency)
         } else {
           Picker(selection: Binding(get: { form.currency }, set: { form.select($0) })) {
@@ -181,7 +181,7 @@ private struct BudgetFormFields: View {
           Button(role: .destructive) {
             isConfirmingDelete = true
           } label: {
-            Text("Delete budget", tableName: "Money")
+            Text("Delete Budget", tableName: "Money")
           }
           .accessibilityIdentifier(MoneyAccessibilityID.budgetFormDelete)
         }
@@ -203,7 +203,7 @@ private struct BudgetFormFields: View {
         Button {
           Task { if await form.save() != nil { dismiss() } }
         } label: {
-          form.isEditing ? Text("Save changes", tableName: "Money") : Text("Save budget", tableName: "Money")
+          form.isEditing ? Text("Save Changes", tableName: "Money") : Text("Save Budget", tableName: "Money")
         }
         .disabled(!form.canSave)
         .keyboardShortcut(.defaultAction)
@@ -214,7 +214,7 @@ private struct BudgetFormFields: View {
       Button(role: .destructive) {
         Task { if await form.delete() { dismiss() } }
       } label: {
-        Text("Delete budget", tableName: "Money")
+        Text("Delete Budget", tableName: "Money")
       }
       .shadowDestructiveDialogAction()
       .accessibilityIdentifier(MoneyAccessibilityID.budgetFormDeleteConfirm)
@@ -230,7 +230,7 @@ private struct BudgetFormFields: View {
     .navigationBarBackButtonHidden(dismissGuard.hasUnsavedChanges)
     .shadowDismissGuard(
       $dismissGuard, title: Text("Discard your changes?", tableName: "Money"), discardTitle: Text("Discard", tableName: "Money"),
-      keepEditingTitle: Text("Keep editing", tableName: "Money"), onDiscard: { dismiss() }
+      keepEditingTitle: Text("Keep Editing", tableName: "Money"), onDiscard: { dismiss() }
     )
     .onChange(of: form.hasChanges, initial: true) { dismissGuard.hasUnsavedChanges = form.hasChanges }
     .onChange(of: form.isSaving) { dismissGuard.isBusy = form.isSaving }

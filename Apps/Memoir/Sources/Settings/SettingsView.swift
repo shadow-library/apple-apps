@@ -64,7 +64,7 @@ private struct SettingsDemoSection: View {
         .foregroundStyle(ShadowColor.textSecondary)
       TryDemoButton().accessibilityIdentifier(SettingsAccessibilityID.rootTryDemo)
     } header: {
-      Text("Try the demo", tableName: "Demo")
+      Text("Try the Demo", tableName: "Demo")
     }
   }
 }
@@ -162,7 +162,7 @@ private struct SettingsDaySection: View {
         LabeledContent {
           Text(verbatim: SettingsCopy.zone(snapshot.chosenZone ?? model.deviceZone))
         } label: {
-          Text("Time zone", tableName: "Settings")
+          Text("Time Zone", tableName: "Settings")
         }
         zoneHelp.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }

@@ -1,24 +1,24 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "A milestone can't be claimed here": {
+    "A milestone can’t be claimed here": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A milestone can't be claimed here"
+            "value": "A milestone can’t be claimed here"
           }
         }
       }
     },
-    "A reveal in this plan isn't unlocked here": {
+    "A reveal in this plan isn’t unlocked here": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A reveal in this plan isn't unlocked here"
+            "value": "A reveal in this plan isn’t unlocked here"
           }
         }
       }
@@ -34,13 +34,13 @@
         }
       }
     },
-    "Always: this plan, how the last chapter ended, the characters on stage and what their points of view know, the book's rules, the volume's goal and your style. If it can't all fit, you'll be told what was cut.": {
+    "Always: this plan, how the last chapter ended, the characters on stage and what their points of view know, the book’s rules, the volume’s goal and your style. If it can’t all fit, you’ll be told what was cut.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Always: this plan, how the last chapter ended, the characters on stage and what their points of view know, the book's rules, the volume's goal and your style. If it can't all fit, you'll be told what was cut."
+            "value": "Always: this plan, how the last chapter ended, the characters on stage and what their points of view know, the book’s rules, the volume’s goal and your style. If it can’t all fit, you’ll be told what was cut."
           }
         }
       }
@@ -188,13 +188,13 @@
         }
       }
     },
-    "Follows the novel's setting": {
+    "Follows the novel’s setting": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Follows the novel's setting"
+            "value": "Follows the novel’s setting"
           }
         }
       }
@@ -265,13 +265,13 @@
         }
       }
     },
-    "Kept from the writer: %@. You can't add these here; a locked secret goes in only once its conditions are met. The Writer's view shows exactly what was sent.": {
+    "Kept from the writer: %@. You can’t add these here; a locked secret goes in only once its conditions are met. The Writer’s view shows exactly what was sent.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kept from the writer: %@. You can't add these here; a locked secret goes in only once its conditions are met. The Writer's view shows exactly what was sent."
+            "value": "Kept from the writer: %@. You can’t add these here; a locked secret goes in only once its conditions are met. The Writer’s view shows exactly what was sent."
           }
         }
       }
@@ -397,24 +397,24 @@
         }
       }
     },
-    "Nothing in it becomes the chapter's plan. You can plan the chapter again.": {
+    "Nothing in it becomes the chapter’s plan. You can plan the chapter again.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing in it becomes the chapter's plan. You can plan the chapter again."
+            "value": "Nothing in it becomes the chapter’s plan. You can plan the chapter again."
           }
         }
       }
     },
-    "Only the next chapter can be planned, and the story has moved on. Plan the chapter that's next now.": {
+    "Only the next chapter can be planned, and the story has moved on. Plan the chapter that’s next now.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only the next chapter can be planned, and the story has moved on. Plan the chapter that's next now."
+            "value": "Only the next chapter can be planned, and the story has moved on. Plan the chapter that’s next now."
           }
         }
       }
@@ -661,13 +661,13 @@
         }
       }
     },
-    "This chapter already has a plan, so an empty one can't replace it.": {
+    "This chapter already has a plan, so an empty one can’t replace it.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This chapter already has a plan, so an empty one can't replace it."
+            "value": "This chapter already has a plan, so an empty one can’t replace it."
           }
         }
       }
@@ -826,13 +826,13 @@
         }
       }
     },
-    "Unrestricted writing isn't available right now, so this chapter can't be written until it is.": {
+    "Unrestricted writing isn’t available right now, so this chapter can’t be written until it is.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unrestricted writing isn't available right now, so this chapter can't be written until it is."
+            "value": "Unrestricted writing isn’t available right now, so this chapter can’t be written until it is."
           }
         }
       }
@@ -914,46 +914,46 @@
         }
       }
     },
-    "Whether a plan is already being made can't be read on this device right now. Try again after syncing.": {
+    "Whether a plan is already being made can’t be read on this device right now. Try again after syncing.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Whether a plan is already being made can't be read on this device right now. Try again after syncing."
+            "value": "Whether a plan is already being made can’t be read on this device right now. Try again after syncing."
           }
         }
       }
     },
-    "Whether a plan is being made can't be read on this device right now.": {
+    "Whether a plan is being made can’t be read on this device right now.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Whether a plan is being made can't be read on this device right now."
+            "value": "Whether a plan is being made can’t be read on this device right now."
           }
         }
       }
     },
-    "Which chapter comes next can't be read on this device right now.": {
+    "Which chapter comes next can’t be read on this device right now.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Which chapter comes next can't be read on this device right now."
+            "value": "Which chapter comes next can’t be read on this device right now."
           }
         }
       }
     },
-    "Which chapter comes next can't be read on this device right now. Try again after syncing.": {
+    "Which chapter comes next can’t be read on this device right now. Try again after syncing.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Which chapter comes next can't be read on this device right now. Try again after syncing."
+            "value": "Which chapter comes next can’t be read on this device right now. Try again after syncing."
           }
         }
       }
@@ -980,13 +980,13 @@
         }
       }
     },
-    "Your direction couldn't be read on this device. Try again without it.": {
+    "Your direction couldn’t be read on this device. Try again without it.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your direction couldn't be read on this device. Try again without it."
+            "value": "Your direction couldn’t be read on this device. Try again without it."
           }
         }
       }
@@ -1057,13 +1057,13 @@
         }
       }
     },
-    "planner-only pages (the organised timeline and open questions)": {
+    "planner-only pages (the organized timeline and open questions)": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "planner-only pages (the organised timeline and open questions)"
+            "value": "planner-only pages (the organized timeline and open questions)"
           }
         }
       }

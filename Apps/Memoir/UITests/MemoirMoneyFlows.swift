@@ -187,7 +187,7 @@ nonisolated final class MemoirBudgetFlows: MemoirMoneyFlowCase {
           try context.expectSelected(MoneyAccessibilityID.categoryRowEssential("pets"), true)
           try context.waitFor(MoneyAccessibilityID.categoryRowDefault("pets"))
         },
-        Step("Use the default", expected: "Clearing the choice returns the built-in default.") { context in
+        Step("Use the Default", expected: "Clearing the choice returns the built-in default.") { context in
           try context.tap(MoneyAccessibilityID.categoryRowDefault("pets"))
           try context.waitForAbsence(MoneyAccessibilityID.categoryRowDefault("pets"))
           try context.tapRevealed(MoneyAccessibilityID.categoryRowMenu("pets"))

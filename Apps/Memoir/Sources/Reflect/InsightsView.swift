@@ -56,7 +56,7 @@ private struct InsightsScreen: View {
         ToolbarItem(placement: .primaryAction) {
           NavigationLink(value: MemoirRoute.destination(.ask)) {
             Label {
-              Text("Ask the coach about this", tableName: "Reflect")
+              Text("Ask the Coach About This", tableName: "Reflect")
             } icon: {
               Image(systemName: MemoirDestination.ask.systemImage)
             }
@@ -87,7 +87,7 @@ private struct InsightsScreen: View {
         Button {
           generation += 1
         } label: {
-          Text("Try again", tableName: "Reflect")
+          Text("Try Again", tableName: "Reflect")
         }
         .buttonStyle(.shadowBordered)
         .accessibilityIdentifier(ReflectAccessibilityID.insightsRetry)

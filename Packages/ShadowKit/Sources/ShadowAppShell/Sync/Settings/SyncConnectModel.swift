@@ -126,7 +126,7 @@ final class SyncConnectModel {
     case .success(let url):
       guard !holdsAppData(url) else {
         failure = PresentedError(
-          headline: String(localized: "Choose a folder outside \(wiring.identity.displayName)'s own data.", table: "SyncSettings", bundle: .module), detail: nil)
+          headline: String(localized: "Choose a folder outside \(wiring.identity.displayName)’s own data.", table: "SyncSettings", bundle: .module), detail: nil)
         return
       }
       do throws(StorageError) {

@@ -16,7 +16,7 @@ struct QuestBuilderView: View {
 
   var body: some View {
     content
-      .navigationTitle(model.isEditing ? Text("Edit quest", tableName: "Quests") : Text("New quest", tableName: "Quests"))
+      .navigationTitle(model.isEditing ? Text("Edit Quest", tableName: "Quests") : Text("New Quest", tableName: "Quests"))
       .shadowScreen(.pushed)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -32,7 +32,7 @@ struct QuestBuilderView: View {
           Button {
             Task { if await model.save() != nil { dismiss() } }
           } label: {
-            model.isEditing ? Text("Save changes", tableName: "Quests") : Text("Create quest", tableName: "Quests")
+            model.isEditing ? Text("Save Changes", tableName: "Quests") : Text("Create Quest", tableName: "Quests")
           }
           .disabled(!model.canSave)
           .keyboardShortcut("s", modifiers: .command)
@@ -42,7 +42,7 @@ struct QuestBuilderView: View {
       .navigationBarBackButtonHidden(dismissGuard.hasUnsavedChanges)
       .shadowDismissGuard(
         $dismissGuard, title: Text("Discard this quest?", tableName: "Quests"), discardTitle: Text("Discard", tableName: "Quests"),
-        keepEditingTitle: Text("Keep editing", tableName: "Quests"),
+        keepEditingTitle: Text("Keep Editing", tableName: "Quests"),
         discardIdentifier: QuestsAccessibilityID.builderDiscard, keepEditingIdentifier: QuestsAccessibilityID.builderKeepEditing, onDiscard: { dismiss() }
       )
       .onChange(of: model.hasChanges, initial: true) { dismissGuard.hasUnsavedChanges = model.hasChanges }
@@ -472,7 +472,7 @@ private struct QuestWeekEffect: View {
   }
 }
 
-#Preview("New quest") {
+#Preview("New Quest") {
   if let context = try? MemoirScreenContext.inMemory() {
     NavigationStack {
       QuestBuilderView(mode: .create, context: context)

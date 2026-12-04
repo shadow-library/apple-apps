@@ -149,13 +149,13 @@
         }
       }
     },
-    "%lld%% settled": {
+    "%@ settled": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld%% settled"
+            "value": "%@ settled"
           }
         }
       }
@@ -270,13 +270,13 @@
         }
       }
     },
-    "Bring back %@": {
+    "Bring Back %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bring back %@"
+            "value": "Bring Back %@"
           }
         }
       }
@@ -666,13 +666,13 @@
         }
       }
     },
-    "Leave it blank to show the novel's name.": {
+    "Leave it blank to show the novel’s name.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leave it blank to show the novel's name."
+            "value": "Leave it blank to show the novel’s name."
           }
         }
       }
@@ -1029,13 +1029,13 @@
         }
       }
     },
-    "Some of this novel's records are stored in a form this version cannot read, so it cannot be copied faithfully.": {
+    "Some of this novel’s records are stored in a form this version cannot read, so it cannot be copied faithfully.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Some of this novel's records are stored in a form this version cannot read, so it cannot be copied faithfully."
+            "value": "Some of this novel’s records are stored in a form this version cannot read, so it cannot be copied faithfully."
           }
         }
       }
@@ -1260,13 +1260,13 @@
         }
       }
     },
-    "Undecided for now": {
+    "Undecided for Now": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Undecided for now"
+            "value": "Undecided for Now"
           }
         }
       }

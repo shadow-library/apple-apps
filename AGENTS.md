@@ -41,6 +41,7 @@ Read `README.md` first; it covers layout, modules and tasks.
 - `ShadowDesignSystem`: use semantic tokens only (`ShadowColor`, `Spacing`, `Radius`), never primitives or literal colours; the library has no user-facing strings.
 - Glass goes on the navigation layer only (bars, sidebars, menus, popovers, sheets), never on content. Use `.shadowGlass` and `ShadowGlassGroup`, never a hand-drawn effect.
 - Tokens come from `Design/tokens.json`; run `mise run tokens` and never edit `Tokens/Generated/`.
+- Catalog copy is American English with typographic apostrophes (’). Buttons, menu items and screen titles are in title case; headings inside a screen, field labels, messages and dialog questions are sentence case; one label is never written two ways, and shell copy never says "vault" (use the app's word). `mise run check:copy` (part of `lint`) enforces the spelling, apostrophes, case-only pairs and vault word.
 - Each app area owns its own `<Area>.xcstrings` and never edits another's. A plural variation key written as `%#@name@` takes later arguments by explicit position (`%2$@`, `%2$lld`); an unnumbered specifier after it crashes at run time.
 - `@_spi(Preview)` is for preview and capture hooks (Catalog, screenshots), never for app code.
 - Novel Forge schema v1 is frozen: adding kinds or fields raises `NovelForgeSchema.version` and saves `Fixtures/schema/registry-v<N>.json` beside v1; never reorder or rename hashed key components.

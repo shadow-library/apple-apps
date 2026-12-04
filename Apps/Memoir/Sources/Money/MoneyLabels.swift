@@ -13,7 +13,7 @@ nonisolated enum MoneyLabels {
     case "shopping": String(localized: "Shopping", table: "Money")
     case "home": String(localized: "Home", table: "Money")
     case "subs": String(localized: "Subscriptions", table: "Money")
-    case "uncat": String(localized: "Uncategorised", table: "Money")
+    case "uncat": String(localized: "Uncategorized", table: "Money")
     default: label ?? key.key
     }
   }

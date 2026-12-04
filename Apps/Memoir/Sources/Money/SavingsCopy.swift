@@ -216,7 +216,7 @@ nonisolated enum GoalCopy {
     switch goal.state {
     case .known(.active): return nil
     case .known(.bought): return String(localized: "Bought", table: "Money")
-    case .known(.abandoned): return String(localized: "Set aside", table: "Money")
+    case .known(.abandoned): return String(localized: "Set Aside", table: "Money")
     case .unknown: return String(localized: "Update Memoir to see this goal’s state", table: "Money")
     }
   }

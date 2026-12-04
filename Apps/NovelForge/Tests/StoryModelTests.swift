@@ -118,7 +118,7 @@ struct StoryModelTests {
     await fixture.model.markGoalMet("b")
 
     #expect(fixture.model.advance == nil)
-    #expect(fixture.model.failure?.error.headline == String(localized: "Only the active volume's goal can be marked met.", table: "Story"))
+    #expect(fixture.model.failure?.error.headline == String(localized: "Only the active volume’s goal can be marked met.", table: "Story"))
     #expect(fixture.model.failure?.error.detail == "VOL_003")
   }
 

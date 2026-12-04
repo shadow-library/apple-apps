@@ -44,7 +44,7 @@ enum PendingDisplay {
     case .review(_, false): String(localized: "Read the draft, then approve it or ask for changes.", table: "Pending")
     case .review(_, true): String(localized: "A review found a conflict with your story. Check it before you approve.", table: "Pending")
     case .finalize(_, let open) where open > 0: String(localized: "\(open) Story Bible updates need your call before it becomes final.", table: "Pending")
-    case .finalize: String(localized: "Its Story Bible updates are answered. Finalize it when you're ready.", table: "Pending")
+    case .finalize: String(localized: "Its Story Bible updates are answered. Finalize it when you’re ready.", table: "Pending")
     case .job(let job): JobDisplay.summary(job.line, now: now)
     }
   }
@@ -60,7 +60,7 @@ enum PendingDisplay {
     case .chat(let chat): ChatTrayText.short(chat)
     case .review(_, false): String(localized: "draft to review", table: "Pending")
     case .review(_, true): String(localized: "conflict to check", table: "Pending")
-    case .finalize: String(localized: "Story Bible updates", table: "Pending")
+    case .finalize: String(localized: "Story Bible Updates", table: "Pending")
     case .job(let job):
       if case .failed = job.line.state { String(localized: "failed job", table: "Pending") } else { String(localized: "waiting job", table: "Pending") }
     }

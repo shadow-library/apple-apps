@@ -19,7 +19,7 @@ struct WritingErrorsTests {
     #expect(WritingErrors.presented(CommandIssueError.refused(.unknownTitle("crowned")))?.headline == "That title hasn’t been earned yet.")
     #expect(WritingErrors.presented(MemoirWriteError.command(.finance(.expenseFieldFixed("currency"))))?.headline.hasPrefix("A saved expense’s currency") == true)
     #expect(WritingErrors.presented(MetricsError.builtinFixed(.steps))?.headline == "Built-in metrics can’t be changed.")
-    #expect(WritingErrors.presented(QuickLogError.issue(.refused(.categoryNotArchivable(CategoryKey("uncat")!))))?.headline.hasPrefix("Uncategorised and Subscriptions") == true)
+    #expect(WritingErrors.presented(QuickLogError.issue(.refused(.categoryNotArchivable(CategoryKey("uncat")!))))?.headline.hasPrefix("Uncategorized and Subscriptions") == true)
   }
 
   @Test("should say what a refused refund needs, with the finance code underneath")

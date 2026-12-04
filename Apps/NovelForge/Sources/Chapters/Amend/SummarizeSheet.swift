@@ -125,7 +125,7 @@ struct SummarizeSheet: View {
     case .unsaved:
       ShadowCallout(
         Text("Not saved yet", tableName: "Amend"),
-        message: Text("This chapter's prose stays private, so its summary waits for your review. Save it to keep it.", tableName: "Amend"),
+        message: Text("This chapter’s prose stays private, so its summary waits for your review. Save it to keep it.", tableName: "Amend"),
         intent: .info
       ) { EmptyView() }
     case .savedByModel:

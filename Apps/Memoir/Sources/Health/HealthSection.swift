@@ -19,7 +19,7 @@ struct HealthSection: View {
         switch model.availability {
         case .available: metrics
         case .otherPlatform: note(Text("Health data is read on your iPhone or iPad.", tableName: "Health"), id: HealthAccessibilityID.note)
-        case .notEntitled: note(Text("This build of Memoir can’t read Apple Health. Type your metrics by hand.", tableName: "Health"), id: HealthAccessibilityID.note)
+        case .notEntitled: note(Text("This copy of Memoir can’t read Apple Health. Type your metrics by hand.", tableName: "Health"), id: HealthAccessibilityID.note)
         case .unavailableOnDevice:
           note(Text("Health data isn’t available on this device. Type your metrics by hand.", tableName: "Health"), id: HealthAccessibilityID.note)
         case .demo: note(Text("The demo never reads Apple Health. Type your metrics by hand.", tableName: "Health"), id: HealthAccessibilityID.note)
@@ -41,7 +41,7 @@ struct HealthSection: View {
       Button {
         Task { await model.confirmTakeover(takeover) }
       } label: {
-        Text("Read here instead", tableName: "Health")
+        Text("Read Here Instead", tableName: "Health")
       }
       .accessibilityIdentifier(HealthAccessibilityID.takeoverConfirm)
       Button(role: .cancel) {
@@ -71,7 +71,7 @@ struct HealthSection: View {
           Button {
             Task { await model.importNow() }
           } label: {
-            Text("Read Health now", tableName: "Health")
+            Text("Read Health Now", tableName: "Health")
           }
           .buttonStyle(.shadowBordered)
           .disabled(model.isImporting)
@@ -111,7 +111,7 @@ struct HealthNoDataNote: View {
           Button {
             openURL(url)
           } label: {
-            Text("Open Health settings", tableName: "Health")
+            Text("Open Health Settings", tableName: "Health")
           }
           .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(HealthAccessibilityID.openSettings(metric.rawValue))

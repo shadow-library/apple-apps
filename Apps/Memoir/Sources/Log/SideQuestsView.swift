@@ -25,7 +25,7 @@ struct SideQuestsView: View {
         .padding(Spacing.space4)
       }
     }
-    .navigationTitle(Text("Side quests", tableName: "Log"))
+    .navigationTitle(Text("Side Quests", tableName: "Log"))
     .shadowScreen(.pushed)
     .task { await model.observe() }
   }
@@ -35,7 +35,7 @@ struct SideQuestsView: View {
     let remaining = overview.remainingRewardsToday
     return ShadowCard {
       VStack(alignment: .leading, spacing: Spacing.space3) {
-        Text("Log a side quest", tableName: "Log").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
+        Text("Log a Side Quest", tableName: "Log").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         Text("Something you did that no quest asked for. It earns XP once, has no schedule and no streak to protect.", tableName: "Log")
           .shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
         TextField(text: $model.name, prompt: Text("Fixed the bike light", tableName: "Log")) { Text("What you did", tableName: "Log") }
@@ -52,7 +52,7 @@ struct SideQuestsView: View {
           Button {
             Task { await model.save() }
           } label: {
-            Text("Log it", tableName: "Log")
+            Text("Log It", tableName: "Log")
           }
           .buttonStyle(.shadowFilled)
           .disabled(!model.canSave)
@@ -122,7 +122,7 @@ struct SideQuestsView: View {
           Button {
             model.showMore()
           } label: {
-            Text("Show more", tableName: "Log")
+            Text("Show More", tableName: "Log")
           }
           .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(LogAccessibilityID.sideQuestsShowMore)

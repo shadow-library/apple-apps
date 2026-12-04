@@ -4,7 +4,7 @@ import Observation
 import ShadowAppShell
 import ShadowSyncRuntime
 
-/// "Restore from an export" (the owner's decision: only into an empty vault, never a merge or a replacement). It is offered while every store is
+/// "Restore from an Export" (the owner's decision: only into an empty vault, never a merge or a replacement). It is offered while every store is
 /// empty and sync has settled: inert in this process, known to be off (no location attached and none attached automatically), or up to date with
 /// storage that brought nothing, so the storage holds none of this vault's data; before sync has looked, or while it cannot run here, nothing is
 /// offered. Picking an archive reads and checks all of it and shows what it holds; nothing is written before the owner confirms, and the restore

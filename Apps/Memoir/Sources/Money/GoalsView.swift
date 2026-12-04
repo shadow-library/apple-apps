@@ -25,7 +25,7 @@ struct GoalsView: View {
     .toolbar {
       ToolbarItem {
         NavigationLink(value: MemoirRoute.money(.newGoal)) {
-          Label(title: { Text("Add goal", tableName: "Money") }, icon: { Image(systemName: "plus") })
+          Label(title: { Text("Add Goal", tableName: "Money") }, icon: { Image(systemName: "plus") })
         }
         .disabled(!(model.savings.value?.canAddGoal ?? false))
         .shadowBarItem()
@@ -105,7 +105,7 @@ private struct GoalsList: View {
       Button {
         Task { await model.move(from: [index], to: index - 1) }
       } label: {
-        Label(title: { Text("Fill sooner", tableName: "Money") }, icon: { Image(systemName: "arrow.up") })
+        Label(title: { Text("Fill Sooner", tableName: "Money") }, icon: { Image(systemName: "arrow.up") })
       }
       .accessibilityIdentifier(MoneyAccessibilityID.goalRowFillSooner(snapshot.active[index].id))
     }
@@ -113,7 +113,7 @@ private struct GoalsList: View {
       Button {
         Task { await model.move(from: [index], to: index + 2) }
       } label: {
-        Label(title: { Text("Fill later", tableName: "Money") }, icon: { Image(systemName: "arrow.down") })
+        Label(title: { Text("Fill Later", tableName: "Money") }, icon: { Image(systemName: "arrow.down") })
       }
       .accessibilityIdentifier(MoneyAccessibilityID.goalRowFillLater(snapshot.active[index].id))
     }
@@ -214,7 +214,7 @@ private struct GoalDeleted: View {
       Button {
         dismiss()
       } label: {
-        Text("Back to goals", tableName: "Money")
+        Text("Back to Goals", tableName: "Money")
       }
       .buttonStyle(.borderedProminent)
       .accessibilityIdentifier(MoneyAccessibilityID.goalDeletedBack)
@@ -284,14 +284,14 @@ private struct GoalDetail: View {
         Button {
           Task { await perform(confirmation) }
         } label: {
-          Text("Mark as bought", tableName: "Money")
+          Text("Mark as Bought", tableName: "Money")
         }
         .accessibilityIdentifier(MoneyAccessibilityID.goalConfirm)
       } else {
         Button(role: .destructive) {
           Task { await perform(confirmation) }
         } label: {
-          confirmation == .abandon ? Text("Set aside", tableName: "Money") : Text("Delete goal", tableName: "Money")
+          confirmation == .abandon ? Text("Set Aside", tableName: "Money") : Text("Delete Goal", tableName: "Money")
         }
         .shadowDestructiveDialogAction()
         .accessibilityIdentifier(MoneyAccessibilityID.goalConfirm)
@@ -353,7 +353,7 @@ private struct GoalDetail: View {
       Button(role: .destructive) {
         confirming = .delete
       } label: {
-        Text("Delete goal", tableName: "Money")
+        Text("Delete Goal", tableName: "Money")
       }
       .buttonStyle(.shadowPlain)
       .accessibilityIdentifier(MoneyAccessibilityID.goalDelete)
@@ -365,14 +365,14 @@ private struct GoalDetail: View {
     Button {
       confirming = .bought
     } label: {
-      Text("Mark as bought", tableName: "Money")
+      Text("Mark as Bought", tableName: "Money")
     }
     .buttonStyle(.shadowFilled)
     .accessibilityIdentifier(MoneyAccessibilityID.goalMarkBought)
     Button {
       confirming = .abandon
     } label: {
-      Text("Set aside", tableName: "Money")
+      Text("Set Aside", tableName: "Money")
     }
     .buttonStyle(.shadowBordered)
     .accessibilityIdentifier(MoneyAccessibilityID.goalSetAside)

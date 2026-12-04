@@ -122,7 +122,7 @@ struct FinalizeReviewDialog: View {
 
   // finalize-review.ts:337-340
   private func title(_ presentation: FinalizePresentation?) -> Text {
-    if presentation?.phase == .applied { return Text("Chapter \(chapter)'s Story Bible updates", tableName: "Finalize") }
+    if presentation?.phase == .applied { return Text("Chapter \(chapter)’s Story Bible updates", tableName: "Finalize") }
     return Text("Finalize chapter \(chapter): what it changes in your Story Bible", tableName: "Finalize")
   }
 
@@ -147,7 +147,7 @@ struct FinalizeReviewDialog: View {
     case .loading:
       ShadowLoading(Text("Loading the review", tableName: "Finalize"), extent: .section)
     case .failed(let error):
-      ShadowCallout(Text("Couldn't load the review", tableName: "Finalize"), message: error.text, intent: .danger) {
+      ShadowCallout(Text("Couldn’t load the review", tableName: "Finalize"), message: error.text, intent: .danger) {
         Button {
           generation += 1
         } label: {
@@ -174,10 +174,10 @@ struct FinalizeReviewDialog: View {
     if let sets = presentation.twoSets { FinalizeTwoSetsNotice(chapter: chapter, sets: sets) }
     if presentation.isReviewing || presentation.phase == .applied { items(presentation) }
     if presentation.readinessUnavailable {
-      ShadowCallout(Text("Couldn't check whether this chapter can be finalized", tableName: "Finalize"), intent: .danger) { EmptyView() }
+      ShadowCallout(Text("Couldn’t check whether this chapter can be finalized", tableName: "Finalize"), intent: .danger) { EmptyView() }
     }
     if !presentation.blockers.isEmpty { FinalizeBlockerList(chapter: chapter, blockers: presentation.blockers) }
-    if let refusal = model.refusal { ShadowCallout(Text("Couldn't finalize", tableName: "Finalize"), message: refusal.text, intent: .danger) { EmptyView() } }
+    if let refusal = model.refusal { ShadowCallout(Text("Couldn’t finalize", tableName: "Finalize"), message: refusal.text, intent: .danger) { EmptyView() } }
     if presentation.isReviewing && !presentation.autoKeepChoices.isEmpty { autoKeep(presentation) }
   }
 
@@ -368,7 +368,7 @@ struct FinalizeReviewDialog: View {
       if checkedOpen {
         note(
           Text(
-            "The updates read from the version you approved were checked against what the plan still keeps locked at this chapter. It's a model reading, so “nothing detected” is not a guarantee.",
+            "The updates read from the version you approved were checked against what the plan still keeps locked at this chapter. It’s a model reading, so “nothing detected” is not a guarantee.",
             tableName: "Finalize"))
       }
     }
@@ -406,7 +406,7 @@ struct FinalizeBlockerList: View {
   let blockers: [String]
 
   var body: some View {
-    ShadowCallout(Text("Chapter \(chapter) can't be finalized yet", tableName: "Finalize"), intent: .warning) {
+    ShadowCallout(Text("Chapter \(chapter) can’t be finalized yet", tableName: "Finalize"), intent: .warning) {
       VStack(alignment: .leading, spacing: Spacing.space1) {
         ForEach(blockers.indices, id: \.self) { index in
           Label(title: { Text(verbatim: blockers[index]) }, icon: { Image(systemName: "circle.fill").imageScale(.small) }).shadowFont(.footnote)

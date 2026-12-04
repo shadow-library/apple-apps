@@ -167,7 +167,7 @@ struct ModelsSection: View {
       Text("OpenRouter models", tableName: "AISettings", bundle: .module).shadowFont(.headline)
     } footer: {
       Text(
-        "Type the OpenRouter model identifier for each pace, for example vendor/model-name. Leave a pace empty to leave it unavailable. Authoring screens show only the pace, never the model.",
+        "Pace is how much care a request gets: Swift for quick, low-cost work, Steady for everyday work and Meticulous for the hardest. Type the OpenRouter model identifier for each pace, for example vendor/model-name. Leave a pace empty to leave it unavailable.",
         tableName: "AISettings", bundle: .module)
     }
     .task(id: model.listsModels) { await model.loadModelsIfChosen() }
@@ -211,7 +211,7 @@ struct ModelsSection: View {
       } else if let draft = model.modelDrafts[pace], !draft.isEmpty, !model.listedModels.isEmpty,
         !model.listedModels.contains(where: { $0.id == draft.trimmingCharacters(in: .whitespaces) })
       {
-        Text("OpenRouter's list does not include this identifier.", tableName: "AISettings", bundle: .module).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        Text("OpenRouter’s list does not include this identifier.", tableName: "AISettings", bundle: .module).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
     }
   }
@@ -245,8 +245,8 @@ private struct CapsSection: View {
       Text("Spend caps", tableName: "AISettings", bundle: .module).shadowFont(.headline)
     } footer: {
       Text(
-        "Requests are refused once your recorded spend reaches a cap. Leave a field empty for no cap. Caps apply to this device's view of the ledger.", tableName: "AISettings",
-        bundle: .module)
+        "Requests are refused once your recorded spend reaches a cap. Leave a field empty for no cap. Caps count only the spending this device knows about.",
+        tableName: "AISettings", bundle: .module)
     }
   }
 

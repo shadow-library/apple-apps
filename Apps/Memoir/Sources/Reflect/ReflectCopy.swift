@@ -120,7 +120,7 @@ nonisolated enum ReflectCopy {
     case "shopping": String(localized: "Shopping", table: "Reflect")
     case "home": String(localized: "Home", table: "Reflect")
     case "subs": String(localized: "Subscriptions", table: "Reflect")
-    case "uncat": String(localized: "Uncategorised", table: "Reflect")
+    case "uncat": String(localized: "Uncategorized", table: "Reflect")
     default: nil
     }
   }

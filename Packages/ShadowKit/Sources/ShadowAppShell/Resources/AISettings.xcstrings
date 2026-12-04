@@ -141,22 +141,22 @@
         }
       }
     },
-    "The check was cancelled.": {
+    "The check was canceled.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The check was cancelled."
+            "value": "The check was canceled."
           }
         }
       }
     },
-    "The provider's reply could not be used.": {
+    "The provider’s reply could not be used.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The provider's reply could not be used."
+            "value": "The provider’s reply could not be used."
           }
         }
       }
@@ -391,12 +391,12 @@
         }
       }
     },
-    "Type the OpenRouter model identifier for each pace, for example vendor/model-name. Leave a pace empty to leave it unavailable. Authoring screens show only the pace, never the model.": {
+    "Pace is how much care a request gets: Swift for quick, low-cost work, Steady for everyday work and Meticulous for the hardest. Type the OpenRouter model identifier for each pace, for example vendor/model-name. Leave a pace empty to leave it unavailable.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Type the OpenRouter model identifier for each pace, for example vendor/model-name. Leave a pace empty to leave it unavailable. Authoring screens show only the pace, never the model."
+            "value": "Pace is how much care a request gets: Swift for quick, low-cost work, Steady for everyday work and Meticulous for the hardest. Type the OpenRouter model identifier for each pace, for example vendor/model-name. Leave a pace empty to leave it unavailable."
           }
         }
       }
@@ -431,12 +431,12 @@
         }
       }
     },
-    "OpenRouter's list does not include this identifier.": {
+    "OpenRouter’s list does not include this identifier.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRouter's list does not include this identifier."
+            "value": "OpenRouter’s list does not include this identifier."
           }
         }
       }
@@ -481,12 +481,12 @@
         }
       }
     },
-    "Requests are refused once your recorded spend reaches a cap. Leave a field empty for no cap. Caps apply to this device's view of the ledger.": {
+    "Requests are refused once your recorded spend reaches a cap. Leave a field empty for no cap. Caps count only the spending this device knows about.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requests are refused once your recorded spend reaches a cap. Leave a field empty for no cap. Caps apply to this device's view of the ledger."
+            "value": "Requests are refused once your recorded spend reaches a cap. Leave a field empty for no cap. Caps count only the spending this device knows about."
           }
         }
       }
@@ -641,12 +641,12 @@
         }
       }
     },
-    "Don't Allow": {
+    "Don’t Allow": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Don't Allow"
+            "value": "Don’t Allow"
           }
         }
       }
@@ -771,12 +771,12 @@
         }
       }
     },
-    "Or paste a key you made on OpenRouter's site.": {
+    "Or paste a key you made on OpenRouter’s site.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Or paste a key you made on OpenRouter's site."
+            "value": "Or paste a key you made on OpenRouter’s site."
           }
         }
       }
@@ -901,12 +901,12 @@
         }
       }
     },
-    "This build cannot use the keychain on this device, so it cannot keep or read AI keys.": {
+    "This copy of the app cannot use the keychain on this device, so it cannot keep or read AI keys.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This build cannot use the keychain on this device, so it cannot keep or read AI keys."
+            "value": "This copy of the app cannot use the keychain on this device, so it cannot keep or read AI keys."
           }
         }
       }
@@ -941,22 +941,22 @@
         }
       }
     },
-    "Today's AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Raise it in AI settings or try again tomorrow.": {
+    "Today’s AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Raise it in AI settings or try again tomorrow.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Today's AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Raise it in AI settings or try again tomorrow."
+            "value": "Today’s AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Raise it in AI settings or try again tomorrow."
           }
         }
       }
     },
-    "This month's AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Raise it in AI settings or wait until next month.": {
+    "This month’s AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Raise it in AI settings or wait until next month.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This month's AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Raise it in AI settings or wait until next month."
+            "value": "This month’s AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of %@. Raise it in AI settings or wait until next month."
           }
         }
       }

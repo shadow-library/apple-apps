@@ -36,7 +36,7 @@ extension ProgressStatus {
     switch self {
     case .open: LocalizedStringResource("Open", table: "Library")
     case .answered: LocalizedStringResource("Settled", table: "Library")
-    case .undecided: LocalizedStringResource("Undecided for now", table: "Library")
+    case .undecided: LocalizedStringResource("Undecided for Now", table: "Library")
     case .dismissed: LocalizedStringResource("Dismissed", table: "Library")
     }
   }
@@ -94,7 +94,7 @@ struct ChecklistCardView: View {
         ProgressView(value: Double(checklist.percent), total: 100) {
           Text("Getting started", tableName: "Library").shadowFont(.headline).accessibilityAddTraits(.isHeader)
         } currentValueLabel: {
-          Text("\(checklist.percent)% settled", tableName: "Library")
+          Text("\(checklist.percent.formatted(.percent)) settled", tableName: "Library")
         }
         .progressViewStyle(.shadowLinear)
         if let failure = model.failure { ShadowValidationMessage(failure.text) }
@@ -126,7 +126,7 @@ struct ChecklistCardView: View {
         Button {
           Task { await model.markUndecided(item.key) }
         } label: {
-          Text("Undecided for now", tableName: "Library")
+          Text("Undecided for Now", tableName: "Library")
         }
         Button {
           Task { await model.dismiss(item.key) }
@@ -168,7 +168,7 @@ struct ChecklistCardView: View {
           Button {
             Task { await model.clear(item.key) }
           } label: {
-            Text("Bring back \(String(localized: item.key.title))", tableName: "Library")
+            Text("Bring Back \(String(localized: item.key.title))", tableName: "Library")
           }
         }
       } label: {

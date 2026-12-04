@@ -46,7 +46,7 @@ struct OnboardingView: View {
         .frame(maxWidth: .infinity)
       }
       .background(ShadowColor.surfaceApp)
-      .navigationTitle(Text("Set up", tableName: "Onboarding"))
+      .navigationTitle(Text("Set Up", tableName: "Onboarding"))
       .shadowScreen(.root)
     }
     .onChange(of: sync?.status, initial: true) { _, status in model.syncStatus = status ?? .off }
@@ -112,7 +112,7 @@ struct OnboardingView: View {
           Button {
             Task { await model.finish() }
           } label: {
-            Text("Create it and start", tableName: "Onboarding")
+            Text("Create It and Start", tableName: "Onboarding")
           }
           .buttonStyle(.shadowFilled)
           .shadowLoading(model.isSaving)
@@ -138,7 +138,7 @@ struct OnboardingView: View {
   }
 }
 
-/// Why "Create it and start" waits: sync is bringing another device's data, which onboarding would otherwise overwrite.
+/// Why "Create It and Start" waits: sync is bringing another device's data, which onboarding would otherwise overwrite.
 struct OnboardingSyncHoldNotice: View {
   let hold: OnboardingSyncHold
 
@@ -231,7 +231,7 @@ struct OnboardingRestoreOffer: View {
       Button {
         model.isPicking = true
       } label: {
-        Text("Restore from an export…", tableName: "Onboarding")
+        Text("Restore from an Export…", tableName: "Onboarding")
       }
       .buttonStyle(.shadowBordered)
       .shadowLoading(model.stage == .reading)

@@ -61,52 +61,52 @@
         }
       }
     },
-    "Camera access is off for %@. Turn it on in System Settings › Privacy & Security › Camera to scan, or paste the code's text below.": {
+    "Camera access is off for %@. Turn it on in System Settings › Privacy & Security › Camera to scan, or paste the code’s text below.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Camera access is off for %@. Turn it on in System Settings › Privacy & Security › Camera to scan, or paste the code's text below."
+            "value": "Camera access is off for %@. Turn it on in System Settings › Privacy & Security › Camera to scan, or paste the code’s text below."
           }
         }
       }
     },
-    "Camera access is off for %@. Turn it on in Settings to scan, or paste the code's text below.": {
+    "Camera access is off for %@. Turn it on in Settings to scan, or paste the code’s text below.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Camera access is off for %@. Turn it on in Settings to scan, or paste the code's text below."
+            "value": "Camera access is off for %@. Turn it on in Settings to scan, or paste the code’s text below."
           }
         }
       }
     },
-    "This device cannot scan codes. Paste the code's text below.": {
+    "This device cannot scan codes. Paste the code’s text below.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device cannot scan codes. Paste the code's text below."
+            "value": "This device cannot scan codes. Paste the code’s text below."
           }
         }
       }
     },
-    "This Mac has no camera. Paste the code's text below.": {
+    "This Mac has no camera. Paste the code’s text below.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Mac has no camera. Paste the code's text below."
+            "value": "This Mac has no camera. Paste the code’s text below."
           }
         }
       }
     },
-    "Or paste the code's text": {
+    "Or paste the code’s text": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Or paste the code's text"
+            "value": "Or paste the code’s text"
           }
         }
       }
@@ -191,22 +191,22 @@
         }
       }
     },
-    "Your %@'s key is on this device.": {
+    "Your %@’s key is on this device.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your %@'s key is on this device."
+            "value": "Your %@’s key is on this device."
           }
         }
       }
     },
-    "Show This Device's Code": {
+    "Show This Device’s Code": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show This Device's Code"
+            "value": "Show This Device’s Code"
           }
         }
       }
@@ -371,12 +371,12 @@
         }
       }
     },
-    "Recovery phrase": {
+    "24-word recovery phrase": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recovery phrase"
+            "value": "24-word recovery phrase"
           }
         }
       }
@@ -391,12 +391,12 @@
         }
       }
     },
-    "Looking for your %@'s keys…": {
+    "Looking for your %@’s keys…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Looking for your %@'s keys…"
+            "value": "Looking for your %@’s keys…"
           }
         }
       }
@@ -481,12 +481,12 @@
         }
       }
     },
-    "With it, any device can open your %@'s keys, even when none of your devices is at hand. Keep it somewhere safe.": {
+    "With it, any device can open your %@’s keys, even when none of your devices is at hand. Keep it somewhere safe.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With it, any device can open your %@'s keys, even when none of your devices is at hand. Keep it somewhere safe."
+            "value": "With it, any device can open your %@’s keys, even when none of your devices is at hand. Keep it somewhere safe."
           }
         }
       }
@@ -581,12 +581,12 @@
         }
       }
     },
-    "Waiting for this %@'s key from your other devices": {
+    "Waiting for this %@’s key from your other devices": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for this %@'s key from your other devices"
+            "value": "Waiting for this %@’s key from your other devices"
           }
         }
       }
@@ -601,42 +601,42 @@
         }
       }
     },
-    "Sync is off on this device. Turn it on to bring your %@'s key here.": {
+    "Sync is off on this device. Turn it on to bring your %@’s key here.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sync is off on this device. Turn it on to bring your %@'s key here."
+            "value": "Sync is off on this device. Turn it on to bring your %@’s key here."
           }
         }
       }
     },
-    "Your %@'s keys can be managed once sync has started.": {
+    "Your %@’s keys can be managed once sync has started.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your %@'s keys can be managed once sync has started."
+            "value": "Your %@’s keys can be managed once sync has started."
           }
         }
       }
     },
-    "Sync cannot reach your %@'s synced copy right now. The sync status says why.": {
+    "Sync cannot reach your %@’s synced copy right now. The sync status says why.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sync cannot reach your %@'s synced copy right now. The sync status says why."
+            "value": "Sync cannot reach your %@’s synced copy right now. The sync status says why."
           }
         }
       }
     },
-    "Sync could not open your %@'s keys. Try again.": {
+    "Sync could not open your %@’s keys. Try again.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sync could not open your %@'s keys. Try again."
+            "value": "Sync could not open your %@’s keys. Try again."
           }
         }
       }
@@ -661,12 +661,12 @@
         }
       }
     },
-    "This device does not hold your %@'s key, so it cannot set up a recovery phrase.": {
+    "This device does not hold your %@’s key, so it cannot set up a recovery phrase.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device does not hold your %@'s key, so it cannot set up a recovery phrase."
+            "value": "This device does not hold your %@’s key, so it cannot set up a recovery phrase."
           }
         }
       }
@@ -771,12 +771,12 @@
         }
       }
     },
-    "This device does not hold your %@'s key, so it cannot send it.": {
+    "This device does not hold your %@’s key, so it cannot send it.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device does not hold your %@'s key, so it cannot send it."
+            "value": "This device does not hold your %@’s key, so it cannot send it."
           }
         }
       }
@@ -791,12 +791,12 @@
         }
       }
     },
-    "Scan the other device's code first.": {
+    "Scan the other device’s code first.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scan the other device's code first."
+            "value": "Scan the other device’s code first."
           }
         }
       }
@@ -891,12 +891,12 @@
         }
       }
     },
-    "The key arrived, but it opens nothing in your %@'s synced copy yet. Try again once your other devices have synced.": {
+    "The key arrived, but it opens nothing in your %@’s synced copy yet. Try again once your other devices have synced.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The key arrived, but it opens nothing in your %@'s synced copy yet. Try again once your other devices have synced."
+            "value": "The key arrived, but it opens nothing in your %@’s synced copy yet. Try again once your other devices have synced."
           }
         }
       }
@@ -911,22 +911,22 @@
         }
       }
     },
-    "This build of %@ cannot use the keychain on this device, so it cannot keep your %@'s key.": {
+    "This copy of %@ cannot use the keychain on this device, so it cannot keep your %@’s key.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This build of %@ cannot use the keychain on this device, so it cannot keep your %@'s key."
+            "value": "This copy of %@ cannot use the keychain on this device, so it cannot keep your %@’s key."
           }
         }
       }
     },
-    "The keychain could not be used, so your %@'s key cannot be kept here.": {
+    "The keychain could not be used, so your %@’s key cannot be kept here.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The keychain could not be used, so your %@'s key cannot be kept here."
+            "value": "The keychain could not be used, so your %@’s key cannot be kept here."
           }
         }
       }
@@ -951,12 +951,12 @@
         }
       }
     },
-    "Some of your %@'s changes are sealed with a key that has not reached this device.": {
+    "Some of your %@’s changes are sealed with a key that has not reached this device.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Some of your %@'s changes are sealed with a key that has not reached this device."
+            "value": "Some of your %@’s changes are sealed with a key that has not reached this device."
           }
         }
       }
@@ -1011,12 +1011,12 @@
         }
       }
     },
-    "A recovery phrase is 24 words that open your %@'s keys on any device, for when none of your other devices is at hand.": {
+    "A recovery phrase is 24 words that open your %@’s keys on any device, for when none of your other devices is at hand.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A recovery phrase is 24 words that open your %@'s keys on any device, for when none of your other devices is at hand."
+            "value": "A recovery phrase is 24 words that open your %@’s keys on any device, for when none of your other devices is at hand."
           }
         }
       }
@@ -1051,12 +1051,12 @@
         }
       }
     },
-    "The phrase you wrote down on this device no longer opens your %@'s keys. Use the new phrase, or make a new one here.": {
+    "The phrase you wrote down on this device no longer opens your %@’s keys. Use the new phrase, or make a new one here.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The phrase you wrote down on this device no longer opens your %@'s keys. Use the new phrase, or make a new one here."
+            "value": "The phrase you wrote down on this device no longer opens your %@’s keys. Use the new phrase, or make a new one here."
           }
         }
       }
@@ -1071,12 +1071,12 @@
         }
       }
     },
-    "For a device that is waiting for your %@'s key: it shows a code, this device scans it, and the two compare six digits.": {
+    "For a device that is waiting for your %@’s key: it shows a code, this device scans it, and the two compare six digits.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For a device that is waiting for your %@'s key: it shows a code, this device scans it, and the two compare six digits."
+            "value": "For a device that is waiting for your %@’s key: it shows a code, this device scans it, and the two compare six digits."
           }
         }
       }
@@ -1141,12 +1141,12 @@
         }
       }
     },
-    "Your %@'s key is on this device. Sync starts now.": {
+    "Your %@’s key is on this device. Sync starts now.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your %@'s key is on this device. Sync starts now."
+            "value": "Your %@’s key is on this device. Sync starts now."
           }
         }
       }

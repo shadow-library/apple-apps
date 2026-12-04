@@ -4,7 +4,7 @@ import ShadowDesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// "Data export" (`features/settings/export-screen.tsx`): one archive with every record on this device, health data included, saved or shared by the
+/// "Data Export" (`features/settings/export-screen.tsx`): one archive with every record on this device, health data included, saved or shared by the
 /// owner.
 struct ExportView: View {
   @State private var model: ExportModel
@@ -38,7 +38,7 @@ struct ExportView: View {
         Text("Where the archive goes", tableName: "Data")
       }
     }
-    .navigationTitle(Text("Data export", tableName: "Data"))
+    .navigationTitle(Text("Data Export", tableName: "Data"))
     .shadowScreen(.pushed)
     .task { await model.load() }
     .onAppear { model.appeared() }
@@ -53,7 +53,7 @@ struct ExportView: View {
     Section {
       switch model.stage {
       case .idle:
-        prepareButton(Text("Prepare the export", tableName: "Data"), id: DataAccessibilityID.exportPrepare)
+        prepareButton(Text("Prepare the Export", tableName: "Data"), id: DataAccessibilityID.exportPrepare)
         Text("Usually under a minute.", tableName: "Data").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       case .preparing:
         HStack(spacing: Spacing.space3) {
@@ -65,10 +65,10 @@ struct ExportView: View {
         ready(archive)
       case .failed(let error):
         ShadowCallout(Text("Did not finish", tableName: "Data"), message: error.text, intent: .warning).accessibilityIdentifier(DataAccessibilityID.exportFailed)
-        prepareButton(Text("Try again", tableName: "Data"), id: DataAccessibilityID.exportTryAgain)
+        prepareButton(Text("Try Again", tableName: "Data"), id: DataAccessibilityID.exportTryAgain)
       }
     } header: {
-      Text("Export everything", tableName: "Data")
+      Text("Export Everything", tableName: "Data")
     }
   }
 
@@ -95,7 +95,7 @@ struct ExportView: View {
     Button {
       model.isSaving = true
     } label: {
-      Text("Save the archive…", tableName: "Data")
+      Text("Save the Archive…", tableName: "Data")
     }
     .buttonStyle(.shadowFilled)
     .accessibilityIdentifier(DataAccessibilityID.exportSave)

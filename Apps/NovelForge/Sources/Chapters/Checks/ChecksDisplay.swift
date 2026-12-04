@@ -42,7 +42,7 @@ enum ChecksDisplay {
   static func label(_ kind: ChapterReviewKind) -> String {
     switch kind {
     case .judge: String(localized: "AI review", table: "Checks")
-    case .editorial: String(localized: "Editor's read", table: "Checks")
+    case .editorial: String(localized: "Editor’s read", table: "Checks")
     case .mechanics: String(localized: "Mechanics", table: "Checks")
     case .readability: String(localized: "Readability", table: "Checks")
     }
@@ -51,7 +51,7 @@ enum ChecksDisplay {
   static func noun(_ kind: ChapterReviewKind) -> String {
     switch kind {
     case .judge: String(localized: "AI review", table: "Checks")
-    case .editorial: String(localized: "editor's read", table: "Checks")
+    case .editorial: String(localized: "editor’s read", table: "Checks")
     case .mechanics: String(localized: "mechanics check", table: "Checks")
     case .readability: String(localized: "readability check", table: "Checks")
     }
@@ -63,7 +63,7 @@ enum ChecksDisplay {
     case .editorial:
       String(
         localized:
-          "An editor's read against the plan, the canon and your style, with proofreading: grammar, spelling, punctuation, tense and point-of-view slips, names and references.",
+          "An editor’s read against the plan, the canon and your style, with proofreading: grammar, spelling, punctuation, tense and point-of-view slips, names and references.",
         table: "Checks")
     case .mechanics:
       String(localized: "Length against the target, repeated paragraphs, reused phrases, stock phrases and dialogue tags. Measured at once, no model call.", table: "Checks")
@@ -138,14 +138,14 @@ enum ChecksDisplay {
     let reason = remedy.reason?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty
     switch remedy.action {
     case .known(.fixingMyself) where severity == .known(.blocking):
-      return String(localized: "You'll fix it yourself — it still holds the next chapter until a new review finds it fixed", table: "Checks")
-    case .known(.fixingMyself): return String(localized: "You'll fix it yourself — rechecked on the next review", table: "Checks")
+      return String(localized: "You’ll fix it yourself — it still holds the next chapter until a new review finds it fixed", table: "Checks")
+    case .known(.fixingMyself): return String(localized: "You’ll fix it yourself — rechecked on the next review", table: "Checks")
     case .known(.overridden):
       guard let reason else { return String(localized: "Overridden — recorded as intended for this text", table: "Checks") }
       return String(localized: "Overridden: \(reason) — recorded as intended for this text", table: "Checks")
     case .known(.dismissed):
-      guard let reason else { return String(localized: "Dismissed — won't be raised again for this text", table: "Checks") }
-      return String(localized: "Dismissed: \(reason) — won't be raised again for this text", table: "Checks")
+      guard let reason else { return String(localized: "Dismissed — won’t be raised again for this text", table: "Checks") }
+      return String(localized: "Dismissed: \(reason) — won’t be raised again for this text", table: "Checks")
     case .unknown: return String(localized: "Answered in a form this version does not understand", table: "Checks")
     }
   }

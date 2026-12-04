@@ -122,24 +122,24 @@
         }
       }
     },
-    "Open Health settings": {
+    "Open Health Settings": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Health settings"
+            "value": "Open Health Settings"
           }
         }
       }
     },
-    "Read Health now": {
+    "Read Health Now": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Read Health now"
+            "value": "Read Health Now"
           }
         }
       }
@@ -155,13 +155,13 @@
         }
       }
     },
-    "Read here instead": {
+    "Read Here Instead": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Read here instead"
+            "value": "Read Here Instead"
           }
         }
       }
@@ -188,13 +188,13 @@
         }
       }
     },
-    "This build of Memoir can’t read Apple Health. Type your metrics by hand.": {
+    "This copy of Memoir can’t read Apple Health. Type your metrics by hand.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This build of Memoir can’t read Apple Health. Type your metrics by hand."
+            "value": "This copy of Memoir can’t read Apple Health. Type your metrics by hand."
           }
         }
       }

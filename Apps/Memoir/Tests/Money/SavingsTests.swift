@@ -157,7 +157,7 @@ struct SavingsTests {
     #expect(model.notice == .abandoned)
     let snapshot = try await world.snapshot()
     #expect(snapshot.active.map(\.shareMinor) == [40_000], "the share returns to the goals after it")
-    #expect(GoalCopy.state(try #require(snapshot.goal(W.bike)), home: snapshot.home) == String(localized: "Set aside", table: "Money"))
+    #expect(GoalCopy.state(try #require(snapshot.goal(W.bike)), home: snapshot.home) == String(localized: "Set Aside", table: "Money"))
     #expect(await model.delete(W.bike))
     #expect(model.notice == .deleted)
     #expect(try await world.snapshot().goal(W.bike) == nil)

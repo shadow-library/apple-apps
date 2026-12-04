@@ -25,10 +25,10 @@ struct SyncLocationText {
       String(localized: "Sync was turned off on this device. Your \(app.vaultNoun) stays here, and its synced copy stays where it was.", table: "SyncSettings", bundle: .module)
     case .unreadable:
       String(
-        localized: "This device's sync settings could not be read, so sync stopped. Turn it on again to choose where your \(app.vaultNoun) syncs.", table: "SyncSettings",
+        localized: "This device’s sync settings could not be read, so sync stopped. Turn it on again to choose where your \(app.vaultNoun) syncs.", table: "SyncSettings",
         bundle: .module)
     case .newerFormat:
-      String(localized: "A newer version of \(app.displayName) saved this device's sync settings. Update \(app.displayName) to sync.", table: "SyncSettings", bundle: .module)
+      String(localized: "A newer version of \(app.displayName) saved this device’s sync settings. Update \(app.displayName) to sync.", table: "SyncSettings", bundle: .module)
     }
   }
 

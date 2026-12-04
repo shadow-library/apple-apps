@@ -155,24 +155,24 @@
         }
       }
     },
-    "Continue to confirmation": {
+    "Continue to Confirmation": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continue to confirmation"
+            "value": "Continue to Confirmation"
           }
         }
       }
     },
-    "Data export": {
+    "Data Export": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Data export"
+            "value": "Data Export"
           }
         }
       }
@@ -210,13 +210,13 @@
         }
       }
     },
-    "Delete your data": {
+    "Delete Your Data": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete your data"
+            "value": "Delete Your Data"
           }
         }
       }
@@ -375,35 +375,35 @@
         }
       }
     },
-    "Export everything": {
+    "Export Everything": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Export everything"
+            "value": "Export Everything"
           }
         }
       }
     },
-    "Export first": {
+    "Export First": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Export first"
+            "value": "Export First"
           }
         }
       }
     },
-    "Export your data": {
+    "Export Your Data": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Export your data"
+            "value": "Export Your Data"
           }
         }
       }
@@ -496,24 +496,24 @@
         }
       }
     },
-    "Keep going": {
+    "Keep Going": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep going"
+            "value": "Keep Going"
           }
         }
       }
     },
-    "Keep my data": {
+    "Keep My Data": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep my data"
+            "value": "Keep My Data"
           }
         }
       }
@@ -705,13 +705,13 @@
         }
       }
     },
-    "Prepare the export": {
+    "Prepare the Export": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prepare the export"
+            "value": "Prepare the Export"
           }
         }
       }
@@ -804,13 +804,13 @@
         }
       }
     },
-    "Restore from an export": {
+    "Restore from an Export": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore from an export"
+            "value": "Restore from an Export"
           }
         }
       }
@@ -837,13 +837,13 @@
         }
       }
     },
-    "Save the archive…": {
+    "Save the Archive…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save the archive…"
+            "value": "Save the Archive…"
           }
         }
       }
@@ -870,13 +870,13 @@
         }
       }
     },
-    "Side quests": {
+    "Side Quests": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Side quests"
+            "value": "Side Quests"
           }
         }
       }
@@ -925,13 +925,13 @@
         }
       }
     },
-    "Stop here": {
+    "Stop Here": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stop here"
+            "value": "Stop Here"
           }
         }
       }
@@ -1189,13 +1189,13 @@
         }
       }
     },
-    "Try again": {
+    "Try Again": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try again"
+            "value": "Try Again"
           }
         }
       }

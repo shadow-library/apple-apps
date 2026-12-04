@@ -43,13 +43,13 @@ struct DiagnosticsView: View {
   private var contentsSection: some View {
     ShadowGroupedSection {
       VStack(alignment: .leading, spacing: Spacing.space3) {
-        line("info.circle", Text("The app's version, the system's version and the kind of device", tableName: "Diagnostics", bundle: .module))
+        line("info.circle", Text("The app’s version, the system’s version and the kind of device", tableName: "Diagnostics", bundle: .module))
         line(
           "arrow.triangle.2.circlepath",
-          Text("Whether sync is on, the kind of storage, and each store's sync state, counts and error codes", tableName: "Diagnostics", bundle: .module))
+          Text("Whether sync is on, the kind of storage, and each store’s sync state, counts and error codes", tableName: "Diagnostics", bundle: .module))
         line("sparkles", Text("The AI provider you chose, whether a key is saved, and which kinds of data you allowed", tableName: "Diagnostics", bundle: .module))
         if model.describesDemo {
-          line("internaldrive", Text("The format versions of the demo's \(identity.vaultNoun)", tableName: "Diagnostics", bundle: .module))
+          line("internaldrive", Text("The format versions of the demo’s \(identity.vaultNoun)", tableName: "Diagnostics", bundle: .module))
         } else {
           line("internaldrive", Text("The size of your \(identity.vaultNoun) on this device and its format versions", tableName: "Diagnostics", bundle: .module))
         }
@@ -65,7 +65,7 @@ struct DiagnosticsView: View {
       Text("What the file holds", tableName: "Diagnostics", bundle: .module).shadowFont(.headline)
     } footer: {
       Text(
-        "Never your \(identity.vaultNoun)'s content, names you gave, file or folder names, keys, passwords, tokens or your email address.",
+        "Never your \(identity.vaultNoun)’s content, names you gave, file or folder names, keys, passwords, tokens or your email address.",
         tableName: "Diagnostics", bundle: .module)
     }
   }
@@ -74,7 +74,7 @@ struct DiagnosticsView: View {
     ShadowCallout(
       Text("You are in the demo", tableName: "Diagnostics", bundle: .module),
       message: Text(
-        "The file describes the demo's \(identity.vaultNoun), not yours, but its log lines are all of \(identity.displayName)'s since it last opened, with personal values hidden.",
+        "The file describes the demo’s \(identity.vaultNoun), not yours, but its log lines are all of \(identity.displayName)’s since it last opened, with personal values hidden.",
         tableName: "Diagnostics", bundle: .module),
       intent: .info, systemImage: "play.circle", identifier: ShellAccessibilityID.diagnosticsDemoNotice.id)
   }
@@ -185,7 +185,7 @@ struct DiagnosticsAboutSection: View {
       .shellID(.aboutDiagnostics)
     } footer: {
       Text(
-        "A file of technical details to send with a support request. It never holds your \(identity.vaultNoun)'s content, your keys or anything that names you.",
+        "A file of technical details to send with a support request. It never holds your \(identity.vaultNoun)’s content, your keys or anything that names you.",
         tableName: "Diagnostics", bundle: .module)
     }
   }

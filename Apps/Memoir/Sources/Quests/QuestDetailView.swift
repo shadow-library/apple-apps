@@ -24,7 +24,7 @@ struct QuestDetailView: View {
         Button(role: .destructive) {
           Task { await model.delete() }
         } label: {
-          Text("Delete quest", tableName: "Quests")
+          Text("Delete Quest", tableName: "Quests")
         }
         .accessibilityIdentifier(QuestsAccessibilityID.detailDeleteDialogConfirm)
         Button(role: .cancel) {
@@ -213,19 +213,19 @@ struct QuestDetailView: View {
         }
         ShadowFlowLayout {
           if quest.isActive {
-            NavigationLink(value: MemoirRoute.quest(.edit(quest.id))) { Text("Edit quest", tableName: "Quests") }
+            NavigationLink(value: MemoirRoute.quest(.edit(quest.id))) { Text("Edit Quest", tableName: "Quests") }
               .buttonStyle(.shadowBordered)
               .keyboardShortcut("e", modifiers: .command)
               .accessibilityIdentifier(QuestsAccessibilityID.detailEdit)
           }
-          NavigationLink(value: MemoirRoute.quest(.duplicate(quest.id))) { Text("Duplicate as a new quest", tableName: "Quests") }
+          NavigationLink(value: MemoirRoute.quest(.duplicate(quest.id))) { Text("Duplicate as a New Quest", tableName: "Quests") }
             .buttonStyle(.shadowBordered)
             .accessibilityIdentifier(QuestsAccessibilityID.detailDuplicate)
           if quest.isActive {
             Button(role: .destructive) {
               model.requestDelete()
             } label: {
-              Text("Delete quest", tableName: "Quests")
+              Text("Delete Quest", tableName: "Quests")
             }
             .buttonStyle(.shadowPlain)
             .disabled(!model.canDelete)

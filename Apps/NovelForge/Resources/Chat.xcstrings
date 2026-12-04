@@ -23,13 +23,13 @@
         }
       }
     },
-    "%lld couldn't be read": {
+    "%lld couldn’t be read": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld couldn't be read"
+            "value": "%lld couldn’t be read"
           }
         }
       }
@@ -479,18 +479,18 @@
         }
       }
     },
-    "Couldn't reach the model": {
+    "Couldn’t reach the model": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't reach the model"
+            "value": "Couldn’t reach the model"
           }
         }
       }
     },
-    "Couldn't read %lld sources": {
+    "Couldn’t read %lld sources": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -499,13 +499,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Couldn't read %lld source"
+                  "value": "Couldn’t read %lld source"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Couldn't read %lld sources"
+                  "value": "Couldn’t read %lld sources"
                 }
               }
             }
@@ -645,13 +645,13 @@
         }
       }
     },
-    "It didn't respond. Try again shortly.": {
+    "It didn’t respond. Try again shortly.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It didn't respond. Try again shortly."
+            "value": "It didn’t respond. Try again shortly."
           }
         }
       }
@@ -777,17 +777,6 @@
         }
       }
     },
-    "New chat": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New chat"
-          }
-        }
-      }
-    },
     "No AI key is set up": {
       "extractionState": "manual",
       "localizations": {
@@ -876,13 +865,13 @@
         }
       }
     },
-    "Nothing can serve this call at this novel's pace right now.": {
+    "Nothing can serve this call at this novel’s pace right now.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing can serve this call at this novel's pace right now."
+            "value": "Nothing can serve this call at this novel’s pace right now."
           }
         }
       }
@@ -931,13 +920,13 @@
         }
       }
     },
-    "Only the device that wrote a reply keeps its request, and only for the chat's latest turns.": {
+    "Only the device that wrote a reply keeps its request, and only for the chat’s latest turns.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only the device that wrote a reply keeps its request, and only for the chat's latest turns."
+            "value": "Only the device that wrote a reply keeps its request, and only for the chat’s latest turns."
           }
         }
       }
@@ -1198,13 +1187,13 @@
         }
       }
     },
-    "Summary of chapter %lld": {
+    "Chapter %lld summary": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Summary of chapter %lld"
+            "value": "Chapter %lld summary"
           }
         }
       }
@@ -1242,13 +1231,13 @@
         }
       }
     },
-    "That turn didn't finish": {
+    "That turn didn’t finish": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That turn didn't finish"
+            "value": "That turn didn’t finish"
           }
         }
       }
@@ -1286,13 +1275,13 @@
         }
       }
     },
-    "The model's answer came back unreadable": {
+    "The model’s answer came back unreadable": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The model's answer came back unreadable"
+            "value": "The model’s answer came back unreadable"
           }
         }
       }
@@ -1462,13 +1451,13 @@
         }
       }
     },
-    "This one's taking longer than usual. The model is still answering.": {
+    "This one’s taking longer than usual. The model is still answering.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This one's taking longer than usual. The model is still answering."
+            "value": "This one’s taking longer than usual. The model is still answering."
           }
         }
       }
@@ -1572,24 +1561,24 @@
         }
       }
     },
-    "Unrestricted writing isn't available in this version. Send it as standard writing instead.": {
+    "Unrestricted writing isn’t available in this version. Send it as standard writing instead.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unrestricted writing isn't available in this version. Send it as standard writing instead."
+            "value": "Unrestricted writing isn’t available in this version. Send it as standard writing instead."
           }
         }
       }
     },
-    "Unrestricted writing isn't available right now": {
+    "Unrestricted writing isn’t available right now": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unrestricted writing isn't available right now"
+            "value": "Unrestricted writing isn’t available right now"
           }
         }
       }
@@ -1649,13 +1638,13 @@
         }
       }
     },
-    "What this reply's turn last sent to the model.": {
+    "What this reply’s turn last sent to the model.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What this reply's turn last sent to the model."
+            "value": "What this reply’s turn last sent to the model."
           }
         }
       }
@@ -1748,13 +1737,13 @@
         }
       }
     },
-    "couldn't be read": {
+    "couldn’t be read": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "couldn't be read"
+            "value": "couldn’t be read"
           }
         }
       }
@@ -1837,24 +1826,24 @@
         }
       }
     },
-    "This build can't use the keychain": {
+    "This copy of Novel Forge can’t use the keychain": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This build can't use the keychain"
+            "value": "This copy of Novel Forge can’t use the keychain"
           }
         }
       }
     },
-    "Your AI key can't be read on this device, so nothing was sent.": {
+    "Your AI key can’t be read on this device, so nothing was sent.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your AI key can't be read on this device, so nothing was sent."
+            "value": "Your AI key can’t be read on this device, so nothing was sent."
           }
         }
       }
@@ -1881,13 +1870,13 @@
         }
       }
     },
-    "Your saved AI key can't be used": {
+    "Your saved AI key can’t be used": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your saved AI key can't be used"
+            "value": "Your saved AI key can’t be used"
           }
         }
       }
@@ -1903,13 +1892,13 @@
         }
       }
     },
-    "Your AI key couldn't be read": {
+    "Your AI key couldn’t be read": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your AI key couldn't be read"
+            "value": "Your AI key couldn’t be read"
           }
         }
       }

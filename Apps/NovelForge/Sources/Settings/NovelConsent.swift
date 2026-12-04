@@ -4,7 +4,7 @@ import ShadowAppShell
 
 extension ConsentDisclosure {
   nonisolated static let novelText = ConsentDisclosure(
-    id: "novel-text/v2", dataClass: "novel-text", title: { String(localized: "Your novel's text", table: "Settings") },
+    id: "novel-text/v2", dataClass: "novel-text", title: { String(localized: "Your novel’s text", table: "Settings") },
     explanation: { provider in
       String(
         localized:

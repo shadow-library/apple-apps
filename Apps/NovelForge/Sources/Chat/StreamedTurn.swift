@@ -82,7 +82,7 @@ enum ChatTurnTimeline {
   /// chat-turn-timeline.ts:64-67
   static let slowAfter: TimeInterval = 45
 
-  static var slowNote: String { String(localized: "This one's taking longer than usual. The model is still answering.", table: "Chat") }
+  static var slowNote: String { String(localized: "This one’s taking longer than usual. The model is still answering.", table: "Chat") }
 
   /// chat-turn-timeline.ts:137-143 over chat-turn-phase.ts:18-28.
   static func tail(_ turn: StreamedTurn, mode: ChatSessionMode) -> String {
@@ -106,10 +106,10 @@ enum ChatTurnTimeline {
   static func readSummary(_ lookups: [StreamedLookup]) -> String {
     let failed = lookups.count { $0.status == .error }
     let read = lookups.count - failed
-    guard read > 0 else { return String(localized: "Couldn't read \(failed) sources", table: "Chat") }
+    guard read > 0 else { return String(localized: "Couldn’t read \(failed) sources", table: "Chat") }
     let summary = String(localized: "Read \(read) sources", table: "Chat")
     guard failed > 0 else { return summary }
-    return summary + " · " + String(localized: "\(failed) couldn't be read", table: "Chat")
+    return summary + " · " + String(localized: "\(failed) couldn’t be read", table: "Chat")
   }
 
   /// chat-turn-timeline.ts:145-149
@@ -120,11 +120,8 @@ enum ChatTurnTimeline {
     return lead + " · " + String(localized: "read \(sources) sources", table: "Chat")
   }
 
-  /// apps/novel-forge-web/src/lib/format.ts:170-174
-  static func elapsed(_ seconds: TimeInterval) -> String {
-    let whole = max(0, Int(seconds))
-    guard whole >= 60 else { return "\(whole)s" }
-    return "\(whole / 60)m \(String(format: "%02d", whole % 60))s"
+  static func elapsed(_ seconds: TimeInterval, locale: Locale = .current) -> String {
+    Duration.seconds(max(0, Int(seconds))).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .narrow).locale(locale))
   }
 }
 
@@ -176,7 +173,7 @@ enum ChatLookupLabel {
   // chat-lookup-label.ts:43-48
   private static func summaries(_ arguments: [String: Any]) -> String {
     guard let from = chapter(arguments["from"]), let to = chapter(arguments["to"]) else { return String(localized: "Chapter summaries", table: "Chat") }
-    return from == to ? String(localized: "Summary of chapter \(from)", table: "Chat") : String(localized: "Summaries of chapters \(from)–\(to)", table: "Chat")
+    return from == to ? String(localized: "Chapter \(from) summary", table: "Chat") : String(localized: "Summaries of chapters \(from)–\(to)", table: "Chat")
   }
 
   // chat-lookup-label.ts:34-41

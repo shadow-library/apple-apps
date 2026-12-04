@@ -82,7 +82,7 @@ struct MoneyCloseResults: View {
       Button {
         model.acknowledgeCloses()
       } label: {
-        Text("Got it", tableName: "Money")
+        Text("Got It", tableName: "Money")
       }
       .buttonStyle(.shadowBordered)
       .accessibilityIdentifier(MoneyAccessibilityID.gameGotIt)

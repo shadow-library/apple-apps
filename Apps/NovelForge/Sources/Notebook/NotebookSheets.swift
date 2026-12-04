@@ -116,7 +116,7 @@ struct NotebookEntrySheet: View {
   }
 
   private var subtitle: LocalizedStringResource? {
-    form.isRewrite ? LocalizedStringResource("The earlier wording is kept in the entry's history.", table: "Notebook") : nil
+    form.isRewrite ? LocalizedStringResource("The earlier wording is kept in the entry’s history.", table: "Notebook") : nil
   }
 
   private func requestDismiss() {

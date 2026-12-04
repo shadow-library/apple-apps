@@ -71,9 +71,9 @@ struct GoalsCard: View {
         .accessibilityIdentifier(MoneyAccessibilityID.goalsCardManage)
     } content: {
       if snapshot.active.isEmpty {
-        MoneyProse(Text("Name something to save towards, and what your budgets leave unspent fills it month by month.", tableName: "Money"))
+        MoneyProse(Text("Name something to save toward, and what your budgets leave unspent fills it month by month.", tableName: "Money"))
         if snapshot.canAddGoal {
-          NavigationLink(value: MemoirRoute.money(.newGoal)) { Text("Add a goal", tableName: "Money") }.buttonStyle(.shadowBordered)
+          NavigationLink(value: MemoirRoute.money(.newGoal)) { Text("Add a Goal", tableName: "Money") }.buttonStyle(.shadowBordered)
             .accessibilityIdentifier(MoneyAccessibilityID.goalsCardAdd)
         }
       } else {

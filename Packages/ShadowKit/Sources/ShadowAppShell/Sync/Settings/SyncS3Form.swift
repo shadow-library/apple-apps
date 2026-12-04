@@ -80,14 +80,14 @@ nonisolated struct SyncS3Form: Equatable, Sendable {
     case .insecureEndpoint:
       Issue(
         field: .endpoint,
-        message: String(localized: "The endpoint must start with https://. Plain http:// works only for this device's own address.", table: "SyncSettings", bundle: .module))
+        message: String(localized: "The endpoint must start with https://. Plain http:// works only for this device’s own address.", table: "SyncSettings", bundle: .module))
     case .invalidEndpoint:
       Issue(
         field: .endpoint,
-        message: String(localized: "Enter the service's address, such as https://s3.eu-west-1.amazonaws.com, with no path.", table: "SyncSettings", bundle: .module))
+        message: String(localized: "Enter the service’s address, such as https://s3.eu-west-1.amazonaws.com, with no path.", table: "SyncSettings", bundle: .module))
     case .invalidRegion:
       Issue(
-        field: .region, message: String(localized: "Enter the bucket's region in lowercase, such as eu-west-1. Some services use auto.", table: "SyncSettings", bundle: .module))
+        field: .region, message: String(localized: "Enter the bucket’s region in lowercase, such as eu-west-1. Some services use auto.", table: "SyncSettings", bundle: .module))
     case .invalidBucket:
       Issue(field: .bucket, message: String(localized: "Enter the bucket name: 3 to 63 lowercase letters, digits, dots or hyphens.", table: "SyncSettings", bundle: .module))
     case .dottedBucketNeedsPathStyle:

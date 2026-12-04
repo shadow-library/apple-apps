@@ -44,6 +44,6 @@ struct ChatChangesSharedTests {
     await tray.retryActions(proposal)
 
     #expect(tray.retrying == nil)
-    #expect(tray.retryNotices[proposal] == PresentedError(headline: String(localized: "The actions couldn't run again.", table: "ChatChanges"), detail: "RFN_001"))
+    #expect(tray.retryNotices[proposal] == PresentedError(headline: String(localized: "The actions couldn’t run again.", table: "ChatChanges"), detail: "RFN_001"))
   }
 }

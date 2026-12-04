@@ -39,7 +39,7 @@ struct QuestsView: View {
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         NavigationLink(value: MemoirRoute.quest(.new)) {
-          Label(title: { Text("New quest", tableName: "Quests") }, icon: { Image(systemName: "plus") })
+          Label(title: { Text("New Quest", tableName: "Quests") }, icon: { Image(systemName: "plus") })
         }
         .accessibilityIdentifier(QuestsAccessibilityID.listNewQuest)
         .shadowBarItem()
@@ -61,7 +61,7 @@ struct QuestsView: View {
         Text("No quests yet", tableName: "Quests"), systemImage: MemoirDestination.quests.systemImage,
         message: Text("A quest is a promise you make to yourself, kept one day at a time.", tableName: "Quests"), identifier: QuestsAccessibilityID.listEmpty
       ) {
-        NavigationLink(value: MemoirRoute.quest(.new)) { Text("Create your first quest", tableName: "Quests") }
+        NavigationLink(value: MemoirRoute.quest(.new)) { Text("Create Your First Quest", tableName: "Quests") }
           .buttonStyle(.shadowFilled)
           .accessibilityIdentifier(QuestsAccessibilityID.listEmptyCreate)
       }
@@ -92,7 +92,7 @@ struct QuestsView: View {
         Button {
           model.search = ""
         } label: {
-          Text("Clear search", tableName: "Quests")
+          Text("Clear Search", tableName: "Quests")
         }
         .buttonStyle(.shadowBordered)
         .accessibilityIdentifier(QuestsAccessibilityID.listClearSearch)

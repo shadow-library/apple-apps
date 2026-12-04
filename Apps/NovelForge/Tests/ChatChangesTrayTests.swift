@@ -163,7 +163,7 @@ struct ChatChangesTrayTests {
 
     #expect(ChatTrayText.detail(faulted) == "1 action stopped before it ran. Novel Forge tries it again the next time it opens.")
     #expect(ChatTrayText.detail(givenUp)?.hasPrefix("2 actions stopped before they ran, and Novel Forge has stopped retrying") == true)
-    #expect(ChatTrayText.detail(elsewhere) == "1 action hasn't finished on the device that applied this card.")
+    #expect(ChatTrayText.detail(elsewhere) == "1 action hasn’t finished on the device that applied this card.")
     #expect(ChatTrayText.detail(.card(conflicts: [0, 2]))?.hasPrefix("2 changes no longer match") == true)
     #expect(ChatTrayText.detail(.elsewhere(nil)) == nil)
     #expect(ChatTrayText.code(faulted) == "DRF_013" && ChatTrayText.code(givenUp) == nil && ChatTrayText.code(elsewhere) == nil)

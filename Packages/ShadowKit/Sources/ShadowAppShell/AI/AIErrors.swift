@@ -25,12 +25,12 @@ public enum AIErrors {
     case .dailySpendLimitReached(_, let limit):
       String(
         localized:
-          "Today's AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of \(money(limit)). Raise it in AI settings or try again tomorrow.",
+          "Today’s AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of \(money(limit)). Raise it in AI settings or try again tomorrow.",
         table: "AISettings", bundle: .module)
     case .monthlySpendLimitReached(_, let limit):
       String(
         localized:
-          "This month's AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of \(money(limit)). Raise it in AI settings or wait until next month.",
+          "This month’s AI spend, with any call still waiting for its price counted at an estimate, has reached its limit of \(money(limit)). Raise it in AI settings or wait until next month.",
         table: "AISettings", bundle: .module)
     case .spendUnavailable: String(localized: "Your AI spend so far could not be worked out, so nothing was sent.", table: "AISettings", bundle: .module)
     case .ledger: String(localized: "Your AI cost records could not be read, so nothing was sent.", table: "AISettings", bundle: .module)
@@ -46,9 +46,9 @@ public enum AIErrors {
     case .server: String(localized: "The provider had a problem on its side. Try again later.", table: "AISettings", bundle: .module)
     case .transport(let code) where [.notConnectedToInternet, .dataNotAllowed].contains(code): String(localized: "This device is offline.", table: "AISettings", bundle: .module)
     case .transport: String(localized: "The provider could not be reached.", table: "AISettings", bundle: .module)
-    case .cancelled: String(localized: "The check was cancelled.", table: "AISettings", bundle: .module)
+    case .cancelled: String(localized: "The check was canceled.", table: "AISettings", bundle: .module)
     case .credentialUnreadable(let reason): headline(for: reason)
-    default: String(localized: "The provider's reply could not be used.", table: "AISettings", bundle: .module)
+    default: String(localized: "The provider’s reply could not be used.", table: "AISettings", bundle: .module)
     }
   }
 
@@ -60,7 +60,8 @@ public enum AIErrors {
 
   public static func headline(for error: CredentialReadError) -> String {
     switch error {
-    case .keychainUnavailable: String(localized: "This build cannot use the keychain on this device, so it cannot keep or read AI keys.", table: "AISettings", bundle: .module)
+    case .keychainUnavailable:
+      String(localized: "This copy of the app cannot use the keychain on this device, so it cannot keep or read AI keys.", table: "AISettings", bundle: .module)
     case .deviceLocked: String(localized: "Unlock this device to use the keychain, then try again.", table: "AISettings", bundle: .module)
     case .malformed: String(localized: "Your saved key is not a key that can be sent. Paste it again in AI settings.", table: "AISettings", bundle: .module)
     case .unreadable: String(localized: "Your saved key could not be read from the keychain. Try again in a moment.", table: "AISettings", bundle: .module)

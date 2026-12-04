@@ -106,7 +106,7 @@ private struct HistoryScreen: View {
           Button {
             generation += 1
           } label: {
-            Text("Try again", tableName: "Reflect")
+            Text("Try Again", tableName: "Reflect")
           }
           .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(ReflectAccessibilityID.historyRetry)
@@ -143,7 +143,7 @@ private struct HistoryScreen: View {
         Button {
           model.clearFilters()
         } label: {
-          Text("Clear the filters", tableName: "Reflect")
+          Text("Clear the Filters", tableName: "Reflect")
         }
         .buttonStyle(.shadowBordered)
         .accessibilityIdentifier(ReflectAccessibilityID.historyClearFilters)

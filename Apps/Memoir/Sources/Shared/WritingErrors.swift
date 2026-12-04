@@ -167,7 +167,7 @@ enum WritingErrors {
     case "FIN_004": String(localized: "That subscription no longer exists.", table: "Writing")
     case "FIN_005": String(localized: "That category no longer exists.", table: "Writing")
     case "FIN_006": String(localized: "A saved expense’s currency can’t be changed. Delete it and add it again.", table: "Writing")
-    case "FIN_007": String(localized: "Uncategorised and Subscriptions are always kept, so they can’t be archived.", table: "Writing")
+    case "FIN_007": String(localized: "Uncategorized and Subscriptions are always kept, so they can’t be archived.", table: "Writing")
     case "MET_002": String(localized: "That metric no longer exists.", table: "Writing")
     case "MET_003": String(localized: "Built-in metrics can’t be changed.", table: "Writing")
     default: nil

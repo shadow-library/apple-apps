@@ -31,7 +31,7 @@ struct OpenRouterSignInButton: View {
         }
       }
       if case .failed(let error) = model.signIn { ShadowValidationMessage(error.text, identifier: ShellAccessibilityID.aiSignInFailure.id) }
-      Text("Or paste a key you made on OpenRouter's site.", tableName: "AISettings", bundle: .module)
+      Text("Or paste a key you made on OpenRouter’s site.", tableName: "AISettings", bundle: .module)
         .shadowFont(.footnote)
         .foregroundStyle(ShadowColor.textSecondary)
     }

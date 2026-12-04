@@ -18,7 +18,7 @@ struct ReceiptFormSection: View {
         LabeledContent {
           expense.receipt == nil ? Text("No receipt", tableName: "Receipts") : Text("Receipt attached", tableName: "Receipts")
         } label: {
-          Text("Receipt photo", tableName: "Receipts")
+          Text("Receipt Photo", tableName: "Receipts")
         }
         .accessibilityIdentifier(ReceiptsAccessibilityID.formStatus)
       } footer: {
@@ -64,7 +64,7 @@ private struct ReceiptDraftSection: View {
         .accessibilityIdentifier(ReceiptsAccessibilityID.formRemoveFailed)
       }
     } header: {
-      Text("Receipt photo", tableName: "Receipts")
+      Text("Receipt Photo", tableName: "Receipts")
     } footer: {
       Text(
         "The photo is kept with this expense once you save it. Reading it fills the form for you to check — nothing is saved until you do.", tableName: "Receipts")
@@ -136,7 +136,7 @@ private struct ReceiptPhotoRow: View {
       .clipShape(RoundedRectangle(cornerRadius: Radius.sm))
       .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: Spacing.space05) {
-        Text("Receipt photo", tableName: "Receipts").foregroundStyle(ShadowColor.textPrimary)
+        Text("Receipt Photo", tableName: "Receipts").foregroundStyle(ShadowColor.textPrimary)
         Text(verbatim: photo.data.count.formatted(.byteCount(style: .file))).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
       }
       Spacer(minLength: Spacing.space2)

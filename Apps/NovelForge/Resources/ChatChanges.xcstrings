@@ -1,7 +1,7 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%lld actions haven't finished on the device that applied this card.": {
+    "%lld actions haven’t finished on the device that applied this card.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -10,13 +10,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld action hasn't finished on the device that applied this card."
+                  "value": "%lld action hasn’t finished on the device that applied this card."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld actions haven't finished on the device that applied this card."
+                  "value": "%lld actions haven’t finished on the device that applied this card."
                 }
               }
             }
@@ -24,7 +24,7 @@
         }
       }
     },
-    "%lld actions still didn't run.": {
+    "%lld actions still didn’t run.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -33,13 +33,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld action still didn't run."
+                  "value": "%lld action still didn’t run."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld actions still didn't run."
+                  "value": "%lld actions still didn’t run."
                 }
               }
             }
@@ -348,24 +348,24 @@
         }
       }
     },
-    "It was folded into the chat's summary, so it can't be answered now.": {
+    "It was folded into the chat’s summary, so it can’t be answered now.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It was folded into the chat's summary, so it can't be answered now."
+            "value": "It was folded into the chat’s summary, so it can’t be answered now."
           }
         }
       }
     },
-    "It was folded into the chat's summary, so it can't be answered now. Send it again for a reply.": {
+    "It was folded into the chat’s summary, so it can’t be answered now. Send it again for a reply.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It was folded into the chat's summary, so it can't be answered now. Send it again for a reply."
+            "value": "It was folded into the chat’s summary, so it can’t be answered now. Send it again for a reply."
           }
         }
       }
@@ -558,13 +558,13 @@
         }
       }
     },
-    "The actions couldn't run again.": {
+    "The actions couldn’t run again.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The actions couldn't run again."
+            "value": "The actions couldn’t run again."
           }
         }
       }
@@ -602,24 +602,24 @@
         }
       }
     },
-    "This device can't read it, or a passage it points at, so it can't be answered here.": {
+    "This device can’t read it, or a passage it points at, so it can’t be answered here.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device can't read it, or a passage it points at, so it can't be answered here."
+            "value": "This device can’t read it, or a passage it points at, so it can’t be answered here."
           }
         }
       }
     },
-    "This device can't read it, or a passage it points at.": {
+    "This device can’t read it, or a passage it points at.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device can't read it, or a passage it points at."
+            "value": "This device can’t read it, or a passage it points at."
           }
         }
       }
@@ -679,13 +679,13 @@
         }
       }
     },
-    "Your message didn't get a reply": {
+    "Your message didn’t get a reply": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your message didn't get a reply"
+            "value": "Your message didn’t get a reply"
           }
         }
       }

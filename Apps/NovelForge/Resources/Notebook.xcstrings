@@ -763,13 +763,13 @@
         }
       }
     },
-    "The earlier wording is kept in the entry's history.": {
+    "The earlier wording is kept in the entry’s history.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The earlier wording is kept in the entry's history."
+            "value": "The earlier wording is kept in the entry’s history."
           }
         }
       }

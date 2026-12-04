@@ -54,8 +54,8 @@ enum WriterDisplay {
     switch snapshot.role {
     case .repair:
       total > 1 && number == total
-        ? String(localized: "The repair: the earlier attempt's draft plus the check's note — this became the chapter.", table: "Costs")
-        : String(localized: "The repair: the earlier attempt's draft plus the check's note.", table: "Costs")
+        ? String(localized: "The repair: the earlier attempt’s draft plus the check’s note — this became the chapter.", table: "Costs")
+        : String(localized: "The repair: the earlier attempt’s draft plus the check’s note.", table: "Costs")
     case .draft:
       total > 1 && number < total
         ? String(localized: "First draft. A check found a problem, so it was repaired.", table: "Costs")
@@ -217,7 +217,7 @@ struct WriterInspector: View {
     case .loaded(let runs) where runs.isEmpty:
       ShadowContentUnavailable(
         Text("Nothing stored on this device", tableName: "Costs"), systemImage: "doc.text.magnifyingglass",
-        message: Text("The writer's view keeps exactly what the AI writer was sent, on the device that wrote this chapter.", tableName: "Costs")
+        message: Text("The writer’s view keeps exactly what the AI writer was sent, on the device that wrote this chapter.", tableName: "Costs")
       )
       .frame(maxWidth: .infinity, minHeight: 200)
     case .loaded(let runs):
@@ -275,7 +275,7 @@ struct WriterInspector: View {
   private var safeguards: some View {
     ShadowGroupedSection {
       VStack(alignment: .leading, spacing: Spacing.space2) {
-        safeguard(Text("1 · Kept back.", tableName: "Costs"), Text("A locked secret's truth isn't in the material at all — the app enforces this.", tableName: "Costs"))
+        safeguard(Text("1 · Kept back.", tableName: "Costs"), Text("A locked secret’s truth isn’t in the material at all — the app enforces this.", tableName: "Costs"))
         safeguard(
           Text("2 · Give-away words scrubbed.", tableName: "Costs"),
           Text("Words that would give a secret away are removed from what the writer reads. This catches the words, not every paraphrase.", tableName: "Costs"))
@@ -307,7 +307,7 @@ private struct WriterAttemptView: View {
       if view.summary.isolated {
         ShadowCallout(
           Text("Walled off", tableName: "Costs"),
-          message: Text("This is an unrestricted chapter, so what the writer was sent isn't shown here.", tableName: "Costs"), intent: .warning
+          message: Text("This is an unrestricted chapter, so what the writer was sent isn’t shown here.", tableName: "Costs"), intent: .warning
         ) { EmptyView() }
       } else {
         meta
@@ -382,7 +382,7 @@ struct ChapterDetailsSheet: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
       Picker(selection: $tab) {
-        Text("Writer's view", tableName: "Costs").tag(Tab.writer)
+        Text("Writer’s view", tableName: "Costs").tag(Tab.writer)
         Text("Cost", tableName: "Costs").tag(Tab.cost)
       } label: {
         Text("Chapter details", tableName: "Costs")

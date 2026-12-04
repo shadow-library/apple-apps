@@ -69,7 +69,7 @@ struct CostsRunChargesTests {
     #expect(runs.map(\.run) == [2, 1])
     #expect(runs.map { RunChargesDisplay.amount($0.cost) } == ["$0.010", "$0.060"])
     #expect(RunChargesDisplay.amount(total) == "$0.070")
-    #expect(RunChargesDisplay.detail(total) == "3 calls · 6k tokens")
+    #expect(RunChargesDisplay.detail(total) == "3 calls · 6K tokens")
   }
 
   @Test func shouldCountACallTwoAttemptsNameOnce() async throws {
@@ -120,11 +120,13 @@ struct CostsRunChargesTests {
     #expect(RunChargesDisplay.state(runs: .available([]), total: .available(.zero)) == .empty)
   }
 
-  @Test func shouldKeepTokenCountsCompactAsTheReferenceDoes() {
-    #expect(RunChargesDisplay.tokens(TokenUsage(input: 900, output: 99)) == "999")
-    #expect(RunChargesDisplay.tokens(TokenUsage(input: 1_000, output: 0)) == "1k")
-    #expect(RunChargesDisplay.tokens(TokenUsage(input: 12_300, output: 0)) == "12.3k")
-    #expect(RunChargesDisplay.tokens(TokenUsage(input: 250_400, output: 0)) == "250k")
-    #expect(RunChargesDisplay.tokens(TokenUsage(input: 2_500_000, output: 0)) == "2.5M")
+  @Test func shouldFormatTokenCountsAsTheLocaleWritesCompactNumbers() {
+    let english = Locale(identifier: "en_US")
+    #expect(RunChargesDisplay.tokens(TokenUsage(input: 900, output: 99), locale: english) == "999")
+    #expect(RunChargesDisplay.tokens(TokenUsage(input: 1_000, output: 0), locale: english) == "1K")
+    #expect(RunChargesDisplay.tokens(TokenUsage(input: 12_300, output: 0), locale: english) == "12K")
+    #expect(RunChargesDisplay.tokens(TokenUsage(input: 250_400, output: 0), locale: english) == "250K")
+    #expect(RunChargesDisplay.tokens(TokenUsage(input: 2_500_000, output: 0), locale: english) == "2.5M")
+    #expect(RunChargesDisplay.tokens(TokenUsage(input: 2_500_000, output: 0), locale: Locale(identifier: "de_DE")).hasPrefix("2,5"))
   }
 }

@@ -4,7 +4,7 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// memoir-web's "View receipt" on an expense's detail, opening the receipt photo in a sheet.
+/// memoir-web's "View Receipt" on an expense's detail, opening the receipt photo in a sheet.
 struct ReceiptViewerButton: View {
   let receipt: UUID
   let subject: String
@@ -16,7 +16,7 @@ struct ReceiptViewerButton: View {
     Button {
       isViewing = true
     } label: {
-      Label(title: { Text("View receipt", tableName: "Receipts") }, icon: { Image(systemName: "doc.text.image") })
+      Label(title: { Text("View Receipt", tableName: "Receipts") }, icon: { Image(systemName: "doc.text.image") })
     }
     .buttonStyle(.bordered)
     .accessibilityIdentifier(ReceiptsAccessibilityID.viewerOpen)

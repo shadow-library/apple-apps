@@ -59,7 +59,7 @@ nonisolated struct SyncIndicator: Equatable, Sendable {
     case .quotaFull:
       (
         String(localized: "Sync storage is full", table: "Sync", bundle: .module),
-        String(localized: "There is no room left for this device's changes.", table: "Sync", bundle: .module)
+        String(localized: "There is no room left for this device’s changes.", table: "Sync", bundle: .module)
       )
     case .deleteRefused:
       (
@@ -82,22 +82,22 @@ nonisolated struct SyncIndicator: Equatable, Sendable {
     case .storageRemoved:
       (
         String(localized: "Synced copy removed", table: "Sync", bundle: .module),
-        String(localized: "Your \(app.vaultNoun)'s synced copy is gone from its storage. The \(app.vaultNoun) on this device is untouched.", table: "Sync", bundle: .module)
+        String(localized: "Your \(app.vaultNoun)’s synced copy is gone from its storage. The \(app.vaultNoun) on this device is untouched.", table: "Sync", bundle: .module)
       )
     case .zoneLost(.purged):
       (
         String(localized: "iCloud data deleted", table: "Sync", bundle: .module),
-        String(localized: "\(app.displayName)'s iCloud data was deleted in Settings. The \(app.vaultNoun) on this device is untouched.", table: "Sync", bundle: .module)
+        String(localized: "\(app.displayName)’s iCloud data was deleted in Settings. The \(app.vaultNoun) on this device is untouched.", table: "Sync", bundle: .module)
       )
     case .zoneLost(.encryptedDataReset):
       (
         String(localized: "iCloud encrypted data was reset", table: "Sync", bundle: .module),
-        String(localized: "Your \(app.vaultNoun)'s iCloud copy was removed with it. The \(app.vaultNoun) on this device is untouched.", table: "Sync", bundle: .module)
+        String(localized: "Your \(app.vaultNoun)’s iCloud copy was removed with it. The \(app.vaultNoun) on this device is untouched.", table: "Sync", bundle: .module)
       )
     case .zoneLost(.missing):
       (
         String(localized: "iCloud copy removed", table: "Sync", bundle: .module),
-        String(localized: "Your \(app.vaultNoun)'s iCloud copy is gone. The \(app.vaultNoun) on this device is untouched.", table: "Sync", bundle: .module)
+        String(localized: "Your \(app.vaultNoun)’s iCloud copy is gone. The \(app.vaultNoun) on this device is untouched.", table: "Sync", bundle: .module)
       )
     case .vaultMismatch:
       (
@@ -111,7 +111,7 @@ nonisolated struct SyncIndicator: Equatable, Sendable {
       )
     case .awaitingKey:
       (
-        String(localized: "Waiting for this \(app.vaultNoun)'s key", table: "Sync", bundle: .module),
+        String(localized: "Waiting for this \(app.vaultNoun)’s key", table: "Sync", bundle: .module),
         String(localized: "The key arrives from your other devices. Until then this device cannot read the synced \(app.vaultNoun).", table: "Sync", bundle: .module)
       )
     case .writingKeyMissing:
@@ -126,7 +126,7 @@ nonisolated struct SyncIndicator: Equatable, Sendable {
       )
     case .wrongClock:
       (
-        String(localized: "This device's clock is wrong", table: "Sync", bundle: .module),
+        String(localized: "This device’s clock is wrong", table: "Sync", bundle: .module),
         String(localized: "Set the date and time to update automatically.", table: "Sync", bundle: .module)
       )
     case .appUpdateRequired:
@@ -141,8 +141,8 @@ nonisolated struct SyncIndicator: Equatable, Sendable {
       )
     case .keychainUnavailable:
       (
-        String(localized: "Sync needs a signed build", table: "Sync", bundle: .module),
-        String(localized: "This build cannot use the keychain that keeps your \(app.vaultNoun)'s key, so nothing syncs here.", table: "Sync", bundle: .module)
+        String(localized: "Sync can’t run in this copy of the app", table: "Sync", bundle: .module),
+        String(localized: "This copy of the app cannot use the keychain that keeps your \(app.vaultNoun)’s key, so nothing syncs here.", table: "Sync", bundle: .module)
       )
     case .settingsUnreadable:
       (

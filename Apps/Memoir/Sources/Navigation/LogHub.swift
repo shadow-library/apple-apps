@@ -19,7 +19,7 @@ struct LogHub: View {
         Text(Self.footer(listing: destinations)).accessibilityIdentifier(NavigationAccessibilityID.logHubFooter)
       }
     }
-    .navigationTitle(Text("Quick log", tableName: "Navigation"))
+    .navigationTitle(Text("Quick Log", tableName: "Navigation"))
     .shadowScreen(.root)
   }
 

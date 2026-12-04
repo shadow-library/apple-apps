@@ -467,13 +467,13 @@
         }
       }
     },
-    "%lld%% kept so far": {
+    "%@ kept so far": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld%% kept so far"
+            "value": "%@ kept so far"
           }
         }
       }
@@ -1073,13 +1073,13 @@
         }
       }
     },
-    "Create your first quest": {
+    "Create Your First Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create your first quest"
+            "value": "Create Your First Quest"
           }
         }
       }
@@ -1106,24 +1106,24 @@
         }
       }
     },
-    "Crown · this week · day %lld of %lld · %lld%% kept": {
+    "Crown · this week · day %lld of %lld · %@ kept": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crown · this week · day %lld of %lld · %lld%% kept"
+            "value": "Crown · this week · day %lld of %lld · %@ kept"
           }
         }
       }
     },
-    "Crown · today · %lld%% kept": {
+    "Crown · today · %@ kept": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crown · today · %lld%% kept"
+            "value": "Crown · today · %@ kept"
           }
         }
       }
@@ -1183,13 +1183,13 @@
         }
       }
     },
-    "Experience towards level %lld": {
+    "Experience toward level %lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Experience towards level %lld"
+            "value": "Experience toward level %lld"
           }
         }
       }
@@ -1326,35 +1326,35 @@
         }
       }
     },
-    "Keep the plan": {
+    "Keep the Plan": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep the plan"
+            "value": "Keep the Plan"
           }
         }
       }
     },
-    "Keep the recovery quest": {
+    "Keep the Recovery Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep the recovery quest"
+            "value": "Keep the Recovery Quest"
           }
         }
       }
     },
-    "Keep today": {
+    "Keep Today": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep today"
+            "value": "Keep Today"
           }
         }
       }
@@ -1458,13 +1458,13 @@
         }
       }
     },
-    "Log a side quest": {
+    "Log a Side Quest": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Log a side quest"
+            "value": "Log a Side Quest"
           }
         }
       }
@@ -1480,13 +1480,13 @@
         }
       }
     },
-    "Mark kept": {
+    "Mark Kept": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mark kept"
+            "value": "Mark Kept"
           }
         }
       }
@@ -1579,24 +1579,24 @@
         }
       }
     },
-    "Move it": {
+    "Move It": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Move it"
+            "value": "Move It"
           }
         }
       }
     },
-    "Move it anyway": {
+    "Move It Anyway": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Move it anyway"
+            "value": "Move It Anyway"
           }
         }
       }
@@ -1854,13 +1854,13 @@
         }
       }
     },
-    "Plan tomorrow": {
+    "Plan Tomorrow": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plan tomorrow"
+            "value": "Plan Tomorrow"
           }
         }
       }
@@ -2228,24 +2228,24 @@
         }
       }
     },
-    "See recovery choices": {
+    "See Recovery Choices": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See recovery choices"
+            "value": "See Recovery Choices"
           }
         }
       }
     },
-    "See the week": {
+    "See the Week": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See the week"
+            "value": "See the Week"
           }
         }
       }
@@ -2767,13 +2767,13 @@
         }
       }
     },
-    "Write a line about today": {
+    "Write a Line About Today": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Write a line about today"
+            "value": "Write a Line About Today"
           }
         }
       }

@@ -153,7 +153,7 @@ struct ChatPlanCard: View {
     case .unrestricted?:
       field(Text("Content for this chapter", tableName: "PlanCard"), String(localized: "Unrestricted", table: "PlanCard"))
       hint(unrestrictedNote)
-    case .novel?: field(Text("Content for this chapter", tableName: "PlanCard"), String(localized: "Follows the novel's setting", table: "PlanCard"))
+    case .novel?: field(Text("Content for this chapter", tableName: "PlanCard"), String(localized: "Follows the novel’s setting", table: "PlanCard"))
     case nil: EmptyView()
     }
   }
@@ -188,7 +188,7 @@ struct ChatPlanCard: View {
       let kept = plan.keptBack(chapterIsEnding: labels.chapterIsEnding).joined(separator: ", ")
       hint(
         Text(
-          "Kept from the writer: \(kept). You can't add these here; a locked secret goes in only once its conditions are met. The Writer's view shows exactly what was sent.",
+          "Kept from the writer: \(kept). You can’t add these here; a locked secret goes in only once its conditions are met. The Writer’s view shows exactly what was sent.",
           tableName: "PlanCard"))
     }
   }
@@ -399,13 +399,13 @@ nonisolated struct PlanCardContent: Equatable, Sendable {
     let ending = isEnding || chapterIsEnding ? [] : [String(localized: "how the book ends", table: "PlanCard")]
     return ending + [
       String(localized: "later volumes and their goals", table: "PlanCard"),
-      String(localized: "planner-only pages (the organised timeline and open questions)", table: "PlanCard"),
+      String(localized: "planner-only pages (the organized timeline and open questions)", table: "PlanCard"),
     ]
   }
 
   // plan-card.ts:78-79
   static let alwaysSent = Text(
-    "Always: this plan, how the last chapter ended, the characters on stage and what their points of view know, the book's rules, the volume's goal and your style. If it can't all fit, you'll be told what was cut.",
+    "Always: this plan, how the last chapter ended, the characters on stage and what their points of view know, the book’s rules, the volume’s goal and your style. If it can’t all fit, you’ll be told what was cut.",
     tableName: "PlanCard")
 
   // PlanCard.tsx:105-108
@@ -413,7 +413,7 @@ nonisolated struct PlanCardContent: Equatable, Sendable {
     "Every step for this chapter — writing, repairs, revisions, its summary and checks — uses a model that allows dark content. The chapter is then walled off: not searched, quoted or read by the chat. The next chapter sees only a short summary and what changed (where people are, injuries, who learned what), which you check and edit before moving on.",
     tableName: "PlanCard")
   static let unrestrictedUnavailableNote = Text(
-    "Unrestricted writing isn't available right now, so this chapter can't be written until it is.", tableName: "PlanCard")
+    "Unrestricted writing isn’t available right now, so this chapter can’t be written until it is.", tableName: "PlanCard")
   static let unrestrictedAgeNote = Text(
     "This chapter can be written on this device once you confirm your age for unrestricted writing in Settings.", tableName: "PlanCard")
   static let unrestrictedModelNote = Text("This chapter can be written once a model is chosen for unrestricted writing.", tableName: "PlanCard")

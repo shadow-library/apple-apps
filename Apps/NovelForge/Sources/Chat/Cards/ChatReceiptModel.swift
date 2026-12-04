@@ -79,7 +79,7 @@ final class ChatReceiptModel {
   func failure(of op: ChatOp) -> String? {
     guard state(of: op) == .failed else { return nil }
     let reason = snapshot?.failures[op.index].map(ChatCardsErrors.failure) ?? ChatCardsErrors.failure("")
-    return String(localized: "Couldn't be saved: \(reason)", table: "ChatCards")
+    return String(localized: "Couldn’t be saved: \(reason)", table: "ChatCards")
   }
 
   var canUndoAll: Bool { snapshot?.isRevertible == true && !isLocked }
@@ -250,8 +250,8 @@ enum ChatChangeCopy {
   static func stopped(_ direction: ChatChangeDirection, at failed: String, moved: [String]) -> String {
     let lead =
       switch direction {
-      case .undo: String(localized: "Stopped at “\(failed)”, so this wasn't undone.", table: "ChatCards")
-      case .redo: String(localized: "Stopped at “\(failed)”, so this wasn't redone.", table: "ChatCards")
+      case .undo: String(localized: "Stopped at “\(failed)”, so this wasn’t undone.", table: "ChatCards")
+      case .redo: String(localized: "Stopped at “\(failed)”, so this wasn’t redone.", table: "ChatCards")
       }
     return lead + alreadyMoved(direction, moved)
   }

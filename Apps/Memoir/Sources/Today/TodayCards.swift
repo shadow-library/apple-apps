@@ -47,10 +47,10 @@ struct TodayComingBack: View {
   var body: some View {
     ShadowCallout(title, message: message, intent: .info, systemImage: "arrow.uturn.left.circle") {
       HStack(spacing: Spacing.space2) {
-        ModuleLink(MemoirRoute.hero(.comingBack)) { Text("See recovery choices", tableName: "Today") }
+        ModuleLink(MemoirRoute.hero(.comingBack)) { Text("See Recovery Choices", tableName: "Today") }
           .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(TodayAccessibilityID.comingBackSeeRecoveryChoices)
-        ModuleLink(MemoirRoute.destination(.planningBoard)) { Text("See the week", tableName: "Today") }
+        ModuleLink(MemoirRoute.destination(.planningBoard)) { Text("See the Week", tableName: "Today") }
           .buttonStyle(.shadowPlain)
           .accessibilityIdentifier(TodayAccessibilityID.comingBackSeeTheWeek)
       }
@@ -102,7 +102,7 @@ struct TodayRecoveryCard: View {
         if case .unavailable(let block) = offer.complete {
           Text(verbatim: QuestActionCopy.blocked(block, for: .complete)).todayNote()
         } else {
-          Button(action: keep) { Text("Keep the recovery quest", tableName: "Today") }
+          Button(action: keep) { Text("Keep the Recovery Quest", tableName: "Today") }
             .buttonStyle(.shadowFilled)
             .disabled(isBusy)
             .accessibilityIdentifier(TodayAccessibilityID.recoveryKeep)
@@ -149,10 +149,10 @@ struct TodayRecoverySheet: View {
     .shadowFittedDetents()
     .shadowSheetStyle(.form)
     .shadowSheetHeader(
-      Text("Keep the recovery quest", tableName: "Today"),
+      Text("Keep the Recovery Quest", tableName: "Today"),
       contentInsets: .none, cancel: ShadowSheetCancel(Text("Cancel", tableName: "Today"), identifier: TodayAccessibilityID.recoveryCancel) { dismiss() },
       confirm: ShadowSheetConfirm(
-        Text("Mark kept", tableName: "Today"), isDisabled: model.actions.isCompletingRecovery, submitShortcut: true, identifier: TodayAccessibilityID.recoveryConfirm
+        Text("Mark Kept", tableName: "Today"), isDisabled: model.actions.isCompletingRecovery, submitShortcut: true, identifier: TodayAccessibilityID.recoveryConfirm
       ) { keep() })
   }
 
@@ -188,7 +188,7 @@ struct TodayNothingDue: View {
         }
       }
       .todayNote()
-      ModuleLink(MemoirRoute.destination(.planningBoard)) { Text("See the week", tableName: "Today") }
+      ModuleLink(MemoirRoute.destination(.planningBoard)) { Text("See the Week", tableName: "Today") }
         .buttonStyle(.shadowPlain)
         .accessibilityIdentifier(TodayAccessibilityID.nothingDueSeeTheWeek)
     }
@@ -209,7 +209,7 @@ struct TodayFirstDay: View {
           "A quest is a promise you keep to yourself, not a task. Start with one that takes ten minutes — it is easier to keep a small promise every day than a large one twice.",
           tableName: "Today"), identifier: TodayAccessibilityID.firstDayCard
       ) {
-        ModuleLink(MemoirRoute.quest(.new)) { Text("Create your first quest", tableName: "Today") }
+        ModuleLink(MemoirRoute.quest(.new)) { Text("Create Your First Quest", tableName: "Today") }
           .buttonStyle(.shadowFilled)
           .accessibilityIdentifier(TodayAccessibilityID.firstDayCreateQuest)
       }
@@ -222,7 +222,7 @@ struct TodayFirstDay: View {
           "Expenses, meals, weight and journal entries all work before your first quest exists. Side quests earn XP on their own.", tableName: "Today"
         )
         .todayNote()
-        ModuleLink(MemoirRoute.destination(.sideQuests)) { Text("Log a side quest", tableName: "Today") }
+        ModuleLink(MemoirRoute.destination(.sideQuests)) { Text("Log a Side Quest", tableName: "Today") }
           .buttonStyle(.shadowPlain)
           .accessibilityIdentifier(TodayAccessibilityID.firstDayLogSideQuest)
       }
@@ -241,10 +241,10 @@ struct TodayDayEndCard: View {
       Text("End of day", tableName: "Today").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
       Text(verbatim: detail).todayNote()
       HStack(spacing: Spacing.space2) {
-        ModuleLink(MemoirRoute.destination(.journal)) { Text("Write a line about today", tableName: "Today") }
+        ModuleLink(MemoirRoute.destination(.journal)) { Text("Write a Line About Today", tableName: "Today") }
           .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(TodayAccessibilityID.dayEndWriteJournal)
-        ModuleLink(MemoirRoute.destination(.planningBoard)) { Text("Plan tomorrow", tableName: "Today") }
+        ModuleLink(MemoirRoute.destination(.planningBoard)) { Text("Plan Tomorrow", tableName: "Today") }
           .buttonStyle(.shadowPlain)
           .accessibilityIdentifier(TodayAccessibilityID.dayEndPlanTomorrow)
       }

@@ -245,13 +245,13 @@
         }
       }
     },
-    "Choose a start time": {
+    "Choose a Start Time": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a start time"
+            "value": "Choose a Start Time"
           }
         }
       }
@@ -355,13 +355,13 @@
         }
       }
     },
-    "Create it and start": {
+    "Create It and Start": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create it and start"
+            "value": "Create It and Start"
           }
         }
       }
@@ -1048,13 +1048,13 @@
         }
       }
     },
-    "Restore from an export…": {
+    "Restore from an Export…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore from an export…"
+            "value": "Restore from an Export…"
           }
         }
       }
@@ -1114,13 +1114,13 @@
         }
       }
     },
-    "Set up": {
+    "Set Up": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set up"
+            "value": "Set Up"
           }
         }
       }
@@ -1290,13 +1290,13 @@
         }
       }
     },
-    "Time zone": {
+    "Time Zone": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time zone"
+            "value": "Time Zone"
           }
         }
       }
@@ -1323,13 +1323,13 @@
         }
       }
     },
-    "Try again": {
+    "Try Again": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try again"
+            "value": "Try Again"
           }
         }
       }

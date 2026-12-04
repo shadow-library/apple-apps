@@ -21,12 +21,12 @@
         }
       }
     },
-    "Choose a folder outside %@'s own data.": {
+    "Choose a folder outside %@’s own data.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a folder outside %@'s own data."
+            "value": "Choose a folder outside %@’s own data."
           }
         }
       }
@@ -231,12 +231,12 @@
         }
       }
     },
-    "Create a Vault Here": {
+    "Create a %@ Here": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create a Vault Here"
+            "value": "Create a %@ Here"
           }
         }
       }
@@ -251,12 +251,12 @@
         }
       }
     },
-    "Join the Vault Found Here": {
+    "Join the %@ Found Here": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join the Vault Found Here"
+            "value": "Join the %@ Found Here"
           }
         }
       }
@@ -301,12 +301,12 @@
         }
       }
     },
-    "Sync is on. This device waits for your %@'s key from one of your other devices.": {
+    "Sync is on. This device waits for your %@’s key from one of your other devices.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sync is on. This device waits for your %@'s key from one of your other devices."
+            "value": "Sync is on. This device waits for your %@’s key from one of your other devices."
           }
         }
       }
@@ -381,22 +381,22 @@
         }
       }
     },
-    "This device's sync settings could not be read, so sync stopped. Turn it on again to choose where your %@ syncs.": {
+    "This device’s sync settings could not be read, so sync stopped. Turn it on again to choose where your %@ syncs.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device's sync settings could not be read, so sync stopped. Turn it on again to choose where your %@ syncs."
+            "value": "This device’s sync settings could not be read, so sync stopped. Turn it on again to choose where your %@ syncs."
           }
         }
       }
     },
-    "A newer version of %@ saved this device's sync settings. Update %@ to sync.": {
+    "A newer version of %@ saved this device’s sync settings. Update %@ to sync.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A newer version of %@ saved this device's sync settings. Update %@ to sync."
+            "value": "A newer version of %@ saved this device’s sync settings. Update %@ to sync."
           }
         }
       }
@@ -471,42 +471,42 @@
         }
       }
     },
-    "Google Drive's hidden app data folder.": {
+    "Google Drive’s hidden app data folder.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google Drive's hidden app data folder."
+            "value": "Google Drive’s hidden app data folder."
           }
         }
       }
     },
-    "This build of %@ was not signed for iCloud, so it cannot use it.": {
+    "This copy of %@ is not set up for iCloud, so it cannot use it.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This build of %@ was not signed for iCloud, so it cannot use it."
+            "value": "This copy of %@ is not set up for iCloud, so it cannot use it."
           }
         }
       }
     },
-    "Not available yet: %@ is not registered with Microsoft, so it cannot sign in to OneDrive.": {
+    "OneDrive sync is not available in %@ yet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not available yet: %@ is not registered with Microsoft, so it cannot sign in to OneDrive."
+            "value": "OneDrive sync is not available in %@ yet."
           }
         }
       }
     },
-    "Not available yet: %@ is not registered with Google, so it cannot sign in to Google Drive.": {
+    "Google Drive sync is not available in %@ yet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not available yet: %@ is not registered with Google, so it cannot sign in to Google Drive."
+            "value": "Google Drive sync is not available in %@ yet."
           }
         }
       }
@@ -571,32 +571,32 @@
         }
       }
     },
-    "The endpoint must start with https://. Plain http:// works only for this device's own address.": {
+    "The endpoint must start with https://. Plain http:// works only for this device’s own address.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The endpoint must start with https://. Plain http:// works only for this device's own address."
+            "value": "The endpoint must start with https://. Plain http:// works only for this device’s own address."
           }
         }
       }
     },
-    "Enter the service's address, such as https://s3.eu-west-1.amazonaws.com, with no path.": {
+    "Enter the service’s address, such as https://s3.eu-west-1.amazonaws.com, with no path.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter the service's address, such as https://s3.eu-west-1.amazonaws.com, with no path."
+            "value": "Enter the service’s address, such as https://s3.eu-west-1.amazonaws.com, with no path."
           }
         }
       }
     },
-    "Enter the bucket's region in lowercase, such as eu-west-1. Some services use auto.": {
+    "Enter the bucket’s region in lowercase, such as eu-west-1. Some services use auto.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter the bucket's region in lowercase, such as eu-west-1. Some services use auto."
+            "value": "Enter the bucket’s region in lowercase, such as eu-west-1. Some services use auto."
           }
         }
       }
@@ -771,12 +771,12 @@
         }
       }
     },
-    "This build of %@ cannot use the keychain on this device, so it cannot sync.": {
+    "This copy of %@ cannot use the keychain on this device, so it cannot sync.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This build of %@ cannot use the keychain on this device, so it cannot sync."
+            "value": "This copy of %@ cannot use the keychain on this device, so it cannot sync."
           }
         }
       }
@@ -871,12 +871,12 @@
         }
       }
     },
-    "Setting up sync was cancelled before anything was written.": {
+    "Setting up sync was canceled before anything was written.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Setting up sync was cancelled before anything was written."
+            "value": "Setting up sync was canceled before anything was written."
           }
         }
       }
@@ -981,22 +981,22 @@
         }
       }
     },
-    "This device's latest changes could not be sent first. Try again once sync is up to date.": {
+    "This device’s latest changes could not be sent first. Try again once sync is up to date.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device's latest changes could not be sent first. Try again once sync is up to date."
+            "value": "This device’s latest changes could not be sent first. Try again once sync is up to date."
           }
         }
       }
     },
-    "This device does not have your %@'s key yet.": {
+    "This device does not have your %@’s key yet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device does not have your %@'s key yet."
+            "value": "This device does not have your %@’s key yet."
           }
         }
       }
@@ -1221,12 +1221,12 @@
         }
       }
     },
-    "Sync keeps your %@'s keys in the keychain, and the system refuses the keychain to a build signed without a development team. Use a build signed with a team to sync on this device.": {
+    "Sync keeps your %@’s keys in the keychain, and this copy of the app is not allowed to use it, so it cannot sync on this device.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sync keeps your %@'s keys in the keychain, and the system refuses the keychain to a build signed without a development team. Use a build signed with a team to sync on this device."
+            "value": "Sync keeps your %@’s keys in the keychain, and this copy of the app is not allowed to use it, so it cannot sync on this device."
           }
         }
       }

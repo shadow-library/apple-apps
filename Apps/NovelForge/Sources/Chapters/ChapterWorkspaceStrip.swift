@@ -36,7 +36,7 @@ struct ChapterWorkspaceStrip: View {
         }
         if runtime?.needsAppOpen(line.job) == true { note(ContinuedProcessingText.keepOpen) }
       }
-      if status.jobsUnavailable || isFailed { note(Text("This chapter's jobs can't be read on this device right now.", tableName: "Jobs")) }
+      if status.jobsUnavailable || isFailed { note(Text("This chapter’s jobs can’t be read on this device right now.", tableName: "Jobs")) }
       if let runtime { modeNote(runtime.mode) }
     }
     .task(id: reread) {
@@ -97,7 +97,7 @@ struct ChapterWorkspaceStrip: View {
     switch mode {
     case .starting, .running: EmptyView()
     case .elsewhere:
-      note(Text("Another copy of Novel Forge on this Mac is running this library's jobs, so this copy shows them but doesn't run them.", tableName: "Jobs"))
+      note(Text("Another copy of Novel Forge on this Mac is running this library’s jobs, so this copy shows them but doesn’t run them.", tableName: "Jobs"))
     case .unavailable(let error): note(error.text)
     }
   }

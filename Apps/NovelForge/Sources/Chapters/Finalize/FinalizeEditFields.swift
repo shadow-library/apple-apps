@@ -122,7 +122,7 @@ enum FinalizeEditFields {
       let original = value(field, proposed[field.key])
       let current = values[field.key] ?? original
       if field.required, case .text(let text) = current, text.jsTrim().isEmpty {
-        return .problem(String(localized: "\(field.label) can't be empty.", table: "Finalize"))
+        return .problem(String(localized: "\(field.label) can’t be empty.", table: "Finalize"))
       }
       let next = patchValue(field, current)
       if next == patchValue(field, original) { continue }

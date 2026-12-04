@@ -27,7 +27,7 @@ enum EditorStatus: Equatable {
     case .deleted:
       String(
         localized:
-          "This chapter's draft was removed, so your edits cannot be saved to it. They stay on this device, not in the chapter, and can be shown, copied or discarded from the chapter afterwards.",
+          "This chapter’s draft was removed, so your edits cannot be saved to it. They stay on this device, not in the chapter, and can be shown, copied or discarded from the chapter afterwards.",
         table: "Reader")
     case .idle, .saving, .failed:
       String(

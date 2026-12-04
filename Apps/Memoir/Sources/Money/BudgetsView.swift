@@ -28,7 +28,7 @@ struct BudgetsView: View {
     .toolbar {
       ToolbarItem {
         NavigationLink(value: MemoirRoute.money(.newBudget)) {
-          Label(title: { Text("Add budget", tableName: "Money") }, icon: { Image(systemName: "plus") })
+          Label(title: { Text("Add Budget", tableName: "Money") }, icon: { Image(systemName: "plus") })
         }
         .disabled(model.standings.state.value == .some(nil))
         .shadowBarItem()
@@ -117,7 +117,7 @@ struct EndedBudgets: View {
         Button {
           showsAll = true
         } label: {
-          Text("Show \(ended.count - Self.shownFirst) earlier", tableName: "Money")
+          Text("Show \(ended.count - Self.shownFirst) Earlier", tableName: "Money")
         }
         .accessibilityIdentifier(MoneyAccessibilityID.budgetsEndedShowAll)
       }
@@ -143,7 +143,7 @@ private struct BudgetLink: View {
         Button(role: .destructive) {
           isConfirmingDelete = true
         } label: {
-          Label(title: { Text("Delete budget", tableName: "Money") }, icon: { Image(systemName: "trash") })
+          Label(title: { Text("Delete Budget", tableName: "Money") }, icon: { Image(systemName: "trash") })
         }
         .accessibilityIdentifier(MoneyAccessibilityID.budgetRowDelete(content.id))
       }
@@ -152,7 +152,7 @@ private struct BudgetLink: View {
       Button(role: .destructive) {
         Task { _ = await delete() }
       } label: {
-        Text("Delete budget", tableName: "Money")
+        Text("Delete Budget", tableName: "Money")
       }
       .shadowDestructiveDialogAction()
       .accessibilityIdentifier(MoneyAccessibilityID.budgetsDeleteConfirm)

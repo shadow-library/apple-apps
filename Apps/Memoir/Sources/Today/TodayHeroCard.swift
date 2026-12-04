@@ -115,7 +115,7 @@ struct TodayHeroCard: View {
     } else {
       ProgressView(value: Double(min(level.xpIntoLevel, level.xpForNextLevel)), total: Double(level.xpForNextLevel))
         .progressViewStyle(.shadowLinear)
-        .accessibilityLabel(Text("Experience towards level \(level.level + 1)", tableName: "Today"))
+        .accessibilityLabel(Text("Experience toward level \(level.level + 1)", tableName: "Today"))
       let progress = Text("\(level.xpIntoLevel.formatted()) / \(level.xpForNextLevel.formatted()) XP", tableName: "Today").monospacedDigit()
       let remaining = Text("\(max(0, level.xpForNextLevel - level.xpIntoLevel).formatted()) XP to level \(level.level + 1)", tableName: "Today")
       ViewThatFits(in: .horizontal) {
@@ -160,8 +160,8 @@ struct TodayHeroCard: View {
   private func crownText(_ crown: CrownWindow) -> some View {
     Group {
       switch crown.cadence {
-      case .daily: Text("Crown · today · \(crown.keptPercent)% kept", tableName: "Today")
-      case .weekly: Text("Crown · this week · day \(crown.dayIndex) of \(crown.dayCount) · \(crown.keptPercent)% kept", tableName: "Today")
+      case .daily: Text("Crown · today · \(crown.keptPercent.formatted(.percent)) kept", tableName: "Today")
+      case .weekly: Text("Crown · this week · day \(crown.dayIndex) of \(crown.dayCount) · \(crown.keptPercent.formatted(.percent)) kept", tableName: "Today")
       }
     }
     .shadowFont(.footnote)

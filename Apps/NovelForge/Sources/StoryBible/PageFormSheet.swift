@@ -65,7 +65,7 @@ struct PageFormSheet: View {
       Text("Title", tableName: "StoryBible").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
       TextField(text: text, prompt: titlePrompt) { Text("Title", tableName: "StoryBible") }.shadowField()
       if !form.isCreating {
-        Text("Leave it blank to use the page's first heading.", tableName: "StoryBible").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        Text("Leave it blank to use the page’s first heading.", tableName: "StoryBible").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
     }
   }

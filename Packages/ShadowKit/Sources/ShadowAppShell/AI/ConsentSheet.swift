@@ -69,7 +69,7 @@ struct ConsentSheet: View {
         ? Text("Let the demo use this?", tableName: "AISettings", bundle: .module)
         : Text("Send this to \(model.request.provider.displayName)?", tableName: "AISettings", bundle: .module),
       cancel: ShadowSheetCancel(
-        Text("Don't Allow", tableName: "AISettings", bundle: .module), isDisabled: model.isBusy, identifier: ShellAccessibilityID.consentDeny.id, action: onDeclined),
+        Text("Don’t Allow", tableName: "AISettings", bundle: .module), isDisabled: model.isBusy, identifier: ShellAccessibilityID.consentDeny.id, action: onDeclined),
       confirm: ShadowSheetConfirm(
         Text("Allow", tableName: "AISettings", bundle: .module), isDisabled: !model.canAllow, submitShortcut: true, identifier: ShellAccessibilityID.consentAllow.id
       ) {

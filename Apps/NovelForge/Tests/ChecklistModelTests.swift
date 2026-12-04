@@ -178,7 +178,7 @@ struct ChecklistModelTests {
       #expect(!String(localized: key.reason).isEmpty)
     }
     #expect(String(localized: ProgressItemKey.readerPromise.title) == "Reader promise")
-    #expect(String(localized: ProgressStatus.undecided.title) == "Undecided for now")
+    #expect(String(localized: ProgressStatus.undecided.title) == "Undecided for Now")
   }
 }
 

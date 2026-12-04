@@ -166,13 +166,13 @@
         }
       }
     },
-    "Waiting on you": {
+    "Waiting on You": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting on you"
+            "value": "Waiting on You"
           }
         }
       }

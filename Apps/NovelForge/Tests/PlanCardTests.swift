@@ -292,7 +292,7 @@ struct PlanCardTests {
     }
     #expect(refusals.prefix(4).map(\.code) == ["PLN_006", "PLN_007", "PLN_009", "JOB_002"])
     let unrestricted = JobsErrors.failure(AttemptFailure(code: "AI_024", message: "Unrestricted writing is unavailable"))
-    #expect(unrestricted == PlanCardErrors.headline(code: "AI_024") && unrestricted != String(localized: "The job didn't finish.", table: "Jobs"))
+    #expect(unrestricted == PlanCardErrors.headline(code: "AI_024") && unrestricted != String(localized: "The job didn’t finish.", table: "Jobs"))
   }
 
   @Test func shouldPlanTheNextChapterThenSaveTheCardAsItsBrief() async throws {
@@ -343,7 +343,7 @@ struct PlanCardTests {
   @Test func shouldSayAnActionThatCannotRunIsNotYetAvailable() {
     let bundle = Bundle(for: JobRuntime.self)
     let read = { (key: String) in bundle.localizedString(forKey: key, value: "missing", table: "ChatCards") }
-    #expect(read("Not yet available.") == "Not yet available." && read("This step isn't available yet.") == "This step isn't available yet.")
+    #expect(read("Not yet available.") == "Not yet available." && read("This step isn’t available yet.") == "This step isn’t available yet.")
     #expect(read("Available with chapters.") == "missing" && read("This step becomes available with chapters.") == "missing")
   }
 }

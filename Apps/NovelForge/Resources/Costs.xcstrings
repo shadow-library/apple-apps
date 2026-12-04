@@ -56,13 +56,13 @@
         }
       }
     },
-    "A locked secret's truth isn't in the material at all — the app enforces this.": {
+    "A locked secret’s truth isn’t in the material at all — the app enforces this.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A locked secret's truth isn't in the material at all — the app enforces this."
+            "value": "A locked secret’s truth isn’t in the material at all — the app enforces this."
           }
         }
       }
@@ -441,35 +441,35 @@
         }
       }
     },
-    "The costs of this chapter can't be read on this device right now.": {
+    "The costs of this chapter can’t be read on this device right now.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The costs of this chapter can't be read on this device right now."
+            "value": "The costs of this chapter can’t be read on this device right now."
           }
         }
       }
     },
-    "The repair: the earlier attempt's draft plus the check's note — this became the chapter.": {
+    "The repair: the earlier attempt’s draft plus the check’s note — this became the chapter.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The repair: the earlier attempt's draft plus the check's note — this became the chapter."
+            "value": "The repair: the earlier attempt’s draft plus the check’s note — this became the chapter."
           }
         }
       }
     },
-    "The repair: the earlier attempt's draft plus the check's note.": {
+    "The repair: the earlier attempt’s draft plus the check’s note.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The repair: the earlier attempt's draft plus the check's note."
+            "value": "The repair: the earlier attempt’s draft plus the check’s note."
           }
         }
       }
@@ -485,13 +485,13 @@
         }
       }
     },
-    "The writer's view keeps exactly what the AI writer was sent, on the device that wrote this chapter.": {
+    "The writer’s view keeps exactly what the AI writer was sent, on the device that wrote this chapter.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The writer's view keeps exactly what the AI writer was sent, on the device that wrote this chapter."
+            "value": "The writer’s view keeps exactly what the AI writer was sent, on the device that wrote this chapter."
           }
         }
       }
@@ -507,13 +507,13 @@
         }
       }
     },
-    "This is an unrestricted chapter, so what the writer was sent isn't shown here.": {
+    "This is an unrestricted chapter, so what the writer was sent isn’t shown here.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This is an unrestricted chapter, so what the writer was sent isn't shown here."
+            "value": "This is an unrestricted chapter, so what the writer was sent isn’t shown here."
           }
         }
       }
@@ -551,13 +551,13 @@
         }
       }
     },
-    "Writer's view": {
+    "Writer’s view": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Writer's view"
+            "value": "Writer’s view"
           }
         }
       }

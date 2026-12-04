@@ -23,13 +23,13 @@
         }
       }
     },
-    "Author's note": {
+    "Author’s note": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Author's note"
+            "value": "Author’s note"
           }
         }
       }
@@ -386,13 +386,13 @@
         }
       }
     },
-    "The chapter's text": {
+    "The chapter’s text": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chapter's text"
+            "value": "The chapter’s text"
           }
         }
       }
@@ -408,13 +408,13 @@
         }
       }
     },
-    "This can't be empty.": {
+    "This can’t be empty.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This can't be empty."
+            "value": "This can’t be empty."
           }
         }
       }
@@ -463,35 +463,35 @@
         }
       }
     },
-    "This chapter isn't there any more.": {
+    "This chapter isn’t there any more.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This chapter isn't there any more."
+            "value": "This chapter isn’t there any more."
           }
         }
       }
     },
-    "This chapter's prose stays private, so its summary waits for your review. Save it to keep it.": {
+    "This chapter’s prose stays private, so its summary waits for your review. Save it to keep it.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This chapter's prose stays private, so its summary waits for your review. Save it to keep it."
+            "value": "This chapter’s prose stays private, so its summary waits for your review. Save it to keep it."
           }
         }
       }
     },
-    "This novel isn't there any more.": {
+    "This novel isn’t there any more.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This novel isn't there any more."
+            "value": "This novel isn’t there any more."
           }
         }
       }

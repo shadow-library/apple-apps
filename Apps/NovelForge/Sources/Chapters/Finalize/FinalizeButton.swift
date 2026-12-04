@@ -157,7 +157,7 @@ struct ChapterFinalizeBar: View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
       actions(offer, twoSets: presentation?.twoSets != nil)
       if offer.held == .unknown && offer.canApprove {
-        note(Text("Open blocking findings can't be counted on this device right now.", tableName: "Finalize"))
+        note(Text("Open blocking findings can’t be counted on this device right now.", tableName: "Finalize"))
       }
       if offer.finalize, let presentation { finalizeState(presentation) }
       if offer.final, let sets = presentation?.twoSets, !acknowledged, !acknowledgements.isAcknowledged(sets, novel: context.novel, chapter: chapter) {
@@ -167,7 +167,7 @@ struct ChapterFinalizeBar: View {
         }
       }
       if let approved = model.approved { approvedNotice(approved) }
-      if let refusal = model.refusal { ShadowCallout(Text("Couldn't approve", tableName: "Finalize"), message: refusal.text, intent: .danger) { EmptyView() } }
+      if let refusal = model.refusal { ShadowCallout(Text("Couldn’t approve", tableName: "Finalize"), message: refusal.text, intent: .danger) { EmptyView() } }
     }
     .task {
       let (store, query) = (context.store, FinalizeReviewScreenQuery(novel: context.novel, chapter: chapter))
@@ -198,9 +198,9 @@ struct ChapterFinalizeBar: View {
       // chapter-checks.ts:269-272
       switch confirmation {
       case .overriding(let count):
-        Text("Approving records \(count) blocking findings as overridden, including any you marked “I'll fix it myself”.", tableName: "Finalize")
+        Text("Approving records \(count) blocking findings as overridden, including any you marked “I’ll fix it myself”.", tableName: "Finalize")
       case .overridingUnknown, .none:
-        Text("Approving records every blocking finding still open as overridden, including any you marked “I'll fix it myself”.", tableName: "Finalize")
+        Text("Approving records every blocking finding still open as overridden, including any you marked “I’ll fix it myself”.", tableName: "Finalize")
       }
     }
   }
@@ -232,7 +232,7 @@ struct ChapterFinalizeBar: View {
         .disabled(revision == nil || model.approving || !offer.canApprove)
         .accessibilityIdentifier(ChapterAccessibilityID.approve)
       case .refused:
-        note(Text("Run the AI review first: it turns the judge's conflict into findings you can fix, dismiss or override.", tableName: "Finalize"))
+        note(Text("Run the AI review first: it turns the judge’s conflict into findings you can fix, dismiss or override.", tableName: "Finalize"))
       }
       if offer.finalize {
         Button {

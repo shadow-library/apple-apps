@@ -23,13 +23,13 @@
         }
       }
     },
-    "Try the demo": {
+    "Try the Demo": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try the demo"
+            "value": "Try the Demo"
           }
         }
       }

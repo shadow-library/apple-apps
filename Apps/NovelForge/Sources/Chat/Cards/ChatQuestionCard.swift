@@ -54,7 +54,7 @@ struct ChatQuestionCard: View {
       VStack(alignment: .leading, spacing: Spacing.space1) {
         HStack(spacing: Spacing.space2) {
           Text(verbatim: option.title).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
-          if option.recommended { ShadowBadge(Text("Forge's pick", tableName: "ChatCards"), intent: .accent) }
+          if option.recommended { ShadowBadge(Text("Forge’s pick", tableName: "ChatCards"), intent: .accent) }
         }
         if let why = option.why { Text(verbatim: why).shadowFont(.callout).foregroundStyle(ShadowColor.textSecondary) }
         if let tradeOff = option.tradeOff {

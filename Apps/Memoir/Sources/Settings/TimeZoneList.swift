@@ -21,7 +21,7 @@ struct TimeZoneList: View {
         .onChange(of: query) { _, new in if new.isEmpty, let anchor { proxy.scrollTo(anchor, anchor: .center) } }
     }
     .searchable(text: $query, prompt: Text("Search time zones", tableName: "Settings"))
-    .navigationTitle(Text("Time zone", tableName: "Settings"))
+    .navigationTitle(Text("Time Zone", tableName: "Settings"))
     .shadowScreen(.pushed)
   }
 

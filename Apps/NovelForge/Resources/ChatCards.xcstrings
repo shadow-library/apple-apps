@@ -192,7 +192,7 @@
         }
       }
     },
-    "%lld records can't be read on this device, so this list may be missing what relies on them.": {
+    "%lld records can’t be read on this device, so this list may be missing what relies on them.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -201,13 +201,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld record can't be read on this device, so this list may be missing what relies on it."
+                  "value": "%lld record can’t be read on this device, so this list may be missing what relies on it."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld records can't be read on this device, so this list may be missing what relies on them."
+                  "value": "%lld records can’t be read on this device, so this list may be missing what relies on them."
                 }
               }
             }
@@ -404,13 +404,13 @@
         }
       }
     },
-    "Approve the chapter's draft before finalizing it.": {
+    "Approve the chapter’s draft before finalizing it.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Approve the chapter's draft before finalizing it."
+            "value": "Approve the chapter’s draft before finalizing it."
           }
         }
       }
@@ -580,24 +580,24 @@
         }
       }
     },
-    "Couldn't be saved: %@": {
+    "Couldn’t be saved: %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't be saved: %@"
+            "value": "Couldn’t be saved: %@"
           }
         }
       }
     },
-    "Couldn't check what relies on this change": {
+    "Couldn’t check what relies on this change": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't check what relies on this change"
+            "value": "Couldn’t check what relies on this change"
           }
         }
       }
@@ -712,24 +712,24 @@
         }
       }
     },
-    "Forge's idea": {
+    "Forge’s idea": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forge's idea"
+            "value": "Forge’s idea"
           }
         }
       }
     },
-    "Forge's pick": {
+    "Forge’s pick": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forge's pick"
+            "value": "Forge’s pick"
           }
         }
       }
@@ -811,13 +811,13 @@
         }
       }
     },
-    "Mark this volume's goal met and start the next": {
+    "Mark this volume’s goal met and start the next": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mark this volume's goal met and start the next"
+            "value": "Mark this volume’s goal met and start the next"
           }
         }
       }
@@ -954,13 +954,13 @@
         }
       }
     },
-    "Organise your notes": {
+    "Organize your notes": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Organise your notes"
+            "value": "Organize your notes"
           }
         }
       }
@@ -1174,13 +1174,13 @@
         }
       }
     },
-    "Some of these changes are still arriving from another device. Try again once they've synced.": {
+    "Some of these changes are still arriving from another device. Try again once they’ve synced.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Some of these changes are still arriving from another device. Try again once they've synced."
+            "value": "Some of these changes are still arriving from another device. Try again once they’ve synced."
           }
         }
       }
@@ -1207,24 +1207,24 @@
         }
       }
     },
-    "Stopped at “%@”, so this wasn't redone.": {
+    "Stopped at “%@”, so this wasn’t redone.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stopped at “%@”, so this wasn't redone."
+            "value": "Stopped at “%@”, so this wasn’t redone."
           }
         }
       }
     },
-    "Stopped at “%@”, so this wasn't undone.": {
+    "Stopped at “%@”, so this wasn’t undone.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stopped at “%@”, so this wasn't undone."
+            "value": "Stopped at “%@”, so this wasn’t undone."
           }
         }
       }
@@ -1262,13 +1262,13 @@
         }
       }
     },
-    "That change isn't part of these changes.": {
+    "That change isn’t part of these changes.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That change isn't part of these changes."
+            "value": "That change isn’t part of these changes."
           }
         }
       }
@@ -1295,35 +1295,35 @@
         }
       }
     },
-    "That chapter is final, so its prose can't change.": {
+    "That chapter is final, so its prose can’t change.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That chapter is final, so its prose can't change."
+            "value": "That chapter is final, so its prose can’t change."
           }
         }
       }
     },
-    "That chapter is isolated, so the chat can't rewrite it. Edit it in the chapter instead.": {
+    "That chapter is isolated, so the chat can’t rewrite it. Edit it in the chapter instead.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That chapter is isolated, so the chat can't rewrite it. Edit it in the chapter instead."
+            "value": "That chapter is isolated, so the chat can’t rewrite it. Edit it in the chapter instead."
           }
         }
       }
     },
-    "That chapter's plan is already final, so it can't change.": {
+    "That chapter’s plan is already final, so it can’t change.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That chapter's plan is already final, so it can't change."
+            "value": "That chapter’s plan is already final, so it can’t change."
           }
         }
       }
@@ -1339,24 +1339,24 @@
         }
       }
     },
-    "That volume isn't the active one, so its goal can't be marked met.": {
+    "That volume isn’t the active one, so its goal can’t be marked met.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That volume isn't the active one, so its goal can't be marked met."
+            "value": "That volume isn’t the active one, so its goal can’t be marked met."
           }
         }
       }
     },
-    "The chapter changed after this was suggested, so it wasn't approved. Ask again to approve the version you see.": {
+    "The chapter changed after this was suggested, so it wasn’t approved. Ask again to approve the version you see.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chapter changed after this was suggested, so it wasn't approved. Ask again to approve the version you see."
+            "value": "The chapter changed after this was suggested, so it wasn’t approved. Ask again to approve the version you see."
           }
         }
       }
@@ -1438,13 +1438,13 @@
         }
       }
     },
-    "These changes were undone together, so one can't be redone on its own.": {
+    "These changes were undone together, so one can’t be redone on its own.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "These changes were undone together, so one can't be redone on its own."
+            "value": "These changes were undone together, so one can’t be redone on its own."
           }
         }
       }
@@ -1460,13 +1460,13 @@
         }
       }
     },
-    "These suggested changes haven't arrived on this device yet.": {
+    "These suggested changes haven’t arrived on this device yet.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "These suggested changes haven't arrived on this device yet."
+            "value": "These suggested changes haven’t arrived on this device yet."
           }
         }
       }
@@ -1482,13 +1482,13 @@
         }
       }
     },
-    "They may be your own edits, or another device's changes still arriving. Undo anyway, treating them as never applied?": {
+    "They may be your own edits, or another device’s changes still arriving. Undo anyway, treating them as never applied?": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "They may be your own edits, or another device's changes still arriving. Undo anyway, treating them as never applied?"
+            "value": "They may be your own edits, or another device’s changes still arriving. Undo anyway, treating them as never applied?"
           }
         }
       }
@@ -1504,35 +1504,35 @@
         }
       }
     },
-    "This change can't be brought back exactly as it was. Ask the chat to suggest it again and apply it from the new card.": {
+    "This change can’t be brought back exactly as it was. Ask the chat to suggest it again and apply it from the new card.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This change can't be brought back exactly as it was. Ask the chat to suggest it again and apply it from the new card."
+            "value": "This change can’t be brought back exactly as it was. Ask the chat to suggest it again and apply it from the new card."
           }
         }
       }
     },
-    "This change couldn't be put back exactly as it was, so nothing was undone.": {
+    "This change couldn’t be put back exactly as it was, so nothing was undone.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This change couldn't be put back exactly as it was, so nothing was undone."
+            "value": "This change couldn’t be put back exactly as it was, so nothing was undone."
           }
         }
       }
     },
-    "This change is stored in a form this version cannot read, so it can't be undone or redone here.": {
+    "This change is stored in a form this version cannot read, so it can’t be undone or redone here.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This change is stored in a form this version cannot read, so it can't be undone or redone here."
+            "value": "This change is stored in a form this version cannot read, so it can’t be undone or redone here."
           }
         }
       }
@@ -1570,24 +1570,24 @@
         }
       }
     },
-    "This step isn't available yet.": {
+    "This step isn’t available yet.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This step isn't available yet."
+            "value": "This step isn’t available yet."
           }
         }
       }
     },
-    "This was already undone by another reply that added the same thing, so there is nothing left to undo. Redo that reply's change to bring it back.": {
+    "This was already undone by another reply that added the same thing, so there is nothing left to undo. Redo that reply’s change to bring it back.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This was already undone by another reply that added the same thing, so there is nothing left to undo. Redo that reply's change to bring it back."
+            "value": "This was already undone by another reply that added the same thing, so there is nothing left to undo. Redo that reply’s change to bring it back."
           }
         }
       }
@@ -1735,13 +1735,13 @@
         }
       }
     },
-    "Unrestricted writing isn't available in this version.": {
+    "Unrestricted writing isn’t available in this version.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unrestricted writing isn't available in this version."
+            "value": "Unrestricted writing isn’t available in this version."
           }
         }
       }
@@ -1791,46 +1791,46 @@
         }
       }
     },
-    "What relies on this change can't be read on this device right now": {
+    "What relies on this change can’t be read on this device right now": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What relies on this change can't be read on this device right now"
+            "value": "What relies on this change can’t be read on this device right now"
           }
         }
       }
     },
-    "What relies on this change can't be read on this device right now.": {
+    "What relies on this change can’t be read on this device right now.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What relies on this change can't be read on this device right now."
+            "value": "What relies on this change can’t be read on this device right now."
           }
         }
       }
     },
-    "What this change touched has changed since, so it can't be undone.": {
+    "What this change touched has changed since, so it can’t be undone.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What this change touched has changed since, so it can't be undone."
+            "value": "What this change touched has changed since, so it can’t be undone."
           }
         }
       }
     },
-    "What this change touches has changed since it was undone, so it can't be redone.": {
+    "What this change touches has changed since it was undone, so it can’t be redone.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What this change touches has changed since it was undone, so it can't be redone."
+            "value": "What this change touches has changed since it was undone, so it can’t be redone."
           }
         }
       }

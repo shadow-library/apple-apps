@@ -88,7 +88,7 @@ final class NovelForgeDemoRun {
 extension ConsentDisclosure {
   nonisolated static let novelForgeDemo = [
     ConsentDisclosure(
-      id: novelText.id, dataClass: novelText.dataClass, title: { String(localized: "The sample novel's text", table: "Demo") },
+      id: novelText.id, dataClass: novelText.dataClass, title: { String(localized: "The sample novel’s text", table: "Demo") },
       explanation: { _ in
         String(
           localized:

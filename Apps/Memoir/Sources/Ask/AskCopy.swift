@@ -16,7 +16,7 @@ enum AskCopy {
     case .running: Text("Reading", tableName: "Ask")
     case .succeeded: Text("Ready", tableName: "Ask")
     case .failed: Text("Did not finish", tableName: "Ask")
-    case .cancelled: Text("Cancelled", tableName: "Ask")
+    case .cancelled: Text("Canceled", tableName: "Ask")
     }
   }
 
@@ -35,7 +35,7 @@ enum AskCopy {
     case .running: Text("Reading your history now. Keep Memoir open — the answer will be waiting here.", tableName: "Ask")
     case .succeeded: Text("The answer is below.", tableName: "Ask")
     case .failed: Text("The run could not finish. Asking again is safe.", tableName: "Ask")
-    case .cancelled: Text("The request was cancelled.", tableName: "Ask")
+    case .cancelled: Text("The request was canceled.", tableName: "Ask")
     }
   }
 

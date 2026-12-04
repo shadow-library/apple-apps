@@ -25,11 +25,11 @@ struct SyncKeysErrors {
   func unavailable(_ phase: SyncPhase?) -> String {
     switch phase {
     case .detached?, .settingsUnreadable?:
-      String(localized: "Sync is off on this device. Turn it on to bring your \(app.vaultNoun)'s key here.", table: "SyncKeys", bundle: .module)
+      String(localized: "Sync is off on this device. Turn it on to bring your \(app.vaultNoun)’s key here.", table: "SyncKeys", bundle: .module)
     case .deviceLocked?: lockedHeadline
     case .keychainUnavailable?: teamlessHeadline
-    case nil: String(localized: "Your \(app.vaultNoun)'s keys can be managed once sync has started.", table: "SyncKeys", bundle: .module)
-    default: String(localized: "Sync cannot reach your \(app.vaultNoun)'s synced copy right now. The sync status says why.", table: "SyncKeys", bundle: .module)
+    case nil: String(localized: "Your \(app.vaultNoun)’s keys can be managed once sync has started.", table: "SyncKeys", bundle: .module)
+    default: String(localized: "Sync cannot reach your \(app.vaultNoun)’s synced copy right now. The sync status says why.", table: "SyncKeys", bundle: .module)
     }
   }
 
@@ -39,7 +39,7 @@ struct SyncKeysErrors {
     case .notAttached: unavailable(nil)
     case .deviceLocked: lockedHeadline
     case .keychainUnavailable, .keyRing(.keychainUnavailable): teamlessHeadline
-    default: String(localized: "Sync could not open your \(app.vaultNoun)'s keys. Try again.", table: "SyncKeys", bundle: .module)
+    default: String(localized: "Sync could not open your \(app.vaultNoun)’s keys. Try again.", table: "SyncKeys", bundle: .module)
     }
   }
 
@@ -51,7 +51,7 @@ struct SyncKeysErrors {
     case .storage(let storage): headline(for: storage)
     case .store: String(localized: "Your \(app.vaultNoun) could not be read or saved on this device.", table: "SyncKeys", bundle: .module)
     case .envelope: String(localized: "The keys stored for this phrase could not be read.", table: "SyncKeys", bundle: .module)
-    case .noRingKey: String(localized: "This device does not hold your \(app.vaultNoun)'s key, so it cannot set up a recovery phrase.", table: "SyncKeys", bundle: .module)
+    case .noRingKey: String(localized: "This device does not hold your \(app.vaultNoun)’s key, so it cannot set up a recovery phrase.", table: "SyncKeys", bundle: .module)
     case .confirmationMismatch(let positions):
       String(localized: "Words \(positions.map(String.init).formatted(.list(type: .and))) do not match. Check what you wrote down.", table: "SyncKeys", bundle: .module)
     case .setupFinished: String(localized: "This recovery phrase is already saved. Start again to make a new one.", table: "SyncKeys", bundle: .module)
@@ -79,9 +79,9 @@ struct SyncKeysErrors {
     case .keyRing(.keychainUnavailable): teamlessHeadline
     case .keyRing: keychainHeadline
     case .storage(let storage): headline(for: storage)
-    case .noRingKey: String(localized: "This device does not hold your \(app.vaultNoun)'s key, so it cannot send it.", table: "SyncKeys", bundle: .module)
+    case .noRingKey: String(localized: "This device does not hold your \(app.vaultNoun)’s key, so it cannot send it.", table: "SyncKeys", bundle: .module)
     case .requestReplayed: String(localized: "This device already answered that code. Start again on the other device to show a new one.", table: "SyncKeys", bundle: .module)
-    case .awaitingResponse: String(localized: "Scan the other device's code first.", table: "SyncKeys", bundle: .module)
+    case .awaitingResponse: String(localized: "Scan the other device’s code first.", table: "SyncKeys", bundle: .module)
     case .codeMismatch: String(localized: "The codes do not match, so no key was added. Start again on both devices.", table: "SyncKeys", bundle: .module)
     case .exchangeFinished: String(localized: "This exchange is already complete.", table: "SyncKeys", bundle: .module)
     case .keysUnconfirmed: unconfirmedHeadline
@@ -111,17 +111,17 @@ struct SyncKeysErrors {
 
   private var unconfirmedHeadline: String {
     String(
-      localized: "The key arrived, but it opens nothing in your \(app.vaultNoun)'s synced copy yet. Try again once your other devices have synced.", table: "SyncKeys",
+      localized: "The key arrived, but it opens nothing in your \(app.vaultNoun)’s synced copy yet. Try again once your other devices have synced.", table: "SyncKeys",
       bundle: .module)
   }
 
   private var lockedHeadline: String { String(localized: "Unlock this device, then try again.", table: "SyncKeys", bundle: .module) }
 
   private var teamlessHeadline: String {
-    String(localized: "This build of \(app.displayName) cannot use the keychain on this device, so it cannot keep your \(app.vaultNoun)'s key.", table: "SyncKeys", bundle: .module)
+    String(localized: "This copy of \(app.displayName) cannot use the keychain on this device, so it cannot keep your \(app.vaultNoun)’s key.", table: "SyncKeys", bundle: .module)
   }
 
   private var keychainHeadline: String {
-    String(localized: "The keychain could not be used, so your \(app.vaultNoun)'s key cannot be kept here.", table: "SyncKeys", bundle: .module)
+    String(localized: "The keychain could not be used, so your \(app.vaultNoun)’s key cannot be kept here.", table: "SyncKeys", bundle: .module)
   }
 }
