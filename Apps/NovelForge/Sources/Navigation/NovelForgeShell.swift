@@ -11,6 +11,8 @@ struct NovelForgeShell: View {
   @State private var navigators = NovelNavigators()
   @State private var readers = NovelReaders()
   @State private var columnVisibility = Self.launchVisibility
+  @State private var fitsAllColumns = false
+  @State private var libraryColumns = LibraryColumns()
   @Environment(LibraryWelcomeModel.self) private var welcome
   @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -26,8 +28,20 @@ struct NovelForgeShell: View {
       .focusedSceneValue(\.newNovel, library.presenting == nil ? { library.present(.create) } : nil)
       .focusedSceneValue(\.novelNavigator, library.selection.map { navigators.navigator(for: $0) })
       .onChange(of: NovelLayout(sizeClass: sizeClass), initial: true) { _, layout in navigators.layout = layout }
+      .background {
+        Color.clear
+          .onGeometryChange(for: Bool.self) {
+            LibraryColumns.fit($0.size)
+          } action: {
+            fitsAllColumns = $0
+          }
+          .ignoresSafeArea()
+      }
       .onChange(of: library.selection) { old, selection in
-        if old == nil, selection != nil, columnVisibility == .doubleColumn { columnVisibility = .all }
+        if old == nil, selection != nil { arrangeColumns { $0.select(from: $1, fits: $2) } }
+      }
+      .onChange(of: fitsAllColumns) {
+        if library.selection != nil { arrangeColumns { $0.resize(from: $1, fits: $2) } }
       }
       .task(id: library.generation) { await library.observe() }
       .onChange(of: library.state) {
@@ -51,6 +65,12 @@ struct NovelForgeShell: View {
       } message: { failure in
         failure.error.text
       }
+  }
+
+  private func arrangeColumns(_ arrange: (inout LibraryColumns, NavigationSplitViewVisibility, Bool) -> NavigationSplitViewVisibility) {
+    #if os(iOS)
+      columnVisibility = arrange(&libraryColumns, columnVisibility, fitsAllColumns)
+    #endif
   }
 
   private static var launchVisibility: NavigationSplitViewVisibility {
