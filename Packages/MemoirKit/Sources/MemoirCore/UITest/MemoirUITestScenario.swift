@@ -52,6 +52,12 @@ public enum MemoirUITestScenario: String, CaseIterable, Sendable {
   case periodDue = "period-due"
   /// Ten seconds before midnight with quests, an expense, a meal and a journal entry logged today, the clock running into the next day.
   case dayTurn = "day-turn"
+  /// A routine quest rescheduled on each of the two days before today, so its cap of two in seven days is reached and today's move needs confirming.
+  case rescheduleCap = "reschedule-cap"
+  /// A five-day run of two quests that ended seven days ago and nothing since, so the hero is a returner today with its shield on the longer run.
+  case returner
+  /// Thirty-four days of two quests, all kept, and today's still to do: the hero holds the coins for a cosmetic.
+  case veteran
   /// Two years of daily expenses across Home, a kroner budget and five trips, every ended period closed, and three goals.
   case largeVault = "large-vault"
 
@@ -60,7 +66,7 @@ public enum MemoirUITestScenario: String, CaseIterable, Sendable {
   /// The launch instant, in UTC.
   public var anchorText: String {
     switch self {
-    case .fresh, .everythingDefault, .moneyHistory, .goalReady, .largeVault: "2026-06-15T08:00:00Z"
+    case .fresh, .everythingDefault, .moneyHistory, .goalReady, .rescheduleCap, .returner, .veteran, .largeVault: "2026-06-15T08:00:00Z"
     case .periodDue: "2026-06-03T23:00:00Z"
     case .dayTurn: "2026-06-15T21:59:50Z"
     }
@@ -129,6 +135,9 @@ public enum MemoirUITestScenario: String, CaseIterable, Sendable {
     case .goalReady: try UITestContent.goalReady(today: try today, into: &timeline)
     case .periodDue: try UITestContent.periodDue(today: try today, into: &timeline)
     case .dayTurn: try UITestContent.dayTurn(today: try today, into: &timeline)
+    case .rescheduleCap: try UITestQuestContent.rescheduleCap(today: try today, into: &timeline)
+    case .returner: try UITestQuestContent.returner(today: try today, into: &timeline)
+    case .veteran: try UITestQuestContent.veteran(today: try today, into: &timeline)
     case .largeVault: try UITestLargeVault.plan(today: try today, into: &timeline)
     }
     return timeline

@@ -19,6 +19,21 @@ struct CoreAreasAccessibilityIDTests {
     ("hero", HeroAccessibilityID.fixed),
   ]
 
+  private static let declaringTypes: [(type: String, fixed: [String])] = [
+    ("OnboardingAccessibilityID", OnboardingAccessibilityID.fixed),
+    ("SettingsAccessibilityID", SettingsAccessibilityID.fixed),
+    ("DataAccessibilityID", DataAccessibilityID.fixed),
+    ("SyncAccessibilityID", SyncAccessibilityID.fixed),
+    ("VaultAccessibilityID", VaultAccessibilityID.fixed),
+    ("NavigationAccessibilityID", NavigationAccessibilityID.fixed),
+    ("RemindersAccessibilityID", RemindersAccessibilityID.fixed),
+    ("TodayAccessibilityID", TodayAccessibilityID.fixed),
+    ("PlanAccessibilityID", PlanAccessibilityID.fixed),
+    ("QuestsAccessibilityID", QuestsAccessibilityID.fixed),
+    ("HeroAccessibilityID", HeroAccessibilityID.fixed),
+    ("LogAccessibilityID", LogAccessibilityID.fixed),
+  ]
+
   private static let rows: [String] = [
     OnboardingAccessibilityID.purposePreset("habits"), OnboardingAccessibilityID.purposeProblem("empty"), OnboardingAccessibilityID.purposeModule("quests"),
     OnboardingAccessibilityID.questExample("read-pages"),
@@ -89,5 +104,45 @@ struct CoreAreasAccessibilityIDTests {
     #expect(SharedAccessibilityID.slug("EUR") == "eur")
     #expect(SharedAccessibilityID.slug("Etc/GMT") == "etc-gmt")
     #expect(SharedAccessibilityID.slug(Self.uuidWithRuns) == Self.uuidWithRuns.lowercased())
+  }
+
+  @Test("should list every identifier an area declares in its fixed list, so the naming and uniqueness checks see it")
+  func shouldListEveryDeclaredIdentifier() throws {
+    let files = try Self.sourceFiles()
+    for (type, fixed) in Self.declaringTypes {
+      let declaration = try #require(files.first { $0.name == "\(type).swift" }, "\(type).swift")
+      let literals = declaration.text.matches(of: /static let \w+ = "(memoir\.[^"]+)"/).map { String($0.1) }
+      #expect(!literals.isEmpty, "\(type)")
+      #expect(Set(literals).subtracting(fixed).isEmpty, "\(type) declares \(Set(literals).subtracting(fixed).sorted())")
+    }
+  }
+
+  @Test("should name every declared identifier from the screens' own sources, so none is declared and never attached")
+  func shouldAttachEveryDeclaredIdentifierToAScreen() throws {
+    let files = try Self.sourceFiles()
+    let screens = files.filter { !$0.name.hasSuffix("AccessibilityID.swift") }.map(\.text).joined(separator: "\n")
+    let referenced = Set(screens.matches(of: /(\w+AccessibilityID)\.(\w+)/).map { "\($0.1).\($0.2)" })
+    for (type, _) in Self.declaringTypes {
+      let declaration = try #require(files.first { $0.name == "\(type).swift" }, "\(type).swift")
+      let names = declaration.text.matches(of: /\n *(?:nonisolated )?static (?:let|func) (\w+)/).map { String($0.1) }.filter { $0 != "fixed" }
+      #expect(!names.isEmpty, "\(type)")
+      for name in names {
+        #expect(referenced.contains("\(type).\(name)"), "\(type).\(name) is declared but no screen attaches it")
+      }
+    }
+  }
+
+  @Test("should keep Cosmetics the fourth Hero tab, where the UI flow taps it by position")
+  @MainActor
+  func shouldKeepTheCosmeticsTabPosition() {
+    #expect(HeroTab.allCases.firstIndex(of: .cosmetics) == 3)
+  }
+
+  private static func sourceFiles() throws -> [(name: String, text: String)] {
+    let sources = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../Sources").standardizedFileURL
+    let enumerator = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+    var files: [(name: String, text: String)] = []
+    for case let url as URL in enumerator where url.pathExtension == "swift" { files.append((url.lastPathComponent, try String(contentsOf: url, encoding: .utf8))) }
+    return files
   }
 }

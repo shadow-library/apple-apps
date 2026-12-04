@@ -70,6 +70,86 @@ nonisolated final class MemoirQuestsFlows: XCTestCase {
       ])
   }
 
+  private static var questCrud: Flow {
+    let memo = QuestMemo()
+    return Flow(
+      id: "memoir.quests.crud", title: "A quest is created, renamed, duplicated and deleted", app: "Memoir", tags: ["quests", "daily-loop"], launch: everything,
+      coverageExemptions: [.descendants(of: .datePicker)],
+      steps: [
+        Step("Create a quest", expected: "The new quest is listed beside the one that was there.", audit: .skip) { context in
+          try context.openDestination(tab: "plan", destination: "quests")
+          try context.waitFor(QuestsAccessibilityID.listFilter)
+          try context.waitUntil("the first quest to be listed") { context.identifiers(withPrefix: QuestsAccessibilityID.listRow("")).count == 1 }
+          memo.known = Set(context.identifiers(withPrefix: QuestsAccessibilityID.listRow("")).map(\.identifier))
+          try context.tap(QuestsAccessibilityID.listNewQuest)
+          try context.enter(memo.name, into: QuestsAccessibilityID.builderName)
+          context.dismissKeyboard()
+          try context.waitUntil("Create to be available") { context.isEnabled(QuestsAccessibilityID.builderSave) }
+          try context.tap(QuestsAccessibilityID.builderSave)
+          try context.waitFor(QuestsAccessibilityID.listFilter)
+        } assertions: { context in
+          try context.waitUntil("two quests to be listed") { context.identifiers(withPrefix: QuestsAccessibilityID.listRow("")).count == 2 }
+          memo.row = try XCTUnwrap(Set(context.identifiers(withPrefix: QuestsAccessibilityID.listRow("")).map(\.identifier)).subtracting(memo.known).first)
+          try context.requireLabel(of: memo.row, containing: memo.name, because: "the row names the quest")
+        },
+        Step("Rename it", expected: "The quest's detail shows the new name.", audit: .skip) { context in
+          try context.tap(memo.row)
+          try context.press(QuestsAccessibilityID.detailEdit)
+          try context.enter(memo.renamed, into: QuestsAccessibilityID.builderName, replacing: true)
+          context.dismissKeyboard()
+          try context.waitUntil("Save to be available") { context.isEnabled(QuestsAccessibilityID.builderSave) }
+          try context.tap(QuestsAccessibilityID.builderSave)
+          try context.waitFor(QuestsAccessibilityID.detailEdit)
+        } assertions: { context in
+          try context.waitUntil("the new name in the title") { context.app.navigationBars[memo.renamed].exists }
+        },
+        Step("Duplicate it", expected: "A third quest is listed.", audit: .skip) { context in
+          try context.press(QuestsAccessibilityID.detailDuplicate)
+          try context.waitFor(QuestsAccessibilityID.builderName)
+          context.dismissKeyboard()
+          try context.waitUntil("Create to be available") { context.isEnabled(QuestsAccessibilityID.builderSave) }
+          try context.tap(QuestsAccessibilityID.builderSave)
+          try context.waitForAbsence(QuestsAccessibilityID.builderName)
+          try Self.backToList(context)
+        } assertions: { context in
+          try context.waitUntil("three quests to be listed") { context.identifiers(withPrefix: QuestsAccessibilityID.listRow("")).count == 3 }
+        },
+        Step("Delete the renamed one", expected: "It leaves the active list and is kept as history.", audit: .skip) { context in
+          try context.tap(memo.row)
+          try context.press(QuestsAccessibilityID.detailDelete)
+          try context.tap(QuestsAccessibilityID.detailDeleteDialogConfirm)
+          try context.waitForAbsence(QuestsAccessibilityID.detailDeleteDialogConfirm)
+          try Self.backToList(context)
+        } assertions: { context in
+          try context.waitUntil("two active quests") { context.identifiers(withPrefix: QuestsAccessibilityID.listRow("")).count == 2 }
+          try context.requireAbsent(memo.row, because: "a deleted quest is no longer active")
+        },
+      ])
+  }
+
+  @MainActor
+  private static func backToList(_ context: FlowContext) throws {
+    if context.device.kind == .mac {
+      try context.tap(NavigationAccessibilityID.sidebarRow("quests"))
+    } else {
+      var attempts = 0
+      while !context.exists(QuestsAccessibilityID.listFilter), attempts < 4 {
+        try context.goBack()
+        attempts += 1
+      }
+    }
+    try context.waitFor(QuestsAccessibilityID.listFilter)
+  }
+
+  @MainActor func testShouldCreateRenameDuplicateAndDeleteAQuest() throws { try Self.questCrud.run(in: self) }
   @MainActor func testShouldShowTheQuestSearchAndDetail() throws { try Self.questLibrary.run(in: self) }
   @MainActor func testShouldLimitTheNameAndCancelTheBuilder() throws { try Self.builderCancel.run(in: self) }
+}
+
+@MainActor
+private final class QuestMemo {
+  let name = "Stretch ten minutes"
+  let renamed = "Stretch twenty minutes"
+  var known = Set<String>()
+  var row = ""
 }

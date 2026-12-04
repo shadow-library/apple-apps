@@ -181,3 +181,54 @@ struct MemoirUITestScenarioTests {
     #expect(book.expenses.contains { $0.occurredOn == seeded.today })
   }
 }
+
+extension MemoirUITestScenarioTests {
+  @Test("should leave a quest at its reschedule cap today, so a move needs confirming and the budget says two of two are used")
+  func shouldLeaveARescheduleCapReached() async throws {
+    let scenario = MemoirUITestScenario.rescheduleCap
+    let seeded = try await SeededScenario.seed(scenario)
+    try await seeded.expectCleanReplay()
+    let reading = scenario.recordID(.quest, "reading")
+    let board = try await seeded.stores.main.load(TodayBoard.self, TodayBoardQuery(date: seeded.today))
+    let today = try #require(board.occurrences.first { $0.quest.id == reading })
+
+    #expect(board.occurrences.count == 1)
+    #expect(today.status == .open)
+    #expect(today.reschedule.used == RescheduleBudget.cap)
+    #expect(today.reschedule.freesOn != nil)
+    #expect(today.actions.reschedule == .needsConfirmation(.rescheduleBecomesPostpone(today.reschedule)))
+    #expect(today.plannedMinute == 1140)
+  }
+
+  @Test("should leave the hero a returner after seven days away, its shield on the quest with the longer run")
+  func shouldLeaveAReturner() async throws {
+    let scenario = MemoirUITestScenario.returner
+    let seeded = try await SeededScenario.seed(scenario)
+    try await seeded.expectCleanReplay()
+    let walk = scenario.recordID(.quest, "walk")
+    let coming = try await seeded.stores.main.load(ComingBack.self, ComingBackQuery())
+
+    #expect(coming.reason == .returner)
+    #expect(coming.choices == [.keepOneQuestToday, .reviewWeek])
+    #expect(coming.returner?.daysAbsent == 7)
+    #expect(coming.returner?.shieldTarget == walk)
+    #expect(coming.returner?.shieldTargetName == "Morning walk")
+    #expect(coming.returner?.shieldPending == false)
+    #expect(coming.recentlyMissed.count == 2)
+  }
+}
+
+extension MemoirUITestScenarioTests {
+  @Test("should leave the veteran hero coins for the sunrise theme and a fresh day of two open quests")
+  func shouldLeaveCoinsForACosmetic() async throws {
+    let scenario = MemoirUITestScenario.veteran
+    let seeded = try await SeededScenario.seed(scenario)
+    try await seeded.expectCleanReplay()
+    let deck = try await seeded.stores.main.load(HeroDeck.self, HeroDeckQuery())
+    let board = try await seeded.stores.main.load(TodayBoard.self, TodayBoardQuery(date: seeded.today))
+
+    #expect(deck.coins >= CosmeticID.themeSunrise.priceCoins ?? 0, "coins=\(deck.coins)")
+    #expect(board.occurrences.count == 2)
+    #expect(board.occurrences.allSatisfy { $0.status == .open })
+  }
+}

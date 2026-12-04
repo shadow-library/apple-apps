@@ -79,6 +79,13 @@ extension FlowContext {
     app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).allElementsBoundByIndex
   }
 
+  func firstIdentifier(withPrefix prefix: String, file: StaticString = #filePath, line: UInt = #line) throws -> String {
+    guard let element = identifiers(withPrefix: prefix).first(where: \.exists) else {
+      throw FlowExpectationFailure("No element has an identifier starting with “\(prefix)”", file: file, line: line)
+    }
+    return element.identifier
+  }
+
   func hasIdentifier(withPrefix prefix: String) -> Bool {
     app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch.exists
   }
@@ -312,5 +319,57 @@ extension FlowContext {
   func openReAddedTab(_ tab: String, showing screen: String, file: StaticString = #filePath, line: UInt = #line) throws {
     try requireReAddedTab(tab, file: file, line: line).tap()
     try requirePresent(screen, because: "the \(tab) tab opens its screen", file: file, line: line)
+  }
+}
+
+extension FlowContext {
+  private static var questActionsPrefix: String { TodayAccessibilityID.questsRowActions("") }
+
+  func questKeys() -> [String] {
+    identifiers(withPrefix: Self.questActionsPrefix).filter(\.exists).map { String($0.identifier.dropFirst(Self.questActionsPrefix.count)) }
+  }
+
+  func firstQuestKey(file: StaticString = #filePath, line: UInt = #line) throws -> String {
+    try waitUntil("an open quest on Today", file: file, line: line) { !self.questKeys().isEmpty }
+    guard let key = questKeys().first else { throw FlowExpectationFailure("Today lists no quest", file: file, line: line) }
+    return key
+  }
+
+  func openQuestActions(_ key: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    try tap(TodayAccessibilityID.questsRowActions(key), file: file, line: line)
+    try waitFor(TodayAccessibilityID.actionSheetMenu("complete"), file: file, line: line)
+  }
+
+  func chooseQuestAction(_ action: String, step: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    try tap(TodayAccessibilityID.actionSheetMenu(action), file: file, line: line)
+    try waitFor(TodayAccessibilityID.actionSheetStep(step), file: file, line: line)
+  }
+
+  func closeQuestActions(file: StaticString = #filePath, line: UInt = #line) throws {
+    try tap(TodayAccessibilityID.actionSheetClose, file: file, line: line)
+    try waitForAbsence(TodayAccessibilityID.actionSheetClose, file: file, line: line)
+  }
+
+  func requireText(in identifier: String, containing fragment: String, because reason: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    try waitFor(identifier, file: file, line: line)
+    let texts = element(identifier).descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", fragment))
+    try waitUntil("“\(identifier)” to hold “\(fragment)” (\(reason))", file: file, line: line) { texts.firstMatch.exists }
+  }
+
+  func isEnabled(_ identifier: String) -> Bool { element(identifier).isEnabled }
+
+  func enter(_ text: String, into identifier: String, replacing: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws {
+    try reveal(identifier, file: file, line: line)
+    try tap(identifier, file: file, line: line)
+    let field = element(identifier)
+    let erased = replacing ? String(repeating: XCUIKeyboardKey.delete.rawValue, count: (field.value as? String)?.count ?? 0) : ""
+    field.typeText(erased + text)
+  }
+
+  func number(in identifier: String, file: StaticString = #filePath, line: UInt = #line) throws -> Int {
+    try waitFor(identifier, file: file, line: line)
+    let digits = element(identifier).label.filter(\.isNumber)
+    guard let value = Int(digits) else { throw FlowExpectationFailure("“\(identifier)” has no number in “\(element(identifier).label)”", file: file, line: line) }
+    return value
   }
 }

@@ -43,7 +43,8 @@ nonisolated final class MemoirMoneyLayoutTests: XCTestCase {
   @MainActor
   private func openMoney(_ app: XCUIApplication) {
     let tab = element(app, NavigationAccessibilityID.tab("money"))
-    _ = tab.waitForExistence(timeout: 20)
+    let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: tab)
+    XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: 20), .completed, "the Money tab is on screen")
     tab.tap()
     _ = element(app, MoneyAccessibilityID.overviewAddExpense).waitForExistence(timeout: 10)
   }
