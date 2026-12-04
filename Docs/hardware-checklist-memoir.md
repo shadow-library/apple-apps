@@ -29,6 +29,14 @@ The Mac keeps the vault under `~/Library/Containers/com.shadow.apps.memoir/Data/
 | Sync storage for section 3.2 (S3 or folder) | |
 | AI provider | |
 
+## Record of runs
+
+Add a row for every run, so a release can tell what was last checked on devices. No run has been recorded yet.
+
+| Date | Commit | Sections run | Failed or skipped rows |
+| ---- | ------ | ------------ | ---------------------- |
+| | | | |
+
 ## 1. Signed build
 
 Needs an Apple Developer team with HealthKit enabled for `com.shadow.apps.memoir`, the iCloud container `iCloud.com.shadow.apps.memoir`, an iPhone
@@ -304,7 +312,7 @@ Needs one device on a build before the money release (registry v5; keep an older
 ## 17. Performance on a large vault
 
 Several money observers (the overview, budget standings, the savings overview, the money game and the closer) re-read the ledger after every main-store
-commit. Use a vault restored from an export with at least two years of daily expenses (thousands of records), several budgets and trips, and goals.
+commit. The simulator budgets in `MemoirPerformanceTests` (see the README) say nothing about a device. Use a vault restored from an export with at least two years of daily expenses (thousands of records), several budgets and trips, and goals.
 
 | # | Step | Expected | Result |
 | - | ---- | -------- | ------ |
@@ -313,6 +321,23 @@ commit. Use a vault restored from an export with at least two years of daily exp
 | 17.3 | Type in a note field while a sync download brings many records. | The UI stays responsive; no stall of more than a moment. | |
 | 17.4 | Watch battery and temperature across ten minutes of foregrounding with sync on. | No sustained CPU use while idle. | |
 | 17.5 | Record the time of the first launch after a ruleset move (a build that changed `Ruleset.current`). | The projection rebuilds once; note how long Today shows its loading state. | |
+
+## 18. Key exchange camera and hidden words
+
+Simulators have no camera and no app switcher worth trusting, so no test reaches these. Needs a device that holds the vault's key (A), an iPhone that does
+not (B) and a Mac with a camera that does not (C). The screens are under Sync Settings, Keys and Devices.
+
+| # | Step | Expected | Result |
+| - | ---- | -------- | ------ |
+| 18.1 | On B, choose Scan from Another Device and reach the first scanning step for the first time. | Camera access is asked only now, with Memoir's usage text; after allowing, the live camera view shows. | |
+| 18.2 | Walk the exchange between A and B, each scanning the code the other shows. | Each code is read once, however long it stays in front of the camera; B gets the key and the data follows. | |
+| 18.3 | Repeat with C as the device that needs the key. | The Mac's camera reads the iPhone's code; the exchange completes. | |
+| 18.4 | Deny camera access (or turn it off in Settings) on the iPhone and the Mac, then open a scanning step. | A note says camera access is off and where to turn it on; pasting the code's text still completes the exchange. | |
+| 18.5 | Show the recovery words, then open the app switcher on the iPhone. | The switcher's card shows "Hidden while Memoir is not in front" and no word. | |
+| 18.6 | With the words showing, record the screen, then mirror it. | The words are hidden for as long as the screen is captured. | |
+| 18.7 | With the words showing, open Control Center or Notification Center; on the Mac, switch to another app. | The words are hidden while Memoir is not in front and return with it. | |
+| 18.8 | Long-press (iPhone) and right-click (Mac) the words; try to select them. | No selection and no Copy menu. | |
+| 18.9 | On the step that asks for a phrase, type some words, then open the app switcher. | The card shows none of them. | |
 
 ## Known follow-ups
 

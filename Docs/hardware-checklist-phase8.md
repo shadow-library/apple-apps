@@ -20,6 +20,14 @@ continued-processing task waits at most 5 seconds for its run to stop; quitting 
 | Second Mac, if any (model and macOS version) | |
 | Sync storage (iCloud or S3) | |
 
+## Record of runs
+
+Add a row for every run, so a release can tell what was last checked on devices. No run has been recorded yet.
+
+| Date | Commit | Sections run | Failed or skipped rows |
+| ---- | ------ | ------------ | ---------------------- |
+| | | | |
+
 ## 1. Signed build, devices and shared sync
 
 Needs an Apple Developer team, an AI provider key, a sync location both devices can reach, a Mac, and an iPhone on iOS 26 and one on iOS 27 (or one
@@ -98,6 +106,31 @@ nothing else runs the job. Run this section on iOS 26 and on iOS 27, since the a
 | 5.2 | Launch the Mac app. | The vault opens; the sync indicator says "Sync needs a signed build" and the sync settings offer nothing to connect. | |
 | 5.3 | Turn on Run Jobs on This Mac. | Worker mode turns on and runs jobs; the page says "This build can't open at login". | |
 | 5.4 | In the iOS Simulator, start a job with Run on This Device. | The request is refused as unavailable; the line says "Keep Novel Forge open until this finishes." and the run goes on while the app is open. | |
+
+## 6. Key exchange camera and hidden words
+
+Simulators have no camera and no app switcher worth trusting, so no test reaches these. Needs a device that holds the library's key (A), an iPhone that does
+not (B) and a Mac with a camera that does not (C). The screens are under Sync Settings, Keys and Devices.
+
+| # | Step | Expected | Result |
+| - | ---- | -------- | ------ |
+| 6.1 | On B, choose Scan from Another Device and reach the first scanning step for the first time. | Camera access is asked only now, with Novel Forge's usage text; after allowing, the live camera view shows. | |
+| 6.2 | Walk the exchange between A and B, each scanning the code the other shows. | Each code is read once, however long it stays in front of the camera; B gets the key and the data follows. | |
+| 6.3 | Repeat with C as the device that needs the key. | The Mac's camera reads the iPhone's code; the exchange completes. | |
+| 6.4 | Deny camera access (or turn it off in Settings) on the iPhone and the Mac, then open a scanning step. | A note says camera access is off and where to turn it on; pasting the code's text still completes the exchange. | |
+| 6.5 | Show the recovery words, then open the app switcher on the iPhone. | The switcher's card shows "Hidden while Novel Forge is not in front" and no word. | |
+| 6.6 | With the words showing, record the screen, then mirror it. | The words are hidden for as long as the screen is captured. | |
+| 6.7 | With the words showing, open Control Center or Notification Center; on the Mac, switch to another app. | The words are hidden while Novel Forge is not in front and return with it. | |
+| 6.8 | Long-press (iPhone) and right-click (Mac) the words; try to select them. | No selection and no Copy menu. | |
+| 6.9 | On the step that asks for a phrase, type some words, then open the app switcher. | The card shows none of them. | |
+
+## 7. Vault file protection
+
+The simulator keeps no file protection class, so `VaultProtectionTests`' "complete-until-first-authentication" test is skipped there.
+
+| # | Step | Expected | Result |
+| - | ---- | -------- | ------ |
+| 7.1 | With `TUIST_DEVELOPMENT_TEAM` exported and the workspace generated, run `xcodebuild test -workspace <workspace> -scheme NovelForge -configuration UITest -destination 'platform=iOS,id=<device>' -only-testing:NovelForgeTests/VaultProtectionTests` on an unlocked iPhone. | Both tests run and pass; the protection test is not reported as skipped: the vault's directory and `vault.sqlite` are complete-until-first-user-authentication. | |
 
 ## Known follow-ups
 

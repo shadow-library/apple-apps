@@ -169,6 +169,13 @@ None blocks a TestFlight build; each changes what a reviewer or a first owner ma
 
 - The About screen's keychain line names "storage credentials" among what iCloud Keychain keeps; once a storage provider that signs in with
   OAuth ships (its tokens stay on the device), that line must narrow to S3 keys.
+- QA-141, open: XCUITest has waited about 60 s for Novel Forge to go idle after a chat send, once in 10 to 20 rounds. Examined: the audit's process
+  samples taken during a stall (main thread parked in its run loop, no CPU on any thread, so not an app hang), and a source search for repeating
+  animations and timers. Ruled out as a lasting animation in Novel Forge's screens: the design system's skeleton, indeterminate linear progress and
+  one-time-code caret (Novel Forge's one linear progress has a value, and it shows none of the others), and the `TimelineView` button spinner (macOS
+  only). Not ruled out: system animations (keyboard, text caret, glass), the busy `ProgressView`s and the live turn's one-second `TimelineView` if
+  one outlives its work. The cause is unknown and nothing was changed in the app; `NovelForgePerformanceTests` attaches the view hierarchy and a
+  screenshot to any tap over 20 s.
 - The Novel Forge app tests cover an isolated draft's summary only while unrestricted writing is unavailable (`AmendSummarizeTests`); add the
   counterpart under `.enabled(if: UnrestrictedWriting.isAvailable)` before an unrestricted build.
 - The known follow-ups of [`hardware-checklist-phase8.md`](hardware-checklist-phase8.md) and
