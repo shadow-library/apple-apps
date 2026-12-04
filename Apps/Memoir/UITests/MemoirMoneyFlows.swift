@@ -839,7 +839,7 @@ extension FlowContext {
       try tap(NavigationAccessibilityID.tab("today"))
       try tap(NavigationAccessibilityID.toolbarMenu("reflect"))
       try tap(NavigationAccessibilityID.toolbarMenuItem("weeklyReview"))
-    case .mac:
+    case .pad, .mac:
       try tap(NavigationAccessibilityID.sidebarRow("weeklyReview"))
     }
   }

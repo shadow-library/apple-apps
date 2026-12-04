@@ -6,7 +6,6 @@
   nonisolated final class NovelForgeSettingsFlows: XCTestCase {
     @MainActor
     func testShouldOpenAISettingsAboutAndSaveDiagnostics() throws {
-      try NovelForgeFlows.requirePhone()
       try Flow(
         id: "novelforge.settings.diagnostics", title: "AI settings lead to About and a saved diagnostics archive (QA-001)", app: NovelForgeFlows.app,
         tags: ["settings"], launch: NovelForgeFlows.drafted, devices: [.phone],
@@ -43,7 +42,6 @@
 
     @MainActor
     func testShouldExportTheNovelPackageFromTheOverview() throws {
-      try NovelForgeFlows.requirePhone()
       try Flow(
         id: "novelforge.export.package", title: "The overview exports the .novel package through the system's save sheet", app: NovelForgeFlows.app,
         tags: ["export"], launch: NovelForgeFlows.drafted, devices: [.phone],

@@ -19,6 +19,13 @@ readonly UI_TEST_TARGET="CatalogUITests/CatalogShotTests"
 readonly SIM_PRESENT_SETTLE=2.5
 readonly SIM_POLL=0.3
 readonly SIM_MAX_POLLS=10
+readonly BLANK_ATTEMPTS=3
+readonly REPORT_PACKAGE="$REPO_ROOT/Scripts/UITestReport"
+readonly REPORT_BUILD="$DERIVED_DATA/report-tool"
+readonly REPORT_TOOL="$REPORT_BUILD/release/uitest-report"
+readonly GOLDEN_DIR="$REPO_ROOT/Apps/Catalog/Goldens/macos"
+readonly GOLDEN_PAGES="Tokens,Button,Card,Glass,TabBar"
+readonly GOLDEN_DIFFS="$REPO_ROOT/scratch-pad/shots/golden-diffs"
 
 platforms="iphone,macos"
 components="all"
@@ -31,6 +38,7 @@ out_dir="$REPO_ROOT/scratch-pad/shots/latest"
 skip_build=false
 keep_booted=false
 present=false
+golden=""
 
 iphone_udid=""
 ipad_udid=""
@@ -61,8 +69,13 @@ Options:
   --out <dir>                          Output directory (default: scratch-pad/shots/latest)
   --present                            Launch with -present so presentation pages open their primary sample (sheet, alert,
                                        popover, toast, palette) before the shot; files get a -presented suffix
+  --golden check|accept                The Mac's golden snapshots: capture $GOLDEN_PAGES in light and dark, then compare
+                                       them with the committed goldens in Apps/Catalog/Goldens/macos (check, exits 1 on a
+                                       difference and writes diffs to scratch-pad/shots/golden-diffs) or replace those goldens
+                                       (accept). Takes no other capture option but --skip-build
   --skip-build                         Reuse the last build in scratch-pad/derived-data
   --keep-booted                        Leave the iPhone simulator booted (faster reruns); otherwise one booted here is shut down.
+                                       With the iPad it is still shut while the iPad runs, and booted again at the end.
                                        The temporary iPad is deleted either way
   -h, --help                           Show this help
 
@@ -79,7 +92,13 @@ How each platform is captured:
           Recording permission. The window is placed on the highest-resolution display, away from the pointer, and
           briefly takes focus so it renders in its active state.
 
-Every shot is retaken until two consecutive frames match, so pages are captured once they have settled.
+Every shot is retaken until two consecutive frames match, so pages are captured once they have settled. A blank frame (one
+colour below the status bar or title bar, as a simulator under load hands out before the page draws) never counts as
+settled: the shot is launched again up to $BLANK_ATTEMPTS times and then fails rather than keep a blank PNG.
+
+Goldens are shrunk to the window's 1x size (1280x820) so any display scale compares, and match when at most 0.3% of the
+pixels move by more than 24 of 255 in a channel. They are the one committed capture: a change that moves them is reviewed
+in the diffs and then accepted with --golden accept.
 Simulators get a 9:41 status bar, full battery and wifi, default text size and the shot's appearance.
 
 Environment overrides: CATALOG_SIM_RUNTIME (a runtime name such as "iOS 27" or "iOS 27.2"), CATALOG_IPHONE (an existing simulator's name),
@@ -112,11 +131,26 @@ parse_arguments() {
       --skip-build) skip_build=true; shift ;;
       --keep-booted) keep_booted=true; shift ;;
       --present) present=true; shift ;;
+      --golden) golden="${2:?--golden needs check or accept}"; shift 2 ;;
       -h | --help) usage; exit 0 ;;
       --) shift ;;
       *) fail "unknown option '$1' (see --help)" ;;
     esac
   done
+
+  case "$golden" in
+    "") ;;
+    check | accept)
+      platforms=macos
+      components="$GOLDEN_PAGES"
+      appearances=both
+      scrolls=0
+      screens=""
+      present=false
+      out_dir="$REPO_ROOT/scratch-pad/shots/golden"
+      ;;
+    *) fail "unknown --golden '$golden' (expected check or accept)" ;;
+  esac
 
   local selected=() platform
   [[ "$platforms" == "all" ]] && platforms="iphone,ipad,macos"
@@ -143,6 +177,7 @@ parse_arguments() {
     [[ "$fraction" =~ ^(0|1|0?\.[0-9]+|1\.0+|0\.0+)$ ]] || fail "invalid --scroll position '$fraction' (expected a number from 0 to 1)"
   done
 
+  [[ -z "$golden" ]] || rm -rf "$out_dir"
   mkdir -p "$out_dir"
   out_dir="$(cd "$out_dir" && pwd)"
 }
@@ -162,7 +197,24 @@ build() {
   run_tuist generate --no-open >"$LOG_DIR/tuist-generate.log" 2>&1 || fail "tuist generate failed, see $LOG_DIR/tuist-generate.log"
   if wants_simulator; then build_for "generic/platform=iOS Simulator" ios; fi
   if wants macos; then build_for "generic/platform=macOS" macos; fi
+  build_frame_tool
   log "Built in $(elapsed "$started")s"
+}
+
+build_frame_tool() {
+  log "Building the frame checker..."
+  swift build -c release --package-path "$REPORT_PACKAGE" --scratch-path "$REPORT_BUILD" --product uitest-report >"$LOG_DIR/report-tool.log" 2>&1 ||
+    fail "the frame checker did not build, see $LOG_DIR/report-tool.log"
+}
+
+is_blank() {
+  local status=0
+  "$REPORT_TOOL" blank --file "$1" 2>/dev/null || status=$?
+  case "$status" in
+    0) return 1 ;;
+    1) return 0 ;;
+    *) fail "the frame checker could not read $1" ;;
+  esac
 }
 
 build_for() {
@@ -330,7 +382,7 @@ capture_simulator() {
       rm -f "$previous" "$current"
       return 1
     fi
-    if cmp -s "$previous" "$current"; then
+    if cmp -s "$previous" "$current" && ! is_blank "$current"; then
       mv "$current" "$file"
       rm -f "$previous"
       return 0
@@ -367,7 +419,7 @@ capture_mac() {
 }
 
 capture_rotated_plan() {
-  local udid="$1" plan="$2" action="test" line file
+  local udid="$1" plan="$2" action="test" file
   [[ "$skip_build" == true ]] && action="test-without-building"
   mkdir -p "$LOG_DIR"
   TEST_RUNNER_CATALOG_SHOT_PLAN="$plan" xcodebuild "$action" -workspace "$WORKSPACE" -scheme "${SCHEME}UITests" -destination "id=$udid" \
@@ -381,7 +433,14 @@ capture_rotated_plan() {
 }
 
 capture() {
-  if [[ -n "$1" ]]; then capture_simulator "$@"; else capture_mac "${@:2}"; fi
+  local file="$4" attempt
+  for ((attempt = 1; attempt <= BLANK_ATTEMPTS; attempt++)); do
+    if [[ -n "$1" ]]; then capture_simulator "$@" || return 1; else capture_mac "${@:2}" || return 1; fi
+    is_blank "$file" || return 0
+    printf '  %s was blank (attempt %d of %d)\n' "$(basename "$file" .png)" "$attempt" "$BLANK_ATTEMPTS"
+  done
+  rm -f "$file"
+  return 1
 }
 
 run_platform() {
@@ -421,25 +480,6 @@ run_platform() {
   seconds="$(elapsed "$started")"
   printf '%s: %d shots in %ss (%ss per shot)\n' "$platform" "$total" "$seconds" "$(perl -e 'printf "%.1f", $ARGV[0] / $ARGV[1]' "$seconds" "$total")" \
     >>"$run_dir/summary"
-}
-
-run_in_parallel() {
-  local job_command="$1" pids=() names=() name index failed=0
-  shift
-  for name in "$@"; do
-    $job_command "$name" &
-    pids+=("$!")
-    names+=("$name")
-  done
-  job_pids=("${pids[@]}")
-  for index in "${!pids[@]}"; do
-    if ! wait "${pids[$index]}"; then
-      printf 'error: %s failed\n' "${names[$index]}" >&2
-      failed=1
-    fi
-  done
-  job_pids=()
-  return "$failed"
 }
 
 udid_for() {
@@ -483,40 +523,107 @@ cleanup() {
   done
 }
 
+# One booted simulator at a time keeps the run's memory to a single device; the Mac captures beside it.
+prepare_simulator() {
+  local platform="$1" udid
+  if [[ "$platform" == ipad ]]; then
+    free_iphone_for_ipad
+    create_ipad
+  fi
+  udid="$(udid_for "$platform")"
+  [[ -n "$udid" ]] || fail "no available '$(device_name_for "$platform")' simulator on $SIM_RUNTIME"
+  is_booted "$udid" || booted_by_us+=("$udid")
+  prepare_platform "$platform" || fail "could not prepare $(device_name_for "$platform")"
+}
+
+# The iPad boots only once the iPhone is down: one booted here was ours to shut (and comes back at the end with --keep-booted), one
+# booted before the run belongs to something else, so the run stops rather than boot a second simulator beside it.
+free_iphone_for_ipad() {
+  [[ -n "$iphone_udid" ]] && is_booted "$iphone_udid" || return 0
+  [[ " ${booted_by_us[*]-} " == *" $iphone_udid "* ]] ||
+    fail "$IPHONE_NAME is booted by something else; shut it down or capture the iPad alone (--platform ipad), so only one simulator is booted"
+  xcrun simctl shutdown "$iphone_udid" >/dev/null 2>&1 || true
+}
+
+reboot_kept_iphone() {
+  [[ "$keep_booted" == true && -n "$iphone_udid" && " ${booted_by_us[*]-} " == *" $iphone_udid "* ]] || return 0
+  is_booted "$iphone_udid" || xcrun simctl boot "$iphone_udid" >/dev/null 2>&1 || true
+}
+
+release_simulator() {
+  local udid
+  udid="$(udid_for "$1")"
+  if [[ "$1" == ipad ]]; then
+    delete_created_ipad
+    created_ipad_udid=""
+    return 0
+  fi
+  [[ "$keep_booted" == false && " ${booted_by_us[*]-} " == *" $udid "* ]] || return 0
+  xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
+}
+
+check_goldens() {
+  local action="$1" status=0
+  if [[ "$action" == check ]]; then
+    rm -rf "$GOLDEN_DIFFS"
+    "$REPORT_TOOL" golden check --shots "$out_dir/macos" --goldens "$GOLDEN_DIR" --diffs "$GOLDEN_DIFFS" || status=$?
+    ((status == 0)) || printf 'The goldens differ; the red pixels are in %s. Accept an intended change with --golden accept.\n' "$GOLDEN_DIFFS" >&2
+  else
+    "$REPORT_TOOL" golden accept --shots "$out_dir/macos" --goldens "$GOLDEN_DIR" || status=$?
+    ((status == 0)) && log "Accepted the goldens in ${GOLDEN_DIR#"$REPO_ROOT/"}; review and commit them"
+  fi
+  return "$status"
+}
+
 main() {
   parse_arguments "$@"
   trap cleanup EXIT
   trap 'exit 130' INT TERM
 
-  local run_started simulators=() platform udid available
+  local run_started simulators=() platform available prepared=""
   run_started="$(now)"
   run_dir="$(mktemp -d "${TMPDIR:-/tmp}/catalog-screenshots.XXXXXX")"
-  [[ "$skip_build" == true ]] || build
-
-  wants iphone && iphone_udid="$(device_udid "$IPHONE_NAME")" && simulators+=(iphone)
-  if wants ipad; then
-    create_ipad
-    simulators+=(ipad)
-  fi
-  for platform in "${simulators[@]+"${simulators[@]}"}"; do
-    udid="$(udid_for "$platform")"
-    [[ -n "$udid" ]] || fail "no available '$(device_name_for "$platform")' simulator on $SIM_RUNTIME"
-    is_booted "$udid" || booted_by_us+=("$udid")
-  done
-  if ((${#simulators[@]} > 0)); then
-    [[ -d "$SIM_APP" ]] || fail "no simulator build at $SIM_APP; run without --skip-build"
-    run_in_parallel prepare_platform "${simulators[@]}" || fail "could not prepare the simulators"
+  if [[ "$skip_build" == true ]]; then
+    [[ -x "$REPORT_TOOL" ]] || build_frame_tool
+  else
+    build
   fi
 
-  if wants macos; then available="$(mac_page_ids)"; else available="$(simulator_page_ids "$(udid_for "${simulators[0]}")")"; fi
+  if wants iphone; then
+    iphone_udid="$(device_udid "$IPHONE_NAME")"
+    simulators+=(iphone)
+  fi
+  if wants ipad; then simulators+=(ipad); fi
+  if ((${#simulators[@]} > 0)); then [[ -d "$SIM_APP" ]] || fail "no simulator build at $SIM_APP; run without --skip-build"; fi
+
+  if wants macos; then
+    available="$(mac_page_ids)"
+  else
+    prepared="${simulators[0]}"
+    prepare_simulator "$prepared"
+    available="$(simulator_page_ids "$(udid_for "$prepared")")"
+  fi
   [[ -n "$available" ]] || fail "the app listed no pages"
   resolve_page_ids "$available"
   validate_screens
   log "Capturing $(shot_count) shots per platform ($platforms) into $out_dir"
 
-  local capture_failed=0
-  # shellcheck disable=SC2086
-  run_in_parallel capture_platform $platforms || capture_failed=1
+  local capture_failed=0 mac_pid=""
+  if wants macos; then
+    capture_platform macos &
+    mac_pid=$!
+    job_pids=("$mac_pid")
+  fi
+  for platform in "${simulators[@]+"${simulators[@]}"}"; do
+    [[ "$platform" == "$prepared" ]] || prepare_simulator "$platform"
+    capture_platform "$platform" || capture_failed=1
+    release_simulator "$platform"
+  done
+  if [[ -n "$mac_pid" ]]; then
+    wait "$mac_pid" || capture_failed=1
+    job_pids=()
+  fi
+  reboot_kept_iphone
 
   log ""
   [[ -f "$run_dir/summary" ]] && cat "$run_dir/summary"
@@ -525,7 +632,8 @@ main() {
     printf 'Failed shots (%d): %s\n' "$(wc -l <"$run_dir/failures" | tr -d ' ')" "$(tr '\n' ' ' <"$run_dir/failures")" >&2
     exit 1
   fi
-  return "$capture_failed"
+  ((capture_failed == 0)) || return 1
+  if [[ -n "$golden" ]]; then check_goldens "$golden"; fi
 }
 
 main "$@"

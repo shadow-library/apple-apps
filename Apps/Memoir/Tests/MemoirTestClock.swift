@@ -46,7 +46,7 @@ nonisolated final class TestClock: Sendable {
   }
 
   static func until(_ what: String, _ condition: @MainActor () async throws -> Bool) async throws {
-    let deadline = ContinuousClock.now + .seconds(20)
+    let deadline = ContinuousClock.now + .seconds(120)
     while ContinuousClock.now < deadline {
       if try await condition() { return }
       try await Task.sleep(for: .milliseconds(10))

@@ -8,7 +8,6 @@
 
     @MainActor
     func testShouldStartTheFirstNovelAndKeepItAcrossARelaunch() throws {
-      try NovelForgeFlows.requirePhone()
       var launch = NovelForgeFlows.fresh
       launch.vault = .disk
       try Flow(
@@ -53,7 +52,6 @@
 
     @MainActor
     func testShouldArchiveAndRestoreANovelFromItsContextMenu() throws {
-      try NovelForgeFlows.requirePhone()
       try Flow(
         id: "novelforge.library.archive", title: "A novel is archived and restored from the library", app: NovelForgeFlows.app, tags: ["library"],
         launch: NovelForgeFlows.drafted, devices: [.phone],

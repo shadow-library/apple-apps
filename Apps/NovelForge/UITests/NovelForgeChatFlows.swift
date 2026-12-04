@@ -6,7 +6,6 @@
   nonisolated final class NovelForgeChatFlows: XCTestCase {
     @MainActor
     func testShouldShowTheChangesSheetOfAFreshChat() throws {
-      try NovelForgeFlows.requirePhone()
       try Flow(
         id: "novelforge.chat.changes", title: "Changes opens on a fresh chat with its close and empty state (QA-012)", app: NovelForgeFlows.app, tags: ["chat"],
         launch: NovelForgeFlows.drafted, devices: [.phone],
@@ -30,7 +29,6 @@
 
     @MainActor
     func testShouldAskForAProviderBeforeSendingInAnOwnerChat() throws {
-      try NovelForgeFlows.requirePhone()
       try Flow(
         id: "novelforge.chat.provider", title: "A chat message asks for a provider before anything is sent", app: NovelForgeFlows.app, tags: ["chat", "provider"],
         launch: NovelForgeFlows.drafted, devices: [.phone],
@@ -54,7 +52,6 @@
 
     @MainActor
     func testShouldSendAgainAfterLeavingTheDemoChatForTheLibrary() throws {
-      try NovelForgeFlows.requirePhone()
       try Flow(
         id: "novelforge.demo.chat-round-trip", title: "The demo chat sends again after a trip to the library (QA-004)", app: NovelForgeFlows.app,
         tags: ["chat", "demo"], launch: NovelForgeFlows.fresh, devices: [.phone],
@@ -96,7 +93,6 @@
 
     @MainActor
     func testShouldWriteAndApproveTheFirstChapterOfTheSampleNovel() throws {
-      try NovelForgeFlows.requirePhone()
       try Flow(
         id: "novelforge.demo.first-chapter", title: "The demo writes and approves chapter 1 of the sample novel", app: NovelForgeFlows.app, tags: ["demo", "chapters"],
         launch: NovelForgeFlows.fresh, devices: [.phone],

@@ -22,6 +22,14 @@ struct CatalogLaunchConfigurationTests {
     #expect(CatalogLaunchConfiguration(arguments: ["-capture-poll", "soon"]).capturePoll == CatalogLaunchConfiguration.defaultCapturePoll)
   }
 
+  @Test("should document every launch flag it reads in the README's Catalog section")
+  func documentsEveryFlag() throws {
+    let readme = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../README.md").standardizedFileURL
+    let text = try String(contentsOf: readme, encoding: .utf8)
+    let section = try #require(text.components(separatedBy: "## Catalog app").dropFirst().first?.components(separatedBy: "\n## ").first)
+    for flag in CatalogLaunchConfiguration.flags { #expect(section.contains("`\(flag)"), "\(flag) is not in the README's Catalog section") }
+  }
+
   @Test("should parse the tokens page")
   func parsesTokens() {
     #expect(CatalogLaunchConfiguration(arguments: ["-component", "Tokens"]).page == .tokens)

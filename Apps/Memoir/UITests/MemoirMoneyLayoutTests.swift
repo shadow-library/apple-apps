@@ -6,6 +6,11 @@ import XCTest
 /// Plain XCTest rather than a Flow: these check layout and traits at one size, which a Flow's step report cannot express.
 nonisolated final class MemoirMoneyLayoutTests: XCTestCase {
   @MainActor
+  override func setUp() async throws {
+    try XCTSkipIf(UITestDevice.current.kind == .pad, "These check the iPhone's compact Money screens; the iPad's sidebar is MemoirPadFlows'")
+  }
+
+  @MainActor
   private func launch(_ scenario: String, accessibilitySize: Bool = false) throws -> XCUIApplication {
     let launch = UITestLaunch(scenario: scenario)
     let app = XCUIApplication()
@@ -64,6 +69,7 @@ nonisolated final class MemoirMoneyLayoutTests: XCTestCase {
 
   @MainActor
   func testShouldShowTheSpendingSubtitleOnlyBelowAccessibilitySizes() throws {
+    try UITestEnvironment.current.requireDefaultContentSize()
     let normal = try launch("money-history")
     openMoney(normal)
     XCTAssertTrue(subtitle(normal).waitForExistence(timeout: 10), "the control: the subtitle with the month's spending shows at the default size")

@@ -11,6 +11,9 @@ struct CatalogLaunchConfiguration: Equatable, Sendable {
   static let capturePollFlag = "-capture-poll"
   static let defaultCapturePoll = Duration.milliseconds(250)
   static let animatedFlag = "-animated"
+  static let flags = [
+    componentFlag, appearanceFlag, scrollFlag, screenFlag, presentFlag, animatedFlag, snapshotFlag, capturePollFlag, listComponentsFlag,
+  ]
 
   let page: CatalogPage?
   let appearance: CatalogAppearance?

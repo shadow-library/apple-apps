@@ -7,6 +7,7 @@ import Foundation
 public struct UITestDevice: Codable, Equatable, Sendable {
   public enum Kind: String, Codable, Sendable, CaseIterable {
     case phone
+    case pad
     case mac
   }
 
@@ -20,9 +21,15 @@ public struct UITestDevice: Codable, Equatable, Sendable {
     self.os = os
   }
 
+  /// An iPad is a touch device on iOS, so it takes the phone's value; a flow that runs there and differs by layout passes `pad:`.
   public func choose<Value>(phone: Value, mac: Value) -> Value {
+    choose(phone: phone, pad: phone, mac: mac)
+  }
+
+  public func choose<Value>(phone: Value, pad: Value, mac: Value) -> Value {
     switch kind {
     case .phone: phone
+    case .pad: pad
     case .mac: mac
     }
   }
@@ -35,7 +42,7 @@ public struct UITestDevice: Codable, Equatable, Sendable {
     #elseif canImport(UIKit)
       let device = UIDevice.current
       let model = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? hardwareModel() ?? device.model
-      return UITestDevice(kind: .phone, model: model, os: osName(device.systemName, version))
+      return UITestDevice(kind: device.userInterfaceIdiom == .pad ? .pad : .phone, model: model, os: osName(device.systemName, version))
     #else
       return UITestDevice(kind: .phone, model: hardwareModel() ?? "unknown", os: osName("unknown", version))
     #endif

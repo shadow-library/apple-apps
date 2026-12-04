@@ -13,6 +13,14 @@ public enum StepScreenshot: Sendable, Equatable {
   case app
   case window(String)
   case element(String)
+
+  /// A whole screen or window is never one colour once drawn; an element may be.
+  var showsWindow: Bool {
+    switch self {
+    case .app, .window: true
+    case .element: false
+    }
+  }
 }
 
 public struct Step {

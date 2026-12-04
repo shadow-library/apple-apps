@@ -2,7 +2,15 @@ import Foundation
 import ShadowCore
 import XCTest
 
+public enum UITestOrientation: String, Sendable, CaseIterable {
+  case portrait
+  case landscape
+}
+
 public struct Flow {
+  /// The devices a flow runs on unless it names its own: the iPad joins only the flows written for its layouts.
+  public static let defaultDevices: Set<UITestDevice.Kind> = [.phone, .mac]
+
   public let id: String
   public let title: String
   public let app: String
@@ -11,13 +19,16 @@ public struct Flow {
   public let launch: UITestLaunch
   /// The devices the flow is written for; on any other it is skipped, with a manifest saying so.
   public let devices: Set<UITestDevice.Kind>
+  /// Set before the launch and turned back to portrait afterwards; nil leaves the device as it is held.
+  public let orientation: UITestOrientation?
   public let audit: AuditPolicy
   public let coverageExemptions: [CoverageExemption]
   public let steps: [Step]
 
   public init(
     id: String, title: String, app: String, checklist: [String] = [], tags: [String] = [], launch: UITestLaunch = UITestLaunch(),
-    devices: Set<UITestDevice.Kind> = Set(UITestDevice.Kind.allCases), audit: AuditPolicy = .report, coverageExemptions: [CoverageExemption] = [], steps: [Step]
+    devices: Set<UITestDevice.Kind> = defaultDevices, orientation: UITestOrientation? = nil, audit: AuditPolicy = .report, coverageExemptions: [CoverageExemption] = [],
+    steps: [Step]
   ) {
     self.id = id
     self.title = title
@@ -26,6 +37,7 @@ public struct Flow {
     self.tags = tags
     self.launch = launch
     self.devices = devices
+    self.orientation = orientation
     self.audit = audit
     self.coverageExemptions = coverageExemptions
     self.steps = steps
@@ -40,6 +52,7 @@ public struct Flow {
     try prepare(environment: environment)
     testCase.continueAfterFailure = true
     let device = UITestDevice.current
+    let launch = environment.launch(for: self.launch)
     let recorder = FlowRecorder(header: header(device: device, testCase: testCase, environment: environment), steps: steps.map(\.plan), startedAt: Date())
     let app = try launch.application(runID: environment.runID, vaultKey: id)
     let driver = XCUIFlowDriver(app: app, device: device, testCase: testCase, recorder: recorder)
@@ -54,6 +67,10 @@ public struct Flow {
       let reason = "The flow is written for \(devices.map(\.rawValue).sorted().joined(separator: " and ")), not \(device.kind.rawValue)"
       recorder.skipAll(reason)
       throw XCTSkip(reason)
+    }
+    if let orientation {
+      DeviceOrientation.hold(orientation)
+      testCase.addTeardownBlock { @MainActor in DeviceOrientation.hold(.portrait) }
     }
     let context = FlowContext(app: app, device: device, environment: environment, launch: launch, vaultKey: id, recorder: recorder)
     let sequencer = FlowSequencer(
@@ -71,7 +88,7 @@ public struct Flow {
       throw XCTSkip("A disk vault or CloudKit needs the runner's run id (\(UITestEnvironment.runIDVariable)); this flow runs only from Scripts/ui-test-run.sh")
     }
     try validate()
-    return try launch.options(runID: environment.runID, vaultKey: id)
+    return try environment.launch(for: launch).options(runID: environment.runID, vaultKey: id)
   }
 
   func validate() throws(FlowError) {
@@ -79,6 +96,7 @@ public struct Flow {
     guard !title.isEmpty, !app.isEmpty else { throw .invalidFlow("it needs a title and an app") }
     guard !steps.isEmpty else { throw .invalidFlow("it has no steps") }
     guard !devices.isEmpty else { throw .invalidFlow("it names no device") }
+    guard orientation == nil || !devices.contains(.mac) else { throw .invalidFlow("a Mac has no orientation, so a flow that sets one names only the iPhone and iPad") }
     guard steps.allSatisfy({ !$0.title.isEmpty && !$0.expected.isEmpty }) else { throw .invalidFlow("every step needs a title and an expected sentence") }
   }
 
@@ -86,6 +104,15 @@ public struct Flow {
     FlowHeader(
       app: app, flowID: id, title: title, checklist: checklist, tags: tags, scenario: scenario, device: device,
       testIdentifier: FlowNaming.testIdentifier(fromTestName: testCase.name), runID: environment.runID)
+  }
+}
+
+enum DeviceOrientation {
+  @MainActor
+  static func hold(_ orientation: UITestOrientation) {
+    #if os(iOS)
+      XCUIDevice.shared.orientation = orientation == .portrait ? .portrait : .landscapeLeft
+    #endif
   }
 }
 

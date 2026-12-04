@@ -1,4 +1,4 @@
-import UIKit
+import ShadowUITesting
 import XCTest
 
 nonisolated final class CatalogShotTests: XCTestCase {
@@ -26,11 +26,11 @@ nonisolated final class CatalogShotTests: XCTestCase {
   }
 
   fileprivate static let pollInterval: TimeInterval = 0.3
-  private let settlePolls = 10
+  private static let settler = ScreenshotSettler(interval: pollInterval, maximumPolls: 10)
 
   @MainActor
   func testShouldCaptureEveryShotInThePlanInLandscape() throws {
-    try XCTSkipUnless(ProcessInfo.processInfo.environment["CATALOG_SHOT_PLAN"] != nil, "Set by scripts/catalog-screenshots.sh; not a regression test")
+    try XCTSkipUnless(ProcessInfo.processInfo.environment["CATALOG_SHOT_PLAN"] != nil, "Set by Scripts/catalog-screenshots.sh; not a regression test")
     let planPath = try XCTUnwrap(ProcessInfo.processInfo.environment["CATALOG_SHOT_PLAN"])
     let plan = try String(contentsOfFile: planPath, encoding: .utf8).split(separator: "\n").compactMap(Shot.init(line:))
     XCTAssertFalse(plan.isEmpty)
@@ -41,28 +41,19 @@ nonisolated final class CatalogShotTests: XCTestCase {
       app.launchArguments = shot.launchArguments
       app.launch()
       XCUIDevice.shared.orientation = .landscapeLeft
-      let upright = try XCTUnwrap(uprightPNG(UIImage(data: settledScreenshot())))
-      try upright.write(to: shot.file)
+      let frame = settledScreenshot()
+      guard !BlankFrame.isBlank(png: frame) else {
+        XCTFail("\(shot.file.lastPathComponent) stayed blank, so it was not written")
+        continue
+      }
+      try UprightScreenshot.png(frame).write(to: shot.file)
     }
   }
 
   @MainActor
   private func settledScreenshot() -> Data {
     Thread.sleep(forTimeInterval: 1.5)
-    var previous = XCUIScreen.main.screenshot().pngRepresentation
-    for _ in 0..<settlePolls {
-      Thread.sleep(forTimeInterval: Self.pollInterval)
-      let current = XCUIScreen.main.screenshot().pngRepresentation
-      if current == previous { return current }
-      previous = current
-    }
-    return previous
-  }
-
-  private func uprightPNG(_ image: UIImage?) -> Data? {
-    guard let image else { return nil }
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = image.scale
-    return UIGraphicsImageRenderer(size: image.size, format: format).pngData { _ in image.draw(at: .zero) }
+    return Self.settler.settle(
+      capture: { XCUIScreen.main.screenshot().pngRepresentation }, sleep: { Thread.sleep(forTimeInterval: $0) }, isBlank: BlankFrame.isBlank(png:)) ?? Data()
   }
 }

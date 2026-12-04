@@ -22,6 +22,9 @@ public struct RunInfo: Equatable, Sendable {
   public var endedAt: Date?
   public var sync: String
   public var flowsFilter: [String]
+  /// The run's appearance and simulator text size when it asked for them; nil is the default light, large run.
+  public var appearance: String?
+  public var contentSize: String?
   public var devices: [DeviceKind]
   public var deviceStates: [DeviceKind: DeviceState]
   public var setupFailure: String?
@@ -29,7 +32,8 @@ public struct RunInfo: Equatable, Sendable {
 
   public init(
     app: String, runID: String, gitSHA: String? = nil, isDirty: Bool = false, xcodeVersion: String? = nil, macOSVersion: String? = nil, startedAt: Date? = nil,
-    endedAt: Date? = nil, sync: String = "inert", flowsFilter: [String] = [], devices: [DeviceKind], deviceStates: [DeviceKind: DeviceState] = [:], setupFailure: String? = nil,
+    endedAt: Date? = nil, sync: String = "inert", flowsFilter: [String] = [], appearance: String? = nil, contentSize: String? = nil, devices: [DeviceKind],
+    deviceStates: [DeviceKind: DeviceState] = [:], setupFailure: String? = nil,
     interrupted: Bool = false
   ) {
     self.app = app
@@ -42,6 +46,8 @@ public struct RunInfo: Equatable, Sendable {
     self.endedAt = endedAt
     self.sync = sync
     self.flowsFilter = flowsFilter
+    self.appearance = appearance
+    self.contentSize = contentSize
     self.devices = devices
     self.deviceStates = deviceStates
     self.setupFailure = setupFailure
@@ -64,9 +70,12 @@ public struct RunInfo: Equatable, Sendable {
     return RunInfo(
       app: app, runID: runID, gitSHA: values["sha"].flatMap { $0.isEmpty ? nil : $0 }, isDirty: values["dirty"] == "true", xcodeVersion: values["xcode"],
       macOSVersion: values["macos"], startedAt: instant(values["startedAt"]), endedAt: instant(values["endedAt"]), sync: values["sync"] ?? "inert",
-      flowsFilter: list(values["flows"]), devices: devices, deviceStates: states, setupFailure: values["setupFailure"].flatMap { $0.isEmpty ? nil : $0 },
+      flowsFilter: list(values["flows"]), appearance: nonEmpty(values["appearance"]), contentSize: nonEmpty(values["contentSize"]), devices: devices, deviceStates: states,
+      setupFailure: values["setupFailure"].flatMap { $0.isEmpty ? nil : $0 },
       interrupted: values["interrupted"] == "true")
   }
+
+  private static func nonEmpty(_ value: String?) -> String? { value.flatMap { $0.isEmpty ? nil : $0 } }
 
   private static func list(_ value: String?) -> [String] {
     (value ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }

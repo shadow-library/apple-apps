@@ -13,6 +13,9 @@ struct CatalogApp: App {
   init() {
     let launch = CatalogLaunchConfiguration(arguments: ProcessInfo.processInfo.arguments)
     if launch.listsComponents { Self.listPagesAndExit() }
+    #if !os(macOS)
+      if launch.snapshotURL != nil { Self.refuseSnapshotAndExit() }
+    #endif
     #if canImport(UIKit)
       if launch.disablesAnimations { UIView.setAnimationsEnabled(false) }
     #endif
@@ -42,6 +45,11 @@ struct CatalogApp: App {
         #endif
     }
     .defaultSize(width: 1280, height: 820)
+  }
+
+  private static func refuseSnapshotAndExit() -> Never {
+    FileHandle.standardError.write(Data("catalog: -snapshot captures the Mac window only; Scripts/catalog-screenshots.sh shoots simulators itself\n".utf8))
+    exit(EXIT_FAILURE)
   }
 
   private static func listPagesAndExit() -> Never {

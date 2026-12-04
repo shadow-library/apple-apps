@@ -112,7 +112,7 @@ public final class FlowContext {
   /// The run id stays the runner's and the vault key the flow's, so a relaunch with a changed launch (such as `sync = .cloudKitPaused` or a later clock) opens
   /// the same vault and zone.
   public func relaunch(with launch: UITestLaunch? = nil, file: StaticString = #filePath, line: UInt = #line) throws(FlowStepError) {
-    let next = launch ?? self.launch
+    let next = environment.launch(for: launch ?? self.launch)
     do {
       try next.relaunch(app, runID: environment.runID, vaultKey: vaultKey)
       let retried = try LaunchHealth.settle(in: app) { () throws(UITestLaunchError) in try next.relaunch(app, runID: environment.runID, vaultKey: vaultKey) }

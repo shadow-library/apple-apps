@@ -192,7 +192,7 @@ extension FlowContext {
     case .phone:
       try tap(NavigationAccessibilityID.tab(tab), file: file, line: line)
       if tab != destination { try tap(NavigationAccessibilityID.toolbarLink(destination), file: file, line: line) }
-    case .mac:
+    case .pad, .mac:
       try tap(NavigationAccessibilityID.sidebarRow(destination), file: file, line: line)
     }
   }
@@ -204,7 +204,7 @@ extension FlowContext {
       for entry in present { try requirePresent(NavigationAccessibilityID.logHubRow(entry), because: "\(entry) is on", file: file, line: line) }
       for entry in absent { try requireAbsent(NavigationAccessibilityID.logHubRow(entry), because: "\(entry) is off", file: file, line: line) }
       try tap(NavigationAccessibilityID.tab("today"), file: file, line: line)
-    case .mac:
+    case .pad, .mac:
       for entry in present { try requirePresent(NavigationAccessibilityID.sidebarRow(entry), because: "\(entry) is on", file: file, line: line) }
       for entry in absent { try requireAbsent(NavigationAccessibilityID.sidebarRow(entry), because: "\(entry) is off", file: file, line: line) }
     }
@@ -227,7 +227,7 @@ extension FlowContext {
       try returnToRoot(file: file, line: line)
       try tap(NavigationAccessibilityID.toolbarMenu("reflect"), file: file, line: line)
       try tap(NavigationAccessibilityID.toolbarMenuItem(destination), file: file, line: line)
-    case .mac:
+    case .pad, .mac:
       try tap(NavigationAccessibilityID.sidebarRow(destination), file: file, line: line)
     }
   }
@@ -238,7 +238,7 @@ extension FlowContext {
       try returnToRoot(file: file, line: line)
       try tap(NavigationAccessibilityID.tab("log"), file: file, line: line)
       try tap(NavigationAccessibilityID.logHubRow(entry), file: file, line: line)
-    case .mac:
+    case .pad, .mac:
       try tap(NavigationAccessibilityID.sidebarRow(entry), file: file, line: line)
     }
   }

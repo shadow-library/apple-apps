@@ -79,7 +79,7 @@ nonisolated final class MemoirDataFlows: XCTestCase {
           try context.type(String(Self.typedWord.suffix(1)) + "\n", into: DataAccessibilityID.deleteTyped)
           try context.waitFor(DataAccessibilityID.deleteDialogDelete)
           switch context.device.kind {
-          case .phone:
+          case .phone, .pad:
             let dismiss = context.app.otherElements["PopoverDismissRegion"]
             XCTAssertTrue(dismiss.waitForExistence(timeout: FlowContext.defaultTimeout), "the dialog is a popover whose dismiss region is the way out")
             dismiss.tap()
@@ -152,7 +152,7 @@ nonisolated final class MemoirDataFlows: XCTestCase {
   @MainActor
   private static func panelCancel(_ context: FlowContext) -> XCUIElement {
     switch context.device.kind {
-    case .phone: context.app.navigationBars.buttons["Cancel"].firstMatch
+    case .phone, .pad: context.app.navigationBars.buttons["Cancel"].firstMatch
     case .mac: context.app.sheets.buttons["Cancel"].firstMatch
     }
   }

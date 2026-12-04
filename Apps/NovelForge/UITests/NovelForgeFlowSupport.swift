@@ -10,12 +10,6 @@
     static let novelRowPrefix = LibraryAccessibilityID.novelRowBase + ".row."
     static let replyTimeout: TimeInterval = 60
     static let generationTimeout: TimeInterval = 180
-
-    /// The flows walk the compact stack, which is the iPhone's layout; iPad's three columns are `PadLibraryUITests`'.
-    @MainActor
-    static func requirePhone() throws {
-      try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "The Novel Forge flows walk the iPhone's compact navigation")
-    }
   }
 
   extension FlowContext {

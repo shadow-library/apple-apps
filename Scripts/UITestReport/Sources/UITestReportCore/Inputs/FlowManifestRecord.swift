@@ -10,6 +10,7 @@ public enum Outcome: String, Codable, Sendable, CaseIterable {
 
 public enum DeviceKind: String, Codable, Sendable, CaseIterable, Comparable {
   case phone
+  case pad
   case mac
 
   public static func < (lhs: DeviceKind, rhs: DeviceKind) -> Bool { lhs.order < rhs.order }
@@ -17,13 +18,15 @@ public enum DeviceKind: String, Codable, Sendable, CaseIterable, Comparable {
   private var order: Int {
     switch self {
     case .phone: 0
-    case .mac: 1
+    case .pad: 1
+    case .mac: 2
     }
   }
 
   public var displayName: String {
     switch self {
     case .phone: "iPhone"
+    case .pad: "iPad"
     case .mac: "Mac"
     }
   }

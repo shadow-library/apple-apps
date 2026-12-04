@@ -12,6 +12,7 @@ public enum ReportError: Error, Equatable, Sendable, CustomStringConvertible {
   case toolFailed(tool: String, status: Int32, output: String)
   case fileSystem(String)
   case invalidArguments(String)
+  case unreadableAuditBaseline(String)
 
   public var code: String {
     switch self {
@@ -26,6 +27,7 @@ public enum ReportError: Error, Equatable, Sendable, CustomStringConvertible {
     case .toolFailed: "uitest-report.tool.failed"
     case .fileSystem: "uitest-report.file-system"
     case .invalidArguments: "uitest-report.arguments.invalid"
+    case .unreadableAuditBaseline: "uitest-report.audit-baseline.unreadable"
     }
   }
 
@@ -42,6 +44,7 @@ public enum ReportError: Error, Equatable, Sendable, CustomStringConvertible {
     case .toolFailed(let tool, let status, let output): "\(code): \(tool) exited \(status): \(output)"
     case .fileSystem(let detail): "\(code): \(detail)"
     case .invalidArguments(let detail): "\(code): \(detail)"
+    case .unreadableAuditBaseline(let detail): "\(code): \(detail)"
     }
   }
 }

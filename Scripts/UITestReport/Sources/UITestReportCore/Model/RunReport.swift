@@ -21,6 +21,8 @@ public struct RunReport: Codable, Equatable, Sendable {
   public var endedAt: Date?
   public var sync: String
   public var flowsFilter: [String]
+  public var appearance: String?
+  public var contentSize: String?
   public var setupFailure: String?
   public var interrupted: Bool
   public var devices: [DeviceReport]
@@ -28,7 +30,7 @@ public struct RunReport: Codable, Equatable, Sendable {
 
   public init(
     app: String, runID: String, git: Git, xcodeVersion: String?, macOSVersion: String?, startedAt: Date?, endedAt: Date?, sync: String, flowsFilter: [String],
-    setupFailure: String?, interrupted: Bool = false, devices: [DeviceReport], comparison: Comparison
+    setupFailure: String?, interrupted: Bool = false, appearance: String? = nil, contentSize: String? = nil, devices: [DeviceReport], comparison: Comparison
   ) {
     self.schemaVersion = Self.currentSchemaVersion
     self.app = app
@@ -40,6 +42,8 @@ public struct RunReport: Codable, Equatable, Sendable {
     self.endedAt = endedAt
     self.sync = sync
     self.flowsFilter = flowsFilter
+    self.appearance = appearance
+    self.contentSize = contentSize
     self.setupFailure = setupFailure
     self.interrupted = interrupted
     self.devices = devices
@@ -47,7 +51,8 @@ public struct RunReport: Codable, Equatable, Sendable {
   }
 
   private enum CodingKeys: String, CodingKey {
-    case schemaVersion, app, runID, git, xcodeVersion, macOSVersion, startedAt, endedAt, sync, flowsFilter, setupFailure, interrupted, devices, comparison
+    case schemaVersion, app, runID, git, xcodeVersion, macOSVersion, startedAt, endedAt, sync, flowsFilter, appearance, contentSize, setupFailure, interrupted, devices
+    case comparison
   }
 
   public init(from decoder: any Decoder) throws {
@@ -62,6 +67,8 @@ public struct RunReport: Codable, Equatable, Sendable {
     endedAt = try container.decodeIfPresent(Date.self, forKey: .endedAt)
     sync = try container.decode(String.self, forKey: .sync)
     flowsFilter = try container.decode([String].self, forKey: .flowsFilter)
+    appearance = try container.decodeIfPresent(String.self, forKey: .appearance)
+    contentSize = try container.decodeIfPresent(String.self, forKey: .contentSize)
     setupFailure = try container.decodeIfPresent(String.self, forKey: .setupFailure)
     interrupted = try container.decodeIfPresent(Bool.self, forKey: .interrupted) ?? false
     devices = try container.decode([DeviceReport].self, forKey: .devices)
@@ -75,9 +82,17 @@ public struct RunReport: Codable, Equatable, Sendable {
 
   public func device(_ kind: DeviceKind) -> DeviceReport? { devices.first { $0.kind == kind } }
 
-  /// Only a run that got through setup, was not interrupted and has results from a device can become an app's first accepted run.
+  /// QA-043: how often the tab bar came up without its identifiers, so a run shows the fault's rate rather than one note per flow.
+  public var tabIdentifierRelaunches: Int {
+    devices.flatMap(\.flows).filter { flow in flow.notes.contains { $0.contains(Self.tabIdentifierFault) } }.count
+  }
+
+  static let tabIdentifierFault = "(F-launch-tab-ids)"
+
+  /// Only a whole run that passed can become an app's first accepted run: it got through setup, was not interrupted, ran every flow (no `--flows`) and
+  /// has results from every device it asked for, none of them failed. A one-flow or failing run as the baseline makes every later comparison meaningless.
   public var canBecomeFirstBaseline: Bool {
-    setupFailure == nil && !interrupted && devices.contains { $0.status.hasResults } && !devices.contains { $0.status == .interrupted }
+    setupFailure == nil && !interrupted && flowsFilter.isEmpty && !devices.isEmpty && devices.allSatisfy { $0.status.hasResults && $0.counts.failed == 0 }
   }
 
   public func jsonData() throws(ReportError) -> Data {

@@ -11,15 +11,28 @@ public struct ReportBuilder: Sendable {
   public let against: String?
   /// Makes this run the app's accepted run when it has none yet and `RunReport.canBecomeFirstBaseline` holds.
   public let acceptsFirstRun: Bool
+  /// The link naming the accepted run in the app's folder: `accepted`, or `accepted-<variant>` for a run in another appearance or text size.
+  public let acceptedLinkName: String
+
+  public static let defaultAcceptedLink = "accepted"
 
   public init(
-    runDirectory: URL, tool: any ResultBundleTool, screenshots: any ScreenshotComparing = PixelScreenshotComparer(), against: String? = nil, acceptsFirstRun: Bool = false
+    runDirectory: URL, tool: any ResultBundleTool, screenshots: any ScreenshotComparing = PixelScreenshotComparer(), against: String? = nil, acceptsFirstRun: Bool = false,
+    acceptedLinkName: String = defaultAcceptedLink
   ) {
     self.runDirectory = runDirectory
     self.tool = tool
     self.screenshots = screenshots
     self.against = against
     self.acceptsFirstRun = acceptsFirstRun
+    self.acceptedLinkName = acceptedLinkName
+  }
+
+  public static func isValidAcceptedLink(_ name: String) -> Bool {
+    guard name != defaultAcceptedLink else { return true }
+    let prefix = defaultAcceptedLink + "-"
+    guard name.hasPrefix(prefix), name.count > prefix.count else { return false }
+    return name.dropFirst(prefix.count).allSatisfy { $0.isASCIIDigit || ("a"..."z").contains($0) || $0 == "-" }
   }
 
   public var appDirectory: URL { runDirectory.deletingLastPathComponent() }
@@ -35,7 +48,7 @@ public struct ReportBuilder: Sendable {
     var report = RunReport(
       app: info.app, runID: info.runID, git: RunReport.Git(sha: info.gitSHA, dirty: info.isDirty), xcodeVersion: info.xcodeVersion, macOSVersion: info.macOSVersion,
       startedAt: info.startedAt, endedAt: info.endedAt, sync: info.sync, flowsFilter: info.flowsFilter, setupFailure: info.setupFailure, interrupted: info.interrupted,
-      devices: devices, comparison: .none(reason: "no accepted run"))
+      appearance: info.appearance, contentSize: info.contentSize, devices: devices, comparison: .none(reason: "no accepted run"))
     if acceptsFirstRun, against == nil, acceptedRunID == nil, report.canBecomeFirstBaseline { try accept(report.runID) }
     report.comparison = comparison(for: report)
     try write(report.jsonData(), to: RunReport.fileName)
@@ -145,7 +158,7 @@ public struct ReportBuilder: Sendable {
     return warnings
   }
 
-  private var acceptedLink: String { appDirectory.appending(path: "accepted").path(percentEncoded: false) }
+  private var acceptedLink: String { appDirectory.appending(path: acceptedLinkName).path(percentEncoded: false) }
 
   public var acceptedRunID: String? { (try? FileManager.default.destinationOfSymbolicLink(atPath: acceptedLink)).map { URL(filePath: $0).lastPathComponent } }
 
@@ -155,6 +168,17 @@ public struct ReportBuilder: Sendable {
     } catch {
       throw .fileSystem("could not make \(runID) the accepted run: \(error.localizedDescription)")
     }
+  }
+
+  static func shortfall(of report: RunReport) -> String {
+    var reasons: [String] = []
+    if report.setupFailure != nil { reasons.append("it stopped at setup") }
+    if report.interrupted || report.devices.contains(where: { $0.status == .interrupted }) { reasons.append("it was interrupted") }
+    if !report.flowsFilter.isEmpty { reasons.append("it ran only \(report.flowsFilter.joined(separator: ", "))") }
+    if report.devices.contains(where: { !$0.status.hasResults }) { reasons.append("a device has no results") }
+    let failed = report.devices.reduce(0) { $0 + $1.counts.failed }
+    if failed > 0 { reasons.append("\(failed) flow(s) failed") }
+    return reasons.isEmpty ? "it has no device" : reasons.joined(separator: ", ")
   }
 
   private func comparison(for report: RunReport) -> Comparison {
@@ -172,6 +196,9 @@ public struct ReportBuilder: Sendable {
       } catch let rebuild {
         return .none(reason: "run \(baselineID): \(error.description); rebuilding it failed: \(rebuild.description)")
       }
+    }
+    if against == nil, !baseline.canBecomeFirstBaseline {
+      return .none(reason: "the accepted run \(baselineID) is not a whole run that passed (\(Self.shortfall(of: baseline))); accept one with --accept <run-id>")
     }
     let comparer = RunComparer(currentDirectory: runDirectory, baselineDirectory: baselineDirectory, screenshots: screenshots)
     return .against(comparer.compare(current: report, baseline: baseline))

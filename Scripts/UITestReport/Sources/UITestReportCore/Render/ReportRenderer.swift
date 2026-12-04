@@ -68,6 +68,9 @@ public struct ReportRenderer: Sendable {
     if let duration = report.duration { facts.append(("Duration", HTML.escape(HTML.duration(duration)))) }
     if let startedAt = report.startedAt { facts.append(("Started", "<time>\(HTML.escape(HTML.instant(startedAt)))</time>")) }
     facts.append(("Sync", HTML.escape(report.sync)))
+    if let appearance = report.appearance { facts.append(("Appearance", HTML.escape(appearance))) }
+    if let contentSize = report.contentSize { facts.append(("Text size", HTML.escape(contentSize))) }
+    if report.tabIdentifierRelaunches > 0 { facts.append(("Tab-id relaunches", "\(report.tabIdentifierRelaunches) flows (F-launch-tab-ids)")) }
     if !report.flowsFilter.isEmpty { facts.append(("Flows", HTML.escape(report.flowsFilter.joined(separator: ", ")))) }
     facts.append(("Compared with", comparisonFact))
     let list = facts.map { "<div><dt>\($0.0)</dt><dd>\($0.1)</dd></div>" }.joined()

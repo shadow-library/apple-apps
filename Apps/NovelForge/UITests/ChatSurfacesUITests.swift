@@ -1,5 +1,6 @@
 #if os(iOS)
   import ShadowCore
+  import ShadowUITesting
   import XCTest
 
   nonisolated final class ChatSurfacesUITests: XCTestCase {
@@ -82,6 +83,7 @@
 
     @MainActor
     func testShouldFitTheComposerControlsInTheWindowAtDefaultSize() throws {
+      try UITestEnvironment.current.requireDefaultContentSize()
       let app = try Self.openDemoNovel()
       expectComposerFits(in: app)
       let prose = app.descendants(matching: .any)[ChatAccessibilityID.composerProseEdits]

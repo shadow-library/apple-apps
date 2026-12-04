@@ -6,7 +6,6 @@
   nonisolated final class NovelForgeChapterFlows: XCTestCase {
     @MainActor
     func testShouldKeepTypingInTheChapterEditorThroughAnAutosave() throws {
-      try NovelForgeFlows.requirePhone()
       try Flow(
         id: "novelforge.chapters.editor-typing", title: "The chapter editor keeps focus through typing and autosaves (QA-002)", app: NovelForgeFlows.app,
         tags: ["chapters", "editor"], launch: NovelForgeFlows.drafted, devices: [.phone],
@@ -36,7 +35,6 @@
 
     @MainActor
     func testShouldStayInTheNovelWhenGoingBack() throws {
-      try NovelForgeFlows.requirePhone()
       try Flow(
         id: "novelforge.navigation.compact-back", title: "Back inside a novel stays in the novel (QA-003)", app: NovelForgeFlows.app, tags: ["navigation"],
         launch: NovelForgeFlows.drafted, devices: [.phone],
@@ -93,7 +91,6 @@
 
     @MainActor
     func testShouldAskForAProviderBeforeRunningAQueuedJobHere() throws {
-      try NovelForgeFlows.requirePhone()
       try Flow(
         id: "novelforge.chapters.queued-provider", title: "A job queued for the worker asks for a provider before it runs here (QA-009)", app: NovelForgeFlows.app,
         tags: ["chapters", "provider"], launch: NovelForgeFlows.drafted, devices: [.phone],

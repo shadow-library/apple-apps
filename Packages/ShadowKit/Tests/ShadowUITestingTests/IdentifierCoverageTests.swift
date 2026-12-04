@@ -123,6 +123,17 @@ struct IdentifierCoverageTests {
     #expect(IdentifierCoverage.missingIdentifiers(in: tree) == ["Button “Emoji”"])
   }
 
+  @Test("should still list an Emoji button in the app's first window, even when the keyboard is reported inside it")
+  func shouldListAnEmojiButtonInTheAppsFirstWindow() {
+    let appWindow = UIElementNode(
+      role: .window, frame: Self.screen,
+      children: [
+        UIElementNode(role: .button, label: "Emoji", frame: Self.spot),
+        UIElementNode(role: .keyboard, frame: Self.spot, children: [UIElementNode(role: .button, label: "shift", frame: Self.spot)]),
+      ])
+    #expect(IdentifierCoverage.missingIdentifiers(in: Self.app([appWindow])) == ["Button “Emoji”"])
+  }
+
   @Test("should still list a button inside a toggle's switch")
   func shouldListButtonInsideSwitch() {
     let toggle = UIElementNode(

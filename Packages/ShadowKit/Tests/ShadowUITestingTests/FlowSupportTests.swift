@@ -83,6 +83,25 @@ struct ScreenshotSettlerTests {
     #expect(result.captures == 4)
   }
 
+  @Test("should never settle on blank frames, so a slow page is taken once it has drawn")
+  func shouldWaitPastBlankFrames() {
+    var remaining = [Data([0]), Data([0]), Data([0]), Data([7]), Data([7])]
+    var captures = 0
+    let shot = ScreenshotSettler(interval: 0.3, maximumPolls: 10).settle(
+      capture: {
+        captures += 1
+        return remaining.removeFirst()
+      }, sleep: { _ in }, isBlank: { $0 == Data([0]) })
+    #expect(shot == Data([7]))
+    #expect(captures == 5)
+  }
+
+  @Test("should keep the last blank frame when the page never draws")
+  func shouldKeepLastBlankFrame() {
+    let shot = ScreenshotSettler(interval: 0.3, maximumPolls: 3).settle(capture: { Data([0]) }, sleep: { _ in }, isBlank: { _ in true })
+    #expect(shot == Data([0]))
+  }
+
   @Test("should return nothing when there is nothing to capture, and the last frame when capturing stops")
   func shouldHandleMissingCaptures() {
     #expect(Self.settle([nil]).shot == nil)
@@ -141,6 +160,25 @@ struct UITestEnvironmentTests {
       Issue.record("expected a skip, not \(error)")
     }
     #expect(throws: XCTSkip.self) { try environment.requireSelected(flowID: "memoir.smoke.launch", tags: []) }
+  }
+
+  @Test("should give a flow without an appearance the run's, and keep one the flow names")
+  func shouldApplyTheRunsAppearance() {
+    let dark = UITestEnvironment(variables: ["SHADOW_UITEST_APPEARANCE": "dark"])
+    #expect(dark.appearance == .dark)
+    #expect(dark.launch(for: UITestLaunch(scenario: "fresh")).appearance == .dark)
+    #expect(dark.launch(for: UITestLaunch(scenario: "fresh", appearance: .light)).appearance == .light)
+    #expect(UITestEnvironment(variables: [:]).launch(for: UITestLaunch(scenario: "fresh")).appearance == nil)
+    #expect(UITestEnvironment(variables: ["SHADOW_UITEST_APPEARANCE": "Dark"]).appearance == nil)
+  }
+
+  @Test("should skip a default-size test only in a run at another text size")
+  func shouldSkipDefaultSizeTestsAtOtherSizes() throws {
+    try UITestEnvironment(variables: [:]).requireDefaultContentSize()
+    try UITestEnvironment(variables: ["SHADOW_UITEST_CONTENT_SIZE": "large"]).requireDefaultContentSize()
+    #expect(throws: XCTSkip.self) {
+      try UITestEnvironment(variables: ["SHADOW_UITEST_CONTENT_SIZE": "accessibility-extra-extra-extra-large"]).requireDefaultContentSize()
+    }
   }
 
   @Test("should refuse a malformed run id")
@@ -250,6 +288,8 @@ struct UITestDeviceTests {
   func shouldChooseValueForKind() {
     #expect(UITestDevice(kind: .phone, model: "", os: "").choose(phone: "tab", mac: "sidebar") == "tab")
     #expect(UITestDevice(kind: .mac, model: "", os: "").choose(phone: "tab", mac: "sidebar") == "sidebar")
+    #expect(UITestDevice(kind: .pad, model: "", os: "").choose(phone: "tab", mac: "sidebar") == "tab")
+    #expect(UITestDevice(kind: .pad, model: "", os: "").choose(phone: "tab", pad: "split", mac: "sidebar") == "split")
   }
 
   @MainActor
@@ -295,6 +335,17 @@ struct FlowTests {
     #expect(throws: FlowError.self) { try Self.flow(steps: []).validate() }
     #expect(throws: FlowError.self) { try Self.flow(steps: [Step("One", expected: "") { _ in }]).validate() }
     #expect(throws: FlowError.self) { try Self.flow(devices: []).validate() }
+    try Flow(id: "memoir.pad", title: "Pad", app: "Memoir", devices: [.pad], orientation: .landscape, steps: [Step("One", expected: "1") { _ in }]).validate()
+    #expect(throws: FlowError.self) {
+      try Flow(id: "memoir.pad", title: "Pad", app: "Memoir", devices: [.pad, .mac], orientation: .landscape, steps: [Step("One", expected: "1") { _ in }]).validate()
+    }
+  }
+
+  @Test("should run on the iPhone and the Mac unless the flow names the iPad")
+  func shouldLeaveTheiPadOutByDefault() {
+    let flow = Flow(id: "memoir.sample", title: "Sample", app: "Memoir", steps: [Step("One", expected: "1") { _ in }])
+    #expect(flow.devices == [.phone, .mac])
+    #expect(flow.orientation == nil)
   }
 
   @Test("should skip a disk-vault or CloudKit flow outside the runner instead of failing", arguments: [UITestLaunch(vault: .disk), UITestLaunch(sync: .cloudKit)])

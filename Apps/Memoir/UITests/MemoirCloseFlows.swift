@@ -370,7 +370,7 @@ nonisolated final class MemoirStreakFlows: MemoirCloseFlowCase {
           try screen.setQuests(on: true)
           switch context.device.kind {
           case .phone: try context.openReAddedTab("today", showing: TodayAccessibilityID.screenDayName)
-          case .mac: try screen.openToday()
+          case .pad, .mac: try screen.openToday()
           }
         } assertions: { context in
           let screen = CloseScreen(context)

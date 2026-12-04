@@ -32,7 +32,7 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
             try context.requireAbsent(NavigationAccessibilityID.tab("money"), because: "a lone tab shows no bar")
             XCTAssertFalse(context.showsTabBar, "no tab bar shows")
             try context.requirePresent(NavigationAccessibilityID.toolbarLink("settings"), because: "Settings is in Money's toolbar")
-          case .mac:
+          case .pad, .mac:
             try context.requirePresent(NavigationAccessibilityID.sidebarRow("money"), because: "Money is listed")
             try context.requireAbsent(NavigationAccessibilityID.sidebarRow("today"), because: "Today is off")
           }
@@ -65,7 +65,7 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
           case .phone:
             for tab in ["today", "plan", "log", "hero"] { try context.requirePresent(NavigationAccessibilityID.tab(tab), because: "\(tab) shows") }
             try context.requireAbsent(NavigationAccessibilityID.tab("money"), because: "Money is off")
-          case .mac:
+          case .pad, .mac:
             for row in ["today", "planningBoard", "hero"] { try context.requirePresent(NavigationAccessibilityID.sidebarRow(row), because: "\(row) shows") }
             try context.requireAbsent(NavigationAccessibilityID.sidebarRow("money"), because: "Money is off")
           }
@@ -246,7 +246,7 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
             try context.requireReAddedTab("today")
             try context.openReAddedTab("plan", showing: PlanAccessibilityID.controlsScope)
             try context.tap(NavigationAccessibilityID.toolbarLink("quests"))
-          case .mac:
+          case .pad, .mac:
             try context.openDestination(tab: "plan", destination: "quests")
           }
           try context.waitFor(QuestsAccessibilityID.listEmptyFilter)
@@ -348,10 +348,11 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
             try context.goBack()
             try context.requirePresent(LogAccessibilityID.journalEditor, because: "Journal is the root")
             try context.requirePresent(NavigationAccessibilityID.toolbarLink("settings"), because: "Settings is in the toolbar")
-          case .mac:
+          case .pad, .mac:
             try context.requireAbsent(NavigationAccessibilityID.sidebarRow("money"), because: "Money is off")
             try context.requireAbsent(NavigationAccessibilityID.sidebarRow("today"), because: "Quests are off")
             try context.requirePresent(NavigationAccessibilityID.sidebarRow("journal"), because: "Journal is on")
+            guard context.device.kind == .mac else { return }
             context.app.typeKey(",", modifierFlags: .command)
             try context.requirePresent(SettingsAccessibilityID.windowTabFeatures, because: "the Settings window has a Features tab")
           }

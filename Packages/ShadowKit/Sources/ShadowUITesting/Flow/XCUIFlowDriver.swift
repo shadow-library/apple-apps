@@ -1,6 +1,10 @@
 import Foundation
 import XCTest
 
+#if canImport(UIKit)
+  import UIKit
+#endif
+
 enum XCUIElementTree {
   @MainActor
   static func node(of element: XCUIElement) throws -> UIElementNode { node(of: try element.snapshot()) }
@@ -95,7 +99,8 @@ final class XCUIFlowDriver: FlowDriver {
   }
 
   func settledScreenshot(of target: StepScreenshot) -> Data? {
-    settler.settle(capture: { capture(target) }, sleep: { Thread.sleep(forTimeInterval: $0) })
+    settler.settle(capture: { capture(target) }, sleep: { Thread.sleep(forTimeInterval: $0) }, isBlank: { target.showsWindow && BlankFrame.isBlank(png: $0) })
+      .map(UprightScreenshot.png)
   }
 
   func attachScreenshot(_ png: Data, named name: String) {
@@ -136,7 +141,7 @@ final class XCUIFlowDriver: FlowDriver {
   /// A Mac screenshot of the whole screen would carry the owner's desktop into the report, so only the app's window or element is taken, and nothing when it is gone.
   private func capture(_ target: StepScreenshot) -> Data? {
     switch (target, device.kind) {
-    case (.app, .phone): XCUIScreen.main.screenshot().pngRepresentation
+    case (.app, .phone), (.app, .pad): XCUIScreen.main.screenshot().pngRepresentation
     case (.app, .mac): shot(of: app.windows.firstMatch)
     case (.window(let identifier), _): shot(of: app.windows.matching(identifier: identifier).firstMatch)
     case (.element(let identifier), _): shot(of: app.descendants(matching: .any).matching(identifier: identifier).firstMatch)
@@ -146,6 +151,20 @@ final class XCUIFlowDriver: FlowDriver {
   private func shot(of element: XCUIElement) -> Data? {
     guard element.exists else { return nil }
     return element.screenshot().pngRepresentation
+  }
+}
+
+/// A screen shot in landscape keeps the display's portrait pixels and records the turn as orientation metadata, which the report's page ignores.
+public enum UprightScreenshot {
+  public static func png(_ data: Data) -> Data {
+    #if canImport(UIKit)
+      guard let image = UIImage(data: data), image.imageOrientation != .up else { return data }
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = image.scale
+      return UIGraphicsImageRenderer(size: image.size, format: format).pngData { _ in image.draw(at: .zero) }
+    #else
+      return data
+    #endif
   }
 }
 

@@ -22,13 +22,15 @@ struct ReportBuilderTests {
   private let firstID = "20261126-101500-f042187"
   private let secondID = "20261126-111500-f042187"
 
-  private func makeRun(_ id: String, in root: TemporaryDirectory, shot: RGBAImage?, devices: String = "phone,mac", extra: String = "") throws -> URL {
+  private func makeRun(_ id: String, in root: TemporaryDirectory, shot: RGBAImage?, devices: String = "phone,mac", extra: String = "", passing: Bool = false) throws -> URL {
     let run = root.url.appending(path: id, directoryHint: .isDirectory)
     var info = "app=Memoir\nrunID=\(id)\nsha=f042187aaaa\ndirty=false\ndevices=\(devices)\nphone.state=finished\nphone.exit=65\n"
     info += "startedAt=2026-11-26T10:15:00Z\nendedAt=2026-11-26T10:20:00Z\n" + extra
     try root.write(Data(info.utf8), to: "\(id)/\(RunInfo.fileName)")
     try root.write(Data("bplist".utf8), to: "\(id)/result-phone.xcresult/Info.plist")
-    try root.write(Fixture.data("test-results.json"), to: "\(id)/result-phone.xcresult/tests.json")
+    var results = try Fixture.data("test-results.json")
+    if passing { results = Data(String(decoding: results, as: UTF8.self).replacingOccurrences(of: #""result" : "Failed""#, with: #""result" : "Passed""#).utf8) }
+    try root.write(results, to: "\(id)/result-phone.xcresult/tests.json")
     let attachments = "\(id)/result-phone.xcresult/attachments"
     try root.write(Fixture.data("attachments-manifest.json"), to: "\(attachments)/manifest.json")
     try root.write(Fixture.data("flow-manifest.json"), to: "\(attachments)/AAAAAAAA-0000-0000-0000-000000000003.json")
@@ -58,7 +60,7 @@ struct ReportBuilderTests {
 
   @Test func shouldCompareWithTheAcceptedRunAndSurviveARebuild() throws {
     let root = try TemporaryDirectory()
-    let first = try makeRun(firstID, in: root, shot: Pixels.image(width: 20, height: 20, fill: (255, 255, 255)))
+    let first = try makeRun(firstID, in: root, shot: Pixels.image(width: 20, height: 20, fill: (255, 255, 255)), devices: "phone", passing: true)
     try ReportBuilder(runDirectory: first, tool: FolderResultBundleTool()).build()
     try FileManager.default.createSymbolicLink(atPath: root.url.appending(path: "accepted").path(percentEncoded: false), withDestinationPath: firstID)
     let second = try makeRun(secondID, in: root, shot: Pixels.image(width: 20, height: 20, fill: (255, 255, 255), block: (10, (0, 0, 0))))
@@ -78,6 +80,25 @@ struct ReportBuilderTests {
     #expect(root.exists("\(secondID)/\(try #require(step.baselineScreenshot))"))
     #expect(rebuilt == report)
     #expect(report.device(.phone)?.flows.allSatisfy { $0.outcome != .unknown } == true)
+  }
+
+  @Test(arguments: [("flows=memoir.smoke\n", true, "it ran only memoir.smoke"), ("", false, "flow(s) failed")])
+  func shouldNotCompareWithAnAcceptedRunThatIsNotAWholePassingRun(extra: String, passing: Bool, shortfall: String) throws {
+    let root = try TemporaryDirectory()
+    let first = try makeRun(firstID, in: root, shot: nil, devices: "phone", extra: extra, passing: passing)
+    try ReportBuilder(runDirectory: first, tool: FolderResultBundleTool()).build()
+    try FileManager.default.createSymbolicLink(atPath: root.url.appending(path: "accepted").path(percentEncoded: false), withDestinationPath: firstID)
+    let second = try makeRun(secondID, in: root, shot: nil, devices: "phone", passing: true)
+
+    let report = try ReportBuilder(runDirectory: second, tool: FolderResultBundleTool()).build()
+    let explicit = try ReportBuilder(runDirectory: second, tool: FolderResultBundleTool(), against: firstID).build()
+
+    guard case .none(let reason) = report.comparison else {
+      Issue.record("expected no comparison, got \(report.comparison)")
+      return
+    }
+    #expect(reason.hasPrefix("the accepted run \(firstID) is not a whole run that passed") && reason.contains(shortfall))
+    #expect(explicit.comparison.baselineRunID == firstID)
   }
 
   @Test func shouldCompareWithAnExplicitRun() throws {
@@ -144,9 +165,9 @@ struct ReportBuilderTests {
     try? FileManager.default.destinationOfSymbolicLink(atPath: root.url.appending(path: "accepted").path(percentEncoded: false))
   }
 
-  @Test func shouldMakeTheFirstRunWithResultsTheAcceptedOne() throws {
+  @Test func shouldMakeTheFirstWholePassingRunTheAcceptedOne() throws {
     let root = try TemporaryDirectory()
-    let run = try makeRun(firstID, in: root, shot: nil)
+    let run = try makeRun(firstID, in: root, shot: nil, devices: "phone", passing: true)
 
     let report = try ReportBuilder(runDirectory: run, tool: FolderResultBundleTool(), acceptsFirstRun: true).build()
 
@@ -155,11 +176,12 @@ struct ReportBuilderTests {
   }
 
   @Test(arguments: [
-    ("setupFailure=mise run bootstrap failed\n", "phone"), ("interrupted=true\n", "phone"), ("phone.state=interrupted\n", "phone"), ("", "mac"),
+    ("setupFailure=mise run bootstrap failed\n", "phone", true), ("interrupted=true\n", "phone", true), ("phone.state=interrupted\n", "phone", true), ("", "mac", true),
+    ("flows=memoir.smoke\n", "phone", true), ("", "phone,mac", true), ("", "phone", false),
   ])
-  func shouldNeverMakeAFailedSetupAnInterruptedRunOrARunWithoutResultsTheFirstAcceptedOne(extra: String, devices: String) throws {
+  func shouldNeverMakeAPartialOrFailingRunTheFirstAcceptedOne(extra: String, devices: String, passing: Bool) throws {
     let root = try TemporaryDirectory()
-    let run = try makeRun(firstID, in: root, shot: nil, devices: devices, extra: extra)
+    let run = try makeRun(firstID, in: root, shot: nil, devices: devices, extra: extra, passing: passing)
 
     let report = try ReportBuilder(runDirectory: run, tool: FolderResultBundleTool(), acceptsFirstRun: true).build()
 
@@ -169,14 +191,31 @@ struct ReportBuilderTests {
 
   @Test func shouldLeaveAnExistingAcceptedRunAlone() throws {
     let root = try TemporaryDirectory()
-    let first = try makeRun(firstID, in: root, shot: nil)
+    let first = try makeRun(firstID, in: root, shot: nil, devices: "phone", passing: true)
     try ReportBuilder(runDirectory: first, tool: FolderResultBundleTool(), acceptsFirstRun: true).build()
-    let second = try makeRun(secondID, in: root, shot: nil)
+    let second = try makeRun(secondID, in: root, shot: nil, devices: "phone", passing: true)
 
     let report = try ReportBuilder(runDirectory: second, tool: FolderResultBundleTool(), acceptsFirstRun: true).build()
 
     #expect(accepted(in: root) == firstID)
     #expect(report.comparison.baselineRunID == firstID)
+  }
+
+  @Test func shouldKeepAVariantRunsBaselineApartFromTheDefaultOne() throws {
+    let root = try TemporaryDirectory()
+    let run = try makeRun(firstID, in: root, shot: nil, devices: "phone", extra: "appearance=dark\ncontentSize=accessibility-extra-extra-extra-large\n", passing: true)
+
+    let report = try ReportBuilder(runDirectory: run, tool: FolderResultBundleTool(), acceptsFirstRun: true, acceptedLinkName: "accepted-dark").build()
+
+    #expect(accepted(in: root) == nil)
+    #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: root.url.appending(path: "accepted-dark").path(percentEncoded: false))) == firstID)
+    #expect(report.appearance == "dark" && report.contentSize == "accessibility-extra-extra-extra-large")
+    #expect(ReportRenderer(report: report).render().contains("accessibility-extra-extra-extra-large"))
+  }
+
+  @Test(arguments: [("accepted", true), ("accepted-dark", true), ("accepted-dark-axxxl", true), ("accepted-", false), ("accepted-Dark", false), ("../accepted", false)])
+  func shouldNameAcceptedLinksSafely(name: String, isValid: Bool) {
+    #expect(ReportBuilder.isValidAcceptedLink(name) == isValid)
   }
 
   @Test func shouldAcceptNothingUnlessAsked() throws {
@@ -213,7 +252,7 @@ struct ReportBuilderTests {
 
   @Test func shouldRebuildABaselineOfAnOlderSchemaBeforeComparing() throws {
     let root = try TemporaryDirectory()
-    let first = try makeRun(firstID, in: root, shot: nil)
+    let first = try makeRun(firstID, in: root, shot: nil, devices: "phone", passing: true)
     try ReportBuilder(runDirectory: first, tool: FolderResultBundleTool(), acceptsFirstRun: true).build()
     try root.write(Data(#"{"schemaVersion":0}"#.utf8), to: "\(firstID)/\(RunReport.fileName)")
     let second = try makeRun(secondID, in: root, shot: nil)

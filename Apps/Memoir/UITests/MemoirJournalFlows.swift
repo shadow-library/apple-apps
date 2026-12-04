@@ -30,7 +30,7 @@ nonisolated final class MemoirJournalFlows: XCTestCase {
             edge.press(forDuration: 0.1, thenDragTo: context.app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
             try context.requirePresent(LogAccessibilityID.journalEditor, because: "the edge swipe did not leave the journal")
             try context.tap(LogAccessibilityID.journalCancel)
-          case .mac:
+          case .pad, .mac:
             try context.tap(NavigationAccessibilityID.sidebarRow("settings"))
           }
           try context.waitFor(LogAccessibilityID.journalDiscard)
@@ -39,7 +39,7 @@ nonisolated final class MemoirJournalFlows: XCTestCase {
         },
         Step("Keep editing", expected: "The confirmation closes and the text is kept.") { context in
           switch context.device.kind {
-          case .phone: context.app.otherElements["PopoverDismissRegion"].tap()
+          case .phone, .pad: context.app.otherElements["PopoverDismissRegion"].tap()
           case .mac: try context.tap(LogAccessibilityID.journalKeepEditing)
           }
           try context.waitForAbsence(LogAccessibilityID.journalDiscard)
@@ -53,7 +53,7 @@ nonisolated final class MemoirJournalFlows: XCTestCase {
         } assertions: { context in
           switch context.device.kind {
           case .phone: try context.requireAbsent(LogAccessibilityID.journalEditor, because: "Cancel left the journal")
-          case .mac: try context.requireAbsent(LogAccessibilityID.journalCancel, because: "the text is gone")
+          case .pad, .mac: try context.requireAbsent(LogAccessibilityID.journalCancel, because: "the text is gone")
           }
         },
         Step("Open the journal again", expected: "The editor is empty.") { context in

@@ -98,7 +98,7 @@ public enum CoverageExemption: Sendable, Equatable {
   case nested(UIElementRole, in: UIElementRole)
   /// An element of the role with neither an identifier nor a label whose nearest container-role ancestor carries an identifier.
   case unlabeledNested(UIElementRole, in: UIElementRole)
-  /// A button with this label and no identifier in the window that holds the keyboard, never in the app's own windows.
+  /// A button with this label and no identifier in a window that holds the keyboard and is not the app's first window, where the app draws its own.
   case keyboardKey(label: String)
   /// Every element inside the element with this identifier, such as one of the system's own views.
   case inside(identifier: String)
@@ -165,11 +165,16 @@ public enum IdentifierCoverage {
       case .unlabeledNested(let role, let container):
         node.role == role && describesNothing(node) && ancestors.last { $0.role == container }.map(hasIdentifier) == true
       case .keyboardKey(let label):
-        node.role == .button && node.label == label && ancestors.last { $0.role == .window }.map(holdsKeyboard) == true
+        node.role == .button && node.label == label && ancestors.last { $0.role == .window }.map { isKeyboardWindow($0, ancestors: ancestors) } == true
       case .inside(let identifier): ancestors.contains { $0.identifier == identifier }
       case .label(let label): node.label == label
       }
     }
+  }
+
+  private static func isKeyboardWindow(_ window: UIElementNode, ancestors: [UIElementNode]) -> Bool {
+    let firstWindow = ancestors.first { $0.role == .application }?.children.first { $0.role == .window }
+    return window != firstWindow && holdsKeyboard(window)
   }
 
   private static func holdsKeyboard(_ node: UIElementNode) -> Bool {
