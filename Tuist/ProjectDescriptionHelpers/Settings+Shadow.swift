@@ -44,20 +44,43 @@ extension SettingsDictionary {
 }
 
 extension ConfigurationName {
-  /// Debug under the app's `<bundle id>.uitest`, so a UI test or a hosted unit test never shares the owner's container, defaults or keychain groups.
+  /// Debug under the app's `test.…` id, so a UI test or a hosted unit test never shares the container, defaults or keychain groups of another build.
   public static let uiTest: ConfigurationName = "UITest"
 }
 
-extension SettingsDictionary {
-  /// What the `UITest` configuration changes in an app target; `SHADOW_VARIANT_SUFFIX` carries the suffix into its keychain groups.
-  static func uiTestVariant(bundleId: String) -> SettingsDictionary {
-    ["PRODUCT_BUNDLE_IDENTIFIER": .string(bundleId + Organization.uiTestBundleIdSuffix), "SHADOW_VARIANT_SUFFIX": .string(Organization.uiTestBundleIdSuffix)]
+/// What each configuration changes in an app target. Release is the owner's app, Debug a separate `dev.…` app and `UITest` a separate `test.…` one.
+struct AppVariants {
+  var debug: SettingsDictionary = [:]
+  var uiTest: SettingsDictionary = [:]
+  var release: SettingsDictionary = [:]
+
+  static let none = AppVariants()
+
+  /// `SHADOW_ID_PREFIX` leads the keychain groups and `SHADOW_CLOUD_PREFIX` the iCloud container. `UITest` has no container of its own and names the
+  /// development one, never the owner's.
+  static func app(bundleId: String, displayName: String, separatesDevelopment: Bool) -> AppVariants {
+    func settings(idPrefix: String, cloudPrefix: String, displayName: String) -> SettingsDictionary {
+      var settings: SettingsDictionary = [
+        "SHADOW_ID_PREFIX": .string(idPrefix), "SHADOW_CLOUD_PREFIX": .string(cloudPrefix), "SHADOW_DISPLAY_NAME": .string(displayName),
+      ]
+      if idPrefix != Organization.releaseIdPrefix {
+        settings["PRODUCT_BUNDLE_IDENTIFIER"] = .string(idPrefix + bundleId.dropFirst(Organization.releaseIdPrefix.count))
+      }
+      return settings
+    }
+    let release = settings(idPrefix: Organization.releaseIdPrefix, cloudPrefix: Organization.releaseIdPrefix, displayName: displayName)
+    let development = settings(idPrefix: Organization.debugIdPrefix, cloudPrefix: Organization.debugIdPrefix, displayName: "\(displayName) Dev")
+    return AppVariants(
+      debug: separatesDevelopment ? development : release,
+      uiTest: settings(
+        idPrefix: Organization.uiTestIdPrefix, cloudPrefix: separatesDevelopment ? Organization.debugIdPrefix : Organization.releaseIdPrefix, displayName: displayName),
+      release: release)
   }
 }
 
 extension Settings {
-  static func shadow(_ base: SettingsDictionary, capabilities: AppCapabilities? = nil, uiTestVariant: SettingsDictionary = [:]) -> Settings {
-    .settings(base: base.merging(capabilities?.settings ?? [:]) { $1 }, configurations: shadowConfigurations(uiTestVariant: uiTestVariant))
+  static func shadow(_ base: SettingsDictionary, capabilities: AppCapabilities? = nil, variants: AppVariants = .none) -> Settings {
+    .settings(base: base.merging(capabilities?.settings ?? [:]) { $1 }, configurations: shadowConfigurations(variants: variants))
   }
 
   /// Every project, the package projects included, has the same configurations: a scheme building one a project lacks would build that project in its
@@ -66,12 +89,12 @@ extension Settings {
 
   private static func shadowConfigurations(
     debug: SettingsDictionary = ["SWIFT_ACTIVE_COMPILATION_CONDITIONS": "$(inherited) DEBUG"], release: SettingsDictionary = ["SWIFT_COMPILATION_MODE": "wholemodule"],
-    uiTestVariant: SettingsDictionary = [:]
+    variants: AppVariants = .none
   ) -> [Configuration] {
     [
-      .debug(name: .debug, settings: debug),
-      .debug(name: .uiTest, settings: debug.merging(uiTestVariant) { $1 }),
-      .release(name: .release, settings: release),
+      .debug(name: .debug, settings: debug.merging(variants.debug) { $1 }),
+      .debug(name: .uiTest, settings: debug.merging(variants.uiTest) { $1 }),
+      .release(name: .release, settings: release.merging(variants.release) { $1 }),
     ]
   }
 }

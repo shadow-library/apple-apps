@@ -300,11 +300,11 @@ public enum UITestLaunchError: ShadowError, Equatable {
     case .diskVaultWithoutRunID: "A disk vault needs -ShadowUITestRunID to know the run's first launch."
     case .vaultKeyWithoutDiskVault: "-ShadowUITestVaultKey names a disk vault, so it needs -ShadowUITestVault disk."
     case .notUITestBundle(let bundleIdentifier):
-      "UI tests run only the app's \(UITestBundle.suffix) variant (the UITest configuration), not “\(bundleIdentifier ?? "an app without a bundle id")”."
+      "UI tests run only the app's \(UITestBundle.prefix)* variant (the UITest configuration), not “\(bundleIdentifier ?? "an app without a bundle id")”."
     case .uiTestBundleOutsideUITest(let bundleIdentifier):
       "“\(bundleIdentifier)” runs only for a UI test (\(UITestLaunchOptions.flag)) or as a test host."
     case .ownerAppHostingTests(let bundleIdentifier):
-      "Tests are hosted by the owner's app “\(bundleIdentifier)”; run them in the UITest configuration, whose app runs as its \(UITestBundle.suffix) variant."
+      "Tests are hosted by the owner's app “\(bundleIdentifier)”; run them in the UITest configuration, whose app runs as its \(UITestBundle.prefix)* variant."
     }
   }
 }

@@ -62,8 +62,8 @@ struct SyncWiringTests {
 
     #expect(signed.registersForRemoteNotifications(in: owner))
     #expect(!SyncCapabilities().registersForRemoteNotifications(in: owner))
-    #expect(!signed.registersForRemoteNotifications(in: UITestProcess(arguments: ["-ShadowUITest"], bundleIdentifier: "com.shadow.apps.shelltest.uitest")))
-    #expect(!signed.registersForRemoteNotifications(in: UITestProcess(arguments: [], bundleIdentifier: "com.shadow.apps.shelltest.uitest", isHostedByTests: true)))
+    #expect(!signed.registersForRemoteNotifications(in: UITestProcess(arguments: ["-ShadowUITest"], bundleIdentifier: "test.shadow.apps.shelltest")))
+    #expect(!signed.registersForRemoteNotifications(in: UITestProcess(arguments: [], bundleIdentifier: "test.shadow.apps.shelltest", isHostedByTests: true)))
     #expect(!signed.registersForRemoteNotifications(in: UITestProcess(arguments: [], bundleIdentifier: "com.shadow.apps.shelltest", isHostedByTests: true)))
   }
 

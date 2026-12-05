@@ -15,7 +15,7 @@ readonly REPORT_PACKAGE="$REPO_ROOT/Scripts/UITestReport"
 readonly REPORT_BUILD="$RESULTS_ROOT/build/report-tool-$CHECKOUT_KEY"
 readonly LOCK_FILE="$RESULTS_ROOT/run.lock"
 readonly BUILD_CONFIGURATION=UITest
-readonly CONFIGURATION_RULE="UI tests run only in $BUILD_CONFIGURATION: Release has none of the UI-test isolation, and Debug runs as the owner's bundle id"
+readonly CONFIGURATION_RULE="UI tests run only in $BUILD_CONFIGURATION: Release has none of the UI-test isolation, and Debug runs as the developer's dev.shadow.apps.<app>"
 readonly SIMULATOR_NAME="iPhone 17"
 readonly PAD_DEVICE_TYPE="${SHADOW_UITEST_IPAD:-iPad Pro 11-inch (M5)}"
 readonly PAD_NAME_PREFIX="ShadowUITest iPad"
@@ -70,7 +70,7 @@ Usage: mise run uitest -- --app <App> [options]
        mise run uitest -- --app <App> --accept-audit <run-id>
        mise run uitest:report -- --app <App> [--run <run-id>] [--against <run-id>] [--no-open]
 
-Runs always build the $BUILD_CONFIGURATION configuration: Debug, with the app running as <bundle id>.uitest so it never shares the owner's container,
+Runs always build the $BUILD_CONFIGURATION configuration: Debug, with the app running as test.shadow.apps.<app> so it never shares the owner's container,
 defaults or keychain groups. There is no option to change it, and CONFIGURATION or XCODE_XCCONFIG_FILE set in the environment is refused.
 
 Options:

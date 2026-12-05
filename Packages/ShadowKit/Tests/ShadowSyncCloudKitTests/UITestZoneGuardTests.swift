@@ -52,12 +52,12 @@ struct UITestZoneGuardTests {
   @Test("should refuse the owner's zones in the .uitest bundle without UI-test arguments, as a test host too, and leave the owner's app alone")
   func shouldGuardTheUITestBundle() async throws {
     let fake = FakeCloudKitZone(configuration: try CloudKitConfiguration(containerIdentifier: Self.container))
-    let launchedByHand = UITestProcess(arguments: ["/path/to/app"], bundleIdentifier: "com.shadow.apps.guardtest.uitest")
+    let launchedByHand = UITestProcess(arguments: ["/path/to/app"], bundleIdentifier: "test.shadow.apps.guardtest")
     let zone = UITestGuardedZone(fake, zoneGuard: UITestZoneGuard(launchedByHand))
 
     await #expect(throws: CloudKitZoneError.zoneOutsideUITest("vault-default")) { try await zone.ensureZone() }
     #expect(fake.callCount(.ensureZone) == 0)
-    let testHost = UITestProcess(arguments: [], bundleIdentifier: "com.shadow.apps.guardtest.uitest", isHostedByTests: true)
+    let testHost = UITestProcess(arguments: [], bundleIdentifier: "test.shadow.apps.guardtest", isHostedByTests: true)
     let hostedZone = UITestGuardedZone(fake, zoneGuard: UITestZoneGuard(testHost))
     await #expect(throws: CloudKitZoneError.zoneOutsideUITest("vault-default")) { try await hostedZone.save([], mode: .ifAbsent) }
     #expect(fake.callCount(.save) == 0)

@@ -80,16 +80,15 @@ struct UITestModeTests {
     #expect(UITestMode.current == nil)
   }
 
-  @Test("should start UI-test mode only in the .uitest bundle and stop the .uitest bundle outside it, as current decides at launch")
+  @Test("should start UI-test mode only in the test.… bundle and stop that bundle outside it, as current decides at launch")
   func shouldGateTheLaunchOnTheBundle() throws {
     let app = UITestApp("bundlegate")
     defer { app.cleanUp() }
-    let variant = app.identity.id + ".uitest"
+    let variant = UITestBundle.prefix + "bundlegate"
 
     let mode = try #require(try UITestMode.launch(UITestProcess(arguments: ["-ShadowUITest"], bundleIdentifier: variant), temporaryDirectory: app.temporaryDirectory))
     #expect(mode.options.vault == .memory)
-    #expect(mode.defaults(for: app.identity) === UserDefaults.standard, "the suite is the variant's own domain, which UserDefaults(suiteName:) refuses")
-    #expect(try app.launch(["-ShadowUITest"]).defaults(for: app.identity) !== UserDefaults.standard)
+    #expect(mode.defaults(for: app.identity) !== UserDefaults.standard)
     #expect(throws: UITestLaunchError.notUITestBundle(app.identity.id)) {
       try UITestMode.launch(UITestProcess(arguments: ["-ShadowUITest"], bundleIdentifier: app.identity.id), temporaryDirectory: app.temporaryDirectory)
     }

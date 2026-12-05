@@ -265,8 +265,8 @@ struct UITestLaunchTests {
 
   @Test("should target the .uitest variant of a named app, and the UI-test target's own application otherwise")
   func shouldTargetTheUITestVariant() {
-    #expect(UITestLaunch(bundleIdentifier: "com.shadow.apps.memoir").targetBundleIdentifier == "com.shadow.apps.memoir.uitest")
-    #expect(UITestLaunch(bundleIdentifier: "com.shadow.apps.memoir.uitest").targetBundleIdentifier == "com.shadow.apps.memoir.uitest")
+    #expect(UITestLaunch(bundleIdentifier: "com.shadow.apps.memoir").targetBundleIdentifier == "test.shadow.apps.memoir")
+    #expect(UITestLaunch(bundleIdentifier: "test.shadow.apps.memoir").targetBundleIdentifier == "test.shadow.apps.memoir")
     #expect(UITestLaunch().targetBundleIdentifier == nil)
   }
 

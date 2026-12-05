@@ -5,13 +5,14 @@ import Testing
 @Suite("UITestProcess", TestTimeLimit.quick)
 struct UITestProcessTests {
   private static let owner = "com.shadow.apps.memoir"
-  private static let variant = "com.shadow.apps.memoir.uitest"
+  private static let developer = "dev.shadow.apps.memoir"
+  private static let variant = "test.shadow.apps.memoir"
   private static let uiTestLaunches = [["-ShadowUITest"], ["-ShadowUITest", "-ShadowUITestVault", "bogus"], ["-ShadowUITestScenario", "fresh"]]
 
   @Test("should tell the .uitest variant from every other bundle id")
   func shouldRecogniseTheVariant() {
     #expect(UITestBundle.isUITest(Self.variant))
-    for other in [nil, Self.owner, ".uitest", "com.shadow.apps.memoir.uitests", "com.shadow.apps.memoir.uitest.xctrunner", "com.shadow.apps.memoir.UITEST"] {
+    for other in [nil, Self.owner, Self.developer, "test.shadow.apps.", "com.shadow.apps.memoir.uitest", "test.shadow.apps.memoir.uitests.xctrunner", "TEST.shadow.apps.memoir"] {
       #expect(!UITestBundle.isUITest(other), "\(other ?? "nil")")
     }
   }
@@ -19,7 +20,9 @@ struct UITestProcessTests {
   @Test("should derive the variant's id from the app's, leaving a variant's own id alone")
   func shouldDeriveTheVariantID() {
     #expect(UITestBundle.identifier(for: Self.owner) == Self.variant)
+    #expect(UITestBundle.identifier(for: Self.developer) == Self.variant)
     #expect(UITestBundle.identifier(for: Self.variant) == Self.variant)
+    #expect(UITestBundle.identifier(for: "org.example.app") == "test.shadow.apps.org.example.app")
   }
 
   @Test("should admit UI-test mode only in the .uitest bundle, whether or not the options parse", arguments: uiTestLaunches)
@@ -38,6 +41,15 @@ struct UITestProcessTests {
       try UITestProcess(arguments: ["/path/to/Memoir", "-ShadowDemo"], bundleIdentifier: Self.variant).validate()
     }
     try UITestProcess(arguments: ["/path/to/Memoir"], bundleIdentifier: Self.variant, isHostedByTests: true).validate()
+  }
+
+  @Test("should treat a Debug build's dev id like the owner's: no UI-test mode and no hosted tests", arguments: uiTestLaunches)
+  func shouldRefuseTheDeveloperBuild(arguments: [String]) throws {
+    #expect(throws: UITestLaunchError.notUITestBundle(Self.developer)) { try UITestProcess(arguments: arguments, bundleIdentifier: Self.developer).validate() }
+    #expect(throws: UITestLaunchError.ownerAppHostingTests(Self.developer)) {
+      try UITestProcess(arguments: ["/path/to/Memoir"], bundleIdentifier: Self.developer, isHostedByTests: true).validate()
+    }
+    try UITestProcess(arguments: ["/path/to/Memoir"], bundleIdentifier: Self.developer).validate()
   }
 
   @Test("should refuse the owner's app hosting tests, and leave the owner's launches and other test processes alone")

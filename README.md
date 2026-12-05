@@ -39,7 +39,15 @@ Tuist/
 Tuist.swift  Workspace.swift  mise.toml  .swift-format
 ```
 
-Bundle identifiers: apps are `com.shadow.apps.<app-name>` (lowercased; test targets add `.tests`, `.uitests` and, for Mac UI tests, `.macuitests`) and shared libraries are `com.shadow.library.<library-name>`. In the `UITest` configuration an app runs as `<bundle id>.uitest` (see UI-test harness).
+Bundle identifiers: apps are `com.shadow.apps.<app-name>` (lowercased; test targets add `.tests`, `.uitests` and, for Mac UI tests, `.macuitests`) and shared libraries are `com.shadow.library.<library-name>`. Each configuration of an app is a separate app with its own container, defaults and keychain groups:
+
+| Configuration | Bundle id                     | iCloud container                  | Name         |
+| ------------- | ----------------------------- | --------------------------------- | ------------ |
+| `Release`     | `com.shadow.apps.<app-name>`  | `iCloud.com.shadow.apps.<app-name>` | `<name>`     |
+| `Debug`       | `dev.shadow.apps.<app-name>`  | `iCloud.dev.shadow.apps.<app-name>` | `<name> Dev` |
+| `UITest`      | `test.shadow.apps.<app-name>` | names `Debug`'s; sync is off      | `<name>`     |
+
+Data made by a `Release` build is not visible to a `Debug` build. A shared S3 bucket or sync folder is not separated by these ids, so give each its own. Catalog holds no data and keeps `com.shadow.apps.catalog` for `Debug` and `Release`. Settings keys, keychain service names and format tags stay `com.shadow.apps.…` in every configuration.
 
 ## Shared modules
 
@@ -630,7 +638,7 @@ mise run uitest -- --help
 
 ### The UITest configuration
 
-Every app has a third build configuration, `UITest`: Debug with the app running as `<bundle id>.uitest` (`SHADOW_VARIANT_SUFFIX=.uitest`, which also suffixes the keychain-sharing groups; the iCloud container stays the app's own). The variant has a sandbox container, defaults domain and keychain groups of its own, so a UI test or a hosted test cannot reach the owner's data; the owner's `Debug` and `Release` builds are unchanged. Each app scheme's test action, the UI-test schemes and the runner use it, and `mise run test:apps` and CI pass `--configuration UITest` for the workspace scheme. The owner's bundle refuses to run a UI test or to host tests, and the `.uitest` bundle refuses to run anything else (`UITestProcess.validate`, reached through `UITestMode.validateLaunch()`, which is the first statement of the app's `App.init`).
+Every app has a third build configuration, `UITest`: Debug with the app running as `test.shadow.apps.<app-name>` (`SHADOW_ID_PREFIX=test`, which also leads the keychain-sharing groups; its iCloud container is the development one, never the owner's). The variant has a sandbox container, defaults domain and keychain groups of its own, so a UI test or a hosted test cannot reach the owner's data; the `Debug` and `Release` builds are untouched by it. Each app scheme's test action, the UI-test schemes and the runner use it, and `mise run test:apps` and CI pass `--configuration UITest` for the workspace scheme. The `com.…` and `dev.…` apps refuse to run a UI test or to host tests, and the `test.…` app refuses to run anything else (`UITestProcess.validate`, reached through `UITestMode.validateLaunch()`, which is the first statement of the app's `App.init`).
 
 Under `-ShadowUITest`, in a Debug build only, `UITestLaunchOptions` sets a scenario (`-ShadowUITestScenario`, seeded by the product core), a fixed clock (`-ShadowUITestNow` with `-ShadowUITestClock frozen|running`), a time zone, a memory or disk vault (`-ShadowUITestVault`, a disk vault with `-ShadowUITestRunID` and, one vault per flow, `-ShadowUITestVaultKey`, which applies to disk-vault flows only), the appearance and animations. A flow states these through `UITestLaunch` and never builds the arguments; an unknown or unparseable `-ShadowUITest*` argument stops the launch.
 

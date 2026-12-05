@@ -6,5 +6,6 @@ let project = Project.app(
   platform: .multiplatform,
   dependencies: [.shared(.designSystem)],
   includesUITests: true,
-  accentColor: true
+  accentColor: true,
+  separatesDevelopment: false
 )

@@ -14,14 +14,23 @@ extension Project {
     macUITests: Bool = false,
     uiTestSharedSources: [String] = ["Sources/**/*AccessibilityID.swift"],
     accentColor: Bool = false,
+    separatesDevelopment: Bool = true,
     infoPlist: [String: Plist.Value] = [:],
     capabilities: [AppCapability] = []
   ) -> Project {
     let bundleId = "\(Organization.appBundleIdPrefix).\(bundleIdSuffix ?? name.lowercased())"
     let resolved = AppCapabilities(capabilities, bundleId: bundleId, platform: platform)
+    let holdsData = capabilities.contains { capability in
+      switch capability {
+      case .iCloud, .keychainSharing: true
+      default: false
+      }
+    }
+    precondition(separatesDevelopment || !holdsData, "an app with iCloud or shared keychain data keeps Debug apart from Release")
+    precondition(capabilities.allSatisfy { if case .iCloud(let container) = $0 { container == nil } else { true } }, "a named container would be shared by every configuration")
     var defaultInfoPlist: [String: Plist.Value] = [
-      "CFBundleDisplayName": .string(displayName ?? name),
-      "CFBundleName": .string(displayName ?? name),
+      "CFBundleDisplayName": "$(SHADOW_DISPLAY_NAME)",
+      "CFBundleName": "$(SHADOW_DISPLAY_NAME)",
       "CFBundleShortVersionString": "$(MARKETING_VERSION)",
       "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
       "UILaunchScreen": [:],
@@ -40,7 +49,9 @@ extension Project {
       buildableFolders: ["Sources", "Resources"],
       entitlements: resolved.entitlements,
       dependencies: dependencies,
-      settings: .shadow(.shadowAppBundle(accentColor: accentColor), capabilities: resolved, uiTestVariant: .uiTestVariant(bundleId: bundleId))
+      settings: .shadow(
+        .shadowAppBundle(accentColor: accentColor), capabilities: resolved,
+        variants: .app(bundleId: bundleId, displayName: displayName ?? name, separatesDevelopment: separatesDevelopment))
     )
 
     let tests: Target = .target(

@@ -132,9 +132,9 @@ struct JobsContinuedProcessingTests {
     host.host(run.hosted)
     try await JobsWait.until("the request is submitted") { !scheduler.requests.isEmpty }
 
-    #expect(scheduler.wildcards == ["com.shadow.apps.novelforge.job.*"])
+    #expect(scheduler.wildcards == ["test.shadow.apps.novelforge.job.*"])
     let request = try #require(scheduler.requests.first)
-    #expect(request.identifier == "com.shadow.apps.novelforge.job.\(run.attempt.uuid.uuidString.lowercased())")
+    #expect(request.identifier == "test.shadow.apps.novelforge.job.\(run.attempt.uuid.uuidString.lowercased())")
     #expect(request.title == "Writing chapter 4" && request.subtitle == "Starting")
     run.end(.settled(.succeeded))
   }
@@ -305,14 +305,14 @@ struct JobsContinuedProcessingTests {
       gone = host
     }
     #expect(gone == nil)
-    let task = scheduler.start("com.shadow.apps.novelforge.job.orphan")
+    let task = scheduler.start("test.shadow.apps.novelforge.job.orphan")
     #expect(task.completions == [false] && task.expiration != nil)
   }
 
   @Test func shouldCompleteAStrayLaunchAtOnce() {
     let scheduler = FakeScheduler()
     let host = ContinuedProcessingHost(scheduler: scheduler)
-    let task = scheduler.start("com.shadow.apps.novelforge.job.unknown")
+    let task = scheduler.start("test.shadow.apps.novelforge.job.unknown")
     #expect(task.completions == [false] && host.appOpenJobs.isEmpty)
   }
 

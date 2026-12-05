@@ -38,12 +38,12 @@ struct UITestKeychainGuardTests {
 
   @Test("should refuse keychain calls in the .uitest bundle without UI-test arguments, unless it hosts tests")
   func shouldGuardTheUITestBundle() {
-    let launchedByHand = UITestProcess(arguments: ["/path/to/app"], bundleIdentifier: "com.shadow.apps.guardtest.uitest")
+    let launchedByHand = UITestProcess(arguments: ["/path/to/app"], bundleIdentifier: "test.shadow.apps.guardtest")
     UITestKeychainGuard.$process.withValue(launchedByHand) {
       let store = KeychainStore(service: "com.shadow.library.shadowkeychain.tests.uitest-guard", scope: .device())
       #expect(throws: SecureStoreError.refusedInUITest) { try store.data(forKey: "item") }
     }
-    UITestKeychainGuard.$process.withValue(UITestProcess(arguments: [], bundleIdentifier: "com.shadow.apps.guardtest.uitest", isHostedByTests: true)) {
+    UITestKeychainGuard.$process.withValue(UITestProcess(arguments: [], bundleIdentifier: "test.shadow.apps.guardtest", isHostedByTests: true)) {
       #expect(!UITestKeychainGuard.isEnforced)
     }
     UITestKeychainGuard.$process.withValue(UITestProcess(arguments: [], bundleIdentifier: "com.shadow.apps.guardtest")) {

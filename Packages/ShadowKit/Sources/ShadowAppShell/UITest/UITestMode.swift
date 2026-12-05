@@ -11,7 +11,7 @@
   /// or vault key differs from the recorded one for a disk vault.
   public nonisolated final class UITestMode: Sendable {
     /// Any `-ShadowUITest*` argument asks for UI-test mode, so a launch whose options do not parse stops here rather than running against the owner's data;
-    /// so does one in the owner's bundle, the `.uitest` bundle run any other way, and the owner's app hosting tests (`UITestProcess.validate`).
+    /// so does one in the owner's bundle, the `test.…` bundle run any other way, and the owner's app hosting tests (`UITestProcess.validate`).
     public static let current: UITestMode? = launched(.current)
 
     public static let defaultsSuffix = ".uitest"
@@ -29,17 +29,15 @@
     public let clock: UITestClock
     let keychain = UITestKeychain()
     private let temporaryDirectory: URL
-    private let bundleIdentifier: String?
     private let prepared = Mutex<Set<String>>([])
 
     init?(
-      arguments: [String], bundleIdentifier: String? = nil, temporaryDirectory: URL = FileManager.default.temporaryDirectory,
+      arguments: [String], temporaryDirectory: URL = FileManager.default.temporaryDirectory,
       launchedAt: ContinuousClock.Instant = .now
     ) throws(UITestLaunchError) {
       guard Self.isRequested(by: arguments) else { return nil }
       options = try UITestLaunchOptions(arguments: arguments)
       clock = UITestClock(options.clock, launchedAt: launchedAt)
-      self.bundleIdentifier = bundleIdentifier
       self.temporaryDirectory = temporaryDirectory
     }
 
@@ -57,7 +55,7 @@
 
     static func launch(_ process: UITestProcess, temporaryDirectory: URL = FileManager.default.temporaryDirectory) throws(UITestLaunchError) -> UITestMode? {
       try process.validate()
-      return try UITestMode(arguments: process.arguments, bundleIdentifier: process.bundleIdentifier, temporaryDirectory: temporaryDirectory)
+      return try UITestMode(arguments: process.arguments, temporaryDirectory: temporaryDirectory)
     }
 
     static func failureMessage(_ error: some ShadowError) -> String {
@@ -77,11 +75,9 @@
       return defaultsSuiteName(for: identity) + Self.demoSuffix
     }
 
-    /// In the app's `.uitest` bundle the suite is the process's own domain, which `UserDefaults(suiteName:)` refuses to open (it returns nil).
     public func defaults(for identity: AppIdentity) -> UserDefaults {
       prepare(identity)
       let name = defaultsSuiteName(for: identity)
-      if name == bundleIdentifier { return .standard }
       guard let suite = UserDefaults(suiteName: name) else { fatalError("The UI-test defaults suite \(name) cannot be opened.") }
       return suite
     }
@@ -153,6 +149,7 @@
       for name in [defaultsSuiteName(for: identity), defaultsSuiteName(for: identity) + Self.demoSuffix] {
         UserDefaults.standard.removePersistentDomain(forName: name)
       }
+      if let own = Bundle.main.bundleIdentifier, UITestBundle.isUITest(own) { UserDefaults.standard.removePersistentDomain(forName: own) }
     }
   }
 

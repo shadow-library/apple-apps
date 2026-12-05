@@ -7,7 +7,7 @@ public enum AppCapability: Hashable, Sendable {
   case keychainSharing
   case camera(usage: String)
   case macSandbox
-  /// `BGContinuedProcessingTaskRequest` identifiers `<bundle id>.<context>.<suffix>`, permitted by the wildcard `<bundle id>.<context>.*`. Apple documents no
+  /// `BGContinuedProcessingTaskRequest` identifiers `<running bundle id>.<context>.<suffix>`, permitted by the wildcard `<bundle id>.<context>.*`. Apple documents no
   /// background mode for it, unlike `processing` for `BGProcessingTask` and `fetch` for `BGAppRefreshTask`.
   case continuedProcessing(context: String)
   /// Read-only: no `NSHealthUpdateUsageDescription`, since the app never writes to Health. iOS only, as Apple offers HealthKit to no Mac app.
@@ -32,8 +32,12 @@ public enum AppCapability: Hashable, Sendable {
 }
 
 struct AppCapabilities {
-  /// The groups end in `$(SHADOW_VARIANT_SUFFIX)`, `.uitest` in the `UITest` configuration, so that variant never reaches the owner's keychain items.
-  static let sharedKeychainAccessGroup = "$(AppIdentifierPrefix)\(Organization.appBundleIdPrefix).shared$(SHADOW_VARIANT_SUFFIX)"
+  /// The groups start with `$(SHADOW_ID_PREFIX)`, so a `dev.…` or `test.…` build never reaches the owner's keychain items.
+  static let sharedKeychainAccessGroup = "$(AppIdentifierPrefix)\(variable("SHADOW_ID_PREFIX", in: "\(Organization.appBundleIdPrefix).shared"))"
+
+  private static func variable(_ name: String, in identifier: String) -> String {
+    "$(\(name))" + identifier.dropFirst(Organization.releaseIdPrefix.count)
+  }
   /// The Info.plist dictionary naming the restricted capabilities this build was signed with, so the app never touches one it lacks.
   static let infoPlistKey = "ShadowCapabilities"
 
@@ -59,9 +63,10 @@ struct AppCapabilities {
     for capability in capabilities {
       switch capability {
       case .iCloud(let container):
-        entitlements["com.apple.developer.icloud-container-identifiers"] = [.string(container ?? "iCloud.\(bundleId)")]
+        let identifier = container ?? "iCloud.\(Self.variable("SHADOW_CLOUD_PREFIX", in: bundleId))"
+        entitlements["com.apple.developer.icloud-container-identifiers"] = [.string(identifier)]
         entitlements["com.apple.developer.icloud-services"] = ["CloudKit"]
-        signedWith["CloudKitContainer"] = .string(container ?? "iCloud.\(bundleId)")
+        signedWith["CloudKitContainer"] = .string(identifier)
       case .pushNotifications:
         entitlements["$(SHADOW_APS_ENVIRONMENT_KEY)"] = "development"
         settings["SHADOW_APS_ENVIRONMENT_KEY"] = "aps-environment"
@@ -70,7 +75,7 @@ struct AppCapabilities {
       case .remoteNotificationBackgroundMode:
         if hasUIKit { backgroundModes.append("remote-notification") }
       case .keychainSharing:
-        entitlements["keychain-access-groups"] = [.string("$(AppIdentifierPrefix)\(bundleId)$(SHADOW_VARIANT_SUFFIX)"), .string(Self.sharedKeychainAccessGroup)]
+        entitlements["keychain-access-groups"] = [.string("$(AppIdentifierPrefix)\(Self.variable("SHADOW_ID_PREFIX", in: bundleId))"), .string(Self.sharedKeychainAccessGroup)]
         signedWith["SharedKeychainGroup"] = .string(Self.sharedKeychainAccessGroup)
       case .camera(let usage):
         infoPlist["NSCameraUsageDescription"] = .string(usage)
@@ -80,7 +85,7 @@ struct AppCapabilities {
         settings["ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]"] = "YES"
         settings["ENABLE_USER_SELECTED_FILES[sdk=macosx*]"] = "readwrite"
       case .continuedProcessing(let context):
-        if hasIOS { infoPlist["BGTaskSchedulerPermittedIdentifiers"] = [.string("\(bundleId).\(context).*")] }
+        if hasIOS { infoPlist["BGTaskSchedulerPermittedIdentifiers"] = [.string("$(PRODUCT_BUNDLE_IDENTIFIER).\(context).*")] }
       case .healthKit(let usage, let backgroundDelivery):
         iOSOnlyEntitlements.append("com.apple.developer.healthkit")
         if backgroundDelivery { iOSOnlyEntitlements.append("com.apple.developer.healthkit.background-delivery") }

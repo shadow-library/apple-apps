@@ -35,7 +35,7 @@ run = [
 ]
 
 [tasks."test:apps"]
-description = "Run the app test targets (in the UITest configuration, whose apps run as <bundle id>.uitest)"
+description = "Run the app test targets (in the UITest configuration, whose apps run as test.shadow.apps.<app>)"
 run = "tuist test --configuration UITest --skip-ui-tests --platform macOS"
 
 [tasks.test]

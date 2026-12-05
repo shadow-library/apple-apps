@@ -16,7 +16,8 @@ import Synchronization
 @MainActor
 @Observable
 final class ContinuedProcessingHost: JobRunHost {
-  static let identifierPrefix = "com.shadow.apps.novelforge.job."
+  /// The permitted wildcard in Info.plist follows the running build's bundle id.
+  static let identifierPrefix = "\(Bundle.main.bundleIdentifier ?? AppIdentity.novelForge.id).job."
   static let wildcard = identifierPrefix + "*"
 
   nonisolated private static let logger = Logger(subsystem: "com.shadow.apps.novelforge", category: "jobs")

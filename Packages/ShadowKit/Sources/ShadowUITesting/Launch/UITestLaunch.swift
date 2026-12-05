@@ -28,7 +28,7 @@ public struct UITestLaunch: Sendable, Equatable {
   public var sync: Sync
   public var appearance: UITestLaunchOptions.Appearance?
   public var animations: UITestLaunchOptions.Animations
-  /// The app whose `.uitest` variant runs (`UITestBundle.identifier(for:)`); nil is the UI-test target's own application, which its scheme builds in the
+  /// The app whose `test.…` variant runs (`UITestBundle.identifier(for:)`); nil is the UI-test target's own application, which its scheme builds in the
   /// `UITest` configuration, launched from the path Xcode built rather than whichever copy of the bundle id Launch Services finds.
   public var bundleIdentifier: String?
 

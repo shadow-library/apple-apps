@@ -102,12 +102,13 @@ struct App {
   let category: String?
   let pushes: Bool
   let accentColor: Bool
+  var separatesDevelopment = true
 }
 
 let apps = [
   App(name: "NovelForge", displayName: "Novel Forge", category: "public.app-category.productivity", pushes: true, accentColor: true),
   App(name: "Memoir", displayName: "Memoir", category: "public.app-category.lifestyle", pushes: true, accentColor: true),
-  App(name: "Catalog", displayName: "Catalog", category: nil, pushes: false, accentColor: true),
+  App(name: "Catalog", displayName: "Catalog", category: nil, pushes: false, accentColor: true, separatesDevelopment: false),
 ]
 
 let iCloudEnvironmentKey = "com.apple.developer.icloud-container-environment"
@@ -146,8 +147,8 @@ for app in apps {
     let signed = label == "store"
     let context = "\(app.name) (\(label))"
 
-    checker.expectEqual(info["CFBundleDisplayName"].value, app.displayName, "\(context) CFBundleDisplayName")
-    checker.expectEqual(info["CFBundleName"].value, app.displayName, "\(context) CFBundleName")
+    checker.expectEqual(info["CFBundleDisplayName"].value, "$(SHADOW_DISPLAY_NAME)", "\(context) CFBundleDisplayName")
+    checker.expectEqual(info["CFBundleName"].value, "$(SHADOW_DISPLAY_NAME)", "\(context) CFBundleName")
     checker.expectEqual(info["LSApplicationCategoryType"].value, app.category, "\(context) LSApplicationCategoryType")
     checker.expectEqual(info["ITSAppUsesNonExemptEncryption"].value, signed ? false : nil, "\(context) ITSAppUsesNonExemptEncryption")
     checker.expectEqual(base["MARKETING_VERSION"].value, signed ? "1.2.3" : "1.0.0", "\(context) MARKETING_VERSION")
@@ -165,24 +166,33 @@ for app in apps {
   }
 }
 
-/// The `UITest` configuration is Debug under `<bundle id>.uitest`: the owner's Debug and Release keep the bundle id, every test scheme uses the variant, and
-/// the variant keeps the app's iCloud container (one entitlements file serves every configuration) while its keychain groups follow its own id.
+/// Release is the owner's `com.…` app, Debug a `dev.…` app and `UITest` a `test.…` one, each with keychain groups of its own; `UITest` names the development
+/// iCloud container, never the owner's. Catalog keeps one id for Debug and Release, holding no data.
 func checkUITestVariant(of project: Node, app: App, signed: Bool, context: String) {
-  let owner = "com.shadow.apps.\(app.name.lowercased())"
+  let suffix = ".shadow.apps.\(app.name.lowercased())"
+  let owner = "com" + suffix
   let target = project["targets"][0]
   let configurations = (target["settings"]["configurations"].raw as? [Any] ?? []).map { Node(raw: $0) }
   let names = configurations.map { $0["name"]["rawValue"].raw as? String ?? "" }
   checker.expectEqual(names as NSArray, ["Debug", "UITest", "Release"] as NSArray, "\(context) app configurations")
   checker.expectEqual(target["bundleId"].raw, owner, "\(context) bundle id")
+  let development = app.separatesDevelopment ? "dev" : "com"
+  let expected = [
+    "Debug": (id: development, cloud: development, name: app.separatesDevelopment ? "\(app.displayName) Dev" : app.displayName),
+    "UITest": (id: "test", cloud: development, name: app.displayName),
+    "Release": (id: "com", cloud: "com", name: app.displayName),
+  ]
   for configuration in configurations {
     let name = configuration["name"]["rawValue"].raw as? String ?? ""
-    let isVariant = name == "UITest"
+    guard let variant = expected[name] else { continue }
+    let settings = configuration["settings"]
     checker.expectEqual(configuration["variant"].raw, name == "Release" ? "release" : "debug", "\(context) \(name) variant")
-    checker.expectEqual(configuration["settings"]["PRODUCT_BUNDLE_IDENTIFIER"].value, isVariant ? owner + ".uitest" : nil, "\(context) \(name) PRODUCT_BUNDLE_IDENTIFIER")
-    checker.expectEqual(configuration["settings"]["SHADOW_VARIANT_SUFFIX"].value, isVariant ? ".uitest" : nil, "\(context) \(name) SHADOW_VARIANT_SUFFIX")
+    checker.expectEqual(settings["PRODUCT_BUNDLE_IDENTIFIER"].value, variant.id == "com" ? nil : variant.id + suffix, "\(context) \(name) PRODUCT_BUNDLE_IDENTIFIER")
+    checker.expectEqual(settings["SHADOW_ID_PREFIX"].value, variant.id, "\(context) \(name) SHADOW_ID_PREFIX")
+    checker.expectEqual(settings["SHADOW_CLOUD_PREFIX"].value, variant.cloud, "\(context) \(name) SHADOW_CLOUD_PREFIX")
+    checker.expectEqual(settings["SHADOW_DISPLAY_NAME"].value, variant.name, "\(context) \(name) SHADOW_DISPLAY_NAME")
     checker.expect(
-      configuration["settings"]["SWIFT_ACTIVE_COMPILATION_CONDITIONS"].value as? String == (name == "Release" ? nil : "$(inherited) DEBUG"),
-      "\(context) \(name) DEBUG condition")
+      settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"].value as? String == (name == "Release" ? nil : "$(inherited) DEBUG"), "\(context) \(name) DEBUG condition")
   }
   checker.expectEqual(target["settings"]["base"]["PRODUCT_BUNDLE_IDENTIFIER"].value, nil, "\(context) base PRODUCT_BUNDLE_IDENTIFIER")
   let projectConfigurations = (project["settings"]["configurations"].raw as? [Any] ?? []).map { Node(raw: $0)["name"]["rawValue"].raw as? String ?? "" }
@@ -200,10 +210,11 @@ func checkUITestVariant(of project: Node, app: App, signed: Bool, context: Strin
   let entitlements = target["entitlements"].value as? [String: Any]
   let containers = entitlements?["com.apple.developer.icloud-container-identifiers"] as? [String]
   let syncs = signed && app.pushes
-  let expectedGroups = ["$(AppIdentifierPrefix)\(owner)$(SHADOW_VARIANT_SUFFIX)", "$(AppIdentifierPrefix)com.shadow.apps.shared$(SHADOW_VARIANT_SUFFIX)"]
-  checker.expectEqual(containers.map { $0 as NSArray }, syncs ? ["iCloud.\(owner)"] as NSArray : nil, "\(context) iCloud container, shared by the UITest variant")
+  let expectedGroups = ["$(AppIdentifierPrefix)$(SHADOW_ID_PREFIX)\(suffix)", "$(AppIdentifierPrefix)$(SHADOW_ID_PREFIX).shadow.apps.shared"]
+  let container = "iCloud.$(SHADOW_CLOUD_PREFIX)\(suffix)"
+  checker.expectEqual(containers.map { $0 as NSArray }, syncs ? [container] as NSArray : nil, "\(context) iCloud container")
   let signedWith = target["infoPlist"]["extendingDefault"]["with"]["ShadowCapabilities"].value as? [String: Any]
-  checker.expectEqual(signedWith?["CloudKitContainer"], syncs ? "iCloud.\(owner)" : nil, "\(context) ShadowCapabilities.CloudKitContainer")
+  checker.expectEqual(signedWith?["CloudKitContainer"], syncs ? container : nil, "\(context) ShadowCapabilities.CloudKitContainer")
   checker.expectEqual(signedWith?["SharedKeychainGroup"], syncs ? expectedGroups[1] : nil, "\(context) ShadowCapabilities.SharedKeychainGroup")
   let groups = entitlements?["keychain-access-groups"] as? [String]
   checker.expectEqual(groups.map { $0 as NSArray }, syncs ? expectedGroups as NSArray : nil, "\(context) keychain groups following the variant")

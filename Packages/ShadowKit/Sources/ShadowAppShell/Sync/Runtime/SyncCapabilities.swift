@@ -27,7 +27,7 @@ public nonisolated struct SyncCapabilities: Equatable, Sendable {
 
   public static var current: SyncCapabilities { SyncCapabilities(infoDictionary: Bundle.main.infoDictionary) }
 
-  /// Whether the app asks for a device token: only with the push capability, and in a Debug build never under a UI test, in the `.uitest` bundle or as
+  /// Whether the app asks for a device token: only with the push capability, and in a Debug build never under a UI test, in the `test.…` bundle or as
   /// a test host (`UITestProcess.registersForRemoteNotifications`).
   public var registersForRemoteNotifications: Bool {
     #if DEBUG

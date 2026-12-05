@@ -3,8 +3,8 @@
   import Foundation
   import ShadowCore
 
-  /// Debug builds only: a process given any `-ShadowUITest*` argument, whether or not its options parse, or any process of the `.uitest` bundle (which
-  /// keeps the owner's container), a test host included, reaches only zones named `uitest-…`, so it can never open the owner's `vault-default` or another
+  /// Debug builds only: a process given any `-ShadowUITest*` argument, whether or not its options parse, or any process of the `test.…` bundle (which
+  /// names the development container), a test host included, reaches only zones named `uitest-…`, so it can never open the owner's `vault-default` or another
   /// zone of theirs.
   struct UITestZoneGuard: Sendable {
     @TaskLocal static var process = UITestProcess.current
