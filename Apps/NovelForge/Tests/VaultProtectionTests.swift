@@ -1,5 +1,6 @@
 import Foundation
 import ShadowStore
+import ShadowTestSupport
 import Testing
 
 @testable import NovelForge
@@ -8,10 +9,6 @@ import Testing
 struct VaultProtectionTests {
   private static func directory() -> URL {
     FileManager.default.temporaryDirectory.appending(path: "NovelForgeProtection-\(UUID().uuidString)", directoryHint: .isDirectory)
-  }
-
-  private static func isExcludedFromBackup(_ directory: URL) throws -> Bool? {
-    try URL(filePath: directory.path(percentEncoded: false), directoryHint: .isDirectory).resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
   }
 
   #if !os(macOS)
@@ -48,10 +45,10 @@ struct VaultProtectionTests {
     let store = try await VaultOpener.open(.file(directory.appending(path: "vault.sqlite")))
     defer { try? store.close() }
 
-    #expect(try Self.isExcludedFromBackup(directory) == false)
+    #expect(!BackupExclusion.isExcluded(directory))
     try store.setExcludedFromBackup(true)
-    #expect(try Self.isExcludedFromBackup(directory) == true)
+    #expect(BackupExclusion.isExcluded(directory))
     try store.setExcludedFromBackup(false)
-    #expect(try Self.isExcludedFromBackup(directory) == false)
+    #expect(!BackupExclusion.isExcluded(directory))
   }
 }
