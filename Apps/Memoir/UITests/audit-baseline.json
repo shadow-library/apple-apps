@@ -1,0 +1,3908 @@
+{
+  "app" : "Memoir",
+  "devices" : {
+    "pad" : {
+      "memoir.pad.sidebar-landscape" : [
+        {
+          "element" : "Capture",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Day",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Day and money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Europe/Berlin",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Reflect",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Titles are earned rather than chosen. This picks which earned one is shown.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Your wake window decides when a day starts and ends for quests, rather than midnight.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.body-and-health",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.plan.toolbar.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.settings.money.home-currency",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "0 / 100 XP",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "1 quest · about 30m",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "100 to level 2 · experience is never taken away",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "7:30 AM",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Budgets",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Europe/Berlin",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Home currency",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Home’s monthly limit, budgets in other currencies and trips.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "How much a missed day costs. Lowering it is never punished.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Intensity",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Money",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Morning walk",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Reflect",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Sun, Jun 21",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Time Zone",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Travel does not shift your day unless you change it here.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.plan.toolbar.weekly-review",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.settings.money.home-currency",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "1 quest · about 30m",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Crown closes",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Morning walk",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Sun, Jun 21",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Tomorrow",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.settings.profile.displayed-title",
+          "kind" : "trait"
+        }
+      ],
+      "memoir.pad.sidebar-portrait" : [
+        {
+          "element" : "Capture",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Day",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Day and money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "EUR, DKK",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Europe/Berlin",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Fixed when you set up, so the totals in your history stay comparable. Spend in another currency keeps its own and converts to this one.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Profile",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Reflect",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Titles are earned rather than chosen. This picks which earned one is shown.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Your wake window decides when a day starts and ends for quests, rather than midnight.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.body-and-health",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.plan.toolbar.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.settings.money.home-currency",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "0",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "0 / 100 XP",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "0 of 2",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "1 quest · about 30m",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "100 to level 2 · experience is never taken away",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "7:30 AM",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Asks Frankfurter for the European Central Bank’s daily rate of each currency you spend in, sending only the currencies and the date. A rate you enter on an expense is never replaced. This choice is kept on this device.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Budgets",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Coins",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Currencies",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "EUR, DKK",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Europe/Berlin",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Features",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Fetch exchange rates",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Fixed when you set up, so the totals in your history stay comparable. Spend in another currency keeps its own and converts to this one.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "HP",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Home currency",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Home’s monthly limit, budgets in other currencies and trips.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "How much a missed day costs. Lowering it is never punished.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Intensity",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Morning walk",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Reflect",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Shields",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Sun, Jun 21",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Sync",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Time Zone",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Travel does not shift your day unless you change it here.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "full",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.plan.toolbar.weekly-review",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.settings.money.home-currency",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Text clipped",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "1 quest · about 30m",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Morning walk",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Sun, Jun 21",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.settings.profile.displayed-title",
+          "kind" : "trait"
+        }
+      ]
+    },
+    "phone" : {
+      "memoir.ask.consent-switches" : [
+        {
+          "element" : "0 of 2,000",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.ask.composer.clear",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.ask.composer.submit",
+          "kind" : "contrast"
+        }
+      ],
+      "memoir.ask.deny-then-allow" : [
+        {
+          "element" : "$0.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "0 of 2,000",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Ask one standing question every night, answered the next time Memoir is open on any of your devices.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "How was my week?",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Journal reflections and reasons",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Nightly summary",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Quests and their history, your hero’s progress, money, meals, side quests and general metrics. Needed for any answer.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "This month",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.ask.composer.clear",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.ask.composer.submit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "$0.00",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "Selected",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.ask.owner-wording" : [
+        {
+          "element" : "0 of 2,000",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "The copy waiting here is removed when you clear it, leave this screen or next open Memoir.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.ask.composer.clear",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.ask.composer.submit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "shell.diagnostics.prepare",
+          "kind" : "contrast"
+        }
+      ],
+      "memoir.ask.spending-answer" : [
+        {
+          "element" : "$0.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "0 of 2,000",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "How did my spending go this month?",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "How was my week?",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Journal reflections and reasons",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Quests and their history, your hero’s progress, money, meals, side quests and general metrics. Needed for any answer.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "This month",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.ask.composer.clear",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.ask.composer.submit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "$0.00",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "Selected",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.budgets.consolidated" : [
+        {
+          "element" : "Approximate: spending converts at each expense’s rate and limits at the latest rate, so the two can drift apart.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Expenses",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Ferry",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Goals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Name something to save toward, and what your budgets leave unspent fills it month by month.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "No spend today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "This month · €0.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Uncategorized · Jun 15, 2026",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.no-spend.row.2026-06-13",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goals.card-add",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goals.card-manage",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "€13.41",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "≈ €2,036.40 left",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Expenses",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.budgets.limit-refused" : [
+        {
+          "element" : "A budget keeps its currency and kind. To use another, add a new budget.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now €150.00.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Home",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Lowering a limit counts at once. Raising it waits for next month, unless it goes back up to the limit the month started with.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "One-off purchases",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.budget-form.cancel",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.budget-form.save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now €150.00.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "One-off purchases",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.budget-form.cancel",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.budget-form.limit-note-refused",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.budget-form.save",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Potentially inaccessible text",
+          "kind" : "element-detection"
+        },
+        {
+          "element" : "memoir.money.budget-form.currency",
+          "kind" : "trait"
+        }
+      ],
+      "memoir.budgets.limit-staging" : [
+        {
+          "element" : "A budget keeps its currency and kind. To use another, add a new budget.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now €1,152.00.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Home",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Lowering a limit counts at once. Raising it waits for next month, unless it goes back up to the limit the month started with.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "One-off purchases",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.budget-form.cancel",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.budget-form.save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now €1,152.00.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Copenhagen weekend",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Home",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "On track",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "One-off purchases",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Trip, Jun 12 – Jun 18, 2026 · DKK",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.budget-form.cancel",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.budget-form.limit-note-applied-dropping",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.budget-form.limit-note-staged",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.budget-form.save",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Potentially inaccessible text",
+          "kind" : "element-detection"
+        },
+        {
+          "element" : "Copenhagen weekend",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Trip, Jun 12 – Jun 18, 2026 · DKK",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.money.budget-form.currency",
+          "kind" : "trait"
+        }
+      ],
+      "memoir.budgets.one-monthly-per-currency" : [
+        {
+          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "An expense counts in the budget you choose for it. Otherwise it counts in a trip whose dates cover it, then in the monthly budget of its currency, and then in Home, converted.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Every currency you use already has a monthly budget. Turn on another currency in Settings to add one.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Lowering a limit counts at once. Raising it waits for next month, unless it goes back up to the limit the month started with.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "One-off purchases",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.budget-form.cancel",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.budget-form.save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Copenhagen weekend",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Home",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Kroner spending",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · DKK",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "On track",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Trip, Jun 12 – Jun 18, 2026 · DKK",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.budget-form.cancel",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.budget-form.save",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Copenhagen weekend",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Kroner spending",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Trip, Jun 12 – Jun 18, 2026 · DKK",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.money.budget-form.name",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.budgets.pace" : [
+        {
+          "element" : "16 days left in the month · DKK 250.00 a day to stay within",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "16 days left in the month · €56.25 a day to stay within",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "DKK 0.00 of DKK 4,000.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Danish kroner",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Goals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Monthly · DKK",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Name something to save toward, and what your budgets leave unspent fills it month by month.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "On track",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.no-spend.row.2026-06-13",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goals.card-manage",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "At risk: mostly spent",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Danish kroner",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Home",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · DKK",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "On track",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Over by €100.00",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Danish kroner",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Home",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Monthly · DKK",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.budgets.subscription-override" : [
+        {
+          "element" : "16 days left in the month · DKK 250.00 a day to stay within",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Expenses",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Goals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goals.card-add",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goals.card-manage",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Danish kroner",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Home",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · DKK",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "On track",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "1 active · €13.41 a month · €160.92 a year",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Danish kroner",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Monthly · DKK",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Streaming",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Subscriptions · Renews Jun 15, 2026 · ≈ €13.41 a month",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.close.background-foreground" : [
+        {
+          "element" : "+20 XP · +3 coins",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.got-it",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.today.hero-card.home-danger",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.close.interrupted-run" : [
+        {
+          "element" : "+20 XP · +3 coins",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "+40 XP · +8 coins · €171.00 saved under budget",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From Mar 1, 2026 · closed Apr 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From May 1, 2026 · closed Jul 5",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Home",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Within its limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Within its limit and under a typical month",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "+20 XP · +3 coins · €95.50 saved under budget",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "+40 XP · +8 coins · €171.00 saved under budget",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "From Apr 1, 2026 · closed May 4",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "From Jun 1, 2026 · closed Jul 5",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "From May 1, 2026 · closed Jul 5",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Search notes and merchants",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Within its limit and under a typical month",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.money.game.debuff",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.today.hero-card.debuff",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "−17 coins · XP −40% until Aug 3",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.close.money-streak" : [
+        {
+          "element" : "+20 XP · +3 coins",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "+20 XP · +3 coins · €95.50 saved under budget",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From Apr 1, 2026 · closed May 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From Mar 1, 2026 · closed Apr 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Home",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Within its limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Search notes and merchants",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.close.month-closes-in-front" : [
+        {
+          "element" : "+20 XP · +3 coins",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "+20 XP · +3 coins · €95.50 saved under budget",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "3",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "461 XP to level 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "59 / 520 XP",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Expenses, meals, weight and journal entries all work before your first quest exists. Side quests earn XP on their own.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From Apr 1, 2026 · closed May 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From Feb 1, 2026 · closed Mar 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "HP 5 of 5",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Home",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Name something to save toward, and what your budgets leave unspent fills it month by month.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Within its limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "lvl",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.got-it",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goals.card-add",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.today.first-day.log-side-quest",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "A quest is a promise you keep to yourself, not a task. Start with one that takes ten minutes — it is easier to keep a small promise every day than a large one twice.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.today.first-day.card",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.today.first-day.create-quest",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "+40 XP · +8 coins · €171.00 saved under budget",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "A quest is a promise you keep to yourself, not a task. Start with one that takes ten minutes — it is easier to keep a small promise every day than a large one twice.",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "From May 1, 2026 · closed Jun 4",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Search notes and merchants",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Within its limit and under a typical month",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.today.first-day.card",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.today.first-day.create-quest",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.close.no-spend-window" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "+20 XP · +3 coins · €95.50 saved under budget",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "+40 XP · +8 coins · €171.00 saved under budget",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Budgets closed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From Apr 1, 2026 · closed May 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From May 1, 2026 · closed Jun 7",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Home",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Within its limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Within its limit and under a typical month",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.today.hero-card.hero-link",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "+40 XP · +8 coins · €171.00 saved under budget",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "From May 1, 2026 · closed Jun 7",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Search notes and merchants",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Within its limit and under a typical month",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.close.overspending" : [
+        {
+          "element" : "A budget closed over its limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Recent progression",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "While you decide, anything you log still counts",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.today.first-day.create-quest",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "−15 coins",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "−2 coins",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "0",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "0 of 0",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "2",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "A quest is a promise you keep to yourself, not a task. Start with one that takes ten minutes — it is easier to keep a small promise every day than a large one twice.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Coins",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "HP",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Shields",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "full",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.today.first-day.card",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.today.first-day.create-quest",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "302 to level 4 · experience is never taken away",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "351 to level 4 · experience is never taken away",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "407 to level 4 · experience is never taken away",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "A quest is a promise you keep to yourself, not a task. Start with one that takes ten minutes — it is easier to keep a small promise every day than a large one twice.",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.today.first-day.card",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.today.hero-card.home-danger",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.close.quests-off-momentum" : [
+        {
+          "element" : "+5 XP",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Goals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Journal entry written",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Jun 15",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Name something to save toward, and what your budgets leave unspent fills it month by month.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Recent progression",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.covered",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goals.card-manage",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "0 of 0",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "1 of 4",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "29",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Coins",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "HP",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Shields",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "full",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "129 to level 3 · experience is never taken away",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "138 to level 3 · experience is never taken away",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Search notes and merchants",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.close.rate-pending" : [
+        {
+          "element" : "+20 XP · +3 coins",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "28 days left in the month · On pace for €1,900.00 · €46.78 a day to stay within",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Expenses",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From Feb 1, 2026 · closed Mar 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Goals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Home",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Name something to save toward, and what your budgets leave unspent fills it month by month.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "No spend today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Within its limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.got-it",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goals.card-manage",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "At risk: on pace to go over",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Home",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "+40 XP · +8 coins · €171.00 saved under budget",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "From May 1, 2026 · closed Jun 11",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Home",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Within its limit and under a typical month",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.close.refund-after-close" : [
+        {
+          "element" : "+20 XP · +3 coins",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Available to draw: €1,766.50",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Bookshop on the Square",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Corner Café",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Food · May 5, 2026",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From Feb 1, 2026 · closed Mar 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Home",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Shopping · May 11, 2026",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Transit pass",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Transport · May 8, 2026",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Within its limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.converted",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.date",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.merchant",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.got-it",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.savings.live-month",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.savings.pace",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "€0.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "€103.40",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "€122.20",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "€65.80",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Home",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "On track",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Potentially inaccessible text",
+          "kind" : "element-detection"
+        },
+        {
+          "element" : "+40 XP · +8 coins · €171.00 saved under budget",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Expenses",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "From May 1, 2026 · closed Jun 7",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Within its limit and under a typical month",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.close.unscored-month" : [
+        {
+          "element" : "+20 XP · +3 coins",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "+40 XP · +8 coins · €171.00 saved under budget",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "A budget closed over its limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From Mar 1, 2026 · closed Apr 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From May 1, 2026 · closed Jul 5",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Home",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Recent progression",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Within its limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Within its limit and under a typical month",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "−17 coins",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "0",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "0 of 0",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Coins",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "HP",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Shields",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "full",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "+20 XP · +3 coins · €95.50 saved under budget",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "+40 XP · +8 coins · €171.00 saved under budget",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "461 to level 4 · experience is never taken away",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "From Apr 1, 2026 · closed May 4",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "From Jun 1, 2026 · closed Jul 5",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "From May 1, 2026 · closed Jul 5",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Search notes and merchants",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Within its limit and under a typical month",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.money.game.debuff",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.today.hero-card.debuff",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "−17 coins · XP −40% until Aug 3",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.data.delete-vault" : [
+        {
+          "element" : "Both statements need to be true before anything goes further.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Confirm the deletion",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Export First",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "How it works",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Keys and connections",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Memoir stops syncing and leaves what it already sent where it is, so your other devices keep their data. Remove it with the storage’s own tools if you want it gone there too.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Quests and history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "The vault’s keys stay in your keychain, since your other devices may still need them, and so do your AI provider key and sync sign-ins. Remove the provider key in AI Settings.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "What stays",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.delete.confirm",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.delete.continue",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.delete.stop",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Deleting starts the moment you confirm, and it cannot be stopped or undone. It erases everything Memoir keeps on this device and turns sync off; what sync already sent stays at its location and on your other devices.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Export First",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "How it works",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "What stays",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.data.delete.confirm",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.data.delete.continue",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.data.delete.stop",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Just looking?",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Next Page",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Notes",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Play",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.data.export-save" : [
+        {
+          "element" : "Expenses",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Export Everything",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Logged actions",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Quests and history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.actions",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.expenses",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.export.clear",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Dynamic Type font sizes are unsupported",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "A zip archive: your records as JSON, with your receipt images as files.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Export Everything",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Usually under a minute.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir-export-2026-06-15.zip",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.data.export.clear",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.data.export.prepare",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.data.export.ready",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.data.export.save",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.data.export.share",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir-export-2026-06-15.zip",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "description" : "Text clipped",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Unlock",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.data.restore-offer" : [
+        {
+          "element" : "Just looking?",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Next Page",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Play",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.data.restore-round-trip" : [
+        {
+          "element" : "Just looking?",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Morning walk",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Next Page",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Play",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.features.body-off" : [
+        {
+          "element" : "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
+          "kind" : "dynamic-type"
+        }
+      ],
+      "memoir.features.hero-needs-quests" : [
+        {
+          "element" : "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Quests need Hero. Turn Quests off first.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
+          "kind" : "dynamic-type"
+        }
+      ],
+      "memoir.features.meals-toggle" : [
+        {
+          "element" : "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.log-hub.footer",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.navigation.log-hub.footer",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Morning walk",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.features.money-off" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Data and privacy",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "EUR, DKK",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Fixed when you set up, so the totals in your history stay comparable. Spend in another currency keeps its own and converts to this one.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Your log is private by default. Nothing is published or compared with anyone.",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Dynamic Type font sizes are unsupported",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "AI Settings",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Data and privacy",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Fixed when you set up, so the totals in your history stay comparable. Spend in another currency keeps its own and converts to this one.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Reminders",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Sync",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Your log is private by default. Nothing is published or compared with anyone.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Text clipped",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "AI Settings",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Morning walk",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Reminders",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Sync",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.features.one-module" : [
+        {
+          "element" : "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.log.journal.save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Bright",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Flat",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Good",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Low",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Steady",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "◈",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "◉",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "○",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "◍",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "✦",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Write as much or as little as you like. One line counts.",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.features.quests-off" : [
+        {
+          "element" : "7:30 AM ·",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Body",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Every day ·",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Morning walk",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Not enough history yet",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Routine",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "kept as history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Pause 1 quest?",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Turning Quests off pauses every active quest, and turning it back on doesn’t restart them. If today’s plan is locked, its reward for today is lost.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Text clipped",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Info",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Routine",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Search quests",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.goals.bought" : [
+        {
+          "element" : "+40 XP · +8 coins · €154.00 saved under budget",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "April 2026",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Available to draw: €1,604.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From Apr 1, 2026 · closed May 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From Feb 1, 2026 · closed Mar 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From Mar 1, 2026 · closed Apr 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Home",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "May 2026",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "What your monthly budgets left unspent when each month closed. It’s a tally to plan with, not money in an account.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Within its limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Within its limit and under a typical month",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.savings.live-month",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.savings.pace",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "€154.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "€169.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goal.edit",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.goal.mark-bought",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.goal.set-aside",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Selected",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.goals.bought-needs-expense" : [
+        {
+          "element" : "memoir.money.goal.delete",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goal.edit",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.goal.mark-bought",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.goal.set-aside",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir_finance.goal_not_purchased",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "Close",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.goals.cooling-off" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Filling now",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Pay part from savings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "This goal can be bought from Jun 18, 2026, a few days after it was made.\nmemoir_finance.cooling_off_not_met",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Up to 3 goals fill at once, in the order you put them. Buy or set one aside to start another.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.preview",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "1",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "10",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "11",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "12",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "13",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "14",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "15",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "16",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "17",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "18",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "19",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "2",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "20",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "21",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "22",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "23",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "24",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "25",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "26",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "27",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "28",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "29",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "3",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "30",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "4",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "5",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "6",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "7",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "8",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "9",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Budget",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Buys a goal",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Pay part from savings",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Up to 3 goals fill at once, in the order you put them. Buy or set one aside to start another.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.expense-form.cancel",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.expense-form.preview",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.expense-form.save",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Add Expense",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.goals.date-in-future" : [
+        {
+          "element" : "1",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "10",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "11",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "12",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "13",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "14",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "15",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "16",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "17",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "18",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "19",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "2",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "20",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "21",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "22",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "23",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "24",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "25",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "26",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "27",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "28",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "29",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "3",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "30",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "4",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "5",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "6",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "7",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "8",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "9",
+          "kind" : "dynamic-type"
+        }
+      ],
+      "memoir.goals.forecast" : [
+        {
+          "element" : "memoir.money.goal.delete",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goal.edit",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.goal.mark-bought",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.goal.set-aside",
+          "kind" : "dynamic-type"
+        }
+      ],
+      "memoir.goals.limit-and-order" : [
+        {
+          "element" : "Filling now",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Up to 3 goals fill at once, in the order you put them. Buy or set one aside to start another.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Up to 3 goals fill at once, in the order you put them. Buy or set one aside to start another.",
+          "kind" : "dynamic-type"
+        }
+      ],
+      "memoir.goals.no-rewards" : [
+        {
+          "element" : "memoir.money.goal.edit",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.goal.mark-bought",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.goal.set-aside",
+          "kind" : "dynamic-type"
+        }
+      ],
+      "memoir.goals.weekly-review" : [
+        {
+          "element" : "HP 5 of 5",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "No occurrences logged",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Spent",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "€321.56 spent across 7 expenses",
+          "kind" : "contrast"
+        }
+      ],
+      "memoir.hero.coming-back" : [
+
+      ],
+      "memoir.hero.cosmetics" : [
+
+      ],
+      "memoir.history.stream" : [
+        {
+          "element" : "10:00 AM",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "DKK 24.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Expense",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Saturday, June 13",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Sunday, June 14",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Today · Monday, June 15",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Transport",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.reflect.history.filter.expense",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.reflect.history.filter.health",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.reflect.history.filter.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.reflect.history.filter.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.reflect.history.filter.meal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.reflect.history.filter.quest",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.reflect.history.filter.recovery",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.reflect.history.filter.side-quest",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.reflect.history.filter.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Potentially inaccessible text",
+          "kind" : "element-detection"
+        },
+        {
+          "element" : "Expense",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Food — Bakery",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Food — Smørrebrød lunch",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Search everything you have logged",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.journal.mood-dark" : [
+        {
+          "element" : "The first one can be a single line.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.log.journal.empty",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.log.journal.save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Bright",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Flat",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Good",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Low",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Steady",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "◈",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "◉",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "○",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "◍",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "✦",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Write as much or as little as you like. One line counts.",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.journal.no-text" : [
+        {
+          "element" : "Last 28 days · 0 written",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Markdown-lite · bold, italic, lists, quotes",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.log.journal.save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.log-hub.footer",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.log-hub.footer",
+          "kind" : "dynamic-type"
+        }
+      ],
+      "memoir.journal.unsaved-text" : [
+        {
+          "element" : "Last 28 days · 0 written",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Markdown-lite · bold, italic, lists, quotes",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "The first one can be a single line.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.log.journal.empty",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.log.journal.save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.log-hub.footer",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Bright",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Discard this entry?",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Flat",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Good",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Low",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Steady",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.log.journal.cancel",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.navigation.log-hub.footer",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "◈",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "◉",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "○",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "◍",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "✦",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Potentially inaccessible text",
+          "kind" : "element-detection"
+        },
+        {
+          "element" : "Write as much or as little as you like. One line counts.",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.log.journal-save" : [
+
+      ],
+      "memoir.log.meal-save" : [
+
+      ],
+      "memoir.log.metric-save" : [
+
+      ],
+      "memoir.log.side-quest-save" : [
+
+      ],
+      "memoir.log.weight-save" : [
+
+      ],
+      "memoir.onboarding.custom-modules" : [
+        {
+          "element" : "Next Page",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Restore the archive you exported from Memoir: everything in it comes back on this device, instead of setting up from the start.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.onboarding.restore-offer.restore",
+          "kind" : "contrast"
+        }
+      ],
+      "memoir.onboarding.everything-no-limit" : [
+        {
+          "element" : "Just looking?",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Name something to save toward, and what your budgets leave unspent fills it month by month.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Play",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Quests, money, journal, meals and body together.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.onboarding.header.title",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Next Page",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "No spend today",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Search notes and merchants",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.onboarding.habits-only" : [
+        {
+          "element" : "Step 7 of 7 · Ready",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Quests and Hero",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "What shows",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Just looking?",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Next Page",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Play",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.onboarding.money-only" : [
+        {
+          "element" : "Just looking?",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Play",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Quests, money, journal, meals and body together.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "What your monthly budgets left unspent when each month closed. It’s a tally to plan with, not money in an account.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.savings.pace",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.onboarding.header.title",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "$1,500.00 a month",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Home budget",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Next Page",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.plan.lock" : [
+
+      ],
+      "memoir.plan.unlock" : [
+
+      ],
+      "memoir.quests.builder-cancel" : [
+
+      ],
+      "memoir.quests.crud" : [
+
+      ],
+      "memoir.quests.library" : [
+        {
+          "element" : "0 of 2 used in the last 7 days",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Reschedules",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Routine",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Search quests",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.refunds.part-and-rest" : [
+        {
+          "element" : "Goals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Name something to save toward, and what your budgets leave unspent fills it month by month.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "The expense stays in your history with what was refunded.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.converted",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.date",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.note",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.covered",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.no-spend.row.2026-06-13",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goals.card-add",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goals.card-manage",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.refund.cancel",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.refund.save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "€0.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "€70.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.refund.cancel",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.refund.save",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Potentially inaccessible text",
+          "kind" : "element-detection"
+        },
+        {
+          "element" : "Search notes and merchants",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.money.expense.refunded-badge-partial",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.savings.card" : [
+        {
+          "element" : "February 2026",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "From Jan 1, 2026 · closed Feb 4",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "January 2026",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Nothing put aside",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.covered",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.got-it",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.savings.borrowing",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Potentially inaccessible text",
+          "kind" : "element-detection"
+        },
+        {
+          "element" : "Weekend in Lisbon",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.savings.essential-category" : [
+
+      ],
+      "memoir.savings.pay-from-savings" : [
+        {
+          "description" : "Error Domain=com.apple.xcode.xctest.accessibilityAudit Code=-56 \"Audit failed to complete in time\" UserInfo={NSLocalizedDescription=Audit failed to complete in time}",
+          "kind" : "audit-unavailable"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Buys a goal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Pay part from savings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Receipt Photo",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.cancel",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.save",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Dynamic Type font sizes are partially unsupported",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Dynamic Type font sizes are unsupported",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Budget",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Buys a goal",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Pay part from savings",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Receipt Photo",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.expense-form.cancel",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.expense-form.save",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Potentially inaccessible text",
+          "kind" : "element-detection"
+        },
+        {
+          "description" : "Text clipped",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Add Expense",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Uncategorized",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.savings.refund-returns" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "100% saved",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Expenses",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Goals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "The expense stays in your history with what was refunded.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goals.card-manage",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.refund.cancel",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.refund.returned-note",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "reached",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Home",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "On track",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.refund.cancel",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.refund.save",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.shell.settings" : [
+        {
+          "element" : "Allowed sharing",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Nothing has been allowed yet. Memoir asks the first time it needs to send something.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Requests are refused once your recorded spend reaches a cap. Leave a field empty for no cap. Caps count only the spending this device knows about.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Revoking stops Memoir sending that data to the provider until you allow it again.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "See Memoir at work on sample content, with answers scripted on this device. No key is used, and your own data and keys are not touched.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "The copy waiting here is removed when you clear it, leave this screen or next open Memoir.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "The notices of the third-party work Memoir includes.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Try without a key",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "shell.ai-settings.caps-save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "shell.ai-settings.key-save.row.anthropic",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "shell.ai-settings.key-save.row.openrouter",
+          "kind" : "contrast"
+        }
+      ],
+      "memoir.smoke.launch" : [
+
+      ],
+      "memoir.today.complete" : [
+
+      ],
+      "memoir.today.day-turn" : [
+
+      ],
+      "memoir.today.partial" : [
+
+      ],
+      "memoir.today.postpone-undo" : [
+
+      ],
+      "memoir.today.reschedule" : [
+
+      ],
+      "memoir.today.reschedule-cap" : [
+
+      ],
+      "memoir.today.skip-undo" : [
+
+      ],
+      "memoir.trips.expenses-and-deletion" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now €1,152.00.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Available to draw: €2,084.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Choose Photo",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Expenses",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Home",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Limit",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "One-off purchases",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Pay part from savings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Receipt Photo",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Scan Receipt",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "What your monthly budgets left unspent when each month closed. It’s a tally to plan with, not money in an account.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.budget-form.cancel",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.budget-form.save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.cancel",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "€584.00",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Dynamic Type font sizes are partially unsupported",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Dynamic Type font sizes are unsupported",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now €1,152.00.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Budget",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Buys a goal",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Choose Photo",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Copenhagen weekend",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Home",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "On track",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "One-off purchases",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Pay part from savings",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Receipt Photo",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Scan Receipt",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Trip, Jun 12 – Jun 18, 2026 · DKK",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.budget-form.cancel",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.budget-form.save",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.expense-form.cancel",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.expense-form.save",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Add Expense",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Budget",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Copenhagen weekend",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Edit Expense",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Trip, Jun 12 – Jun 18, 2026 · DKK",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Uncategorized",
+          "kind" : "text-clipped"
+        },
+        {
+          "description" : "Missing trait: UIAccessibilityTraitNotEnabled",
+          "kind" : "trait"
+        },
+        {
+          "element" : "memoir.money.budget-form.currency",
+          "kind" : "trait"
+        }
+      ],
+      "memoir.trips.no-overlap" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Currency",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.budget-form.cancel",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.budget-form.save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Last day",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "This trip shares a day with Copenhagen weekend. Change the dates so they don’t overlap.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.budget-form.cancel",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.budget-form.save",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Potentially inaccessible text",
+          "kind" : "element-detection"
+        },
+        {
+          "element" : "Add Budget",
+          "kind" : "text-clipped"
+        }
+      ],
+      "memoir.trips.start-window" : [
+        {
+          "element" : "An expense counts in the budget you choose for it. Otherwise it counts in a trip whose dates cover it, then in the monthly budget of its currency, and then in Home, converted.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "1",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "10",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "11",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "12",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "13",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "14",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "15",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "16",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "17",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "18",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "19",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "2",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "20",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "21",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "22",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "23",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "24",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "25",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "26",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "27",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "28",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "29",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "3",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "30",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "4",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "5",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "6",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "7",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "8",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "9",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Aarhus",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Danish kroner",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Home",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · DKK",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "On track",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Trip, Jun 12 – Jun 21, 2026 · EUR",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Danish kroner",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Monthly · DKK",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Trip, Jun 12 – Jun 21, 2026 · EUR",
+          "kind" : "text-clipped"
+        }
+      ]
+    }
+  },
+  "version" : 1
+}

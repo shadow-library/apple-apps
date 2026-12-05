@@ -1,0 +1,599 @@
+{
+  "app" : "NovelForge",
+  "devices" : {
+    "pad" : {
+      "novelforge.pad.three-columns-landscape" : [
+        {
+          "element" : "Novels",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Plan chapter 2",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Edit freely",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Edit prose",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Reply options",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Potentially inaccessible text",
+          "kind" : "element-detection"
+        },
+        {
+          "element" : "The Lantern Ledger",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Waiting on you: draft to review",
+          "kind" : "text-clipped"
+        }
+      ],
+      "novelforge.pad.three-columns-portrait" : [
+        {
+          "element" : "Nothing selected",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Plan chapter 2",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Edit freely",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Edit prose",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Reply options",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Potentially inaccessible text",
+          "kind" : "element-detection"
+        },
+        {
+          "element" : "First volume goal",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "The Lantern Ledger",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Waiting on you: draft to review",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "novelforge.navigation.sidebar.section.row.overview",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "novelforge.navigation.sidebar.section.row.story-bible",
+          "kind" : "text-clipped"
+        }
+      ]
+    },
+    "phone" : {
+      "novelforge.chapters.checks-provider" : [
+        {
+          "description" : "Hit area is too small",
+          "kind" : "hit-region"
+        },
+        {
+          "element" : "Notes",
+          "kind" : "text-clipped"
+        }
+      ],
+      "novelforge.chapters.editor-typing" : [
+        {
+          "element" : "The last three weeks were written in her own hand. She did not remember writing any of them. The entries were neat and small and wrong: ships she had never seen, a fog that had never come, and on the last line a single word, underlined twice. Below it the page had been torn away.",
+          "kind" : "contrast"
+        }
+      ],
+      "novelforge.chapters.queued-provider" : [
+        {
+          "element" : "Chapters",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Generate…",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Chapter 1: The Night Log",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Notes",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Writing the chapter · Chapter 2: The Harbour Office",
+          "kind" : "text-clipped"
+        }
+      ],
+      "novelforge.chat.changes" : [
+        {
+          "element" : "Plan chapter 2",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Edit freely",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Edit prose",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Reply options",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Everything the chats changed, newest first. Undo one change, or roll the novel back to a point.",
+          "kind" : "text-clipped"
+        }
+      ],
+      "novelforge.chat.provider" : [
+        {
+          "element" : "shell.ai-settings.key-save.row.anthropic",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Edit freely",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Edit prose",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Reply options",
+          "kind" : "dynamic-type"
+        }
+      ],
+      "novelforge.demo.chat-round-trip" : [
+        {
+          "element" : "5:07 AM",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "5:08 AM",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Plan chapter 1",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Steady · $0.00 · worked 1s · 5:08 AM",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "brainstorm please",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Dynamic Type font sizes are partially unsupported",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "5:07 AM",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Demo",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Edit freely",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Edit prose",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Reply options",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "brainstorm please",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "shell.demo.leave",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Text clipped",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Demo",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Edit freely",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Reply options",
+          "kind" : "text-clipped"
+        }
+      ],
+      "novelforge.demo.first-chapter" : [
+        {
+          "element" : "Ines Varga climbed the harbour tower an hour before dawn, the winding key heavy in her coat pocket and the lantern swinging shadows up the stairwell. Ninety-one steps. She had counted them every morning for three years, since old Master Hale had first let her carry the key, and she counted them now because counting kept her from thinking about the letter in her other pocket.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "The clock room smelled of oil and cold brass. The great movement filled the middle of the floor like a ship in dry dock: four wheels taller than she was, the pendulum rod swinging behind its glass, the escapement ticking with the patience of something that had never once been late. Through the east window the harbour lay black and still. Out past the breakwater the first fishing boats waited for the tide bell, because in Saltmere nobody sailed until the tower said the water was right.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Demo",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "shell.demo.leave",
+          "kind" : "dynamic-type"
+        },
+        {
+          "description" : "Text clipped",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Demo",
+          "kind" : "text-clipped"
+        }
+      ],
+      "novelforge.export.package" : [
+        {
+          "element" : "novelforge.library.checklist.actions.row.ending",
+          "kind" : "hit-region"
+        },
+        {
+          "element" : "novelforge.library.checklist.actions.row.first-volume-goal",
+          "kind" : "hit-region"
+        },
+        {
+          "element" : "novelforge.library.checklist.actions.row.opposition",
+          "kind" : "hit-region"
+        },
+        {
+          "element" : "novelforge.library.checklist.actions.row.premise",
+          "kind" : "hit-region"
+        },
+        {
+          "element" : "novelforge.library.checklist.actions.row.protagonist",
+          "kind" : "hit-region"
+        },
+        {
+          "element" : "novelforge.library.checklist.actions.row.reader-promise",
+          "kind" : "hit-region"
+        },
+        {
+          "element" : "novelforge.library.checklist.actions.row.theme",
+          "kind" : "hit-region"
+        },
+        {
+          "element" : "First volume goal",
+          "kind" : "text-clipped"
+        }
+      ],
+      "novelforge.library.archive" : [
+
+      ],
+      "novelforge.library.first-novel" : [
+        {
+          "element" : "Plan chapter 1",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Edit freely",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Edit prose",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Plan a novel chapter by chapter and write it with an AI model from a provider you connect. Your library is stored on your devices and syncs only where you choose.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Reply options",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Welcome to Novel Forge",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "novelforge.library.welcome.connect",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "novelforge.library.welcome.not-now",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "novelforge.library.welcome.start",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "novelforge.library.welcome.try-demo",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "novelforge.library.welcome.not-now",
+          "kind" : "hit-region"
+        },
+        {
+          "element" : "Give it a working title. Paste any notes you already have.",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Optional",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Optional. You can rename it any time.",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Plan a novel chapter by chapter and write it with an AI model from a provider you connect. Your library is stored on your devices and syncs only where you choose.",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Up to 10,000 words",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Working name",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Your notes",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "novelforge.library.novel-form.confirm.shortcut",
+          "kind" : "text-clipped"
+        }
+      ],
+      "novelforge.navigation.compact-back" : [
+        {
+          "element" : "Plan chapter 2",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "The last three weeks were written in her own hand. She did not remember writing any of them. The entries were neat and small and wrong: ships she had never seen, a fog that had never come, and on the last line a single word, underlined twice. Below it the page had been torn away.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Edit freely",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Edit prose",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Reply options",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Drafted",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Planned",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "The Harbour Office",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "The Night Log",
+          "kind" : "text-clipped"
+        }
+      ],
+      "novelforge.settings.diagnostics" : [
+        {
+          "element" : "novelforge.settings.ai-settings.about",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "novelforge.settings.ai-settings.devices-and-worker",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "shell.ai-settings.done",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "shell.ai-settings.key-save.row.anthropic",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "shell.ai-settings.key-save.row.openrouter",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "novelforge.settings.ai-settings.about",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "novelforge.settings.ai-settings.devices-and-worker",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "shell.ai-settings.done",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "novelforge-diagnostics-2026-12-05.zip",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "Passwords",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "novelforge.settings.ai-settings.about",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "novelforge.settings.ai-settings.devices-and-worker",
+          "kind" : "text-clipped"
+        }
+      ],
+      "novelforge.shell.provider-sheet" : [
+        {
+          "element" : "Demo",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Plan a novel chapter by chapter and write it with an AI model from a provider you connect. Your library is stored on your devices and syncs only where you choose.",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Welcome to Novel Forge",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "novelforge.library.welcome.connect",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "novelforge.library.welcome.not-now",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "novelforge.library.welcome.start",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "novelforge.library.welcome.try-demo",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "shell.demo.leave",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "novelforge.library.welcome.not-now",
+          "kind" : "hit-region"
+        },
+        {
+          "description" : "Text clipped",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Demo",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Plan a novel chapter by chapter and write it with an AI model from a provider you connect. Your library is stored on your devices and syncs only where you choose.",
+          "kind" : "text-clipped"
+        }
+      ],
+      "novelforge.shell.settings" : [
+        {
+          "element" : "If something goes wrong, this file helps work out why. Novel Forge builds it on this device, and it goes only where you save or share it.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Never your library’s content, names you gave, file or folder names, keys, passwords, tokens or your email address.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Nothing has been allowed yet. Novel Forge asks the first time it needs to send something.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Novel Forge",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Or paste a key you made on OpenRouter’s site.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Revoking stops Novel Forge sending that data to the provider until you allow it again.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "See Novel Forge at work on sample content, with answers scripted on this device. No key is used, and your own data and keys are not touched.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Try the Demo",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Try without a key",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "While iCloud Keychain is on, Novel Forge keeps your AI provider keys, your library’s sync keys and your storage credentials in it, end-to-end encrypted by Apple.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "novelforge.settings.ai-settings.devices-and-worker",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "shell.ai-settings.caps-save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "shell.ai-settings.done",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "shell.ai-settings.key-save.row.openrouter",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "novelforge.settings.ai-settings.about",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "novelforge.settings.ai-settings.devices-and-worker",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "shell.ai-settings.done",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "AI Settings",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "novelforge.settings.ai-settings.about",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "novelforge.settings.ai-settings.devices-and-worker",
+          "kind" : "text-clipped"
+        }
+      ]
+    }
+  },
+  "version" : 1
+}
