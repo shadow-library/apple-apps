@@ -580,7 +580,7 @@ Simulators and the window server require running outside any command sandbox. In
 
 ```sh
 mise run test:packages                      # shared packages with SwiftPM; no generation needed
-mise run test:apps                          # tuist test --configuration UITest --skip-ui-tests
+mise run test:apps                          # tuist test --configuration UITest --skip-ui-tests --platform macOS
 tuist test Catalog --platform macOS --no-selective-testing
 tuist test NovelForge --platform macOS --no-selective-testing
 tuist test Memoir --platform macOS --no-selective-testing
@@ -703,7 +703,7 @@ needs an entry in the manifest of every app that links it; `mise run privacy:che
 | `mise run bootstrap`      | `tuist install` + `tuist generate --no-open`          |
 | `mise run test`           | Package tests (`swift test`) and app tests (`tuist test`) |
 | `mise run test:packages`  | Shared package tests only — no project generation     |
-| `mise run test:apps`      | App tests without UI tests (`tuist test --configuration UITest --skip-ui-tests`) |
+| `mise run test:apps`      | App tests without UI tests (`tuist test --configuration UITest --skip-ui-tests --platform macOS`) |
 | `mise run uitest`         | UI-test flows on the iPhone 17 simulator and this Mac, and the review report (see UI-test harness) |
 | `mise run uitest:report`  | Rebuilds the report of an earlier UI-test run |
 | `mise run tokens`         | Regenerates design-token sources from `Design/tokens.json` |

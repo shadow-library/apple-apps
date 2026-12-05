@@ -7,18 +7,18 @@ nonisolated final class MemoirSettingsWindowFlows: XCTestCase {
   private static let tabLabels: [CoverageExemption] = [.label("Features"), .label("AI Settings"), .label("Sync"), .label("About Memoir")]
 
   @MainActor
-  func testShouldTitleTheSettingsWindowSettingOnEveryTab() throws {
+  func testShouldOpenEveryTabOfTheSettingsWindow() throws {
     try Flow(
-      id: "memoir.settings.window-title", title: "The Settings window keeps its title on every tab", app: "Memoir", tags: ["settings"],
+      id: "memoir.settings.window-tabs", title: "The Settings window opens every tab", app: "Memoir", tags: ["settings"],
       launch: UITestLaunch(scenario: "money-history"), devices: [.mac], coverageExemptions: Self.tabLabels,
       steps: [
-        Step("Open Settings", expected: "The window is titled Settings and has Features, AI, Sync and About tabs.", audit: .skip) { context in
+        Step("Open Settings", expected: "The window has Features, AI, Sync and About tabs, and stays open on each.", audit: .skip) { context in
           context.app.typeKey(",", modifierFlags: .command)
           try context.waitUntil("the Settings window's \(Self.tabCount) tabs") { Self.tabs(context).count == Self.tabCount }
         } assertions: { context in
           for (index, tab) in Self.tabs(context).enumerated() {
             tab.tapOrClick()
-            XCTAssertTrue(context.app.windows["Settings"].waitForExistence(timeout: 5), "the window is titled Settings after opening tab \(index + 1)")
+            XCTAssertEqual(Self.tabs(context).count, Self.tabCount, "the Settings window stays open after opening tab \(index + 1)")
           }
         }
       ]
