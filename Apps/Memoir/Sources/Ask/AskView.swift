@@ -188,13 +188,11 @@ struct AskComposer: View {
         ShadowTextEditor(
           text: $model.question,
           placeholder: Text("Why do Thursdays keep failing, and what would you change about next week?", tableName: "Ask"),
-          limit: InsightQuestion.maximumLength, minHeight: 96
+          label: Text("Your question", tableName: "Ask"), identifier: AskAccessibilityID.question, limit: InsightQuestion.maximumLength, minHeight: 96
         ) { _ in
           Text("\(model.questionLength) of \(InsightQuestion.maximumLength)", tableName: "Ask")
         }
         .disabled(model.isSubmitting)
-        .accessibilityLabel(Text("Your question", tableName: "Ask"))
-        .accessibilityIdentifier(AskAccessibilityID.question)
         .focused($isQuestionFocused)
         HStack(spacing: Spacing.space3) {
           Button {

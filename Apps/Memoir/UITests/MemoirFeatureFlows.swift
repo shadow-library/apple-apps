@@ -98,7 +98,7 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
         } assertions: { context in
           let rows = context.identifierPrefix(of: MoneyAccessibilityID.overviewBudget(UUID()))
           try context.waitUntil("Home's budget row to say no limit is set") {
-            context.identifiers(withPrefix: rows).contains { $0.label.localizedCaseInsensitiveContains("No limit set") }
+            context.identifiers(withPrefix: rows).contains { $0.displayedText.localizedCaseInsensitiveContains("No limit set") }
           }
         },
       ])
@@ -113,7 +113,7 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
     @MainActor func set(_ context: FlowContext, _ module: MemoirModuleKey, _ on: Bool) throws {
       let id = OnboardingAccessibilityID.purposeModule(module.rawValue)
       try context.waitFor(id)
-      if context.element(id).value as? String == (on ? "1" : "0") { return }
+      if context.element(id).textValue == (on ? "1" : "0") { return }
       try context.flip(id)
       try context.requireValue(id, on ? "1" : "0", because: "\(module.rawValue) was turned \(on ? "on" : "off")")
     }
@@ -156,10 +156,18 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
 
 nonisolated final class MemoirFeatureFlows: XCTestCase {
   private static let everything = UITestLaunch(scenario: "everything-default")
+  private static let settingsParts: [CoverageExemption] = [.descendants(of: .datePicker)] + macSettingsTabs
+  #if os(macOS)
+    /// The Settings window's toolbar tabs, to which SwiftUI applies no `Tab` identifier.
+    private static let macSettingsTabs: [CoverageExemption] = [.label("Features"), .label("AI Settings"), .label("Sync"), .label("About Memoir")]
+  #else
+    private static let macSettingsTabs: [CoverageExemption] = []
+  #endif
 
   private static var meals: Flow {
     Flow(
       id: "memoir.features.meals-toggle", title: "Meals off and on", app: "Memoir", checklist: ["12.5"], tags: ["features"], launch: everything,
+      coverageExemptions: settingsParts,
       steps: [
         Step("Open Features", expected: "Every module is on.") { context in
           try context.openFeatures()
@@ -206,6 +214,7 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
   private static var questsOff: Flow {
     Flow(
       id: "memoir.features.quests-off", title: "Quests off pauses quests", app: "Memoir", checklist: ["12.6"], tags: ["features"], launch: everything,
+      coverageExemptions: settingsParts,
       steps: [
         Step("Turn Quests off", expected: "The confirmation says how many quests will pause.") { context in
           try Self.requireQuestTabs(context, present: true)
@@ -219,7 +228,8 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
           try context.flip(SettingsAccessibilityID.featuresToggle(MemoirModuleKey.quests.rawValue))
           try context.requirePresent(SettingsAccessibilityID.featuresPauseConfirm, because: "turning Quests off asks")
         } assertions: { context in
-          let title = context.app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "Pause [0-9]+ quests?\\?")).firstMatch
+          let pattern = "Pause [0-9]+ quests?\\?"
+          let title = context.app.staticTexts.matching(NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", pattern, pattern)).firstMatch
           XCTAssertTrue(title.waitForExistence(timeout: 5), "the confirmation names how many quests will pause")
         },
         Step("Confirm", expected: "Today and Plan disappear.", audit: .skip) { context in
@@ -254,7 +264,7 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
           try context.requireNoIdentifier(withPrefix: QuestsAccessibilityID.listRow(""), because: "no quest is active again")
           let inactive = context.element(QuestsAccessibilityID.listFilter).descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Inactive")).firstMatch
           XCTAssertTrue(inactive.waitForExistence(timeout: FlowContext.defaultTimeout), "the Inactive segment is offered")
-          inactive.tap()
+          inactive.tapOrClick()
           try context.requirePresent(QuestsAccessibilityID.listInactiveNote, because: "the inactive view shows")
           try context.waitUntil("the paused quest to be kept in history") { context.hasIdentifier(withPrefix: QuestsAccessibilityID.listRow("")) }
         },
@@ -264,6 +274,7 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
   private static var heroAndQuests: Flow {
     Flow(
       id: "memoir.features.hero-needs-quests", title: "Hero and Quests rules", app: "Memoir", checklist: ["12.7"], tags: ["features"], launch: everything,
+      coverageExemptions: settingsParts,
       steps: [
         Step("Turn Hero off with Quests on", expected: "It is refused: Quests need Hero.") { context in
           try context.openFeatures()
@@ -298,7 +309,7 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
   private static var body: Flow {
     Flow(
       id: "memoir.features.body-off", title: "Body off", app: "Memoir", checklist: ["12.8", "12.9"], tags: ["features"], launch: everything,
-      coverageExemptions: [.descendants(of: .datePicker)],
+      coverageExemptions: settingsParts,
       steps: [
         Step("Turn Body off", expected: "Body & health and Weight disappear.") { context in
           try context.requireLogEntries(present: ["journal", "weight", "bodyAndHealth"], absent: [])
@@ -330,6 +341,7 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
   private static var oneModule: Flow {
     Flow(
       id: "memoir.features.one-module", title: "One module only", app: "Memoir", checklist: ["12.11"], tags: ["features"], launch: everything,
+      coverageExemptions: settingsParts,
       steps: [
         Step("Turn everything but Journal off", expected: "Only Journal is on.") { context in
           try Self.requireQuestTabs(context, present: true)
@@ -340,7 +352,7 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
         } assertions: { context in
           try context.requireValue(SettingsAccessibilityID.featuresToggle(MemoirModuleKey.journal.rawValue), "1", because: "Journal is the one module")
         },
-        Step("Check navigation", expected: "With one tab destination there is no tab bar; the Mac's Settings window has a Features tab.") { context in
+        Step("Check navigation", expected: "With one tab destination there is no tab bar; the Mac's Settings window opens on its Features tab.") { context in
           switch context.device.kind {
           case .phone:
             XCTAssertFalse(context.showsTabBar, "no tab bar shows")
@@ -353,8 +365,11 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
             try context.requireAbsent(NavigationAccessibilityID.sidebarRow("today"), because: "Quests are off")
             try context.requirePresent(NavigationAccessibilityID.sidebarRow("journal"), because: "Journal is on")
             guard context.device.kind == .mac else { return }
+            let journal = SettingsAccessibilityID.featuresToggle(MemoirModuleKey.journal.rawValue)
+            try context.closeSettingsWindow()
+            try context.requireAbsent(journal, because: "the Settings window was closed")
             context.app.typeKey(",", modifierFlags: .command)
-            try context.requirePresent(SettingsAccessibilityID.windowTabFeatures, because: "the Settings window has a Features tab")
+            try context.requirePresent(journal, because: "the Settings window opens on its Features tab")
           }
         },
       ])
@@ -363,7 +378,7 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
   private static var moneyOff: Flow {
     Flow(
       id: "memoir.features.money-off", title: "Money off", app: "Memoir", checklist: ["12.12"], tags: ["features"], launch: everything,
-      coverageExemptions: [.descendants(of: .datePicker)],
+      coverageExemptions: settingsParts,
       steps: [
         Step("Open the weekly review", expected: "The review has a money section while Money is on.") { context in
           try context.requireWeeklyReviewMoney(present: true)

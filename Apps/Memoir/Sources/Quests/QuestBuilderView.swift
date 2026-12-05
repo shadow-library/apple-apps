@@ -154,7 +154,11 @@ struct QuestBuilderView: View {
       get: { model.form.name },
       set: {
         model.nameTouched = true
-        model.form.name = QuestForm.clamping($0)
+        #if os(macOS)
+          model.form.name = $0
+        #else
+          model.form.name = QuestForm.clamping($0)
+        #endif
       })
     let missing = model.nameTouched && model.form.trimmedName.isEmpty
     return QuestBuilderField(
@@ -164,6 +168,13 @@ struct QuestBuilderView: View {
       TextField(text: name, prompt: Text("Read 20 pages", tableName: "Quests")) { Text("Quest name", tableName: "Quests") }
         .shadowField(identifier: QuestsAccessibilityID.builderName)
         .accessibilityLabel(Text("Quest name", tableName: "Quests"))
+        #if os(macOS)
+          // A Mac text field keeps showing what was typed when the setter clamps it; on iOS a clamp after the change lets the last keystroke through.
+          .onChange(of: model.form.name) { _, typed in
+            let clamped = QuestForm.clamping(typed)
+            if clamped != typed { model.form.name = clamped }
+          }
+        #endif
         .shadowValidation(missing ? Text("Give the quest a name.", tableName: "Quests") : nil, identifier: QuestsAccessibilityID.builderNameProblem)
       if model.form.nameLength >= QuestForm.nameLimit - QuestForm.nameCounterLead {
         Text("\(model.form.nameLength) / \(QuestForm.nameLimit)", tableName: "Quests")

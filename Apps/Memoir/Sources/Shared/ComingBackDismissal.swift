@@ -13,9 +13,11 @@ struct ComingBackDismissal {
     self.defaults = defaults
   }
 
-  func isDismissed(on day: LocalDate) -> Bool {
-    defaults.string(forKey: Self.key) == day.isoString
-  }
+  var dismissedOn: String? { defaults.string(forKey: Self.key) }
+
+  static func isDismissed(_ dismissedOn: String?, on day: LocalDate) -> Bool { dismissedOn == day.isoString }
+
+  func isDismissed(on day: LocalDate) -> Bool { Self.isDismissed(dismissedOn, on: day) }
 
   func dismiss(on day: LocalDate) {
     defaults.set(day.isoString, forKey: Self.key)

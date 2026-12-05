@@ -381,13 +381,12 @@ private struct ReviewReflectStep: View {
                 model.drafts[prompt] = $0
                 model.edited(prompt)
               }),
-            placeholder: Text(verbatim: WeeklyReviewPresentation.placeholder(prompt)), minHeight: 56, maxHeight: 200
+            placeholder: Text(verbatim: WeeklyReviewPresentation.placeholder(prompt)), label: Text(verbatim: WeeklyReviewPresentation.question(prompt)),
+            identifier: ReflectAccessibilityID.reviewAnswer(prompt.rawValue), minHeight: 56, maxHeight: 200
           ) { _ in
             status(prompt)
           }
           .focused($focused, equals: prompt)
-          .accessibilityLabel(Text(verbatim: WeeklyReviewPresentation.question(prompt)))
-          .accessibilityIdentifier(ReflectAccessibilityID.reviewAnswer(prompt.rawValue))
         }
       }
     }

@@ -5,14 +5,12 @@ nonisolated final class MemoirMenuFlows: XCTestCase {
   private static let everything = UITestLaunch(scenario: "everything-default")
   private static let actionsPrefix = TodayAccessibilityID.questsRowActions("")
   private static let statePrefix = TodayAccessibilityID.questsRowState("")
-  /// AppKit's scroll-bar arrows carry no label or identifier, and the sidebar toggle is the split view's own.
-  private static let systemControls: [CoverageExemption] = [.label(""), .label("Hide Sidebar"), .label("Show Sidebar")]
 
   @MainActor
   func testShouldOfferTheMacMenuCommands() throws {
     try Flow(
       id: "memoir.mac.menu-commands", title: "The Mac menu bar offers New Window, the add commands, Go and the sidebar", app: "Memoir", tags: ["menus"], launch: Self.everything,
-      devices: [.mac], audit: .skip, coverageExemptions: Self.systemControls,
+      devices: [.mac], audit: .skip,
       steps: [
         Step("Read the menus", expected: "File keeps New Window beside the add commands, Go lists the screens, View has no tabs and Help no help book.", audit: .skip) { context in
           let app = context.app
@@ -28,7 +26,10 @@ nonisolated final class MemoirMenuFlows: XCTestCase {
           let help = Self.titles(of: "Help", in: app)
           XCTAssertFalse(help.contains("Memoir Help"), "Help offers no help book: \(help)")
         },
-        Step("Add an expense from the menu", expected: "File > Add Expense opens the expense form on Money.", audit: .skip) { context in
+        Step(
+          "Add an expense from the menu", expected: "File > Add Expense opens the expense form on Money.", audit: .skip,
+          coverageExemptions: [.descendants(of: .datePicker), .macDatePickerStepper]
+        ) { context in
           context.app.activate()
           XCTAssertTrue(Self.isEnabled("Add Expense", in: "File", of: context.app), "Add Expense is enabled while a Memoir window is key")
           Self.choose("Add Expense", in: "File", of: context.app)
@@ -56,7 +57,7 @@ nonisolated final class MemoirMenuFlows: XCTestCase {
     try Flow(
       id: "memoir.mac.today-undo-shortcut", title: "Command-Z undoes a postpone while its toast shows", app: "Memoir", tags: ["today", "menus"], launch: Self.everything,
       devices: [.mac],
-      audit: .skip, coverageExemptions: Self.systemControls,
+      audit: .skip,
       steps: [
         Step("Postpone a quest and press Command-Z", expected: "The quest opens again, as with the toast's Undo.", audit: .skip) { context in
           context.app.activate()

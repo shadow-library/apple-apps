@@ -4,8 +4,6 @@ import XCTest
 nonisolated final class MemoirPadFlows: XCTestCase {
   /// QA-011: the hero card was squeezed into a narrow column in iPad portrait.
   private static let minimumHeroCardWidth: CGFloat = 300
-  /// The split view's own toggle carries no identifier.
-  private static let systemSidebarToggle: [CoverageExemption] = [.label("Hide Sidebar"), .label("Show Sidebar")]
 
   @MainActor
   func testShouldWalkTheSidebarInPortrait() throws {
@@ -21,7 +19,6 @@ nonisolated final class MemoirPadFlows: XCTestCase {
     Flow(
       id: "memoir.pad.sidebar-\(orientation.rawValue)", title: "The iPad's sidebar reaches every area (\(orientation.rawValue))", app: "Memoir",
       tags: ["pad", "smoke"], launch: UITestLaunch(scenario: "everything-default"), devices: [.pad], orientation: orientation,
-      coverageExemptions: Self.systemSidebarToggle,
       steps: [
         Step("Launch on Today", expected: "Today shows its day and a hero card at least 300 pt wide.") { context in
           try context.waitFor(TodayAccessibilityID.screenDayName)

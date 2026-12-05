@@ -260,13 +260,11 @@ struct QuestActionSheet<Host: QuestActionHosting>: View {
         }
       }
       ShadowTextEditor(
-        text: $note, placeholder: Text("Anything worth remembering (optional)", tableName: "Today"), limit: QuestActionReason.noteLimit, minHeight: 56,
-        maxHeight: 120
+        text: $note, placeholder: Text("Anything worth remembering (optional)", tableName: "Today"), label: Text("Reason note", tableName: "Today"),
+        identifier: TodayAccessibilityID.actionSheetNote, limit: QuestActionReason.noteLimit, minHeight: 56, maxHeight: 120
       ) { count in
         Text("\(count.count) of \(QuestActionReason.noteLimit)", tableName: "Today")
       }
-      .accessibilityLabel(Text("Reason note", tableName: "Today"))
-      .accessibilityIdentifier(TodayAccessibilityID.actionSheetNote)
     }
   }
 

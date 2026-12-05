@@ -67,10 +67,9 @@ struct NovelFormSheet: View {
         text: text,
         placeholder: Text(
           "Characters, the world, the first scene, the ending, books you love. Anything. Nothing you write here is changed; it stays as your source.", tableName: "Library"),
-        minHeight: 120, maxHeight: 220
+        identifier: LibraryAccessibilityID.novelFormNotes, minHeight: 120, maxHeight: 220
       ) { _ in Text(verbatim: "") }
       .disabled(!form.notesEditable)
-      .accessibilityIdentifier(LibraryAccessibilityID.novelFormNotes)
       notesFooter
     }
   }

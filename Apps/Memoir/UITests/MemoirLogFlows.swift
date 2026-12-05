@@ -9,7 +9,6 @@ nonisolated final class MemoirLogFlows: XCTestCase {
     let text = "Cleared the inbox before lunch"
     try Flow(
       id: "memoir.log.journal-save", title: "A journal entry saves with its mood and is listed", app: "Memoir", tags: ["log", "journal"], launch: Self.everything,
-      coverageExemptions: [.label("Hide Sidebar"), .label("Show Sidebar")],
       steps: [
         Step("Write an entry and pick a mood", expected: "Save becomes available and Back gives way to Cancel while text is unsaved.", audit: .skip) { context in
           try context.openLogEntry("journal")

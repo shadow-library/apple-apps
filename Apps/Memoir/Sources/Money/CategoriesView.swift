@@ -114,6 +114,8 @@ struct CategoriesView: View {
         }
       }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(MoneyAccessibilityID.categoryRowEssentialState(entry.key.key, CategoryCopy.essentialState(entry)))
   }
 
   private func uncategorisedText(_ slice: CategorySlice) -> String {
@@ -127,6 +129,15 @@ struct CategoriesView: View {
 enum CategoryCopy {
   static func offersEssential(_ entry: CategoryEntry) -> Bool {
     entry.key != MoneyBook.uncategorised
+  }
+
+  /// The state `essential(_:)` words, for the row's identifier; a Mac menu toggle exposes no checkmark to read.
+  static func essentialState(_ entry: CategoryEntry) -> String {
+    switch entry.essential {
+    case .byOwner(true): "essential"
+    case .byDefault(true): "essential-by-default"
+    case .byOwner(false), .byDefault(false): "not-essential"
+    }
   }
 
   static func essential(_ entry: CategoryEntry) -> String? {

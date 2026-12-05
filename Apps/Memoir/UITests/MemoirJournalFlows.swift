@@ -11,8 +11,7 @@ nonisolated final class MemoirJournalFlows: XCTestCase {
     try Flow(
       id: "memoir.journal.unsaved-text", title: "Journal asks before it drops typed text", app: "Memoir", tags: ["journal"], launch: Self.everything,
       steps: [
-        Step("Type an entry", expected: "The editor holds the text and Back is replaced by Cancel.", coverageExemptions: [.label("Hide Sidebar"), .label("Show Sidebar")]) {
-          context in
+        Step("Type an entry", expected: "The editor holds the text and Back is replaced by Cancel.") { context in
           try context.openLogEntry("journal")
           try context.type(Self.text, into: LogAccessibilityID.journalEditor)
           try context.waitFor(LogAccessibilityID.journalCancel)
@@ -96,10 +95,7 @@ nonisolated final class MemoirJournalFlows: XCTestCase {
         id: "memoir.journal.mood-\(appearance.rawValue)", title: "Journal mood buttons keep their words whole (\(appearance.rawValue))", app: "Memoir", tags: ["journal"],
         launch: UITestLaunch(scenario: "everything-default", appearance: appearance),
         steps: [
-          Step(
-            "Open the journal", expected: "The editor sits on the field well and the five moods share one row, every label whole.",
-            coverageExemptions: [.label("Hide Sidebar"), .label("Show Sidebar")]
-          ) { context in
+          Step("Open the journal", expected: "The editor sits on the field well and the five moods share one row, every label whole.") { context in
             try context.openLogEntry("journal")
             try context.waitFor(LogAccessibilityID.journalEditor)
           } assertions: { context in
@@ -119,6 +115,7 @@ nonisolated final class MemoirJournalFlows: XCTestCase {
 
   @MainActor
   private static func dismissKeyboard(_ context: FlowContext) throws {
+    guard context.device.kind != .mac else { return }
     let start = context.element(LogAccessibilityID.journalMood("3")).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
     start.press(forDuration: 0.05, thenDragTo: context.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)))
     try context.waitUntil("the keyboard to hide") { !context.app.keyboards.firstMatch.exists }

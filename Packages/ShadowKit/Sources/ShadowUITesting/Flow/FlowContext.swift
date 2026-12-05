@@ -68,24 +68,34 @@ public final class FlowContext {
     var hasReversed = false
     var lastDirection: RevealDirection?
     var signature = scrollSignature(of: target)
+    var stalls = 0
     for _ in 0..<maximumScrolls {
-      let area = uncoveredArea()
-      let frame: CGRect? = target.exists ? target.frame : nil
-      if target.isHittable, let frame, RevealPolicy.isClear(frame, in: area) { return target }
+      let area = uncoveredArea(around: identifier)
+      let frame = currentFrame(of: target)
+      if let frame, canBeHit(target), RevealPolicy.isClear(frame, in: area) { return target }
       let direction = RevealPolicy.direction(of: frame, in: area, searchingTowardsEnd: searchingTowardsEnd)
-      scrollDrag(direction, in: area)
+      scrollDrag(direction, in: area, towards: identifier)
       lastDirection = direction
       let after = scrollSignature(of: target)
       defer { signature = after }
-      guard after == signature else { continue }
+      guard after == signature else {
+        stalls = 0
+        continue
+      }
+      stalls += 1
+      if stalls <= RevealPolicy.stallRetries {
+        RunLoop.current.run(until: Date().addingTimeInterval(RevealPolicy.settleDelay))
+        continue
+      }
       guard frame == nil, !hasReversed else { break }
       hasReversed = true
+      stalls = 0
       searchingTowardsEnd.toggle()
     }
     guard target.exists || target.waitForExistence(timeout: remaining(timeout, since: start)) else {
       throw FlowStepError(.elementNotRevealed(identifier: identifier, direction: lastDirection, existed: false), file: file, line: line)
     }
-    guard target.isHittable || target.wait(for: \.isHittable, toEqual: true, timeout: remaining(timeout, since: start)) else {
+    guard waitUntilHittable(target, timeout: remaining(timeout, since: start)) else {
       throw FlowStepError(.elementNotRevealed(identifier: identifier, direction: lastDirection, existed: true), file: file, line: line)
     }
     return target
@@ -154,22 +164,50 @@ public final class FlowContext {
     guard element.isHittable || element.wait(for: \.isHittable, toEqual: true, timeout: timeout) else {
       throw FlowStepError(.elementNotHittable(identifier: identifier, timeout: timeout), file: file, line: line)
     }
-    element.tap()
+    element.tapOrClick()
+  }
+
+  /// A Mac segmented picker is a radio group that XCUITest never reports hittable, though its segments are.
+  private func canBeHit(_ element: XCUIElement) -> Bool {
+    guard let snapshot = try? element.snapshot() else { return false }
+    return element.isHittable || (snapshot.elementType == .radioGroup && element.radioButtons.firstMatch.isHittable)
+  }
+
+  private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
+    let deadline = Date().addingTimeInterval(timeout)
+    while !canBeHit(element) {
+      guard Date() < deadline else { return false }
+      RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+    }
+    return true
   }
 
   private func remaining(_ timeout: TimeInterval, since start: Date) -> TimeInterval { max(1, timeout - Date().timeIntervalSince(start)) }
 
   private func scrollSignature(of target: XCUIElement) -> [String] {
-    (target.exists ? ["\(target.frame)"] : []) + visibleIdentifiers()
+    (currentFrame(of: target).map { ["\($0)"] } ?? []) + visibleIdentifiers()
   }
 
-  private func uncoveredArea() -> CGRect {
-    var area = app.windows.firstMatch.frame
-    #if os(iOS)
+  /// Read from one snapshot, since an element that goes between `exists` and `frame` fails the test.
+  private func currentFrame(of element: XCUIElement) -> CGRect? {
+    (try? element.snapshot())?.frame
+  }
+
+  /// On the Mac, the window holding the target below its toolbar, since a Settings window may be open beside the main one.
+  private func uncoveredArea(around identifier: String) -> CGRect {
+    #if os(macOS)
+      let holding = app.windows.containing(.any, identifier: identifier).firstMatch
+      let window = holding.exists ? holding : app.windows.firstMatch
+      let bar = window.toolbars.firstMatch
+    #else
+      let window = app.windows.firstMatch
       let bar = app.navigationBars.firstMatch
-      if bar.exists, bar.frame.maxY > area.minY, bar.frame.maxY < area.maxY {
-        area = CGRect(x: area.minX, y: bar.frame.maxY, width: area.width, height: area.maxY - bar.frame.maxY)
-      }
+    #endif
+    var area = window.frame
+    if bar.exists, bar.frame.maxY > area.minY, bar.frame.maxY < area.maxY {
+      area = CGRect(x: area.minX, y: bar.frame.maxY, width: area.width, height: area.maxY - bar.frame.maxY)
+    }
+    #if os(iOS)
       for covering in [app.keyboards.firstMatch, app.tabBars.firstMatch] where covering.exists && covering.frame.minY > area.minY && covering.frame.minY < area.maxY {
         area = CGRect(x: area.minX, y: area.minY, width: area.width, height: covering.frame.minY - area.minY)
       }
@@ -177,9 +215,10 @@ public final class FlowContext {
     return area
   }
 
-  private func scrollDrag(_ direction: RevealDirection, in area: CGRect) {
+  private func scrollDrag(_ direction: RevealDirection, in area: CGRect, towards identifier: String) {
     #if os(macOS)
-      app.windows.firstMatch.scroll(byDeltaX: 0, deltaY: direction == .towardsEnd ? -area.height / 3 : area.height / 3)
+      let center = scrollView(holding: identifier, in: area).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      center.scroll(byDeltaX: 0, deltaY: direction == .towardsEnd ? -area.height / 3 : area.height / 3)
     #else
       let travel = area.height * RevealPolicy.travelFraction
       let origin = app.coordinate(withNormalizedOffset: .zero)
@@ -190,6 +229,16 @@ public final class FlowContext {
       from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
     #endif
   }
+
+  #if os(macOS)
+    /// A scroll sent to the Mac window moves nothing, so it goes to the largest scroll view holding the target, or the largest on screen while the target is
+    /// not in the tree yet. It is aimed at the view's centre, since XCUITest at times finds no hit point for a scroll view and fails the test.
+    private func scrollView(holding identifier: String, in area: CGRect) -> XCUIElement {
+      let holding = app.scrollViews.containing(.any, identifier: identifier).allElementsBoundByIndex
+      let candidates = (holding.isEmpty ? app.scrollViews.allElementsBoundByIndex : holding).filter { $0.exists && !$0.frame.intersection(area).isEmpty }
+      return candidates.max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height } ?? app.windows.firstMatch
+    }
+  #endif
 
   private func visibleIdentifiers() -> [String] {
     (try? XCUIElementTree.node(of: app))?.visibleIdentifiers() ?? []

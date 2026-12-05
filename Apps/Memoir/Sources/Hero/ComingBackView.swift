@@ -236,6 +236,7 @@ struct ComingBackIntensityCard: View {
           Text("\(HeroCopy.intensity(staged)) from your next rollover — \(HeroCopy.intensity(value.intensityMode)) stays active today.", tableName: "Hero")
             .shadowFont(.footnote)
             .foregroundStyle(ShadowColor.textSecondary)
+            .accessibilityIdentifier(HeroAccessibilityID.comingBackIntensityStaged(staged.rawValue))
         }
       }
     }
@@ -254,7 +255,7 @@ struct ComingBackIntensityCard: View {
           HStack(spacing: Spacing.space2) {
             Text(verbatim: HeroCopy.intensity(mode)).shadowFont(.subheadline).fontWeight(.semibold).foregroundStyle(ShadowColor.textPrimary)
             if model.stagedIntensity == mode {
-              ShadowBadge(Text("From tomorrow", tableName: "Hero"), intent: .info).accessibilityIdentifier(HeroAccessibilityID.comingBackIntensityStaged(mode.rawValue))
+              ShadowBadge(Text("From tomorrow", tableName: "Hero"), intent: .info)
             }
             if model.pendingIntensity == mode { Text("Saving…", tableName: "Hero").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary) }
           }

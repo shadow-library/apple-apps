@@ -7,7 +7,7 @@ import XCTest
 nonisolated final class MemoirMoneyLayoutTests: XCTestCase {
   @MainActor
   override func setUp() async throws {
-    try XCTSkipIf(UITestDevice.current.kind == .pad, "These check the iPhone's compact Money screens; the iPad's sidebar is MemoirPadFlows'")
+    try XCTSkipIf(UITestDevice.current.kind != .phone, "These check the iPhone's compact Money screens; the iPad's and the Mac's sidebar are MemoirPadFlows' and the flows'")
   }
 
   @MainActor

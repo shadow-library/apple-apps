@@ -462,6 +462,9 @@ nonisolated enum MoneyAccessibilityID {
   static func expenseRefundLine(_ id: String) -> String { "memoir.money.expense.refund-line.row.\(key(id))" }
   static func categoryRowMenu(_ category: String) -> String { "memoir.money.categories.row.\(key(category)).menu" }
   static func categoryRowEssential(_ category: String) -> String { "memoir.money.categories.row.\(key(category)).essential" }
+  static func categoryRowEssentialState(_ category: String, _ state: String) -> String {
+    "memoir.money.categories.row.\(key(category)).essential-state.\(key(state))"
+  }
   static func categoryRowDefault(_ category: String) -> String { "memoir.money.categories.row.\(key(category)).default" }
   static func categoryRowArchive(_ category: String) -> String { "memoir.money.categories.row.\(key(category)).archive" }
   static func subscriptionCollision(_ date: String) -> String { "memoir.money.subscriptions.collision.row.\(key(date))" }

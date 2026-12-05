@@ -76,6 +76,19 @@ struct IdentifierCoverageTests {
     #expect(IdentifierCoverage.missingIdentifiers(in: tree, exemptions: []) == ["Button “shift”", "Button “Fast”", "Radio button “Monthly”"])
   }
 
+  @Test("should leave a Mac scroll bar's page buttons and the split view's sidebar toggle out by default, but not another bare button")
+  func shouldExemptMacScrollBarsAndSidebarToggleByDefault() {
+    let tree = Self.app([
+      UIElementNode(role: .scrollBar, frame: Self.spot, children: [UIElementNode(role: .button, frame: Self.spot)]),
+      UIElementNode(role: .button, label: "Hide Sidebar", frame: Self.spot),
+      UIElementNode(role: .button, label: "Show Sidebar", frame: Self.spot),
+      UIElementNode(role: .button, label: "Add", frame: Self.spot),
+    ])
+    #expect(IdentifierCoverage.missingIdentifiers(in: tree) == ["Button “Add”"])
+    #expect(
+      IdentifierCoverage.missingIdentifiers(in: tree, exemptions: []) == ["Button without a label at (10, 10)", "Button “Hide Sidebar”", "Button “Show Sidebar”", "Button “Add”"])
+  }
+
   @Test("should leave out the switch nested inside a SwiftUI toggle's identified switch")
   func shouldExemptSwitchNestedInToggle() {
     let toggle = UIElementNode(

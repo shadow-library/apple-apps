@@ -26,6 +26,7 @@ public enum UIElementRole: String, Sendable, CaseIterable {
   case radioGroup
   case radioButton
   case comboBox
+  case scrollBar
   case other
 
   public static let interactive: Set<UIElementRole> = [
@@ -59,6 +60,7 @@ public enum UIElementRole: String, Sendable, CaseIterable {
     case .radioGroup: "Radio group"
     case .radioButton: "Radio button"
     case .comboBox: "Combo box"
+    case .scrollBar: "Scroll bar"
     case .other: "Element"
     }
   }
@@ -111,9 +113,11 @@ public enum IdentifierCoverage {
   /// `searchFields`. SwiftUI's `Toggle` is an outer switch carrying the identifier, label and value, with the UIKit switch nested inside it bare; a switch with
   /// no identifier of its own that is not inside another switch is still listed. A SwiftUI `Menu` or `Picker` with a custom label is likewise an outer button
   /// with a bare button inside it. iOS puts the keyboard's suggestions in an input assistant view and its Emoji key beside the keyboard in the keyboard's window, not inside it.
+  /// A Mac scroll bar's page buttons and the sidebar toggle a `NavigationSplitView` puts in the toolbar (iPad and Mac) are the system's and take no identifier.
   public static let defaultExemptions: [CoverageExemption] = [
     .descendants(of: .keyboard), .descendants(of: .segmentedControl), .descendants(of: .radioGroup), .role(.searchField), .descendants(of: .searchField),
     .nested(.switch, in: .switch), .unlabeledNested(.button, in: .button), .inside(identifier: inputAssistantIdentifier), .keyboardKey(label: "Emoji"),
+    .descendants(of: .scrollBar), .label("Hide Sidebar"), .label("Show Sidebar"),
   ]
 
   static let inputAssistantIdentifier = "SystemInputAssistantView"

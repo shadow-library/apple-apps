@@ -135,11 +135,12 @@ struct TodayRecoverySheet: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
       Text("It is judged on the day rather than the hour, and keeping it earns its own reward.", tableName: "Today").todayNote()
-      ShadowTextEditor(text: $reflection, placeholder: Text("A line about how it went (optional)", tableName: "Today"), minHeight: 56, maxHeight: 160) { count in
+      ShadowTextEditor(
+        text: $reflection, placeholder: Text("A line about how it went (optional)", tableName: "Today"), label: Text("Reflection", tableName: "Today"),
+        identifier: TodayAccessibilityID.recoveryReflection, minHeight: 56, maxHeight: 160
+      ) { count in
         Text("\(count.count) characters", tableName: "Today")
       }
-      .accessibilityLabel(Text("Reflection", tableName: "Today"))
-      .accessibilityIdentifier(TodayAccessibilityID.recoveryReflection)
       if let problem { ShadowCallout(Text(verbatim: problem), intent: .danger).accessibilityIdentifier(TodayAccessibilityID.recoveryProblem) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

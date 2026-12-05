@@ -14,9 +14,10 @@ struct ChapterEditorView: View {
       TextField(text: $editor.draftTitle, prompt: Text("Untitled chapter", tableName: "Reader")) { Text("Chapter title", tableName: "Reader") }
         .shadowField(identifier: ChapterAccessibilityID.editorTitle)
         .disabled(!editor.isEditable)
-      ShadowTextEditor(text: $editor.draftBody, placeholder: Text("Write the chapter here.", tableName: "Reader"), minHeight: 360) { _ in Text(verbatim: "") }
-        .disabled(!editor.isEditable)
-        .accessibilityIdentifier(ChapterAccessibilityID.editorBody)
+      ShadowTextEditor(
+        text: $editor.draftBody, placeholder: Text("Write the chapter here.", tableName: "Reader"), identifier: ChapterAccessibilityID.editorBody, minHeight: 360
+      ) { _ in Text(verbatim: "") }
+      .disabled(!editor.isEditable)
       footer
     }
     .onChange(of: editor.text) { editor.textChanged() }

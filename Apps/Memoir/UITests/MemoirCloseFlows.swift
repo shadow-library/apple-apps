@@ -541,6 +541,7 @@ private struct CloseScreen {
   /// A tab already chosen pops to its root on a second tap, which the first may not have done.
   private func open(_ destination: String, until anchor: String) throws {
     let target = context.device.choose(phone: NavigationAccessibilityID.tab(destination), mac: NavigationAccessibilityID.sidebarRow(destination))
+    try context.closeSettingsWindow()
     try context.tap(target)
     if !context.element(anchor).waitForExistence(timeout: 3) { try context.tap(target) }
     try context.waitFor(anchor)
@@ -564,12 +565,12 @@ private struct CloseScreen {
     try context.toggle(toggle)
     if !on { try press(SettingsAccessibilityID.featuresPauseConfirm) }
     let value = on ? "1" : "0"
-    try waitUntil("Quests to read \(value)", timeout: FlowContext.defaultTimeout) { context.element(toggle).value as? String == value }
+    try waitUntil("Quests to read \(value)", timeout: FlowContext.defaultTimeout) { context.element(toggle).textValue == value }
   }
 
   /// On the phone Settings sits in the toolbar of the first tab that holds it, which moves when Quests takes Today away.
   private func openSettings() throws {
-    guard context.device.kind == .phone else { return try press(NavigationAccessibilityID.sidebarRow("settings")) }
+    guard context.device.kind == .phone else { return try context.openSidebarRow("settings") }
     let link = NavigationAccessibilityID.toolbarLink("settings")
     for tab in ["today", "plan", "log", "money", "hero"] where context.element(NavigationAccessibilityID.tab(tab)).exists {
       try context.tap(NavigationAccessibilityID.tab(tab))
@@ -656,7 +657,7 @@ private struct CloseScreen {
   func expectNoDeposit(in month: String) throws {
     let row = context.element(MoneyAccessibilityID.savingsMonth(month))
     guard row.exists || (try? reveal(MoneyAccessibilityID.savingsMonth(month))) != nil else { return }
-    let label = Self.plain(row.label)
+    let label = Self.plain(row.displayedText)
     guard !label.contains("€") else { throw failure("Savings show a deposit for \(month): “\(label)”") }
   }
 
@@ -665,7 +666,7 @@ private struct CloseScreen {
     try readable(identifier, timeout: timeout)
     var label = ""
     let matches = {
-      label = Self.plain(context.element(identifier).label)
+      label = Self.plain(context.element(identifier).displayedText)
       return needles.allSatisfy(label.contains) && !excludes.contains(where: label.contains)
     }
     do {
@@ -677,12 +678,12 @@ private struct CloseScreen {
   }
 
   func expectLabel(_ identifier: String, equals expected: String) throws {
-    let label = Self.plain(try readable(identifier).label)
+    let label = Self.plain(try readable(identifier).displayedText)
     guard label == expected else { throw failure("\(identifier) reads “\(label)”, not “\(expected)” as before") }
   }
 
   func number(in identifier: String) throws -> Int {
-    let label = Self.plain(try readable(identifier).label)
+    let label = Self.plain(try readable(identifier).displayedText)
     guard let match = label.firstMatch(of: /\d[\d,]*/), let number = Int(match.output.replacingOccurrences(of: ",", with: "")) else {
       throw failure("\(identifier) reads “\(label)”, with no number")
     }
@@ -758,26 +759,30 @@ private struct CloseScreen {
       let segment = control.buttons[title]
     #endif
     guard segment.waitForExistence(timeout: FlowContext.defaultTimeout) else { throw failure("“\(title)” is not a segment of \(identifier)") }
-    segment.tap()
+    segment.tapOrClick()
   }
 
+  /// A button labelled `option` on the phone, an item of the picker's own menu titled so on the Mac.
   private func choose(_ option: String, in picker: String) throws {
     try press(picker)
-    let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT (identifier == %@)", option, picker)).firstMatch
+    let item = context.device.choose(
+      phone: app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT (identifier == %@)", option, picker)),
+      mac: context.element(picker).menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", option))
+    ).firstMatch
     guard item.waitForExistence(timeout: FlowContext.defaultTimeout) else { throw failure("\(picker) offers no option “\(option)”") }
-    item.tap()
+    item.tapOrClick()
   }
 
   /// A compact date picker opens its calendar from the button inside it; the calendar then steps back to `month` ("May 2026").
   private func openCalendar(_ identifier: String, showing month: String) throws {
     let picker = try reveal(identifier)
     let button = picker.buttons.firstMatch
-    (button.exists ? button : picker).tap()
+    (button.exists ? button : picker).tapOrClick()
     let shown = app.buttons.matching(identifier: "DatePicker.Show").firstMatch
     guard shown.waitForExistence(timeout: FlowContext.defaultTimeout) else { throw failure("\(identifier) opened no calendar") }
     for _ in 0..<12 {
       if (shown.value as? String) == month { return }
-      app.buttons.matching(identifier: "DatePicker.PreviousMonth").firstMatch.tap()
+      app.buttons.matching(identifier: "DatePicker.PreviousMonth").firstMatch.tapOrClick()
     }
     throw failure("The calendar never showed \(month)")
   }
@@ -785,13 +790,13 @@ private struct CloseScreen {
   private func chooseDay(_ text: String) throws {
     let day = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     guard day.waitForExistence(timeout: 5), day.isEnabled else { throw failure("The calendar offers no day “\(text)”") }
-    day.tap()
+    day.tapOrClick()
   }
 
   private func closeCalendar() throws {
     let dismiss = app.buttons.matching(identifier: "PopoverDismissRegion").firstMatch
     guard dismiss.waitForExistence(timeout: 5) else { throw failure("No calendar is open") }
-    dismiss.tap()
+    dismiss.tapOrClick()
   }
 
   private func waitUntil(_ description: String, timeout: TimeInterval, _ condition: () throws -> Bool) throws {

@@ -31,7 +31,7 @@ nonisolated final class MemoirDataFlows: XCTestCase {
           try context.requireAbsent(DataAccessibilityID.exportSaveFailure, because: "the save panel opened")
         },
         Step("Cancel the save panel", expected: "The archive is still ready to save, share or clear, and nothing reports a failure.") { context in
-          Self.panelCancel(context).tap()
+          Self.panelCancel(context).tapOrClick()
           try context.waitFor(DataAccessibilityID.exportReady)
         } assertions: { context in
           try context.requirePresent(DataAccessibilityID.exportSave, because: "cancelling saves nothing and keeps the archive")

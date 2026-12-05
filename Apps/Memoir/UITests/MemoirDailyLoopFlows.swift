@@ -7,8 +7,9 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
   private static let veteran = UITestLaunch(scenario: "veteran")
   private static let rescheduleCap = UITestLaunch(scenario: "reschedule-cap")
   private static let zone = TimeZone(identifier: "Europe/Berlin")
-  // The segments carry no identifiers; this is the position of `HeroTab.cosmetics` in `HeroTab.allCases`.
+  // The segments carry no identifiers (buttons on iOS, radio buttons on the Mac); this is the position of `HeroTab.cosmetics` in `HeroTab.allCases`.
   private static let cosmeticsSegment = 3
+  private static let timePickerParts: [CoverageExemption] = [.descendants(of: .datePicker), .macDatePickerStepper]
 
   @MainActor
   func testShouldCompleteAQuestFromItsCheck() throws {
@@ -111,7 +112,7 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
           XCTAssertTrue(context.isEnabled(TodayAccessibilityID.questsRowCheck(memo.key)), "the moved quest can still be completed")
         },
         Step("Open the Planning Board", expected: "The reschedule budget counts the move.", audit: .skip, coverageExemptions: [.descendants(of: .datePicker)]) { context in
-          try context.openDestination(tab: "plan", destination: "plan")
+          try context.openPlanningBoard()
           try context.waitFor(PlanAccessibilityID.rescheduleCard)
         } assertions: { context in
           try context.requireText(in: PlanAccessibilityID.rescheduleCard, containing: "1 / 2", because: "one of the two moves is used")
@@ -128,13 +129,14 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
       launch: Self.rescheduleCap,
       steps: [
         Step("Open the Planning Board", expected: "The reschedule budget shows both moves used.", audit: .skip) { context in
-          try context.openDestination(tab: "plan", destination: "plan")
+          try context.openPlanningBoard()
           try context.waitFor(PlanAccessibilityID.rescheduleCard)
         } assertions: { context in
           try context.requireText(in: PlanAccessibilityID.rescheduleCard, containing: "2 / 2", because: "the quest was moved on each of the last two days")
-          try context.tap(NavigationAccessibilityID.tab("today"))
+          try context.openDestination(tab: "today", destination: "today")
         },
-        Step("Try to move the quest", expected: "A question names the cap before anything is written.", audit: .skip) { context in
+        Step("Try to move the quest", expected: "A question names the cap before anything is written.", audit: .skip, coverageExemptions: Self.timePickerParts) {
+          context in
           memo.key = try context.firstQuestKey()
           try context.openQuestActions(memo.key)
           try context.chooseQuestAction("reschedule", step: "reschedule")
@@ -145,7 +147,7 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
         },
         Step(
           "Keep the Plan", expected: "The question closes, the reschedule step stays and nothing is written.", audit: .skip,
-          coverageExemptions: [.descendants(of: .datePicker)]
+          coverageExemptions: Self.timePickerParts
         ) { context in
           if context.device.kind == .mac {
             try context.tap(TodayAccessibilityID.actionSheetCapKeepPlan)
@@ -179,7 +181,7 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
       launch: Self.veteran,
       steps: [
         Step("Lock today's plan", expected: "The Planning Board marks today locked.", audit: .skip) { context in
-          try context.openDestination(tab: "plan", destination: "plan")
+          try context.openPlanningBoard()
           try context.waitFor(PlanAccessibilityID.lockToggle)
           try context.requireNoIdentifier(withPrefix: PlanAccessibilityID.dayLocked(""), because: "nothing is locked yet")
           try context.tap(PlanAccessibilityID.lockToggle)
@@ -187,7 +189,7 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
           try context.waitUntil("today to be marked locked") { context.hasIdentifier(withPrefix: PlanAccessibilityID.dayLocked("")) }
         },
         Step("Open Today", expected: "Today says the plan is locked and marks each quest in it.", audit: .skip) { context in
-          try context.tap(NavigationAccessibilityID.tab("today"))
+          try context.openDestination(tab: "today", destination: "today")
           memo.key = try context.firstQuestKey()
         } assertions: { context in
           try context.requirePresent(TodayAccessibilityID.questsLockActive, because: "the plan is locked")
@@ -215,7 +217,7 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
       id: "memoir.plan.unlock", title: "A locked plan can be unlocked again", app: "Memoir", tags: ["plan", "daily-loop"], launch: Self.veteran,
       steps: [
         Step("Lock and unlock today's plan", expected: "Today is marked locked, then not.", audit: .skip) { context in
-          try context.openDestination(tab: "plan", destination: "plan")
+          try context.openPlanningBoard()
           try context.tap(PlanAccessibilityID.lockToggle)
           try context.waitUntil("today to be marked locked") { context.hasIdentifier(withPrefix: PlanAccessibilityID.dayLocked("")) }
           try context.tap(PlanAccessibilityID.lockToggle)
@@ -236,7 +238,8 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
         Step("Open the cosmetics", expected: "The coins are shown and the sunrise theme can be unlocked.", audit: .skip) { context in
           try context.openDestination(tab: "hero", destination: "hero")
           try context.waitFor(HeroAccessibilityID.screenTabs)
-          context.element(HeroAccessibilityID.screenTabs).buttons.element(boundBy: Self.cosmeticsSegment).tap()
+          let tabs = context.element(HeroAccessibilityID.screenTabs)
+          context.device.choose(phone: tabs.buttons, mac: tabs.radioButtons).element(boundBy: Self.cosmeticsSegment).tapOrClick()
           try context.waitFor(HeroAccessibilityID.cosmeticsCoins)
           memo.coins = try context.number(in: HeroAccessibilityID.cosmeticsCoins)
         } assertions: { context in
@@ -288,8 +291,7 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
           try context.requirePresent(HeroAccessibilityID.comingBackChoice("keepOneQuestToday"), because: "a returner may keep one quest today")
           try context.requirePresent(HeroAccessibilityID.comingBackChoice("reviewWeek"), because: "a returner may review the week")
           try context.waitUntil("both missed quests") { context.identifiers(withPrefix: HeroAccessibilityID.comingBackMissed("")).count == 2 }
-          XCTAssertTrue(
-            context.app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Morning walk")).firstMatch.exists, "the shield went to the quest with the longer run")
+          try context.requireText(in: HeroAccessibilityID.comingBackSummary, containing: "Morning walk", because: "the shield went to the quest with the longer run")
         },
         Step("Stage a lower intensity", expected: "Low intensity is staged for tomorrow, not put in force today.", audit: .skip) { context in
           try context.press(HeroAccessibilityID.comingBackIntensity("low_intensity"))
@@ -305,7 +307,7 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
         },
         Step("Go back to Today", expected: "The welcome-back card is gone for the day.", audit: .skip) { context in
           try context.goBack()
-          try context.tap(NavigationAccessibilityID.tab("today"))
+          try context.openDestination(tab: "today", destination: "today")
           try context.waitFor(TodayAccessibilityID.screenDayName)
         } assertions: { context in
           try context.requireAbsent(TodayAccessibilityID.comingBackCard("returner"), because: "the owner set it aside")
@@ -327,7 +329,7 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
           try context.waitFor(TodayAccessibilityID.screenDayName)
           try context.waitUntil("both quests listed") { context.questKeys().count == 2 }
           memo.keys = context.questKeys()
-          memo.day = context.element(TodayAccessibilityID.screenDayName).label
+          memo.day = context.element(TodayAccessibilityID.screenDayName).displayedText
         } assertions: { context in
           for key in memo.keys { XCTAssertFalse(context.isEnabled(TodayAccessibilityID.questsRowCheck(key)), "a quest kept today cannot be kept again") }
         },
@@ -338,7 +340,7 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
           try context.waitFor(TodayAccessibilityID.screenDayName)
           try context.waitUntil("both quests listed") { context.questKeys().count == 2 }
         } assertions: { context in
-          XCTAssertNotEqual(context.element(TodayAccessibilityID.screenDayName).label, memo.day, "the day moved on")
+          XCTAssertNotEqual(context.element(TodayAccessibilityID.screenDayName).displayedText, memo.day, "the day moved on")
           XCTAssertEqual(Set(context.questKeys()), Set(memo.keys), "the same quests are scheduled")
           for key in memo.keys { XCTAssertTrue(context.isEnabled(TodayAccessibilityID.questsRowCheck(key)), "the new day's quest is open") }
         },

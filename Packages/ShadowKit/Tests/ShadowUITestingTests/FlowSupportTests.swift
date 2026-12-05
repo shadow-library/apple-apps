@@ -426,7 +426,7 @@ struct XCUIElementTreeTests {
       (.searchField, .searchField), (.switch, .switch), (.toggle, .toggle), (.checkBox, .checkBox), (.picker, .picker), (.popUpButton, .popUpButton),
       (.stepper, .stepper), (.datePicker, .datePicker), (.menuButton, .menuButton), (.link, .link), (.tab, .tab), (.segmentedControl, .segmentedControl),
       (.slider, .slider), (.radioGroup, .radioGroup), (.radioButton, .radioButton), (.comboBox, .comboBox), (.keyboard, .keyboard), (.window, .window),
-      (.application, .application), (.alert, .alert), (.staticText, .other), (.image, .other),
+      (.application, .application), (.alert, .alert), (.scrollBar, .scrollBar), (.staticText, .other), (.image, .other),
     ])
   func shouldMapElementTypes(type: XCUIElement.ElementType, role: UIElementRole) {
     #expect(XCUIElementTree.role(of: type) == role)

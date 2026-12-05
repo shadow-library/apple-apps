@@ -33,6 +33,7 @@ struct MoneyAccessibilityIDTests {
     sampleIDs.flatMap { MoneyAccessibilityID.rows(id: $0) } + sampleKeys.flatMap { MoneyAccessibilityID.rows(key: $0) }
       + sampleIDs.flatMap { id in sampleKeys.map { MoneyAccessibilityID.gameClose(budget: id, periodStart: $0) } }
       + sampleIDs.flatMap { id in sampleKeys.map { MoneyAccessibilityID.gameUnjudged(budget: id, periodStart: $0) } }
+      + sampleKeys.flatMap { key in ["essential", "not-essential"].map { MoneyAccessibilityID.categoryRowEssentialState(key, $0) } }
   }
 
   @Test("should build lowercase kebab-case row identifiers from the key and never from a position")

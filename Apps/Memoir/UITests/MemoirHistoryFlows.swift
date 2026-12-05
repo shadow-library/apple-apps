@@ -11,10 +11,7 @@ nonisolated final class MemoirHistoryFlows: XCTestCase {
     try Flow(
       id: "memoir.history.stream", title: "History lists its rows down the screen", app: "Memoir", tags: ["history"], launch: UITestLaunch(scenario: "money-history"),
       steps: [
-        Step(
-          "Open History", expected: "The filters, the first record rows and the totals are on screen, inside the window.",
-          coverageExemptions: [.label("Hide Sidebar"), .label("Show Sidebar")]
-        ) { context in
+        Step("Open History", expected: "The filters, the first record rows and the totals are on screen, inside the window.") { context in
           try context.openReflect("history")
           try context.waitFor(ReflectAccessibilityID.historyFilterAll)
           try context.waitFor(ReflectAccessibilityID.historyTotals)

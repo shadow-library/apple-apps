@@ -34,8 +34,17 @@ enum MemoirOnboardingStep: CaseIterable {
   }
 }
 
+extension CoverageExemption {
+  /// The stepper a Mac date or time picker draws beside its field, which takes no identifier.
+  nonisolated static let macDatePickerStepper = CoverageExemption.role(.stepper)
+}
+
 extension FlowContext {
   static let negativeTimeout: TimeInterval = 8
+  /// AppKit's own identifiers for the Mac Settings scene's window and a window's close button.
+  static let macSettingsWindow = "com_apple_SwiftUI_Settings_window"
+  static let macCloseWindowButton = "_XCUI:CloseWindow"
+  static let macBackButton = "chevron.backward"
 
   func exists(_ identifier: String) -> Bool { element(identifier).exists }
 
@@ -59,14 +68,14 @@ extension FlowContext {
   func requireValue(_ identifier: String, _ expected: String, because reason: String, file: StaticString = #filePath, line: UInt = #line) throws {
     try waitFor(identifier, file: file, line: line)
     try waitUntil("“\(identifier)” to read \(expected) (\(reason)); it reads \(valueText(of: identifier))", timeout: Self.defaultTimeout, file: file, line: line) {
-      self.element(identifier).value as? String == expected
+      self.element(identifier).textValue == expected
     }
   }
 
   func requireLabel(of identifier: String, containing fragment: String, because reason: String, file: StaticString = #filePath, line: UInt = #line) throws {
     try waitFor(identifier, file: file, line: line)
-    try waitUntil("“\(identifier)” to say “\(fragment)” (\(reason)); it says “\(element(identifier).label)”", timeout: Self.defaultTimeout, file: file, line: line) {
-      self.element(identifier).label.localizedCaseInsensitiveContains(fragment)
+    try waitUntil("“\(identifier)” to say “\(fragment)” (\(reason)); it says “\(element(identifier).displayedText)”", timeout: Self.defaultTimeout, file: file, line: line) {
+      self.element(identifier).displayedText.localizedCaseInsensitiveContains(fragment)
     }
   }
 
@@ -122,15 +131,34 @@ extension FlowContext {
     try toggle(identifier, file: file, line: line)
   }
 
+  /// The phone goes back from a pushed settings page; the Mac closes its Settings window, which opens over the main one.
   func leaveToSettingsRoot(file: StaticString = #filePath, line: UInt = #line) throws {
-    guard device.kind == .phone else { return }
+    guard device.kind == .phone else { return try closeSettingsWindow(file: file, line: line) }
     try goBack(file: file, line: line)
   }
 
+  func closeSettingsWindow(file: StaticString = #filePath, line: UInt = #line) throws {
+    let window = app.windows.matching(identifier: Self.macSettingsWindow).firstMatch
+    guard device.kind == .mac, window.exists else { return }
+    window.buttons.matching(identifier: Self.macCloseWindowButton).firstMatch.tapOrClick()
+    guard window.waitForNonExistence(timeout: Self.negativeTimeout) else { throw FlowExpectationFailure("The Settings window did not close", file: file, line: line) }
+  }
+
+  /// The main window's sidebar sits under an open Settings window, which is closed first.
+  func openSidebarRow(_ destination: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    try closeSettingsWindow(file: file, line: line)
+    try press(NavigationAccessibilityID.sidebarRow(destination), file: file, line: line)
+  }
+
+  /// The system's back button: in the phone's navigation bar, and in the Mac window's toolbar, where SwiftUI names it after its symbol.
+  var backButton: XCUIElement {
+    device.choose(phone: app.navigationBars.buttons.matching(identifier: "BackButton"), mac: app.toolbars.buttons.matching(identifier: Self.macBackButton)).firstMatch
+  }
+
   func goBack(file: StaticString = #filePath, line: UInt = #line) throws {
-    let back = app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch
+    let back = backButton
     guard back.waitForExistence(timeout: 5) else { throw FlowExpectationFailure("No back button is on screen", file: file, line: line) }
-    back.tap()
+    back.tapOrClick()
   }
 
   var showsTabBar: Bool { app.tabBars.firstMatch.exists }
@@ -140,8 +168,12 @@ extension FlowContext {
   }
 
   func openSettings(file: StaticString = #filePath, line: UInt = #line) throws {
+    try closeSettingsWindow(file: file, line: line)
     if exists(SettingsAccessibilityID.rootFeatures) { return }
-    try tap(device.choose(phone: NavigationAccessibilityID.toolbarLink("settings"), mac: NavigationAccessibilityID.sidebarRow("settings")), file: file, line: line)
+    switch device.kind {
+    case .phone: try tap(NavigationAccessibilityID.toolbarLink("settings"), file: file, line: line)
+    case .pad, .mac: try openSidebarRow("settings", file: file, line: line)
+    }
     try reveal(SettingsAccessibilityID.rootFeatures, file: file, line: line)
   }
 
@@ -200,7 +232,7 @@ extension FlowContext {
       try tap(NavigationAccessibilityID.tab(tab), file: file, line: line)
       if tab != destination { try tap(NavigationAccessibilityID.toolbarLink(destination), file: file, line: line) }
     case .pad, .mac:
-      try tap(NavigationAccessibilityID.sidebarRow(destination), file: file, line: line)
+      try openSidebarRow(destination, file: file, line: line)
     }
   }
 
@@ -235,8 +267,12 @@ extension FlowContext {
       try tap(NavigationAccessibilityID.toolbarMenu("reflect"), file: file, line: line)
       try tap(NavigationAccessibilityID.toolbarMenuItem(destination), file: file, line: line)
     case .pad, .mac:
-      try tap(NavigationAccessibilityID.sidebarRow(destination), file: file, line: line)
+      try openSidebarRow(destination, file: file, line: line)
     }
+  }
+
+  func openPlanningBoard(file: StaticString = #filePath, line: UInt = #line) throws {
+    try openDestination(tab: "plan", destination: device.choose(phone: "plan", pad: "planningBoard", mac: "planningBoard"), file: file, line: line)
   }
 
   func openLogEntry(_ entry: String, file: StaticString = #filePath, line: UInt = #line) throws {
@@ -246,7 +282,7 @@ extension FlowContext {
       try tap(NavigationAccessibilityID.tab("log"), file: file, line: line)
       try tap(NavigationAccessibilityID.logHubRow(entry), file: file, line: line)
     case .pad, .mac:
-      try tap(NavigationAccessibilityID.sidebarRow(entry), file: file, line: line)
+      try openSidebarRow(entry, file: file, line: line)
     }
   }
 
@@ -352,8 +388,10 @@ extension FlowContext {
 
   func requireText(in identifier: String, containing fragment: String, because reason: String, file: StaticString = #filePath, line: UInt = #line) throws {
     try waitFor(identifier, file: file, line: line)
-    let texts = element(identifier).descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", fragment))
-    try waitUntil("“\(identifier)” to hold “\(fragment)” (\(reason))", file: file, line: line) { texts.firstMatch.exists }
+    let container = element(identifier)
+    try waitUntil("“\(identifier)” to hold “\(fragment)” (\(reason))", file: file, line: line) {
+      ([container] + container.descendants(matching: .any).allElementsBoundByIndex).contains { $0.displayedText.contains(fragment) }
+    }
   }
 
   func isEnabled(_ identifier: String) -> Bool { element(identifier).isEnabled }
@@ -368,8 +406,8 @@ extension FlowContext {
 
   func number(in identifier: String, file: StaticString = #filePath, line: UInt = #line) throws -> Int {
     try waitFor(identifier, file: file, line: line)
-    let digits = element(identifier).label.filter(\.isNumber)
-    guard let value = Int(digits) else { throw FlowExpectationFailure("“\(identifier)” has no number in “\(element(identifier).label)”", file: file, line: line) }
+    let text = element(identifier).displayedText
+    guard let value = Int(text.filter(\.isNumber)) else { throw FlowExpectationFailure("“\(identifier)” has no number in “\(text)”", file: file, line: line) }
     return value
   }
 }

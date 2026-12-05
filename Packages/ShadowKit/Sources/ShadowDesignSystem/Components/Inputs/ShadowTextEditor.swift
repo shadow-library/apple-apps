@@ -3,15 +3,22 @@ import SwiftUI
 public struct ShadowTextEditor: View {
   @Binding private var text: String
   private let placeholder: Text
+  private let label: Text?
+  private let identifier: String?
   private let limit: Int?
   private let minHeight: CGFloat?
   let maxHeight: CGFloat?
   private let counter: (ShadowCharacterCount) -> Text
 
-  public init(text: Binding<String>, placeholder: Text, limit: Int? = nil, minHeight: CGFloat? = nil, maxHeight: CGFloat? = nil, counter: @escaping (ShadowCharacterCount) -> Text)
-  {
+  /// `label` and `identifier` go on the text view alone: set on the editor from outside, they also reach the counter, which the Mac then finds first.
+  public init(
+    text: Binding<String>, placeholder: Text, label: Text? = nil, identifier: String? = nil, limit: Int? = nil, minHeight: CGFloat? = nil, maxHeight: CGFloat? = nil,
+    counter: @escaping (ShadowCharacterCount) -> Text
+  ) {
     _text = text
     self.placeholder = placeholder
+    self.label = label
+    self.identifier = identifier
     self.limit = limit
     self.minHeight = minHeight
     self.maxHeight = maxHeight
@@ -46,7 +53,8 @@ public struct ShadowTextEditor: View {
           .shadowFont(.body)
           .lineSpacing(Spacing.space05)
           .foregroundStyle(ShadowColor.textPrimary)
-          .accessibilityLabel(placeholder)
+          .accessibilityLabel(label ?? placeholder)
+          .shadowIdentifier(identifier)
       }
       .overlay(alignment: .topLeading) {
         if text.isEmpty {

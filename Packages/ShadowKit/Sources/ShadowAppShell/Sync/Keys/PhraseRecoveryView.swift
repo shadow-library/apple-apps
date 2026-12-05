@@ -20,10 +20,12 @@ struct PhraseRecoveryView: View {
       } else {
         Text("Type or paste the 24 words of your recovery phrase, in order. Capitals and extra spaces do not matter.", tableName: "SyncKeys", bundle: .module)
           .foregroundStyle(ShadowColor.textSecondary)
-        ShadowTextEditor(text: edited($model.text), placeholder: Text("24-word recovery phrase", tableName: "SyncKeys", bundle: .module), minHeight: 96) { _ in
+        ShadowTextEditor(
+          text: edited($model.text), placeholder: Text("24-word recovery phrase", tableName: "SyncKeys", bundle: .module),
+          identifier: ShellAccessibilityID.syncKeysPhraseEditor.id, minHeight: 96
+        ) { _ in
           Text("\(wordCount) of 24 words", tableName: "SyncKeys", bundle: .module)
         }
-        .shellID(.syncKeysPhraseEditor)
         .autocorrectionDisabled()
         #if os(iOS)
           .textInputAutocapitalization(.never)

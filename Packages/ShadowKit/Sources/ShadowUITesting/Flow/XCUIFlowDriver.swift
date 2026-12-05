@@ -42,6 +42,7 @@ enum XCUIElementTree {
     case .radioGroup: .radioGroup
     case .radioButton: .radioButton
     case .comboBox: .comboBox
+    case .scrollBar: .scrollBar
     default: .other
     }
   }

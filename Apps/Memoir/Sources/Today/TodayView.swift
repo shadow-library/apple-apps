@@ -1,3 +1,4 @@
+import Combine
 import MemoirCore
 import ShadowAppShell
 import ShadowDesignSystem
@@ -42,8 +43,17 @@ private struct TodayScreen: View {
   @State private var presentation: QuestActionPresentation?
   @State private var isKeepingRecovery = false
   @State private var generation = 0
+  @State private var comingBackDismissedOn: String?
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.undoManager) private var undoManager
+
+  init(model: TodayViewModel, game: MoneyGameModel?, savings: SavingsModel?, toasts: ShadowToastCenter) {
+    self.model = model
+    self.game = game
+    self.savings = savings
+    self.toasts = toasts
+    _comingBackDismissedOn = State(initialValue: ComingBackDismissal(defaults: model.context.defaults).dismissedOn)
+  }
 
   var body: some View {
     Group {
@@ -70,6 +80,9 @@ private struct TodayScreen: View {
     .task(id: generation) { await model.observe() }
     .onChange(of: toasts.current?.id, initial: true) { TodayUndo.sync(toasts, with: undoManager) }
     .onDisappear { TodayUndo.clear(toasts, in: undoManager) }
+    .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: RunLoop.main)) { _ in
+      comingBackDismissedOn = ComingBackDismissal(defaults: model.context.defaults).dismissedOn
+    }
     .sheet(item: $presentation) { presentation in
       QuestActionSheet(host: model, presentation: presentation, dayLabel: dayLabel(for: presentation.occurrence), finished: finished)
     }
@@ -103,7 +116,7 @@ private struct TodayScreen: View {
       TodayHeroCard(
         hero: snapshot.hero, summary: board.summary, comingBack: board.comingBack, showsCrown: snapshot.hasActiveQuests, money: game?.snapshot)
       if let game { TodayMoneyCards(game: game, savings: savings?.value) }
-      if let reason = board.comingBack, reason != .comeback, !ComingBackDismissal(defaults: model.context.defaults).isDismissed(on: snapshot.today.date) {
+      if let reason = board.comingBack, reason != .comeback, !ComingBackDismissal.isDismissed(comingBackDismissedOn, on: snapshot.today.date) {
         TodayComingBack(reason: reason)
       }
       if let recovery = board.recovery {

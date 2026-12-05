@@ -17,7 +17,7 @@ nonisolated final class MemoirQuestsFlows: XCTestCase {
         Step("Open a quest", expected: "The detail shows the streak tiles in full and today's status.") { context in
           let row = context.app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", QuestsAccessibilityID.listRow(""))).firstMatch
           XCTAssertTrue(row.waitForExistence(timeout: FlowContext.defaultTimeout), "a quest is listed")
-          row.tap()
+          row.tapOrClick()
           try context.waitFor(QuestsAccessibilityID.detailStat)
         } assertions: { context in
           try context.requirePresent(QuestsAccessibilityID.detailEdit, because: "an active quest can be edited")
@@ -101,7 +101,8 @@ nonisolated final class MemoirQuestsFlows: XCTestCase {
           try context.tap(QuestsAccessibilityID.builderSave)
           try context.waitFor(QuestsAccessibilityID.detailEdit)
         } assertions: { context in
-          try context.waitUntil("the new name in the title") { context.app.navigationBars[memo.renamed].exists }
+          let titles = context.device.choose(phone: context.app.navigationBars, mac: context.app.windows)
+          try context.waitUntil("the new name in the title") { titles[memo.renamed].exists }
         },
         Step("Duplicate it", expected: "A third quest is listed.", audit: .skip) { context in
           try context.press(QuestsAccessibilityID.detailDuplicate)
@@ -129,14 +130,10 @@ nonisolated final class MemoirQuestsFlows: XCTestCase {
 
   @MainActor
   private static func backToList(_ context: FlowContext) throws {
-    if context.device.kind == .mac {
-      try context.tap(NavigationAccessibilityID.sidebarRow("quests"))
-    } else {
-      var attempts = 0
-      while !context.exists(QuestsAccessibilityID.listFilter), attempts < 4 {
-        try context.goBack()
-        attempts += 1
-      }
+    var attempts = 0
+    while !context.exists(QuestsAccessibilityID.listFilter), attempts < 4 {
+      try context.goBack()
+      attempts += 1
     }
     try context.waitFor(QuestsAccessibilityID.listFilter)
   }

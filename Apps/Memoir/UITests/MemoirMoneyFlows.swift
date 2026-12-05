@@ -184,7 +184,7 @@ nonisolated final class MemoirBudgetFlows: MemoirMoneyFlowCase {
           try context.openCategories()
           try context.tapRevealed(MoneyAccessibilityID.categoryRowMenu("pets"))
         } assertions: { context in
-          try context.expectSelected(MoneyAccessibilityID.categoryRowEssential("pets"), true)
+          try context.expectEssential("pets", true)
           try context.waitFor(MoneyAccessibilityID.categoryRowDefault("pets"))
         },
         Step("Use the Default", expected: "Clearing the choice returns the built-in default.") { context in
@@ -192,7 +192,7 @@ nonisolated final class MemoirBudgetFlows: MemoirMoneyFlowCase {
           try context.waitForAbsence(MoneyAccessibilityID.categoryRowDefault("pets"))
           try context.tapRevealed(MoneyAccessibilityID.categoryRowMenu("pets"))
         } assertions: { context in
-          try context.expectSelected(MoneyAccessibilityID.categoryRowEssential("pets"), false)
+          try context.expectEssential("pets", false)
           try context.waitForAbsence(MoneyAccessibilityID.categoryRowDefault("pets"), timeout: 2)
         },
       ]
@@ -794,18 +794,18 @@ extension FlowContext {
     try waitFor(TodayAccessibilityID.heroCardCoins, file: file, line: line)
   }
 
-  /// On the phone a screen pushed in the tab is then left through its back buttons, so the tab shows its root.
+  /// A screen pushed in the tab, or under the sidebar row already chosen, is then left through its back buttons, so the destination shows its root.
   private func open(tab: String, destination: String, file: StaticString, line: UInt) throws {
     let item = device.choose(phone: NavigationAccessibilityID.tab(tab), mac: NavigationAccessibilityID.sidebarRow(destination))
     guard element(item).waitForExistence(timeout: FlowContext.defaultTimeout) else {
       throw FlowExpectationFailure("\(item) is not on screen: the \(tab) tab or row came up without its identifier", file: file, line: line)
     }
+    try closeSettingsWindow(file: file, line: line)
     try tap(item, file: file, line: line)
-    guard device.kind == .phone else { return }
-    let back = app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch
+    let back = backButton
     for _ in 0..<6 {
       guard back.waitForExistence(timeout: 1), back.isHittable else { return }
-      back.tap()
+      back.tapOrClick()
       _ = back.waitForNonExistence(timeout: 1)
     }
   }
@@ -840,7 +840,7 @@ extension FlowContext {
       try tap(NavigationAccessibilityID.toolbarMenu("reflect"))
       try tap(NavigationAccessibilityID.toolbarMenuItem("weeklyReview"))
     case .pad, .mac:
-      try tap(NavigationAccessibilityID.sidebarRow("weeklyReview"))
+      try openSidebarRow("weeklyReview")
     }
   }
 
@@ -876,11 +876,17 @@ extension FlowContext {
     try type(text, into: identifier, file: file, line: line)
   }
 
+  /// A click on the Mac puts the caret where it lands, so the Mac selects the whole field first.
   fileprivate func clearAndEnter(_ text: String, into identifier: String, file: StaticString = #filePath, line: UInt = #line) throws {
     let field = try reveal(identifier, file: file, line: line)
     try tap(identifier, file: file, line: line)
-    let typed = (field.value as? String) ?? ""
-    field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count + 2) + text)
+    #if os(macOS)
+      field.typeKey("a", modifierFlags: .command)
+      field.typeText(text)
+    #else
+      let typed = (field.value as? String) ?? ""
+      field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count + 2) + text)
+    #endif
   }
 
   /// A segmented picker's segments are buttons on the phone and radio buttons on the Mac.
@@ -890,16 +896,18 @@ extension FlowContext {
     guard segment.waitForExistence(timeout: FlowContext.defaultTimeout) else {
       throw FlowExpectationFailure("“\(title)” is not a segment of \(identifier)", file: file, line: line)
     }
-    segment.tap()
+    segment.tapOrClick()
   }
 
-  /// Picks the menu item whose label starts with `option`: a button on the phone, a menu item on the Mac.
+  /// Picks the option that starts with `option`: a button labelled so on the phone, an item of the picker's own menu titled so on the Mac.
   fileprivate func choose(_ option: String, in picker: String, file: StaticString = #filePath, line: UInt = #line) throws {
     try tapRevealed(picker, file: file, line: line)
-    let items = device.kind == .mac ? app.menuItems : app.buttons
-    let item = items.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT (identifier == %@)", option, picker)).firstMatch
+    let item = device.choose(
+      phone: app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT (identifier == %@)", option, picker)),
+      mac: element(picker).menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", option))
+    ).firstMatch
     guard item.waitForExistence(timeout: FlowContext.defaultTimeout) else { throw FlowExpectationFailure("\(picker) offers no option “\(option)”", file: file, line: line) }
-    item.tap()
+    item.tapOrClick()
   }
 
   /// A context menu opens on a long press on the phone and a right click on the Mac.
@@ -912,22 +920,17 @@ extension FlowContext {
     #endif
   }
 
-  /// The phone's back button; the Mac goes back with Command-[.
   fileprivate func navigateBack(file: StaticString = #filePath, line: UInt = #line) throws {
-    #if os(macOS)
-      app.typeKey("[", modifierFlags: .command)
-    #else
-      let back = app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch
-      guard back.waitForExistence(timeout: 5) else { throw FlowExpectationFailure("No back button is on screen", file: file, line: line) }
-      back.tap()
-    #endif
+    let back = backButton
+    guard back.waitForExistence(timeout: 5) else { throw FlowExpectationFailure("No back button is on screen", file: file, line: line) }
+    back.tapOrClick()
   }
 
   /// A compact date picker opens its calendar from the button inside it; the calendar then steps to `month` ("June 2026").
   fileprivate func openCalendar(_ identifier: String, showing month: String, file: StaticString = #filePath, line: UInt = #line) throws {
     let picker = try reveal(identifier, file: file, line: line)
     let button = picker.buttons.firstMatch
-    (button.exists ? button : picker).tap()
+    (button.exists ? button : picker).tapOrClick()
     let shown = app.buttons.matching(identifier: "DatePicker.Show").firstMatch
     guard shown.waitForExistence(timeout: FlowContext.defaultTimeout) else { throw FlowExpectationFailure("\(identifier) opened no calendar", file: file, line: line) }
     guard let target = Self.month(month) else { throw FlowExpectationFailure("“\(month)” is not a month", file: file, line: line) }
@@ -935,7 +938,7 @@ extension FlowContext {
       let current = (shown.value as? String) ?? ""
       if current == month { return }
       guard let showing = Self.month(current) else { throw FlowExpectationFailure("The calendar shows “\(current)”", file: file, line: line) }
-      app.buttons.matching(identifier: showing > target ? "DatePicker.PreviousMonth" : "DatePicker.NextMonth").firstMatch.tap()
+      app.buttons.matching(identifier: showing > target ? "DatePicker.PreviousMonth" : "DatePicker.NextMonth").firstMatch.tapOrClick()
     }
     throw FlowExpectationFailure("The calendar never showed \(month)", file: file, line: line)
   }
@@ -943,7 +946,7 @@ extension FlowContext {
   fileprivate func closeCalendar(file: StaticString = #filePath, line: UInt = #line) throws {
     let dismiss = app.buttons.matching(identifier: "PopoverDismissRegion").firstMatch
     guard dismiss.waitForExistence(timeout: 5) else { throw FlowExpectationFailure("No calendar is open", file: file, line: line) }
-    dismiss.tap()
+    dismiss.tapOrClick()
   }
 
   fileprivate func expectDayDisabled(_ text: String, file: StaticString = #filePath, line: UInt = #line) throws {
@@ -957,7 +960,7 @@ extension FlowContext {
   fileprivate func chooseDay(_ text: String, file: StaticString = #filePath, line: UInt = #line) throws {
     let day = try day(text, file: file, line: line)
     guard day.isEnabled else { throw FlowExpectationFailure("\(text) cannot be chosen", file: file, line: line) }
-    day.tap()
+    day.tapOrClick()
   }
 
   private func day(_ text: String, file: StaticString, line: UInt) throws -> XCUIElement {
@@ -996,7 +999,8 @@ extension FlowContext {
     let deadline = Date().addingTimeInterval(10)
     var value = ""
     repeat {
-      value = (element(identifier).value as? String) ?? ""
+      let failure = element(identifier)
+      value = ([failure] + failure.descendants(matching: .any).allElementsBoundByIndex).compactMap(\.textValue).joined(separator: " ")
       if value.contains(code) { return }
       Thread.sleep(forTimeInterval: 0.25)
     } while Date() < deadline
@@ -1010,7 +1014,7 @@ extension FlowContext {
     let deadline = Date().addingTimeInterval(10)
     var labels = [String]()
     repeat {
-      labels = notes.allElementsBoundByIndex.map { Self.plain($0.label) }
+      labels = notes.allElementsBoundByIndex.map { Self.plain($0.displayedText) }
       if labels.contains(where: { $0.contains(needle) }) { return }
       Thread.sleep(forTimeInterval: 0.25)
     } while Date() < deadline
@@ -1019,7 +1023,7 @@ extension FlowContext {
 
   fileprivate func expectContent(of identifier: String, contains needles: [String], file: StaticString = #filePath, line: UInt = #line) throws {
     let container = try reveal(identifier, file: file, line: line)
-    let text = container.descendants(matching: .any).allElementsBoundByIndex.map { Self.plain($0.label) }.joined(separator: " | ")
+    let text = container.descendants(matching: .any).allElementsBoundByIndex.map { Self.plain($0.displayedText) }.joined(separator: " | ")
     let missing = needles.filter { !text.contains($0) }
     guard missing.isEmpty else { throw FlowExpectationFailure("\(identifier) reads “\(text)”, which lacks \(missing)", file: file, line: line) }
   }
@@ -1073,11 +1077,15 @@ extension FlowContext {
     }
   }
 
-  fileprivate func expectSelected(_ identifier: String, _ selected: Bool, file: StaticString = #filePath, line: UInt = #line) throws {
-    let target = try waitFor(identifier, file: file, line: line)
-    let isOn = target.isSelected || (target.value as? String) == "1"
-    guard isOn == selected else {
-      throw FlowExpectationFailure("\(identifier) is \(isOn ? "on" : "off"), expected \(selected ? "on" : "off")", file: file, line: line)
+  /// The menu's toggle on iOS, and on every device the row's state, since a Mac menu item exposes no checkmark.
+  fileprivate func expectEssential(_ category: String, _ essential: Bool, file: StaticString = #filePath, line: UInt = #line) throws {
+    let toggle = try waitFor(MoneyAccessibilityID.categoryRowEssential(category), file: file, line: line)
+    if device.kind != .mac, (toggle.isSelected || toggle.textValue == "1") != essential {
+      throw FlowExpectationFailure("The Essential toggle of \(category) is not \(essential ? "on" : "off")", file: file, line: line)
+    }
+    let states = essential ? ["essential", "essential-by-default"] : ["not-essential"]
+    try waitUntil("\(category) to be \(essential ? "essential" : "not essential")", file: file, line: line) {
+      states.contains { self.exists(MoneyAccessibilityID.categoryRowEssentialState(category, $0)) }
     }
   }
 
@@ -1144,8 +1152,8 @@ extension FlowContext {
 
   /// A container such as a callout carries its identifier but no label of its own, so its text is its descendants' labels.
   private static func text(of element: XCUIElement) -> String {
-    guard element.label.isEmpty else { return plain(element.label) }
-    return element.descendants(matching: .any).allElementsBoundByIndex.map { plain($0.label) }.filter { !$0.isEmpty }.joined(separator: " ")
+    guard element.displayedText.isEmpty else { return plain(element.displayedText) }
+    return element.descendants(matching: .any).allElementsBoundByIndex.map { plain($0.displayedText) }.filter { !$0.isEmpty }.joined(separator: " ")
   }
 
   private static func plain(_ text: String) -> String {
