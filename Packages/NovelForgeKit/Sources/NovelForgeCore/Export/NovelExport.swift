@@ -1,9 +1,12 @@
 import Foundation
 import GRDB
+import ShadowCore
 import ShadowStore
 import ShadowText
 
 public enum NovelExport {
+  private static let chapterIDDomain = "com.shadow.library.novelforgecore.reading-chapter"
+
   public static func manuscript(novel: UUID, in transaction: ReadTransaction) throws(ExportError) -> String {
     try Manuscript.markdown(of: finalChapters(of: novel, in: transaction))
   }
@@ -31,9 +34,10 @@ public enum NovelExport {
   private static func finalChapters(of novel: UUID, in transaction: ReadTransaction) throws(ExportError) -> [ExportChapter] {
     let listing = try storeCall { () throws(StoreError) in try FinalChapterRecord.listing(novel: novel, in: transaction) }
     guard listing.unreadable == 0 else { throw .unreadableChapters(count: listing.unreadable) }
-    return listing.entries.map { entry in
+    return try listing.entries.map { entry throws(ExportError) in
       let text = entry.record.text
-      return ExportChapter(number: entry.record.chapter, title: text.title, content: text.body, summary: text.summary)
+      let id = try chapterID(novel: novel, chapter: entry.record.chapter)
+      return ExportChapter(number: entry.record.chapter, title: text.title, content: text.body, summary: text.summary, id: id)
     }
   }
 
@@ -42,7 +46,15 @@ public enum NovelExport {
     guard listing.unreadable == 0 else { throw .unreadableChapters(count: listing.unreadable) }
     return try listing.live.map { record throws(ExportError) in
       let content = try storeCall { () throws(StoreError) in try ChatTurnDrafts.readThrough(record.content, novel: novel, chapter: record.chapter, in: transaction) }
-      return ExportChapter(number: record.chapter, title: content.title, content: content.body)
+      return ExportChapter(number: record.chapter, title: content.title, content: content.body, id: try chapterID(novel: novel, chapter: record.chapter))
+    }
+  }
+
+  private static func chapterID(novel: UUID, chapter: Int) throws(ExportError) -> String {
+    do throws(NovelForgeKeyError) {
+      return derivedID(chapterIDDomain, try FinalChapterRecord.ref(novel: novel, chapter: chapter).key.rawValue).uuidString.lowercased()
+    } catch {
+      throw .chapterKeyInvalid(chapter: chapter)
     }
   }
 

@@ -1,4 +1,5 @@
 import Foundation
+import ShadowReading
 import ShadowStore
 import Testing
 
@@ -110,6 +111,28 @@ struct ReadingPackageTests {
       let record = try await images.put(ImageFixtures.png, in: .scene(chapter: 1), of: novel)
       try await images.remove(record)
       #expect(try await images.images(of: novel).isEmpty)
+    }
+  }
+
+  @Test func shouldStampEveryChapterWithAStableIdAndTheHashOfItsFile() async throws {
+    try await withDirectory { directory in
+      let store = try await store(in: directory)
+      let first = try await store.exportPackage(novel: novel, at: date)
+      let second = try await store.exportPackage(novel: novel, at: date.addingTimeInterval(3600))
+      let manifest = try JSONDecoder().decode(ReadingManifest.self, from: Data(first.manifest.utf8))
+      let again = try JSONDecoder().decode(ReadingManifest.self, from: Data(second.manifest.utf8))
+      let archive = try ZipReading.entries(first.bytes)
+      for chapter in manifest.chapters {
+        let file = try #require(archive.first { $0.name == chapter.file })
+        #expect(chapter.sha256 == ReadingHash.sha256Hex(file.data))
+        #expect(chapter.id?.isEmpty == false)
+        #expect(UUID(uuidString: chapter.id ?? "") != nil)
+      }
+      #expect(Set(manifest.chapters.compactMap(\.id)).count == 2)
+      #expect(manifest.chapters.map(\.id) == again.chapters.map(\.id))
+      #expect(manifest.novel.revision == again.novel.revision)
+      #expect(manifest.novel.revision?.count == 64)
+      #expect(manifest.generatedAt != again.generatedAt)
     }
   }
 }

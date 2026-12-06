@@ -1,12 +1,14 @@
 import Foundation
 
 public struct ExportChapter: Sendable, Equatable {
+  public let id: String?
   public let number: Int
   public let title: String?
   public let content: String
   public let summary: String?
 
-  public init(number: Int, title: String?, content: String, summary: String? = nil) {
+  public init(number: Int, title: String?, content: String, summary: String? = nil, id: String? = nil) {
+    self.id = id
     self.number = number
     self.title = title
     self.content = content

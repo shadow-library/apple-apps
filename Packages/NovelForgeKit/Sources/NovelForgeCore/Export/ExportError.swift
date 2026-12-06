@@ -6,6 +6,7 @@ public enum ExportError: ShadowError, Equatable {
   case novelNotFound(UUID)
   case noChapters
   case unreadableChapters(count: Int)
+  case chapterKeyInvalid(chapter: Int)
   case archiveTooManyEntries(count: Int)
   case archiveEntryTooLarge(name: String, bytes: Int)
   case archiveTooLarge(bytes: Int)
@@ -18,6 +19,7 @@ public enum ExportError: ShadowError, Equatable {
     case .novelNotFound: "PRJ_001"
     case .noChapters: "EXP_001"
     case .unreadableChapters: "export.unreadable_chapters"
+    case .chapterKeyInvalid: "export.chapter_key_invalid"
     case .archiveTooManyEntries: "export.archive_too_many_entries"
     case .archiveEntryTooLarge: "export.archive_entry_too_large"
     case .archiveTooLarge: "export.archive_too_large"
@@ -32,6 +34,7 @@ public enum ExportError: ShadowError, Equatable {
     case .novelNotFound(let novel): "Project \(novel.uuidString) not found"
     case .noChapters: "Nothing to export — this project has no chapters yet"
     case .unreadableChapters(let count): "\(count) final chapters are stored in a form this version cannot read, so the export would leave them out"
+    case .chapterKeyInvalid(let chapter): "Chapter \(chapter) has no valid identity, so the export cannot name it"
     case .archiveTooManyEntries(let count): "The package would hold \(count) files; a plain archive holds at most 65535"
     case .archiveEntryTooLarge(let name, let bytes): "\(name) is \(bytes) bytes; a plain archive holds at most 4 GiB per file"
     case .archiveTooLarge(let bytes): "The package would be \(bytes) bytes; a plain archive holds at most 4 GiB"

@@ -1,5 +1,6 @@
 import Foundation
 import ShadowCore
+import ShadowReading
 import ShadowText
 
 public struct NovelPackage: Sendable, Equatable {
@@ -11,54 +12,6 @@ public struct NovelPackage: Sendable, Equatable {
   public let missingImages: Int
   public let manifest: String
   public let files: [String]
-}
-
-/// `manifest.json` of a reading package. A reader ignores members it does not know, so a later version only adds members; `version` rises only when a member
-/// changes meaning or goes.
-public struct ReadingManifest: Codable, Equatable, Sendable {
-  public static let format = "com.shadow.apps.novelforge.reading"
-  public static let currentVersion = 1
-
-  public struct Novel: Codable, Equatable, Sendable {
-    public let id: String
-    public let title: String
-    public let description: String?
-    public let tags: [String]?
-  }
-
-  public struct Chapter: Codable, Equatable, Sendable {
-    public let number: Int
-    public let title: String
-    public let file: String
-    public let summary: String?
-    public let wordCount: Int
-  }
-
-  public struct Picture: Codable, Equatable, Sendable {
-    public let file: String
-    public let caption: String?
-  }
-
-  public struct Character: Codable, Equatable, Sendable {
-    public let name: String
-    public let appearance: String?
-    public let images: [Picture]
-  }
-
-  public struct Scene: Codable, Equatable, Sendable {
-    public let chapter: Int
-    public let file: String
-    public let caption: String?
-  }
-
-  public let format: String
-  public let version: Int
-  public let generatedAt: String
-  public let novel: Novel
-  public let cover: String?
-  public let chapters: [Chapter]
-  public let characters: [Character]
-  public let scenes: [Scene]
 }
 
 extension NovelPackage {
@@ -74,10 +27,12 @@ extension NovelPackage {
     for chapter in usable {
       let file = "chapters/\(paddedNumber(chapter.number)).md"
       files[chapter.number] = file
-      entries.append(ZipEntry(name: file, data: Data(chapter.content.utf8)))
+      let data = Data(chapter.content.utf8)
+      entries.append(ZipEntry(name: file, data: data))
       listed.append(
         ReadingManifest.Chapter(
-          number: chapter.number, title: heading(of: chapter), file: file, summary: chapter.summary?.jsTrim().nonEmpty, wordCount: wordCount(of: chapter.content)))
+          number: chapter.number, title: heading(of: chapter), file: file, summary: chapter.summary?.jsTrim().nonEmpty, wordCount: wordCount(of: chapter.content),
+          id: chapter.id, sha256: ReadingHash.sha256Hex(data)))
     }
 
     var cover: String?
@@ -107,11 +62,14 @@ extension NovelPackage {
 
     let title = novel.title?.jsTrim().nonEmpty ?? novel.name
     let id = "\(slug(of: title).nonEmpty ?? "novel")-\(novel.id.uuidString.lowercased())"
-    let tags = novel.themes?.filter { !$0.isEmpty }
+    let tags = novel.themes?.filter { !$0.isEmpty }.nonEmpty
+    let description = novel.brief?.jsTrim().nonEmpty ?? novel.premise?.jsTrim().nonEmpty
+    let assets = entries.filter { !$0.name.hasPrefix("chapters/") }.map { ReadingAsset(file: $0.name, sha256: ReadingHash.sha256Hex($0.data)) }
     let manifest = ReadingManifest(
       format: ReadingManifest.format, version: ReadingManifest.currentVersion, generatedAt: date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)),
       novel: ReadingManifest.Novel(
-        id: id, title: title, description: novel.brief?.jsTrim().nonEmpty ?? novel.premise?.jsTrim().nonEmpty, tags: tags?.isEmpty == false ? tags : nil),
+        id: id, title: title, description: description, tags: tags,
+        revision: ReadingHash.revision(title: title, author: nil, language: nil, status: nil, description: description, tags: tags, chapters: listed, assets: assets)),
       cover: cover, chapters: listed, characters: characters, scenes: scenes)
     let text = try encode(manifest)
     entries.append(ZipEntry(name: "manifest.json", data: Data(text.utf8)))
@@ -161,4 +119,8 @@ extension NovelPackage {
 
 extension String {
   fileprivate var nonEmpty: String? { isEmpty ? nil : self }
+}
+
+extension Array {
+  fileprivate var nonEmpty: [Element]? { isEmpty ? nil : self }
 }

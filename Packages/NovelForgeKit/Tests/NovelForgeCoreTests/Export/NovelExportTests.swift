@@ -1,5 +1,6 @@
 import Foundation
 import ShadowCore
+import ShadowReading
 import ShadowStore
 import Testing
 
