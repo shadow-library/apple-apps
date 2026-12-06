@@ -1,27 +1,45 @@
 import Compression
 import Foundation
 
-nonisolated enum ZipArchiveError: Error, Equatable {
+public enum ZipArchiveError: ShadowError, Equatable {
   case unreadable(String)
   case tooLarge
   case unsupported(String)
   case damaged(String)
 }
 
+extension ZipArchiveError {
+  public var code: String {
+    switch self {
+    case .unreadable: "zip_archive.unreadable"
+    case .tooLarge: "zip_archive.too_large"
+    case .unsupported: "zip_archive.unsupported"
+    case .damaged: "zip_archive.damaged"
+    }
+  }
+
+  public var errorDescription: String? {
+    switch self {
+    case .unreadable(let reason), .unsupported(let reason), .damaged(let reason): reason
+    case .tooLarge: "The archive is larger than a read takes."
+    }
+  }
+}
+
 /// A zip archive read in place, for restoring an export: only its central directory is trusted for names and sizes, nothing is extracted by name onto
 /// disk, and an entry is read only when asked for, bounded by its declared size and checked against its CRC-32. Stored and deflated entries are read;
 /// zip64, encryption, multi-disk archives and duplicate names are refused, and a symbolic link is listed as one so a caller can refuse it.
-nonisolated struct ZipArchive {
-  struct Entry: Equatable {
-    let name: String
+public struct ZipArchive {
+  public struct Entry: Equatable, Sendable {
+    public let name: String
     let method: UInt16
     let crc: UInt32
     let compressedSize: Int
-    let size: Int
+    public let size: Int
     let localHeaderOffset: Int
-    let isSymbolicLink: Bool
+    public let isSymbolicLink: Bool
 
-    var isDirectory: Bool { name.hasSuffix("/") }
+    public var isDirectory: Bool { name.hasSuffix("/") }
   }
 
   private static let endSignature: UInt32 = 0x0605_4b50
@@ -33,10 +51,10 @@ nonisolated struct ZipArchive {
   private static let stored: UInt16 = 0
   private static let deflated: UInt16 = 8
 
-  let entries: [String: Entry]
+  public let entries: [String: Entry]
   private let data: Data
 
-  init(contentsOf url: URL, maximumBytes: Int, maximumEntries: Int) throws(ZipArchiveError) {
+  public init(contentsOf url: URL, maximumBytes: Int, maximumEntries: Int) throws(ZipArchiveError) {
     let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
     guard values?.isRegularFile == true, let size = values?.fileSize else { throw .unreadable("not a regular file") }
     guard size <= maximumBytes else { throw .tooLarge }
@@ -49,7 +67,7 @@ nonisolated struct ZipArchive {
     }
   }
 
-  init(_ data: Data, maximumEntries: Int) throws(ZipArchiveError) {
+  public init(_ data: Data, maximumEntries: Int) throws(ZipArchiveError) {
     self.data = data
     let end = try Self.endRecord(in: data)
     guard data.uint16(at: end + 4) == 0, data.uint16(at: end + 6) == 0 else { throw .unsupported("an archive split across disks") }
@@ -71,7 +89,7 @@ nonisolated struct ZipArchive {
   }
 
   /// Refuses an entry larger than `maximumBytes`, or whose compressed form is larger than any deflate of that size, before reading any of it.
-  func contents(of entry: Entry, maximumBytes: Int) throws(ZipArchiveError) -> Data {
+  public func contents(of entry: Entry, maximumBytes: Int) throws(ZipArchiveError) -> Data {
     guard entry.size <= maximumBytes else { throw .tooLarge }
     switch entry.method {
     case Self.stored: guard entry.compressedSize == entry.size else { throw .damaged("\(entry.name) is stored at a size it does not have") }
@@ -140,24 +158,24 @@ nonisolated struct ZipArchive {
   }
 }
 
-nonisolated enum CRC32 {
+public enum CRC32 {
   private static let table: [UInt32] = (0..<256).map { index in
     (0..<8).reduce(UInt32(index)) { value, _ in value & 1 == 1 ? 0xEDB8_8320 ^ (value >> 1) : value >> 1 }
   }
 
-  static func checksum(_ data: Data) -> UInt32 {
+  public static func checksum(_ data: Data) -> UInt32 {
     ~data.reduce(~UInt32(0)) { crc, byte in table[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8) }
   }
 }
 
 extension Data {
-  nonisolated fileprivate func uint16(at offset: Int) -> UInt16? {
+  fileprivate func uint16(at offset: Int) -> UInt16? {
     guard offset >= 0, offset + 2 <= count else { return nil }
     let base = startIndex + offset
     return UInt16(self[base]) | UInt16(self[base + 1]) << 8
   }
 
-  nonisolated fileprivate func uint32(at offset: Int) -> UInt32? {
+  fileprivate func uint32(at offset: Int) -> UInt32? {
     guard let low = uint16(at: offset), let high = uint16(at: offset + 2) else { return nil }
     return UInt32(low) | UInt32(high) << 16
   }
