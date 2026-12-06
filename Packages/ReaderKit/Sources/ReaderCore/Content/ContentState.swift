@@ -9,12 +9,28 @@ struct ContentState: Sendable, Equatable {
   var liveChapters: [ReaderEntry<ChapterRecord>] { chapters.filter { !$0.isRemoved } }
   var liveImages: [ReaderEntry<BookImageRecord>] { images.filter { !$0.isRemoved } }
 
+  /// The revision an update plans from: none until a live book lists a chapter. The book's list is written in the same swap as the chapters, so the
+  /// library's read of books alone (`BookRecord.storedRevision`) agrees with it without listing chapters.
+  var storedRevision: String? {
+    book.flatMap { $0.isRemoved ? nil : $0.record.storedRevision } ?? nil
+  }
+
   var blobs: Set<BlobID> {
     Set(chapters.compactMap(\.record.blob) + images.compactMap(\.record.blob))
   }
 
   static func read<Source: ReaderRecordSource & ~Copyable>(_ novel: NovelID, in source: borrowing Source) throws -> ContentState {
     try read(novel, chapters: ChapterRecord.listing(of: novel, in: source).entries, images: BookImageRecord.listing(of: novel, in: source).entries, in: source)
+  }
+
+  /// Record keys are hashed, so no read narrows to one novel: this lists the store's chapters and images once for all of `novels`.
+  static func read<Source: ReaderRecordSource & ~Copyable>(_ novels: Set<NovelID>, in source: borrowing Source) throws -> [NovelID: ContentState] {
+    guard !novels.isEmpty else { return [:] }
+    let chapters = Dictionary(grouping: try ChapterRecord.listing(in: source).entries.filter { novels.contains($0.record.novel) }, by: \.record.novel)
+    let images = Dictionary(grouping: try BookImageRecord.listing(in: source).entries.filter { novels.contains($0.record.novel) }, by: \.record.novel)
+    var states = [NovelID: ContentState]()
+    for novel in novels { states[novel] = try read(novel, chapters: chapters[novel] ?? [], images: images[novel] ?? [], in: source) }
+    return states
   }
 
   static func read<Source: ReaderRecordSource & ~Copyable>(
@@ -27,6 +43,10 @@ struct ContentState: Sendable, Equatable {
     case .unreadable(let reason): throw ReaderRecordError.unreadable(key.ref, reason)
     }
   }
+}
+
+extension BookRecord {
+  var storedRevision: String?? { chapters.isEmpty ? nil : .some(revision) }
 }
 
 struct BlobIndex: Sendable, Equatable {

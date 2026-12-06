@@ -24,19 +24,21 @@ public struct ContentImporter: Sendable {
   public static let coverThumbBytes = 512 * 1024
 
   public let stores: ReaderStores
+  private let limits: ImportLimits
   private let checkpoint: @Sendable (ImportStage) async throws(ContentWriteError) -> Void
 
   public init(stores: ReaderStores) {
     self.init(stores: stores) { _ async throws(ContentWriteError) in }
   }
 
-  init(stores: ReaderStores, checkpoint: @escaping @Sendable (ImportStage) async throws(ContentWriteError) -> Void) {
+  init(stores: ReaderStores, limits: ImportLimits = .standard, checkpoint: @escaping @Sendable (ImportStage) async throws(ContentWriteError) -> Void) {
     self.stores = stores
+    self.limits = limits
     self.checkpoint = checkpoint
   }
 
   public func preview(_ package: ReadingPackage) async throws(ContentWriteError) -> ImportPreview {
-    try package.validate()
+    try package.validate(within: limits)
     let novel = package.novel
     let (content, index): (ContentState, BlobIndex)
     let work: ReaderEntry<WorkRecord>?
@@ -75,13 +77,21 @@ public struct ContentImporter: Sendable {
     var content = BlobWriter(blobs: try contentBlobs())
     var chapterBlobs = [ChapterID: BlobID]()
     for plan in preview.chapters {
+      if case .untouched(let blob) = plan.blob {
+        chapterBlobs[plan.chapter] = blob
+        continue
+      }
       let chapter = package.chapters[plan.index]
-      chapterBlobs[plan.chapter] = try await content.store(chapter.markdown, digest: chapter.sha256, from: plan.blob)
+      chapterBlobs[plan.chapter] = try await content.store(chapter.payload, digest: chapter.sha256, from: plan.blob)
     }
-    var imageBlobs = [BlobID]()
+    var imageBlobs = [BlobID?]()
     for plan in preview.images {
+      if case .untouched(let blob) = plan.blob {
+        imageBlobs.append(blob)
+        continue
+      }
       let image = package.images[plan.index]
-      imageBlobs.append(try await content.store(image.data, digest: image.sha256, from: plan.blob))
+      imageBlobs.append(try await content.store(image.payload, digest: image.sha256, from: plan.blob))
     }
     let thumb = try await coverThumb(package, plan: preview.coverThumb)
     try await checkpoint(.blobsStored)
@@ -95,7 +105,7 @@ public struct ContentImporter: Sendable {
   }
 
   private func swapContent(
-    _ package: ReadingPackage, preview: ImportPreview, chapterBlobs: [ChapterID: BlobID], imageBlobs: [BlobID], reused: Set<BlobID>
+    _ package: ReadingPackage, preview: ImportPreview, chapterBlobs: [ChapterID: BlobID], imageBlobs: [BlobID?], reused: Set<BlobID>
   ) async throws(ContentWriteError) {
     let novel = package.novel
     let numbered = Dictionary(preview.chapters.map { (package.chapters[$0.index].number, $0.chapter) }) { first, _ in first }
@@ -108,7 +118,7 @@ public struct ContentImporter: Sendable {
           let unchanged = plan.existing.map { !$0.isRemoved && $0.record.sha256 == chapter.sha256 } ?? false
           let record = ChapterRecord(
             novel: novel, chapter: plan.chapter, number: chapter.number, title: chapter.title, sha256: chapter.sha256, words: chapter.words,
-            blob: chapterBlobs[plan.chapter], byteCount: chapter.markdown.count, revision: unchanged ? plan.existing?.record.revision : package.revision)
+            blob: chapterBlobs[plan.chapter], byteCount: chapter.byteCount, revision: unchanged ? plan.existing?.record.revision : package.revision)
           try record.save(in: &transaction)
           if plan.existing?.isRemoved == true { try ChapterRecord.restore(record.ref, in: &transaction) }
         }
@@ -116,7 +126,7 @@ public struct ContentImporter: Sendable {
           let image = package.images[plan.index]
           let record = BookImageRecord(
             novel: novel, role: .known(image.role), sha256: image.sha256, chapter: image.chapterNumber.flatMap { numbered[$0] }, blob: blob,
-            contentType: image.type.rawValue, byteCount: image.data.count, caption: image.caption, position: image.position)
+            contentType: image.type.rawValue, byteCount: image.byteCount, caption: image.caption, position: image.position)
           try record.save(in: &transaction)
           if plan.existing?.isRemoved == true { try BookImageRecord.restore(record.ref, in: &transaction) }
         }
@@ -179,7 +189,7 @@ public struct ContentImporter: Sendable {
     case .put:
       guard let cover = package.cover else { return (nil, 0) }
       var writer = BlobWriter(blobs: try mainBlobs())
-      let blob = try await writer.store(cover.data, digest: cover.sha256, from: .put)
+      let blob = try await writer.store(cover.payload, digest: cover.sha256, from: .put)
       return (blob, writer.puts)
     }
   }
@@ -228,7 +238,7 @@ private struct BlobWriter {
     self.blobs = blobs
   }
 
-  mutating func store(_ data: Data, digest: ContentDigest, from source: BlobSource) async throws(ContentWriteError) -> BlobID {
+  mutating func store(_ payload: BlobPayload, digest: ContentDigest, from source: BlobSource) async throws(ContentWriteError) -> BlobID {
     if let blob = stored[digest] { return blob }
     switch source {
     case .kept(let blob):
@@ -242,17 +252,28 @@ private struct BlobWriter {
         reused.insert(blob)
         return blob
       }
-    case .put:
+    case .put, .untouched:
       break
     }
-    guard ContentDigest.of(data) == digest else { throw .invalidPackage("content does not match its checksum") }
     do {
-      let blob = try await blobs.put(data)
+      let blob: BlobID
+      switch payload {
+      case .data(let data):
+        guard ContentDigest.of(data) == digest else { throw ContentWriteError.invalidPackage("content does not match its checksum") }
+        blob = try await blobs.put(data)
+      case .file(let url):
+        guard ContentDigest.of(fileAt: url) == digest else { throw ContentWriteError.invalidPackage("content does not match its checksum") }
+        blob = try await blobs.put(contentsOf: url)
+      }
       puts += 1
       stored[digest] = blob
       return blob
-    } catch {
+    } catch let error as ContentWriteError {
+      throw error
+    } catch let error as BlobError {
       throw .blob(error)
+    } catch {
+      throw .invalidPackage("content could not be stored")
     }
   }
 

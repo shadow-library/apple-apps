@@ -6,6 +6,7 @@ enum BlobSource: Sendable, Equatable {
   case kept(BlobID)
   case reused(BlobID)
   case put
+  case untouched(BlobID?)
 
   var isPut: Bool { self == .put }
 }
@@ -76,22 +77,12 @@ public struct ImportPreview: Sendable, Equatable {
   init(
     package: ReadingPackage, content: ContentState, index: BlobIndex, work: ReaderEntry<WorkRecord>?, held: Set<BlobID>, coverThumbDigest: ContentDigest?
   ) throws(ContentWriteError) {
-    let listed = content.book.flatMap { $0.isRemoved ? nil : $0.record.chapters } ?? []
-    let order = Dictionary(listed.enumerated().map { ($1, $0) }) { first, _ in first }
-    let live = content.liveChapters.sorted { first, second in
-      switch (order[first.record.chapter], order[second.record.chapter]) {
-      case (let earlier?, let later?): earlier < later
-      case (.some, nil): true
-      case (nil, .some): false
-      case (nil, nil): (first.record.number, first.record.chapter) < (second.record.number, second.record.chapter)
-      }
-    }
-    let stored = live.map { entry in
-      StoredChapter(id: ChapterIdentity.isNumbered(entry.record) ? nil : entry.record.chapter.text, number: entry.record.number, sha256: entry.record.sha256.hex)
-    }
+    let listed = content.listedChapters
+    let live = content.orderedLiveChapters
+    let stored = live.map { StoredChapter($0.record) }
     let storedIndex = Dictionary(stored.enumerated().map { (StoredKey($1), $0) }) { first, _ in first }
     let byChapter = Dictionary(content.chapters.map { ($0.record.chapter, $0) }) { first, _ in first }
-    let incoming = package.chapters.map { IncomingChapter(id: $0.sourceID?.text, number: $0.number, sha256: $0.sha256.hex, bytes: $0.markdown.count) }
+    let incoming = package.chapters.map { IncomingChapter(id: $0.sourceID?.text, number: $0.number, sha256: $0.sha256.hex, bytes: $0.byteCount) }
     let diff = ManifestDiff(incoming: incoming, stored: stored)
 
     func storedEntry(_ chapter: StoredChapter?) -> ReaderEntry<ChapterRecord>? {
@@ -108,7 +99,9 @@ public struct ImportPreview: Sendable, Equatable {
       if matched == nil, let found = byChapter[id], !found.isRemoved { throw .chapterIdentityConflict(id) }
       let existing = matched ?? byChapter[id]
       let blob: BlobSource =
-        if let existing, existing.record.sha256 == chapter.sha256, let current = existing.record.blob, held.contains(current) {
+        if chapter.isKept {
+          try Self.untouched(matched.flatMap { change.change == .same && $0.record.sha256 == chapter.sha256 ? $0 : nil })
+        } else if let existing, existing.record.sha256 == chapter.sha256, let current = existing.record.blob, held.contains(current) {
           .kept(current)
         } else {
           Self.reusable(chapter.sha256, index: index, held: held)
@@ -126,12 +119,19 @@ public struct ImportPreview: Sendable, Equatable {
       kept.insert(key)
       let existing = byImage[key]
       let blob: BlobSource =
-        if let current = existing?.record.blob, held.contains(current) { .kept(current) } else { Self.reusable(image.sha256, index: index, held: held) }
+        if image.isKept {
+          try Self.untouched(existing)
+        } else if let current = existing?.record.blob, held.contains(current) {
+          .kept(current)
+        } else {
+          Self.reusable(image.sha256, index: index, held: held)
+        }
       images.append(ImagePlan(index: position, digest: image.sha256, existing: existing, blob: blob))
     }
 
     let thumb: CoverThumbPlan
-    if let cover = package.cover, cover.data.count <= ContentImporter.coverThumbBytes {
+    if package.cover?.isKept == true { throw .invalidPackage("the cover carries no bytes") }
+    if let cover = package.cover, cover.byteCount <= ContentImporter.coverThumbBytes {
       if let current = work?.record.coverThumb, coverThumbDigest == cover.sha256 { thumb = .kept(current) } else { thumb = .put }
     } else {
       thumb = .clear
@@ -151,9 +151,9 @@ public struct ImportPreview: Sendable, Equatable {
     sameCount = diff.sameCount
     usesNumberIdentity = diff.usesNumberIdentity
     var pending = [ContentDigest: Int]()
-    for plan in plans where plan.blob.isPut { pending[plan.digest] = package.chapters[plan.index].markdown.count }
-    for plan in images where plan.blob.isPut { pending[plan.digest] = package.images[plan.index].data.count }
-    bytesToStore = pending.values.reduce(0, +) + (thumb == .put ? package.cover?.data.count ?? 0 : 0)
+    for plan in plans where plan.blob.isPut { pending[plan.digest] = package.chapters[plan.index].byteCount }
+    for plan in images where plan.blob.isPut { pending[plan.digest] = package.images[plan.index].byteCount }
+    bytesToStore = pending.values.reduce(0, +) + (thumb == .put ? package.cover?.byteCount ?? 0 : 0)
     warnings = package.warnings
     self.package = package
     basis = content
@@ -164,8 +164,44 @@ public struct ImportPreview: Sendable, Equatable {
     coverThumb = thumb
   }
 
+  /// A kept chapter or image names the stored record it stands for; one that no longer matches means the library changed since the update was planned.
+  private static func untouched<Record>(_ entry: ReaderEntry<Record>?) throws(ContentWriteError) -> BlobSource where Record: ContentBlobRecord {
+    guard let entry, !entry.isRemoved else { throw .previewOutdated }
+    return .untouched(entry.record.blob)
+  }
+
   private static func reusable(_ digest: ContentDigest, index: BlobIndex, held: Set<BlobID>) -> BlobSource {
     guard let blob = index.byDigest[digest]?.first(where: held.contains) else { return .put }
     return .reused(blob)
+  }
+}
+
+protocol ContentBlobRecord: Sendable, Equatable {
+  var blob: BlobID? { get }
+}
+
+extension ChapterRecord: ContentBlobRecord {}
+extension BookImageRecord: ContentBlobRecord {}
+
+extension ContentState {
+  var listedChapters: [ChapterID] { book.flatMap { $0.isRemoved ? nil : $0.record.chapters } ?? [] }
+
+  /// The live chapters in the order a diff against them reads: the book's listed order, then the chapters no longer in the source by number.
+  var orderedLiveChapters: [ReaderEntry<ChapterRecord>] {
+    let order = Dictionary(listedChapters.enumerated().map { ($1, $0) }) { first, _ in first }
+    return liveChapters.sorted { first, second in
+      switch (order[first.record.chapter], order[second.record.chapter]) {
+      case (let earlier?, let later?): earlier < later
+      case (.some, nil): true
+      case (nil, .some): false
+      case (nil, nil): (first.record.number, first.record.chapter) < (second.record.number, second.record.chapter)
+      }
+    }
+  }
+}
+
+extension StoredChapter {
+  init(_ record: ChapterRecord) {
+    self.init(id: ChapterIdentity.isNumbered(record) ? nil : record.chapter.text, number: record.number, sha256: record.sha256.hex)
   }
 }
