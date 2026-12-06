@@ -1,5 +1,6 @@
 [tools]
 tuist = "4.216.6"
+bun = "1.4.4"
 
 [tasks.bootstrap]
 description = "Resolve dependencies and generate the workspace"
@@ -33,6 +34,7 @@ run = [
   "swift test --package-path Packages/MemoirKit",
   "swift test --package-path Packages/ReaderKit",
   "swift test --package-path Scripts/UITestReport",
+  "bun test Scripts/catalog",
 ]
 
 [tasks."test:apps"]
@@ -77,6 +79,22 @@ flag "--platform <platform>" default="ios" help="Target platform" {
 }
 '''
 run = ['tuist scaffold app --name "$usage_name" --platform "$usage_platform"', "tuist generate --no-open"]
+
+[tasks."catalog:publish"]
+description = "Publish a static Reader catalog from a source folder of novels (pass: --source <dir> --out <dir> [--now <instant>] [--prune])"
+run = "bun Scripts/catalog/publish-catalog.ts publish"
+
+[tasks."catalog:check"]
+description = "Check a published catalog tree against catalog contract v1 (pass: <catalog dir> [--previous <earlier dir>])"
+run = "bun Scripts/catalog/publish-catalog.ts check"
+
+[tasks."catalog:test"]
+description = "Test the catalog publisher and the committed sample sites"
+run = "bun test Scripts/catalog"
+
+[tasks."catalog:fixtures"]
+description = "Regenerate Packages/ReaderKit/Fixtures/catalog/site-v1 and site-v2 from their sources"
+run = "bun Packages/ReaderKit/Fixtures/catalog/generate.ts"
 
 [tasks.clean]
 description = "Remove generated projects and build artifacts"

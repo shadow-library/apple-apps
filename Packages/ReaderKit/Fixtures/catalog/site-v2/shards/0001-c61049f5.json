@@ -1,0 +1,21 @@
+[
+  {
+    "author": "白川 みなと",
+    "chapters": 3,
+    "description": "月の満ち欠けとともに歩く、ひとりの旅人の短い物語。毎週更新。",
+    "id": "tsukikage-no-tabiji",
+    "kind": "text",
+    "language": "ja",
+    "novel": "novels/tsukikage-no-tabiji/novel-8d7a5a45.json",
+    "plannedChapters": 6,
+    "revision": "28fe46d89aa2138b",
+    "status": "completed",
+    "tags": [
+      "旅",
+      "ファンタジー"
+    ],
+    "title": "月影の旅路",
+    "updatedAt": "2026-12-05T09:00:00Z",
+    "words": 131
+  }
+]

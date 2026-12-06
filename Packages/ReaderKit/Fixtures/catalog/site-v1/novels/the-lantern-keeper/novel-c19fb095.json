@@ -1,0 +1,51 @@
+{
+  "chapters": [
+    {
+      "bytes": 395,
+      "id": "lk-arrival",
+      "number": 1,
+      "path": "novels/the-lantern-keeper/chapters/6c207e38e1352aa72d2a89bbb1604c8c08fc01eb827bebb3832ec419e7a87846.md",
+      "sha256": "6c207e38e1352aa72d2a89bbb1604c8c08fc01eb827bebb3832ec419e7a87846",
+      "title": "Arrival",
+      "words": 78
+    },
+    {
+      "bytes": 282,
+      "id": "lk-first-night",
+      "number": 2,
+      "path": "novels/the-lantern-keeper/chapters/813d4ff02dfc32056a465e439643b6ea662c62a580842c4e341005bf1086dd03.md",
+      "sha256": "813d4ff02dfc32056a465e439643b6ea662c62a580842c4e341005bf1086dd03",
+      "title": "The First Night",
+      "words": 54
+    },
+    {
+      "bytes": 270,
+      "id": "lk-storm-glass",
+      "number": 3,
+      "path": "novels/the-lantern-keeper/chapters/37ff11e15c8849c398eb983880ea20cef136e72b41e0ab3dd4ceb4daf052ad21.md",
+      "sha256": "37ff11e15c8849c398eb983880ea20cef136e72b41e0ab3dd4ceb4daf052ad21",
+      "title": "The Storm Glass",
+      "words": 50
+    }
+  ],
+  "id": "the-lantern-keeper",
+  "images": [
+    {
+      "bytes": 74,
+      "id": "cover",
+      "path": "novels/the-lantern-keeper/images/4ed5d6f76d0e7b85a9def2df568ad43a192a6f367c9874689e18a3ba852d16fd.png",
+      "role": "cover",
+      "sha256": "4ed5d6f76d0e7b85a9def2df568ad43a192a6f367c9874689e18a3ba852d16fd"
+    },
+    {
+      "bytes": 74,
+      "chapter": "lk-arrival",
+      "id": "storm-glass",
+      "path": "novels/the-lantern-keeper/images/f79be3cfab7db7054e9726200079b7e432d84e868e1cba689082c95d8e94e09b.png",
+      "role": "scene",
+      "sha256": "f79be3cfab7db7054e9726200079b7e432d84e868e1cba689082c95d8e94e09b"
+    }
+  ],
+  "revision": "0be8eb4b00ea2ce0",
+  "status": "ongoing"
+}

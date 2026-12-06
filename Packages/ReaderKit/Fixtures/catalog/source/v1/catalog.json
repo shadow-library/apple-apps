@@ -1,0 +1,6 @@
+{
+  "name": "Sample Public Repository",
+  "contact": "reports@example.org",
+  "shardSize": 2,
+  "zipThreshold": 1000
+}

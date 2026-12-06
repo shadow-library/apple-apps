@@ -1,0 +1,35 @@
+{
+  "chapters": [
+    {
+      "bytes": 148,
+      "id": "tk-deai",
+      "number": 1,
+      "path": "novels/tsukikage-no-tabiji/chapters/2a708f8c04b6bcc92531b17887e20efb370bde226c48ff4611fd4b8125e466fe.md",
+      "sha256": "2a708f8c04b6bcc92531b17887e20efb370bde226c48ff4611fd4b8125e466fe",
+      "title": "出会い",
+      "words": 45
+    },
+    {
+      "bytes": 145,
+      "id": "tk-mitsuki",
+      "number": 2,
+      "path": "novels/tsukikage-no-tabiji/chapters/b445821cabec9533e11b79d2d61cc1c795e09bbe15e1d3e317a4fcfe04b6ab9b.md",
+      "sha256": "b445821cabec9533e11b79d2d61cc1c795e09bbe15e1d3e317a4fcfe04b6ab9b",
+      "title": "三日月の町",
+      "words": 44
+    },
+    {
+      "bytes": 139,
+      "id": "tk-mangetsu",
+      "number": 3,
+      "path": "novels/tsukikage-no-tabiji/chapters/932c97036c2c9015c325fd7de46e8e8121ea488833d77110056e455eccb40ab2.md",
+      "sha256": "932c97036c2c9015c325fd7de46e8e8121ea488833d77110056e455eccb40ab2",
+      "title": "満月の渡し",
+      "words": 42
+    }
+  ],
+  "id": "tsukikage-no-tabiji",
+  "images": [],
+  "revision": "28fe46d89aa2138b",
+  "status": "completed"
+}

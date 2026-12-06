@@ -1,0 +1,24 @@
+{
+  "capabilities": {},
+  "contact": "reports@example.org",
+  "count": 3,
+  "format": "com.shadow.apps.reader.catalog",
+  "name": "Sample Public Repository",
+  "shards": [
+    {
+      "bytes": 881,
+      "count": 2,
+      "path": "shards/0000-986f9b91.json.zip",
+      "sha256": "05bc6c3f6ee150a83c3193f97366607125658ae6dc33f83d16a8d54f5e4c70a7"
+    },
+    {
+      "bytes": 539,
+      "count": 1,
+      "path": "shards/0001-873e2628.json",
+      "sha256": "873e26281147f8d963f62510e3d26d014ff96eb99e50f5c027b5e05df3b08c2e"
+    }
+  ],
+  "updatedAt": "2026-12-01T09:00:00Z",
+  "updates": "updates.json",
+  "version": 1
+}

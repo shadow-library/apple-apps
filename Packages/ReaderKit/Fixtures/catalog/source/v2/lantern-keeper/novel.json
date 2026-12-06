@@ -1,0 +1,13 @@
+{
+  "id": "the-lantern-keeper",
+  "title": "The Lantern Keeper",
+  "author": "Mira Valdane",
+  "description": "A lighthouse keeper on a forgotten island learns that the lamp answers when the sea asks a question.\n\nA slow, cozy story of weather, letters and small kindnesses.",
+  "tags": ["fantasy", "cozy"],
+  "language": "en",
+  "status": "ongoing",
+  "kind": "text",
+  "plannedChapters": 8,
+  "cover": "images/cover.png",
+  "images": [{ "file": "images/storm-glass.png", "role": "scene", "chapter": "lk-arrival" }]
+}

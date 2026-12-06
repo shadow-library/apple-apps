@@ -1,0 +1,26 @@
+{
+  "chapters": [
+    {
+      "bytes": 208,
+      "id": "the-weighers",
+      "number": 1,
+      "path": "novels/treatise-on-the-salt-markets/chapters/10f85761ac51596c159027780d3d9d26fc0d71809c40c43e7ad046962000a5dc.md",
+      "sha256": "10f85761ac51596c159027780d3d9d26fc0d71809c40c43e7ad046962000a5dc",
+      "title": "Of the Weighers",
+      "words": 40
+    },
+    {
+      "bytes": 175,
+      "id": "damp-ledgers",
+      "number": 2,
+      "path": "novels/treatise-on-the-salt-markets/chapters/3b60a33cdb182e3a5dfb878e3873029e8f76eff030c0280318e199b36c91d1c5.md",
+      "sha256": "3b60a33cdb182e3a5dfb878e3873029e8f76eff030c0280318e199b36c91d1c5",
+      "title": "Upon Ledgers in Damp Weather",
+      "words": 33
+    }
+  ],
+  "id": "treatise-on-the-salt-markets",
+  "images": [],
+  "revision": "2f7416a05d4e426b",
+  "status": "completed"
+}
