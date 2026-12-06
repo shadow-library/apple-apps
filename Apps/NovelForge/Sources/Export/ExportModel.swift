@@ -11,6 +11,7 @@ final class ExportModel {
   enum Kind: Equatable {
     case manuscript
     case package
+    case project
   }
 
   struct Prepared: Equatable {
@@ -48,15 +49,19 @@ final class ExportModel {
 
   func dismissFailure() { failure = nil }
 
-  private func build(_ kind: Kind, title: String) async throws(ExportError) -> Prepared {
+  private func build(_ kind: Kind, title: String) async throws -> Prepared {
     switch kind {
     case .manuscript:
       let text = try await context.store.exportManuscript(novel: context.novel)
-      guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw .noChapters }
+      guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ExportError.noChapters }
       return Prepared(document: ExportDocument(data: Data(text.utf8)), type: ExportDocument.markdown, filename: Self.filename(title, extension: "md"))
     case .package:
       let package = try await context.store.exportPackage(novel: context.novel)
       return Prepared(document: ExportDocument(data: package.bytes), type: ExportDocument.novelPackage, filename: package.filename)
+    case .project:
+      let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+      let archive = try await context.store.exportProject(novel: context.novel, appVersion: version)
+      return Prepared(document: ExportDocument(data: archive.bytes), type: ExportDocument.projectArchive, filename: archive.filename)
     }
   }
 

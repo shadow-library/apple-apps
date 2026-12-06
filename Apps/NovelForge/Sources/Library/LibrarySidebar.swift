@@ -31,7 +31,18 @@ struct LibrarySidebar: View {
           .shadowBarItem()
           .accessibilityIdentifier(LibraryAccessibilityID.sidebarNewNovel)
         }
+        ToolbarItem {
+          Button {
+            library.projectImport.isChoosing = true
+          } label: {
+            Label(title: { Text("Import Project…", tableName: "Export") }, icon: { Image(systemName: "square.and.arrow.down") })
+          }
+          .shadowBarItem()
+          .disabled(library.projectImport.isWorking)
+          .accessibilityIdentifier(ExportAccessibilityID.importButton)
+        }
       }
+      .projectImporter(library.projectImport) { library.selection = $0 }
   }
 
   @ViewBuilder

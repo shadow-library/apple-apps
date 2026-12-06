@@ -14,6 +14,7 @@ struct ActionFailure: Identifiable, Equatable {
 @Observable
 final class LibraryModel {
   let store: VaultStore
+  let projectImport: ProjectImportModel
   var selection: UUID?
   var presenting: NovelSheet?
   var failure: ActionFailure?
@@ -26,6 +27,7 @@ final class LibraryModel {
 
   init(store: VaultStore, ageGate: AgeGate = AgeGate(passed: false), leases: LeaseClock = LeaseClock(trusted: nil)) {
     self.store = store
+    projectImport = ProjectImportModel(store: store)
     self.ageGate = ageGate
     self.leases = leases
     service = LibraryService(store: store)

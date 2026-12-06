@@ -3,7 +3,7 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// apps/novel-forge-web/src/routes/novels/$novelId/overview.tsx:306-318 offers the .novel package; the manuscript is the core's other export. Nothing is sent to a model.
+/// The manuscript, the reading copy (`.novel`, chapters and art for a reader) and the project archive (`.novelforge`, everything, for importing again). Nothing is sent to a model.
 struct ExportMenu: View {
   let model: ExportModel
   let title: String
@@ -19,9 +19,15 @@ struct ExportMenu: View {
       Button {
         Task { await model.prepare(.package, title: title) }
       } label: {
-        Label(title: { Text("Export as .novel Package…", tableName: "Export") }, icon: { Image(systemName: "shippingbox") })
+        Label(title: { Text("Export Reading Copy…", tableName: "Export") }, icon: { Image(systemName: "book") })
       }
       .accessibilityIdentifier(ExportAccessibilityID.package)
+      Button {
+        Task { await model.prepare(.project, title: title) }
+      } label: {
+        Label(title: { Text("Export Project Archive…", tableName: "Export") }, icon: { Image(systemName: "shippingbox") })
+      }
+      .accessibilityIdentifier(ExportAccessibilityID.project)
     } label: {
       Label(title: { Text("Export", tableName: "Export") }, icon: { Image(systemName: "square.and.arrow.up") })
     }

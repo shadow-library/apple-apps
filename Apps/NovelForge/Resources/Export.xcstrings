@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
     "Export": {
       "extractionState": "manual",
       "localizations": {
@@ -23,13 +34,57 @@
         }
       }
     },
-    "Export as .novel Package…": {
+    "Export Project Archive…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Export as .novel Package…"
+            "value": "Export Project Archive…"
+          }
+        }
+      }
+    },
+    "Export Reading Copy…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Reading Copy…"
+          }
+        }
+      }
+    },
+    "Import": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        }
+      }
+    },
+    "Import Project…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Project…"
+          }
+        }
+      }
+    },
+    "Import this project?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import this project?"
           }
         }
       }
@@ -63,6 +118,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Something went wrong."
+          }
+        }
+      }
+    },
+    "That file is damaged or isn’t a project this version can read.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file is damaged or isn’t a project this version can read."
+          }
+        }
+      }
+    },
+    "That file isn’t a Novel Forge project.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file isn’t a Novel Forge project."
+          }
+        }
+      }
+    },
+    "That project is larger than an import takes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That project is larger than an import takes."
+          }
+        }
+      }
+    },
+    "That project was saved by a newer version of Novel Forge. Update the app to import it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That project was saved by a newer version of Novel Forge. Update the app to import it."
           }
         }
       }
@@ -118,6 +217,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "This novel isn’t there any more."
+          }
+        }
+      }
+    },
+    "This project is already in your library.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This project is already in your library."
+          }
+        }
+      }
+    },
+    "“%@” has %lld final chapters, %lld story bible entries and %lld images. %lld images weren’t on the device that saved it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” has %lld final chapters, %lld story bible entries and %lld images. %lld images weren’t on the device that saved it."
+          }
+        }
+      }
+    },
+    "“%@” has %lld final chapters, %lld story bible entries and %lld images. It is added to your library.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” has %lld final chapters, %lld story bible entries and %lld images. It is added to your library."
           }
         }
       }
