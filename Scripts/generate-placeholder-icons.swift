@@ -156,6 +156,7 @@ enum Catalog {
 let icons = [
   PlaceholderIcon(app: "NovelForge", glyph: "N", top: "accent", bottom: "accent-active", ink: "on-accent"),
   PlaceholderIcon(app: "Memoir", glyph: "M", top: "success-solid", bottom: "green-800", ink: "success-on-solid"),
+  PlaceholderIcon(app: "Reader", glyph: "R", top: "info-solid", bottom: "indigo-800", ink: "info-on-solid"),
 ]
 
 func write(_ data: Data, to url: URL) throws(IconError) {

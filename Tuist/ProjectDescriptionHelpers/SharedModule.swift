@@ -14,6 +14,7 @@ public enum SharedModule: String, CaseIterable {
   case text = "ShadowText"
   case ai = "ShadowAI"
   case jobs = "ShadowJobs"
+  case reading = "ShadowReading"
   case designSystem = "ShadowDesignSystem"
   case appShell = "ShadowAppShell"
   case testSupport = "ShadowTestSupport"

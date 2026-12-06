@@ -1,0 +1,29 @@
+{
+  "configurations" : [
+    {
+      "id" : "9B7E2A14-3C5D-4F68-A1E0-7D2C4B8F5A36",
+      "name" : "Default",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "language" : "en",
+    "preferredScreenCaptureFormat" : "screenshots",
+    "region" : "US",
+    "systemAttachmentLifetime" : "keepNever",
+    "uiTestingScreenshotsLifetime" : "keepNever",
+    "userAttachmentLifetime" : "keepAlways"
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:Reader.xcodeproj",
+        "identifier" : "000000000000000000000000",
+        "name" : "ReaderMacUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

@@ -21,8 +21,8 @@ call no listed API. SQLite is the system `libsqlite3`, outside the app binary.
 
 | Category | Reason | Apps | Why |
 | --- | --- | --- | --- |
-| UserDefaults | CA92.1 | Memoir, Novel Forge | Device-local settings under `com.shadow.apps.<app>.*` and the shell's `.ai.*`/`.sync.*` keys, read and written by the app alone; no App Group suite |
-| FileTimestamp | 3B52.1 | Memoir, Novel Forge | `LocalFolderProvider` reads entry kind and size (`lstat`) and the age of its own stale temporary files (`.modificationDate`) inside the folder the owner picked through `LocalFolderAccess` |
+| UserDefaults | CA92.1 | Memoir, Novel Forge, Reader | Device-local settings under `com.shadow.apps.<app>.*` and the shell's `.ai.*`/`.sync.*` keys, read and written by the app alone; no App Group suite |
+| FileTimestamp | 3B52.1 | Memoir, Novel Forge, Reader | `LocalFolderProvider` reads entry kind and size (`lstat`) and the age of its own stale temporary files (`.modificationDate`) inside the folder the owner picked through `LocalFolderAccess` |
 
 Neither app uses a SystemBootTime, DiskSpace or ActiveKeyboards API; elapsed time comes from `ContinuousClock` (Novel Forge's chat trace through
 `SystemMonotonicTimeSource`). No listed FileTimestamp API touches files in the app container, so C617.1 is not declared.
@@ -38,8 +38,8 @@ record's metadata, not a file's). The reason codes are the ones Xcode's own `.xc
 
 | Category | Files | Linked by |
 | --- | --- | --- |
-| FileTimestamp | `Packages/ShadowKit/Sources/ShadowSync/Storage/LocalFolderProvider.swift` | Memoir, Novel Forge |
-| UserDefaults | `Packages/ShadowKit/Sources/ShadowAppShell/AI/AIServices.swift`, `Packages/ShadowKit/Sources/ShadowAppShell/Sync/Keys/RecoveryPhraseRecord.swift` | Memoir, Novel Forge |
+| FileTimestamp | `Packages/ShadowKit/Sources/ShadowSync/Storage/LocalFolderProvider.swift` | Memoir, Novel Forge, Reader |
+| UserDefaults | `Packages/ShadowKit/Sources/ShadowAppShell/AI/AIServices.swift`, `Packages/ShadowKit/Sources/ShadowAppShell/Sync/Keys/RecoveryPhraseRecord.swift` | Memoir, Novel Forge, Reader |
 | UserDefaults | `Apps/Memoir/Sources/`: `AI/MemoirConsent.swift`, `Ask/AskView.swift`, `Data/MemoirDeviceDefaults.swift`, `Data/MemoirVaultDeletion.swift`, `Health/HealthEnvironment.swift`, `Hero/WithdrawalAcknowledgements.swift`, `Log/WeightModel.swift`, `Money/MemoirRates.swift`, `Reminders/ReminderDeviceSetting.swift`, `Reminders/RemindersSettingsView.swift`, `Shared/ComingBackDismissal.swift` | Memoir |
 | UserDefaults | `Apps/NovelForge/Sources/`: `Chapters/Finalize/FinalizeButton.swift`, `Shared/AIServices+NovelForge.swift`, `Worker/WorkerModel.swift`, `Worker/WorkerRecordAccess.swift` | Novel Forge |
 

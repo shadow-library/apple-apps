@@ -27,6 +27,7 @@ let package = Package(
     .library(name: "ShadowText", targets: ["ShadowText"]),
     .library(name: "ShadowAI", targets: ["ShadowAI"]),
     .library(name: "ShadowJobs", targets: ["ShadowJobs"]),
+    .library(name: "ShadowReading", targets: ["ShadowReading"]),
     .library(name: "ShadowDesignSystem", targets: ["ShadowDesignSystem"]),
     .library(name: "ShadowAppShell", targets: ["ShadowAppShell"]),
     .library(name: "ShadowTestSupport", targets: ["ShadowTestSupport"]),
@@ -55,6 +56,7 @@ let package = Package(
     .target(name: "ShadowText", dependencies: ["ShadowCore"], swiftSettings: swiftSettings),
     .target(name: "ShadowAI", dependencies: ["ShadowCore", "ShadowNetworking", "ShadowStore"], swiftSettings: swiftSettings),
     .target(name: "ShadowJobs", dependencies: ["ShadowCore", "ShadowStore", .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: swiftSettings),
+    .target(name: "ShadowReading", dependencies: ["ShadowCore"], swiftSettings: swiftSettings),
     .target(name: "ShadowDesignSystem", swiftSettings: swiftSettings + [.defaultIsolation(MainActor.self)]),
     .target(
       name: "ShadowAppShell",
@@ -83,6 +85,7 @@ let package = Package(
     .testTarget(name: "ShadowTextTests", dependencies: ["ShadowText", "ShadowTestSupport"], swiftSettings: swiftSettings),
     .testTarget(name: "ShadowAITests", dependencies: ["ShadowAI", "ShadowTestSupport"], swiftSettings: swiftSettings),
     .testTarget(name: "ShadowJobsTests", dependencies: ["ShadowJobs", "ShadowTestSupport"], swiftSettings: swiftSettings),
+    .testTarget(name: "ShadowReadingTests", dependencies: ["ShadowReading"], swiftSettings: swiftSettings),
     .testTarget(name: "ShadowDesignSystemTests", dependencies: ["ShadowDesignSystem"], swiftSettings: swiftSettings),
     .testTarget(name: "ShadowAppShellTests", dependencies: ["ShadowAppShell", "ShadowTestSupport"], swiftSettings: swiftSettings),
     .testTarget(name: "ShadowUITestingTests", dependencies: ["ShadowUITesting", "ShadowCore", "ShadowDesignSystem"], swiftSettings: swiftSettings),

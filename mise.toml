@@ -22,7 +22,7 @@ description = "Regenerate the design-token Swift sources from Design/tokens.json
 run = "swift Scripts/generate-design-tokens.swift"
 
 [tasks."icons:placeholder"]
-description = "Redraw the placeholder app icons of Novel Forge and Memoir from Design/tokens.json"
+description = "Redraw the placeholder app icons of Novel Forge, Memoir and Reader from Design/tokens.json"
 run = "swift Scripts/generate-placeholder-icons.swift"
 
 [tasks."test:packages"]
@@ -31,6 +31,7 @@ run = [
   "swift test --package-path Packages/ShadowKit",
   "swift test --package-path Packages/NovelForgeKit",
   "swift test --package-path Packages/MemoirKit",
+  "swift test --package-path Packages/ReaderKit",
   "swift test --package-path Scripts/UITestReport",
 ]
 
@@ -79,7 +80,7 @@ run = ['tuist scaffold app --name "$usage_name" --platform "$usage_platform"', "
 
 [tasks.clean]
 description = "Remove generated projects and build artifacts"
-run = "tuist clean && rm -rf Derived Packages/ShadowKit/.build Packages/NovelForgeKit/.build Packages/MemoirKit/.build Scripts/UITestReport/.build"
+run = "tuist clean && rm -rf Derived Packages/ShadowKit/.build Packages/NovelForgeKit/.build Packages/MemoirKit/.build Packages/ReaderKit/.build Scripts/UITestReport/.build"
 
 [tasks.uitest]
 description = "Run an app's UI-test flows on the iPhone 17 simulator and this Mac and build the review report (see --help)"
