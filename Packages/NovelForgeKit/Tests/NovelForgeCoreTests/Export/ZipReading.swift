@@ -1,4 +1,6 @@
+import Compression
 import Foundation
+import ShadowCore
 
 @testable import NovelForgeCore
 
@@ -21,21 +23,30 @@ enum ZipReading {
     var entries = [ZipEntry]()
     for _ in 0..<count {
       guard u32(bytes, cursor) == 0x0201_4B50 else { throw ZipReadFailure(reason: "bad central signature") }
-      guard u16(bytes, cursor + 8) == 0x0800, u16(bytes, cursor + 10) == 0 else { throw ZipReadFailure(reason: "not a stored UTF-8 entry") }
+      let method = u16(bytes, cursor + 10)
+      guard u16(bytes, cursor + 8) == 0x0800, method == 0 || method == 8 else { throw ZipReadFailure(reason: "not a stored or deflated UTF-8 entry") }
       guard u16(bytes, cursor + 12) == 0, u16(bytes, cursor + 14) == 0x0021 else { throw ZipReadFailure(reason: "not the DOS epoch") }
       let checksum = u32(bytes, cursor + 16)
       let size = Int(u32(bytes, cursor + 24))
-      guard Int(u32(bytes, cursor + 20)) == size else { throw ZipReadFailure(reason: "stored sizes differ") }
+      let packed = Int(u32(bytes, cursor + 20))
+      guard method == 8 || packed == size else { throw ZipReadFailure(reason: "stored sizes differ") }
       let nameLength = Int(u16(bytes, cursor + 28))
       let local = Int(u32(bytes, cursor + 42))
       let name = String(decoding: bytes[(cursor + 46)..<(cursor + 46 + nameLength)], as: UTF8.self)
 
-      guard u32(bytes, local) == 0x0403_4B50, u16(bytes, local + 6) == 0x0800, u16(bytes, local + 8) == 0, u32(bytes, local + 14) == checksum,
-        Int(u32(bytes, local + 18)) == size, Int(u32(bytes, local + 22)) == size, Int(u16(bytes, local + 26)) == nameLength, u16(bytes, local + 28) == 0
+      guard u32(bytes, local) == 0x0403_4B50, u16(bytes, local + 6) == 0x0800, u16(bytes, local + 8) == method, u32(bytes, local + 14) == checksum,
+        Int(u32(bytes, local + 18)) == packed, Int(u32(bytes, local + 22)) == size, Int(u16(bytes, local + 26)) == nameLength, u16(bytes, local + 28) == 0
       else { throw ZipReadFailure(reason: "local header of \(name) disagrees with the directory") }
       let start = local + 30 + nameLength
-      guard start + size <= bytes.count else { throw ZipReadFailure(reason: "data of \(name) runs past the archive") }
-      let data = Data(bytes[start..<(start + size)])
+      guard start + packed <= bytes.count else { throw ZipReadFailure(reason: "data of \(name) runs past the archive") }
+      let raw = Array(bytes[start..<(start + packed)])
+      var data = Data(raw)
+      if method == 8 {
+        var inflated = [UInt8](repeating: 0, count: size)
+        let written = compression_decode_buffer(&inflated, size, raw, raw.count, nil, COMPRESSION_ZLIB)
+        guard written == size else { throw ZipReadFailure(reason: "\(name) does not inflate to its size") }
+        data = Data(inflated)
+      }
       guard CRC32.checksum(data) == checksum else { throw ZipReadFailure(reason: "checksum of \(name) is wrong") }
       entries.append(ZipEntry(name: name, data: data))
       cursor += 46 + nameLength

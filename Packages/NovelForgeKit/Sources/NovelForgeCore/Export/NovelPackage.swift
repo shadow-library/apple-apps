@@ -1,4 +1,5 @@
 import Foundation
+import ShadowCore
 import ShadowText
 
 public struct NovelPackage: Sendable, Equatable {
@@ -6,40 +7,131 @@ public struct NovelPackage: Sendable, Equatable {
   public let filename: String
   public let bytes: Data
   public let chapterCount: Int
+  public let imageCount: Int
+  public let missingImages: Int
   public let manifest: String
   public let files: [String]
 }
 
-extension NovelPackage {
-  private static let schemaVersion = 1
+/// `manifest.json` of a reading package. A reader ignores members it does not know, so a later version only adds members; `version` rises only when a member
+/// changes meaning or goes.
+public struct ReadingManifest: Codable, Equatable, Sendable {
+  public static let format = "com.shadow.apps.novelforge.reading"
+  public static let currentVersion = 1
 
-  /// apps/novel-forge-server/src/modules/export/novel-package.service.ts:93-139 without images: chapter files, then `manifest.json`, in a stored zip.
-  /// Chapters with no text are left out; a package of none is EXP_001.
-  public static func build(novel: ExportNovel, chapters: [ExportChapter]) throws(ExportError) -> NovelPackage {
+  public struct Novel: Codable, Equatable, Sendable {
+    public let id: String
+    public let title: String
+    public let description: String?
+    public let tags: [String]?
+  }
+
+  public struct Chapter: Codable, Equatable, Sendable {
+    public let number: Int
+    public let title: String
+    public let file: String
+    public let summary: String?
+    public let wordCount: Int
+  }
+
+  public struct Picture: Codable, Equatable, Sendable {
+    public let file: String
+    public let caption: String?
+  }
+
+  public struct Character: Codable, Equatable, Sendable {
+    public let name: String
+    public let appearance: String?
+    public let images: [Picture]
+  }
+
+  public struct Scene: Codable, Equatable, Sendable {
+    public let chapter: Int
+    public let file: String
+    public let caption: String?
+  }
+
+  public let format: String
+  public let version: Int
+  public let generatedAt: String
+  public let novel: Novel
+  public let cover: String?
+  public let chapters: [Chapter]
+  public let characters: [Character]
+  public let scenes: [Scene]
+}
+
+extension NovelPackage {
+  /// Chapters with no text are left out; a package of none is EXP_001. Chapter files come first, then images, then `manifest.json`, so a reader that streams the
+  /// archive has the text before the art.
+  public static func build(novel: ExportNovel, chapters: [ExportChapter], art: ExportArt = .none, at date: Date = Date()) throws(ExportError) -> NovelPackage {
     let usable = chapters.filter { !$0.content.jsTrim().isEmpty }.sorted { $0.number < $1.number }
     guard !usable.isEmpty else { throw .noChapters }
 
     var entries = [ZipEntry]()
-    var listed = [OrderedJSON]()
+    var listed = [ReadingManifest.Chapter]()
+    var files = [Int: String]()
     for chapter in usable {
       let file = "chapters/\(paddedNumber(chapter.number)).md"
+      files[chapter.number] = file
       entries.append(ZipEntry(name: file, data: Data(chapter.content.utf8)))
-      listed.append(.object(OrderedJSONObject([(key: "title", value: .string(heading(of: chapter))), (key: "file", value: .string(file))])))
+      listed.append(
+        ReadingManifest.Chapter(
+          number: chapter.number, title: heading(of: chapter), file: file, summary: chapter.summary?.jsTrim().nonEmpty, wordCount: wordCount(of: chapter.content)))
     }
 
-    let id = "\(slug(of: novel.title?.jsTrim().nonEmpty ?? novel.name).nonEmpty ?? "novel")-\(novel.id.uuidString.lowercased())"
-    var members: [(key: String, value: OrderedJSON)] = [
-      (key: "schemaVersion", value: .int(Int64(schemaVersion))),
-      (key: "id", value: .string(id)),
-      (key: "title", value: .string(novel.title?.jsTrim().nonEmpty ?? novel.name)),
-    ]
-    if let description = novel.brief?.jsTrim().nonEmpty ?? novel.premise?.jsTrim().nonEmpty { members.append((key: "description", value: .string(description))) }
-    if let tags = novel.themes?.filter({ !$0.isEmpty }), !tags.isEmpty { members.append((key: "tags", value: .array(tags.map(OrderedJSON.string)))) }
-    members.append((key: "chapters", value: .array(listed)))
+    var cover: String?
+    if let image = art.cover {
+      cover = "images/cover.\(image.contentType.fileExtension)"
+      entries.append(ZipEntry(name: cover ?? "", data: image.data))
+    }
 
-    let manifest = OrderedJSON.object(OrderedJSONObject(members)).indentedText
-    entries.append(ZipEntry(name: "manifest.json", data: Data(manifest.utf8)))
-    return NovelPackage(id: id, filename: "\(id).novel", bytes: try StoredZip.write(entries), chapterCount: usable.count, manifest: manifest, files: entries.map(\.name))
+    var characters = [ReadingManifest.Character]()
+    for character in art.characters where !character.images.isEmpty {
+      let slug = slug(of: character.key).nonEmpty ?? "character"
+      var pictures = [ReadingManifest.Picture]()
+      for (index, image) in character.images.enumerated() {
+        let file = "images/characters/\(slug)-\(index + 1).\(image.contentType.fileExtension)"
+        entries.append(ZipEntry(name: file, data: image.data))
+        pictures.append(ReadingManifest.Picture(file: file, caption: image.caption?.jsTrim().nonEmpty))
+      }
+      characters.append(ReadingManifest.Character(name: character.name, appearance: character.appearance?.jsTrim().nonEmpty, images: pictures))
+    }
+
+    var scenes = [ReadingManifest.Scene]()
+    for (index, scene) in art.scenes.sorted(by: { $0.chapter < $1.chapter }).enumerated() where files[scene.chapter] != nil {
+      let file = "images/scenes/\(paddedNumber(scene.chapter))-\(index + 1).\(scene.image.contentType.fileExtension)"
+      entries.append(ZipEntry(name: file, data: scene.image.data))
+      scenes.append(ReadingManifest.Scene(chapter: scene.chapter, file: file, caption: scene.image.caption?.jsTrim().nonEmpty))
+    }
+
+    let title = novel.title?.jsTrim().nonEmpty ?? novel.name
+    let id = "\(slug(of: title).nonEmpty ?? "novel")-\(novel.id.uuidString.lowercased())"
+    let tags = novel.themes?.filter { !$0.isEmpty }
+    let manifest = ReadingManifest(
+      format: ReadingManifest.format, version: ReadingManifest.currentVersion, generatedAt: date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)),
+      novel: ReadingManifest.Novel(
+        id: id, title: title, description: novel.brief?.jsTrim().nonEmpty ?? novel.premise?.jsTrim().nonEmpty, tags: tags?.isEmpty == false ? tags : nil),
+      cover: cover, chapters: listed, characters: characters, scenes: scenes)
+    let text = try encode(manifest)
+    entries.append(ZipEntry(name: "manifest.json", data: Data(text.utf8)))
+    return NovelPackage(
+      id: id, filename: "\(id).novel", bytes: try ZipWriter.write(entries), chapterCount: usable.count,
+      imageCount: entries.count - usable.count - 1, missingImages: art.missing, manifest: text, files: entries.map(\.name))
+  }
+
+  private static func encode(_ manifest: ReadingManifest) throws(ExportError) -> String {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+    do {
+      return String(decoding: try encoder.encode(manifest), as: UTF8.self)
+    } catch {
+      throw .archiveNameInvalid("manifest.json")
+    }
+  }
+
+  private static func wordCount(of text: String) -> Int {
+    text.split(whereSeparator: \.isWhitespace).count
   }
 
   private static func paddedNumber(_ number: Int) -> String {
@@ -69,36 +161,4 @@ extension NovelPackage {
 
 extension String {
   fileprivate var nonEmpty: String? { isEmpty ? nil : self }
-}
-
-extension OrderedJSON {
-  /// `JSON.stringify(value, null, 2)`.
-  fileprivate var indentedText: String {
-    var out = ""
-    append(to: &out, depth: 0)
-    return out
-  }
-
-  private func append(to out: inout String, depth: Int) {
-    let inner = String(repeating: "  ", count: depth + 1)
-    switch self {
-    case .array(let items) where !items.isEmpty:
-      out += "[\n"
-      for (index, item) in items.enumerated() {
-        out += inner
-        item.append(to: &out, depth: depth + 1)
-        out += index == items.count - 1 ? "\n" : ",\n"
-      }
-      out += String(repeating: "  ", count: depth) + "]"
-    case .object(let object) where !object.entries.isEmpty:
-      out += "{\n"
-      for (index, entry) in object.entries.enumerated() {
-        out += inner + OrderedJSON.string(entry.key).jsonText + ": "
-        entry.value.append(to: &out, depth: depth + 1)
-        out += index == object.entries.count - 1 ? "\n" : ",\n"
-      }
-      out += String(repeating: "  ", count: depth) + "}"
-    default: out += jsonText
-    }
-  }
 }

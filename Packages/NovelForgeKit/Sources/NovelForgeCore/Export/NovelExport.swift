@@ -8,12 +8,16 @@ public enum NovelExport {
     try Manuscript.markdown(of: finalChapters(of: novel, in: transaction))
   }
 
-  /// novel-package.service.ts:142-159: the final chapters, else the drafts, so a novel that has finalized nothing still exports.
-  public static func package(novel: UUID, in transaction: ReadTransaction) throws(ExportError) -> NovelPackage {
+  public static func package(novel: UUID, in transaction: ReadTransaction) throws(ExportError) -> PackageSource {
     let info = try exportNovel(novel, in: transaction)
     var chapters = try finalChapters(of: novel, in: transaction)
     if !chapters.contains(where: { !$0.content.jsTrim().isEmpty }) { chapters = try draftChapters(of: novel, in: transaction) }
-    return try NovelPackage.build(novel: info, chapters: chapters)
+    let characters = try storeCall { () throws(StoreError) in try EntityRecord.listing(novel: novel, in: transaction) }
+    let images = try storeCall { () throws(StoreError) in try ImageRecord.listing(novel: novel, in: transaction) }
+    return PackageSource(
+      novel: info, chapters: chapters,
+      characters: characters.entries.filter { !$0.isRemoved }.map(\.record).filter { $0.type == .known(.character) && $0.wikiVisibility != .known(.hidden) },
+      images: images.entries.filter { !$0.isRemoved }.map(\.record))
   }
 
   private static func exportNovel(_ novel: UUID, in transaction: ReadTransaction) throws(ExportError) -> ExportNovel {
@@ -29,7 +33,7 @@ public enum NovelExport {
     guard listing.unreadable == 0 else { throw .unreadableChapters(count: listing.unreadable) }
     return listing.entries.map { entry in
       let text = entry.record.text
-      return ExportChapter(number: entry.record.chapter, title: text.title, content: text.body)
+      return ExportChapter(number: entry.record.chapter, title: text.title, content: text.body, summary: text.summary)
     }
   }
 
@@ -51,13 +55,21 @@ public enum NovelExport {
   }
 }
 
+public struct PackageSource: Sendable {
+  public let novel: ExportNovel
+  public let chapters: [ExportChapter]
+  public let characters: [EntityRecord]
+  public let images: [ImageRecord]
+}
+
 extension VaultStore {
   public func exportManuscript(novel: UUID) async throws(ExportError) -> String {
     try await readExport { transaction throws(ExportError) in try NovelExport.manuscript(novel: novel, in: transaction) }
   }
 
-  public func exportPackage(novel: UUID) async throws(ExportError) -> NovelPackage {
-    try await readExport { transaction throws(ExportError) in try NovelExport.package(novel: novel, in: transaction) }
+  public func exportPackage(novel: UUID, at date: Date = Date()) async throws(ExportError) -> NovelPackage {
+    let source = try await readExport { transaction throws(ExportError) in try NovelExport.package(novel: novel, in: transaction) }
+    return try NovelPackage.build(novel: source.novel, chapters: source.chapters, art: await ExportArtLoader.load(source, from: self), at: date)
   }
 
   private func readExport<Value: Sendable>(_ body: @Sendable (ReadTransaction) throws(ExportError) -> Value) async throws(ExportError) -> Value {

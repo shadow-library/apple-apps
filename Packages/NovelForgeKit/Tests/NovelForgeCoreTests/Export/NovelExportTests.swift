@@ -94,11 +94,17 @@ struct NovelExportTests {
       #expect(package.id == expected.id, "\(entry.name): id")
       #expect(package.filename == expected.filename, "\(entry.name): filename")
       #expect(package.chapterCount == expected.chapterCount, "\(entry.name): chapter count")
-      #expect(package.manifest == expected.manifest, "\(entry.name): manifest")
       let archive = try ZipReading.entries(package.bytes)
-      #expect(archive.map(\.name) == expected.files?.map(\.name), "\(entry.name): file names and order")
-      #expect(archive.map { String(decoding: $0.data, as: UTF8.self) } == expected.files?.map(\.text), "\(entry.name): file bytes")
+      let chapters = archive.filter { $0.name.hasPrefix("chapters/") }
+      let expectedChapters = expected.files?.filter { $0.name.hasPrefix("chapters/") } ?? []
+      #expect(chapters.map(\.name) == expectedChapters.map(\.name), "\(entry.name): chapter file names and order")
+      #expect(chapters.map { String(decoding: $0.data, as: UTF8.self) } == expectedChapters.map(\.text), "\(entry.name): chapter file bytes")
+      #expect(archive.last?.name == "manifest.json")
       #expect(package.files == archive.map(\.name))
+      let manifest = try JSONDecoder().decode(ReadingManifest.self, from: Data(package.manifest.utf8))
+      #expect(manifest.format == ReadingManifest.format && manifest.version == ReadingManifest.currentVersion, "\(entry.name): format")
+      #expect(manifest.novel.id == expected.id, "\(entry.name): manifest id")
+      #expect(manifest.chapters.map(\.file) == expectedChapters.map(\.name), "\(entry.name): manifest chapters")
     }
   }
 
@@ -106,8 +112,9 @@ struct NovelExportTests {
     let entry = try #require(cases.first { $0.name == "many chapters" })
     let store = try Projection.store(try Projection.reconciler())
     try await seed(entry, in: store)
-    let first = try await store.exportPackage(novel: entry.novel.id)
-    let second = try await store.exportPackage(novel: entry.novel.id)
+    let date = Date(timeIntervalSince1970: 1_700_000_000)
+    let first = try await store.exportPackage(novel: entry.novel.id, at: date)
+    let second = try await store.exportPackage(novel: entry.novel.id, at: date)
     #expect(first.bytes == second.bytes)
     #expect(first.chapterCount == 122)
   }
