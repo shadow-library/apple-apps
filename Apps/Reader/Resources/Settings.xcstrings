@@ -1,13 +1,946 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ answered": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ answered"
+          }
+        }
+      }
+    },
+    "%lld novels": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld novel"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld novels"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld novels at %@. Run by %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@novels@ at %2$@. Run by %3$@."
+          },
+          "substitutions": {
+            "novels": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg novel"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg novels"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A catalog is a website that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens stay in this device’s Keychain and are never synced.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A catalog is a website that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens stay in this device’s Keychain and are never synced."
+          }
+        }
+      }
+    },
+    "A catalog must use https://. Plain http:// works only for a catalog on this computer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A catalog must use https://. Plain http:// works only for a catalog on this computer."
+          }
+        }
+      }
+    },
+    "A catalog’s address starts with https://.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A catalog’s address starts with https://."
+          }
+        }
+      }
+    },
+    "A larger update waits in Updates for you to download it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A larger update waits in Updates for you to download it."
+          }
+        }
+      }
+    },
+    "A token is saved on this device. It’s never shown or synced.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A token is saved on this device. It’s never shown or synced."
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About"
+          }
+        }
+      }
+    },
+    "About Shadow Reader": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About Shadow Reader"
+          }
+        }
+      }
+    },
+    "Access token": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access token"
+          }
+        }
+      }
+    },
+    "Access token (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access token (optional)"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "Add Catalog": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Catalog"
+          }
+        }
+      }
+    },
+    "Add a catalog with its address to browse and download its novels. Files you import need no catalog.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a catalog with its address to browse and download its novels. Files you import need no catalog."
+          }
+        }
+      }
+    },
+    "Address": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Catalog": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catalog"
+          }
+        }
+      }
+    },
+    "Catalog access tokens stay in this device’s Keychain and never sync.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catalog access tokens stay in this device’s Keychain and never sync."
+          }
+        }
+      }
+    },
+    "Catalogs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catalogs"
+          }
+        }
+      }
+    },
+    "Check When You Open the App": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check When You Open the App"
+          }
+        }
+      }
+    },
+    "Checking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking"
+          }
+        }
+      }
+    },
+    "Code: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code: %@"
+          }
+        }
+      }
+    },
+    "Daily": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily"
+          }
+        }
+      }
+    },
+    "Daily, Wi-Fi only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily, Wi-Fi only"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark"
+          }
+        }
+      }
+    },
+    "Download New Chapters Automatically": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download New Chapters Automatically"
+          }
+        }
+      }
+    },
+    "Downloading": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading"
+          }
+        }
+      }
+    },
+    "Enter the catalog’s address.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the catalog’s address."
+          }
+        }
+      }
+    },
+    "Followed novels": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Followed novels"
+          }
+        }
+      }
+    },
+    "For novels you’re reading": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For novels you’re reading"
+          }
+        }
+      }
+    },
+    "It may have been removed on another device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It may have been removed on another device."
+          }
+        }
+      }
+    },
+    "Largest Automatic Download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Largest Automatic Download"
+          }
+        }
+      }
+    },
+    "Leave out the part after “#”. A catalog’s address is only its location.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave out the part after “#”. A catalog’s address is only its location."
+          }
+        }
+      }
+    },
+    "Leave out the part after “?”. A catalog’s address is only its location.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave out the part after “?”. A catalog’s address is only its location."
+          }
+        }
+      }
+    },
+    "Leave the user name and password out of the address. Put an access token in its own field.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave the user name and password out of the address. Put an access token in its own field."
+          }
+        }
+      }
+    },
+    "Library": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
+          }
+        }
+      }
+    },
+    "Manual": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "No catalogs yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No catalogs yet"
+          }
+        }
+      }
+    },
+    "No token. Public catalogs need none.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No token. Public catalogs need none."
+          }
+        }
+      }
+    },
+    "Not yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not yet"
+          }
+        }
+      }
+    },
+    "Notifications are off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are off"
+          }
+        }
+      }
+    },
+    "Notify About New Chapters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notify About New Chapters"
+          }
+        }
+      }
+    },
+    "Novels": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Novels"
+          }
+        }
+      }
+    },
+    "Novels you add from a catalog show up here, to follow or not.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Novels you add from a catalog show up here, to follow or not."
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Only for a private catalog": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only for a private catalog"
+          }
+        }
+      }
+    },
+    "Only novels you follow are checked, when you open the app: once a day, and again within hours when a catalog couldn’t be reached. A check fetches each catalog’s list of changes and the details of the novels you follow there, so the catalog can see which ones you follow. These settings apply to all your devices.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only novels you follow are checked, when you open the app: once a day, and again within hours when a catalog couldn’t be reached. A check fetches each catalog’s list of changes and the details of the novels you follow there, so the catalog can see which ones you follow. These settings apply to all your devices."
+          }
+        }
+      }
+    },
+    "Open in Browse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Browse"
+          }
+        }
+      }
+    },
+    "Paste a new token": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste a new token"
+          }
+        }
+      }
+    },
+    "Private": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private"
+          }
+        }
+      }
+    },
+    "Reading Defaults": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading Defaults"
+          }
+        }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        }
+      }
+    },
+    "Refreshed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refreshed"
+          }
+        }
+      }
+    },
+    "Remove Catalog": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Catalog"
+          }
+        }
+      }
+    },
+    "Remove Token": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Token"
+          }
+        }
+      }
+    },
+    "Remove this catalog?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this catalog?"
+          }
+        }
+      }
+    },
+    "Run by": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run by"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "Save Token": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Token"
+          }
+        }
+      }
+    },
+    "Server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        }
+      }
+    },
     "Settings": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Settings"
+          }
+        }
+      }
+    },
+    "Shown in Browse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shown in Browse"
+          }
+        }
+      }
+    },
+    "Sources": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sources"
+          }
+        }
+      }
+    },
+    "Storage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storage"
+          }
+        }
+      }
+    },
+    "Sync": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync"
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        }
+      }
+    },
+    "Test Connection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test Connection"
+          }
+        }
+      }
+    },
+    "The address needs a server name, like catalog.example.com.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address needs a server name, like catalog.example.com."
+          }
+        }
+      }
+    },
+    "The catalog couldn’t be refreshed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The catalog couldn’t be refreshed"
+          }
+        }
+      }
+    },
+    "The test fetches only the catalog’s index. Add stays off until it passes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The test fetches only the catalog’s index. Add stays off until it passes."
+          }
+        }
+      }
+    },
+    "This catalog is already in your library.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This catalog is already in your library."
+          }
+        }
+      }
+    },
+    "This catalog isn’t in your library anymore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This catalog isn’t in your library anymore"
+          }
+        }
+      }
+    },
+    "This device’s Keychain can’t be read.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device’s Keychain can’t be read."
+          }
+        }
+      }
+    },
+    "This doesn’t look like an access token.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This doesn’t look like an access token."
+          }
+        }
+      }
+    },
+    "This doesn’t look like an access token. Paste it as the catalog gave it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This doesn’t look like an access token. Paste it as the catalog gave it."
+          }
+        }
+      }
+    },
+    "This isn’t a web address.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This isn’t a web address."
+          }
+        }
+      }
+    },
+    "Tokens stay in this device’s Keychain and are never synced. Adding a catalog shows its name, size and operator contact before anything is stored.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens stay in this device’s Keychain and are never synced. Adding a catalog shows its name, size and operator contact before anything is stored."
+          }
+        }
+      }
+    },
+    "Turn on notifications for Shadow Reader in the system’s Settings to hear about new chapters.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on notifications for Shadow Reader in the system’s Settings to hear about new chapters."
+          }
+        }
+      }
+    },
+    "Updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates"
+          }
+        }
+      }
+    },
+    "What leaves this device is listed under About.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What leaves this device is listed under About."
+          }
+        }
+      }
+    },
+    "What leaves this device, and the diagnostics you can share, are under About.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What leaves this device, and the diagnostics you can share, are under About."
+          }
+        }
+      }
+    },
+    "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added for their lists, novels and covers, with the access token you saved for that catalog. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog can see which of its novels and chapters you look at, follow or download, and your network address.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added for their lists, novels and covers, with the access token you saved for that catalog. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog can see which of its novels and chapters you look at, follow or download, and your network address."
+          }
+        }
+      }
+    },
+    "Wi-Fi Only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi Only"
+          }
+        }
+      }
+    },
+    "Your catalogs couldn’t be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your catalogs couldn’t be read"
+          }
+        }
+      }
+    },
+    "Your settings couldn’t be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your settings couldn’t be read"
+          }
+        }
+      }
+    },
+    "not refreshed yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not refreshed yet"
+          }
+        }
+      }
+    },
+    "“%@” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list and its access token are removed from this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list and its access token are removed from this device."
           }
         }
       }

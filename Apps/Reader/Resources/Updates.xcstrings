@@ -1,13 +1,1054 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ couldn’t be checked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ couldn’t be checked"
+          }
+        }
+      }
+    },
+    "%@. Your place is kept.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Your place is kept."
+          }
+        }
+      }
+    },
+    "%lld chapters": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chapter"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chapters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld new": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld new"
+          }
+        }
+      }
+    },
+    "%lld no longer in source": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld no longer in source"
+          }
+        }
+      }
+    },
+    "%lld revised": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld revised"
+          }
+        }
+      }
+    },
+    "%lld. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. %@"
+          }
+        }
+      }
+    },
+    "A chapter is %@, more than the %@ a library keeps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A chapter is %@, more than the %@ a library keeps"
+          }
+        }
+      }
+    },
+    "A downloaded file couldn’t be used, so your copy wasn’t changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A downloaded file couldn’t be used, so your copy wasn’t changed."
+          }
+        }
+      }
+    },
+    "An image is %@, more than the %@ a library keeps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An image is %@, more than the %@ a library keeps"
+          }
+        }
+      }
+    },
+    "An update is ready": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An update is ready"
+          }
+        }
+      }
+    },
+    "An update larger than your library keeps is never downloaded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An update larger than your library keeps is never downloaded."
+          }
+        }
+      }
+    },
+    "And %lld more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "And %lld more"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Cancel Updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Updates"
+          }
+        }
+      }
+    },
+    "Catalog removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catalog removed"
+          }
+        }
+      }
+    },
+    "Chapters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapters"
+          }
+        }
+      }
+    },
+    "Chapters are matched by number": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapters are matched by number"
+          }
+        }
+      }
+    },
+    "Check for Updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates"
+          }
+        }
+      }
+    },
+    "Checked %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked %@"
+          }
+        }
+      }
+    },
+    "Checking for updates…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking for updates…"
+          }
+        }
+      }
+    },
+    "Compared with its catalog at the next check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compared with its catalog at the next check"
+          }
+        }
+      }
+    },
+    "Details changed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details changed"
+          }
+        }
+      }
+    },
+    "Dismiss": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        }
+      }
+    },
+    "Download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download"
+          }
+        }
+      }
+    },
+    "Download Novel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download Novel"
+          }
+        }
+      }
+    },
+    "Downloading %@ of %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading %@ of %@"
+          }
+        }
+      }
+    },
+    "Follow a novel from its page or a catalog, and its new chapters show up here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow a novel from its page or a catalog, and its new chapters show up here."
+          }
+        }
+      }
+    },
+    "Followed novels with changes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Followed novels with changes"
+          }
+        }
+      }
+    },
+    "Images": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images"
+          }
+        }
+      }
+    },
+    "It lists %lld chapters, more than the %lld a library keeps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It lists %lld chapters, more than the %lld a library keeps"
+          }
+        }
+      }
+    },
+    "It lists %lld images, more than the %lld a library keeps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It lists %lld images, more than the %lld a library keeps"
+          }
+        }
+      }
+    },
+    "Its catalog was removed from your library": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its catalog was removed from your library"
+          }
+        }
+      }
+    },
+    "It’s tried again %@. Code: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s tried again %@. Code: %@"
+          }
+        }
+      }
+    },
+    "Keep My Copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep My Copy"
+          }
+        }
+      }
+    },
+    "Last checked %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last checked %@"
+          }
+        }
+      }
+    },
+    "New": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New"
+          }
+        }
+      }
+    },
+    "New chapters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New chapters"
+          }
+        }
+      }
+    },
+    "No followed novels": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No followed novels"
+          }
+        }
+      }
+    },
+    "No longer in source": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No longer in source"
+          }
+        }
+      }
+    },
+    "No longer in source, kept on this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No longer in source, kept on this device"
+          }
+        }
+      }
+    },
+    "No longer in the catalog": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No longer in the catalog"
+          }
+        }
+      }
+    },
+    "Not checked yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked yet"
+          }
+        }
+      }
+    },
+    "Not on this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on this device"
+          }
+        }
+      }
+    },
+    "Not on this device yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on this device yet"
+          }
+        }
+      }
+    },
+    "Nothing to update": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to update"
+          }
+        }
+      }
+    },
+    "Novels you follow are checked when you open the app: once a day, and again within hours when a catalog couldn’t be reached. A check fetches each catalog’s list of changes and the details of the novels you follow there. New chapters download when you update, or by themselves if you turned that on in Settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Novels you follow are checked when you open the app: once a day, and again within hours when a catalog couldn’t be reached. A check fetches each catalog’s list of changes and the details of the novels you follow there. New chapters download when you update, or by themselves if you turned that on in Settings."
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "On a metered connection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On a metered connection"
+          }
+        }
+      }
+    },
+    "Preparing…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing…"
+          }
+        }
+      }
+    },
+    "Pull down to try again. Code: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull down to try again. Code: %@"
+          }
+        }
+      }
+    },
+    "Replace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace"
+          }
+        }
+      }
+    },
+    "Replace your copy of this novel?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace your copy of this novel?"
+          }
+        }
+      }
+    },
+    "Replaces your copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replaces your copy"
+          }
+        }
+      }
+    },
+    "Review Replacement": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review Replacement"
+          }
+        }
+      }
+    },
+    "Revised": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revised"
+          }
+        }
+      }
+    },
+    "Revised chapters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revised chapters"
+          }
+        }
+      }
+    },
+    "Sizes are what downloads. Your place, bookmarks and status are kept.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sizes are what downloads. Your place, bookmarks and status are kept."
+          }
+        }
+      }
+    },
+    "Stop following this novel?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop following this novel?"
+          }
+        }
+      }
+    },
+    "Storing chapters…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storing chapters…"
+          }
+        }
+      }
+    },
+    "The catalog doesn’t list it anymore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The catalog doesn’t list it anymore"
+          }
+        }
+      }
+    },
+    "The catalog doesn’t list this novel anymore.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The catalog doesn’t list this novel anymore."
+          }
+        }
+      }
+    },
+    "The catalog these came from was removed. You keep every chapter you have.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The catalog these came from was removed. You keep every chapter you have."
+          }
+        }
+      }
+    },
+    "The catalog this novel comes from isn’t in your library anymore.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The catalog this novel comes from isn’t in your library anymore."
+          }
+        }
+      }
+    },
+    "The check didn’t finish": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The check didn’t finish"
+          }
+        }
+      }
+    },
+    "The folder for downloads couldn’t be made.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder for downloads couldn’t be made."
+          }
+        }
+      }
+    },
+    "The last attempt failed. Code: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last attempt failed. Code: %@"
+          }
+        }
+      }
+    },
+    "The update didn’t finish": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update didn’t finish"
+          }
+        }
+      }
+    },
+    "The update is %@, more than the %@ one download may bring": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update is %@, more than the %@ one download may bring"
+          }
+        }
+      }
+    },
+    "The update was stopped. Your copy wasn’t changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update was stopped. Your copy wasn’t changed."
+          }
+        }
+      }
+    },
+    "There isn’t enough storage left for this update.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There isn’t enough storage left for this update."
+          }
+        }
+      }
+    },
+    "There isn’t enough storage left. The update needs %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There isn’t enough storage left. The update needs %@."
+          }
+        }
+      }
+    },
+    "These are compared with their catalog at the next check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These are compared with their catalog at the next check."
+          }
+        }
+      }
+    },
+    "These copies weren’t published by their catalog, for example because you imported a file. They’re never replaced without asking.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These copies weren’t published by their catalog, for example because you imported a file. They’re never replaced without asking."
+          }
+        }
+      }
+    },
+    "This catalog doesn’t name its chapters, so they’re matched by number. If chapters were inserted or reordered, your place may move.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This catalog doesn’t name its chapters, so they’re matched by number. If chapters were inserted or reordered, your place may move."
+          }
+        }
+      }
+    },
+    "This downloads %@ over a connection that may cost you data.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This downloads %@ over a connection that may cost you data."
+          }
+        }
+      }
+    },
+    "This novel is already being updated.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This novel is already being updated."
+          }
+        }
+      }
+    },
+    "This novel isn’t in your library anymore.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This novel isn’t in your library anymore."
+          }
+        }
+      }
+    },
+    "This update is larger than your library keeps, so it wasn’t downloaded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This update is larger than your library keeps, so it wasn’t downloaded."
+          }
+        }
+      }
+    },
+    "To download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To download"
+          }
+        }
+      }
+    },
+    "Too large to download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too large to download"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        }
+      }
+    },
+    "Unchanged": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unchanged"
+          }
+        }
+      }
+    },
+    "Unfollow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unfollow"
+          }
+        }
+      }
+    },
+    "Up to date": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to date"
+          }
+        }
+      }
+    },
+    "Update": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update"
+          }
+        }
+      }
+    },
+    "Update All": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update All"
+          }
+        }
+      }
+    },
+    "Update Novel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Novel"
+          }
+        }
+      }
+    },
     "Updates": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Updates"
+          }
+        }
+      }
+    },
+    "Updates couldn’t be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates couldn’t be read"
+          }
+        }
+      }
+    },
+    "Updating": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updating"
+          }
+        }
+      }
+    },
+    "Waiting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting"
+          }
+        }
+      }
+    },
+    "What this update changes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What this update changes"
+          }
+        }
+      }
+    },
+    "You follow these novels, but their chapters aren’t stored on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You follow these novels, but their chapters aren’t stored on this device."
+          }
+        }
+      }
+    },
+    "You keep every chapter you have. Unfollow to stop checking.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You keep every chapter you have. Unfollow to stop checking."
+          }
+        }
+      }
+    },
+    "Your copy already matches the catalog.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your copy already matches the catalog."
+          }
+        }
+      }
+    },
+    "Your copy isn’t one this catalog published": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your copy isn’t one this catalog published"
+          }
+        }
+      }
+    },
+    "Your copy of this novel couldn’t be updated.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your copy of this novel couldn’t be updated."
+          }
+        }
+      }
+    },
+    "Your copy of “%@” isn’t one this catalog published, perhaps because you imported it from a file. Replacing it brings in the catalog’s chapters; your place and bookmarks are kept.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your copy of “%@” isn’t one this catalog published, perhaps because you imported it from a file. Replacing it brings in the catalog’s chapters; your place and bookmarks are kept."
+          }
+        }
+      }
+    },
+    "Your copy wasn’t published by this catalog. Its chapters are replaced by the catalog’s; ones the catalog doesn’t list are kept.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your copy wasn’t published by this catalog. Its chapters are replaced by the catalog’s; ones the catalog doesn’t list are kept."
+          }
+        }
+      }
+    },
+    "Your own copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own copy"
+          }
+        }
+      }
+    },
+    "Your place, bookmarks and status are kept. Unchanged chapters aren’t downloaded again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your place, bookmarks and status are kept. Unchanged chapters aren’t downloaded again."
+          }
+        }
+      }
+    },
+    "nothing to download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing to download"
+          }
+        }
+      }
+    },
+    "“%@” stays in your library with its chapters; it just isn’t checked for updates anymore.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” stays in your library with its chapters; it just isn’t checked for updates anymore."
           }
         }
       }

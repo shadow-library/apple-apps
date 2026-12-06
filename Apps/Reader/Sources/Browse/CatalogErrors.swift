@@ -1,0 +1,53 @@
+import Foundation
+import ReaderCore
+import ShadowAppShell
+import ShadowCore
+
+enum CatalogErrors {
+  static func presented(_ error: any Error) -> PresentedError {
+    switch error {
+    case let catalog as CatalogError:
+      if case .store(let store) = catalog { return PresentedError(store) }
+      return PresentedError(headline: headline(catalog), detail: catalog.code)
+    case let library as LibraryError: return LibraryErrors.presented(library)
+    case let shadow as any ShadowError: return PresentedError(headline: PresentedError.genericHeadline, detail: shadow.code)
+    default: return PresentedError(error)
+    }
+  }
+
+  static func isCancellation(_ error: any Error) -> Bool {
+    switch error {
+    case is CancellationError: true
+    case CatalogError.cancelled: true
+    case let update as UpdateError: update.isCancellation
+    default: false
+    }
+  }
+
+  static func isOffline(_ error: CatalogError) -> Bool {
+    guard case .transport(let transport) = error else { return false }
+    return [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff, .cannotFindHost, .timedOut].contains(transport.code)
+  }
+
+  static func headline(_ error: CatalogError) -> String {
+    switch error {
+    case .invalidSource: String(localized: "This address can’t be used for a catalog.", table: "Browse")
+    case .insecureSource: String(localized: "A catalog must use https://, except on this computer.", table: "Browse")
+    case .notFound(.index): String(localized: "There’s no catalog at this address.", table: "Browse")
+    case .notFound: String(localized: "The catalog no longer has this file.", table: "Browse")
+    case .wrongFormat: String(localized: "This address serves something that isn’t a catalog.", table: "Browse")
+    case .unsupportedVersion: String(localized: "This catalog needs a newer version of Shadow Reader.", table: "Browse")
+    case .unauthorized: String(localized: "The catalog refused access. Check its access token.", table: "Browse")
+    case .invalidToken: String(localized: "The access token has characters a token can’t contain.", table: "Browse")
+    case .credentials: String(localized: "The access token couldn’t be read from or saved to this device’s keychain.", table: "Browse")
+    case .unavailable: String(localized: "The catalog isn’t available right now. Try again later.", table: "Browse")
+    case .transport where isOffline(error): String(localized: "The catalog couldn’t be reached. Check your connection.", table: "Browse")
+    case .transport, .unexpectedStatus, .crossOriginRedirect, .tooManyRedirects: String(localized: "The catalog couldn’t be reached.", table: "Browse")
+    case .unsafePath, .malformed, .tooLarge, .hashMismatch, .sizeMismatch, .identityMismatch:
+      String(localized: "The catalog sent a file that couldn’t be used, so nothing was kept.", table: "Browse")
+    case .outOfSpace: String(localized: "There isn’t enough storage left on this device.", table: "Browse")
+    case .cancelled: String(localized: "The request was stopped.", table: "Browse")
+    case .file, .store: String(localized: "The catalog copy on this device couldn’t be saved.", table: "Browse")
+    }
+  }
+}
