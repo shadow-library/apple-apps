@@ -24,6 +24,8 @@ let package = Package(
       name: "ReaderCore",
       dependencies: [
         .product(name: "ShadowCore", package: "ShadowKit"),
+        .product(name: "ShadowNetworking", package: "ShadowKit"),
+        .product(name: "ShadowKeychain", package: "ShadowKit"),
         .product(name: "ShadowStore", package: "ShadowKit"),
         .product(name: "ShadowSync", package: "ShadowKit"),
         .product(name: "ShadowReading", package: "ShadowKit"),

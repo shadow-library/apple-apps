@@ -1,0 +1,29 @@
+public enum CatalogLimits {
+  public static let indexBytes = 1 << 20
+  public static let updatesBytes = 2 << 20
+  public static let shardBytes = 16 << 20
+  public static let shardJSONBytes = 32 << 20
+  public static let manifestBytes = 8 << 20
+  public static let chapterBytes = 16 << 20
+  public static let imageBytes = 32 << 20
+  public static let bundleBytes = 2 << 30
+  public static let shards = 1_000
+  public static let catalogShardBytes = 64 << 20
+  public static let catalogEntries = 200_000
+  public static let chapterNumber = 1_000_000
+  public static let languageBytes = 35
+  public static let tagBytes = 64
+  public static let errorTextCharacters = 64
+  public static let entriesPerShard = 5_000
+  public static let chaptersPerNovel = 20_000
+  public static let imagesPerNovel = 5_000
+  public static let updates = 2_000
+  public static let pathBytes = 512
+  public static let textBytes = 1_024
+  public static let descriptionBytes = 20_000
+  public static let tags = 64
+  public static let revisionBytes = 128
+  public static let validatorBytes = 512
+  public static let tokenBytes = 4_096
+  public static let redirects = 5
+}

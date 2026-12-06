@@ -1,0 +1,19 @@
+[
+  {
+    "id": "salt-and-static-3f1c",
+    "revision": "9c1e5b2a",
+    "status": "ongoing",
+    "title": "Salt & Static",
+    "author": "Ines Okafor",
+    "language": "en",
+    "kind": "text",
+    "tags": ["sci-fi"],
+    "description": "A lighthouse keeper hears the sea broadcasting.",
+    "chapters": 38,
+    "plannedChapters": 60,
+    "words": 91000,
+    "updatedAt": "2026-12-06T07:58:00Z",
+    "cover": "covers/3f1c.jpg",
+    "novel": "novels/3f1c/novel.json"
+  }
+]
