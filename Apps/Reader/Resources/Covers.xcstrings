@@ -1,13 +1,12 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Covers": {
-      "extractionState": "manual",
+    "+%lld": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Covers"
+            "value": "+%lld"
           }
         }
       }

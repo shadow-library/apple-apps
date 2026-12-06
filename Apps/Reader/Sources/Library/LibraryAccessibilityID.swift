@@ -3,7 +3,159 @@ import Foundation
 nonisolated enum LibraryAccessibilityID {
   static let placeholderTitle = "reader.library.placeholder.title"
 
+  static let filter = "reader.library.grid.filter"
+  static let viewMenu = "reader.library.grid.view-menu"
+  static let importNovel = "reader.library.grid.import"
+  static let manageShelves = "reader.library.grid.manage-shelves"
+  static let storage = "reader.library.grid.storage"
+  static let updates = "reader.library.grid.updates"
+  static let loading = "reader.library.grid.loading"
+  static let failed = "reader.library.grid.failed"
+  static let retry = "reader.library.grid.retry"
+  static let emptyLibrary = "reader.library.grid.empty"
+  static let emptyImport = "reader.library.grid.empty-import"
+  static let emptyBrowse = "reader.library.grid.empty-browse"
+  static let emptyFilter = "reader.library.grid.empty-filter"
+  static let noMatches = "reader.library.grid.no-matches"
+  static let clearSearch = "reader.library.grid.clear-search"
+  static let alertOK = "reader.library.alert.ok"
+
+  static let continueCard = "reader.library.continue.card"
+  static let continueResume = "reader.library.continue.resume"
+
+  static let menuFinish = "reader.library.item-menu.finish"
+  static let menuReading = "reader.library.item-menu.reading"
+  static let menuShelves = "reader.library.item-menu.shelves"
+  static let menuRemove = "reader.library.item-menu.remove"
+  static let removeConfirm = "reader.library.remove.confirm"
+  static let removeCancel = "reader.library.remove.cancel"
+
+  static let shelvesAll = "reader.library.shelves.all"
+  static let shelvesDone = "reader.library.manage-shelves.done"
+  static let shelvesName = "reader.library.manage-shelves.name"
+  static let shelvesAdd = "reader.library.manage-shelves.add"
+  static let shelvesEmpty = "reader.library.manage-shelves.empty"
+  static let renameName = "reader.library.rename-shelf.name"
+  static let renameConfirm = "reader.library.rename-shelf.confirm"
+  static let renameCancel = "reader.library.rename-shelf.cancel"
+  static let deleteShelfConfirm = "reader.library.delete-shelf.confirm"
+  static let deleteShelfCancel = "reader.library.delete-shelf.cancel"
+
+  static let welcomeICloud = "reader.library.welcome.icloud"
+  static let welcomeDevice = "reader.library.welcome.device"
+  static let welcomeContinue = "reader.library.welcome.continue"
+
+  static let novelContinue = "reader.library.novel.continue"
+  static let novelStart = "reader.library.novel.start"
+  static let novelSection = "reader.library.novel.section"
+  static let novelMissing = "reader.library.novel.missing"
+  static let novelLoading = "reader.library.novel.loading"
+  static let novelPublication = "reader.library.novel.publication"
+  static let novelStatus = "reader.library.novel.status"
+  static let novelFollow = "reader.library.novel.follow"
+  static let novelClearRating = "reader.library.novel.clear-rating"
+  static let novelNoChapters = "reader.library.novel.no-chapters"
+  static let novelNoImages = "reader.library.novel.no-images"
+  static let novelNoBookmarks = "reader.library.novel.no-bookmarks"
+  static let novelContentFailed = "reader.library.novel.content-failed"
+
+  static let removeBookmarkConfirm = "reader.library.remove-bookmark.confirm"
+  static let removeBookmarkCancel = "reader.library.remove-bookmark.cancel"
+
+  static let ghostDownloadHeading = "reader.library.ghost.heading"
+  static let ghostImport = "reader.library.ghost.import"
+  static let ghostFetching = "reader.library.ghost.fetching"
+
+  static let gridRowBase = "reader.library.grid.novel"
+  static let listRowBase = "reader.library.list.novel"
+  static let menuShelfBase = "reader.library.item-menu.shelf"
+  static let shelfChipBase = "reader.library.shelves.shelf"
+  static let manageShelfBase = "reader.library.manage-shelves.shelf"
+  static let renameShelfBase = "reader.library.manage-shelves.rename"
+  static let deleteShelfBase = "reader.library.manage-shelves.delete"
+  static let sortOptionBase = "reader.library.grid.sort"
+  static let layoutOptionBase = "reader.library.grid.layout"
+  static let chapterRowBase = "reader.library.novel.chapter"
+  static let ratingBase = "reader.library.novel.rating"
+  static let novelShelfBase = "reader.library.novel.shelf"
+  static let imageRowBase = "reader.library.novel.image"
+  static let bookmarkRowBase = "reader.library.novel.bookmark"
+  static let offerRowBase = "reader.library.ghost.offer"
+  static let removeBookmarkBase = "reader.library.novel.remove-bookmark"
+
+  static func gridRow(novel: String) -> String { "\(gridRowBase).row.\(RowKey.make(novel))" }
+  static func listRow(novel: String) -> String { "\(listRowBase).row.\(RowKey.make(novel))" }
+  static func menuShelf(_ shelf: UUID) -> String { "\(menuShelfBase).row.\(RowKey.make(shelf))" }
+  static func shelfChip(_ shelf: UUID) -> String { "\(shelfChipBase).row.\(RowKey.make(shelf))" }
+  static func manageShelf(_ shelf: UUID) -> String { "\(manageShelfBase).row.\(RowKey.make(shelf))" }
+  static func renameShelf(_ shelf: UUID) -> String { "\(renameShelfBase).row.\(RowKey.make(shelf))" }
+  static func deleteShelf(_ shelf: UUID) -> String { "\(deleteShelfBase).row.\(RowKey.make(shelf))" }
+  static func sortOption(key: String) -> String { "\(sortOptionBase).row.\(key)" }
+  static func layoutOption(key: String) -> String { "\(layoutOptionBase).row.\(key)" }
+  static func chapterRow(chapter: String) -> String { "\(chapterRowBase).row.\(RowKey.make(chapter))" }
+  static func rating(_ stars: Int) -> String { "\(ratingBase).row.\(stars)" }
+  static func novelShelf(_ shelf: UUID) -> String { "\(novelShelfBase).row.\(RowKey.make(shelf))" }
+  static func imageRow(_ key: String) -> String { "\(imageRowBase).row.\(RowKey.make(key))" }
+  static func bookmarkRow(_ bookmark: UUID) -> String { "\(bookmarkRowBase).row.\(RowKey.make(bookmark))" }
+  static func removeBookmarkRow(_ bookmark: UUID) -> String { "\(removeBookmarkBase).row.\(RowKey.make(bookmark))" }
+  static func offerRow(_ offer: String) -> String { "\(offerRowBase).row.\(RowKey.make(offer))" }
+
   static let fixed: [String] = [
-    placeholderTitle
+    placeholderTitle,
+    filter,
+    viewMenu,
+    importNovel,
+    manageShelves,
+    storage,
+    updates,
+    loading,
+    failed,
+    retry,
+    emptyLibrary,
+    emptyImport,
+    emptyBrowse,
+    emptyFilter,
+    noMatches,
+    clearSearch,
+    alertOK,
+    continueCard,
+    continueResume,
+    menuFinish,
+    menuReading,
+    menuShelves,
+    menuRemove,
+    removeConfirm,
+    removeCancel,
+    shelvesAll,
+    shelvesDone,
+    shelvesName,
+    shelvesAdd,
+    shelvesEmpty,
+    renameName,
+    renameConfirm,
+    renameCancel,
+    deleteShelfConfirm,
+    deleteShelfCancel,
+    welcomeICloud,
+    welcomeDevice,
+    welcomeContinue,
+    novelContinue,
+    novelStart,
+    novelSection,
+    novelMissing,
+    novelLoading,
+    novelPublication,
+    novelStatus,
+    novelFollow,
+    novelClearRating,
+    novelNoChapters,
+    novelNoImages,
+    novelNoBookmarks,
+    novelContentFailed,
+    removeBookmarkConfirm,
+    removeBookmarkCancel,
+    ghostDownloadHeading,
+    ghostImport,
+    ghostFetching,
   ]
 }

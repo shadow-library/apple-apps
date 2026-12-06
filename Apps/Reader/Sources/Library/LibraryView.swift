@@ -1,0 +1,270 @@
+import ReaderCore
+import ShadowAppShell
+import ShadowDesignSystem
+import SwiftUI
+
+struct LibraryView: View {
+  let hooks: LibraryHooks
+  let navigate: (LibraryRoute) -> Void
+  @State private var model: LibraryModel
+
+  init(context: LibraryContext, hooks: LibraryHooks, navigate: @escaping (LibraryRoute) -> Void) {
+    self.hooks = hooks
+    self.navigate = navigate
+    _model = State(initialValue: LibraryModel(context: context))
+  }
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: Spacing.space5) {
+        Picker(selection: $model.filter) {
+          ForEach(LibraryFilter.allCases) { filter in LibraryText.filter(filter).tag(filter) }
+        } label: {
+          Text("Show", tableName: "Library")
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .accessibilityIdentifier(LibraryAccessibilityID.filter)
+        if let shelves = model.shelves.state.value, !shelves.shelves.isEmpty {
+          ShelfChips(shelves: shelves, selection: Binding(get: { model.activeShelf }, set: { model.shelf = $0 }))
+        }
+        if model.showsContinueReading, let entry = model.continueReading.state.value ?? nil {
+          ContinueReadingCard(entry: entry, content: model.context.content, open: hooks.openReader)
+        }
+        content
+      }
+      .padding(.horizontal, Spacing.space4)
+      .padding(.bottom, Spacing.space6)
+      .frame(maxWidth: ShadowMetrics.readableWidth * 1.5)
+      .frame(maxWidth: .infinity)
+    }
+    .navigationTitle(Text("Library", tableName: "Library"))
+    .shadowScreen(.root)
+    .librarySearchable(text: $model.search)
+    .toolbar { toolbar }
+    .task { await model.observeLibrary() }
+    .task(id: model.listLoad) { await model.observeList() }
+    .task(id: model.search) { await model.runSearch() }
+    .confirmationDialog(
+      Text("Remove this novel from your library?", tableName: "Library"),
+      isPresented: Binding(get: { model.removing != nil }, set: { if !$0 { model.removing = nil } }), titleVisibility: .visible, presenting: model.removing
+    ) { item in
+      Button(role: .destructive) {
+        Task { await model.remove(item) }
+      } label: {
+        Text("Remove from Library", tableName: "Library")
+      }
+      .accessibilityIdentifier(LibraryAccessibilityID.removeConfirm)
+      Button(role: .cancel) {
+      } label: {
+        Text("Cancel", tableName: "Library")
+      }
+      .accessibilityIdentifier(LibraryAccessibilityID.removeCancel)
+    } message: { item in
+      Text("“\(item.work.title)” leaves your library with its bookmarks and downloaded text. Your reading place is kept.", tableName: "Library")
+    }
+    .sheet(isPresented: $model.managingShelves) {
+      ManageShelvesSheet(library: model.context.library)
+    }
+    .libraryFailureAlert($model.failure)
+  }
+
+  @ViewBuilder
+  private var content: some View {
+    switch model.list.state {
+    case .loading:
+      ProgressView()
+        .frame(maxWidth: .infinity, minHeight: 160)
+        .accessibilityIdentifier(LibraryAccessibilityID.loading)
+    case .failed(let error):
+      ShadowContentUnavailable(Text("Your library couldn’t be read", tableName: "Library"), kind: .error, message: error.text, identifier: LibraryAccessibilityID.failed) {
+        Button {
+          model.retry()
+        } label: {
+          Text("Try Again", tableName: "Library")
+        }
+        .accessibilityIdentifier(LibraryAccessibilityID.retry)
+      }
+    case .loaded:
+      if model.isLibraryEmpty {
+        emptyLibrary
+      } else if let items = model.shownItems, !items.isEmpty {
+        LibraryItems(items: items, layout: model.layout, shelves: model.shelves.state.value?.shelves ?? [], model: model)
+      } else if model.isSearching {
+        ShadowContentUnavailable(
+          Text("No matches", tableName: "Library"), kind: .noResults,
+          message: Text("No title or author in this view matches “\(model.search)”.", tableName: "Library"), identifier: LibraryAccessibilityID.noMatches
+        ) {
+          Button {
+            model.search = ""
+          } label: {
+            Text("Clear Search", tableName: "Library")
+          }
+          .accessibilityIdentifier(LibraryAccessibilityID.clearSearch)
+        }
+      } else {
+        ShadowContentUnavailable(
+          Text("Nothing here yet", tableName: "Library"), systemImage: "books.vertical", message: emptyFilterMessage, identifier: LibraryAccessibilityID.emptyFilter)
+      }
+    }
+  }
+
+  private var emptyFilterMessage: Text {
+    if model.activeShelf != nil { return Text("No novel on this shelf matches this view.", tableName: "Library") }
+    switch model.filter {
+    case .reading: return Text("Novels you start reading show up here.", tableName: "Library")
+    case .planned: return Text("Mark a novel as Planned to keep it here for later.", tableName: "Library")
+    case .finished: return Text("Novels you finish show up here.", tableName: "Library")
+    case .all: return Text("No novel matches this view.", tableName: "Library")
+    }
+  }
+
+  private var emptyLibrary: some View {
+    ShadowContentUnavailable(
+      Text("Your library is empty", tableName: "Library"), systemImage: "books.vertical",
+      message: Text("Import a reading copy from Novel Forge, or find a novel in a catalog.", tableName: "Library"), identifier: LibraryAccessibilityID.emptyLibrary
+    ) {
+      Button {
+        model.context.importer.choose()
+      } label: {
+        Text("Import a Novel", tableName: "Library")
+      }
+      .accessibilityIdentifier(LibraryAccessibilityID.emptyImport)
+      if let browse = hooks.browseCatalog {
+        Button(action: browse) { Text("Browse a Catalog", tableName: "Library") }
+          .buttonStyle(.shadowTinted)
+          .accessibilityIdentifier(LibraryAccessibilityID.emptyBrowse)
+      }
+    }
+  }
+
+  @ToolbarContentBuilder
+  private var toolbar: some ToolbarContent {
+    if let updates = hooks.updates {
+      ToolbarItem(placement: .primaryAction) {
+        Button(action: updates.show) {
+          Label {
+            Text("Updates", tableName: "Library")
+          } icon: {
+            Image(systemName: "bell")
+          }
+        }
+        .shadowBadge(count: updates.count)
+        .shadowBarItem()
+        .accessibilityIdentifier(LibraryAccessibilityID.updates)
+      }
+    }
+    ToolbarItem(placement: .primaryAction) {
+      Button {
+        model.context.importer.choose()
+      } label: {
+        Label {
+          Text("Import a Novel", tableName: "Library")
+        } icon: {
+          Image(systemName: "square.and.arrow.down")
+        }
+      }
+      .shadowBarItem()
+      .accessibilityIdentifier(LibraryAccessibilityID.importNovel)
+    }
+    ToolbarItem(placement: .primaryAction) {
+      Menu {
+        Section {
+          ForEach(LibrarySort.allCases, id: \.self) { sort in
+            Toggle(isOn: Binding(get: { model.sort == sort }, set: { if $0 { model.sort = sort } })) { LibraryText.sort(sort) }
+              .accessibilityIdentifier(LibraryAccessibilityID.sortOption(sort))
+          }
+        } header: {
+          Text("Sort by", tableName: "Library")
+        }
+        Section {
+          ForEach(LibraryLayout.allCases) { layout in
+            Toggle(isOn: Binding(get: { model.layout == layout }, set: { if $0 { model.layout = layout } })) {
+              Label {
+                LibraryText.layout(layout)
+              } icon: {
+                Image(systemName: LibraryText.layoutImage(layout))
+              }
+            }
+            .accessibilityIdentifier(LibraryAccessibilityID.layoutOption(layout))
+          }
+        }
+        Button {
+          model.managingShelves = true
+        } label: {
+          Label {
+            Text("Manage Shelves", tableName: "Library")
+          } icon: {
+            Image(systemName: "books.vertical")
+          }
+        }
+        .accessibilityIdentifier(LibraryAccessibilityID.manageShelves)
+        Button {
+          navigate(.storage)
+        } label: {
+          Label {
+            Text("Storage", tableName: "Library")
+          } icon: {
+            Image(systemName: "internaldrive")
+          }
+        }
+        .accessibilityIdentifier(LibraryAccessibilityID.storage)
+      } label: {
+        Label {
+          Text("View Options", tableName: "Library")
+        } icon: {
+          Image(systemName: "line.3.horizontal.decrease")
+        }
+      }
+      .shadowBarItem()
+      .accessibilityIdentifier(LibraryAccessibilityID.viewMenu)
+    }
+  }
+}
+
+extension View {
+  fileprivate func librarySearchable(text: Binding<String>) -> some View {
+    #if os(iOS)
+      searchable(text: text, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Title or author", tableName: "Library"))
+    #else
+      searchable(text: text, prompt: Text("Title or author", tableName: "Library"))
+    #endif
+  }
+
+  func libraryFailureAlert(_ failure: Binding<PresentedError?>) -> some View {
+    alert(
+      Text(verbatim: failure.wrappedValue?.headline ?? ""), isPresented: Binding(get: { failure.wrappedValue != nil }, set: { if !$0 { failure.wrappedValue = nil } }),
+      presenting: failure.wrappedValue
+    ) { _ in
+      Button {
+        failure.wrappedValue = nil
+      } label: {
+        Text("OK", tableName: "Library")
+      }
+      .accessibilityIdentifier(LibraryAccessibilityID.alertOK)
+    } message: { presented in
+      if let detail = presented.detail { Text(verbatim: detail) }
+    }
+  }
+}
+
+private struct ShelfChips: View {
+  let shelves: ShelfList
+  @Binding var selection: UUID?
+
+  var body: some View {
+    ScrollView(.horizontal) {
+      HStack(spacing: Spacing.space2) {
+        ShadowTag(
+          Text("All Shelves", tableName: "Library"), identifier: LibraryAccessibilityID.shelvesAll,
+          isSelected: Binding(get: { selection == nil }, set: { if $0 { selection = nil } }))
+        ForEach(shelves.shelves, id: \.shelf.id) { summary in
+          ShadowTag(
+            Text(verbatim: summary.shelf.name), identifier: LibraryAccessibilityID.shelfChip(summary.shelf.id),
+            isSelected: Binding(get: { selection == summary.shelf.id }, set: { selection = $0 ? summary.shelf.id : nil }))
+        }
+      }
+    }
+    .scrollIndicators(.hidden)
+  }
+}

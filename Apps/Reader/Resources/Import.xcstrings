@@ -1,13 +1,484 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Import": {
-      "extractionState": "manual",
+    "%@ is larger than an image may be.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Import"
+            "value": "%@ is larger than an image may be."
+          }
+        }
+      }
+    },
+    "%@ isn’t an image format the reader can show.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ isn’t an image format the reader can show."
+          }
+        }
+      }
+    },
+    "%lld chapters have no checksum, so damage to them can’t be detected.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chapter has no checksum, so damage to it can’t be detected."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chapters have no checksum, so damage to them can’t be detected."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "Add to Library": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Library"
+          }
+        }
+      }
+    },
+    "Already in your library": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already in your library"
+          }
+        }
+      }
+    },
+    "An image was left out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An image was left out"
+          }
+        }
+      }
+    },
+    "Another file is being imported. Try again when it’s done.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another file is being imported. Try again when it’s done."
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Chapter %lld doesn’t match the checksum the file records, so the file was changed or damaged.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter %lld doesn’t match the checksum the file records, so the file was changed or damaged."
+          }
+        }
+      }
+    },
+    "Chapter %lld is listed in the file but missing from it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter %lld is listed in the file but missing from it."
+          }
+        }
+      }
+    },
+    "Chapters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapters"
+          }
+        }
+      }
+    },
+    "Chapters are matched by number": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapters are matched by number"
+          }
+        }
+      }
+    },
+    "Chapters missing from this file stay readable and are marked as no longer in the source.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapters missing from this file stay readable and are marked as no longer in the source."
+          }
+        }
+      }
+    },
+    "New chapters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New chapters"
+          }
+        }
+      }
+    },
+    "New to your library": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New to your library"
+          }
+        }
+      }
+    },
+    "No longer in source": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No longer in source"
+          }
+        }
+      }
+    },
+    "Nothing to change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to change"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Reading the file…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the file…"
+          }
+        }
+      }
+    },
+    "Revised chapters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revised chapters"
+          }
+        }
+      }
+    },
+    "Some chapters can’t be checked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some chapters can’t be checked"
+          }
+        }
+      }
+    },
+    "Storing chapters…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storing chapters…"
+          }
+        }
+      }
+    },
+    "The file couldn’t be opened. If it’s in iCloud Drive, download it and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file couldn’t be opened. If it’s in iCloud Drive, download it and try again."
+          }
+        }
+      }
+    },
+    "The file lists %@ but doesn’t contain it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file lists %@ but doesn’t contain it."
+          }
+        }
+      }
+    },
+    "The novel couldn’t be stored on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The novel couldn’t be stored on this device."
+          }
+        }
+      }
+    },
+    "The novel is added to your library and stays readable without a connection.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The novel is added to your library and stays readable without a connection."
+          }
+        }
+      }
+    },
+    "The review no longer matches the file. Open it again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The review no longer matches the file. Open it again."
+          }
+        }
+      }
+    },
+    "This file doesn’t name its chapters, so they’re matched by number. If chapters were inserted or reordered, your place may move.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file doesn’t name its chapters, so they’re matched by number. If chapters were inserted or reordered, your place may move."
+          }
+        }
+      }
+    },
+    "This file doesn’t name its chapters, so they’re matched by their numbers.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file doesn’t name its chapters, so they’re matched by their numbers."
+          }
+        }
+      }
+    },
+    "This file holds a title or text longer than a reading copy may.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file holds a title or text longer than a reading copy may."
+          }
+        }
+      }
+    },
+    "This file is damaged or can’t be read safely.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is damaged or can’t be read safely."
+          }
+        }
+      }
+    },
+    "This file is larger than a reading copy may be.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is larger than a reading copy may be."
+          }
+        }
+      }
+    },
+    "This file isn’t a reading copy of a novel. In Novel Forge, export a reading copy (.novel) and open that.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file isn’t a reading copy of a novel. In Novel Forge, export a reading copy (.novel) and open that."
+          }
+        }
+      }
+    },
+    "This file matches the novel in your library.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file matches the novel in your library."
+          }
+        }
+      }
+    },
+    "This is a Novel Forge project archive, which holds the author’s private notes. Export a reading copy (.novel) from Novel Forge instead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a Novel Forge project archive, which holds the author’s private notes. Export a reading copy (.novel) from Novel Forge instead."
+          }
+        }
+      }
+    },
+    "This novel is already being imported.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This novel is already being imported."
+          }
+        }
+      }
+    },
+    "This reading copy is damaged and can’t be imported.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This reading copy is damaged and can’t be imported."
+          }
+        }
+      }
+    },
+    "This reading copy was made by a newer version of Novel Forge. Update Shadow Reader to open it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This reading copy was made by a newer version of Novel Forge. Update Shadow Reader to open it."
+          }
+        }
+      }
+    },
+    "To store": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To store"
+          }
+        }
+      }
+    },
+    "Two chapters in this file would be stored as the same chapter, so it can’t be imported.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two chapters in this file would be stored as the same chapter, so it can’t be imported."
+          }
+        }
+      }
+    },
+    "Unchanged": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unchanged"
+          }
+        }
+      }
+    },
+    "Update": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update"
+          }
+        }
+      }
+    },
+    "Update Novel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Novel"
+          }
+        }
+      }
+    },
+    "What this file changes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What this file changes"
+          }
+        }
+      }
+    },
+    "Your library changed while you were reviewing this file. Open it again to see what it changes now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your library changed while you were reviewing this file. Open it again to see what it changes now."
+          }
+        }
+      }
+    },
+    "Your place, bookmarks and status are kept. Unchanged chapters aren’t stored again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your place, bookmarks and status are kept. Unchanged chapters aren’t stored again."
           }
         }
       }
