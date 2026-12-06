@@ -60,6 +60,8 @@ The generator resolves aliases, requires a value for both light and dark (and ta
 - `warningOnSolid` on `warningSolidStrong`; `neutralOnSolid` on `neutralSolid`.
 - `textPrimary` on `bgHover`, `bgPressed` and `surfaceWell`.
 - White (`onAccent`) on every swipe-action tile kind.
+- The reader's Paper and Black themes: `readerPaperTextPrimary`, `…Secondary` and `…Tertiary` on `readerPaperSurface`, and the `readerBlack…` text on `readerBlackSurface`. Both themes look the same in light and dark.
+- Every `CoverPalette`: `cover…Ink` on `cover…Ground` and `cover…OnTint` on `cover…Tint` at 4.5:1; `cover…Accent` on `cover…Ground` at 3:1 (ornament, never text).
 
 With Increase Contrast, `textPrimary`, `textSecondary`, `textTertiary` and `textPlaceholder` reach 7:1 on the same four surfaces. A token takes its own values for it from `light-increased` and `dark-increased` in `Design/tokens.json`; `ShadowColorToken.color` follows the system setting, and `rgba(for:increasedContrast:)` gives the values.
 

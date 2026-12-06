@@ -296,4 +296,124 @@ nonisolated public enum ShadowColor {
 
   /// Selected row in a focused Mac table or sidebar. Label switches to on-accent.
   public static let selectionRow: Color = ShadowColorToken.selectionRow.color
+
+  /// Reading page of the Paper reader theme: a warm sepia sheet. Same in light and dark.
+  public static let readerPaperSurface: Color = ShadowColorToken.readerPaperSurface.color
+
+  /// Body text on reader-paper-surface. At least 10:1.
+  public static let readerPaperTextPrimary: Color = ShadowColorToken.readerPaperTextPrimary.color
+
+  /// Chapter titles, running heads and controls on reader-paper-surface. At least 6:1.
+  public static let readerPaperTextSecondary: Color = ShadowColorToken.readerPaperTextSecondary.color
+
+  /// Footers, page numbers and hints on reader-paper-surface. At least 4.5:1.
+  public static let readerPaperTextTertiary: Color = ShadowColorToken.readerPaperTextTertiary.color
+
+  /// Dividers and hairlines on reader-paper-surface. Not text; 1.3:1 by design.
+  public static let readerPaperRule: Color = ShadowColorToken.readerPaperRule.color
+
+  /// Reading page of the Black reader theme: true black for OLED. Same in light and dark.
+  public static let readerBlackSurface: Color = ShadowColorToken.readerBlackSurface.color
+
+  /// Body text on reader-black-surface, softened so it does not glare. At least 10:1.
+  public static let readerBlackTextPrimary: Color = ShadowColorToken.readerBlackTextPrimary.color
+
+  /// Chapter titles, running heads and controls on reader-black-surface. At least 6:1.
+  public static let readerBlackTextSecondary: Color = ShadowColorToken.readerBlackTextSecondary.color
+
+  /// Footers, page numbers and hints on reader-black-surface. At least 4.5:1.
+  public static let readerBlackTextTertiary: Color = ShadowColorToken.readerBlackTextTertiary.color
+
+  /// Dividers and hairlines on reader-black-surface. Not text; 1.5:1 by design.
+  public static let readerBlackRule: Color = ShadowColorToken.readerBlackRule.color
+
+  /// Paper of the slate generated cover. Same in light and dark; cover-slate-ink and cover-slate-accent sit on it.
+  public static let coverSlateGround: Color = ShadowColorToken.coverSlateGround.color
+
+  /// Title and author on cover-slate-ground. At least 4.5:1.
+  public static let coverSlateInk: Color = ShadowColorToken.coverSlateInk.color
+
+  /// Ornament and rules on cover-slate-ground. Decorative, at least 3:1; never text.
+  public static let coverSlateAccent: Color = ShadowColorToken.coverSlateAccent.color
+
+  /// Band, plate or frame fill of the slate generated cover; the secondary ground. Text on it is cover-slate-on-tint.
+  public static let coverSlateTint: Color = ShadowColorToken.coverSlateTint.color
+
+  /// Title on cover-slate-tint. At least 4.5:1.
+  public static let coverSlateOnTint: Color = ShadowColorToken.coverSlateOnTint.color
+
+  /// Paper of the teal generated cover. Same in light and dark; cover-teal-ink and cover-teal-accent sit on it.
+  public static let coverTealGround: Color = ShadowColorToken.coverTealGround.color
+
+  /// Title and author on cover-teal-ground. At least 4.5:1.
+  public static let coverTealInk: Color = ShadowColorToken.coverTealInk.color
+
+  /// Ornament and rules on cover-teal-ground. Decorative, at least 3:1; never text.
+  public static let coverTealAccent: Color = ShadowColorToken.coverTealAccent.color
+
+  /// Band, plate or frame fill of the teal generated cover; the secondary ground. Text on it is cover-teal-on-tint.
+  public static let coverTealTint: Color = ShadowColorToken.coverTealTint.color
+
+  /// Title on cover-teal-tint. At least 4.5:1.
+  public static let coverTealOnTint: Color = ShadowColorToken.coverTealOnTint.color
+
+  /// Paper of the plum generated cover. Same in light and dark; cover-plum-ink and cover-plum-accent sit on it.
+  public static let coverPlumGround: Color = ShadowColorToken.coverPlumGround.color
+
+  /// Title and author on cover-plum-ground. At least 4.5:1.
+  public static let coverPlumInk: Color = ShadowColorToken.coverPlumInk.color
+
+  /// Ornament and rules on cover-plum-ground. Decorative, at least 3:1; never text.
+  public static let coverPlumAccent: Color = ShadowColorToken.coverPlumAccent.color
+
+  /// Band, plate or frame fill of the plum generated cover; the secondary ground. Text on it is cover-plum-on-tint.
+  public static let coverPlumTint: Color = ShadowColorToken.coverPlumTint.color
+
+  /// Title on cover-plum-tint. At least 4.5:1.
+  public static let coverPlumOnTint: Color = ShadowColorToken.coverPlumOnTint.color
+
+  /// Paper of the ochre generated cover. Same in light and dark; cover-ochre-ink and cover-ochre-accent sit on it.
+  public static let coverOchreGround: Color = ShadowColorToken.coverOchreGround.color
+
+  /// Title and author on cover-ochre-ground. At least 4.5:1.
+  public static let coverOchreInk: Color = ShadowColorToken.coverOchreInk.color
+
+  /// Ornament and rules on cover-ochre-ground. Decorative, at least 3:1; never text.
+  public static let coverOchreAccent: Color = ShadowColorToken.coverOchreAccent.color
+
+  /// Band, plate or frame fill of the ochre generated cover; the secondary ground. Text on it is cover-ochre-on-tint.
+  public static let coverOchreTint: Color = ShadowColorToken.coverOchreTint.color
+
+  /// Title on cover-ochre-tint. At least 4.5:1.
+  public static let coverOchreOnTint: Color = ShadowColorToken.coverOchreOnTint.color
+
+  /// Paper of the rose generated cover. Same in light and dark; cover-rose-ink and cover-rose-accent sit on it.
+  public static let coverRoseGround: Color = ShadowColorToken.coverRoseGround.color
+
+  /// Title and author on cover-rose-ground. At least 4.5:1.
+  public static let coverRoseInk: Color = ShadowColorToken.coverRoseInk.color
+
+  /// Ornament and rules on cover-rose-ground. Decorative, at least 3:1; never text.
+  public static let coverRoseAccent: Color = ShadowColorToken.coverRoseAccent.color
+
+  /// Band, plate or frame fill of the rose generated cover; the secondary ground. Text on it is cover-rose-on-tint.
+  public static let coverRoseTint: Color = ShadowColorToken.coverRoseTint.color
+
+  /// Title on cover-rose-tint. At least 4.5:1.
+  public static let coverRoseOnTint: Color = ShadowColorToken.coverRoseOnTint.color
+
+  /// Paper of the indigo generated cover. Same in light and dark; cover-indigo-ink and cover-indigo-accent sit on it.
+  public static let coverIndigoGround: Color = ShadowColorToken.coverIndigoGround.color
+
+  /// Title and author on cover-indigo-ground. At least 4.5:1.
+  public static let coverIndigoInk: Color = ShadowColorToken.coverIndigoInk.color
+
+  /// Ornament and rules on cover-indigo-ground. Decorative, at least 3:1; never text.
+  public static let coverIndigoAccent: Color = ShadowColorToken.coverIndigoAccent.color
+
+  /// Band, plate or frame fill of the indigo generated cover; the secondary ground. Text on it is cover-indigo-on-tint.
+  public static let coverIndigoTint: Color = ShadowColorToken.coverIndigoTint.color
+
+  /// Title on cover-indigo-tint. At least 4.5:1.
+  public static let coverIndigoOnTint: Color = ShadowColorToken.coverIndigoOnTint.color
 }

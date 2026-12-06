@@ -96,6 +96,46 @@ nonisolated public enum ShadowColorToken: String, CaseIterable, Sendable {
   case glassRim = "glass-rim"
   case glassRimSoft = "glass-rim-soft"
   case selectionRow = "selection-row"
+  case readerPaperSurface = "reader-paper-surface"
+  case readerPaperTextPrimary = "reader-paper-text-primary"
+  case readerPaperTextSecondary = "reader-paper-text-secondary"
+  case readerPaperTextTertiary = "reader-paper-text-tertiary"
+  case readerPaperRule = "reader-paper-rule"
+  case readerBlackSurface = "reader-black-surface"
+  case readerBlackTextPrimary = "reader-black-text-primary"
+  case readerBlackTextSecondary = "reader-black-text-secondary"
+  case readerBlackTextTertiary = "reader-black-text-tertiary"
+  case readerBlackRule = "reader-black-rule"
+  case coverSlateGround = "cover-slate-ground"
+  case coverSlateInk = "cover-slate-ink"
+  case coverSlateAccent = "cover-slate-accent"
+  case coverSlateTint = "cover-slate-tint"
+  case coverSlateOnTint = "cover-slate-on-tint"
+  case coverTealGround = "cover-teal-ground"
+  case coverTealInk = "cover-teal-ink"
+  case coverTealAccent = "cover-teal-accent"
+  case coverTealTint = "cover-teal-tint"
+  case coverTealOnTint = "cover-teal-on-tint"
+  case coverPlumGround = "cover-plum-ground"
+  case coverPlumInk = "cover-plum-ink"
+  case coverPlumAccent = "cover-plum-accent"
+  case coverPlumTint = "cover-plum-tint"
+  case coverPlumOnTint = "cover-plum-on-tint"
+  case coverOchreGround = "cover-ochre-ground"
+  case coverOchreInk = "cover-ochre-ink"
+  case coverOchreAccent = "cover-ochre-accent"
+  case coverOchreTint = "cover-ochre-tint"
+  case coverOchreOnTint = "cover-ochre-on-tint"
+  case coverRoseGround = "cover-rose-ground"
+  case coverRoseInk = "cover-rose-ink"
+  case coverRoseAccent = "cover-rose-accent"
+  case coverRoseTint = "cover-rose-tint"
+  case coverRoseOnTint = "cover-rose-on-tint"
+  case coverIndigoGround = "cover-indigo-ground"
+  case coverIndigoInk = "cover-indigo-ink"
+  case coverIndigoAccent = "cover-indigo-accent"
+  case coverIndigoTint = "cover-indigo-tint"
+  case coverIndigoOnTint = "cover-indigo-on-tint"
 
   public var light: ShadowRGBA {
     switch self {
@@ -194,6 +234,46 @@ nonisolated public enum ShadowColorToken: String, CaseIterable, Sendable {
     case .glassRim: ShadowRGBA(hex: 0xFFFFFF, alpha: 0.95)
     case .glassRimSoft: ShadowRGBA(hex: 0xFFFFFF, alpha: 0.4)
     case .selectionRow: ShadowRGBA(hex: 0x4F46E5)
+    case .readerPaperSurface: ShadowRGBA(hex: 0xF2E8D3)
+    case .readerPaperTextPrimary: ShadowRGBA(hex: 0x3A3126)
+    case .readerPaperTextSecondary: ShadowRGBA(hex: 0x5C4F3D)
+    case .readerPaperTextTertiary: ShadowRGBA(hex: 0x6B5D48)
+    case .readerPaperRule: ShadowRGBA(hex: 0xD8CBB0)
+    case .readerBlackSurface: ShadowRGBA(hex: 0x000000)
+    case .readerBlackTextPrimary: ShadowRGBA(hex: 0xC8CDD4)
+    case .readerBlackTextSecondary: ShadowRGBA(hex: 0x9CA3AF)
+    case .readerBlackTextTertiary: ShadowRGBA(hex: 0x8A919E)
+    case .readerBlackRule: ShadowRGBA(hex: 0x2A2D33)
+    case .coverSlateGround: ShadowRGBA(hex: 0xE4E8EC)
+    case .coverSlateInk: ShadowRGBA(hex: 0x1F2A36)
+    case .coverSlateAccent: ShadowRGBA(hex: 0x5B6C80)
+    case .coverSlateTint: ShadowRGBA(hex: 0x34475A)
+    case .coverSlateOnTint: ShadowRGBA(hex: 0xEEF1F6)
+    case .coverTealGround: ShadowRGBA(hex: 0xEAF1EC)
+    case .coverTealInk: ShadowRGBA(hex: 0x143D36)
+    case .coverTealAccent: ShadowRGBA(hex: 0x2F8070)
+    case .coverTealTint: ShadowRGBA(hex: 0x1F5F55)
+    case .coverTealOnTint: ShadowRGBA(hex: 0xF4EFE2)
+    case .coverPlumGround: ShadowRGBA(hex: 0xF1E5EB)
+    case .coverPlumInk: ShadowRGBA(hex: 0x3B1F33)
+    case .coverPlumAccent: ShadowRGBA(hex: 0xA04E7C)
+    case .coverPlumTint: ShadowRGBA(hex: 0x5A2F48)
+    case .coverPlumOnTint: ShadowRGBA(hex: 0xF8ECF1)
+    case .coverOchreGround: ShadowRGBA(hex: 0xF3E6C4)
+    case .coverOchreInk: ShadowRGBA(hex: 0x4A3410)
+    case .coverOchreAccent: ShadowRGBA(hex: 0x9C6618)
+    case .coverOchreTint: ShadowRGBA(hex: 0x8A5A12)
+    case .coverOchreOnTint: ShadowRGBA(hex: 0xFBF1D9)
+    case .coverRoseGround: ShadowRGBA(hex: 0xF6E1DC)
+    case .coverRoseInk: ShadowRGBA(hex: 0x5A1F24)
+    case .coverRoseAccent: ShadowRGBA(hex: 0xC04A52)
+    case .coverRoseTint: ShadowRGBA(hex: 0x8F2F39)
+    case .coverRoseOnTint: ShadowRGBA(hex: 0xFDEEEA)
+    case .coverIndigoGround: ShadowRGBA(hex: 0xE5E8F3)
+    case .coverIndigoInk: ShadowRGBA(hex: 0x1C2250)
+    case .coverIndigoAccent: ShadowRGBA(hex: 0x5B5EC0)
+    case .coverIndigoTint: ShadowRGBA(hex: 0x3B3F87)
+    case .coverIndigoOnTint: ShadowRGBA(hex: 0xEEF0FB)
     }
   }
 
@@ -294,6 +374,46 @@ nonisolated public enum ShadowColorToken: String, CaseIterable, Sendable {
     case .glassRim: ShadowRGBA(hex: 0xFFFFFF, alpha: 0.28)
     case .glassRimSoft: ShadowRGBA(hex: 0xFFFFFF, alpha: 0.08)
     case .selectionRow: ShadowRGBA(hex: 0x5B5CEB)
+    case .readerPaperSurface: ShadowRGBA(hex: 0xF2E8D3)
+    case .readerPaperTextPrimary: ShadowRGBA(hex: 0x3A3126)
+    case .readerPaperTextSecondary: ShadowRGBA(hex: 0x5C4F3D)
+    case .readerPaperTextTertiary: ShadowRGBA(hex: 0x6B5D48)
+    case .readerPaperRule: ShadowRGBA(hex: 0xD8CBB0)
+    case .readerBlackSurface: ShadowRGBA(hex: 0x000000)
+    case .readerBlackTextPrimary: ShadowRGBA(hex: 0xC8CDD4)
+    case .readerBlackTextSecondary: ShadowRGBA(hex: 0x9CA3AF)
+    case .readerBlackTextTertiary: ShadowRGBA(hex: 0x8A919E)
+    case .readerBlackRule: ShadowRGBA(hex: 0x2A2D33)
+    case .coverSlateGround: ShadowRGBA(hex: 0xE4E8EC)
+    case .coverSlateInk: ShadowRGBA(hex: 0x1F2A36)
+    case .coverSlateAccent: ShadowRGBA(hex: 0x5B6C80)
+    case .coverSlateTint: ShadowRGBA(hex: 0x34475A)
+    case .coverSlateOnTint: ShadowRGBA(hex: 0xEEF1F6)
+    case .coverTealGround: ShadowRGBA(hex: 0xEAF1EC)
+    case .coverTealInk: ShadowRGBA(hex: 0x143D36)
+    case .coverTealAccent: ShadowRGBA(hex: 0x2F8070)
+    case .coverTealTint: ShadowRGBA(hex: 0x1F5F55)
+    case .coverTealOnTint: ShadowRGBA(hex: 0xF4EFE2)
+    case .coverPlumGround: ShadowRGBA(hex: 0xF1E5EB)
+    case .coverPlumInk: ShadowRGBA(hex: 0x3B1F33)
+    case .coverPlumAccent: ShadowRGBA(hex: 0xA04E7C)
+    case .coverPlumTint: ShadowRGBA(hex: 0x5A2F48)
+    case .coverPlumOnTint: ShadowRGBA(hex: 0xF8ECF1)
+    case .coverOchreGround: ShadowRGBA(hex: 0xF3E6C4)
+    case .coverOchreInk: ShadowRGBA(hex: 0x4A3410)
+    case .coverOchreAccent: ShadowRGBA(hex: 0x9C6618)
+    case .coverOchreTint: ShadowRGBA(hex: 0x8A5A12)
+    case .coverOchreOnTint: ShadowRGBA(hex: 0xFBF1D9)
+    case .coverRoseGround: ShadowRGBA(hex: 0xF6E1DC)
+    case .coverRoseInk: ShadowRGBA(hex: 0x5A1F24)
+    case .coverRoseAccent: ShadowRGBA(hex: 0xC04A52)
+    case .coverRoseTint: ShadowRGBA(hex: 0x8F2F39)
+    case .coverRoseOnTint: ShadowRGBA(hex: 0xFDEEEA)
+    case .coverIndigoGround: ShadowRGBA(hex: 0xE5E8F3)
+    case .coverIndigoInk: ShadowRGBA(hex: 0x1C2250)
+    case .coverIndigoAccent: ShadowRGBA(hex: 0x5B5EC0)
+    case .coverIndigoTint: ShadowRGBA(hex: 0x3B3F87)
+    case .coverIndigoOnTint: ShadowRGBA(hex: 0xEEF0FB)
     }
   }
 

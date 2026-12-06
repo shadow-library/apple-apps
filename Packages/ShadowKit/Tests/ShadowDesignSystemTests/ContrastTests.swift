@@ -49,6 +49,11 @@ struct ContrastCase: Sendable, CustomTestStringConvertible {
     + pairs([.neutralOnSolid], on: [.neutralSolid])
     + pairs([.textPrimary], on: [.bgHover, .bgPressed, .surfaceWell])
     + pairs([.accentText], on: [.surfaceCard])
+    + pairs([.readerPaperTextPrimary, .readerPaperTextSecondary, .readerPaperTextTertiary], on: [.readerPaperSurface])
+    + pairs([.readerBlackTextPrimary, .readerBlackTextSecondary, .readerBlackTextTertiary], on: [.readerBlackSurface])
+    + CoverPalette.all.flatMap { pairs([$0.ink], on: [$0.ground]) + pairs([$0.onTint], on: [$0.tint]) }
+
+  static let coverOrnaments: [Self] = CoverPalette.all.flatMap { pairs([$0.accent], on: [$0.ground]) }
 }
 
 @Suite("Text contrast")
@@ -99,6 +104,21 @@ struct ContrastTests {
     arguments: ContrastCase.pairs([.borderControl], on: [.surfaceCard, .surfaceApp, .surfaceRaised, .surfaceWell]))
   func reachesControlOutlineContrast(pair: ContrastCase) {
     #expect(pair.ratio >= 3, "\(pair.testDescription) is \(pair.ratio):1")
+  }
+
+  @Test("should reach 3:1 for every cover ornament on its ground", arguments: ContrastCase.coverOrnaments)
+  func reachesCoverOrnamentContrast(pair: ContrastCase) {
+    #expect(pair.ratio >= 3, "\(pair.testDescription) is \(pair.ratio):1")
+  }
+
+  @Test("should keep reader Paper and Black the same in light and dark")
+  func readerThemesIgnoreAppearance() {
+    let tokens: [ShadowColorToken] = [
+      .readerPaperSurface, .readerPaperTextPrimary, .readerPaperTextSecondary, .readerPaperTextTertiary, .readerPaperRule,
+      .readerBlackSurface, .readerBlackTextPrimary, .readerBlackTextSecondary, .readerBlackTextTertiary, .readerBlackRule,
+    ]
+    for token in tokens { #expect(token.light == token.dark, "\(token.rawValue)") }
+    #expect(ShadowColorToken.readerBlackSurface.light == ShadowRGBA(red: 0, green: 0, blue: 0))
   }
 
   @Test("should compute WCAG contrast at its extremes")
