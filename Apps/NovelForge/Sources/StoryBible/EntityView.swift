@@ -10,6 +10,13 @@ struct EntityView: View {
   @State private var generation = 0
   @State private var editing: EditTarget?
   @State private var confirmingRemoval = false
+  @State private var images: ImagesModel
+
+  init(model: StoryBibleModel, key: String) {
+    self.model = model
+    self.key = key
+    _images = State(initialValue: ImagesModel(context: model.context))
+  }
 
   var body: some View {
     content
@@ -18,6 +25,7 @@ struct EntityView: View {
         let input = EntityReading.Input(novel: model.context.novel, entity: key)
         await observer.run { store.observe(EntityReading.self, input) }
       }
+      .task { await images.observe() }
       .sheet(item: $editing) { target in EntityFormSheet(mode: .edit(target.entity), model: model) { _ in } }
   }
 
@@ -44,6 +52,7 @@ struct EntityView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         header(entity)
+        if entity.type == .known(.character) { PortraitsSection(model: images, entity: entity.entity) }
         field(entity.type == .known(.character) ? Text("Who they are", tableName: "StoryBible") : Text("About", tableName: "StoryBible"), entity.body)
         if entity.type == .known(.character) || entity.motivation?.isEmpty == false { field(Text("Wants", tableName: "StoryBible"), entity.motivation) }
         field(Text("Appearance", tableName: "StoryBible"), entity.appearance)

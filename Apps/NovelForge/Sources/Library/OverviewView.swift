@@ -9,12 +9,14 @@ struct OverviewView: View {
   @State private var observer = ReadObserver<NovelOverview>()
   @State private var checklist: ChecklistModel
   @State private var exporter: ExportModel
+  @State private var images: ImagesModel
   @State private var generation = 0
 
   init(context: NovelContext) {
     self.context = context
     _checklist = State(initialValue: ChecklistModel(context: context))
     _exporter = State(initialValue: ExportModel(context: context))
+    _images = State(initialValue: ImagesModel(context: context))
   }
 
   var body: some View {
@@ -26,6 +28,7 @@ struct OverviewView: View {
         await observer.run { store.observe(NovelOverview.self, novel) }
       }
       .task(id: checklist.generation) { await checklist.observe() }
+      .task { await images.observe() }
       .novelExporter(exporter)
   }
 
@@ -74,6 +77,7 @@ struct OverviewView: View {
         header(novel)
         if novel.archived { archivedBanner(novel) }
         ChecklistCardView(model: checklist)
+        NovelImagesCard(model: images, chapters: overview.chapters.value?.known ?? 1)
         chapterStats(overview.chapters)
         storyStats(overview)
       }
