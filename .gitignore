@@ -31,3 +31,4 @@ ui-test-results/
 # Agent scratch space
 scratch-pad/
 .worktrees/
+.playwright-mcp/
