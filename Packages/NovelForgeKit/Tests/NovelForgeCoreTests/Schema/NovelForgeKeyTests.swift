@@ -145,6 +145,7 @@ struct NovelForgeKeyTests {
       .characterKnowledge: "n:ca7c6f16259f05a686743e33f908a32c365acba3", .page: "n:e9f22938281a023e4cde8274206e9520f4b214a4",
       .chapterPlan: "n:d9776391406114475540f661b90be54986e72be6", .draft: "n:c375a907d001ad7fab5eecaa973cf1a68b56cbcb",
       .finalChapter: "n:26792fb64b234503b40b705131127714d6a095d0", .authorNotes: "n:424386a6c8407d0bf63d2396ba6765798ae94e5b",
+      .image: "n:80b53fb35d7c32d793d90371f6ef156e3c6c8f99",
       .proposalChange: "n:f94891d877a63823a3aa6800423f2be0cc35c176", .reviewRemedy: "n:6b34e188cdb88fec0e64a473bf1e317698ad74dd",
       .finalizeDecision: "n:44a67526add243fab096ee116998fac7e5b5dc14",
     ]

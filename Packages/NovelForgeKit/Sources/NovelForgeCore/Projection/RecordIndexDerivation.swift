@@ -140,6 +140,7 @@ public struct RecordIndexDerivation: Derivation {
     case .notebookEntry: appended(NotebookEntryRecord.self, ref, state)
     case .notebookWithdrawal: appended(NotebookWithdrawalRecord.self, ref, state)
     case .authorNotes: kept(AuthorNotesRecord.self, ref, state)
+    case .image: kept(ImageRecord.self, ref, state)
     case .chapterReview: chapterAppended(ChapterReviewRecord.self, ref, state)
     case .reviewRemedy: kept(ReviewRemedyRecord.self, ref, state)
     case .finalizeReview: chapterAppended(FinalizeReviewRecord.self, ref, state)

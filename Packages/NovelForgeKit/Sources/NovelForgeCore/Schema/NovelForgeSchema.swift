@@ -4,7 +4,7 @@ import ShadowStore
 import ShadowSync
 
 public enum NovelForgeSchema {
-  public static let version = 6
+  public static let version = 7
 
   // apps/novel-forge-server/src/common/draft-history.ts:10
   static let revisionLimit = 50
@@ -17,6 +17,7 @@ public enum NovelForgeSchema {
     removableRecord(.mystery, registers(MysteryField.self)),
     removableRecord(.secret, registers(SecretField.self)),
     removableRecord(.entity, registers(EntityField.self)),
+    removableRecord(.image, registers(ImageField.self)),
     removableRecord(.characterKnowledge, registers(CharacterKnowledgeField.self)),
     document(.page, fields: removable([:])),
     document(.chapterPlan, fields: removable([:]), marks: ChapterPlanMark.allCases.map(\.rawValue)),

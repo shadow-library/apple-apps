@@ -89,6 +89,17 @@ public enum EntityField: String, CaseIterable {
   case age
 }
 
+public enum ImageField: String, CaseIterable {
+  case role
+  case entity
+  case chapter
+  case blob
+  case contentType = "content_type"
+  case byteCount = "byte_count"
+  case caption
+  case position
+}
+
 public enum CharacterKnowledgeField: String, CaseIterable {
   case reveal
 }

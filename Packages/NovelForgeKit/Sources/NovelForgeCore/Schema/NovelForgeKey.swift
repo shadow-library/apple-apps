@@ -77,6 +77,7 @@ public struct NovelForgeKey: Hashable, Sendable {
     case draft(chapter: Int)
     case finalChapter(chapter: Int)
     case authorNotes
+    case image(String)
     case proposalChange(proposal: UUID, index: Int)
     case reviewRemedy(review: UUID, finding: String)
     case finalizeDecision(chapter: Int, draftRevision: String, item: String)
@@ -120,6 +121,7 @@ public struct NovelForgeKey: Hashable, Sendable {
     case .draft: components = .draft(chapter: try reader.integer("chapter"))
     case .finalChapter: components = .finalChapter(chapter: try reader.integer("chapter"))
     case .authorNotes: components = .authorNotes
+    case .image: components = .image(try reader.text("image"))
     case .proposalChange: components = .proposalChange(proposal: try reader.uuid("proposal"), index: try reader.integer("index"))
     case .reviewRemedy: components = .reviewRemedy(review: try reader.uuid("review"), finding: try reader.text("finding"))
     case .finalizeDecision:
@@ -162,6 +164,7 @@ public struct NovelForgeKey: Hashable, Sendable {
   public static func characterKnowledge(novel: UUID, fact: String, entity: String) -> EntityRef { characterKnowledgeKey(novel: novel, fact: fact, entity: entity).ref }
   public static func page(novel: UUID, section: BiblePageSection, slug: String) -> EntityRef { pageKey(novel: novel, section: section, slug: slug).ref }
   public static func authorNotes(novel: UUID) -> EntityRef { authorNotesKey(novel: novel).ref }
+  public static func image(novel: UUID, key: String) -> EntityRef { imageKey(novel: novel, image: key).ref }
   public static func reviewRemedy(novel: UUID, review: UUID, finding: String) -> EntityRef { reviewRemedyKey(novel: novel, review: review, finding: finding).ref }
 
   public static func chapterPlan(novel: UUID, chapter: Int) throws(NovelForgeKeyError) -> EntityRef { try chapterPlanKey(novel: novel, chapter: chapter).ref }
@@ -195,6 +198,7 @@ public struct NovelForgeKey: Hashable, Sendable {
     case .page: ["section", "slug"]
     case .chapterPlan, .draft, .finalChapter: ["chapter"]
     case .authorNotes: []
+    case .image: ["image"]
     case .proposalChange: ["proposal", "index"]
     case .reviewRemedy: ["review", "finding"]
     case .finalizeDecision: ["chapter", "draft_revision", "item"]
@@ -215,6 +219,7 @@ extension NovelForgeKey {
   }
   public static func pageKey(novel: UUID, section: BiblePageSection, slug: String) -> NovelForgeKey { NovelForgeKey(unchecked: novel, .page(section: .known(section), slug: slug)) }
   public static func authorNotesKey(novel: UUID) -> NovelForgeKey { NovelForgeKey(unchecked: novel, .authorNotes) }
+  public static func imageKey(novel: UUID, image: String) -> NovelForgeKey { NovelForgeKey(unchecked: novel, .image(image)) }
   public static func chapterPlanKey(novel: UUID, chapter: Int) throws(NovelForgeKeyError) -> NovelForgeKey { try NovelForgeKey(novel: novel, .chapterPlan(chapter: chapter)) }
   public static func draftKey(novel: UUID, chapter: Int) throws(NovelForgeKeyError) -> NovelForgeKey { try NovelForgeKey(novel: novel, .draft(chapter: chapter)) }
   public static func finalChapterKey(novel: UUID, chapter: Int) throws(NovelForgeKeyError) -> NovelForgeKey { try NovelForgeKey(novel: novel, .finalChapter(chapter: chapter)) }
@@ -244,6 +249,7 @@ extension NovelForgeKey.Components {
     case .draft: .draft
     case .finalChapter: .finalChapter
     case .authorNotes: .authorNotes
+    case .image: .image
     case .proposalChange: .proposalChange
     case .reviewRemedy: .reviewRemedy
     case .finalizeDecision: .finalizeDecision
@@ -266,6 +272,7 @@ extension NovelForgeKey.Components {
     case .mystery(let key): return .mystery(nfc(key))
     case .secret(let key): return .secret(nfc(key))
     case .entity(let key): return .entity(nfc(key))
+    case .image(let key): return .image(nfc(key))
     case .characterKnowledge(let fact, let entity): return .characterKnowledge(fact: nfc(fact), entity: nfc(entity))
     case .page(let section, let slug): return .page(section: StoredPageSection(rawValue: section.rawValue), slug: nfc(slug))
     case .reviewRemedy(let review, let finding): return .reviewRemedy(review: review, finding: nfc(finding))
@@ -276,7 +283,7 @@ extension NovelForgeKey.Components {
 
   var hashed: [String] {
     switch self {
-    case .volume(let key), .milestone(let key), .thread(let key), .mystery(let key), .secret(let key), .entity(let key): [key]
+    case .volume(let key), .milestone(let key), .thread(let key), .mystery(let key), .secret(let key), .entity(let key), .image(let key): [key]
     case .characterKnowledge(let fact, let entity): [fact, entity]
     case .page(let section, let slug): [section.rawValue, slug]
     case .chapterPlan(let chapter), .draft(let chapter), .finalChapter(let chapter): [String(chapter)]
@@ -295,6 +302,7 @@ extension NovelForgeKey.Components {
     case .mystery(let key): ["mystery": .string(key)]
     case .secret(let key): ["secret": .string(key)]
     case .entity(let key): ["entity": .string(key)]
+    case .image(let key): ["image": .string(key)]
     case .characterKnowledge(let fact, let entity): ["fact": .string(fact), "entity": .string(entity)]
     case .page(let section, let slug): ["section": .string(section.rawValue), "slug": .string(slug)]
     case .chapterPlan(let chapter), .draft(let chapter), .finalChapter(let chapter): ["chapter": .int(Int64(chapter))]

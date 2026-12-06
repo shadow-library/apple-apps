@@ -40,7 +40,7 @@ enum SchemaFixture {
   static func naturalKeys(novel: UUID, text: String = "aria") throws -> [NovelForgeKey] {
     let components: [NovelForgeKey.Components] = [
       .volume(text), .milestone(text), .thread(text), .mystery(text), .secret(text), .entity(text), .characterKnowledge(fact: text, entity: text),
-      .page(section: .known(.world), slug: text), .chapterPlan(chapter: 3), .draft(chapter: 3), .finalChapter(chapter: 3), .authorNotes,
+      .page(section: .known(.world), slug: text), .chapterPlan(chapter: 3), .draft(chapter: 3), .finalChapter(chapter: 3), .authorNotes, .image(text),
       .proposalChange(proposal: proposal, index: 3), .reviewRemedy(review: review, finding: text),
       .finalizeDecision(chapter: 3, draftRevision: draftRevision, item: text),
     ]
