@@ -6,15 +6,26 @@ import ShadowCore
 /// are what counts as the store's data: the import refuses a store holding any entity of them, and an entity of any
 /// other kind. `alongside` writes the caller's own tables in the same transaction.
 public struct StoreImport: Sendable {
+  public enum Guard: Sendable {
+    case storeHoldsNoneOfKinds
+    case eachEntityAbsent
+  }
+
   public let store: VaultStore
   public let entities: [ImportedEntity]
   public let kinds: Set<EntityKind>
+  public let guardedBy: Guard
   public let alongside: @Sendable (Database) throws -> Void
 
-  public init(store: VaultStore, entities: [ImportedEntity], kinds: Set<EntityKind>, alongside: @escaping @Sendable (Database) throws -> Void = { _ in }) {
+  /// `guardedBy` `.eachEntityAbsent` lets a store that holds other data of these kinds take an import, refusing it only when one of its own entities is held already.
+  public init(
+    store: VaultStore, entities: [ImportedEntity], kinds: Set<EntityKind>, guardedBy: Guard = .storeHoldsNoneOfKinds,
+    alongside: @escaping @Sendable (Database) throws -> Void = { _ in }
+  ) {
     self.store = store
     self.entities = entities
     self.kinds = kinds
+    self.guardedBy = guardedBy
     self.alongside = alongside
   }
 }
@@ -39,7 +50,9 @@ extension VaultStore {
 
   private static func importing(_ part: StoreImport, in db: Database, then rest: ArraySlice<StoreImport>) throws -> [[ChangeRecord]] {
     let changes = try part.store.transacting(in: db) { transaction in
-      guard try !transaction.holdsEntities(ofKinds: part.kinds) else { throw StoreError.importRefused("the store already holds data") }
+      if part.guardedBy == .storeHoldsNoneOfKinds {
+        guard try !transaction.holdsEntities(ofKinds: part.kinds) else { throw StoreError.importRefused("the store already holds data") }
+      }
       var changes = [ChangeRecord]()
       for entity in part.entities { changes += try transaction.importEntity(entity) }
       try part.alongside(db)
