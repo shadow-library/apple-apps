@@ -56,7 +56,7 @@ nonisolated final class MemoirJournalFlows: XCTestCase {
           }
         },
         Step("Open the journal again", expected: "The editor is empty.") { context in
-          try context.tap(context.device.choose(phone: NavigationAccessibilityID.logHubRow("journal"), mac: NavigationAccessibilityID.sidebarRow("journal")))
+          try context.tap(context.device.choose(phone: NavigationAccessibilityID.reflectHubRow("journal"), mac: NavigationAccessibilityID.sidebarRow("journal")))
           try context.waitFor(LogAccessibilityID.journalEditor)
         } assertions: { context in
           XCTAssertEqual(context.element(LogAccessibilityID.journalEditor).value as? String ?? "", "", "the discarded text did not come back")

@@ -40,16 +40,16 @@ struct MemoirNavigatorTests {
   @Test("should show the top of the tab's stack in the sidebar")
   func carriesStackTopToSidebar() {
     let navigator = MemoirNavigator(layout: .tabs)
-    navigator.tab = .today
-    navigator.push(.history, in: .today)
-    navigator.push(.ask, in: .today)
+    navigator.tab = .reflect
+    navigator.push(.history, in: .reflect)
+    navigator.push(.ask, in: .reflect)
 
     navigator.layout = .sidebar
 
     #expect(navigator.selection == .ask)
   }
 
-  @Test("should show the tab's root in the sidebar when nothing is pushed, and Log's first screen for Log")
+  @Test("should show the tab's root in the sidebar when nothing is pushed, and Reflect's first screen for Reflect")
   func carriesTabRootToSidebar() {
     let navigator = MemoirNavigator(layout: .tabs)
     navigator.tab = .money
@@ -59,10 +59,10 @@ struct MemoirNavigatorTests {
     #expect(navigator.selection == .money)
 
     navigator.layout = .tabs
-    navigator.tab = .log
+    navigator.tab = .reflect
     navigator.layout = .sidebar
 
-    #expect(navigator.selection == .journal)
+    #expect(navigator.selection == .history)
   }
 
   @Test("should keep the place through a round trip of layouts")
@@ -137,11 +137,11 @@ struct MemoirNavigatorTests {
     #expect(money.selection == .money)
     #expect(money.tab == .money)
 
-    let body = MemoirNavigator(modules: try selection([.body, .money]))
+    let body = MemoirNavigator(modules: try selection([.body]))
     body.layout = .tabs
 
-    #expect(body.tab == .log)
-    #expect(body.paths[.log, default: []].isEmpty)
+    #expect(body.tab == .reflect)
+    #expect(body.paths[.reflect, default: []].isEmpty)
   }
 
   @Test("should fall back to the first shown screen when the sidebar's screen is hidden, dropping its details")
@@ -196,32 +196,31 @@ struct MemoirNavigatorTests {
     #expect(navigator.paths[.plan] == nil)
   }
 
-  @Test("should keep the Log list in place when another device hides one of its screens")
+  @Test("should keep Reflect's list in place when another device hides one of its screens")
   func keepsListingRoot() throws {
     let navigator = MemoirNavigator(layout: .tabs)
-    navigator.tab = .log
+    navigator.tab = .reflect
 
     navigator.modules = try selection([.meals, .body, .money])
 
-    #expect(navigator.tab == .log)
-    #expect(navigator.paths[.log, default: []].isEmpty)
+    #expect(navigator.tab == .reflect)
+    #expect(navigator.paths[.reflect, default: []].isEmpty)
   }
 
-  @Test("should keep the screen on show as Log's root changes under it")
-  func keepsScreenAsLogRootChanges() throws {
+  @Test("should keep a log screen pushed on Reflect while its module stays on, and drop it once hidden")
+  func keepsLogScreenOnReflect() throws {
     let navigator = MemoirNavigator(layout: .tabs, modules: try selection([.journal, .meals, .money]))
-    navigator.tab = .log
-    navigator.push(.journal, in: .log)
+    navigator.tab = .reflect
+    navigator.push(.journal, in: .reflect)
 
     navigator.modules = try selection([.journal, .money])
 
-    #expect(navigator.map.root(of: .log) == .journal)
-    #expect(navigator.paths[.log, default: []].isEmpty)
+    #expect(navigator.paths[.reflect] == [.destination(.journal)])
 
-    navigator.modules = try selection([.journal, .meals, .money])
+    navigator.modules = try selection([.meals, .money])
 
-    #expect(navigator.map.root(of: .log) == nil)
-    #expect(navigator.paths[.log] == [.destination(.journal)])
+    #expect(navigator.tab == .reflect)
+    #expect(navigator.paths[.reflect, default: []].isEmpty)
   }
 
   @Test("should drop a push of a hidden place, so a stale link does nothing")
@@ -458,6 +457,39 @@ struct MemoirNavigatorTests {
 
     #expect(navigator.selection == before)
     #expect(navigator.detailPath.isEmpty)
+  }
+
+  @Test("should open each log choice's form or screen in the tabs", arguments: MemoirLogChoice.allCases)
+  func opensLogChoiceInTabs(choice: MemoirLogChoice) {
+    let navigator = MemoirNavigator(layout: .tabs)
+
+    navigator.log(choice)
+
+    switch choice {
+    case .expense:
+      #expect(navigator.tab == .money)
+      #expect(navigator.paths[.money] == [.money(.newExpense)])
+    case .meal:
+      #expect(navigator.tab == .reflect)
+      #expect(navigator.paths[.reflect] == [.destination(.meals)])
+      #expect(navigator.wantsMealEntry)
+    case .journal, .weight, .sideQuest:
+      #expect(navigator.tab == .reflect)
+      #expect(navigator.paths[.reflect] == [.destination(choice.destination)])
+      #expect(!navigator.wantsMealEntry)
+    }
+  }
+
+  @Test("should open each log choice's form or screen in the sidebar", arguments: MemoirLogChoice.allCases)
+  func opensLogChoiceInSidebar(choice: MemoirLogChoice) {
+    let navigator = MemoirNavigator(layout: .sidebar)
+
+    navigator.log(choice)
+    navigator.consumePendingRoutes(for: choice.destination)
+
+    #expect(navigator.selection == choice.destination)
+    #expect(navigator.detailPath == (choice == .expense ? [.money(.newExpense)] : []))
+    #expect(navigator.wantsMealEntry == (choice == .meal))
   }
 
   @Test("should hold a command's move while unsaved journal text waits for an answer")

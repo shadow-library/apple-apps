@@ -11,6 +11,7 @@ struct MemoirSidebarShell: View {
 
   let context: MemoirScreenContext
   let navigator: MemoirNavigator
+  @State private var isLogging = false
 
   var body: some View {
     NavigationSplitView {
@@ -32,6 +33,9 @@ struct MemoirSidebarShell: View {
       .shadowColumnWidth(.sidebar)
       .toolbar {
         ToolbarItem(placement: Self.syncPlacement) { SyncStatusIndicator().shadowBarItem() }
+        if !navigator.map.logChoices.isEmpty {
+          ToolbarItem { LogSomethingButton { isLogging = true }.shadowBarItem() }
+        }
       }
     } detail: {
       NavigationStack(path: Bindable(navigator).detailPath) {
@@ -40,5 +44,6 @@ struct MemoirSidebarShell: View {
       }
       .id(navigator.selection)
     }
+    .logSomethingSheet(isPresented: $isLogging, navigator: navigator)
   }
 }

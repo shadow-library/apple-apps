@@ -19,9 +19,8 @@ enum MemoirModuleRequirement: Hashable, Sendable {
   }
 }
 
-/// The sidebar sections, tabs, roots and toolbars a module selection shows. A tab shows while its root does (Log while any capture screen does); what
-/// a hidden tab pushed moves to the first tab shown, so Reflect and Settings stay reachable without Today. Log's root is its only capture screen when
-/// one shows, else the list of them.
+/// The sidebar sections, tabs, roots and toolbars a module selection shows. A tab shows while its root does (Reflect while any screen it lists does);
+/// what a hidden tab pushed moves to the first tab shown, and every tab's root reaches Settings.
 struct MemoirNavigationMap: Hashable, Sendable {
   let modules: ModuleSelection
   let destinations: [MemoirDestination]
@@ -53,17 +52,15 @@ struct MemoirNavigationMap: Hashable, Sendable {
 
   var firstDestination: MemoirDestination { destinations.first ?? .settings }
 
-  var firstTab: MemoirTab { tabs.first ?? .log }
+  var firstTab: MemoirTab { tabs.first ?? .reflect }
+
+  var logChoices: [MemoirLogChoice] { MemoirLogChoice.allCases.filter { shows($0.destination) } }
 
   func tab(of destination: MemoirDestination) -> MemoirTab {
     shows(tab: destination.tab) ? destination.tab : firstTab
   }
 
-  func root(of tab: MemoirTab) -> MemoirDestination? {
-    if let root = tab.root { return root }
-    let capture = destinations.filter { $0.tab == tab }
-    return capture.count == 1 ? capture[0] : nil
-  }
+  func root(of tab: MemoirTab) -> MemoirDestination? { tab.root }
 
   /// Every destination reached from the tab's root: listed by a root that lists (`listed(in:)`), the rest from its toolbar.
   func pushed(in tab: MemoirTab) -> [MemoirDestination] {
@@ -71,30 +68,20 @@ struct MemoirNavigationMap: Hashable, Sendable {
     return destinations.filter { self.tab(of: $0) == tab && $0 != root }
   }
 
+  var hubSections: [MemoirHubSection] { MemoirHubSection.allCases.filter { !listed(in: $0).isEmpty } }
+
+  func listed(in section: MemoirHubSection) -> [MemoirDestination] {
+    destinations.filter { $0.tab == .reflect && $0.section == section.sidebarSection }
+  }
+
   func listed(in tab: MemoirTab) -> [MemoirDestination] {
     guard root(of: tab) == nil else { return [] }
-    return pushed(in: tab).filter { $0.tab == tab }
+    return hubSections.flatMap(listed(in:))
   }
 
-  /// The root's toolbar: a section's destinations share one menu, a lone destination is its own button.
-  func toolbar(of tab: MemoirTab) -> [MemoirToolbarEntry] {
+  func toolbar(of tab: MemoirTab) -> [MemoirDestination] {
     let listed = listed(in: tab)
-    let reached = pushed(in: tab).filter { !listed.contains($0) }
-    return MemoirSection.allCases.compactMap { section in
-      let destinations = reached.filter { $0.section == section }
-      guard let first = destinations.first else { return nil }
-      return destinations.count == 1 ? .link(first) : .menu(section, destinations)
-    }
-  }
-
-  func title(of tab: MemoirTab) -> LocalizedStringResource {
-    guard tab.root == nil, let root = root(of: tab) else { return tab.title }
-    return root.title
-  }
-
-  func systemImage(of tab: MemoirTab) -> String {
-    guard tab.root == nil, let root = root(of: tab) else { return tab.systemImage }
-    return root.systemImage
+    return pushed(in: tab).filter { !listed.contains($0) && $0 != .settings } + [.settings]
   }
 
   func kept(_ path: [MemoirRoute]) -> [MemoirRoute] {

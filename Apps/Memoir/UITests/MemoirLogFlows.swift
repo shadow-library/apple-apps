@@ -36,7 +36,7 @@ nonisolated final class MemoirLogFlows: XCTestCase {
             try context.tap(NavigationAccessibilityID.sidebarRow("journal"))
           } else {
             try context.goBack()
-            try context.tap(NavigationAccessibilityID.logHubRow("journal"))
+            try context.tap(NavigationAccessibilityID.reflectHubRow("journal"))
           }
           try context.waitFor(LogAccessibilityID.journalEditor)
         } assertions: { context in

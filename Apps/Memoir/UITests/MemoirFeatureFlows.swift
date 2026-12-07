@@ -29,14 +29,14 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
           try context.type("1500", into: OnboardingAccessibilityID.budgetLimit)
           try context.continueOnboarding(to: .ready)
         },
-        Step("Create", expected: "Ready finishes with no tab bar: Money is the root and Settings is in its toolbar.") { context in
+        Step("Create", expected: "Ready finishes with Money and Reflect as the tabs; Settings is in Money's toolbar.") { context in
           try context.finishOnboarding()
           try context.waitFor(MoneyAccessibilityID.overviewAddExpense)
         } assertions: { context in
           switch context.device.kind {
           case .phone:
-            try context.requireAbsent(NavigationAccessibilityID.tab("money"), because: "a lone tab shows no bar")
-            XCTAssertFalse(context.showsTabBar, "no tab bar shows")
+            for tab in ["money", "reflect"] { try context.requirePresent(NavigationAccessibilityID.tab(tab), because: "\(tab) shows") }
+            for tab in ["today", "plan", "hero"] { try context.requireAbsent(NavigationAccessibilityID.tab(tab), because: "\(tab) is off") }
             try context.requirePresent(NavigationAccessibilityID.toolbarLink("settings"), because: "Settings is in Money's toolbar")
           case .pad, .mac:
             try context.requirePresent(NavigationAccessibilityID.sidebarRow("money"), because: "Money is listed")
@@ -65,12 +65,12 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
           try context.continueOnboarding(to: .ready)
           try context.requireOnboardingAbsent(.budget)
         },
-        Step("Create", expected: "Today, Plan, Log, Hero show; Money does not.") { context in
+        Step("Create", expected: "Today, Plan, Reflect, Hero show; Money does not.") { context in
           try context.finishOnboarding()
         } assertions: { context in
           switch context.device.kind {
           case .phone:
-            for tab in ["today", "plan", "log", "hero"] { try context.requirePresent(NavigationAccessibilityID.tab(tab), because: "\(tab) shows") }
+            for tab in ["today", "plan", "reflect", "hero"] { try context.requirePresent(NavigationAccessibilityID.tab(tab), because: "\(tab) shows") }
             try context.requireAbsent(NavigationAccessibilityID.tab("money"), because: "Money is off")
           case .pad, .mac:
             for row in ["today", "planningBoard", "hero"] { try context.requirePresent(NavigationAccessibilityID.sidebarRow(row), because: "\(row) shows") }
@@ -186,10 +186,10 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
         Step("Log a meal", expected: "A meal is logged while Meals is on.") { context in
           try context.logMeal(named: "Oats")
         },
-        Step("Check Meals is listed", expected: "Meals is in Log and History.") { context in
+        Step("Check Meals is listed", expected: "Meals is in Reflect's logs and History.") { context in
           try Self.requireMeals(context, listed: true)
         },
-        Step("Turn Meals off", expected: "Meals leaves Log and History.", audit: .skip) { context in
+        Step("Turn Meals off", expected: "Meals leaves Reflect's logs and History.", audit: .skip) { context in
           try context.setModule(.meals, on: false)
         } assertions: { context in
           try Self.requireMeals(context, listed: false)
@@ -359,13 +359,16 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
         } assertions: { context in
           try context.requireValue(SettingsAccessibilityID.featuresToggle(MemoirModuleKey.journal.rawValue), "1", because: "Journal is the one module")
         },
-        Step("Check navigation", expected: "With one tab destination there is no tab bar; the Mac's Settings window opens on its Features tab.") { context in
+        Step(
+          "Check navigation", expected: "With Reflect the only tab there is no tab bar, and its list offers Journal; the Mac's Settings window opens on its Features tab."
+        ) { context in
           switch context.device.kind {
           case .phone:
             XCTAssertFalse(context.showsTabBar, "no tab bar shows")
             try context.goBack()
             try context.goBack()
-            try context.requirePresent(LogAccessibilityID.journalEditor, because: "Journal is the root")
+            try context.requirePresent(NavigationAccessibilityID.reflectHubRow("journal"), because: "Reflect's list is the root and offers Journal")
+            try context.requireAbsent(NavigationAccessibilityID.reflectHubRow("meals"), because: "Meals is off")
             try context.requirePresent(NavigationAccessibilityID.toolbarLink("settings"), because: "Settings is in the toolbar")
           case .pad, .mac:
             try context.requireAbsent(NavigationAccessibilityID.sidebarRow("money"), because: "Money is off")

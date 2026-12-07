@@ -2,7 +2,7 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// The tab bar with the tabs the modules show; a lone tab is its stack without a bar, its root's toolbar reaching everything else.
+/// The tab bar with the tabs the modules show; a lone tab is its stack without a bar. Every root's toolbar offers Log and Settings.
 struct MemoirTabShell: View {
   #if os(macOS)
     private static let syncPlacement = ToolbarItemPlacement.automatic
@@ -12,22 +12,26 @@ struct MemoirTabShell: View {
 
   let context: MemoirScreenContext
   @Bindable var navigator: MemoirNavigator
+  @State private var isLogging = false
 
   var body: some View {
-    if navigator.map.showsTabBar {
-      TabView(selection: $navigator.tab) {
-        ForEach(navigator.map.tabs) { tab in
-          Tab(value: tab) {
-            stack(of: tab).tabBarIdentifiers(navigator.map.tabs.map { NavigationAccessibilityID.tab($0.rawValue) })
-          } label: {
-            Label(title: { Text(navigator.map.title(of: tab)) }, icon: { Image(systemName: navigator.map.systemImage(of: tab)) })
+    Group {
+      if navigator.map.showsTabBar {
+        TabView(selection: $navigator.tab) {
+          ForEach(navigator.map.tabs) { tab in
+            Tab(value: tab) {
+              stack(of: tab).tabBarIdentifiers(navigator.map.tabs.map { NavigationAccessibilityID.tab($0.rawValue) })
+            } label: {
+              Label(title: { Text(tab.title) }, icon: { Image(systemName: tab.systemImage) })
+            }
+            .accessibilityIdentifier(NavigationAccessibilityID.tab(tab.rawValue))
           }
-          .accessibilityIdentifier(NavigationAccessibilityID.tab(tab.rawValue))
         }
+      } else {
+        stack(of: navigator.tab)
       }
-    } else {
-      stack(of: navigator.tab)
     }
+    .logSomethingSheet(isPresented: $isLogging, navigator: navigator)
   }
 
   private func stack(of tab: MemoirTab) -> some View {
@@ -42,12 +46,15 @@ struct MemoirTabShell: View {
       if let destination = navigator.map.root(of: tab) {
         MemoirDestinationView(destination: destination, context: context)
       } else {
-        LogHub(destinations: navigator.map.listed(in: tab))
+        ReflectHub(map: navigator.map)
       }
     }
     .toolbar {
-      ForEach(navigator.map.toolbar(of: tab)) { entry in
-        ToolbarItem { toolbarItem(entry, in: tab).shadowBarItem() }
+      if !navigator.map.logChoices.isEmpty {
+        ToolbarItem { LogSomethingButton { isLogging = true }.shadowBarItem() }
+      }
+      ForEach(navigator.map.toolbar(of: tab)) { destination in
+        ToolbarItem { link(to: destination, in: tab).shadowBarItem() }
       }
     }
     .toolbar {
@@ -55,30 +62,12 @@ struct MemoirTabShell: View {
     }
   }
 
-  @ViewBuilder
-  private func toolbarItem(_ entry: MemoirToolbarEntry, in tab: MemoirTab) -> some View {
-    switch entry {
-    case .link(let destination):
-      Button {
-        navigator.push(destination, in: tab)
-      } label: {
-        Label(title: { Text(destination.title) }, icon: { Image(systemName: destination.systemImage) })
-      }
-      .accessibilityIdentifier(NavigationAccessibilityID.toolbarLink(destination.rawValue))
-    case .menu(let section, let destinations):
-      Menu {
-        ForEach(destinations) { destination in
-          Button {
-            navigator.push(destination, in: tab)
-          } label: {
-            Label(title: { Text(destination.title) }, icon: { Image(systemName: destination.systemImage) })
-          }
-          .accessibilityIdentifier(NavigationAccessibilityID.toolbarMenuItem(destination.rawValue))
-        }
-      } label: {
-        Label(title: { section.title.map { Text($0) } }, icon: { Image(systemName: section.systemImage) })
-      }
-      .accessibilityIdentifier(NavigationAccessibilityID.toolbarMenu(section.rawValue))
+  private func link(to destination: MemoirDestination, in tab: MemoirTab) -> some View {
+    Button {
+      navigator.push(destination, in: tab)
+    } label: {
+      Label(title: { Text(destination.title) }, icon: { Image(systemName: destination.systemImage) })
     }
+    .accessibilityIdentifier(NavigationAccessibilityID.toolbarLink(destination.rawValue))
   }
 }

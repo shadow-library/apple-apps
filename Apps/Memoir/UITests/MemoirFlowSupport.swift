@@ -245,10 +245,10 @@ extension FlowContext {
   func requireLogEntries(present: [String], absent: [String], file: StaticString = #filePath, line: UInt = #line) throws {
     switch device.kind {
     case .phone:
-      try tap(NavigationAccessibilityID.tab("log"), file: file, line: line)
-      for entry in present { try requirePresent(NavigationAccessibilityID.logHubRow(entry), because: "\(entry) is on", file: file, line: line) }
-      for entry in absent { try requireAbsent(NavigationAccessibilityID.logHubRow(entry), because: "\(entry) is off", file: file, line: line) }
-      try tap(NavigationAccessibilityID.tab("today"), file: file, line: line)
+      try openReflectHub(file: file, line: line)
+      for entry in present { try requirePresent(NavigationAccessibilityID.reflectHubRow(entry), because: "\(entry) is on", file: file, line: line) }
+      for entry in absent { try requireAbsent(NavigationAccessibilityID.reflectHubRow(entry), because: "\(entry) is off", file: file, line: line) }
+      if exists(NavigationAccessibilityID.tab("today")) { try tap(NavigationAccessibilityID.tab("today"), file: file, line: line) }
     case .pad, .mac:
       for entry in present { try requirePresent(NavigationAccessibilityID.sidebarRow(entry), because: "\(entry) is on", file: file, line: line) }
       for entry in absent { try requireAbsent(NavigationAccessibilityID.sidebarRow(entry), because: "\(entry) is off", file: file, line: line) }
@@ -266,12 +266,20 @@ extension FlowContext {
     }
   }
 
+  /// Reflect is a tab while another shows and the lone stack otherwise; either way its list is its root.
+  func openReflectHub(file: StaticString = #filePath, line: UInt = #line) throws {
+    if showsTabBar { try tap(NavigationAccessibilityID.tab("reflect"), file: file, line: line) }
+    try waitUntil("Reflect's list or a screen pushed above it", file: file, line: line) {
+      self.exists(NavigationAccessibilityID.toolbarLink("settings")) || self.backButton.exists
+    }
+    try returnToRoot(file: file, line: line)
+  }
+
   func openReflect(_ destination: String, file: StaticString = #filePath, line: UInt = #line) throws {
     switch device.kind {
     case .phone:
-      try returnToRoot(file: file, line: line)
-      try tap(NavigationAccessibilityID.toolbarMenu("reflect"), file: file, line: line)
-      try tap(NavigationAccessibilityID.toolbarMenuItem(destination), file: file, line: line)
+      try openReflectHub(file: file, line: line)
+      try tap(NavigationAccessibilityID.reflectHubRow(destination), file: file, line: line)
     case .pad, .mac:
       try openSidebarRow(destination, file: file, line: line)
     }
@@ -284,9 +292,8 @@ extension FlowContext {
   func openLogEntry(_ entry: String, file: StaticString = #filePath, line: UInt = #line) throws {
     switch device.kind {
     case .phone:
-      try returnToRoot(file: file, line: line)
-      try tap(NavigationAccessibilityID.tab("log"), file: file, line: line)
-      try tap(NavigationAccessibilityID.logHubRow(entry), file: file, line: line)
+      try openReflectHub(file: file, line: line)
+      try tap(NavigationAccessibilityID.reflectHubRow(entry), file: file, line: line)
     case .pad, .mac:
       try openSidebarRow(entry, file: file, line: line)
     }
@@ -337,7 +344,7 @@ extension FlowContext {
 
 extension FlowContext {
   func selectedTab() -> String? {
-    for tab in ["today", "plan", "log", "money", "hero"] where element(NavigationAccessibilityID.tab(tab)).exists && element(NavigationAccessibilityID.tab(tab)).isSelected {
+    for tab in ["today", "plan", "money", "reflect", "hero"] where element(NavigationAccessibilityID.tab(tab)).exists && element(NavigationAccessibilityID.tab(tab)).isSelected {
       return tab
     }
     return nil

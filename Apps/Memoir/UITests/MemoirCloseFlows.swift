@@ -568,11 +568,11 @@ private struct CloseScreen {
     try waitUntil("Quests to read \(value)", timeout: FlowContext.defaultTimeout) { context.element(toggle).textValue == value }
   }
 
-  /// On the phone Settings sits in the toolbar of the first tab that holds it, which moves when Quests takes Today away.
+  /// On the phone Settings sits in every tab root's toolbar, so a tab showing a pushed screen is passed over.
   private func openSettings() throws {
     guard context.device.kind == .phone else { return try context.openSidebarRow("settings") }
     let link = NavigationAccessibilityID.toolbarLink("settings")
-    for tab in ["today", "plan", "log", "money", "hero"] where context.element(NavigationAccessibilityID.tab(tab)).exists {
+    for tab in ["today", "plan", "money", "reflect", "hero"] where context.element(NavigationAccessibilityID.tab(tab)).exists {
       try context.tap(NavigationAccessibilityID.tab(tab))
       if context.element(link).waitForExistence(timeout: 2) { return try press(link) }
     }

@@ -81,7 +81,7 @@ struct MemoirCommands: Commands {
       Divider()
       ForEach(MemoirAdd.allCases, id: \.self) { add in
         Button {
-          perform(add)
+          navigator?.add(add)
         } label: {
           Text(add.title)
         }
@@ -108,13 +108,5 @@ struct MemoirCommands: Commands {
 
   private func shows(_ destination: MemoirDestination) -> Bool {
     navigator?.map.shows(destination) ?? false
-  }
-
-  private func perform(_ add: MemoirAdd) {
-    if add == .meal {
-      navigator?.addMeal()
-    } else {
-      navigator?.open(add.destination, pushing: add.routes)
-    }
   }
 }

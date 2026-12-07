@@ -45,11 +45,10 @@ final class MemoirNavigator {
     get { map.modules }
     set {
       guard newValue != map.modules else { return }
-      let old = map
       journalDraft.cancelLeave()
       map = MemoirNavigationMap(newValue)
       fallBackInSidebar()
-      fallBackInTabs(from: old)
+      fallBackInTabs()
     }
   }
 
@@ -73,6 +72,16 @@ final class MemoirNavigator {
 
   func addMeal() {
     open(.meals, addingMeal: true)
+  }
+
+  func add(_ add: MemoirAdd) {
+    guard add != .meal else { return addMeal() }
+    open(add.destination, pushing: add.routes)
+  }
+
+  func log(_ choice: MemoirLogChoice) {
+    guard let add = choice.add else { return open(choice.destination) }
+    self.add(add)
   }
 
   func consumePendingRoutes(for destination: MemoirDestination) {
@@ -107,14 +116,12 @@ final class MemoirNavigator {
     detailPath = map.kept(detailPath)
   }
 
-  /// The tab shown keeps its stack, with its old root pushed when Log's root changes under it; a hidden tab's stack moves to the tab holding its first
-  /// screen, or the first tab opens at its root.
-  private func fallBackInTabs(from old: MemoirNavigationMap) {
+  /// The tab shown keeps its stack; a hidden tab's stack moves to the tab holding its first screen, or the first tab opens at its root.
+  private func fallBackInTabs() {
     let current = tab
     let stack = paths[current] ?? []
     if map.shows(tab: current) {
-      let oldRoot = old.root(of: current).flatMap { map.shows($0) && $0 != map.root(of: current) ? $0 : nil }
-      paths[current] = map.stack((oldRoot.map { [.destination($0)] } ?? []) + stack, in: current)
+      paths[current] = map.stack(stack, in: current)
     } else if case .destination(let destination)? = map.kept(stack).first {
       tab = map.tab(of: destination)
       paths[tab] = map.stack(stack, in: tab)

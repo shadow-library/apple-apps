@@ -837,9 +837,7 @@ extension FlowContext {
   fileprivate func openWeeklyReview() throws {
     switch device.kind {
     case .phone:
-      try tap(NavigationAccessibilityID.tab("today"))
-      try tap(NavigationAccessibilityID.toolbarMenu("reflect"))
-      try tap(NavigationAccessibilityID.toolbarMenuItem("weeklyReview"))
+      try openReflect("weeklyReview")
     case .pad, .mac:
       try openSidebarRow("weeklyReview")
     }

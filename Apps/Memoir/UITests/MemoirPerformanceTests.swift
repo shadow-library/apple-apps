@@ -18,7 +18,7 @@
     private static let screenBudget = 3.0
     private static let footprintBudget = 100.0
     private static let navigations = 150
-    private static let tabs = ["today", "plan", "log", "money", "hero"]
+    private static let tabs = ["today", "plan", "money", "reflect", "hero"]
     private static let probe = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
 
     @MainActor
@@ -125,10 +125,10 @@
       back(app)
       let spent = element(app, MoneyAccessibilityID.overviewSpent)
       for _ in 0..<8 where !spent.isHittable { app.swipeDown() }
-      element(app, NavigationAccessibilityID.tab("today")).tap()
-      element(app, NavigationAccessibilityID.toolbarMenu("reflect")).tap()
-      times.history.append(open(app, NavigationAccessibilityID.toolbarMenuItem("history"), until: first(app, withPrefix: ReflectAccessibilityID.historyRow(""))))
+      element(app, NavigationAccessibilityID.tab("reflect")).tap()
+      times.history.append(open(app, NavigationAccessibilityID.reflectHubRow("history"), until: first(app, withPrefix: ReflectAccessibilityID.historyRow(""))))
       back(app)
+      element(app, NavigationAccessibilityID.tab("today")).tap()
     }
 
     @MainActor

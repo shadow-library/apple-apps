@@ -8,6 +8,7 @@ import Testing
 @Suite("MemoirDestination", TestTimeLimit.quick)
 struct MemoirNavigationTests {
   private static let reflect: [MemoirDestination] = [.history, .insights, .weeklyReview, .ask]
+  private static let logs: [MemoirDestination] = [.journal, .meals, .weight, .bodyAndHealth, .sideQuests]
 
   /// Every selection `ModuleSelection` accepts.
   private static let selections: [ModuleSelection] = (0..<(1 << MemoirModule.allCases.count)).compactMap { mask in
@@ -17,13 +18,6 @@ struct MemoirNavigationTests {
 
   private static func sectionDestinations(_ section: MemoirSection) -> [MemoirDestination] {
     MemoirDestination.allCases.filter { $0.section == section }
-  }
-
-  private static func reached(from entry: MemoirToolbarEntry) -> [MemoirDestination] {
-    switch entry {
-    case .link(let destination): [destination]
-    case .menu(_, let destinations): destinations
-    }
   }
 
   private func map(_ modules: Set<MemoirModule>) throws -> MemoirNavigationMap {
@@ -48,27 +42,32 @@ struct MemoirNavigationTests {
     #expect(Set(listed) == Set(MemoirDestination.allCases))
   }
 
-  @Test("should order the iPhone tabs Today, Plan, Log, Money, Hero with their roots")
+  @Test("should order the iPhone tabs Today, Plan, Money, Reflect, Hero with their roots")
   func ordersTabs() {
-    #expect(MemoirTab.allCases == [.today, .plan, .log, .money, .hero])
+    #expect(MemoirTab.allCases == [.today, .plan, .money, .reflect, .hero])
     #expect(MemoirNavigationMap.all.tabs == MemoirTab.allCases)
     #expect(MemoirNavigationMap.all.showsTabBar)
-    #expect(MemoirTab.allCases.map(MemoirNavigationMap.all.root) == [.today, .planningBoard, nil, .money, .hero])
+    #expect(MemoirTab.allCases.map(MemoirNavigationMap.all.root) == [.today, .planningBoard, .money, nil, .hero])
   }
 
-  @Test("should put Reflect in one menu and Settings beside it on Today's toolbar")
-  func buildsTodayToolbar() {
-    #expect(MemoirNavigationMap.all.toolbar(of: .today) == [.menu(.reflect, Self.reflect), .link(.settings)])
-  }
-
-  @Test("should put Quests on Plan's toolbar and list every capture screen at Log's root")
-  func buildsOtherTabs() {
+  @Test("should put Settings on every tab's toolbar and Quests before it on Plan's")
+  func buildsToolbars() {
     let map = MemoirNavigationMap.all
-    #expect(map.toolbar(of: .plan) == [.link(.quests)])
-    #expect(map.toolbar(of: .log).isEmpty)
-    #expect(map.listed(in: .log) == [.journal, .meals, .weight, .bodyAndHealth, .sideQuests])
-    #expect(map.toolbar(of: .money).isEmpty)
-    #expect(map.toolbar(of: .hero).isEmpty)
+    #expect(map.toolbar(of: .today) == [.settings])
+    #expect(map.toolbar(of: .plan) == [.quests, .settings])
+    #expect(map.toolbar(of: .money) == [.settings])
+    #expect(map.toolbar(of: .reflect) == [.settings])
+    #expect(map.toolbar(of: .hero) == [.settings])
+  }
+
+  @Test("should list the reviews, then the logs, at Reflect's root")
+  func listsReflectHub() {
+    let map = MemoirNavigationMap.all
+    #expect(map.hubSections == [.review, .logs])
+    #expect(map.listed(in: .review) == Self.reflect)
+    #expect(map.listed(in: .logs) == Self.logs)
+    #expect(map.listed(in: .reflect) == Self.reflect + Self.logs)
+    for tab in [MemoirTab.today, .plan, .money, .hero] { #expect(map.listed(in: tab).isEmpty) }
   }
 
   @Test("should show the reference's labels")
@@ -79,8 +78,10 @@ struct MemoirNavigationTests {
         "Today", "Planning Board", "Quests", "Journal", "Meals", "Weight", "Body & Health", "Side Quests", "Money", "History", "Insights", "Weekly Review", "Ask", "Hero",
         "Settings",
       ])
-    #expect(MemoirTab.allCases.map { String(localized: MemoirNavigationMap.all.title(of: $0)) } == ["Today", "Plan", "Log", "Money", "Hero"])
+    #expect(MemoirTab.allCases.map { String(localized: $0.title) } == ["Today", "Plan", "Money", "Reflect", "Hero"])
     #expect(MemoirSection.allCases.compactMap { $0.title.map { String(localized: $0) } } == ["Day", "Capture", "Reflect"])
+    #expect(MemoirHubSection.allCases.map { String(localized: $0.title) } == ["Review", "Logs"])
+    #expect(MemoirLogChoice.allCases.map { String(localized: $0.title) } == ["Expense", "Journal entry", "Meal", "Weight", "Side quest"])
   }
 
   @Test("should map a size class to the tab bar only when compact")
@@ -90,81 +91,97 @@ struct MemoirNavigationTests {
     #expect(MemoirLayout(sizeClass: nil) == .sidebar)
   }
 
-  @Test("should show Money alone as the root without a tab bar, with Reflect and Settings on its toolbar")
+  @Test("should show Money and Reflect for Money alone, with Settings on both toolbars")
   func showsMoneyOnly() throws {
     let map = try map([.money])
 
     #expect(map.destinations == [.money] + Self.reflect + [.settings])
     #expect(map.sections == [.capture, .reflect, .footer])
-    #expect(map.tabs == [.money])
-    #expect(!map.showsTabBar)
+    #expect(map.tabs == [.money, .reflect])
+    #expect(map.showsTabBar)
     #expect(map.root(of: .money) == .money)
-    #expect(map.toolbar(of: .money) == [.menu(.reflect, Self.reflect), .link(.settings)])
+    #expect(map.toolbar(of: .money) == [.settings])
+    #expect(map.toolbar(of: .reflect) == [.settings])
+    #expect(map.hubSections == [.review])
+    #expect(map.listed(in: .reflect) == Self.reflect)
     #expect(map.tab(of: .settings) == .money)
     #expect(map.firstDestination == .money)
+    #expect(map.logChoices == [.expense])
   }
 
-  @Test("should root a lone capture module at its screen, named after it, without Weekly Review", arguments: [MemoirModule.journal, .meals])
+  @Test("should show Reflect alone, without a tab bar, for a lone capture module, without Weekly Review", arguments: [MemoirModule.journal, .meals])
   func showsOneCaptureScreen(module: MemoirModule) throws {
     let map = try map([module])
     let screen: MemoirDestination = module == .journal ? .journal : .meals
 
-    #expect(map.tabs == [.log])
+    #expect(map.tabs == [.reflect])
     #expect(!map.showsTabBar)
-    #expect(map.root(of: .log) == screen)
-    #expect(map.listed(in: .log).isEmpty)
-    #expect(String(localized: map.title(of: .log)) == String(localized: screen.title))
-    #expect(map.systemImage(of: .log) == screen.systemImage)
-    #expect(map.toolbar(of: .log) == [.menu(.reflect, [.history, .insights, .ask]), .link(.settings)])
+    #expect(map.root(of: .reflect) == nil)
+    #expect(map.listed(in: .review) == [.history, .insights, .ask])
+    #expect(map.listed(in: .logs) == [screen])
+    #expect(map.toolbar(of: .reflect) == [.settings])
+    #expect(map.tab(of: .settings) == .reflect)
     #expect(!map.shows(.weeklyReview))
     #expect(map.sections == [.capture, .reflect, .footer])
+    #expect(map.logChoices == [module == .journal ? .journal : .meal])
   }
 
-  @Test("should list Weight and Body & health at Log's root for Body alone, with Reflect and Settings on its toolbar")
+  @Test("should list Weight and Body & health under Reflect's logs for Body alone")
   func showsBodyOnly() throws {
     let map = try map([.body])
 
-    #expect(map.tabs == [.log])
-    #expect(map.root(of: .log) == nil)
-    #expect(map.listed(in: .log) == [.weight, .bodyAndHealth])
-    #expect(map.toolbar(of: .log) == [.menu(.reflect, [.history, .insights, .ask]), .link(.settings)])
-    #expect(String(localized: map.title(of: .log)) == "Log")
+    #expect(map.tabs == [.reflect])
+    #expect(map.listed(in: .logs) == [.weight, .bodyAndHealth])
+    #expect(map.toolbar(of: .reflect) == [.settings])
+    #expect(map.logChoices == [.weight])
   }
 
-  @Test("should keep Today, Plan and Hero for quests alone, with Side quests as Log's root and no Money")
+  @Test("should keep Today, Plan, Reflect and Hero for quests alone, with Side quests under Reflect's logs and no Money")
   func showsQuestsOnly() throws {
     let map = try map([.quests, .hero])
 
-    #expect(map.tabs == [.today, .plan, .log, .hero])
-    #expect(map.root(of: .log) == .sideQuests)
-    #expect(map.toolbar(of: .today) == [.menu(.reflect, Self.reflect), .link(.settings)])
-    #expect(map.toolbar(of: .plan) == [.link(.quests)])
+    #expect(map.tabs == [.today, .plan, .reflect, .hero])
+    #expect(map.listed(in: .logs) == [.sideQuests])
+    #expect(map.listed(in: .review) == Self.reflect)
+    #expect(map.toolbar(of: .today) == [.settings])
+    #expect(map.toolbar(of: .plan) == [.quests, .settings])
     #expect(!map.shows(.money) && !map.shows(.journal) && !map.shows(.weight))
     #expect(map.sections == MemoirSection.allCases)
+    #expect(map.logChoices == [.sideQuest])
   }
 
-  @Test("should reach Settings, Ask and History from Money's toolbar when Money and Hero show without quests")
+  @Test("should reach Settings from Money's toolbar and the reviews from Reflect when Money and Hero show without quests")
   func showsMoneyAndHero() throws {
     let map = try map([.money, .hero])
 
-    #expect(map.tabs == [.money, .hero])
+    #expect(map.tabs == [.money, .reflect, .hero])
     #expect(map.showsTabBar)
     #expect(!map.shows(.today) && !map.shows(.planningBoard) && !map.shows(.quests) && !map.shows(.sideQuests))
-    #expect(map.toolbar(of: .money) == [.menu(.reflect, Self.reflect), .link(.settings)])
-    #expect(map.toolbar(of: .hero).isEmpty)
-    for destination in [MemoirDestination.settings, .ask, .history, .insights, .weeklyReview] { #expect(map.tab(of: destination) == .money) }
+    #expect(map.toolbar(of: .money) == [.settings])
+    #expect(map.toolbar(of: .hero) == [.settings])
+    #expect(map.tab(of: .settings) == .money)
+    for destination in Self.reflect { #expect(map.tab(of: destination) == .reflect) }
     #expect(map.destinations(in: .footer) == [.hero, .settings])
   }
 
-  @Test("should reach every shown destination from exactly one tab and no hidden one, for every valid selection")
+  @Test("should offer every log choice with every module on, in the sheet's order")
+  func offersEveryLogChoice() {
+    #expect(MemoirNavigationMap.all.logChoices == MemoirLogChoice.allCases)
+    #expect(MemoirLogChoice.allCases.map(\.destination) == [.money, .journal, .meals, .weight, .sideQuests])
+    #expect(MemoirLogChoice.allCases.map(\.add) == [.expense, nil, .meal, nil, nil])
+  }
+
+  @Test("should reach every shown destination but Settings from exactly one tab, Settings from every tab, and no hidden one, for every valid selection")
   func reachesShownDestinationsOnce() {
     #expect(Self.selections.count > 1)
     for selection in Self.selections {
       let map = MemoirNavigationMap(selection)
-      let reached = map.tabs.flatMap { tab in (map.root(of: tab).map { [$0] } ?? []) + map.listed(in: tab) + map.toolbar(of: tab).flatMap(Self.reached) }
-      #expect(reached.count == map.destinations.count, "\(selection.modules)")
-      #expect(Set(reached) == Set(map.destinations), "\(selection.modules)")
-      #expect(map.shows(.settings) && map.shows(.history) && map.shows(.insights) && map.shows(.ask))
+      let reached = map.tabs.flatMap { tab in (map.root(of: tab).map { [$0] } ?? []) + map.listed(in: tab) + map.toolbar(of: tab).filter { $0 != .settings } }
+      #expect(reached.count == map.destinations.count - 1, "\(selection.modules)")
+      #expect(Set(reached + [.settings]) == Set(map.destinations), "\(selection.modules)")
+      #expect(map.tabs.allSatisfy { map.toolbar(of: $0).last == .settings }, "\(selection.modules)")
+      #expect(map.shows(tab: .reflect) && map.shows(.settings) && map.shows(.history) && map.shows(.insights) && map.shows(.ask))
+      #expect(!map.logChoices.isEmpty, "\(selection.modules)")
       for destination in map.destinations { #expect(map.shows(tab: map.tab(of: destination))) }
     }
   }
@@ -209,15 +226,5 @@ struct MemoirNavigationTests {
 
     #expect(money.kept([.destination(.history), .money(.expense(id)), .destination(.quests), .settings(.about)]) == [.destination(.history), .money(.expense(id))])
     #expect(money.stack([.destination(.money), .money(.expense(id))], in: .money) == [.money(.expense(id))])
-  }
-
-  @Test("should name every capture screen in Log's footer only while all of them are listed")
-  func namesOnlyListedScreensInFooter() throws {
-    let full = String(localized: LogHub.footer(listing: MemoirNavigationMap.all.listed(in: .log)))
-    let partial = String(localized: LogHub.footer(listing: try map([.body]).listed(in: .log)))
-
-    #expect(full == "Journal, meals, weight, the manual health metrics and side quests. Each entry is meant to take under ten seconds.")
-    #expect(partial == "Each entry is meant to take under ten seconds.")
-    #expect(String(localized: LogHub.footer(listing: try map([.journal, .meals, .body]).listed(in: .log))) == partial)
   }
 }

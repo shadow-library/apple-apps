@@ -84,13 +84,14 @@ enum MemoirDestination: String, CaseIterable, Hashable, Identifiable, Sendable {
     }
   }
 
-  /// The compact tab whose stack shows this destination, at its root or pushed from it, while that tab shows (`MemoirNavigationMap.tab(of:)`).
+  /// The compact tab whose stack shows this destination, at its root or pushed from it, while that tab shows (`MemoirNavigationMap.tab(of:)`); every
+  /// tab's root also reaches Settings.
   var tab: MemoirTab {
     switch self {
-    case .today, .history, .insights, .weeklyReview, .ask, .settings: .today
+    case .today, .settings: .today
     case .planningBoard, .quests: .plan
-    case .journal, .meals, .weight, .bodyAndHealth, .sideQuests: .log
     case .money: .money
+    case .history, .insights, .weeklyReview, .ask, .journal, .meals, .weight, .bodyAndHealth, .sideQuests: .reflect
     case .hero: .hero
     }
   }
@@ -113,13 +114,26 @@ enum MemoirSection: String, CaseIterable, Hashable, Identifiable, Sendable {
     case .footer: nil
     }
   }
+}
 
-  var systemImage: String {
+/// The Reflect tab's root on iPhone: the reviews, then every log screen.
+enum MemoirHubSection: String, CaseIterable, Hashable, Identifiable, Sendable {
+  case review
+  case logs
+
+  var id: Self { self }
+
+  var title: LocalizedStringResource {
     switch self {
-    case .day: "sun.max"
-    case .capture: "square.and.pencil"
-    case .reflect: "lightbulb"
-    case .footer: "ellipsis.circle"
+    case .review: LocalizedStringResource("Review", table: "Navigation")
+    case .logs: LocalizedStringResource("Logs", table: "Navigation")
+    }
+  }
+
+  var sidebarSection: MemoirSection {
+    switch self {
+    case .review: .reflect
+    case .logs: .capture
     }
   }
 }
@@ -128,8 +142,8 @@ enum MemoirSection: String, CaseIterable, Hashable, Identifiable, Sendable {
 enum MemoirTab: String, CaseIterable, Hashable, Identifiable, Sendable {
   case today
   case plan
-  case log
   case money
+  case reflect
   case hero
 
   var id: Self { self }
@@ -138,8 +152,8 @@ enum MemoirTab: String, CaseIterable, Hashable, Identifiable, Sendable {
     switch self {
     case .today: LocalizedStringResource("Today", table: "Navigation")
     case .plan: LocalizedStringResource("Plan", table: "Navigation")
-    case .log: LocalizedStringResource("Log", table: "Navigation")
     case .money: LocalizedStringResource("Money", table: "Navigation")
+    case .reflect: LocalizedStringResource("Reflect", table: "Navigation")
     case .hero: LocalizedStringResource("Hero", table: "Navigation")
     }
   }
@@ -148,32 +162,61 @@ enum MemoirTab: String, CaseIterable, Hashable, Identifiable, Sendable {
     switch self {
     case .today: MemoirDestination.today.systemImage
     case .plan: MemoirDestination.planningBoard.systemImage
-    case .log: "square.and.pencil"
     case .money: MemoirDestination.money.systemImage
+    case .reflect: "lightbulb"
     case .hero: MemoirDestination.hero.systemImage
     }
   }
 
-  /// The tab's root screen; nil for Log, whose root is chosen by the modules (`MemoirNavigationMap.root(of:)`).
+  /// The tab's root screen; nil for Reflect, whose root lists its screens (`ReflectHub`).
   var root: MemoirDestination? {
     switch self {
     case .today: .today
     case .plan: .planningBoard
-    case .log: nil
     case .money: .money
+    case .reflect: nil
     case .hero: .hero
     }
   }
 }
 
-enum MemoirToolbarEntry: Hashable, Identifiable, Sendable {
-  case link(MemoirDestination)
-  case menu(MemoirSection, [MemoirDestination])
+/// What "Log" offers, each only while its screen shows: the add form an area's own button opens, or the screen whose form is inline.
+enum MemoirLogChoice: String, CaseIterable, Hashable, Identifiable, Sendable {
+  case expense
+  case journal
+  case meal
+  case weight
+  case sideQuest
 
-  var id: String {
+  var id: Self { self }
+
+  var title: LocalizedStringResource {
     switch self {
-    case .link(let destination): destination.rawValue
-    case .menu(let section, _): section.rawValue
+    case .expense: LocalizedStringResource("Expense", table: "Navigation")
+    case .journal: LocalizedStringResource("Journal entry", table: "Navigation")
+    case .meal: LocalizedStringResource("Meal", table: "Navigation")
+    case .weight: LocalizedStringResource("Weight", table: "Navigation")
+    case .sideQuest: LocalizedStringResource("Side quest", table: "Navigation")
+    }
+  }
+
+  var destination: MemoirDestination {
+    switch self {
+    case .expense: .money
+    case .journal: .journal
+    case .meal: .meals
+    case .weight: .weight
+    case .sideQuest: .sideQuests
+    }
+  }
+
+  var systemImage: String { destination.systemImage }
+
+  var add: MemoirAdd? {
+    switch self {
+    case .expense: .expense
+    case .meal: .meal
+    case .journal, .weight, .sideQuest: nil
     }
   }
 }

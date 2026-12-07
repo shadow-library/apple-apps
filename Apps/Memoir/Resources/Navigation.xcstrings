@@ -78,6 +78,17 @@
         }
       }
     },
+    "Cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
     "Capture": {
       "extractionState": "manual",
       "localizations": {
@@ -100,13 +111,13 @@
         }
       }
     },
-    "Each entry is meant to take under ten seconds.": {
+    "Expense": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each entry is meant to take under ten seconds."
+            "value": "Expense"
           }
         }
       }
@@ -166,13 +177,13 @@
         }
       }
     },
-    "Journal, meals, weight, the manual health metrics and side quests. Each entry is meant to take under ten seconds.": {
+    "Journal entry": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Journal, meals, weight, the manual health metrics and side quests. Each entry is meant to take under ten seconds."
+            "value": "Journal entry"
           }
         }
       }
@@ -184,6 +195,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Log"
+          }
+        }
+      }
+    },
+    "Log Something": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log Something"
+          }
+        }
+      }
+    },
+    "Logs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logs"
+          }
+        }
+      }
+    },
+    "Meal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meal"
           }
         }
       }
@@ -265,17 +309,6 @@
         }
       }
     },
-    "Quick Log": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quick Log"
-          }
-        }
-      }
-    },
     "Reflect": {
       "extractionState": "manual",
       "localizations": {
@@ -287,6 +320,17 @@
         }
       }
     },
+    "Review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review"
+          }
+        }
+      }
+    },
     "Settings": {
       "extractionState": "manual",
       "localizations": {
@@ -294,6 +338,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Settings"
+          }
+        }
+      }
+    },
+    "Side quest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side quest"
           }
         }
       }
