@@ -114,29 +114,53 @@ authentication() {
   printf '%s\n' -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 }
 
+logged() {
+  local log="$1"
+  shift
+  if $dry_run; then
+    run "$@"
+    return 0
+  fi
+  "$@" >>"$log" 2>&1 || fail "$1 failed; see $log
+$(tail -n 15 "$log")"
+}
+
 restore_workspace() {
   local status=$?
   if $generated; then
     step "Generating the development workspace again"
-    tuist generate --no-open || printf 'warning: run mise run bootstrap to restore the development workspace\n' >&2
+    tuist generate --no-open >>"$output_dir/generate.log" 2>&1 ||
+      printf 'warning: run mise run bootstrap to restore the development workspace (see %s)\n' "$output_dir/generate.log" >&2
   fi
   exit "$status"
 }
 
 generate() {
   step "Generating $app $marketing_version ($build_number) for team $team"
+  run mkdir -p "$output_dir"
   $dry_run || generated=true
-  run env TUIST_DEVELOPMENT_TEAM="$team" TUIST_MARKETING_VERSION="$marketing_version" TUIST_BUILD_NUMBER="$build_number" \
-    TUIST_USES_NON_EXEMPT_ENCRYPTION="$encryption" TUIST_UNRESTRICTED= tuist install
-  run env TUIST_DEVELOPMENT_TEAM="$team" TUIST_MARKETING_VERSION="$marketing_version" TUIST_BUILD_NUMBER="$build_number" \
-    TUIST_USES_NON_EXEMPT_ENCRYPTION="$encryption" TUIST_UNRESTRICTED= tuist generate --no-open
+  local variables=(TUIST_DEVELOPMENT_TEAM="$team" TUIST_MARKETING_VERSION="$marketing_version" TUIST_BUILD_NUMBER="$build_number"
+    TUIST_USES_NON_EXEMPT_ENCRYPTION="$encryption" TUIST_UNRESTRICTED=)
+  logged "$output_dir/generate.log" env "${variables[@]}" tuist install
+  logged "$output_dir/generate.log" env "${variables[@]}" tuist generate --no-open
+}
+
+signing_hint() {
+  local log="$1"
+  if grep -q 'has no devices from which to generate a provisioning profile' "$log"; then
+    printf '%s\n' "The team has no registered device yet, and automatic signing needs one to make the development profile it archives with.
+Register your iPhone once: connect it to this Mac and open Xcode > Window > Devices and Simulators, or add its UDID under Devices at
+https://developer.apple.com/account/resources/devices/list. Then run this again."
+  elif grep -qE 'No Accounts|not signed in|No account for team' "$log"; then
+    printf '%s\n' "Sign in to the team's Apple ID under Xcode > Settings > Accounts, or give an App Store Connect API key (see --help)."
+  fi
 }
 
 archive() {
   step "Archiving $app for iOS (Release) to $archive_path"
   local auth=()
   while IFS= read -r line; do auth+=("$line"); done < <(authentication)
-  run mkdir -p "$output_dir" "$(dirname "$archive_path")"
+  run mkdir -p "$(dirname "$archive_path")"
   if $dry_run; then
     run xcodebuild archive -workspace "$WORKSPACE" -scheme "$app" -configuration Release -destination 'generic/platform=iOS' \
       -archivePath "$archive_path" -allowProvisioningUpdates ${auth[@]+"${auth[@]}"}
@@ -145,7 +169,8 @@ archive() {
   xcodebuild archive -workspace "$WORKSPACE" -scheme "$app" -configuration Release -destination 'generic/platform=iOS' \
     -archivePath "$archive_path" -allowProvisioningUpdates ${auth[@]+"${auth[@]}"} >"$output_dir/archive.log" 2>&1 ||
     fail "the archive failed; the last lines of $output_dir/archive.log:
-$(grep -E 'error:|BUILD FAILED|ARCHIVE FAILED' "$output_dir/archive.log" | tail -n 15)"
+$(grep -E 'error:|BUILD FAILED|ARCHIVE FAILED' "$output_dir/archive.log" | tail -n 15)
+$(signing_hint "$output_dir/archive.log")"
 }
 
 check_archive() {
@@ -202,7 +227,8 @@ EOF
   xcodebuild -exportArchive -archivePath "$archive_path" -exportOptionsPlist "$options" -exportPath "$output_dir" \
     -allowProvisioningUpdates ${auth[@]+"${auth[@]}"} >"$output_dir/export.log" 2>&1 ||
     fail "the export failed; the last lines of $output_dir/export.log:
-$(grep -iE 'error' "$output_dir/export.log" | tail -n 15)"
+$(grep -iE 'error' "$output_dir/export.log" | tail -n 15)
+$(signing_hint "$output_dir/export.log")"
 }
 
 check_export() {
