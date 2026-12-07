@@ -129,23 +129,33 @@ struct SyncSettingsErrors {
     switch error {
     case .unauthenticated where kind == .s3:
       String(localized: "The storage did not accept these keys, or they may not list, read, write and delete in this bucket.", table: "SyncSettings", bundle: .module)
-    case .unauthenticated: String(localized: "The storage refused access. Check that you are signed in.", table: "SyncSettings", bundle: .module)
+    case .unauthenticated: String(localized: "\(storage(kind)) refused access. Check that you are signed in.", table: "SyncSettings", bundle: .module)
     case .deleteRefused where kind == .s3:
       String(
         localized: "These keys may not delete in this bucket. Sync removes the files it no longer needs, so the keys need permission to delete.", table: "SyncSettings",
         bundle: .module)
-    case .deleteRefused: String(localized: "The storage does not let sync delete the files it no longer needs.", table: "SyncSettings", bundle: .module)
+    case .deleteRefused: String(localized: "\(storage(kind)) does not let sync delete the files it no longer needs.", table: "SyncSettings", bundle: .module)
     case .unavailable where kind == .localFolder: String(localized: "The folder cannot be used. Choose it again.", table: "SyncSettings", bundle: .module)
     case .unavailable where kind == .s3:
       String(
         localized: "The storage could not be reached, or it has no such bucket. Check the endpoint, region and bucket, and that this device is online.", table: "SyncSettings",
         bundle: .module)
-    case .unavailable: String(localized: "The storage could not be reached. Check that this device is online.", table: "SyncSettings", bundle: .module)
-    case .quotaExceeded: String(localized: "The storage is full.", table: "SyncSettings", bundle: .module)
-    case .rateLimited: String(localized: "The storage is busy. Try again in a moment.", table: "SyncSettings", bundle: .module)
-    case .tooLarge: String(localized: "A file is too large for this storage.", table: "SyncSettings", bundle: .module)
-    case .underlying: String(localized: "The storage refused the request.", table: "SyncSettings", bundle: .module)
-    case .notFound, .alreadyExists, .keyConflict: String(localized: "The storage answered unexpectedly. Try again.", table: "SyncSettings", bundle: .module)
+    case .unavailable: String(localized: "\(storage(kind)) could not be reached. Check that this device is online.", table: "SyncSettings", bundle: .module)
+    case .quotaExceeded: String(localized: "\(storage(kind)) is full.", table: "SyncSettings", bundle: .module)
+    case .rateLimited: String(localized: "\(storage(kind)) is busy. Try again in a moment.", table: "SyncSettings", bundle: .module)
+    case .tooLarge: String(localized: "\(storage(kind)) cannot hold a file this large.", table: "SyncSettings", bundle: .module)
+    case .underlying: String(localized: "\(storage(kind)) refused the request.", table: "SyncSettings", bundle: .module)
+    case .notFound, .alreadyExists, .keyConflict: String(localized: "\(storage(kind)) answered unexpectedly. Try again.", table: "SyncSettings", bundle: .module)
+    }
+  }
+
+  /// The storage as the subject of a sentence.
+  private func storage(_ kind: SyncProviderKind?) -> String {
+    guard let kind else { return String(localized: "The storage", table: "SyncSettings", bundle: .module) }
+    return switch kind {
+    case .iCloud, .oneDrive, .googleDrive: SyncProviderOption.name(of: kind)
+    case .s3: String(localized: "The S3-compatible storage", table: "SyncSettings", bundle: .module)
+    case .localFolder: String(localized: "The folder", table: "SyncSettings", bundle: .module)
     }
   }
 

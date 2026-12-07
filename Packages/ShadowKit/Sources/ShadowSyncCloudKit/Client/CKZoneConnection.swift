@@ -1,5 +1,7 @@
 import CloudKit
 import Foundation
+import OSLog
+import ShadowCore
 import ShadowSync
 
 /// The CloudKit calls behind `CKZoneClient`, which is the only way to them. Record writes, reads and deletes go straight to `CKDatabase` so each call
@@ -7,6 +9,8 @@ import ShadowSync
 /// expired token surfaces as `changeTokenExpired`. A `CKSyncEngine` owns the database subscription, push-driven and scheduled fetches of database changes
 /// and account events, and its state is saved at `engineStateURL`; it is told to skip this zone's records, which this client fetches itself.
 final class CKZoneConnection: CloudKitZoneClient {
+  private static let logger = Logger(category: "ShadowSyncCloudKit.Zone")
+
   let configuration: CloudKitConfiguration
 
   private let container: CKContainer
@@ -38,11 +42,11 @@ final class CKZoneConnection: CloudKitZoneClient {
     do {
       results = try await database.modifyRecordZones(saving: [CKRecordZone(zoneID: zoneID)], deleting: []).saveResults
     } catch {
-      throw CloudKitErrorMap.zoneError(error)
+      throw Self.mapped(error, in: "zone")
     }
     switch results[zoneID] {
     case .success: return
-    case .failure(let error): throw CloudKitErrorMap.zoneError(error)
+    case .failure(let error): throw Self.mapped(error, in: "zone")
     case nil: throw .storage(.unavailable("iCloud did not answer for the vault's zone."))
     }
   }
@@ -62,7 +66,7 @@ final class CKZoneConnection: CloudKitZoneClient {
       response = try await database.recordZoneChanges(
         inZoneWith: zoneID, since: serverToken, desiredKeys: [CloudKitRecordLayout.pathField, CloudKitRecordLayout.sizeField])
     } catch {
-      throw CloudKitErrorMap.zoneError(error)
+      throw Self.mapped(error, in: "changes")
     }
     var (changed, deleted) = try Self.feedChanges(response.modificationResultsByID.mapValues { $0.map(\.record) })
     deleted += response.deletions.map { CloudKitRecordName($0.recordID.recordName) }
@@ -81,13 +85,13 @@ final class CKZoneConnection: CloudKitZoneClient {
     do {
       results = try await database.records(for: names.map(recordID))
     } catch {
-      throw CloudKitErrorMap.zoneError(error)
+      throw Self.mapped(error, in: "fetch")
     }
     var outcomes: [CloudKitRecordName: Result<CloudKitObjectRecord, CloudKitZoneError>] = [:]
     for name in names {
       switch results[recordID(name)] {
       case .success(let record): outcomes[name] = Self.object(from: record, name: name)
-      case .failure(let error): outcomes[name] = .failure(CloudKitErrorMap.zoneError(error))
+      case .failure(let error): outcomes[name] = .failure(Self.mapped(error, in: "fetch"))
       case nil: outcomes[name] = .failure(.recordMissing)
       }
     }
@@ -106,14 +110,14 @@ final class CKZoneConnection: CloudKitZoneClient {
       results = try await database.modifyRecords(saving: prepared, deleting: [], savePolicy: mode == .ifAbsent ? .ifServerRecordUnchanged : .allKeys, atomically: false)
         .saveResults
     } catch {
-      throw CloudKitErrorMap.zoneError(error)
+      throw Self.mapped(error, in: "save")
     }
     var outcomes: [CloudKitRecordName: Result<CloudKitRecordSummary, CloudKitZoneError>] = [:]
     for record in records {
       switch results[recordID(record.name)] {
       case .success(let saved):
         outcomes[record.name] = Self.summary(of: saved).map { .success($0) } ?? .failure(.storage(.underlying("iCloud saved \(record.path) without its fields.")))
-      case .failure(let error): outcomes[record.name] = .failure(CloudKitErrorMap.zoneError(error))
+      case .failure(let error): outcomes[record.name] = .failure(Self.mapped(error, in: "save"))
       case nil: outcomes[record.name] = .failure(.storage(.unavailable("iCloud did not answer for \(record.path).")))
       }
     }
@@ -126,7 +130,7 @@ final class CKZoneConnection: CloudKitZoneClient {
     do {
       results = try await database.modifyRecords(saving: [], deleting: names.map(recordID), savePolicy: .allKeys, atomically: false).deleteResults
     } catch {
-      throw CloudKitErrorMap.zoneError(error)
+      throw Self.mapped(error, in: "delete")
     }
     var outcomes: [CloudKitRecordName: Result<Void, CloudKitZoneError>] = [:]
     for name in names {
@@ -134,7 +138,7 @@ final class CKZoneConnection: CloudKitZoneClient {
       case .success: outcomes[name] = .success(())
       case nil: outcomes[name] = .failure(.storage(.unavailable("iCloud did not answer for \(name).")))
       case .failure(let error):
-        let mapped = CloudKitErrorMap.zoneError(error)
+        let mapped = Self.mapped(error, in: "delete")
         outcomes[name] = mapped == .recordMissing ? .success(()) : .failure(mapped)
       }
     }
@@ -146,7 +150,7 @@ final class CKZoneConnection: CloudKitZoneClient {
     do {
       status = try await container.accountStatus()
     } catch {
-      throw CloudKitErrorMap.zoneError(error)
+      throw Self.mapped(error, in: "account")
     }
     switch status {
     case .available: return .available
@@ -162,7 +166,7 @@ final class CKZoneConnection: CloudKitZoneClient {
     do {
       return try await container.userRecordID().recordName
     } catch {
-      throw CloudKitErrorMap.zoneError(error)
+      throw Self.mapped(error, in: "user")
     }
   }
 
@@ -216,6 +220,19 @@ final class CKZoneConnection: CloudKitZoneClient {
     return CloudKitRecordSummary(name: CloudKitRecordName(record.recordID.recordName), path: path, size: Int(size), modified: modified)
   }
 
+  /// The server's reason can name a record, so only CloudKit's codes are public.
+  static func mapped(_ error: any Error, in call: StaticString) -> CloudKitZoneError {
+    let zoneError = CloudKitErrorMap.zoneError(error)
+    guard case .storage = zoneError else { return zoneError }
+    let nsError = error as NSError
+    let itemCodes = Set((error as? CKError)?.partialErrorsByItemID?.values.map { String(($0 as NSError).code) } ?? []).sorted().joined(separator: ",")
+    logger.error(
+      "CloudKit \(call, privacy: .public) failed domain=\(nsError.domain, privacy: .public) code=\(nsError.code) items=\(itemCodes, privacy: .public)"
+    )
+    logger.debug("CloudKit \(call, privacy: .public) reason=\(nsError.localizedDescription, privacy: .private)")
+    return zoneError
+  }
+
   /// Parts win when their sizes add up to the stated size, so a field an overwrite could not clear never decides what is read.
   static func object(from record: CKRecord, name: CloudKitRecordName) -> Result<CloudKitObjectRecord, CloudKitZoneError> {
     guard record.recordType == CloudKitRecordLayout.recordType, let summary = summary(of: record) else {
@@ -247,7 +264,7 @@ final class CKZoneConnection: CloudKitZoneClient {
         guard record.recordType == CloudKitRecordLayout.recordType else { continue }
         if let summary = summary(of: record) { changed.append(summary) } else { deleted.append(CloudKitRecordName(id.recordName)) }
       case .failure(let error):
-        throw CloudKitErrorMap.zoneError(error)
+        throw Self.mapped(error, in: "changes")
       }
     }
     return (changed, deleted)

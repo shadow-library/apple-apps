@@ -275,6 +275,17 @@ struct SyncSettingsTests {
     for error in others { #expect(SyncSettingsErrors(app: .fixture).presented(error, kind: nil).headline != SyncSettingsErrors(app: .fixture).teamlessHeadline, "\(error)") }
   }
 
+  @Test func shouldNameTheStorageThatRefusedARequest() {
+    let errors = SyncSettingsErrors(app: .fixture)
+    let refused = SyncStartupError.setup(.storage(.underlying("CloudKit refused the request (error 15).")))
+
+    #expect(errors.presented(refused, kind: .iCloud).headline == "iCloud refused the request.")
+    #expect(errors.presented(refused, kind: .googleDrive).headline == "Google Drive refused the request.")
+    #expect(errors.presented(refused, kind: .localFolder).headline == "The folder refused the request.")
+    #expect(errors.presented(refused, kind: nil).headline == "The storage refused the request.")
+    #expect(errors.presented(StorageError.quotaExceeded, kind: .oneDrive).headline == "OneDrive is full.")
+  }
+
   @Test func shouldRoundTripASecurityScopedFolderBookmark() throws {
     let folder = try SettingsFolders.make("bookmark")
     defer { try? FileManager.default.removeItem(at: folder) }

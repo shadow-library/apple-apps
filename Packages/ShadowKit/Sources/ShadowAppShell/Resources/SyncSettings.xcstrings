@@ -1031,12 +1031,12 @@
         }
       }
     },
-    "The storage refused access. Check that you are signed in.": {
+    "%@ refused access. Check that you are signed in.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The storage refused access. Check that you are signed in."
+            "value": "%@ refused access. Check that you are signed in."
           }
         }
       }
@@ -1061,62 +1061,92 @@
         }
       }
     },
-    "The storage could not be reached. Check that this device is online.": {
+    "%@ could not be reached. Check that this device is online.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The storage could not be reached. Check that this device is online."
+            "value": "%@ could not be reached. Check that this device is online."
           }
         }
       }
     },
-    "The storage is full.": {
+    "%@ is full.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The storage is full."
+            "value": "%@ is full."
           }
         }
       }
     },
-    "The storage is busy. Try again in a moment.": {
+    "%@ is busy. Try again in a moment.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The storage is busy. Try again in a moment."
+            "value": "%@ is busy. Try again in a moment."
           }
         }
       }
     },
-    "A file is too large for this storage.": {
+    "%@ cannot hold a file this large.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A file is too large for this storage."
+            "value": "%@ cannot hold a file this large."
           }
         }
       }
     },
-    "The storage refused the request.": {
+    "%@ refused the request.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The storage refused the request."
+            "value": "%@ refused the request."
           }
         }
       }
     },
-    "The storage answered unexpectedly. Try again.": {
+    "%@ answered unexpectedly. Try again.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The storage answered unexpectedly. Try again."
+            "value": "%@ answered unexpectedly. Try again."
+          }
+        }
+      }
+    },
+    "The storage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The storage"
+          }
+        }
+      }
+    },
+    "The S3-compatible storage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The S3-compatible storage"
+          }
+        }
+      }
+    },
+    "The folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder"
           }
         }
       }
@@ -1591,12 +1621,12 @@
         }
       }
     },
-    "The storage does not let sync delete the files it no longer needs.": {
+    "%@ does not let sync delete the files it no longer needs.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The storage does not let sync delete the files it no longer needs."
+            "value": "%@ does not let sync delete the files it no longer needs."
           }
         }
       }
