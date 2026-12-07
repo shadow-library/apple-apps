@@ -97,11 +97,18 @@ enum Paint {
 struct Shape {
   let path: CGPath
   let paint: Paint
+  /// Left out of the smallest Mac sizes, where it would blur into the mark.
+  var isDetail = false
+}
+
+/// One indigo behind every app, so the family reads as one brand and the marks tell the apps apart.
+enum Brand {
+  static let backgroundTop = "indigo-500"
+  static let backgroundBottom = "indigo-800"
+  static let smallestDetailedSide = 64
 }
 
 struct Palette {
-  let backgroundTop: String
-  let backgroundBottom: String
   let inkTop: String
   let inkBottom: String
   let secondary: String
@@ -173,10 +180,10 @@ enum Marks {
       Shape(path: Draw.roundedRect(short, radius: 20), paint: .ink),
       Shape(path: leaning, paint: .ink),
       Shape(path: CGPath(rect: CGRect(x: tall.minX, y: 344, width: tall.width, height: 40), transform: nil), paint: .accent(light: "red-500", dark: "red-400", gray: 0.55)),
-      Shape(path: CGPath(rect: CGRect(x: tall.minX, y: 680, width: tall.width, height: 18), transform: nil), paint: .secondary),
-      Shape(path: CGPath(rect: CGRect(x: short.minX, y: 412, width: short.width, height: 18), transform: nil), paint: .secondary),
-      Shape(path: CGPath(rect: CGRect(x: short.minX, y: 690, width: short.width, height: 18), transform: nil), paint: .secondary),
-      Shape(path: leaningBand, paint: .secondary),
+      Shape(path: CGPath(rect: CGRect(x: tall.minX, y: 680, width: tall.width, height: 18), transform: nil), paint: .secondary, isDetail: true),
+      Shape(path: CGPath(rect: CGRect(x: short.minX, y: 412, width: short.width, height: 18), transform: nil), paint: .secondary, isDetail: true),
+      Shape(path: CGPath(rect: CGRect(x: short.minX, y: 690, width: short.width, height: 18), transform: nil), paint: .secondary, isDetail: true),
+      Shape(path: leaningBand, paint: .secondary, isDetail: true),
     ]
   }
 
@@ -205,10 +212,10 @@ enum Marks {
     return [
       Shape(path: Draw.transformed(feather, pose), paint: .ink),
       Shape(path: Draw.transformed(barrel, pose), paint: .ink),
-      Shape(path: Draw.transformed(Draw.stroke(shaft, width: 14), pose).intersection(Draw.transformed(feather, pose)), paint: .secondary),
-      Shape(path: CGPath(ellipseIn: ember.insetBy(dx: -90, dy: -90), transform: nil), paint: .glow(light: "amber-400", dark: "amber-300")),
+      Shape(path: Draw.transformed(Draw.stroke(shaft, width: 14), pose).intersection(Draw.transformed(feather, pose)), paint: .secondary, isDetail: true),
+      Shape(path: CGPath(ellipseIn: ember.insetBy(dx: -90, dy: -90), transform: nil), paint: .glow(light: "amber-400", dark: "amber-300"), isDetail: true),
       Shape(path: CGPath(ellipseIn: ember, transform: nil), paint: .accent(light: "amber-400", dark: "amber-300", gray: 0.9)),
-      Shape(path: Draw.sparkle(center: CGPoint(x: tip.x - 96, y: tip.y - 40), radius: 46), paint: .accent(light: "amber-300", dark: "amber-200", gray: 0.9)),
+      Shape(path: Draw.sparkle(center: CGPoint(x: tip.x - 96, y: tip.y - 40), radius: 46), paint: .accent(light: "amber-300", dark: "amber-200", gray: 0.9), isDetail: true),
     ]
   }
 
@@ -216,16 +223,14 @@ enum Marks {
   static func summit() -> [Shape] {
     let far = Draw.polygon([CGPoint(x: 540, y: 760), CGPoint(x: 712, y: 470), CGPoint(x: 880, y: 760)], rounding: 22)
     let near = Draw.polygon([CGPoint(x: 190, y: 760), CGPoint(x: 498, y: 300), CGPoint(x: 806, y: 760)], rounding: 22)
-    let snow = Draw.polygon(
-      [CGPoint(x: 498, y: 300), CGPoint(x: 600, y: 452), CGPoint(x: 548, y: 428), CGPoint(x: 498, y: 470), CGPoint(x: 448, y: 428), CGPoint(x: 396, y: 452)],
-      rounding: 10)
+    let shadedFace = Draw.polygon([CGPoint(x: 498, y: 240), CGPoint(x: 580, y: 800), CGPoint(x: 900, y: 800)], rounding: 0)
     let pole = Draw.roundedRect(CGRect(x: 487, y: 140, width: 22, height: 190), radius: 11)
     let flag = Draw.polygon(
       [CGPoint(x: 509, y: 150), CGPoint(x: 676, y: 150), CGPoint(x: 630, y: 200), CGPoint(x: 676, y: 250), CGPoint(x: 509, y: 250)], rounding: 10)
     return [
       Shape(path: far, paint: .secondary),
       Shape(path: near, paint: .ink),
-      Shape(path: snow.intersection(near), paint: .accent(light: "neutral-white", dark: "neutral-white", gray: 1)),
+      Shape(path: shadedFace.intersection(near), paint: .accent(light: "indigo-200", dark: "indigo-400", gray: 0.75)),
       Shape(path: pole, paint: .ink),
       Shape(path: flag, paint: .accent(light: "green-500", dark: "green-400", gray: 0.85)),
     ]
@@ -310,7 +315,7 @@ struct Renderer {
       context.saveGState()
       context.setShadow(offset: CGSize(width: 0, height: -size * 10 / 1024), blur: size * 20 / 1024, color: CGColor(gray: 0, alpha: 0.3))
       context.addPath(shape)
-      context.setFillColor(try tokens.color(icon.palette.backgroundBottom))
+      context.setFillColor(try tokens.color(Brand.backgroundBottom))
       context.fillPath()
       context.restoreGState()
       try background(of: icon, in: body, clip: shape, context: context)
@@ -319,7 +324,7 @@ struct Renderer {
     context.saveGState()
     context.translateBy(x: body.minX, y: body.maxY)
     context.scaleBy(x: body.width / Layout.canvas, y: -body.width / Layout.canvas)
-    try mark(of: icon, variant: variant, unit: body.width / Layout.canvas, context: context)
+    try mark(of: icon, variant: variant, unit: body.width / Layout.canvas, simplified: side <= Brand.smallestDetailedSide, context: context)
     context.restoreGState()
 
     let data = NSMutableData()
@@ -337,7 +342,7 @@ struct Renderer {
       context.addPath(clip)
       context.clip()
     }
-    try linear([icon.palette.backgroundTop, icon.palette.backgroundBottom], from: CGPoint(x: rect.midX, y: rect.maxY), to: CGPoint(x: rect.midX, y: rect.minY), in: context)
+    try linear([Brand.backgroundTop, Brand.backgroundBottom], from: CGPoint(x: rect.midX, y: rect.maxY), to: CGPoint(x: rect.midX, y: rect.minY), in: context)
     let sheen = [CGColor(gray: 1, alpha: 0.16), CGColor(gray: 1, alpha: 0)] as CFArray
     if let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: sheen, locations: [0, 1]) {
       let center = CGPoint(x: rect.midX, y: rect.maxY + rect.height * 0.1)
@@ -346,15 +351,15 @@ struct Renderer {
     context.restoreGState()
   }
 
-  private func mark(of icon: AppIcon, variant: Variant, unit: CGFloat, context: CGContext) throws(IconError) {
-    let shapes = Layout.fitted(icon.shapes, weight: icon.weight)
+  private func mark(of icon: AppIcon, variant: Variant, unit: CGFloat, simplified: Bool, context: CGContext) throws(IconError) {
+    let shapes = Layout.fitted(icon.shapes, weight: icon.weight).filter { !(simplified && $0.isDetail) }
     let solid = shapes.filter { if case .glow = $0.paint { false } else { true } }
     if variant == .light || variant == .mac {
       let silhouette = solid.map(\.path).reduce(CGMutablePath() as CGPath) { $0.union($1) }
       context.saveGState()
       context.setShadow(offset: CGSize(width: 0, height: -18 * unit), blur: 36 * unit, color: try tokens.color("indigo-950", alpha: 0.45))
       context.addPath(silhouette)
-      context.setFillColor(try tokens.color(icon.palette.backgroundBottom))
+      context.setFillColor(try tokens.color(Brand.backgroundBottom))
       context.fillPath()
       context.restoreGState()
     }
@@ -473,25 +478,25 @@ let icons = [
   AppIcon(
     app: "Reader",
     palette: Palette(
-      backgroundTop: "indigo-700", backgroundBottom: "indigo-950", inkTop: "reader-paper-surface", inkBottom: "reader-paper-rule", secondary: "indigo-300",
-      darkInkTop: "reader-paper-surface", darkInkBottom: "reader-paper-rule", darkSecondary: "indigo-400"),
+      inkTop: "reader-paper-surface", inkBottom: "reader-paper-rule", secondary: "indigo-300",
+      darkInkTop: "reader-paper-surface", darkInkBottom: "reader-paper-rule", darkSecondary: "indigo-500"),
     shapes: Marks.shelf()),
   AppIcon(
     app: "NovelForge",
     palette: Palette(
-      backgroundTop: "indigo-500", backgroundBottom: "indigo-800", inkTop: "neutral-white", inkBottom: "indigo-100", secondary: "indigo-300",
+      inkTop: "neutral-white", inkBottom: "indigo-100", secondary: "indigo-300",
       darkInkTop: "indigo-100", darkInkBottom: "indigo-300", darkSecondary: "indigo-500"),
-    shapes: Marks.quill(), weight: 1.12),
+    shapes: Marks.quill(), weight: 1.04),
   AppIcon(
     app: "Memoir",
     palette: Palette(
-      backgroundTop: "indigo-400", backgroundBottom: "indigo-700", inkTop: "indigo-100", inkBottom: "indigo-200", secondary: "indigo-300",
-      darkInkTop: "indigo-200", darkInkBottom: "indigo-400", darkSecondary: "indigo-600"),
+      inkTop: "neutral-white", inkBottom: "indigo-100", secondary: "indigo-300",
+      darkInkTop: "indigo-100", darkInkBottom: "indigo-300", darkSecondary: "indigo-500"),
     shapes: Marks.summit()),
   AppIcon(
     app: "Catalog",
     palette: Palette(
-      backgroundTop: "neutral-700", backgroundBottom: "neutral-900", inkTop: "neutral-white", inkBottom: "indigo-100", secondary: "indigo-400",
+      inkTop: "neutral-white", inkBottom: "indigo-100", secondary: "indigo-300",
       darkInkTop: "indigo-100", darkInkBottom: "indigo-300", darkSecondary: "indigo-500"),
     shapes: Marks.tiles()),
 ]
