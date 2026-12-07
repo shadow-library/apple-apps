@@ -6,7 +6,7 @@ struct LogSomethingButton: View {
 
   var body: some View {
     Button(action: action) {
-      Label(title: { Text("Log", tableName: "Navigation") }, icon: { Image(systemName: "plus") })
+      Label(title: { Text("Log", tableName: "Navigation") }, icon: { Image(systemName: "square.and.pencil") })
     }
     .accessibilityIdentifier(NavigationAccessibilityID.toolbarLog)
   }

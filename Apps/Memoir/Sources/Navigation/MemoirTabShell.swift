@@ -6,8 +6,10 @@ import SwiftUI
 struct MemoirTabShell: View {
   #if os(macOS)
     private static let syncPlacement = ToolbarItemPlacement.automatic
+    private static let logPlacement = ToolbarItemPlacement.automatic
   #else
     private static let syncPlacement = ToolbarItemPlacement.topBarLeading
+    private static let logPlacement = ToolbarItemPlacement.topBarLeading
   #endif
 
   let context: MemoirScreenContext
@@ -51,7 +53,7 @@ struct MemoirTabShell: View {
     }
     .toolbar {
       if !navigator.map.logChoices.isEmpty {
-        ToolbarItem { LogSomethingButton { isLogging = true }.shadowBarItem() }
+        ToolbarItem(placement: Self.logPlacement) { LogSomethingButton { isLogging = true }.shadowBarItem() }
       }
       ForEach(navigator.map.toolbar(of: tab)) { destination in
         ToolbarItem { link(to: destination, in: tab).shadowBarItem() }
