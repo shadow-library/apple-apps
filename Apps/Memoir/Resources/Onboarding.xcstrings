@@ -355,6 +355,17 @@
         }
       }
     },
+    "Currencies": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currencies"
+          }
+        }
+      }
+    },
     "Daily promises, a plan for the week, recovery and a weekly review.": {
       "extractionState": "manual",
       "localizations": {
@@ -806,6 +817,17 @@
         }
       }
     },
+    "None": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
     "Nothing else is set up, and nothing else needs to be — expenses, meals, weight and journal all work whenever you first reach for them.": {
       "extractionState": "manual",
       "localizations": {
@@ -846,6 +868,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing was changed. Go back to check the details, then create it again."
+          }
+        }
+      }
+    },
+    "Offered when you add an expense, beside your home currency. Settings can change them later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offered when you add an expense, beside your home currency. Settings can change them later."
           }
         }
       }
@@ -901,6 +934,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only what you choose shows, and Settings can change it later."
+          }
+        }
+      }
+    },
+    "Other currencies": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other currencies"
           }
         }
       }
@@ -1121,6 +1165,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sleep time"
+          }
+        }
+      }
+    },
+    "Spend in another currency keeps its own and converts to your home currency.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spend in another currency keeps its own and converts to your home currency."
           }
         }
       }

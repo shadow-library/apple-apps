@@ -215,7 +215,7 @@ a failure on the last step leaves nothing.
 
 | # | Step | Expected | Flow | Result |
 | - | ---- | -------- | ---- | ------ |
-| 12.1 | On the first step choose the spending-only purpose (Money). Walk it. | The steps are day, home currency, Home's limit, ready; there is no quest step. Ready finishes with no tab bar: Money is the root and Settings is in its toolbar. | `memoir.onboarding.money-only` | |
+| 12.1 | On the first step choose the spending-only purpose (Money). Walk it, turning on one other currency on the currency step. | The steps are home currency, Home's limit, ready; there is no day or quest step, and the expense form later offers only the home currency and the one turned on. Ready finishes with no tab bar: Money is the root and Settings is in its toolbar. | `memoir.onboarding.money-only` | |
 | 12.2 | Repeat with the habits-only purpose (Hero and Quests). | The steps are day, home currency, the quest's three steps, ready; no limit step. Today, Plan, Log, Hero show; Money does not. | `memoir.onboarding.habits-only` | |
 | 12.3 | Repeat with everything, leaving Home's limit empty. | Ready finishes; Money shows Home with no limit and asks for one; no period closes later because of it. | `memoir.onboarding.everything-no-limit`; that no period closes later is not checked | |
 | 12.4 | Repeat with custom modules: Journal alone, then Hero alone, then Quests without Hero. | Journal alone is accepted; Hero alone and Quests without Hero are refused inline with the reason; an empty choice is refused. | `memoir.onboarding.custom-modules` | |

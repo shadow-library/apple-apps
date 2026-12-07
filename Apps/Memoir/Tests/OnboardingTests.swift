@@ -32,15 +32,16 @@ struct OnboardingDraftTests {
   @Test("should walk only the steps the chosen modules need")
   func buildsThePath() {
     let start: [OnboardingStep] = [.purpose, .day, .currency]
+    let timeless: [OnboardingStep] = [.purpose, .currency]
     let quest: [OnboardingStep] = [.quest, .schedule, .strictness]
-    #expect(draft(.spending).path == start + [.budget, .ready])
+    #expect(draft(.spending).path == timeless + [.budget, .ready], "no wake window without Quests or Hero")
     #expect(draft(.habits).path == start + quest + [.ready])
     #expect(draft(.both).path == start + quest + [.budget, .ready])
     #expect(draft(.everything).path == start + quest + [.budget, .ready])
-    #expect(draft(nil).path == start + [.ready], "nothing chosen yet")
+    #expect(draft(nil).path == timeless + [.ready], "nothing chosen yet")
     var custom = draft(nil)
     custom.purpose = .custom([.journal, .meals])
-    #expect(custom.path == start + [.ready])
+    #expect(custom.path == timeless + [.ready])
     custom.purpose = .custom([.hero, .money])
     #expect(custom.path == start + [.budget, .ready])
   }
@@ -283,12 +284,14 @@ struct OnboardingModelTests {
     defer { world.stop() }
     let model = model(world, .spending)
     model.draft.currency = CurrencyCode("EUR")!
-    #expect(walk(model) == [.purpose, .day, .currency, .budget, .ready], "an empty limit goes on")
+    model.draft.otherCurrencies = [CurrencyCode("GBP")!, CurrencyCode("EUR")!, CurrencyCode("USD")!]
+    #expect(walk(model) == [.purpose, .currency, .budget, .ready], "an empty limit goes on")
 
     #expect(await model.finish())
 
     let record = try #require(try await world.record())
     #expect(record.modules == [.money] && record.moduleMoney == nil)
+    #expect(record.enabledCurrencies == ["EUR", "USD", "GBP"].compactMap(CurrencyCode.init), "home first, then the others in the order offered")
     #expect(record.moneyScoredFrom == nil && record.monthlyBudget == nil)
     #expect(try await world.bodies() == [.accountSetTimeZone(try TimeZoneChange(identifier: TestClock.utc.identifier))])
     #expect(try await world.context.stores.quests().isEmpty)
@@ -303,12 +306,14 @@ struct OnboardingModelTests {
     let model = model(world, .habits)
     model.setName("Walk")
     model.setBudgetText("900")
+    model.draft.otherCurrencies = [CurrencyCode("JPY")!]
     #expect(walk(model) == [.purpose, .day, .currency, .quest, .schedule, .strictness, .ready])
 
     #expect(await model.finish())
 
     let record = try #require(try await world.record())
     #expect(record.modules == [.hero, .quests] && record.moneyScoredFrom == nil)
+    #expect(record.enabledCurrencies == [record.defaultCurrency], "other currencies were picked on a path that left Money")
     #expect(try await world.home()?.limitMinor(on: TestClock.day0) == nil, "the limit was typed on a path that left Money")
     #expect(try await world.context.stores.quests().map(\.name) == ["Walk"])
   }
@@ -346,7 +351,7 @@ struct OnboardingModelTests {
     while model.step != .purpose { model.back() }
     model.choose(.spending)
     #expect(model.draft.name == "Read", "kept, in case Quests is chosen again")
-    #expect(walk(model) == [.purpose, .day, .currency, .budget, .ready])
+    #expect(walk(model) == [.purpose, .currency, .budget, .ready])
 
     #expect(await model.finish())
 

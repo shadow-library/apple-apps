@@ -11,9 +11,11 @@ nonisolated enum OnboardingStep: Hashable, Sendable, CaseIterable {
   case budget
   case ready
 
-  /// The steps the chosen modules need, in order: the quest's three only with Quests, Home's limit only with Money.
+  /// The steps the chosen modules need, in order: the day only with Quests or Hero, the quest's three only with Quests, Home's limit only with Money.
   static func path(for modules: Set<MemoirModule>) -> [OnboardingStep] {
-    var steps: [OnboardingStep] = [.purpose, .day, .currency]
+    var steps: [OnboardingStep] = [.purpose]
+    if !modules.isDisjoint(with: [.quests, .hero]) { steps.append(.day) }
+    steps.append(.currency)
     if modules.contains(.quests) { steps += [.quest, .schedule, .strictness] }
     if modules.contains(.money) { steps.append(.budget) }
     return steps + [.ready]
@@ -91,6 +93,7 @@ nonisolated struct OnboardingDraft: Hashable, Sendable {
 
   var purpose: OnboardingPurpose?
   var currency: CurrencyCode
+  var otherCurrencies: Set<CurrencyCode> = []
   var timeZone: String
   var wakeMinute = standardWake
   var sleepMinute = standardSleep
@@ -167,9 +170,14 @@ nonisolated struct OnboardingDraft: Hashable, Sendable {
 
   var settings: AccountSettingsRecord? {
     guard case .success(let selection) = selection, let window = ScheduleWindow(start: wakeMinute, end: sleepMinute) else { return nil }
-    var record = AccountSettingsRecord(defaultCurrency: currency, enabledCurrencies: [currency], schedule: window)
+    var record = AccountSettingsRecord(defaultCurrency: currency, enabledCurrencies: enabledCurrencies, schedule: window)
     for module in MemoirModule.allCases where !selection.contains(module) { record.setModule(module, enabled: false) }
     return record
+  }
+
+  /// The home currency and, with Money chosen, the others picked beside it.
+  var enabledCurrencies: [CurrencyCode] {
+    SettingsCurrencies.ordered(modules.contains(.money) ? otherCurrencies.union([currency]) : [currency], home: currency)
   }
 
   /// With Hero and Money both chosen, money is scored from the account's first day.

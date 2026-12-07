@@ -13,11 +13,17 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
           try context.press(OnboardingAccessibilityID.purposePreset("spending"))
           try context.requireSelected(OnboardingAccessibilityID.purposePreset("spending"))
         },
-        Step("Walk day and currency", expected: "The steps are day, home currency, Home's limit, ready; there is no quest step.") { context in
-          try context.continueOnboarding(to: .day)
+        Step("Walk to the currency", expected: "The steps are home currency, Home's limit, ready; there is no day or quest step.") { context in
           try context.continueOnboarding(to: .currency)
+          try context.requireOnboardingAbsent(.day, .quest, .schedule, .strictness)
+        },
+        Step("Turn on another currency", expected: "The currency list offers the others, and US dollars turn on.") { context in
+          try context.press(OnboardingAccessibilityID.currencyOthers)
+          try context.flip(OnboardingAccessibilityID.currencyOther("USD"))
+          try context.requireValue(OnboardingAccessibilityID.currencyOther("USD"), "1", because: "US dollars were turned on")
+          try context.goBack()
+          try context.waitFor(MemoirOnboardingStep.currency.marker)
           try context.continueOnboarding(to: .budget)
-          try context.requireOnboardingAbsent(.quest, .schedule, .strictness)
         },
         Step("Enter Home's limit", expected: "Home's limit is accepted and Ready follows.") { context in
           try context.type("1500", into: OnboardingAccessibilityID.budgetLimit)
@@ -52,6 +58,7 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
         Step("Walk day, currency and the quest's three steps", expected: "The steps are day, home currency, the quest's three steps, ready; no limit step.") { context in
           try context.continueOnboarding(to: .day)
           try context.continueOnboarding(to: .currency)
+          try context.requireAbsent(OnboardingAccessibilityID.currencyOthers, because: "other currencies are offered only with Money")
           try context.continueOnboarding(to: .quest)
           try context.enterQuestName("Walk")
           try context.continueOnboarding(to: .strictness)
@@ -108,7 +115,7 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
     @MainActor func problem(_ context: FlowContext, reason: String) throws {
       try context.press(OnboardingAccessibilityID.footerContinue)
       try context.requirePresent(OnboardingAccessibilityID.purposeProblem(reason), because: "the choice is refused")
-      try context.requireAbsent(MemoirOnboardingStep.day.marker, because: "a refused choice stays on the first step")
+      try context.requireAbsent(MemoirOnboardingStep.currency.marker, because: "a refused choice stays on the first step")
     }
     @MainActor func set(_ context: FlowContext, _ module: MemoirModuleKey, _ on: Bool) throws {
       let id = OnboardingAccessibilityID.purposeModule(module.rawValue)
@@ -127,7 +134,7 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
         },
         Step("Journal alone", expected: "Journal alone is accepted.", audit: .skip) { context in
           for module in MemoirModuleKey.allCases where module != .journal { try set(context, module, false) }
-          try context.continueOnboarding(to: .day)
+          try context.continueOnboarding(to: .currency)
           try context.press(OnboardingAccessibilityID.footerBack)
           try context.waitFor(OnboardingAccessibilityID.purposeModule(MemoirModuleKey.journal.rawValue))
         },

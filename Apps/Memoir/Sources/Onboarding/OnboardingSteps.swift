@@ -152,7 +152,59 @@ struct OnboardingCurrencyStep: View {
         .labelsHidden()
         .accessibilityIdentifier(OnboardingAccessibilityID.currencyHome)
       }
+      if model.draft.modules.contains(.money) {
+        OnboardingField(
+          label: Text("Other currencies", tableName: "Onboarding"),
+          helper: Text("Offered when you add an expense, beside your home currency. Settings can change them later.", tableName: "Onboarding")
+        ) {
+          NavigationLink {
+            OnboardingCurrencyList(model: model)
+          } label: {
+            HStack {
+              Text(verbatim: otherSummary).foregroundStyle(ShadowColor.textPrimary)
+              Spacer()
+              Image(systemName: "chevron.forward").foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityIdentifier(OnboardingAccessibilityID.currencyOthers)
+        }
+      }
     }
+  }
+
+  private var otherSummary: String {
+    let others = model.draft.enabledCurrencies.dropFirst().map(\.code)
+    return others.isEmpty ? String(localized: "None", table: "Onboarding") : others.joined(separator: ", ")
+  }
+}
+
+/// The currencies offered beside the home currency, which is left out since it is always on.
+struct OnboardingCurrencyList: View {
+  @Bindable var model: OnboardingModel
+
+  var body: some View {
+    List {
+      Section {
+        ForEach(SettingsCurrencies.supported.filter { $0 != model.draft.currency }, id: \.self) { currency in
+          Toggle(
+            isOn: Binding(
+              get: { model.draft.otherCurrencies.contains(currency) },
+              set: { isOn in
+                if isOn { model.draft.otherCurrencies.insert(currency) } else { model.draft.otherCurrencies.remove(currency) }
+              })
+          ) {
+            Text(verbatim: SettingsCurrencies.label(currency))
+          }
+          .accessibilityIdentifier(OnboardingAccessibilityID.currencyOther(currency.code))
+        }
+      } footer: {
+        Text("Spend in another currency keeps its own and converts to your home currency.", tableName: "Onboarding")
+      }
+    }
+    .navigationTitle(Text("Currencies", tableName: "Onboarding"))
+    .shadowScreen(.pushed)
   }
 }
 

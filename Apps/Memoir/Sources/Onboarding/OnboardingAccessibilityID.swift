@@ -24,6 +24,7 @@ nonisolated enum OnboardingAccessibilityID {
   static let daySleepProblem = "memoir.onboarding.day.sleep-problem"
   static let dayTimeZone = "memoir.onboarding.day.time-zone"
   static let currencyHome = "memoir.onboarding.currency.home"
+  static let currencyOthers = "memoir.onboarding.currency.others"
   static let budgetLimit = "memoir.onboarding.budget.limit"
   static let budgetProblem = "memoir.onboarding.budget.problem"
   static let questName = "memoir.onboarding.quest.name"
@@ -54,6 +55,7 @@ nonisolated enum OnboardingAccessibilityID {
   static func questExample(_ key: String) -> String { "memoir.onboarding.quest.example.row.\(SharedAccessibilityID.slug(key))" }
   static func questStat(_ key: String) -> String { "memoir.onboarding.quest.stat.row.\(SharedAccessibilityID.slug(key))" }
   static func scheduleDay(_ key: String) -> String { "memoir.onboarding.schedule.day.row.\(SharedAccessibilityID.slug(key))" }
+  static func currencyOther(_ code: String) -> String { "memoir.onboarding.currency.other.row.\(SharedAccessibilityID.slug(code))" }
   static func strictnessOption(_ key: String) -> String { "memoir.onboarding.strictness.option.row.\(SharedAccessibilityID.slug(key))" }
 
   static let fixed: [String] = [
@@ -80,6 +82,7 @@ nonisolated enum OnboardingAccessibilityID {
     daySleepProblem,
     dayTimeZone,
     currencyHome,
+    currencyOthers,
     budgetLimit,
     budgetProblem,
     questName,
