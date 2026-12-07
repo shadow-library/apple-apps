@@ -30,17 +30,6 @@ struct LibraryUpdatesHook {
   let show: () -> Void
 }
 
-nonisolated enum LibraryTextMatch {
-  private static let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
-
-  static func matches(title: String, author: String?, query: String) -> Bool {
-    let terms = query.split(whereSeparator: \.isWhitespace)
-    guard !terms.isEmpty else { return true }
-    let text = [title, author ?? ""].joined(separator: " ")
-    return terms.allSatisfy { text.range(of: $0, options: options) != nil }
-  }
-}
-
 nonisolated struct ContentOffer: Hashable, Sendable, Identifiable {
   let id: String
   let name: String

@@ -1,6 +1,7 @@
 import Foundation
 import ReaderCore
 import ShadowAppShell
+import ShadowStore
 import Testing
 
 @testable import Reader
@@ -20,7 +21,7 @@ struct NovelPageModelTests {
     defer { observing.cancel() }
     try await LibraryHarness.eventually { model.item != nil }
 
-    await model.loadContent()
+    await model.loadOffers()
 
     #expect(model.item?.isOnDevice == false)
     #expect(model.content == .loaded(nil))
@@ -37,9 +38,7 @@ struct NovelPageModelTests {
     let model = NovelPageModel(novel: package.novel, context: harness.context(onDevice: [package.novel]))
     let observing = Task { await model.observe() }
     defer { observing.cancel() }
-    try await LibraryHarness.eventually { model.item != nil }
-
-    await model.loadContent()
+    try await LibraryHarness.eventually { model.content.value??.listing.chapters.count == 2 }
 
     #expect(model.resume == .start(ChapterID("c1")))
     #expect(model.marks.map(\.state) == [.unread, .unread])
@@ -61,11 +60,33 @@ struct NovelPageModelTests {
     let model = NovelPageModel(novel: update.novel, context: harness.context(onDevice: [update.novel]))
     let observing = Task { await model.observe() }
     defer { observing.cancel() }
-    try await LibraryHarness.eventually { model.item != nil }
-
-    await model.loadContent()
+    try await LibraryHarness.eventually { model.marks.count == 3 }
 
     #expect(model.marks.map(\.change) == [nil, .updated, .updated])
+  }
+
+  @Test("should follow the reading place into the chapter marks and show nothing once the download is removed")
+  func shouldFollowProgressAndRemoval() async throws {
+    let harness = try LibraryHarness()
+    defer { harness.tearDown() }
+    let package = try LibraryHarness.package()
+    try await harness.add(package)
+    let context = harness.context(onDevice: [package.novel])
+    let model = NovelPageModel(novel: package.novel, context: context)
+    let observing = Task { await model.observe() }
+    defer { observing.cancel() }
+    try await LibraryHarness.eventually { model.marks.count == 2 }
+    let second = try #require(ChapterID("c2"))
+
+    let progress = ReadingProgressRecord(
+      novel: package.novel, device: UUID(), position: ReadingPosition(chapter: second, fraction: ReadingFraction(clamping: 0.5), paragraphIndex: 0),
+      furthest: FurthestPosition(chapter: second, fraction: ReadingFraction(clamping: 0.5)), updatedAtMillis: 1, deviceName: "Test")
+    _ = try await harness.stores.main.write { transaction in try progress.create(in: &transaction) }
+    try await LibraryHarness.eventually { model.marks.map(\.state) == [.read, .current] }
+
+    try await context.downloads.remove(package.novel)
+    try await LibraryHarness.eventually { model.content.value??.listing.chapters.isEmpty == true }
+    #expect(model.content.value??.bytes == 0)
   }
 
   @Test("should report a novel removed from the library as missing")

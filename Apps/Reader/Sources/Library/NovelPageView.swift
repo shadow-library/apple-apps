@@ -32,7 +32,7 @@ struct NovelPageView: View {
     #endif
     .shadowScreen(.pushed)
     .task { await model.observe() }
-    .task(id: model.contentKey) { await model.loadContent() }
+    .task(id: model.contentKey) { await model.loadOffers() }
     .libraryFailureAlert($model.failure)
   }
 
@@ -81,7 +81,7 @@ enum NovelPageText {
     }
   }
 
-  static func change(_ change: ChapterChange) -> Text {
+  static func change(_ change: ChapterMarkChange) -> Text {
     switch change {
     case .updated: Text("Updated", tableName: "Library")
     case .noLongerInSource: Text("No longer in source", tableName: "Library")

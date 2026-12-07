@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ freed on this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ freed on this device"
+          }
+        }
+      }
+    },
     "%lld chapters": {
       "localizations": {
         "en": {
@@ -55,6 +65,38 @@
         }
       }
     },
+    "%lld chapters · not in your library": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chapter · not in your library"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chapters · not in your library"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A download or update was running. The files are removed the next time you open Storage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A download or update was running. The files are removed the next time you open Storage."
+          }
+        }
+      }
+    },
     "Built from your downloads, so it’s safe to clear. Search finds less until it’s built again.": {
       "localizations": {
         "en": {
@@ -95,12 +137,22 @@
         }
       }
     },
-    "Downloaded text and images in your library": {
+    "Dismiss": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Downloaded text and images in your library"
+            "value": "Dismiss"
+          }
+        }
+      }
+    },
+    "Downloaded text and images on this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloaded text and images on this device"
           }
         }
       }
@@ -277,6 +329,16 @@
         }
       }
     },
+    "Sync frees the space": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync frees the space"
+          }
+        }
+      }
+    },
     "The download couldn’t be removed.": {
       "localizations": {
         "en": {
@@ -303,6 +365,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "The sizes of your downloads couldn’t be read."
+          }
+        }
+      }
+    },
+    "The space is freed later": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The space is freed later"
+          }
+        }
+      }
+    },
+    "This library has synced, so its files stay until sync removes them once your other devices no longer need them. That happens only while sync is on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This library has synced, so its files stay until sync removes them once your other devices no longer need them. That happens only while sync is on."
           }
         }
       }

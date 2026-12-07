@@ -50,7 +50,7 @@ final class NovelPageModel {
   var failure: PresentedError?
   let detail = ReadObserver<NovelDetail?>()
   let shelves = ReadObserver<ShelfList>()
-  private(set) var content = Loadable<NovelContent?>.loading
+  let chapters = ReadObserver<NovelChapters>()
   private(set) var offers: [ContentOffer] = []
   private(set) var fetching: ContentOffer?
   @ObservationIgnored let context: LibraryContext
@@ -67,9 +67,16 @@ final class NovelPageModel {
     return detail == nil
   }
 
+  /// What the presence says decides whether the novel is a ghost; the chapters read decides what is stored.
+  var content: Loadable<NovelContent?> {
+    guard let item else { return .loading }
+    guard item.isOnDevice else { return .loaded(nil) }
+    return chapters.state.map { NovelContent(listing: $0.listing, bytes: $0.bytesOnDevice) }
+  }
+
   var marks: [ChapterMark] {
-    guard let listing = content.value??.listing else { return [] }
-    return ChapterMarks.marks(for: listing, progress: item?.progress)
+    guard item?.isOnDevice == true else { return [] }
+    return chapters.state.value?.marks ?? []
   }
 
   var resume: NovelResume? { item.map { NovelResume(item: $0, content: content.value ?? nil) } }
@@ -80,25 +87,19 @@ final class NovelPageModel {
 
   func observe() async {
     let (reads, novel) = (context.library.reads, novel)
+    let stored = ChapterReads(stores: context.content.stores)
     async let detail: Void = detail.run { reads.observeDetail(of: novel) }
     async let shelves: Void = shelves.run { reads.observeShelves() }
-    _ = await (detail, shelves)
+    async let chapters: Void = chapters.run { stored.observeChapters(of: novel) }
+    _ = await (detail, shelves, chapters)
   }
 
-  func loadContent() async {
-    guard let item else { return }
-    guard item.isOnDevice else {
-      content = .loaded(nil)
-      offers = await context.fetcher.offers(for: novel)
+  func loadOffers() async {
+    guard let item, !item.isOnDevice else {
+      offers = []
       return
     }
-    do {
-      let listing = try await context.content.listing(of: novel)
-      let bytes = try await context.content.storageSize(of: novel)
-      content = .loaded(NovelContent(listing: listing, bytes: bytes))
-    } catch {
-      content = .failed(LibraryErrors.presented(error))
-    }
+    offers = await context.fetcher.offers(for: novel)
   }
 
   func anchor(for mark: ChapterMark) -> ReadingAnchor {

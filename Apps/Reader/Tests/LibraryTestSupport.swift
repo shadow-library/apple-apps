@@ -22,6 +22,8 @@ nonisolated struct FixedPresence: ContentPresence {
 
 nonisolated struct FailingDownloads: DownloadRemoving {
   func remove(_ novel: NovelID) async throws { throw ContentWriteError.invalidPackage("test") }
+
+  func releaseUnused() async throws -> SpaceRelease { .postponed }
 }
 
 nonisolated struct FixedOffers: ContentFetcher {

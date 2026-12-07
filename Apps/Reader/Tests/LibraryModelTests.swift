@@ -117,12 +117,24 @@ struct LibraryModelTests {
     #expect(!model.isSearching)
   }
 
-  @Test("should match every search word against the title or author")
-  func shouldMatchTitleAndAuthorWords() {
-    #expect(LibraryTextMatch.matches(title: "The Glass Stair", author: "Ada Vale", query: "glass vale"))
-    #expect(LibraryTextMatch.matches(title: "Café Noir", author: nil, query: "cafe"))
-    #expect(LibraryTextMatch.matches(title: "ＡＢＣ Tales", author: nil, query: "abc"))
-    #expect(!LibraryTextMatch.matches(title: "The Glass Stair", author: "Ada Vale", query: "glass moon"))
-    #expect(LibraryTextMatch.matches(title: "Anything", author: nil, query: "  "))
+  @Test("should show only the novels whose title or author holds every search word")
+  func shouldFilterByTitleAndAuthorWords() async throws {
+    let harness = try LibraryHarness()
+    defer { harness.tearDown() }
+    try await harness.add(try LibraryHarness.package())
+    try await harness.add(try LibraryHarness.package(novel: "salt-road", title: "Salt Road", author: "Inés Okafor"))
+    let model = LibraryModel(context: harness.context())
+    model.filter = .all
+    let observing = Task { await model.observeList() }
+    defer { observing.cancel() }
+    try await LibraryHarness.eventually { model.list.state.value?.items.count == 2 }
+
+    model.search = "glass VALE"
+    await model.runSearch()
+    #expect(model.shownItems?.map(\.work.title) == ["The Glass Stair"])
+
+    model.search = "ines"
+    await model.runSearch()
+    #expect(model.shownItems?.map(\.work.title) == ["Salt Road"])
   }
 }

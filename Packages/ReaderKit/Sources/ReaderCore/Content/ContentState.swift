@@ -15,6 +15,13 @@ struct ContentState: Sendable, Equatable {
     book.flatMap { $0.isRemoved ? nil : $0.record.storedRevision } ?? nil
   }
 
+  var liveBlobSizes: [BlobID: Int] {
+    var sizes = [BlobID: Int]()
+    for chapter in liveChapters { if let blob = chapter.record.blob { sizes[blob] = chapter.record.byteCount } }
+    for image in liveImages { if let blob = image.record.blob { sizes[blob] = image.record.byteCount } }
+    return sizes
+  }
+
   var blobs: Set<BlobID> {
     Set(chapters.compactMap(\.record.blob) + images.compactMap(\.record.blob))
   }
@@ -26,8 +33,14 @@ struct ContentState: Sendable, Equatable {
   /// Record keys are hashed, so no read narrows to one novel: this lists the store's chapters and images once for all of `novels`.
   static func read<Source: ReaderRecordSource & ~Copyable>(_ novels: Set<NovelID>, in source: borrowing Source) throws -> [NovelID: ContentState] {
     guard !novels.isEmpty else { return [:] }
-    let chapters = Dictionary(grouping: try ChapterRecord.listing(in: source).entries.filter { novels.contains($0.record.novel) }, by: \.record.novel)
-    let images = Dictionary(grouping: try BookImageRecord.listing(in: source).entries.filter { novels.contains($0.record.novel) }, by: \.record.novel)
+    return try read(novels, chapters: try ChapterRecord.listing(in: source).entries, images: try BookImageRecord.listing(in: source).entries, in: source)
+  }
+
+  static func read<Source: ReaderRecordSource & ~Copyable>(
+    _ novels: Set<NovelID>, chapters all: [ReaderEntry<ChapterRecord>], images allImages: [ReaderEntry<BookImageRecord>], in source: borrowing Source
+  ) throws -> [NovelID: ContentState] {
+    let chapters = Dictionary(grouping: all.filter { novels.contains($0.record.novel) }, by: \.record.novel)
+    let images = Dictionary(grouping: allImages.filter { novels.contains($0.record.novel) }, by: \.record.novel)
     var states = [NovelID: ContentState]()
     for novel in novels { states[novel] = try read(novel, chapters: chapters[novel] ?? [], images: images[novel] ?? [], in: source) }
     return states

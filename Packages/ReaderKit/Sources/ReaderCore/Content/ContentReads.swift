@@ -31,6 +31,16 @@ public enum ContentReadError: ShadowError {
   }
 }
 
+extension ContentReadError {
+  init(_ error: StoreError) {
+    if case .aborted(let underlying) = error, let failure = underlying as? ReaderRecordError, case .unreadable(let ref, _) = failure {
+      self = .corrupt(ref)
+      return
+    }
+    self = .store(error)
+  }
+}
+
 public struct ContentChapter: Sendable, Equatable {
   public let record: ChapterRecord
   public let isInSource: Bool
@@ -42,6 +52,44 @@ public struct ContentListing: Sendable, Equatable {
   public let book: BookRecord?
   public let chapters: [ContentChapter]
   public let images: [BookImageRecord]
+}
+
+extension ContentListing {
+  init(_ state: ContentState) {
+    guard let book = state.book, !book.isRemoved else {
+      self.init(book: nil, chapters: [], images: [])
+      return
+    }
+    let listed = Set(book.record.chapters)
+    let chapters = state.liveChapters.map { ContentChapter(record: $0.record, isInSource: listed.contains($0.record.chapter)) }.sorted { first, second in
+      if first.record.number != second.record.number { return first.record.number < second.record.number }
+      if first.isInSource != second.isInSource { return first.isInSource }
+      return first.record.chapter < second.record.chapter
+    }
+    let images = state.liveImages.map(\.record).sorted { first, second in
+      if first.role.rawValue != second.role.rawValue { return first.role.rawValue < second.role.rawValue }
+      return first.position < second.position
+    }
+    self.init(book: book.record, chapters: chapters, images: images)
+  }
+
+  var blobSizes: [BlobID: Int] {
+    var sizes = [BlobID: Int]()
+    for chapter in chapters { if let blob = chapter.record.blob { sizes[blob] = chapter.record.byteCount } }
+    for image in images { if let blob = image.blob { sizes[blob] = image.byteCount } }
+    return sizes
+  }
+}
+
+enum ContentBlobs {
+  static func held(_ ids: Set<BlobID>, in stores: ReaderStores) async throws(ContentReadError) -> Set<BlobID> {
+    guard !ids.isEmpty else { return [] }
+    do {
+      return try await stores.blobs(.content).held(among: ids)
+    } catch {
+      throw .blob(error)
+    }
+  }
 }
 
 public struct ChapterMarkdown: Sendable, Equatable {
@@ -58,19 +106,19 @@ public struct ContentReads: Sendable {
   }
 
   public func listing(of novel: NovelID) async throws(ContentReadError) -> ContentListing {
-    let state = try await state(of: novel)
-    guard let book = state.book, !book.isRemoved else { return ContentListing(book: nil, chapters: [], images: []) }
-    let listed = Set(book.record.chapters)
-    let chapters = state.liveChapters.map { ContentChapter(record: $0.record, isInSource: listed.contains($0.record.chapter)) }.sorted { first, second in
-      if first.record.number != second.record.number { return first.record.number < second.record.number }
-      if first.isInSource != second.isInSource { return first.isInSource }
-      return first.record.chapter < second.record.chapter
+    ContentListing(try await state(of: novel))
+  }
+
+  /// One chapter's record, read by its key without listing the store; nil when it is absent or its download was removed.
+  public func chapter(_ chapter: ChapterID, of novel: NovelID) async throws(ContentReadError) -> ChapterRecord? {
+    let entry: ReaderEntry<ChapterRecord>?
+    do {
+      entry = try await stores.content.read { transaction in try ChapterRecord.read(key: .chapter(novel, chapter), in: transaction).entry }
+    } catch {
+      throw ContentReadError(error)
     }
-    let images = state.liveImages.map(\.record).sorted { first, second in
-      if first.role.rawValue != second.role.rawValue { return first.role.rawValue < second.role.rawValue }
-      return first.position < second.position
-    }
-    return ContentListing(book: book.record, chapters: chapters, images: images)
+    guard let entry, !entry.isRemoved else { return nil }
+    return entry.record
   }
 
   public func hasContent(_ novel: NovelID) async throws(ContentReadError) -> Bool {
@@ -94,28 +142,16 @@ public struct ContentReads: Sendable {
   }
 
   public func storageSize(of novel: NovelID) async throws(ContentReadError) -> Int {
-    let state = try await state(of: novel)
-    var sizes = [BlobID: Int]()
-    for chapter in state.liveChapters { if let blob = chapter.record.blob { sizes[blob] = chapter.record.byteCount } }
-    for image in state.liveImages { if let blob = image.record.blob { sizes[blob] = image.record.byteCount } }
-    let blobs = try contentBlobs()
-    var total = 0
-    for (blob, size) in sizes {
-      do {
-        if try await blobs.localURL(of: blob) != nil { total += size }
-      } catch {
-        throw .blob(error)
-      }
-    }
-    return total
+    let sizes = try await state(of: novel).liveBlobSizes
+    let held = try await ContentBlobs.held(Set(sizes.keys), in: stores)
+    return sizes.filter { held.contains($0.key) }.values.reduce(0, +)
   }
 
   private func state(of novel: NovelID) async throws(ContentReadError) -> ContentState {
     do {
       return try await stores.content.read { transaction in try ContentState.read(novel, in: transaction) }
     } catch {
-      if case .aborted(let underlying) = error, let failure = underlying as? ReaderRecordError, case .unreadable(let ref, _) = failure { throw .corrupt(ref) }
-      throw .store(error)
+      throw ContentReadError(error)
     }
   }
 

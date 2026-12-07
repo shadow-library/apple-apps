@@ -14,6 +14,9 @@ nonisolated enum StorageAccessibilityID {
   static let offloadConfirm = "reader.storage.offload.confirm"
   static let offloadCancel = "reader.storage.offload.cancel"
   static let alertOK = "reader.storage.alert.ok"
+  static let noticeFreed = "reader.storage.screen.notice-freed"
+  static let noticeFreedBySync = "reader.storage.screen.notice-freed-by-sync"
+  static let noticeFreedLater = "reader.storage.screen.notice-freed-later"
 
   static let novelRowBase = "reader.storage.screen.novel"
   static let removeRowBase = "reader.storage.screen.remove"
@@ -35,5 +38,8 @@ nonisolated enum StorageAccessibilityID {
     offloadConfirm,
     offloadCancel,
     alertOK,
+    noticeFreed,
+    noticeFreedBySync,
+    noticeFreedLater,
   ]
 }

@@ -9,7 +9,7 @@ public struct RemovedDownload: Sendable, Equatable {
 }
 
 /// Records are marked removed, never purged, since a purged natural key can never be written again. They stop naming their blobs, but the files stay on this
-/// device until the sync kernel's collector frees them, which it does only while sync is attached.
+/// device until the sync kernel's collector frees them, while sync is attached, or `ContentRelease` does, on a library that has never joined sync.
 public enum ContentRemoval {
   public static func removeDownload(of novel: NovelID, in stores: ReaderStores) async throws(ContentWriteError) -> RemovedDownload {
     do {

@@ -87,6 +87,7 @@ Read `README.md` first; it covers layout, modules and tasks.
 - A remote storage provider lives in its own `ShadowSync<Name>` module that depends on `ShadowSync` (plus `ShadowNetworking` when it speaks HTTP), never inside `ShadowSync`; one that signs in with OAuth uses `OAuthSession`.
 - Sync files are deleted only by the rules in `ShadowSync` (`SyncCompaction`, `SyncAdoption`, `RecoveryCopies`, and `SyncBlobCollector` for blob parts), by recorded names and never by prefix; never hand-delete under `replicas/` or `blobs/`.
 - A record names a blob only by its `BlobID.description`, verbatim, in a synced field of the store whose `VaultBlobs` put it; a store's blobs live only in its `blobDirectory`.
+- A store's local blob files are freed only by `SyncBlobCollector` (joined stores) or `VaultBlobs.releaseUnnamed` (never-joined stores). In Reader, blobs are put only through `ContentImporter`, under `ImportGate`, and named within that same apply.
 - CloudKit is imported only in `ShadowSyncCloudKit`; everything else reaches it through the `CloudKitZoneClient` seam.
 - A product's registry is built through `SyncKernelSchema.registry(version:adding:)`; app kinds never start with `_`.
 - A store holding health- or activity-class kinds is opened with `backup: .alwaysExcluded` in its own directory and synced only through a provider whose class policy admits them; a product's main store admits only `[.general]`. One refused change stops a store's whole upload, so never declare a kind in a store whose provider refuses it.

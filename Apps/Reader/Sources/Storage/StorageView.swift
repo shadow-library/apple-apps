@@ -79,13 +79,14 @@ struct StorageView: View {
 
   @ViewBuilder
   private var content: some View {
-    switch model.summary {
+    switch model.summary.state {
     case .loading:
       ProgressView().frame(maxWidth: .infinity)
     case .failed(let error):
       ShadowContentUnavailable(Text("Storage couldn’t be measured", tableName: "Storage"), kind: .error, message: error.text, identifier: StorageAccessibilityID.failed)
     case .loaded(let summary):
       total(summary)
+      if let notice = model.notice { noticeView(notice) }
       novels(summary)
       other(summary)
     }
@@ -93,11 +94,11 @@ struct StorageView: View {
 
   private func total(_ summary: StorageSummary) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
-      Text(verbatim: StorageText.bytes(summary.novelBytes))
+      Text(verbatim: StorageText.bytes(summary.totalBytes))
         .shadowFont(.largeTitle)
         .foregroundStyle(ShadowColor.textPrimary)
         .accessibilityIdentifier(StorageAccessibilityID.total)
-      Text("Downloaded text and images in your library", tableName: "Storage")
+      Text("Downloaded text and images on this device", tableName: "Storage")
         .shadowFont(.subheadline)
         .foregroundStyle(ShadowColor.textSecondary)
     }
@@ -106,15 +107,16 @@ struct StorageView: View {
 
   @ViewBuilder
   private func novels(_ summary: StorageSummary) -> some View {
-    if summary.entries.isEmpty {
+    let entries = summary.onDevice
+    if entries.isEmpty {
       ShadowContentUnavailable(
         Text("No downloads", tableName: "Storage"), systemImage: "internaldrive",
         message: Text("None of your novels has downloaded text.", tableName: "Storage"), identifier: StorageAccessibilityID.empty)
     } else {
       ShadowGroupedSection {
-        ForEach(summary.entries) { entry in
+        ForEach(entries) { entry in
           row(entry)
-          if entry.id != summary.entries.last?.id { Divider() }
+          if entry.id != entries.last?.id { Divider() }
         }
       } header: {
         ShadowSectionHeader(Text("Novels, largest first", tableName: "Storage"))
@@ -124,7 +126,7 @@ struct StorageView: View {
     }
   }
 
-  private func row(_ entry: StorageEntry) -> some View {
+  private func row(_ entry: StoredNovel) -> some View {
     ShadowListRow(
       title: Text(verbatim: entry.title), subtitle: subtitle(entry), value: Text(verbatim: StorageText.bytes(entry.bytes)),
       trailing: StorageButton(title: Text("Remove", tableName: "Storage"), identifier: StorageAccessibilityID.removeRow(entry.novel)) { model.removing = entry }
@@ -133,9 +135,33 @@ struct StorageView: View {
     .accessibilityIdentifier(StorageAccessibilityID.novelRow(entry.novel))
   }
 
-  private func subtitle(_ entry: StorageEntry) -> Text {
-    entry.isFinished
+  private func subtitle(_ entry: StoredNovel) -> Text {
+    if entry.isOrphan { return Text("\(entry.chapterCount) chapters · not in your library", tableName: "Storage") }
+    return entry.isFinished
       ? Text("\(entry.chapterCount) chapters · finished", tableName: "Storage") : Text("\(entry.chapterCount) chapters", tableName: "Storage")
+  }
+
+  private func noticeView(_ notice: StorageNotice) -> some View {
+    let dismiss = ShadowCalloutDismiss(Text("Dismiss", tableName: "Storage")) { model.dismissNotice() }
+    return Group {
+      switch notice {
+      case .freed(let bytes):
+        ShadowCallout(
+          Text("\(StorageText.bytes(bytes)) freed on this device", tableName: "Storage"), intent: .success, dismiss: dismiss,
+          identifier: StorageAccessibilityID.noticeFreed)
+      case .freedBySync:
+        ShadowCallout(
+          Text("Sync frees the space", tableName: "Storage"),
+          message: Text(
+            "This library has synced, so its files stay until sync removes them once your other devices no longer need them. That happens only while sync is on.",
+            tableName: "Storage"), dismiss: dismiss, identifier: StorageAccessibilityID.noticeFreedBySync)
+      case .freedLater:
+        ShadowCallout(
+          Text("The space is freed later", tableName: "Storage"),
+          message: Text("A download or update was running. The files are removed the next time you open Storage.", tableName: "Storage"), dismiss: dismiss,
+          identifier: StorageAccessibilityID.noticeFreedLater)
+      }
+    }
   }
 
   private func other(_ summary: StorageSummary) -> some View {

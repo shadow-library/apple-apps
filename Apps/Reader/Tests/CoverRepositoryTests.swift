@@ -1,6 +1,8 @@
 import CoreGraphics
+import CryptoKit
 import Foundation
 import ReaderCore
+import ShadowSync
 import Testing
 
 @testable import Reader
@@ -118,5 +120,54 @@ struct CoverRepositoryTests {
 
     #expect(covers.revision(of: novel) != before)
     #expect(covers.revision(of: other) == otherBefore)
+  }
+
+  private func packageWithCover(_ cover: Data) throws -> ReadingPackage {
+    let plain = try LibraryHarness.package()
+    let digest = try #require(ContentDigest(SHA256.hash(data: cover).map { String(format: "%02x", $0) }.joined()))
+    return ReadingPackage(
+      novel: plain.novel, revision: plain.revision, title: plain.title, author: plain.author, tags: plain.tags, chapters: plain.chapters,
+      images: [PackageImage(role: .cover, file: "images/cover.jpg", position: 0, type: .jpeg, sha256: digest, data: cover)])
+  }
+
+  @Test("should show a downloaded novel's own cover, then the library's thumbnail once only the work is left")
+  func shouldFallBackToTheThumbnail() async throws {
+    let harness = try LibraryHarness()
+    defer { harness.tearDown() }
+    let cover = try photo()
+    let package = try packageWithCover(cover)
+    try await harness.add(package)
+    let images = ContentCoverImages(reads: harness.content)
+
+    let supplied = try #require(await images.artwork(for: package.novel))
+    #expect(await images.data(of: supplied) == cover)
+
+    try await DownloadRemover(stores: harness.stores, searchIndex: NoSearchIndex()).remove(package.novel)
+    try await harness.library().writes.removeFromLibrary(package.novel)
+
+    let thumbnail = try #require(await images.artwork(for: package.novel))
+    #expect(thumbnail != supplied)
+    #expect(await images.data(of: thumbnail) == cover)
+    #expect(await images.data(of: supplied) == nil)
+  }
+
+  @Test("should fetch a thumbnail this device does not hold yet through the fetch it was given")
+  func shouldFetchAMissingThumbnail() async throws {
+    let harness = try LibraryHarness()
+    defer { harness.tearDown() }
+    let cover = try photo()
+    let package = try packageWithCover(cover)
+    try await harness.add(package)
+    try await DownloadRemover(stores: harness.stores, searchIndex: NoSearchIndex()).remove(package.novel)
+    let thumb = try #require(try await CoverReads(stores: harness.stores).thumbnail(of: package.novel))
+    let file = try #require(try await harness.stores.blobs(.main).localURL(of: thumb))
+    try FileManager.default.removeItem(at: file)
+    let fetched = ContentCoverImages(reads: harness.content) { id in id == thumb ? cover : nil }
+    let unfetched = ContentCoverImages(reads: harness.content)
+
+    let artwork = try #require(await fetched.artwork(for: package.novel))
+
+    #expect(await fetched.data(of: artwork) == cover)
+    #expect(await unfetched.data(of: artwork) == nil)
   }
 }

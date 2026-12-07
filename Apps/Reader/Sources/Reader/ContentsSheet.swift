@@ -78,7 +78,7 @@ struct ContentsSheet: View {
 }
 
 enum ContentsText {
-  static func change(_ change: ChapterChange) -> Text {
+  static func change(_ change: ChapterMarkChange) -> Text {
     switch change {
     case .updated: Text("Updated", tableName: "Reader")
     case .noLongerInSource: Text("No longer in source", tableName: "Reader")

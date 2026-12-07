@@ -77,8 +77,7 @@ struct ContinueReadingCard: View {
       chapter = nil
       return
     }
-    let listing = try? await content.listing(of: item.work.novel)
-    chapter = listing?.chapters.first { $0.record.chapter == entry.anchor.chapter }?.record
+    chapter = try? await content.chapter(entry.anchor.chapter, of: item.work.novel)
   }
 }
 

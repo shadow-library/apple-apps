@@ -18,8 +18,8 @@ enum ImportStage: Sendable, Equatable {
 }
 
 /// Two stores, written in order: blobs, then one content-store write that swaps the book to the new revision, then the library's work in the main store. A
-/// stop after the blobs leaves the previous revision as it was and blobs nothing names, which only the sync kernel's collector frees; a stop after the swap
-/// leaves the new content readable with the work behind it, and running the import again settles the work and changes nothing else.
+/// stop after the blobs leaves the previous revision as it was and blobs nothing names, which the sync kernel's collector or `ContentRelease` frees; a stop
+/// after the swap leaves the new content readable with the work behind it, and running the import again settles the work and changes nothing else.
 public struct ContentImporter: Sendable {
   public static let coverThumbBytes = 512 * 1024
 
@@ -60,7 +60,7 @@ public struct ContentImporter: Sendable {
 
   /// One import of a novel into a store runs at a time in this process; another one meanwhile is refused with `importInProgress`.
   public func apply(_ package: ReadingPackage, preview: ImportPreview) async throws(ContentWriteError) -> ImportOutcome {
-    let gate = ImportGate.Key(store: ObjectIdentifier(stores.content), novel: package.novel)
+    let gate = ImportGate.Key(store: ImportGate.Library(stores), novel: package.novel)
     guard await ImportGate.shared.enter(gate) else { throw .importInProgress(package.novel) }
     let result: Result<ImportOutcome, ContentWriteError>
     do {
@@ -183,15 +183,16 @@ public struct ContentImporter: Sendable {
   }
 
   private func coverThumb(_ package: ReadingPackage, plan: CoverThumbPlan) async throws(ContentWriteError) -> (blob: BlobID?, puts: Int) {
+    let source: BlobSource
     switch plan {
     case .clear: return (nil, 0)
-    case .kept(let blob): return (blob, 0)
-    case .put:
-      guard let cover = package.cover else { return (nil, 0) }
-      var writer = BlobWriter(blobs: try mainBlobs())
-      let blob = try await writer.store(cover.payload, digest: cover.sha256, from: .put)
-      return (blob, writer.puts)
+    case .kept(let blob): source = .kept(blob)
+    case .put: source = .put
     }
+    guard let cover = package.cover else { return (nil, 0) }
+    var writer = BlobWriter(blobs: try mainBlobs())
+    let blob = try await writer.store(cover.payload, digest: cover.sha256, from: source)
+    return (blob, writer.puts)
   }
 
   private func isHeld(_ blob: BlobID, in blobs: VaultBlobs) async throws(ContentWriteError) -> Bool {
@@ -289,21 +290,52 @@ private struct BlobWriter {
   }
 }
 
-private actor ImportGate {
+/// Imports of different novels run side by side; maintenance of a store's blobs runs alone, so it never sees a blob an import has put and not yet named.
+actor ImportGate {
+  /// Every `ReaderStores` opened on one library's files is the same library here, however many a process opens.
+  enum Library: Hashable, Sendable {
+    case files(String)
+    case memory(ObjectIdentifier)
+
+    init(_ stores: ReaderStores) {
+      guard let directory = stores.content.blobDirectory else {
+        self = .memory(ObjectIdentifier(stores.content))
+        return
+      }
+      let parent = directory.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
+      self = .files(parent.appending(path: directory.lastPathComponent).path(percentEncoded: false))
+    }
+  }
+
   struct Key: Hashable {
-    let store: ObjectIdentifier
+    let store: Library
     let novel: NovelID
   }
 
   static let shared = ImportGate()
 
   private var running = Set<Key>()
+  private var maintaining = Set<Library>()
+  private var waiting = [CheckedContinuation<Void, Never>]()
 
-  func enter(_ key: Key) -> Bool {
-    running.insert(key).inserted
+  func enter(_ key: Key) async -> Bool {
+    while maintaining.contains(key.store) { await withCheckedContinuation { waiting.append($0) } }
+    return running.insert(key).inserted
   }
 
   func leave(_ key: Key) {
     running.remove(key)
+  }
+
+  func enterMaintenance(of store: Library) -> Bool {
+    guard !running.contains(where: { $0.store == store }) else { return false }
+    return maintaining.insert(store).inserted
+  }
+
+  func leaveMaintenance(of store: Library) {
+    maintaining.remove(store)
+    let resumed = waiting
+    waiting.removeAll()
+    for waiter in resumed { waiter.resume() }
   }
 }

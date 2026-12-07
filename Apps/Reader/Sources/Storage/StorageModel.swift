@@ -11,68 +11,42 @@ struct StorageContext {
   let covers: CoverRepository?
 }
 
-/// What a size depends on; progress and ratings change the library list without changing it, so they never trigger a new measurement.
-nonisolated struct StorageShape: Equatable {
-  struct Novel: Equatable {
-    let novel: NovelID
-    let title: String
-    let chapterCount: Int
-    let isFinished: Bool
-    let revision: String?
-    let isOnDevice: Bool
-  }
+nonisolated struct OffloadPlan: Equatable, Identifiable {
+  let entries: [StoredNovel]
 
-  let novels: [Novel]
+  var id: [NovelID] { entries.map(\.novel) }
+}
 
-  init(list: LibraryList) {
-    novels = list.items.map { item in
-      Novel(
-        novel: item.work.novel, title: item.work.title, chapterCount: item.work.chapterCount, isFinished: item.status?.known == .finished,
-        revision: item.work.revision, isOnDevice: item.isOnDevice)
+/// What the last removal did to this device's space, said only as far as it is true.
+nonisolated enum StorageNotice: Equatable {
+  case freed(bytes: Int)
+  case freedBySync
+  case freedLater
+
+  init?(_ release: SpaceRelease) {
+    if release == .postponed {
+      self = .freedLater
+    } else if release.downloadsAwaitSync {
+      self = .freedBySync
+    } else if release.freedBytes > 0 {
+      self = .freed(bytes: release.freedBytes)
+    } else {
+      return nil
     }
   }
 }
 
-nonisolated struct StorageEntry: Equatable, Identifiable {
-  let novel: NovelID
-  let title: String
-  let chapterCount: Int
-  let isFinished: Bool
-  let bytes: Int
-
-  var id: NovelID { novel }
-}
-
-nonisolated struct StorageSummary: Equatable {
-  let entries: [StorageEntry]
-
-  init(entries: [StorageEntry]) {
-    self.entries = entries.sorted { ($0.bytes, $1.title, $1.novel) > ($1.bytes, $0.title, $0.novel) }
-  }
-
-  var novelBytes: Int { entries.reduce(0) { $0 + $1.bytes } }
-  var finished: [StorageEntry] { entries.filter(\.isFinished) }
-  var finishedBytes: Int { finished.reduce(0) { $0 + $1.bytes } }
-}
-
-nonisolated struct OffloadPlan: Equatable, Identifiable {
-  let entries: [StorageEntry]
-
-  var id: [NovelID] { entries.map(\.novel) }
-  var bytes: Int { entries.reduce(0) { $0 + $1.bytes } }
-}
-
 @Observable
 final class StorageModel {
-  private(set) var summary = Loadable<StorageSummary>.loading
+  let summary = ReadObserver<StorageSummary>()
   private(set) var searchIndexBytes: Int?
   private(set) var coverBytes: Int?
   private(set) var isWorking = false
-  var removing: StorageEntry?
+  private(set) var notice: StorageNotice?
+  var removing: StoredNovel?
   var offloading: OffloadPlan?
   var failure: PresentedError?
   @ObservationIgnored private let context: StorageContext
-  @ObservationIgnored private var shape: StorageShape?
 
   init(context: StorageContext) {
     self.context = context
@@ -80,20 +54,13 @@ final class StorageModel {
 
   var hasCoverCache: Bool { context.covers != nil }
 
+  /// Opening Storage also frees what earlier removals left, such as a removal made while a download was running.
   func observe() async {
+    let reads = StorageReads(stores: context.content.stores)
     async let caches: Void = refreshCaches()
-    do {
-      for try await list in context.reads.observeList(LibraryQuery(sort: .title)) {
-        let next = StorageShape(list: list)
-        guard next != shape || summary.value == nil else { continue }
-        shape = next
-        await measure(next)
-      }
-    } catch is CancellationError {
-    } catch {
-      summary = .failed(LibraryErrors.presented(error))
-    }
-    await caches
+    async let maintenance: Void = releaseLeftovers()
+    async let summary: Void = summary.run { reads.observeSummary() }
+    _ = await (caches, maintenance, summary)
   }
 
   func refreshCaches() async {
@@ -102,11 +69,11 @@ final class StorageModel {
   }
 
   func offloadPlan() -> OffloadPlan? {
-    guard let finished = summary.value?.finished, !finished.isEmpty else { return nil }
+    guard let finished = summary.state.value?.finished, !finished.isEmpty else { return nil }
     return OffloadPlan(entries: finished)
   }
 
-  func removeDownload(_ entry: StorageEntry) async {
+  func removeDownload(_ entry: StoredNovel) async {
     await perform { try await self.remove([entry.novel]) }
   }
 
@@ -124,37 +91,31 @@ final class StorageModel {
 
   func dismissFailure() { failure = nil }
 
+  func dismissNotice() { notice = nil }
+
+  private func releaseLeftovers() async {
+    _ = await context.downloads.releaseLogged()
+  }
+
+  /// One release after every removal, so an offload says once what it freed.
   private func remove(_ novels: [NovelID]) async throws {
     for novel in novels {
       try await context.downloads.remove(novel)
       context.covers?.forget(novel)
     }
+    notice = await context.downloads.releaseLogged().flatMap(StorageNotice.init)
   }
 
   private func perform(_ work: @escaping () async throws -> Void) async {
     guard !isWorking else { return }
     isWorking = true
     defer { isWorking = false }
+    notice = nil
     do {
       try await work()
     } catch {
       failure = StorageErrors.presented(error)
     }
-    if let shape { await measure(shape) }
     await refreshCaches()
-  }
-
-  private func measure(_ shape: StorageShape) async {
-    do {
-      var entries = [StorageEntry]()
-      for novel in shape.novels {
-        let bytes = try await context.content.storageSize(of: novel.novel)
-        guard bytes > 0 else { continue }
-        entries.append(StorageEntry(novel: novel.novel, title: novel.title, chapterCount: novel.chapterCount, isFinished: novel.isFinished, bytes: bytes))
-      }
-      summary = .loaded(StorageSummary(entries: entries))
-    } catch {
-      summary = .failed(StorageErrors.presented(error))
-    }
   }
 }

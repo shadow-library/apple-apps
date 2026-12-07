@@ -48,11 +48,7 @@ final class LibraryModel {
 
   var showsContinueReading: Bool { Self.trimmed(search).isEmpty && activeShelf == nil && (filter == .reading || filter == .all) }
 
-  var shownItems: [LibraryEntry]? {
-    guard let items = list.state.value?.items else { return nil }
-    guard isSearching else { return items }
-    return items.filter { LibraryTextMatch.matches(title: $0.work.title, author: $0.work.author, query: appliedSearch) }
-  }
+  var shownItems: [LibraryEntry]? { list.state.value?.works(matching: WorkTextMatch(appliedSearch)).items }
 
   var isLibraryEmpty: Bool { everything.state.value?.items.isEmpty == true }
 
@@ -107,6 +103,7 @@ final class LibraryModel {
       if try await self.context.content.hasContent(novel) { try await self.context.downloads.remove(novel) }
       self.context.covers?.forget(novel)
       try await self.context.library.writes.removeFromLibrary(novel)
+      _ = await self.context.downloads.releaseLogged()
     }
   }
 

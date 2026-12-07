@@ -189,12 +189,12 @@ struct ReadBuilder: Sendable {
 
   func list(_ query: LibraryQuery) async throws -> LibraryList {
     let items = try await allItems()
-    let search = query.search.trimmingCharacters(in: .whitespacesAndNewlines)
+    let match = WorkTextMatch(query.search)
     let matching = items.filter { item in
       if let status = query.status, item.status?.known != status { return false }
       if let shelf = query.shelf, !item.shelves.contains(shelf) { return false }
       if query.followedOnly, !item.work.followed { return false }
-      return search.isEmpty || item.work.title.range(of: search, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+      return match.matches(item.work)
     }
     return LibraryList(items: matching.sorted(by: Self.ordered(by: query.sort)))
   }
