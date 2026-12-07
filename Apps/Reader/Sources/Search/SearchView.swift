@@ -53,7 +53,7 @@ struct SearchView: View {
     }
     .navigationTitle(Text("Search", tableName: "Search"))
     .shadowScreen(.root)
-    .searchable(text: $model.text, prompt: Text("Titles, authors and chapter text", tableName: "Search"))
+    .searchablePinned(text: $model.text, prompt: Text("Titles, authors and chapter text", tableName: "Search"))
     .onSubmit(of: .search) { model.remember() }
     .task(id: model.key) { await model.run() }
     .task { await model.loadStatus() }
@@ -283,5 +283,15 @@ enum SearchText {
     Text(
       verbatim: [String(localized: "\(results.groups.count) novels", table: "Search"), String(localized: "\(results.passageCount) passages", table: "Search")].joined(
         separator: ", "))
+  }
+}
+
+extension View {
+  fileprivate func searchablePinned(text: Binding<String>, prompt: Text) -> some View {
+    #if os(iOS)
+      searchable(text: text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
+    #else
+      searchable(text: text, prompt: prompt)
+    #endif
   }
 }

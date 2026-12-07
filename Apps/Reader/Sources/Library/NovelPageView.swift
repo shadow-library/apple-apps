@@ -101,9 +101,10 @@ private struct NovelBackdrop: View {
   let item: LibraryEntry
 
   var body: some View {
-    CoverView(request: CoverRequest(item: item), cornerRadius: 0)
-      .frame(height: 360)
+    Color.clear
       .frame(maxWidth: .infinity)
+      .frame(height: 360)
+      .overlay { CoverView(request: CoverRequest(item: item), cornerRadius: 0).aspectRatio(CoverAspect.ratio, contentMode: .fill) }
       .clipped()
       .blur(radius: 40, opaque: true)
       .opacity(0.45)
@@ -117,10 +118,14 @@ private struct NovelHeader: View {
   let item: LibraryEntry
   let resume: NovelResume?
   let open: (NovelID, ReadingAnchor?) -> Void
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space4)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: Spacing.space4))
     VStack(alignment: .leading, spacing: Spacing.space4) {
-      HStack(alignment: .bottom, spacing: Spacing.space4) {
+      layout {
         CoverView(request: CoverRequest(item: item), badges: CoverBadges(item: item)).frame(width: 128)
         VStack(alignment: .leading, spacing: Spacing.space1) {
           Text(verbatim: item.work.title)
@@ -361,18 +366,23 @@ private struct NovelDetails: View {
   }
 
   private var statusRow: some View {
-    Picker(
-      selection: Binding(get: { item.status?.known }, set: { status in if let status { Task { await model.setStatus(status) } } })
-    ) {
-      if item.status?.known == nil { Text("No status", tableName: "Library").tag(LibraryStatus?.none) }
-      ForEach(LibraryStatus.allCases, id: \.self) { status in LibraryText.status(status).tag(LibraryStatus?.some(status)) }
-    } label: {
-      Text("Status", tableName: "Library")
+    HStack(spacing: Spacing.space2) {
+      Text("Status", tableName: "Library").shadowFont(.body)
+      Spacer(minLength: Spacing.space2)
+      Picker(
+        selection: Binding(get: { item.status?.known }, set: { status in if let status { Task { await model.setStatus(status) } } })
+      ) {
+        if item.status?.known == nil { Text("No status", tableName: "Library").tag(LibraryStatus?.none) }
+        ForEach(LibraryStatus.allCases, id: \.self) { status in LibraryText.status(status).tag(LibraryStatus?.some(status)) }
+      } label: {
+        Text("Status", tableName: "Library")
+      }
+      .pickerStyle(.menu)
+      .labelsHidden()
+      .accessibilityIdentifier(LibraryAccessibilityID.novelStatus)
     }
-    .pickerStyle(.menu)
     .padding(.horizontal, Spacing.space4)
     .frame(minHeight: ShadowMetrics.tapTarget)
-    .accessibilityIdentifier(LibraryAccessibilityID.novelStatus)
   }
 
   private var ratingRow: some View {

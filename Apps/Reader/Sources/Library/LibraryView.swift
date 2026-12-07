@@ -171,26 +171,22 @@ struct LibraryView: View {
     }
     ToolbarItem(placement: .primaryAction) {
       Menu {
-        Section {
-          ForEach(LibrarySort.allCases, id: \.self) { sort in
-            Toggle(isOn: Binding(get: { model.sort == sort }, set: { if $0 { model.sort = sort } })) { LibraryText.sort(sort) }
-              .accessibilityIdentifier(LibraryAccessibilityID.sortOption(sort))
-          }
-        } header: {
-          Text("Sort by", tableName: "Library")
-        }
-        Section {
-          ForEach(LibraryLayout.allCases) { layout in
-            Toggle(isOn: Binding(get: { model.layout == layout }, set: { if $0 { model.layout = layout } })) {
-              Label {
-                LibraryText.layout(layout)
-              } icon: {
-                Image(systemName: LibraryText.layoutImage(layout))
-              }
-            }
-            .accessibilityIdentifier(LibraryAccessibilityID.layoutOption(layout))
+        ForEach(LibrarySort.allCases, id: \.self) { sort in
+          MenuChoice(isSelected: model.sort == sort, identifier: LibraryAccessibilityID.sortOption(sort)) {
+            model.sort = sort
+          } title: {
+            LibraryText.sort(sort)
           }
         }
+        Divider()
+        ForEach(LibraryLayout.allCases) { layout in
+          MenuChoice(isSelected: model.layout == layout, identifier: LibraryAccessibilityID.layoutOption(layout)) {
+            model.layout = layout
+          } title: {
+            LibraryText.layout(layout)
+          }
+        }
+        Divider()
         Button {
           model.managingShelves = true
         } label: {

@@ -72,12 +72,14 @@ nonisolated enum ReaderAccessibilityID {
   static let caughtUp = "reader.reader.finish.caught-up"
   static let caughtUpFollow = "reader.reader.finish.follow"
 
+  static let modeOptionBase = "reader.reader.chrome.mode-option"
   static let themeBase = "reader.reader.appearance.theme"
   static let presetBase = "reader.reader.appearance.preset"
   static let chapterRowBase = "reader.reader.contents.chapter"
   static let bookmarkRowBase = "reader.reader.bookmarks.bookmark"
   static let removeBookmarkBase = "reader.reader.bookmarks.remove"
 
+  static func modeOption(_ mode: String) -> String { "\(modeOptionBase).row.\(mode)" }
   static func theme(_ theme: String) -> String { "\(themeBase).row.\(RowKey.make(theme))" }
   static func preset(_ preset: String) -> String { "\(presetBase).row.\(RowKey.make(preset))" }
   static func chapterRow(_ chapter: String) -> String { "\(chapterRowBase).row.\(RowKey.make(chapter))" }

@@ -23,7 +23,7 @@ enum SettingsRoute: Hashable {
 
 @Observable
 final class SettingsModel {
-  static let downloadLimits = [1, 5, 10, 25, 50].map { $0 * 1_024 * 1_024 }
+  static let downloadLimits = [1, 5, 10, 25, 50].map { $0 * 1_000_000 }
 
   let settings = ReadObserver<ReaderSettingsRecord?>()
   let works = ReadObserver<LibraryList>()

@@ -75,7 +75,7 @@ struct SourceDetailView: View {
           .accessibilityElement(children: .combine)
           .accessibilityIdentifier(SettingsAccessibilityID.sourceHost)
         Divider()
-        ShadowListRow(title: Text("Address", tableName: "Settings"), value: Text(verbatim: CatalogAddress.display(source.url)))
+        ShadowListRow(title: Text("Address", tableName: "Settings"), subtitle: Text(verbatim: CatalogAddress.display(source.url)))
           .accessibilityElement(children: .combine)
           .accessibilityIdentifier(SettingsAccessibilityID.sourceAddress)
         if let facts = model.facts[source.id] {

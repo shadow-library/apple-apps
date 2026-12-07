@@ -22,6 +22,6 @@ enum StorageErrors {
 
 enum StorageText {
   static func bytes(_ count: Int) -> String {
-    Int64(count).formatted(.byteCount(style: .file))
+    Int64(count).formatted(.byteCount(style: .file, spellsOutZero: false))
   }
 }

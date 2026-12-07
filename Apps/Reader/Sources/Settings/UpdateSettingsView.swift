@@ -68,20 +68,25 @@ struct UpdateSettingsView: View {
       ) { on in await model.setDownloadsAutomatically(on) }
       .disabled(policy.schedule != .daily)
       Divider()
-      Picker(
-        selection: Binding(get: { policy.automaticDownloadLimitBytes }, set: { bytes in Task { await model.setDownloadLimit(bytes) } })
-      ) {
-        ForEach(model.downloadLimits, id: \.self) { bytes in
-          Text(verbatim: UpdatesText.bytes(bytes)).tag(bytes).accessibilityIdentifier(SettingsAccessibilityID.downloadLimitOption(bytes))
+      HStack(spacing: Spacing.space2) {
+        Text("Largest Automatic Download", tableName: "Settings").shadowFont(.body)
+        Spacer(minLength: Spacing.space2)
+        Picker(
+          selection: Binding(get: { policy.automaticDownloadLimitBytes }, set: { bytes in Task { await model.setDownloadLimit(bytes) } })
+        ) {
+          ForEach(model.downloadLimits, id: \.self) { bytes in
+            Text(verbatim: UpdatesText.bytes(bytes)).tag(bytes).accessibilityIdentifier(SettingsAccessibilityID.downloadLimitOption(bytes))
+          }
+        } label: {
+          Text("Largest Automatic Download", tableName: "Settings")
         }
-      } label: {
-        Text("Largest Automatic Download", tableName: "Settings")
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .accessibilityIdentifier(SettingsAccessibilityID.downloadLimit)
       }
-      .pickerStyle(.menu)
       .padding(.horizontal, Spacing.space4)
       .frame(minHeight: ShadowMetrics.tapTarget)
       .disabled(!policy.downloadsAutomatically || policy.schedule != .daily)
-      .accessibilityIdentifier(SettingsAccessibilityID.downloadLimit)
     } header: {
       ShadowSectionHeader(Text("Downloading", tableName: "Settings"))
     } footer: {

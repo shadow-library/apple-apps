@@ -30,6 +30,7 @@ struct ReaderScreen: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background { palette.surface.color.ignoresSafeArea() }
       .environment(\.colorScheme, palette.colorScheme)
+      .accessibilityElement(children: .contain)
       .accessibilityIdentifier(ReaderAccessibilityID.screen)
       .focusedSceneValue(\.readerModel, model)
       .task { await model.load() }
@@ -196,7 +197,7 @@ struct ReaderScreen: View {
             model.dismissTapZoneHint()
           }
         }
-        chrome
+        chrome(palette: palette)
         if case .caughtUp(let canFollow) = model.finish { caughtUp(canFollow: canFollow) }
       }
       .onAppear { reserve(geometry) }
@@ -225,10 +226,11 @@ struct ReaderScreen: View {
     }
   }
 
-  private var chrome: some View {
+  private func chrome(palette: ReaderPalette) -> some View {
     VStack(spacing: 0) {
       if model.chrome.showsControls {
         ReaderTopBar(model: model, close: close)
+          .background(alignment: .top) { scrim(palette: palette) }
           .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
       }
       Spacer(minLength: 0)
@@ -238,6 +240,18 @@ struct ReaderScreen: View {
       }
     }
     .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: model.chrome.showsControls)
+  }
+
+  private func scrim(palette: ReaderPalette) -> some View {
+    VStack(spacing: 0) {
+      palette.surface.color
+      LinearGradient(colors: [palette.surface.color, palette.surface.color.opacity(0)], startPoint: .top, endPoint: .bottom)
+        .frame(height: Spacing.space6)
+    }
+    .padding(.bottom, -Spacing.space6)
+    .ignoresSafeArea(edges: .top)
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
   }
 
   private func caughtUp(canFollow: Bool) -> some View {

@@ -28,47 +28,71 @@ struct ChromeButton: View {
 struct ReaderTopBar: View {
   let model: ReaderModel
   let close: () -> Void
+  @Environment(\.horizontalSizeClass) private var sizeClass
 
   var body: some View {
     ShadowGlassGroup(spacing: Spacing.space2) {
-      HStack(spacing: Spacing.space2) {
-        ShadowIconButtonGroup {
-          ChromeButton(title: Text("Close", tableName: "Reader"), systemImage: "chevron.backward", identifier: ReaderAccessibilityID.close, action: close)
+      if sizeClass == .compact {
+        VStack(spacing: Spacing.space2) {
+          HStack(spacing: Spacing.space2) {
+            closeButton
+            Spacer(minLength: Spacing.space2)
+            actions
+          }
+          title
         }
-        Spacer(minLength: Spacing.space2)
-        VStack(spacing: 0) {
-          Text(verbatim: model.book?.title ?? "")
-            .shadowFont(.headline)
-            .lineLimit(1)
-          if let chapter = model.currentChapter {
-            Text(verbatim: ReaderText.chapterName(chapter))
-              .shadowFont(.caption)
-              .lineLimit(1)
-          }
-        }
-        .padding(.horizontal, Spacing.space4)
-        .padding(.vertical, Spacing.space1)
-        .shadowGlass()
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier(ReaderAccessibilityID.title)
-        Spacer(minLength: Spacing.space2)
-        ShadowIconButtonGroup {
-          ChromeButton(title: Text("Contents", tableName: "Reader"), systemImage: "list.bullet", identifier: ReaderAccessibilityID.contents) {
-            model.chrome.present(.contents)
-          }
-          ChromeButton(title: Text("Bookmarks", tableName: "Reader"), systemImage: "bookmark", identifier: ReaderAccessibilityID.bookmarks) {
-            model.chrome.present(.bookmarks)
-          }
-          ModeMenu(model: model)
-          ChromeButton(title: Text("Appearance", tableName: "Reader"), systemImage: "textformat.size", identifier: ReaderAccessibilityID.appearance) {
-            model.chrome.present(.appearance)
-          }
+      } else {
+        HStack(spacing: Spacing.space2) {
+          closeButton
+          Spacer(minLength: Spacing.space2)
+          title
+          Spacer(minLength: Spacing.space2)
+          actions
         }
       }
     }
     .padding(.horizontal, Spacing.space4)
     .padding(.top, Spacing.space2)
+  }
+
+  private var closeButton: some View {
+    ShadowIconButtonGroup {
+      ChromeButton(title: Text("Close", tableName: "Reader"), systemImage: "chevron.backward", identifier: ReaderAccessibilityID.close, action: close)
+    }
+  }
+
+  private var title: some View {
+    VStack(spacing: 0) {
+      Text(verbatim: model.book?.title ?? "")
+        .shadowFont(.headline)
+        .lineLimit(1)
+      if let chapter = model.currentChapter {
+        Text(verbatim: ReaderText.chapterName(chapter))
+          .shadowFont(.caption)
+          .lineLimit(1)
+      }
+    }
+    .padding(.horizontal, Spacing.space4)
+    .padding(.vertical, Spacing.space1)
+    .shadowGlass()
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isHeader)
+    .accessibilityIdentifier(ReaderAccessibilityID.title)
+  }
+
+  private var actions: some View {
+    ShadowIconButtonGroup {
+      ChromeButton(title: Text("Contents", tableName: "Reader"), systemImage: "list.bullet", identifier: ReaderAccessibilityID.contents) {
+        model.chrome.present(.contents)
+      }
+      ChromeButton(title: Text("Bookmarks", tableName: "Reader"), systemImage: "bookmark", identifier: ReaderAccessibilityID.bookmarks) {
+        model.chrome.present(.bookmarks)
+      }
+      ModeMenu(model: model)
+      ChromeButton(title: Text("Appearance", tableName: "Reader"), systemImage: "textformat.size", identifier: ReaderAccessibilityID.appearance) {
+        model.chrome.present(.appearance)
+      }
+    }
   }
 }
 
@@ -77,14 +101,13 @@ struct ModeMenu: View {
 
   var body: some View {
     Menu {
-      Picker(selection: Binding(get: { model.appearance.mode }, set: { model.setMode($0) })) {
-        ForEach(ReadingMode.allCases) { mode in
-          ReaderText.mode(mode).tag(mode)
+      ForEach(ReadingMode.allCases) { mode in
+        MenuChoice(isSelected: model.appearance.mode == mode, identifier: ReaderAccessibilityID.modeOption(mode.rawValue)) {
+          model.setMode(mode)
+        } title: {
+          ReaderText.mode(mode)
         }
-      } label: {
-        Text("Mode", tableName: "Reader")
       }
-      .pickerStyle(.inline)
     } label: {
       Label {
         Text("Mode", tableName: "Reader")
@@ -264,6 +287,7 @@ struct TapZoneHint: View {
   private func zone(text: Text) -> some View {
     RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
       .fill(palette.rule.color.opacity(0.35))
+      .background(palette.surface.color.opacity(0.94), in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
       .overlay {
         text
           .shadowFont(.callout)

@@ -35,7 +35,7 @@ struct LibraryItems: View {
     }
   }
 
-  private var columnMinimum: CGFloat { dynamicTypeSize.isAccessibilitySize ? 140 : 96 }
+  private var columnMinimum: CGFloat { dynamicTypeSize.isAccessibilitySize ? 200 : 96 }
 }
 
 private struct LibraryGridCell: View {
@@ -126,12 +126,11 @@ struct LibraryItemMenu: View {
     if !shelves.isEmpty {
       Menu {
         ForEach(shelves, id: \.shelf.id) { summary in
-          Toggle(
-            isOn: Binding(get: { item.shelves.contains(summary.shelf.id) }, set: { _ in Task { await model.toggle(summary.shelf.id, for: item) } })
-          ) {
+          MenuChoice(isSelected: item.shelves.contains(summary.shelf.id), identifier: LibraryAccessibilityID.menuShelf(summary.shelf.id)) {
+            Task { await model.toggle(summary.shelf.id, for: item) }
+          } title: {
             Text(verbatim: summary.shelf.name)
           }
-          .accessibilityIdentifier(LibraryAccessibilityID.menuShelf(summary.shelf.id))
         }
       } label: {
         Label {

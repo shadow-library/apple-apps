@@ -14,7 +14,7 @@ struct UpdatePolicyTests {
     #expect(policy.checksOnWiFiOnly)
     #expect(policy.notifiesNewChapters)
     #expect(!policy.downloadsAutomatically)
-    #expect(policy.automaticDownloadLimitBytes == 5 * 1_024 * 1_024)
+    #expect(policy.automaticDownloadLimitBytes == 5_000_000)
   }
 
   @Test func shouldReadTheLibrarySettings() {

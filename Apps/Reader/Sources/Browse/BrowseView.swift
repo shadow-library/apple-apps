@@ -220,7 +220,7 @@ struct BrowseView: View {
               VStack(alignment: .leading, spacing: Spacing.space1) {
                 CoverView(request: hit.coverRequest, badges: CoverBadges(newChapters: nil, isOnDevice: true))
                   .frame(width: 104)
-                  .overlay(alignment: .bottomLeading) {
+                  .overlay(alignment: .topLeading) {
                     Text("Ch. \(hit.entry.chapters)", tableName: "Browse")
                       .shadowFont(.caption2)
                       .fontWeight(.semibold)
@@ -229,6 +229,7 @@ struct BrowseView: View {
                       .padding(.vertical, Spacing.space05)
                       .background(ShadowColor.accent, in: Capsule())
                       .padding(Spacing.space1)
+                      .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                   }
                 Text(verbatim: hit.entry.title).shadowFont(.footnote).foregroundStyle(ShadowColor.textPrimary).lineLimit(2)
                 if let updated = hit.updatedAt {
@@ -254,7 +255,10 @@ struct BrowseView: View {
       ShadowSectionHeader(Text("Tags", tableName: "Browse"))
       ShadowFlowLayout {
         ForEach(tags, id: \.tag) { tag in
-          ShadowTag(Text("\(tag.tag) \(tag.count)", tableName: "Browse"), identifier: BrowseAccessibilityID.tag(tag.tag)) { model.select(tag: tag.tag) }
+          ShadowTag(
+            Text("\(Text(verbatim: tag.tag)) \(Text(tag.count, format: .number).foregroundStyle(ShadowColor.textTertiary))", tableName: "Browse"),
+            identifier: BrowseAccessibilityID.tag(tag.tag)
+          ) { model.select(tag: tag.tag) }
         }
       }
     }
@@ -268,31 +272,45 @@ struct BrowseView: View {
     let tags = model.home.value?.tags ?? []
     HStack(spacing: Spacing.space2) {
       Menu {
-        Picker(selection: $model.filters.tag) {
-          Text("Any Tag", tableName: "Browse").tag(String?.none).accessibilityIdentifier(BrowseAccessibilityID.anyTag)
-          ForEach(tags, id: \.tag) { tag in
-            Text(verbatim: tag.tag).tag(String?.some(tag.tag)).accessibilityIdentifier(BrowseAccessibilityID.tagOption(tag.tag))
-          }
-        } label: {
-          Text("Tag", tableName: "Browse")
+        MenuChoice(isSelected: model.filters.tag == nil, identifier: BrowseAccessibilityID.anyTag) {
+          model.filters.tag = nil
+        } title: {
+          Text("Any Tag", tableName: "Browse")
         }
+        ForEach(tags, id: \.tag) { tag in
+          MenuChoice(isSelected: model.filters.tag == tag.tag, identifier: BrowseAccessibilityID.tagOption(tag.tag)) {
+            model.filters.tag = tag.tag
+          } title: {
+            Text(verbatim: tag.tag)
+          }
+        }
+        Divider()
         if !languages.isEmpty {
-          Picker(selection: $model.filters.language) {
-            Text("Any Language", tableName: "Browse").tag(String?.none).accessibilityIdentifier(BrowseAccessibilityID.anyLanguage)
-            ForEach(languages, id: \.self) { language in
-              Text(verbatim: BrowseText.language(language)).tag(String?.some(language)).accessibilityIdentifier(BrowseAccessibilityID.languageOption(language))
+          MenuChoice(isSelected: model.filters.language == nil, identifier: BrowseAccessibilityID.anyLanguage) {
+            model.filters.language = nil
+          } title: {
+            Text("Any Language", tableName: "Browse")
+          }
+          ForEach(languages, id: \.self) { language in
+            MenuChoice(isSelected: model.filters.language == language, identifier: BrowseAccessibilityID.languageOption(language)) {
+              model.filters.language = language
+            } title: {
+              Text(verbatim: BrowseText.language(language))
             }
-          } label: {
-            Text("Language", tableName: "Browse")
           }
+          Divider()
         }
-        Picker(selection: $model.filters.recency) {
-          Text("Any Time", tableName: "Browse").tag(BrowseRecency?.none).accessibilityIdentifier(BrowseAccessibilityID.anyTime)
-          ForEach(BrowseRecency.allCases) { recency in
-            BrowseText.recency(recency).tag(BrowseRecency?.some(recency)).accessibilityIdentifier(BrowseAccessibilityID.recencyOption(recency.rawValue))
+        MenuChoice(isSelected: model.filters.recency == nil, identifier: BrowseAccessibilityID.anyTime) {
+          model.filters.recency = nil
+        } title: {
+          Text("Any Time", tableName: "Browse")
+        }
+        ForEach(BrowseRecency.allCases) { recency in
+          MenuChoice(isSelected: model.filters.recency == recency, identifier: BrowseAccessibilityID.recencyOption(recency.rawValue)) {
+            model.filters.recency = recency
+          } title: {
+            BrowseText.recency(recency)
           }
-        } label: {
-          Text("Updated", tableName: "Browse")
         }
       } label: {
         Label {

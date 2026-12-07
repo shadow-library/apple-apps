@@ -172,7 +172,7 @@ struct StorageView: View {
     ShadowGroupedSection {
       ShadowListRow(
         title: Text("Search index", tableName: "Storage"),
-        subtitle: Text("Built from your downloads, so it’s safe to clear. Search finds less until it’s built again.", tableName: "Storage"),
+        subtitle: Text("Safe to clear. Search finds less until it’s rebuilt.", tableName: "Storage"),
         value: model.searchIndexBytes.map { Text(verbatim: StorageText.bytes($0)) },
         trailing: StorageButton(title: Text("Clear", tableName: "Storage"), identifier: StorageAccessibilityID.clearSearchIndex) {
           Task { await model.clearSearchIndex() }

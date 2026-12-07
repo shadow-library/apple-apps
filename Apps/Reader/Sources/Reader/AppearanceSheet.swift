@@ -109,6 +109,7 @@ struct AppearanceSheet: View {
         .accessibilityIdentifier(ReaderAccessibilityID.theme(theme.rawValue))
       }
     }
+    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
   }
 
   @ViewBuilder

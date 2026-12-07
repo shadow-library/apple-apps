@@ -97,12 +97,12 @@
         }
       }
     },
-    "Built from your downloads, so it’s safe to clear. Search finds less until it’s built again.": {
+    "Safe to clear. Search finds less until it’s rebuilt.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Built from your downloads, so it’s safe to clear. Search finds less until it’s built again."
+            "value": "Safe to clear. Search finds less until it’s rebuilt."
           }
         }
       }

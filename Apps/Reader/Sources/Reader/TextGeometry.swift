@@ -85,9 +85,22 @@ nonisolated struct JoinedChapters {
       text.append(NSAttributedString(string: Self.separator, attributes: rendered.text.attributes(at: 0, effectiveRange: nil)))
     }
     let base = length + text.length
-    text.append(rendered.text)
+    text.append(segments.isEmpty ? rendered.text : Self.setApart(rendered.text))
     segments.append(Segment(chapter: rendered.spans.chapter, base: base, spans: rendered.spans))
     length += text.length
+    return text
+  }
+
+  /// Sets a chapter after the first about three lines below the one before it. TextKit takes a paragraph's style from its first character, so the
+  /// space goes before the chapter's opening paragraph, not on the separator that ends the previous chapter's last one.
+  private static func setApart(_ chapter: NSAttributedString) -> NSAttributedString {
+    let text = NSMutableAttributedString(attributedString: chapter)
+    let opening = (chapter.string as NSString).paragraphRange(for: NSRange(location: 0, length: 0))
+    let style = chapter.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle ?? NSParagraphStyle()
+    guard let paragraph = style.mutableCopy() as? NSMutableParagraphStyle else { return chapter }
+    let size = (chapter.attribute(.font, at: 0, effectiveRange: nil) as? PlatformFont)?.pointSize ?? 17
+    paragraph.paragraphSpacingBefore = max(paragraph.paragraphSpacingBefore, size * 3)
+    text.addAttribute(.paragraphStyle, value: paragraph, range: opening)
     return text
   }
 

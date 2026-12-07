@@ -22,7 +22,7 @@ public struct DeviceConditions: Hashable, Sendable {
 public struct UpdatePolicy: Hashable, Sendable {
   public static let checkInterval: TimeInterval = 24 * 60 * 60
   public static let firstRetry: TimeInterval = 60 * 60
-  public static let defaultAutomaticDownloadLimitBytes = 5 * 1_024 * 1_024
+  public static let defaultAutomaticDownloadLimitBytes = 5_000_000
 
   public var schedule: UpdateSchedule
   public var checksOnWiFiOnly: Bool

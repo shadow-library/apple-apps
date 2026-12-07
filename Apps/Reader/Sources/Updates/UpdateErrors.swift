@@ -35,7 +35,7 @@ enum UpdateErrors {
 
 enum UpdatesText {
   static func bytes(_ count: Int) -> String {
-    Int64(count).formatted(.byteCount(style: .file))
+    Int64(count).formatted(.byteCount(style: .file, spellsOutZero: false))
   }
 
   static func fraction(_ activity: UpdateActivity) -> Double? {
