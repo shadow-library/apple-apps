@@ -45,7 +45,7 @@ with a week or more of Health data (steps, active energy, water, weight, resting
 | # | Step | Expected | Result |
 | - | ---- | -------- | ------ |
 | 1.1 | Export `TUIST_DEVELOPMENT_TEAM`, run `mise run bootstrap`, then build and install Memoir on the iPhone, the second device and the Mac. | Builds sign and install with no manual entitlement or Info.plist edits. | |
-| 1.2 | Inspect the iPhone app's `Info.plist` (`plutil -p` on the built `.app`). | `UIBackgroundModes` holds only `remote-notification`; `NSHealthShareUsageDescription` and `NSCameraUsageDescription` are there and `NSHealthUpdateUsageDescription` is not; `ShadowCapabilities` lists `CloudKitContainer`, `PushNotifications`, `SharedKeychainGroup` and `HealthKit` = `YES`. | |
+| 1.2 | Inspect the iPhone app's `Info.plist` (`plutil -p` on the built `.app`). | `UIBackgroundModes` holds only `remote-notification`; `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` (the same read-only purpose) and `NSCameraUsageDescription` are there; `ShadowCapabilities` lists `CloudKitContainer`, `PushNotifications`, `SharedKeychainGroup` and `HealthKit` = `YES`. | |
 | 1.3 | Inspect the iPhone app's entitlements (`codesign -d --entitlements - Memoir.app`). | `com.apple.developer.healthkit` is present; `com.apple.developer.healthkit.background-delivery` is not. | |
 | 1.4 | Inspect the Mac app's `Info.plist` and entitlements. | `ShadowCapabilities.HealthKit` is `NO`; no HealthKit entitlement; the app sandbox is on. | |
 

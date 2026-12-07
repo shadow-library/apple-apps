@@ -10,7 +10,8 @@ public enum AppCapability: Hashable, Sendable {
   /// `BGContinuedProcessingTaskRequest` identifiers `<running bundle id>.<context>.<suffix>`, permitted by the wildcard `<bundle id>.<context>.*`. Apple documents no
   /// background mode for it, unlike `processing` for `BGProcessingTask` and `fetch` for `BGAppRefreshTask`.
   case continuedProcessing(context: String)
-  /// Read-only: no `NSHealthUpdateUsageDescription`, since the app never writes to Health. iOS only, as Apple offers HealthKit to no Mac app.
+  /// Read-only, yet App Store Connect refuses a HealthKit app without `NSHealthUpdateUsageDescription`, so `usage` (which must say the app never
+  /// writes to Health) fills both purpose strings. iOS only, as Apple offers HealthKit to no Mac app.
   case healthKit(usage: String, backgroundDelivery: Bool = false)
 
   var supportedPlatforms: Set<Platform> {
@@ -90,6 +91,7 @@ struct AppCapabilities {
         iOSOnlyEntitlements.append("com.apple.developer.healthkit")
         if backgroundDelivery { iOSOnlyEntitlements.append("com.apple.developer.healthkit.background-delivery") }
         infoPlist["NSHealthShareUsageDescription"] = .string(usage)
+        infoPlist["NSHealthUpdateUsageDescription"] = .string(usage)
         signedWith["HealthKit"] = "$(SHADOW_HEALTHKIT)"
         settings["SHADOW_HEALTHKIT"] = "NO"
         settings["SHADOW_HEALTHKIT[sdk=iphone*]"] = "YES"
