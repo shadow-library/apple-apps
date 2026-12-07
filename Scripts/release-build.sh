@@ -152,7 +152,12 @@ generate() {
 
 signing_hint() {
   local log="$1"
-  if grep -q 'Developer Mode disabled' "$log"; then
+  if grep -q 'its private key is not installed in your keychain' "$log"; then
+    printf '%s\n' "The team has an Apple Development certificate for this Mac whose private key is not in this keychain, so Xcode cannot make the
+development profile. In Xcode > Settings > Accounts, select the team, click Manage Certificates, and revoke the one marked Not in Keychain
+(or revoke it under Certificates at https://developer.apple.com/account/resources/certificates/list). Revoking a development certificate does
+not touch TestFlight or App Store builds. Then run this again; Xcode makes a new one."
+  elif grep -q 'Developer Mode disabled' "$log"; then
     printf '%s\n' "The iPhone has Developer Mode off, so Xcode cannot build for it. Turn it on under Settings > Privacy & Security > Developer Mode (the
 iPhone restarts), or skip --register-device and add the iPhone's UDID under Devices at https://developer.apple.com/account/resources/devices/list."
   elif grep -q 'has no devices from which to generate a provisioning profile' "$log"; then
