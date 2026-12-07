@@ -17,6 +17,7 @@ marketing_version="${TUIST_MARKETING_VERSION:-1.0.0}"
 build_number="${TUIST_BUILD_NUMBER:-}"
 encryption="${TUIST_USES_NON_EXEMPT_ENCRYPTION:-}"
 upload=false
+register_device=false
 allow_dirty=false
 dry_run=false
 generated=false
@@ -41,6 +42,8 @@ Options:
   --encryption true|false      Written as ITSAppUsesNonExemptEncryption (default: TUIST_USES_NON_EXEMPT_ENCRYPTION). Left out, App Store
                                Connect asks the export-compliance question before the build can be tested
   --upload                     Upload to App Store Connect instead of only exporting the .ipa
+  --register-device            First build once for the iPhone connected to this Mac, which registers it with the team. Automatic signing
+                               archives with a development profile, which Apple issues only once the team has a registered device
   --allow-dirty                Build even when the checkout has uncommitted changes
   --dry-run                    Check the options and print the steps without running them
   -h, --help                   Show this help
@@ -78,6 +81,7 @@ parse() {
     --build) build_number="${2:-}"; shift 2 ;;
     --encryption) encryption="${2:-}"; shift 2 ;;
     --upload) upload=true; shift ;;
+    --register-device) register_device=true; shift ;;
     --allow-dirty) allow_dirty=true; shift ;;
     --dry-run) dry_run=true; shift ;;
     -h | --help) usage; exit 0 ;;
@@ -149,11 +153,44 @@ signing_hint() {
   local log="$1"
   if grep -q 'has no devices from which to generate a provisioning profile' "$log"; then
     printf '%s\n' "The team has no registered device yet, and automatic signing needs one to make the development profile it archives with.
-Register your iPhone once: connect it to this Mac and open Xcode > Window > Devices and Simulators, or add its UDID under Devices at
-https://developer.apple.com/account/resources/devices/list. Then run this again."
+Connect and unlock your iPhone and run this again with --register-device, or add its UDID under Devices at
+https://developer.apple.com/account/resources/devices/list."
   elif grep -qE 'No Accounts|not signed in|No account for team' "$log"; then
     printf '%s\n' "Sign in to the team's Apple ID under Xcode > Settings > Accounts, or give an App Store Connect API key (see --help)."
   fi
+}
+
+connected_iphone() {
+  local list
+  list="$(mktemp)"
+  xcrun devicectl list devices --json-output "$list" >/dev/null 2>&1 || true
+  local index=0 udid
+  while udid="$(plutil -extract "result.devices.$index.hardwareProperties.udid" raw -o - "$list" 2>/dev/null)"; do
+    local reality platform pairing
+    reality="$(plutil -extract "result.devices.$index.hardwareProperties.reality" raw -o - "$list" 2>/dev/null || true)"
+    platform="$(plutil -extract "result.devices.$index.hardwareProperties.platform" raw -o - "$list" 2>/dev/null || true)"
+    pairing="$(plutil -extract "result.devices.$index.connectionProperties.pairingState" raw -o - "$list" 2>/dev/null || true)"
+    if [[ "$reality" != simulated && "$platform" == iOS && "$pairing" == paired ]]; then
+      rm -f "$list"
+      printf '%s\n' "$udid"
+      return 0
+    fi
+    index=$((index + 1))
+  done
+  rm -f "$list"
+  return 1
+}
+
+register() {
+  $register_device || return 0
+  step "Registering the connected iPhone with team $team"
+  local udid
+  udid="$(connected_iphone)" || fail "no paired iPhone is connected; connect and unlock it, trust this Mac, and run again"
+  printf '  %s\n' "$udid"
+  local auth=()
+  while IFS= read -r line; do auth+=("$line"); done < <(authentication)
+  logged "$output_dir/register.log" xcodebuild build -workspace "$WORKSPACE" -scheme "$app" -configuration Release -destination "id=$udid" \
+    -allowProvisioningUpdates -allowProvisioningDeviceRegistration ${auth[@]+"${auth[@]}"}
 }
 
 archive() {
@@ -278,6 +315,7 @@ main() {
   fi
   trap restore_workspace EXIT
   generate
+  register
   archive
   check_archive
   export_archive
