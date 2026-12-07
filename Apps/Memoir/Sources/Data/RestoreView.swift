@@ -125,9 +125,3 @@ private struct PreviewSections: View {
     VaultContentsSections(load: .loaded(preview.vaultContents))
   }
 }
-
-#Preview {
-  if let context = try? MemoirScreenContext.inMemory() {
-    OnboardingRestoreOffer(model: RestoreModel(context: context)).padding(Spacing.space4).shadowTheme()
-  }
-}

@@ -3,9 +3,12 @@ import Foundation
 nonisolated enum OnboardingAccessibilityID {
   static let headerSteps = "memoir.onboarding.header.steps"
   static let headerTitle = "memoir.onboarding.header.title"
-  static let demoOfferTryDemo = "memoir.onboarding.demo-offer.try-demo"
-  static let restoreOfferRestore = "memoir.onboarding.restore-offer.restore"
-  static let restoreOfferWaitingForSync = "memoir.onboarding.restore-offer.waiting-for-sync"
+  static let welcomeTitle = "memoir.onboarding.welcome.title"
+  static let welcomeStart = "memoir.onboarding.welcome.start"
+  static let welcomeTryDemo = "memoir.onboarding.welcome.try-demo"
+  static let welcomeRestore = "memoir.onboarding.welcome.restore"
+  static let welcomeRestoreWaiting = "memoir.onboarding.welcome.restore-waiting"
+  static let welcomeContinue = "memoir.onboarding.welcome.continue"
   static let unfinishedRestoreErase = "memoir.onboarding.unfinished-restore.erase"
   static let unfinishedRestoreFailure = "memoir.onboarding.unfinished-restore.failure"
   static let footerBack = "memoir.onboarding.footer.back"
@@ -41,9 +44,7 @@ nonisolated enum OnboardingAccessibilityID {
   static let readyWhatShows = "memoir.onboarding.ready.what-shows"
   static let readyHomeCurrency = "memoir.onboarding.ready.home-currency"
   static let readyHomeBudget = "memoir.onboarding.ready.home-budget"
-  static let demoOfferCallout = "memoir.onboarding.demo-offer.callout"
   static let unfinishedRestoreCallout = "memoir.onboarding.unfinished-restore.callout"
-  static let restoreOfferCallout = "memoir.onboarding.restore-offer.callout"
   static let scheduleShieldsNote = "memoir.onboarding.schedule.shields-note"
   static let readyStat = "memoir.onboarding.ready.stat"
 
@@ -58,9 +59,12 @@ nonisolated enum OnboardingAccessibilityID {
   static let fixed: [String] = [
     headerSteps,
     headerTitle,
-    demoOfferTryDemo,
-    restoreOfferRestore,
-    restoreOfferWaitingForSync,
+    welcomeTitle,
+    welcomeStart,
+    welcomeTryDemo,
+    welcomeRestore,
+    welcomeRestoreWaiting,
+    welcomeContinue,
     unfinishedRestoreErase,
     unfinishedRestoreFailure,
     footerBack,
@@ -96,9 +100,7 @@ nonisolated enum OnboardingAccessibilityID {
     readyWhatShows,
     readyHomeCurrency,
     readyHomeBudget,
-    demoOfferCallout,
     unfinishedRestoreCallout,
-    restoreOfferCallout,
     scheduleShieldsNote,
     readyStat,
   ]

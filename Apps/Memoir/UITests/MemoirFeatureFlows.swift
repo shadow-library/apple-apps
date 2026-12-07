@@ -9,7 +9,7 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
       id: "memoir.onboarding.money-only", title: "Spending-only purpose", app: "Memoir", checklist: ["12.1"], tags: ["onboarding"], launch: fresh,
       steps: [
         Step("Choose spending only", expected: "The spending-only purpose is selected on the first step.") { context in
-          try context.waitFor(MemoirOnboardingStep.purpose.marker)
+          try context.startSetup()
           try context.press(OnboardingAccessibilityID.purposePreset("spending"))
           try context.requireSelected(OnboardingAccessibilityID.purposePreset("spending"))
         },
@@ -45,7 +45,7 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
       id: "memoir.onboarding.habits-only", title: "Habits-only purpose", app: "Memoir", checklist: ["12.2"], tags: ["onboarding"], launch: fresh,
       steps: [
         Step("Choose habits only", expected: "The habits-only purpose is selected.") { context in
-          try context.waitFor(MemoirOnboardingStep.purpose.marker)
+          try context.startSetup()
           try context.press(OnboardingAccessibilityID.purposePreset("habits"))
           try context.requireSelected(OnboardingAccessibilityID.purposePreset("habits"))
         },
@@ -78,7 +78,7 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
       id: "memoir.onboarding.everything-no-limit", title: "Everything, no limit", app: "Memoir", checklist: ["12.3"], tags: ["onboarding"], launch: fresh,
       steps: [
         Step("Choose everything", expected: "The everything purpose is selected.") { context in
-          try context.waitFor(MemoirOnboardingStep.purpose.marker)
+          try context.startSetup()
           try context.press(OnboardingAccessibilityID.purposePreset("everything"))
           try context.requireSelected(OnboardingAccessibilityID.purposePreset("everything"))
         },
@@ -121,7 +121,7 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
       id: "memoir.onboarding.custom-modules", title: "Custom modules", app: "Memoir", checklist: ["12.4"], tags: ["onboarding"], launch: fresh,
       steps: [
         Step("Choose for myself", expected: "Every module is offered.") { context in
-          try context.waitFor(MemoirOnboardingStep.purpose.marker)
+          try context.startSetup()
           try context.press(OnboardingAccessibilityID.purposeCustom)
           for module in MemoirModuleKey.allCases { try context.waitFor(OnboardingAccessibilityID.purposeModule(module.rawValue)) }
         },

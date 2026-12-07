@@ -23,9 +23,9 @@ struct NovelForgeShell: View {
 
   var body: some View {
     @Bindable var library = library
-    layout
+    root
       .environment(library)
-      .focusedSceneValue(\.newNovel, library.presenting == nil ? { library.present(.create) } : nil)
+      .focusedSceneValue(\.newNovel, library.presenting == nil ? { startNovel() } : nil)
       .focusedSceneValue(\.novelNavigator, library.selection.map { navigators.navigator(for: $0) })
       .onChange(of: NovelLayout(sizeClass: sizeClass), initial: true) { _, layout in navigators.layout = layout }
       .background {
@@ -82,6 +82,20 @@ struct NovelForgeShell: View {
   }
 
   @ViewBuilder
+  private var root: some View {
+    if welcome.isDone {
+      layout
+    } else {
+      LibraryWelcome(welcome: welcome, library: library)
+    }
+  }
+
+  private func startNovel() {
+    welcome.dismiss()
+    library.present(.create)
+  }
+
+  @ViewBuilder
   private var layout: some View {
     switch NovelLayout(sizeClass: sizeClass) {
     case .regular:
@@ -110,8 +124,6 @@ struct NovelForgeShell: View {
   private var unselectedContent: some View {
     if columnVisibility == .doubleColumn {
       LibrarySidebar(library: library, layout: .regular)
-    } else if let list = library.state.value, welcome.shows(list) {
-      Color.clear.fillingSurface()
     } else {
       ShadowContentUnavailable(Text("Choose a novel", tableName: "Navigation"), systemImage: "book.closed").fillingSurface()
     }
@@ -119,9 +131,7 @@ struct NovelForgeShell: View {
 
   @ViewBuilder
   private var detail: some View {
-    if library.selection == nil, let list = library.state.value, welcome.shows(list) {
-      LibraryWelcome(welcome: welcome, library: library).fillingSurface()
-    } else if let novel = library.selection, let section = navigators.navigator(for: novel).section {
+    if let novel = library.selection, let section = navigators.navigator(for: novel).section {
       NovelDetailView(navigator: navigators.navigator(for: novel), readers: readers, section: section, context: library.context(for: novel))
         .id(novel)
     } else {

@@ -97,7 +97,7 @@ nonisolated final class MemoirDataFlows: XCTestCase {
         } assertions: { context in
           XCTAssertFalse(context.element(DataAccessibilityID.deleteContinue).isEnabled, "the statements were cleared")
         },
-        Step("Confirm again and delete", expected: "Everything is erased, a notice says so, and onboarding starts again.") { context in
+        Step("Confirm again and delete", expected: "Everything is erased, a notice says so, and onboarding starts again from its welcome.") { context in
           try context.flip(DataAccessibilityID.deleteAcknowledge("permanent"))
           try context.flip(DataAccessibilityID.deleteAcknowledge("exported"))
           try context.press(DataAccessibilityID.deleteContinue)
@@ -105,13 +105,13 @@ nonisolated final class MemoirDataFlows: XCTestCase {
           try context.press(DataAccessibilityID.deleteConfirm)
           try context.tap(DataAccessibilityID.deleteDialogDelete)
           try context.tap(DataAccessibilityID.noticeOk)
-          try context.waitFor(MemoirOnboardingStep.purpose.marker)
+          try context.waitFor(OnboardingAccessibilityID.welcomeTitle)
         } assertions: { context in
           try context.requireAbsent(DataAccessibilityID.deleteTyped, because: "the screen went with the old vault")
         },
         Step("Relaunch the app", expected: "The vault is still empty: onboarding shows again and nothing is seeded back.") { context in
           try context.relaunch()
-          try context.waitFor(MemoirOnboardingStep.purpose.marker)
+          try context.waitFor(OnboardingAccessibilityID.welcomeTitle)
         } assertions: { context in
           try context.requireAbsent(NavigationAccessibilityID.toolbarLink("settings"), because: "an empty vault has no app to show")
         },
@@ -126,23 +126,23 @@ nonisolated final class MemoirDataFlows: XCTestCase {
       launch: UITestLaunch(scenario: "fresh"),
       steps: [
         Step("Choose to restore, then cancel", expected: "The export is read and its contents shown; cancelling leaves onboarding as it was.") { context in
-          try context.waitFor(MemoirOnboardingStep.purpose.marker)
-          try context.tap(OnboardingAccessibilityID.restoreOfferRestore)
+          try context.waitFor(OnboardingAccessibilityID.welcomeTitle)
+          try context.tap(OnboardingAccessibilityID.welcomeRestore)
           try context.waitFor(DataAccessibilityID.restoreConfirm)
           try context.requirePresent(DataAccessibilityID.restoreSyncNote, because: "the confirmation warns about joining old storage")
           try context.tap(DataAccessibilityID.restoreCancel)
           try context.waitForAbsence(DataAccessibilityID.restoreConfirm)
         } assertions: { context in
-          try context.requirePresent(OnboardingAccessibilityID.restoreOfferRestore, because: "cancelling restores nothing")
-          try context.requirePresent(MemoirOnboardingStep.purpose.marker, because: "the vault is still empty")
+          try context.requirePresent(OnboardingAccessibilityID.welcomeRestore, because: "cancelling restores nothing")
+          try context.requirePresent(OnboardingAccessibilityID.welcomeTitle, because: "the vault is still empty")
         },
         Step("Restore the export", expected: "The records come back, onboarding gives way to the app and Today lists the restored quest.") { context in
-          try context.tap(OnboardingAccessibilityID.restoreOfferRestore)
+          try context.tap(OnboardingAccessibilityID.welcomeRestore)
           try context.tap(DataAccessibilityID.restoreConfirm)
-          try context.waitForAbsence(OnboardingAccessibilityID.restoreOfferRestore)
+          try context.waitForAbsence(OnboardingAccessibilityID.welcomeRestore)
           try context.waitUntil("Today to list the restored quest") { context.hasIdentifier(withPrefix: TodayAccessibilityID.questsRowActions("")) }
         } assertions: { context in
-          try context.requireAbsent(MemoirOnboardingStep.purpose.marker, because: "the vault holds the export")
+          try context.requireAbsent(OnboardingAccessibilityID.welcomeTitle, because: "the vault holds the export, and this device was welcomed")
           try context.requireAbsent(DataAccessibilityID.restoreFailed, because: "the restore finished")
         },
       ]

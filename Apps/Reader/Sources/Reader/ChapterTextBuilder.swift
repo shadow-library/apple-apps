@@ -203,7 +203,7 @@ nonisolated private struct Builder {
   }
 
   private mutating func appendImage(_ image: ChapterImage, alt: String) {
-    guard let picture = ReaderImages.image(from: image.data) else { return }
+    guard let picture = ChapterImages.image(from: image.data) else { return }
     let attachment = FittedImageAttachment(image: picture, label: Self.description(alt))
     let attachmentText = NSMutableAttributedString(attachment: attachment)
     attachmentText.addAttributes(

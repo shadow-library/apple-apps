@@ -121,6 +121,7 @@ struct AppIcon {
   let app: String
   let palette: Palette
   let shapes: [Shape]
+  var hasWelcome = true
   /// A diagonal or open mark looks smaller than a solid one of the same box, so it is drawn larger to match its siblings.
   var weight: CGFloat = 1
 }
@@ -472,6 +473,17 @@ enum AssetCatalog {
   }
 
   static var macPixelSizes: [Int] { Array(Set(macSizes.flatMap { [$0, $0 * 2] })).sorted() }
+
+  /// The welcome screen's copy of the icon (`ShadowWelcome`), up to twice its 88-point side at the largest text size.
+  static let markPoints = 176
+  static let markScales = [1, 2, 3]
+
+  static var markSet: String {
+    let entries = markScales.map { scale in
+      "    {\n      \"filename\" : \"AppMark@\(scale)x.png\",\n      \"idiom\" : \"universal\",\n      \"scale\" : \"\(scale)x\"\n    }"
+    }
+    return "{\n  \"images\" : [\n\(entries.joined(separator: ",\n"))\n  ],\n\(info)\n}\n"
+  }
 }
 
 let icons = [
@@ -498,7 +510,7 @@ let icons = [
     palette: Palette(
       inkTop: "neutral-white", inkBottom: "indigo-100", secondary: "indigo-300",
       darkInkTop: "indigo-100", darkInkBottom: "indigo-300", darkSecondary: "indigo-500"),
-    shapes: Marks.tiles()),
+    shapes: Marks.tiles(), hasWelcome: false),
 ]
 
 func write(_ data: Data, to url: URL) throws(IconError) {
@@ -533,6 +545,14 @@ do {
     try write(try renderer.png(of: icon, variant: .tinted, side: 1024), to: set.appending(path: "AppIcon-tinted-1024.png"))
     for side in AssetCatalog.macPixelSizes {
       try write(try renderer.png(of: icon, variant: .mac, side: side), to: set.appending(path: "AppIcon-mac-\(side).png"))
+    }
+    if icon.hasWelcome {
+      let mark = catalog.appending(path: "AppMark.imageset")
+      try clearImages(in: mark)
+      try write(Data(AssetCatalog.markSet.utf8), to: mark.appending(path: "Contents.json"))
+      for scale in AssetCatalog.markScales {
+        try write(try renderer.png(of: icon, variant: .light, side: AssetCatalog.markPoints * scale), to: mark.appending(path: "AppMark@\(scale)x.png"))
+      }
     }
     print("Wrote \(set.path)")
   }

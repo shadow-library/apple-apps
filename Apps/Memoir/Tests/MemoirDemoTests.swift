@@ -250,9 +250,11 @@ struct MemoirWindowRuntimesTests {
     try await until("onboarding") { gate.state == .needed }
     let onboarding = OnboardingModel(context: MemoirScreenContext(ownerVault))
     #expect(onboarding.offersDemo)
+    onboarding.start()
     onboarding.choose(.habits)
     onboarding.advance()
     #expect(onboarding.step == .day && !onboarding.offersDemo)
+    onboarding.back()
     onboarding.back()
     #expect(onboarding.offersDemo)
 

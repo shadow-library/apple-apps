@@ -144,6 +144,19 @@
       ("callout", { AnyView(ShadowCallout(words, message: words) { EmptyView() }) }),
       ("capacityGauge", { AnyView(ShadowCapacityGauge("Used", value: 0.4)) }),
       ("contentUnavailable", { AnyView(ShadowContentUnavailable(words, systemImage: "tray", message: words) { EmptyView() }) }),
+      (
+        "welcome",
+        {
+          AnyView(
+            ShadowWelcome(mark: Image(systemName: "book"), title: words, features: [ShadowWelcomeFeature(id: "a", systemImage: "book", title: words, message: words)], note: words)
+            {
+              Button {
+              } label: {
+                words
+              }
+            })
+        }
+      ),
       ("loading", { AnyView(ShadowLoading(words)) }),
       ("skeletonLine", { AnyView(ShadowSkeletonLine()) }),
       ("skeletonCircle", { AnyView(ShadowSkeletonCircle()) }),

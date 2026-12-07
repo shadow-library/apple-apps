@@ -14,11 +14,12 @@
         id: "novelforge.library.first-novel", title: "The first novel is started from the welcome and kept on disk", app: NovelForgeFlows.app, tags: ["library"],
         launch: launch, devices: [.phone],
         steps: [
-          Step("Launch into an empty library", expected: "The first-run welcome offers Start Writing, the demo and Not Now.") { context in
-            try context.waitFor(LibraryAccessibilityID.welcomeStart)
+          Step("Launch for the first time", expected: "The welcome says what Novel Forge does and offers Start Writing, the demo and Continue.") { context in
+            try context.waitFor(LibraryAccessibilityID.welcomeTitle)
           } assertions: { context in
+            try context.requirePresent(LibraryAccessibilityID.welcomeStart, because: "the welcome starts a novel")
             try context.requirePresent(LibraryAccessibilityID.welcomeTryDemo, because: "the welcome offers the demo")
-            try context.requirePresent(LibraryAccessibilityID.welcomeNotNow, because: "the welcome can be dismissed")
+            try context.requirePresent(LibraryAccessibilityID.welcomeContinue, because: "the welcome can be passed")
           },
           Step("Start writing", expected: "The new novel form opens with its title field and its own Cancel and Create.") { context in
             try context.tap(LibraryAccessibilityID.welcomeStart)
@@ -38,13 +39,13 @@
             try context.goBack()
             _ = try context.requireFirst(withPrefix: NovelForgeFlows.novelRowPrefix, because: "the novel is listed")
           } assertions: { context in
-            try context.requireAbsent(LibraryAccessibilityID.welcomeStart, because: "a library that has held a novel is past its welcome")
+            try context.requireAbsent(LibraryAccessibilityID.welcomeTitle, because: "Start Writing answered the welcome")
           },
           Step("Relaunch", expected: "The disk vault keeps the novel, and the welcome stays dismissed.") { context in
             try context.relaunch()
             _ = try context.requireFirst(withPrefix: NovelForgeFlows.novelRowPrefix, because: "the novel survived the relaunch")
           } assertions: { context in
-            try context.requireAbsent(LibraryAccessibilityID.welcomeStart, because: "the welcome stays dismissed")
+            try context.requireAbsent(LibraryAccessibilityID.welcomeTitle, because: "the welcome shows only on this device's first run")
           },
         ]
       ).run(in: self)

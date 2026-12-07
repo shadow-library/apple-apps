@@ -820,17 +820,6 @@
         }
       }
     },
-    "Not Now": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not Now"
-          }
-        }
-      }
-    },
     "Not up to date on this device": {
       "extractionState": "manual",
       "localizations": {
@@ -926,17 +915,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Optional. You can rename it any time."
-          }
-        }
-      }
-    },
-    "Plan a novel chapter by chapter and write it with an AI model from a provider you connect. Your library is stored on your devices and syncs only where you choose.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan a novel chapter by chapter and write it with an AI model from a provider you connect. Your library is stored on your devices and syncs only where you choose."
           }
         }
       }
@@ -1399,6 +1377,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your notes are over the word limit. Trim them."
+          }
+        }
+      }
+    },
+    "Plan chapter by chapter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan chapter by chapter"
+          }
+        }
+      }
+    },
+    "Start from a title and your notes, and shape the outline before the first page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start from a title and your notes, and shape the outline before the first page."
+          }
+        }
+      }
+    },
+    "Write with a model you choose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write with a model you choose"
+          }
+        }
+      }
+    },
+    "Draft and revise with an AI model from a provider you connect.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft and revise with an AI model from a provider you connect."
+          }
+        }
+      }
+    },
+    "Share a reading copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share a reading copy"
+          }
+        }
+      }
+    },
+    "Export a manuscript, or a reading copy to open in Shadow Reader.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export a manuscript, or a reading copy to open in Shadow Reader."
+          }
+        }
+      }
+    },
+    "Your library is stored on your devices and syncs only where you choose.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your library is stored on your devices and syncs only where you choose."
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
           }
         }
       }

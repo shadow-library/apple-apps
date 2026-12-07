@@ -165,7 +165,7 @@ out of iCloud first or disconnect iCloud in Sync Settings before writing anythin
 | 8.4 | Unzip it on the Mac. | `memoir-export.json` (format `com.shadow.apps.memoir.export`, version 2, all three stores, this device's weekly review answers) and `receipts/<blob id>.<ext>` for each receipt image this device holds. | |
 | 8.5 | Leave the screen, then check the app's temporary folder (Xcode, Devices, download the container). | No archive remains under `tmp/com.shadow.apps.memoir.exports/`. | |
 | 8.6 | Build an archive, force-quit the app, restart the phone, and launch Memoir before unlocking (from a notification), then after unlocking. | The leftover archive is removed at the next launch that can reach it; nothing crashes before unlock. | |
-| 8.7 | Save an archive with receipts, Health and Activity data to Files, delete the vault (section 9) with sync off, and on onboarding's first step choose "Restore from an export…" and pick the archive. | The sheet shows the export's date and version, each store's entries, the receipt images and the counts; nothing changes until Restore. | |
+| 8.7 | Save an archive with receipts, Health and Activity data to Files, delete the vault (section 9) with sync off, and on onboarding's welcome choose "Restore from an Export…" and pick the archive. | The sheet shows the export's date and version, each store's entries, the receipt images and the counts; nothing changes until Restore. | |
 | 8.8 | Restore. | Today shows with the same quests, hero level, coins and streaks as before; Money shows the expenses with their receipt images; Body & health shows the weights and metrics; the journal entry shows its last text; last week's review answers are back. | |
 | 8.9 | Turn sync on to new storage (a new folder or S3 prefix), then add this device's data on a second device. | Everything restored arrives on the second device, receipt images included. | |
 | 8.10 | On a vault with data, and on a fresh install while sync is bringing another device's data or waiting for the key, look for the restore. | It is not offered; with sync up to date and nothing at the storage it is. | |
@@ -370,7 +370,7 @@ Open behaviour that these checks may run into; none blocks these checks.
 - Key floors are recorded per store directory; key rotation will need to revisit them with routes.
 - Coming back's choices push in place on iPhone rather than switching to the tab that owns them.
 - The vault noun ("vault", "library") is passed to the shell untranslated.
-- A restore is offered only on onboarding's first step: Settings shows once the vault holds data, which a restore refuses. A vault that took AI
+- A restore is offered only on onboarding's welcome: Settings shows once the vault holds data, which a restore refuses. A vault that took AI
   consent or the Activity sync setting through the Mac's Settings window before onboarding is not empty, so it cannot restore.
 - A restored vault keeps the exporting device as its Health reader and job worker, as exported, until this device claims the role.
 - With sync files unavailable (no runtime at all), sync never counts as settled, so the restore is not offered.

@@ -434,6 +434,21 @@ struct MemoirDeviceDefaultsTests {
     #expect(defaults.object(forKey: "com.shadow.apps.memoir.sync.recovery-offer-declined.v") != nil)
     #expect(defaults.object(forKey: "other") != nil)
   }
+
+  @Test("should keep the welcome per device and forget it with the vault, so a vault set up again is welcomed again")
+  func forgetsTheWelcome() throws {
+    let suite = "MemoirDeviceDefaultsTests-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+    let welcome = MemoirWelcomeRecord(defaults: defaults)
+    #expect(!welcome.isSeen)
+
+    welcome.markSeen()
+    #expect(welcome.isSeen)
+    #expect(MemoirDeviceDefaults(defaults: defaults).forget() == [MemoirWelcomeRecord.key])
+
+    #expect(!welcome.isSeen)
+  }
 }
 
 @Suite("ExportArchiveFile", TestTimeLimit.quick)

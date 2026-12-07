@@ -41,15 +41,40 @@ struct MemoirOnboardingGate<Content: View>: View {
   let context: MemoirScreenContext
   @ViewBuilder let content: () -> Content
   @State private var gate = OnboardingGate()
+  @State private var isWelcomed: Bool
+
+  init(context: MemoirScreenContext, @ViewBuilder content: @escaping () -> Content) {
+    self.context = context
+    self.content = content
+    _isWelcomed = State(initialValue: Self.isWelcomed(context))
+  }
 
   var body: some View {
     Group {
       switch gate.state {
       case .checking: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(ShadowColor.surfaceApp)
       case .needed: OnboardingView(context: context)
+      case .done where !isWelcomed: MemoirReturningWelcome { welcome() }
       case .done: content()
       }
     }
     .task { await gate.run(stores: context.stores) }
+    .onChange(of: gate.state) { _, state in
+      if state == .needed { welcome() }
+    }
+  }
+
+  private func welcome() {
+    if !context.isDemo { MemoirWelcomeRecord(defaults: context.defaults).markSeen() }
+    isWelcomed = true
+  }
+
+  /// The demo's vault and a seeded UI-test vault are past their first run.
+  private static func isWelcomed(_ context: MemoirScreenContext) -> Bool {
+    if context.isDemo { return true }
+    #if DEBUG
+      if MemoirUITestMode.current?.scenario != nil { return true }
+    #endif
+    return MemoirWelcomeRecord(defaults: context.defaults).isSeen
   }
 }

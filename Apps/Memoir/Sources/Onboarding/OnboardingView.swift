@@ -17,25 +17,31 @@ struct OnboardingView: View {
   }
 
   var body: some View {
+    Group {
+      if model.isWelcoming && !restore.isUnfinished {
+        OnboardingWelcome(model: model, restore: restore)
+      } else {
+        steps
+      }
+    }
+    .onChange(of: sync?.status, initial: true) { _, status in model.syncStatus = status ?? .off }
+    .task(id: RestoreSyncKey(status: sync?.status, hasStarted: sync?.hasStarted == true)) {
+      let sync = sync
+      restore.syncSettled = { await RestoreModel.settled(sync) }
+      await restore.refresh()
+    }
+    .restoreArchivePicker(restore)
+    .sheet(isPresented: Binding(get: { restore.isPresentingConfirmation }, set: { if !$0 { restore.cancel() } })) {
+      RestoreConfirmation(model: restore)
+    }
+  }
+
+  private var steps: some View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: Spacing.space5) {
           header
-          if restore.isUnfinished {
-            OnboardingUnfinishedRestore(model: restore, deletion: deletion)
-          } else {
-            if model.offersDemo { OnboardingDemoOffer() }
-            if model.offersDemo, restore.isOffered { OnboardingRestoreOffer(model: restore) }
-            if model.offersDemo, restore.isEmpty, !restore.isSyncSettled {
-              Text(
-                "Restoring an export becomes possible once sync has finished checking your storage and found nothing there, or while sync is off.",
-                tableName: "Onboarding"
-              )
-              .shadowFont(.footnote)
-              .foregroundStyle(ShadowColor.textSecondary)
-              .accessibilityIdentifier(OnboardingAccessibilityID.restoreOfferWaitingForSync)
-            }
-          }
+          if restore.isUnfinished { OnboardingUnfinishedRestore(model: restore, deletion: deletion) }
           ShadowCard {
             step.frame(maxWidth: .infinity, alignment: .leading)
           }
@@ -48,16 +54,6 @@ struct OnboardingView: View {
       .background(ShadowColor.surfaceApp)
       .navigationTitle(Text("Set Up", tableName: "Onboarding"))
       .shadowScreen(.root)
-    }
-    .onChange(of: sync?.status, initial: true) { _, status in model.syncStatus = status ?? .off }
-    .task(id: RestoreSyncKey(status: sync?.status, hasStarted: sync?.hasStarted == true)) {
-      let sync = sync
-      restore.syncSettled = { await RestoreModel.settled(sync) }
-      await restore.refresh()
-    }
-    .restoreArchivePicker(restore)
-    .sheet(isPresented: Binding(get: { restore.isPresentingConfirmation }, set: { if !$0 { restore.cancel() } })) {
-      RestoreConfirmation(model: restore)
     }
   }
 
@@ -106,7 +102,7 @@ struct OnboardingView: View {
         }
         .accessibilityIdentifier(OnboardingAccessibilityID.footerBack)
         .buttonStyle(.shadowBordered)
-        .disabled(model.previous == nil || model.isSaving)
+        .disabled(model.isSaving)
         Spacer()
         if model.step == .ready {
           Button {
@@ -162,25 +158,6 @@ struct OnboardingSyncHoldNotice: View {
   }
 }
 
-/// The demo instead of setting up; leaving it shows onboarding again from its first step, since the owner's vault is still empty.
-struct OnboardingDemoOffer: View {
-  @Environment(\.demoEntry) private var entry
-
-  var body: some View {
-    if entry != nil {
-      ShadowCallout(
-        Text("Just looking?", tableName: "Onboarding"),
-        message: Text(
-          "Try the demo: a sample week with answers scripted on this device. Nothing is set up here, and leaving the demo brings you back to this step.",
-          tableName: "Onboarding"),
-        intent: .info, systemImage: "play.circle", identifier: OnboardingAccessibilityID.demoOfferCallout
-      ) {
-        TryDemoButton().accessibilityIdentifier(OnboardingAccessibilityID.demoOfferTryDemo)
-      }
-    }
-  }
-}
-
 private struct RestoreSyncKey: Equatable {
   let status: SyncStatus?
   let hasStarted: Bool
@@ -213,30 +190,6 @@ struct OnboardingUnfinishedRestore: View {
         .accessibilityIdentifier(OnboardingAccessibilityID.unfinishedRestoreErase)
         if let failure = model.eraseFailure { ShadowValidationMessage(failure.text, identifier: OnboardingAccessibilityID.unfinishedRestoreFailure) }
       }
-    }
-  }
-}
-
-/// Restoring an export instead of setting up, offered only while the vault is empty and sync has settled.
-struct OnboardingRestoreOffer: View {
-  @Bindable var model: RestoreModel
-
-  var body: some View {
-    ShadowCallout(
-      Text("Coming back with an export?", tableName: "Onboarding"),
-      message: Text(
-        "Restore the archive you exported from Memoir: everything in it comes back on this device, instead of setting up from the start.", tableName: "Onboarding"),
-      intent: .info, systemImage: "arrow.down.doc", identifier: OnboardingAccessibilityID.restoreOfferCallout
-    ) {
-      Button {
-        model.isPicking = true
-      } label: {
-        Text("Restore from an Export…", tableName: "Onboarding")
-      }
-      .buttonStyle(.shadowBordered)
-      .shadowLoading(model.stage == .reading)
-      .disabled(model.stage == .reading)
-      .accessibilityIdentifier(OnboardingAccessibilityID.restoreOfferRestore)
     }
   }
 }

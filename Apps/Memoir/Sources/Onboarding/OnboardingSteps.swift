@@ -74,10 +74,6 @@ struct OnboardingPurposeStep: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space5) {
-      OnboardingLead(
-        Text(
-          "Memoir can turn the habits you keep into a game, keep your spending in hand, or both. Only what you choose shows; the rest stays out of the way.",
-          tableName: "Onboarding"))
       VStack(spacing: Spacing.space3) {
         ForEach(OnboardingPreset.allCases, id: \.self) { preset in
           OnboardingChoice(

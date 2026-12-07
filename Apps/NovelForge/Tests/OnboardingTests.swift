@@ -18,51 +18,39 @@ struct LibraryWelcomeTests {
     return (try #require(UserDefaults(suiteName: suite)), suite)
   }
 
-  private static func loaded(_ library: LibraryModel) async throws -> LibraryList {
-    try await ChatWait.until("the library loads") { library.state.value != nil }
-    return try #require(library.state.value)
-  }
-
-  @Test("should welcome an empty library until it is dismissed, and stay dismissed on this device")
-  func shouldShowOnAnEmptyLibraryUntilDismissed() async throws {
+  @Test("should welcome this device's first run until it is answered, and stay answered on this device")
+  func shouldWelcomeUntilAnswered() throws {
     let (defaults, suite) = try Self.defaults()
     defer { defaults.removePersistentDomain(forName: suite) }
-    let library = LibraryModel(store: try NovelForgeStore.openInMemory())
-    let observing = Task { await library.observe() }
-    defer { observing.cancel() }
     let welcome = LibraryWelcomeModel(store: LibraryWelcomeStore(defaults: defaults))
-    let empty = try await Self.loaded(library)
-
-    welcome.libraryChanged(empty)
-    #expect(welcome.shows(empty))
+    #expect(!welcome.isDone)
 
     welcome.dismiss()
 
-    #expect(!welcome.shows(empty))
+    #expect(welcome.isDone)
     #expect(defaults.persistentDomain(forName: suite)?.keys.sorted() == [LibraryWelcomeStore.key])
-    #expect(!LibraryWelcomeModel(store: LibraryWelcomeStore(defaults: defaults)).shows(empty))
+    #expect(LibraryWelcomeModel(store: LibraryWelcomeStore(defaults: defaults)).isDone)
   }
 
-  @Test("should end the first run once the library holds a novel, archived or not")
-  func shouldEndOnceTheLibraryHoldsANovel() async throws {
+  @Test("should welcome a library that already holds novels, since a synced library is still new to this device")
+  func shouldWelcomeASyncedLibrary() async throws {
     let (defaults, suite) = try Self.defaults()
     defer { defaults.removePersistentDomain(forName: suite) }
     let library = LibraryModel(store: try NovelForgeStore.openInMemory())
     let observing = Task { await library.observe() }
     defer { observing.cancel() }
-    let welcome = LibraryWelcomeModel(store: LibraryWelcomeStore(defaults: defaults))
-    let empty = try await Self.loaded(library)
+    _ = try await library.create(title: "Ashfall", notes: "")
+    try await ChatWait.until("the novel is listed") { library.state.value?.novels.count == 1 }
 
-    let novel = try await library.create(title: "Ashfall", notes: "")
-    await library.archive(novel)
-    try await ChatWait.until("the novel is archived") { library.state.value?.archived.count == 1 }
-    let archivedOnly = try #require(library.state.value)
-    #expect(!welcome.shows(archivedOnly))
+    #expect(!LibraryWelcomeModel(store: LibraryWelcomeStore(defaults: defaults)).isDone)
+  }
 
-    welcome.libraryChanged(archivedOnly)
-
-    #expect(welcome.isDone && !welcome.shows(empty))
-    #expect(LibraryWelcomeModel(store: LibraryWelcomeStore(defaults: defaults)).isDone)
+  @Test("should never welcome without a store, and write nothing when answered")
+  func shouldNeverWelcomeWithoutAStore() throws {
+    let welcome = LibraryWelcomeModel(store: nil)
+    #expect(welcome.isDone)
+    welcome.dismiss()
+    #expect(welcome.isDone)
   }
 }
 

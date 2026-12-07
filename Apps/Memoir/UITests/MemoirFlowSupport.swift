@@ -203,6 +203,12 @@ extension FlowContext {
     try requireValue(toggle, on ? "1" : "0", because: "\(module.rawValue) was turned \(on ? "on" : "off")", file: file, line: line)
   }
 
+  func startSetup(file: StaticString = #filePath, line: UInt = #line) throws {
+    try waitFor(OnboardingAccessibilityID.welcomeStart, file: file, line: line)
+    try press(OnboardingAccessibilityID.welcomeStart, file: file, line: line)
+    try waitFor(MemoirOnboardingStep.purpose.marker, file: file, line: line)
+  }
+
   func continueOnboarding(to step: MemoirOnboardingStep, file: StaticString = #filePath, line: UInt = #line) throws {
     dismissKeyboard()
     try press(OnboardingAccessibilityID.footerContinue, file: file, line: line)

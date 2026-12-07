@@ -52,7 +52,7 @@ second iPhone) on the same Apple Account, a Mac, two catalogs over HTTPS (one pu
 
 | # | Step | Expected | Result |
 | - | ---- | -------- | ------ |
-| 2.1 | Launch Reader on the iPhone for the first time. | The welcome asks where the library lives: iCloud (offered only when signed in to iCloud) or This Device Only. Choose This Device Only. | |
+| 2.1 | Launch Reader on the iPhone for the first time. | The welcome says what Shadow Reader does; after Get Started it asks where the library lives: iCloud (offered only when signed in to iCloud) or This Device Only. Choose This Device Only. | |
 | 2.2 | Relaunch. | The welcome does not come back; the empty library offers Import a Novel and Browse. | |
 | 2.3 | In Files, tap the `.novel` file while Reader is not running (cold start). | Reader opens and shows the import review once the library has opened: title, author, chapter count, size, Add. Add imports it and the novel opens in the library. | |
 | 2.4 | On the Mac, quit Reader, then double-click the `.novel` in Finder; then use Open With › Shadow Reader with Reader running; then File › Import Novel… (⌘O). | Each opens the import review in a window; a cold start loses no file; with two windows open, the review shows in one window only. | |

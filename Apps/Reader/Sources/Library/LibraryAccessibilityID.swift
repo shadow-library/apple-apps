@@ -39,6 +39,8 @@ nonisolated enum LibraryAccessibilityID {
   static let deleteShelfConfirm = "reader.library.delete-shelf.confirm"
   static let deleteShelfCancel = "reader.library.delete-shelf.cancel"
 
+  static let welcomeTitle = "reader.library.welcome.title"
+  static let welcomeStart = "reader.library.welcome.start"
   static let welcomeICloud = "reader.library.welcome.icloud"
   static let welcomeDevice = "reader.library.welcome.device"
   static let welcomeContinue = "reader.library.welcome.continue"
@@ -133,6 +135,8 @@ nonisolated enum LibraryAccessibilityID {
     renameCancel,
     deleteShelfConfirm,
     deleteShelfCancel,
+    welcomeTitle,
+    welcomeStart,
     welcomeICloud,
     welcomeDevice,
     welcomeContinue,

@@ -7,12 +7,48 @@ enum LibraryLocation: Equatable {
   case thisDevice
 }
 
+/// This device's first run: what Shadow Reader does, then where the library lives.
 struct LibraryWelcomeView: View {
   let isICloudAvailable: Bool
   let choose: (LibraryLocation) -> Void
+  @State private var introduced = false
   @State private var selection: LibraryLocation?
 
   var body: some View {
+    if introduced {
+      locationChoice
+    } else {
+      introduction
+    }
+  }
+
+  private var introduction: some View {
+    ShadowWelcome(
+      mark: Image("AppMark"), title: Text("Welcome to Shadow Reader", tableName: "Library"),
+      features: [
+        ShadowWelcomeFeature(
+          id: "library", systemImage: "books.vertical", title: Text("Your library, your shelves", tableName: "Library"),
+          message: Text("Import a reading copy from Novel Forge or download novels from a catalog, then sort them into shelves.", tableName: "Library")),
+        ShadowWelcomeFeature(
+          id: "reading", systemImage: "textformat.size", title: Text("Read your way", tableName: "Library"),
+          message: Text("Turn pages or scroll, choose a theme, font and spacing, and bookmark a passage with a note.", tableName: "Library")),
+        ShadowWelcomeFeature(
+          id: "updates", systemImage: "bell.badge", title: Text("Never miss a chapter", tableName: "Library"),
+          message: Text("Follow a novel, and its new and revised chapters come to you.", tableName: "Library")),
+      ],
+      note: Text("No account, no ads and no tracking.", tableName: "Library"), identifier: LibraryAccessibilityID.welcomeTitle
+    ) {
+      Button {
+        introduced = true
+      } label: {
+        Text("Get Started", tableName: "Library").frame(maxWidth: .infinity)
+      }
+      .buttonStyle(.shadowFilled)
+      .accessibilityIdentifier(LibraryAccessibilityID.welcomeStart)
+    }
+  }
+
+  private var locationChoice: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space6) {
         VStack(alignment: .leading, spacing: Spacing.space2) {
@@ -20,7 +56,7 @@ struct LibraryWelcomeView: View {
             .shadowFont(.largeTitle)
             .foregroundStyle(ShadowColor.accentText)
             .accessibilityHidden(true)
-          Text("Welcome to Shadow Reader", tableName: "Library")
+          Text("Where your library lives", tableName: "Library")
             .shadowFont(.largeTitle)
             .foregroundStyle(ShadowColor.textPrimary)
             .accessibilityAddTraits(.isHeader)

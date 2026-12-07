@@ -36,10 +36,11 @@ nonisolated enum LibraryAccessibilityID {
   static let sidebarNewNovel = "novelforge.library.sidebar.new-novel"
   static let sidebarRetry = "novelforge.library.sidebar.retry"
   static let emptyNewNovel = "novelforge.library.empty.new-novel"
+  static let welcomeTitle = "novelforge.library.welcome.title"
   static let welcomeStart = "novelforge.library.welcome.start"
   static let welcomeConnect = "novelforge.library.welcome.connect"
   static let welcomeTryDemo = "novelforge.library.welcome.try-demo"
-  static let welcomeNotNow = "novelforge.library.welcome.not-now"
+  static let welcomeContinue = "novelforge.library.welcome.continue"
   static let overviewRestore = "novelforge.library.overview.restore"
   static let overviewRetry = "novelforge.library.overview.retry"
   static let vaultFailureUnavailable = "novelforge.library.vault-failure.unavailable"
@@ -75,10 +76,11 @@ nonisolated enum LibraryAccessibilityID {
       sidebarNewNovel,
       sidebarRetry,
       emptyNewNovel,
+      welcomeTitle,
       welcomeStart,
       welcomeConnect,
       welcomeTryDemo,
-      welcomeNotNow,
+      welcomeContinue,
       overviewRestore,
       overviewRetry,
       vaultFailureUnavailable,

@@ -104,7 +104,7 @@ extension PlatformColor {
   }
 }
 
-nonisolated enum ReaderImages {
+nonisolated enum ChapterImages {
   static func image(from data: Data) -> PlatformImage? {
     PlatformImage(data: data)
   }

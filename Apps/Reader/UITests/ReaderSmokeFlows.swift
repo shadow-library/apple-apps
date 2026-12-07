@@ -26,7 +26,14 @@ nonisolated final class ReaderSmokeFlows: XCTestCase {
       id: "reader.smoke.welcome", title: "The welcome keeps the library on this device, and is not asked again", app: ReaderFlows.app, tags: ["smoke"],
       launch: launch,
       steps: [
-        Step("Launch for the first time", expected: "The welcome asks where the library lives; iCloud is not offered under a UI test.") { context in
+        Step("Launch for the first time", expected: "The welcome says what Shadow Reader does and offers Get Started.") { context in
+          try context.waitFor(LibraryAccessibilityID.welcomeTitle)
+        } assertions: { context in
+          try context.requirePresent(LibraryAccessibilityID.welcomeStart, because: "the welcome goes on with Get Started")
+          try context.requireAbsent(LibraryAccessibilityID.welcomeDevice, because: "where the library lives is asked after the introduction")
+        },
+        Step("Get Started", expected: "The welcome asks where the library lives; iCloud is not offered under a UI test.") { context in
+          try context.tap(LibraryAccessibilityID.welcomeStart)
           try context.waitFor(LibraryAccessibilityID.welcomeDevice)
         } assertions: { context in
           try context.requirePresent(LibraryAccessibilityID.welcomeContinue, because: "the welcome goes on with Continue")
@@ -41,6 +48,7 @@ nonisolated final class ReaderSmokeFlows: XCTestCase {
           try context.waitFor(LibraryAccessibilityID.emptyLibrary)
         } assertions: { context in
           try context.requireAbsent(LibraryAccessibilityID.welcomeContinue, because: "this device has answered")
+          try context.requireAbsent(LibraryAccessibilityID.welcomeTitle, because: "the welcome shows only on this device's first run")
         },
         Step("Open Settings › Sync", expected: "Sync is off, and is not offered, since sync is inert under a UI test.") { context in
           try context.open("settings")

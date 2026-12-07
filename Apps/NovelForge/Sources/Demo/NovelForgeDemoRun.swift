@@ -18,7 +18,7 @@ final class NovelForgeDemoRun {
   let sync = SyncRuntimes(identity: .novelForge, factory: nil)
   /// Never confirmed, as the demo offers no way to: its chats, jobs and novels get a gate that never passes.
   let adult = AdultConfirmationModel.demo()
-  let welcome = LibraryWelcomeModel(store: LibraryWelcomeStore(defaults: DemoDefaults.suite(for: .novelForge)))
+  let welcome = LibraryWelcomeModel(store: nil)
   let chats: ChatRuntimes
   /// The demo library has no worker to wait for, so every job runs where it is asked for, as on a Mac.
   let jobs: JobRuntimes

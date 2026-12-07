@@ -380,19 +380,23 @@ struct OnboardingModelTests {
     #expect(try await world.home()?.record.createdOn == TestClock.day(1))
   }
 
-  @Test("should offer the demo and the restore only on the first step")
+  @Test("should open on the welcome, offer the demo and the restore only there, and come back to it from the first step")
   func offersTheDemoFirst() async throws {
     let world = try await SettingsWorld(zone: nil, currency: nil)
     defer { world.stop() }
     let model = OnboardingModel(context: world.context)
-    #expect(model.step == .purpose && model.offersDemo)
+    #expect(model.isWelcoming && model.offersDemo)
+    model.start()
+    #expect(model.step == .purpose && !model.isWelcoming && !model.offersDemo)
     model.choose(.spending)
     model.advance()
     #expect(model.step == .day && !model.offersDemo)
     walk(model)
     #expect(!model.offersDemo)
     while model.previous != nil { model.back() }
-    #expect(model.step == .purpose && model.offersDemo)
+    #expect(model.step == .purpose && !model.offersDemo)
+    model.back()
+    #expect(model.isWelcoming && model.offersDemo && model.step == .purpose)
   }
 
   @Test("should hold the first step until ModuleSelection accepts the modules, and show its refusal")

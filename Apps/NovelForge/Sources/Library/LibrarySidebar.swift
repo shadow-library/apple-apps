@@ -12,7 +12,6 @@ struct LibrarySidebar: View {
 
   @Bindable var library: LibraryModel
   let layout: NovelLayout
-  @Environment(LibraryWelcomeModel.self) private var welcome
 
   var body: some View {
     content
@@ -62,15 +61,7 @@ struct LibrarySidebar: View {
         .accessibilityIdentifier(LibraryAccessibilityID.sidebarRetry)
       }
     case .loaded(let list):
-      if welcome.shows(list) && layout == .compact {
-        ScrollView {
-          LibraryWelcome(welcome: welcome, library: library).containerRelativeFrame(.vertical, alignment: .center)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .onChange(of: list, initial: true) { welcome.libraryChanged(list) }
-      } else {
-        listView(list)
-      }
+      listView(list)
     }
   }
 
@@ -100,7 +91,6 @@ struct LibrarySidebar: View {
       }
     }
     .listStyle(.sidebar)
-    .onChange(of: list, initial: true) { welcome.libraryChanged(list) }
     .overlay {
       if list.novels.isEmpty && list.archived.isEmpty {
         ShadowContentUnavailable(
@@ -113,7 +103,7 @@ struct LibrarySidebar: View {
             Text("New Novel", tableName: "Library")
           }
           .accessibilityIdentifier(LibraryAccessibilityID.emptyNewNovel)
-          if !welcome.shows(list) { TryDemoButton() }
+          TryDemoButton()
         }
       }
     }

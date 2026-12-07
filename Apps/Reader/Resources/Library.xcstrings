@@ -1368,6 +1368,96 @@
           }
         }
       }
+    },
+    "Your library, your shelves": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your library, your shelves"
+          }
+        }
+      }
+    },
+    "Import a reading copy from Novel Forge or download novels from a catalog, then sort them into shelves.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import a reading copy from Novel Forge or download novels from a catalog, then sort them into shelves."
+          }
+        }
+      }
+    },
+    "Read your way": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read your way"
+          }
+        }
+      }
+    },
+    "Turn pages or scroll, choose a theme, font and spacing, and bookmark a passage with a note.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn pages or scroll, choose a theme, font and spacing, and bookmark a passage with a note."
+          }
+        }
+      }
+    },
+    "Never miss a chapter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never miss a chapter"
+          }
+        }
+      }
+    },
+    "Follow a novel, and its new and revised chapters come to you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow a novel, and its new and revised chapters come to you."
+          }
+        }
+      }
+    },
+    "No account, no ads and no tracking.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No account, no ads and no tracking."
+          }
+        }
+      }
+    },
+    "Get Started": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get Started"
+          }
+        }
+      }
+    },
+    "Where your library lives": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where your library lives"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

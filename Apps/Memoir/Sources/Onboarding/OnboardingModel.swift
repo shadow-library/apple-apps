@@ -34,6 +34,8 @@ nonisolated enum OnboardingRefusal: Error {
 @Observable
 final class OnboardingModel {
   private(set) var step = OnboardingStep.purpose
+  /// The welcome comes before the first step, and Back from the first step returns to it.
+  private(set) var isWelcoming = true
   var draft: OnboardingDraft
   /// The steps whose problem shows by its field: once the owner edited the field or tried to go on.
   private(set) var touched: Set<OnboardingStep> = []
@@ -74,8 +76,13 @@ final class OnboardingModel {
 
   var syncHold: OnboardingSyncHold? { OnboardingSyncHold(syncStatus) }
 
-  /// Offered before anything is chosen, so App Review and a first look reach the demo without setting up a vault; entering it writes nothing here.
-  var offersDemo: Bool { step == .purpose }
+  /// Offered on the welcome, before anything is chosen, so App Review and a first look reach the demo without setting up a vault; entering it writes
+  /// nothing here.
+  var offersDemo: Bool { isWelcoming }
+
+  func start() {
+    isWelcoming = false
+  }
 
   func choose(_ preset: OnboardingPreset) {
     draft.purpose = .preset(preset)
@@ -123,8 +130,12 @@ final class OnboardingModel {
   }
 
   func back() {
-    guard let previous, !isSaving else { return }
+    guard !isSaving else { return }
     failure = nil
+    guard let previous else {
+      isWelcoming = true
+      return
+    }
     step = previous
   }
 

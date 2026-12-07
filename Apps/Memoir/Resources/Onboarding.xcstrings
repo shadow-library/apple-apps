@@ -322,17 +322,6 @@
         }
       }
     },
-    "Coming back with an export?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coming back with an export?"
-          }
-        }
-      }
-    },
     "Concrete beats ambitious: read ten pages keeps better than read more.": {
       "extractionState": "manual",
       "localizations": {
@@ -641,17 +630,6 @@
         }
       }
     },
-    "Just looking?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Just looking?"
-          }
-        }
-      }
-    },
     "Light enough to keep on a bad week.": {
       "extractionState": "manual",
       "localizations": {
@@ -692,17 +670,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Meals"
-          }
-        }
-      }
-    },
-    "Memoir can turn the habits you keep into a game, keep your spending in hand, or both. Only what you choose shows; the rest stays out of the way.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Memoir can turn the habits you keep into a game, keep your spending in hand, or both. Only what you choose shows; the rest stays out of the way."
           }
         }
       }
@@ -1059,28 +1026,6 @@
         }
       }
     },
-    "Restore the archive you exported from Memoir: everything in it comes back on this device, instead of setting up from the start.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore the archive you exported from Memoir: everything in it comes back on this device, instead of setting up from the start."
-          }
-        }
-      }
-    },
-    "Restoring an export becomes possible once sync has finished checking your storage and found nothing there, or while sync is off.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restoring an export becomes possible once sync has finished checking your storage and found nothing there, or while sync is off."
-          }
-        }
-      }
-    },
     "Review": {
       "extractionState": "manual",
       "localizations": {
@@ -1330,17 +1275,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Try Again"
-          }
-        }
-      }
-    },
-    "Try the demo: a sample week with answers scripted on this device. Nothing is set up here, and leaving the demo brings you back to this step.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Try the demo: a sample week with answers scripted on this device. Nothing is set up here, and leaving the demo brings you back to this step."
           }
         }
       }
@@ -1671,6 +1605,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "streak ends, no HP"
+          }
+        }
+      }
+    },
+    "Welcome to Memoir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Memoir"
+          }
+        }
+      }
+    },
+    "Turn habits into quests": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn habits into quests"
+          }
+        }
+      }
+    },
+    "Keep the promises you make yourself, and watch your hero grow with each one you keep.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the promises you make yourself, and watch your hero grow with each one you keep."
+          }
+        }
+      }
+    },
+    "Keep your spending in hand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep your spending in hand"
+          }
+        }
+      }
+    },
+    "Log what you spend, set budgets and save toward the things you want.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log what you spend, set budgets and save toward the things you want."
+          }
+        }
+      }
+    },
+    "Look back on your days": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look back on your days"
+          }
+        }
+      }
+    },
+    "Keep a journal and review each week to see how it went.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep a journal and review each week to see how it went."
+          }
+        }
+      }
+    },
+    "Choose only the parts you want. No account, no ads and no tracking.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose only the parts you want. No account, no ads and no tracking."
+          }
+        }
+      }
+    },
+    "Get Started": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get Started"
+          }
+        }
+      }
+    },
+    "Try the Demo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try the Demo"
+          }
+        }
+      }
+    },
+    "You can restore an export once sync has checked your storage and found nothing there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can restore an export once sync has checked your storage and found nothing there."
           }
         }
       }

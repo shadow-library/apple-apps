@@ -34,6 +34,12 @@
       try self.init(options: mode.options) { () throws(VaultOpenError) in try mode.vaultDirectory(for: .novelForge) }
     }
 
+    /// A seeded scenario stands for a device past its first run, so only a fresh library shows the welcome.
+    static var answersWelcome: Bool {
+      guard let scenario = current?.scenario else { return false }
+      return scenario != .fresh
+    }
+
     static func scenario(named name: String) throws(UITestLaunchError) -> NovelForgeUITestScenario {
       guard let scenario = NovelForgeUITestScenario(rawValue: name) else { throw .invalidValue(flag: scenarioFlag, value: name) }
       return scenario
