@@ -31,6 +31,7 @@ struct ReaderScreen: View {
       .background { palette.surface.color.ignoresSafeArea() }
       .environment(\.colorScheme, palette.colorScheme)
       .accessibilityIdentifier(ReaderAccessibilityID.screen)
+      .focusedSceneValue(\.readerModel, model)
       .task { await model.load() }
       .task { await model.observeDetail() }
       .task { await model.observeConflicts() }

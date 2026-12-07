@@ -1,35 +1,12 @@
 import ReaderCore
-import ShadowDesignSystem
 import SwiftUI
 
 enum ReaderRoute: Hashable {
   case read(ReaderRequest)
 }
 
-/// A reader window's value: only `ReaderOpening.window(for:)` builds one, so a window the system restores in a later launch can be told apart from one just
-/// opened, and reopens its novel at the latest place instead of at the search hit or bookmark it was first opened for.
-nonisolated struct ReaderWindowValue: Hashable, Codable, Sendable {
-  let request: ReaderRequest
-  let launch: UUID
-
-  fileprivate init(request: ReaderRequest, launch: UUID) {
-    self.request = request
-    self.launch = launch
-  }
-}
-
 enum ReaderOpening {
-  static let windowID = "com.shadow.apps.reader.reader-window"
   static let restorationKey = "com.shadow.apps.reader.reader.open-novel"
-  static let launch = UUID()
-
-  static func window(for request: ReaderRequest) -> ReaderWindowValue {
-    ReaderWindowValue(request: request, launch: launch)
-  }
-
-  static func request(in value: ReaderWindowValue, launch: UUID = launch) -> ReaderRequest {
-    value.launch == launch ? value.request : ReaderRequest(novel: value.request.novel, id: value.request.id)
-  }
 
   static func hook(_ request: Binding<ReaderRequest?>) -> (NovelID, ReadingAnchor?) -> Void {
     { novel, anchor in request.wrappedValue = ReaderRequest(novel: novel, anchor: anchor) }
@@ -84,30 +61,6 @@ private struct ReaderPresentation: ViewModifier {
   }
 }
 
-struct ReaderWindowScene: Scene {
-  let context: () -> ReaderContext?
-
-  var body: some Scene {
-    WindowGroup(id: ReaderOpening.windowID, for: ReaderWindowValue.self) { $value in
-      ReaderWindowContent(request: value.map { ReaderOpening.request(in: $0) }, context: context())
-    }
-    #if os(macOS)
-      .defaultSize(width: 860, height: 820)
-    #endif
-  }
-}
-
-private struct ReaderWindowContent: View {
-  let request: ReaderRequest?
-  let context: ReaderContext?
-
-  var body: some View {
-    if let request, let context {
-      ReaderScreen(request: request, context: context)
-    } else {
-      ShadowContentUnavailable(
-        Text("Nothing to read", tableName: "Reader"), systemImage: "book.closed", message: Text("Open a novel from your library.", tableName: "Reader"),
-        identifier: ReaderAccessibilityID.windowEmpty)
-    }
-  }
+extension FocusedValues {
+  @Entry var readerModel: ReaderModel?
 }

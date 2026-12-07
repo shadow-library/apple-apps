@@ -51,7 +51,7 @@ final class NovelPageModel {
   let detail = ReadObserver<NovelDetail?>()
   let shelves = ReadObserver<ShelfList>()
   let chapters = ReadObserver<NovelChapters>()
-  private(set) var offers: [ContentOffer] = []
+  private(set) var loadedOffers: [ContentOffer]?
   private(set) var fetching: ContentOffer?
   @ObservationIgnored let context: LibraryContext
 
@@ -94,12 +94,21 @@ final class NovelPageModel {
     _ = await (detail, shelves, chapters)
   }
 
+  var offers: [ContentOffer] { loadedOffers ?? [] }
+
+  /// Whether a catalog can supply the chapters: until the offers are in, a work that names a source is taken to have one, so a file import never shows
+  /// a download it cannot have.
+  var canDownload: Bool {
+    guard let loadedOffers else { return item?.work.source != nil }
+    return !loadedOffers.isEmpty
+  }
+
   func loadOffers() async {
     guard let item, !item.isOnDevice else {
-      offers = []
+      loadedOffers = []
       return
     }
-    offers = await context.fetcher.offers(for: novel)
+    loadedOffers = await context.fetcher.offers(for: novel)
   }
 
   func anchor(for mark: ChapterMark) -> ReadingAnchor {

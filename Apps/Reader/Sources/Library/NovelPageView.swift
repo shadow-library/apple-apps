@@ -191,10 +191,17 @@ private struct NovelGhost: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
-      ShadowCallout(
-        Text("Not on this device", tableName: "Library"),
-        message: Text("Your place and bookmarks are here, but the chapters aren’t stored on this device yet.", tableName: "Library"), intent: .info,
-        systemImage: "icloud.and.arrow.down", identifier: LibraryAccessibilityID.ghostDownloadHeading)
+      if model.canDownload {
+        ShadowCallout(
+          Text("Not on this device", tableName: "Library"),
+          message: Text("Your place and bookmarks are here, but the chapters aren’t stored on this device yet.", tableName: "Library"), intent: .info,
+          systemImage: "icloud.and.arrow.down", identifier: LibraryAccessibilityID.ghostDownloadHeading)
+      } else {
+        ShadowCallout(
+          Text("Not on this device", tableName: "Library"),
+          message: Text("Import the novel’s file on this device to read it here.", tableName: "Library"), intent: .info, systemImage: "doc",
+          identifier: LibraryAccessibilityID.ghostDownloadHeading)
+      }
       ForEach(model.offers) { offer in
         Button {
           Task { await model.fetch(offer) }
@@ -237,10 +244,14 @@ private struct NovelChapters: View {
     case .failed(let error):
       ShadowContentUnavailable(
         Text("The chapters couldn’t be read", tableName: "Library"), kind: .error, message: error.text, identifier: LibraryAccessibilityID.novelContentFailed)
-    case .loaded(nil):
+    case .loaded(nil) where model.canDownload:
       ShadowContentUnavailable(
         Text("No chapters on this device", tableName: "Library"), systemImage: "icloud",
         message: Text("Download the novel to see its chapters.", tableName: "Library"), identifier: LibraryAccessibilityID.novelNoChapters)
+    case .loaded(nil):
+      ShadowContentUnavailable(
+        Text("No chapters on this device", tableName: "Library"), systemImage: "doc",
+        message: Text("Import the novel’s file on this device to read it here.", tableName: "Library"), identifier: LibraryAccessibilityID.novelNoChapters)
     case .loaded(.some):
       let marks = model.marks
       if marks.isEmpty {

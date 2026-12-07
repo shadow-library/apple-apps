@@ -23,8 +23,9 @@ call no listed API. SQLite is the system `libsqlite3`, outside the app binary.
 | --- | --- | --- | --- |
 | UserDefaults | CA92.1 | Memoir, Novel Forge, Reader | Device-local settings under `com.shadow.apps.<app>.*` and the shell's `.ai.*`/`.sync.*` keys, read and written by the app alone; no App Group suite |
 | FileTimestamp | 3B52.1 | Memoir, Novel Forge, Reader | `LocalFolderProvider` reads entry kind and size (`lstat`) and the age of its own stale temporary files (`.modificationDate`) inside the folder the owner picked through `LocalFolderAccess` |
+| DiskSpace | E174.1 | Reader | `VolumeStorageSpace` reads `volumeAvailableCapacityForImportantUsage` of the volume holding catalog downloads, so an update that would not fit is not started and the owner is told why; the value never leaves the device |
 
-Neither app uses a SystemBootTime, DiskSpace or ActiveKeyboards API; elapsed time comes from `ContinuousClock` (Novel Forge's chat trace through
+No app uses a SystemBootTime or ActiveKeyboards API, and only Reader a DiskSpace one; elapsed time comes from `ContinuousClock` (Novel Forge's chat trace through
 `SystemMonotonicTimeSource`). No listed FileTimestamp API touches files in the app container, so C617.1 is not declared.
 
 Looked at and not on Apple's list: `ContinuousClock` (Swift runtime), `attributesOfItem` read for `.size` and `.protectionKey` (`VaultBlobs`,
@@ -38,6 +39,7 @@ record's metadata, not a file's). The reason codes are the ones Xcode's own `.xc
 
 | Category | Files | Linked by |
 | --- | --- | --- |
+| DiskSpace | `Apps/Reader/Sources/App/DeviceServices.swift` | Reader |
 | FileTimestamp | `Packages/ShadowKit/Sources/ShadowSync/Storage/LocalFolderProvider.swift` | Memoir, Novel Forge, Reader |
 | UserDefaults | `Packages/ShadowKit/Sources/ShadowAppShell/AI/AIServices.swift`, `Packages/ShadowKit/Sources/ShadowAppShell/Sync/Keys/RecoveryPhraseRecord.swift` | Memoir, Novel Forge, Reader |
 | UserDefaults | `Apps/Memoir/Sources/`: `AI/MemoirConsent.swift`, `Ask/AskView.swift`, `Data/MemoirDeviceDefaults.swift`, `Data/MemoirVaultDeletion.swift`, `Health/HealthEnvironment.swift`, `Hero/WithdrawalAcknowledgements.swift`, `Log/WeightModel.swift`, `Money/MemoirRates.swift`, `Reminders/ReminderDeviceSetting.swift`, `Reminders/RemindersSettingsView.swift`, `Shared/ComingBackDismissal.swift` | Memoir |

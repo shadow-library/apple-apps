@@ -1,8 +1,6 @@
 import Foundation
 
 nonisolated enum SettingsAccessibilityID {
-  static let placeholderTitle = "reader.settings.placeholder.title"
-
   static let appearance = "reader.settings.home.appearance"
   static let readingDefaults = "reader.settings.home.reading-defaults"
   static let sources = "reader.settings.home.sources"
@@ -76,7 +74,6 @@ nonisolated enum SettingsAccessibilityID {
   static func appearanceOption(_ theme: String) -> String { "\(appearanceOptionBase).row.\(theme)" }
 
   static let fixed: [String] = [
-    placeholderTitle,
     appearance,
     readingDefaults,
     sources,

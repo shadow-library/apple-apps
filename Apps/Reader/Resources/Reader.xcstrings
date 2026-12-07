@@ -611,16 +611,6 @@
         }
       }
     },
-    "Nothing to read": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing to read"
-          }
-        }
-      }
-    },
     "OK": {
       "localizations": {
         "en": {
@@ -657,16 +647,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Link"
-          }
-        }
-      }
-    },
-    "Open a novel from your library.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open a novel from your library."
           }
         }
       }

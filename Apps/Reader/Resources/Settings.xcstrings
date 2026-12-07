@@ -895,6 +895,16 @@
         }
       }
     },
+    "While iCloud Keychain is on, Shadow Reader keeps your library’s sync keys and the storage credentials you saved in it, end-to-end encrypted by Apple.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While iCloud Keychain is on, Shadow Reader keeps your library’s sync keys and the storage credentials you saved in it, end-to-end encrypted by Apple."
+          }
+        }
+      }
+    },
     "Wi-Fi Only": {
       "localizations": {
         "en": {
@@ -935,12 +945,12 @@
         }
       }
     },
-    "“%@” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list and its access token are removed from this device.": {
+    "“%@” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list and its access token are removed from each device.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list and its access token are removed from this device."
+            "value": "“%@” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list and its access token are removed from each device."
           }
         }
       }

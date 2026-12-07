@@ -1,0 +1,116 @@
+#if os(iOS)
+  import ShadowCore
+  import ShadowUITesting
+  import XCTest
+
+  nonisolated final class ReaderLibraryFlows: XCTestCase {
+    @MainActor
+    func testShouldImportANovelAndReadIt() throws {
+      try Flow(
+        id: "reader.library.import", title: "A novel file opened at launch is reviewed, imported and read", app: ReaderFlows.app, tags: ["library", "import"],
+        launch: ReaderFlows.importReview, devices: [.phone],
+        steps: [
+          Step("Launch with a novel file", expected: "The import review shows the novel's two new chapters with its own Import and Cancel.") { context in
+            try context.waitFor(ImportAccessibilityID.reviewConfirm)
+          } assertions: { context in
+            try context.requirePresent(ImportAccessibilityID.reviewCancel, because: "the review has its own Cancel")
+            try context.requirePresent(ImportAccessibilityID.reviewNewCount, because: "a first import counts its chapters as new")
+          },
+          Step("Import it", expected: "The novel's page opens in the library, offering to start reading.") { context in
+            try context.confirmSheet(ImportAccessibilityID.reviewConfirm)
+            try context.waitFor(LibraryAccessibilityID.novelStart)
+          } assertions: { context in
+            try context.requirePresent(LibraryAccessibilityID.chapterRow(chapter: "c1"), because: "the page lists the imported chapters")
+          },
+          Step("Start reading", expected: "The reader opens on the first chapter.") { context in
+            try context.tap(LibraryAccessibilityID.novelStart)
+            try context.waitFor(ReaderAccessibilityID.screen)
+          } assertions: { context in
+            try context.requireAbsent(ReaderAccessibilityID.notOnDevice, because: "the chapters were downloaded by the import")
+          },
+        ]
+      ).run(in: self)
+    }
+
+    @MainActor
+    func testShouldFindDownloadedNovelsInTheLibraryAndSearch() throws {
+      try Flow(
+        id: "reader.library.downloaded", title: "Downloaded novels are listed and searchable", app: ReaderFlows.app, tags: ["library", "search"],
+        launch: ReaderFlows.library, devices: [.phone],
+        steps: [
+          Step("Launch with two downloaded novels", expected: "The library lists both.") { context in
+            try context.waitFor(LibraryAccessibilityID.gridRow(novel: ReaderFlows.glassStair))
+          } assertions: { context in
+            try context.requirePresent(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights), because: "the scenario downloaded both novels")
+          },
+          Step("Open a novel", expected: "Its page lists its chapters.") { context in
+            try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
+            try context.waitFor(LibraryAccessibilityID.chapterRow(chapter: "c2"))
+          },
+          Step("Open Search", expected: "Search says every downloaded chapter is searchable.") { context in
+            try context.open("search")
+            try context.waitFor(SearchAccessibilityID.indexStatus)
+          } assertions: { context in
+            try context.requireAbsent(SearchAccessibilityID.rebuild, because: "the scenario indexed what it downloaded")
+          },
+        ]
+      ).run(in: self)
+    }
+  }
+
+  nonisolated final class ReaderCatalogFlows: XCTestCase {
+    @MainActor
+    func testShouldDownloadANovelFromTheCatalog() throws {
+      try Flow(
+        id: "reader.catalog.download", title: "A novel is downloaded from the sample catalog", app: ReaderFlows.app, tags: ["catalog", "browse"],
+        launch: ReaderFlows.catalog, devices: [.phone],
+        steps: [
+          Step("Open Browse", expected: "Browse refreshes the sample catalog and lists its novels.") { context in
+            try context.open("browse")
+            try context.waitFor(BrowseAccessibilityID.allSection)
+          } assertions: { context in
+            try context.waitUntil("Harbor Lights to be listed") { context.catalogRow(BrowseAccessibilityID.novelRowBase, novel: ReaderFlows.harborLights).exists }
+          },
+          Step("Open Harbor Lights", expected: "Its page offers a download.") { context in
+            try context.tapCatalogRow(BrowseAccessibilityID.novelRowBase, novel: ReaderFlows.harborLights, because: "the catalog lists it")
+            try context.waitFor(BrowseAccessibilityID.novelDownload)
+          },
+          Step("Download it", expected: "The page says the novel is on this device and offers to open it in the library.") { context in
+            try context.tap(BrowseAccessibilityID.novelDownload)
+            try context.waitFor(BrowseAccessibilityID.novelOnDevice, timeout: 30)
+          } assertions: { context in
+            try context.requireAbsent(BrowseAccessibilityID.novelFailure, because: "the stub catalog served every file")
+          },
+          Step("Open it in the library", expected: "The library's page for the novel lists its chapters.") { context in
+            try context.tap(BrowseAccessibilityID.novelOpen)
+            try context.waitFor(LibraryAccessibilityID.chapterRow(chapter: "c1"))
+          },
+        ]
+      ).run(in: self)
+    }
+
+    @MainActor
+    func testShouldDownloadAnAvailableUpdate() throws {
+      try Flow(
+        id: "reader.updates.apply", title: "A new chapter is found and downloaded from Updates", app: ReaderFlows.app, tags: ["catalog", "updates"],
+        launch: ReaderFlows.updateAvailable, devices: [.phone],
+        steps: [
+          Step("Open Updates from the library", expected: "Updates lists the followed novel.") { context in
+            try context.tap(LibraryAccessibilityID.updates)
+            try context.waitFor(UpdatesAccessibilityID.checkNow)
+          },
+          Step("Check now", expected: "The catalog's second revision shows as an update.") { context in
+            try context.tap(UpdatesAccessibilityID.checkNow)
+            try context.waitFor(UpdatesAccessibilityID.update(novel: ReaderFlows.glassStair), timeout: 30)
+          },
+          Step("Update it", expected: "The new chapter downloads and the novel no longer offers an update.") { context in
+            try context.tap(UpdatesAccessibilityID.update(novel: ReaderFlows.glassStair))
+            try context.waitForAbsence(UpdatesAccessibilityID.update(novel: ReaderFlows.glassStair), timeout: 30)
+          } assertions: { context in
+            try context.requireAbsent(UpdatesAccessibilityID.failure(novel: ReaderFlows.glassStair), because: "the stub catalog served the new chapter")
+          },
+        ]
+      ).run(in: self)
+    }
+  }
+#endif

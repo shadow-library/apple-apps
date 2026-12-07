@@ -1,8 +1,6 @@
 import Foundation
 
 nonisolated enum SearchAccessibilityID {
-  static let placeholderTitle = "reader.search.placeholder.title"
-
   static let scope = "reader.search.home.scope"
   static let scopeLibrary = "reader.search.home.scope-library"
   static let scopeCatalogs = "reader.search.home.scope-catalogs"
@@ -33,7 +31,6 @@ nonisolated enum SearchAccessibilityID {
   static func catalogRow(source: UUID, novel: String) -> String { "\(catalogRowBase).row.\(RowKey.make(source))-\(RowKey.make(novel))" }
 
   static let fixed: [String] = [
-    placeholderTitle,
     scope,
     scopeLibrary,
     scopeCatalogs,

@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import ReaderCore
+import ShadowNetworking
 import ShadowStore
 import ShadowTestSupport
 import Synchronization
@@ -233,8 +234,15 @@ nonisolated struct FixedConditions: DeviceConditionsProvider {
   func current() async -> DeviceConditions { conditions }
 }
 
+/// Catalog downloads answered by the stub site, as the app's foreground transport answers them from the network.
+nonisolated struct SiteDownloads: DownloadTransport {
+  let transport: StubHTTPStreamingTransport
+
+  func download(_ request: URLRequest) async throws -> HTTPStreamingResponse { try await transport.stream(request) }
+}
+
 /// Wraps the real engine; `apply` is scripted per novel: a failure, a wait for cancellation, or the engine's own apply, with an optional step after it
-/// returns. The engine downloads through `URLSession`, which the stub site cannot answer, so a forwarded update must need no file (`CatalogHarness.trimmed`).
+/// returns. The engine downloads from the stub site (`SiteDownloads`).
 nonisolated final class ScriptedUpdates: UpdateService {
   enum Script: Sendable {
     case fail(UpdateError)
@@ -357,7 +365,8 @@ final class CatalogHarness {
 
   func engine(at instant: Date = CatalogHarness.now) -> UpdateEngine {
     UpdateEngine(
-      stores: stores, mirror: mirror, directory: base.root.appending(path: "downloads", directoryHint: .isDirectory), transport: site.transport, credentials: tokens,
+      stores: stores, mirror: mirror, directory: base.root.appending(path: "downloads", directoryHint: .isDirectory), transport: site.transport,
+      downloads: SiteDownloads(transport: site.transport), credentials: tokens,
       clock: { instant })
   }
 

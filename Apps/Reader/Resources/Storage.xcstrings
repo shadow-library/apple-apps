@@ -389,22 +389,32 @@
         }
       }
     },
-    "This removes the downloaded text and images of these novels. Your reading place and bookmarks are kept, and you can download them again.": {
+    "This removes the downloaded text and images of these novels. Your reading place and bookmarks are kept. You can download them again from their catalogs, or import their files again.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This removes the downloaded text and images of these novels. Your reading place and bookmarks are kept, and you can download them again."
+            "value": "This removes the downloaded text and images of these novels. Your reading place and bookmarks are kept. You can download them again from their catalogs, or import their files again."
           }
         }
       }
     },
-    "This removes the downloaded text and images of “%@”. Your reading place and bookmarks are kept, and you can download it again.": {
+    "This removes the downloaded text and images of “%@”. Your reading place and bookmarks are kept. You can download it again from its catalog, or import its file again.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This removes the downloaded text and images of “%@”. Your reading place and bookmarks are kept, and you can download it again."
+            "value": "This removes the downloaded text and images of “%@”. Your reading place and bookmarks are kept. You can download it again from its catalog, or import its file again."
+          }
+        }
+      }
+    },
+    "“%@” is no longer in your library. Removing it frees the space its text and images take on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is no longer in your library. Removing it frees the space its text and images take on this device."
           }
         }
       }

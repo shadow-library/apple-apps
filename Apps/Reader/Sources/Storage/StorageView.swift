@@ -39,9 +39,13 @@ struct StorageView: View {
       }
       .accessibilityIdentifier(StorageAccessibilityID.removeCancel)
     } message: { entry in
-      Text(
-        "This removes the downloaded text and images of “\(entry.title)”. Your reading place and bookmarks are kept, and you can download it again.",
-        tableName: "Storage")
+      if entry.isOrphan {
+        Text("“\(entry.title)” is no longer in your library. Removing it frees the space its text and images take on this device.", tableName: "Storage")
+      } else {
+        Text(
+          "This removes the downloaded text and images of “\(entry.title)”. Your reading place and bookmarks are kept. You can download it again from its catalog, or import its file again.",
+          tableName: "Storage")
+      }
     }
     .confirmationDialog(
       Text("Offload finished novels?", tableName: "Storage"), isPresented: Binding(get: { model.offloading != nil }, set: { if !$0 { model.offloading = nil } }),
@@ -60,7 +64,7 @@ struct StorageView: View {
       .accessibilityIdentifier(StorageAccessibilityID.offloadCancel)
     } message: { plan in
       Text(
-        "This removes the downloaded text and images of these novels. Your reading place and bookmarks are kept, and you can download them again.",
+        "This removes the downloaded text and images of these novels. Your reading place and bookmarks are kept. You can download them again from their catalogs, or import their files again.",
         tableName: "Storage")
     }
     .alert(

@@ -14,21 +14,32 @@ struct SettingsHooks {
 struct SettingsTab: View {
   let context: SettingsContext
   let hooks: SettingsHooks
+  let ownsStack: Bool
   @State private var model: SettingsModel
   @State private var path: [SettingsRoute] = []
 
-  init(context: SettingsContext, hooks: SettingsHooks) {
+  /// Without its own stack, as the middle column of a split view, a setting opens in the detail column's stack.
+  init(context: SettingsContext, hooks: SettingsHooks, ownsStack: Bool = true) {
     self.context = context
     self.hooks = hooks
+    self.ownsStack = ownsStack
     _model = State(initialValue: SettingsModel(context: context))
   }
 
   var body: some View {
-    NavigationStack(path: $path) {
-      SettingsView(model: model, hooks: hooks)
-        .navigationDestination(for: SettingsRoute.self) { route in destination(route) }
+    Group {
+      if ownsStack {
+        NavigationStack(path: $path) { list }
+      } else {
+        list
+      }
     }
     .task { await model.observe() }
+  }
+
+  private var list: some View {
+    SettingsView(model: model, hooks: hooks)
+      .navigationDestination(for: SettingsRoute.self) { route in destination(route) }
   }
 
   @ViewBuilder
@@ -166,6 +177,11 @@ extension AboutDisclosure {
         id: "catalog-tokens", systemImage: "key",
         text: LocalizedStringResource("Catalog access tokens stay in this device’s Keychain and never sync.", table: "Settings")),
       .sync(app: .reader),
+      AboutDisclosure(
+        id: "keychain", systemImage: "key.icloud",
+        text: LocalizedStringResource(
+          "While iCloud Keychain is on, Shadow Reader keeps your library’s sync keys and the storage credentials you saved in it, end-to-end encrypted by Apple.",
+          table: "Settings")),
       .nothingElse(app: .reader),
     ]
   }

@@ -3,7 +3,7 @@ import ShadowDesignSystem
 import SwiftUI
 
 enum LibraryLocation: Equatable {
-  case iCloud
+  case synced
   case thisDevice
 }
 
@@ -30,9 +30,11 @@ struct LibraryWelcomeView: View {
         }
         VStack(spacing: Spacing.space3) {
           option(
-            .iCloud, title: Text("iCloud", tableName: "Library"), systemImage: "icloud",
+            .synced, title: Text("iCloud", tableName: "Library"), systemImage: "icloud",
             message: isICloudAvailable
-              ? Text("Your place, bookmarks and shelves follow you to your other devices. Each device downloads the novels it needs.", tableName: "Library")
+              ? Text(
+                "Your place, bookmarks and shelves follow you to your other devices. Each device downloads the novels it needs, and a novel imported from a file is imported again on each device.",
+                tableName: "Library")
               : Text("Sign in to iCloud in Settings to use it. You can switch later.", tableName: "Library"),
             identifier: LibraryAccessibilityID.welcomeICloud
           )
@@ -58,7 +60,7 @@ struct LibraryWelcomeView: View {
     }
     .fillingSurface()
     .onChange(of: isICloudAvailable, initial: true) { _, isAvailable in
-      if !isAvailable, selection == .iCloud { selection = nil }
+      if !isAvailable, selection == .synced { selection = nil }
     }
   }
 

@@ -50,7 +50,7 @@ struct SourceDetailView: View {
       .accessibilityIdentifier(SettingsAccessibilityID.sourceRemoveCancel)
     } message: { source in
       Text(
-        "“\(source.name)” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list and its access token are removed from this device.",
+        "“\(source.name)” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list and its access token are removed from each device.",
         tableName: "Settings")
     }
     .alert(

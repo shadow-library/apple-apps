@@ -53,7 +53,6 @@ nonisolated enum ReaderAccessibilityID {
   static let zoomImage = "reader.reader.zoom.image"
   static let zoomDone = "reader.reader.zoom.done"
   static let zoomCancel = "reader.reader.zoom.cancel"
-  static let windowEmpty = "reader.reader.window.empty"
 
   static let bookmarksDone = "reader.reader.bookmarks.done"
   static let bookmarksAdd = "reader.reader.bookmarks.add"
@@ -134,7 +133,6 @@ nonisolated enum ReaderAccessibilityID {
     zoomImage,
     zoomDone,
     zoomCancel,
-    windowEmpty,
     bookmarksDone,
     bookmarksAdd,
     bookmarksEmpty,

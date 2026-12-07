@@ -1,8 +1,6 @@
 import Foundation
 
 nonisolated enum LibraryAccessibilityID {
-  static let placeholderTitle = "reader.library.placeholder.title"
-
   static let filter = "reader.library.grid.filter"
   static let viewMenu = "reader.library.grid.view-menu"
   static let importNovel = "reader.library.grid.import"
@@ -101,7 +99,6 @@ nonisolated enum LibraryAccessibilityID {
   static func offerRow(_ offer: String) -> String { "\(offerRowBase).row.\(RowKey.make(offer))" }
 
   static let fixed: [String] = [
-    placeholderTitle,
     filter,
     viewMenu,
     importNovel,

@@ -529,6 +529,16 @@
         }
       }
     },
+    "Import the novel’s file on this device to read it here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import the novel’s file on this device to read it here."
+          }
+        }
+      }
+    },
     "Its note is removed with it.": {
       "localizations": {
         "en": {
@@ -1299,12 +1309,12 @@
         }
       }
     },
-    "Your place, bookmarks and shelves follow you to your other devices. Each device downloads the novels it needs.": {
+    "Your place, bookmarks and shelves follow you to your other devices. Each device downloads the novels it needs, and a novel imported from a file is imported again on each device.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your place, bookmarks and shelves follow you to your other devices. Each device downloads the novels it needs."
+            "value": "Your place, bookmarks and shelves follow you to your other devices. Each device downloads the novels it needs, and a novel imported from a file is imported again on each device."
           }
         }
       }
@@ -1339,22 +1349,22 @@
         }
       }
     },
+    "“%@” and its bookmarks leave your library on every device. Its downloaded text is removed from this device; on your other devices it stays until you remove it in Storage. Your reading place is kept.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” and its bookmarks leave your library on every device. Its downloaded text is removed from this device; on your other devices it stays until you remove it in Storage. Your reading place is kept."
+          }
+        }
+      }
+    },
     "“%@” is deleted on every device. Its novels stay in your library.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "“%@” is deleted on every device. Its novels stay in your library."
-          }
-        }
-      }
-    },
-    "“%@” leaves your library with its bookmarks and downloaded text. Your reading place is kept.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” leaves your library with its bookmarks and downloaded text. Your reading place is kept."
           }
         }
       }

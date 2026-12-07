@@ -261,22 +261,6 @@ struct ReaderRequestTests {
     #expect(decoded.highlight == "glass")
   }
 
-  @Test("should reopen a window restored in a later launch at the latest place, and keep the place of one opened in this launch")
-  func shouldDropPlaceOnRestore() throws {
-    let anchor = ReadingAnchor(chapter: try #require(ChapterID("c2")), fraction: ReadingFraction(clamping: 0.25), paragraphIndex: 3, paragraphHash: nil)
-    let request = ReaderRequest(novel: try LibraryHarness.novel("glass-stair"), anchor: anchor, highlight: "glass")
-    let value = ReaderOpening.window(for: request)
-
-    let saved = try JSONDecoder().decode(ReaderWindowValue.self, from: try JSONEncoder().encode(value))
-    let restored = ReaderOpening.request(in: saved, launch: UUID())
-
-    #expect(ReaderOpening.request(in: saved) == request)
-    #expect(restored.novel == request.novel)
-    #expect(restored.id == request.id)
-    #expect(restored.anchor == nil)
-    #expect(restored.highlight == nil)
-  }
-
   @Test("should drop blank search words")
   func shouldDropBlankHighlight() throws {
     #expect(ReaderRequest(novel: try LibraryHarness.novel("glass-stair"), highlight: " \n").highlight == nil)

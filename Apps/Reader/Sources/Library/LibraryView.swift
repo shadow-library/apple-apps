@@ -61,7 +61,9 @@ struct LibraryView: View {
       }
       .accessibilityIdentifier(LibraryAccessibilityID.removeCancel)
     } message: { item in
-      Text("“\(item.work.title)” leaves your library with its bookmarks and downloaded text. Your reading place is kept.", tableName: "Library")
+      Text(
+        "“\(item.work.title)” and its bookmarks leave your library on every device. Its downloaded text is removed from this device; on your other devices it stays until you remove it in Storage. Your reading place is kept.",
+        tableName: "Library")
     }
     .sheet(isPresented: $model.managingShelves) {
       ManageShelvesSheet(library: model.context.library)

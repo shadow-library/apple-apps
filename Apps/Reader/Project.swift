@@ -7,14 +7,35 @@ let project = Project.app(
   platform: .phoneAndMac,
   category: .books,
   dependencies: [
-    .product(.readerCore), .shared(.core), .shared(.store), .shared(.sync), .shared(.syncRuntime), .shared(.reading), .shared(.designSystem), .shared(.appShell),
+    .product(.readerCore), .shared(.core), .shared(.networking), .shared(.keychain), .shared(.store), .shared(.sync), .shared(.syncRuntime), .shared(.reading),
+    .shared(.designSystem), .shared(.appShell),
   ],
   testDependencies: [
-    .product(.readerCore), .shared(.core), .shared(.store), .shared(.sync), .shared(.syncRuntime), .shared(.keychain), .shared(.testSupport), .shared(.appShell),
+    .product(.readerCore), .shared(.core), .shared(.networking), .shared(.store), .shared(.sync), .shared(.syncRuntime), .shared(.keychain), .shared(.testSupport),
+    .shared(.appShell),
   ],
   includesUITests: true,
   macUITests: true,
   accentColor: true,
+  infoPlist: [
+    "UTImportedTypeDeclarations": [
+      [
+        "UTTypeIdentifier": "com.shadow.apps.novelforge.novel",
+        "UTTypeDescription": "Novel Forge Package",
+        "UTTypeConformsTo": ["public.zip-archive", "public.data"],
+        "UTTypeTagSpecification": ["public.filename-extension": ["novel"], "public.mime-type": "application/x-novel"],
+      ]
+    ],
+    "CFBundleDocumentTypes": [
+      [
+        "CFBundleTypeName": "Novel Forge Package",
+        "CFBundleTypeRole": "Viewer",
+        "LSHandlerRank": "Default",
+        "LSItemContentTypes": ["com.shadow.apps.novelforge.novel"],
+      ]
+    ],
+    "LSSupportsOpeningDocumentsInPlace": true,
+  ],
   capabilities: [
     .iCloud(),
     .pushNotifications,

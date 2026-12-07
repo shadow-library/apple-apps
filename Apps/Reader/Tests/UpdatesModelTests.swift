@@ -111,6 +111,26 @@ struct UpdatesModelTests {
     try await LibraryHarness.eventually { model.availableCount == 0 }
   }
 
+  @Test("should download a new chapter from the catalog, import it and index it")
+  func shouldDownloadANewChapter() async throws {
+    let indexing = RecordingIndexing()
+    let fixture = try await fixture([Self.stair], indexing: indexing)
+    defer { finish(fixture) }
+    let (model, updates) = (fixture.model, fixture.updates)
+    let stair = try Self.novel(Self.stair)
+    updates.script(stair, .forward)
+
+    model.updateAll()
+    await model.settle()
+
+    #expect(model.failures.isEmpty)
+    #expect(indexing.calls == [RecordingIndexing.Call(novel: stair, imported: true, wasCancelled: false)])
+    let reads = ContentReads(stores: fixture.harness.stores)
+    #expect(try await reads.listing(of: stair).chapters.map(\.record.chapter.text) == ["c1", "c2", "c3"])
+    #expect(try await reads.markdown(of: try CatalogFixture.chapter("c3"), in: stair).text == "The door opened.")
+    try await LibraryHarness.eventually { model.availableCount == 0 }
+  }
+
   @Test("should still index an update that finished just as Cancel was pressed")
   func shouldIndexAfterALateCancel() async throws {
     let indexing = RecordingIndexing()

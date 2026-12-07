@@ -1,8 +1,6 @@
 import Foundation
 
 nonisolated enum BrowseAccessibilityID {
-  static let placeholderTitle = "reader.browse.placeholder.title"
-
   static let addCatalog = "reader.browse.home.add-catalog"
   static let refresh = "reader.browse.home.refresh"
   static let allSources = "reader.browse.home.all-sources"
@@ -74,7 +72,6 @@ nonisolated enum BrowseAccessibilityID {
   static func rowKey(source: UUID, novel: String) -> String { "\(RowKey.make(source))-\(RowKey.make(novel))" }
 
   static let fixed: [String] = [
-    placeholderTitle,
     addCatalog,
     refresh,
     allSources,
