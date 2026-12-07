@@ -13,6 +13,7 @@ nonisolated enum SearchAccessibilityID {
   static let truncated = "reader.search.home.truncated"
   static let resultCount = "reader.search.home.result-count"
   static let indexStatus = "reader.search.home.index-status"
+  static let indexComplete = "reader.search.home.index-complete"
   static let rebuild = "reader.search.home.rebuild"
   static let rebuildProgress = "reader.search.home.rebuild-progress"
   static let rebuildFailure = "reader.search.home.rebuild-failure"
@@ -42,6 +43,7 @@ nonisolated enum SearchAccessibilityID {
     truncated,
     resultCount,
     indexStatus,
+    indexComplete,
     rebuild,
     rebuildProgress,
     rebuildFailure,

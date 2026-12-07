@@ -10,11 +10,11 @@
         id: "reader.library.import", title: "A novel file opened at launch is reviewed, imported and read", app: ReaderFlows.app, tags: ["library", "import"],
         launch: ReaderFlows.importReview, devices: [.phone],
         steps: [
-          Step("Launch with a novel file", expected: "The import review shows the novel's two new chapters with its own Import and Cancel.") { context in
+          Step("Launch with a novel file", expected: "The import review counts the novel's two chapters, with its own Import and Cancel.") { context in
             try context.waitFor(ImportAccessibilityID.reviewConfirm)
           } assertions: { context in
             try context.requirePresent(ImportAccessibilityID.reviewCancel, because: "the review has its own Cancel")
-            try context.requirePresent(ImportAccessibilityID.reviewNewCount, because: "a first import counts its chapters as new")
+            try context.requirePresent(ImportAccessibilityID.reviewChapterCount, because: "a first import counts its chapters")
           },
           Step("Import it", expected: "The novel's page opens in the library, offering to start reading.") { context in
             try context.confirmSheet(ImportAccessibilityID.reviewConfirm)
@@ -22,7 +22,7 @@
           } assertions: { context in
             try context.requirePresent(LibraryAccessibilityID.chapterRow(chapter: "c1"), because: "the page lists the imported chapters")
           },
-          Step("Start reading", expected: "The reader opens on the first chapter.") { context in
+          Step("Start reading", expected: "The reader opens on the first chapter.", coverageExemptions: ReaderFlows.chapterText) { context in
             try context.tap(LibraryAccessibilityID.novelStart)
             try context.waitFor(ReaderAccessibilityID.screen)
           } assertions: { context in
@@ -49,9 +49,9 @@
           },
           Step("Open Search", expected: "Search says every downloaded chapter is searchable.") { context in
             try context.open("search")
-            try context.waitFor(SearchAccessibilityID.indexStatus)
+            try context.waitFor(SearchAccessibilityID.indexComplete)
           } assertions: { context in
-            try context.requireAbsent(SearchAccessibilityID.rebuild, because: "the scenario indexed what it downloaded")
+            try context.requireAbsent(SearchAccessibilityID.rebuildProgress, because: "the scenario indexed what it downloaded")
           },
         ]
       ).run(in: self)

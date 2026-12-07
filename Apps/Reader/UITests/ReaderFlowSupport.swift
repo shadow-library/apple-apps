@@ -14,6 +14,9 @@ enum ReaderFlows {
   static let glassStair = "the-glass-stair"
   static let harborLights = "harbor-lights"
   static let lanternKeeper = "the-lantern-keeper"
+
+  /// The text view carries the id, but iOS exposes each paragraph of the novel as a bare text view beside it, outside its subtree.
+  static let chapterText: [CoverageExemption] = [.role(.textView)]
 }
 
 extension FlowContext {

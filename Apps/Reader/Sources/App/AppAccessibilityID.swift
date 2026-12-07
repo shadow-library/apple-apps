@@ -1,7 +1,6 @@
 import Foundation
 
 nonisolated enum AppAccessibilityID {
-  static let tabs = "reader.app.root.tabs"
   static let sidebar = "reader.app.root.sidebar"
   static let detailPlaceholder = "reader.app.root.detail-placeholder"
   static let vaultOpening = "reader.app.vault.opening"
@@ -23,6 +22,6 @@ nonisolated enum AppAccessibilityID {
 
   static let fixed: [String] =
     [
-      tabs, sidebar, detailPlaceholder, vaultOpening, vaultFailure, vaultFailureCode, vaultFailureTryAgain, vaultLocked, vaultLockedTryAgain, syncOff, syncTurnOn,
+      sidebar, detailPlaceholder, vaultOpening, vaultFailure, vaultFailureCode, vaultFailureTryAgain, vaultLocked, vaultLockedTryAgain, syncOff, syncTurnOn,
     ] + tabKeys.map(tab) + sectionKeys.map(sidebarRow)
 }

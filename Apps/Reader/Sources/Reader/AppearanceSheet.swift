@@ -104,9 +104,8 @@ struct AppearanceSheet: View {
           }
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(ReaderText.theme(theme))
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier(ReaderAccessibilityID.theme(theme.rawValue))
       }
     }

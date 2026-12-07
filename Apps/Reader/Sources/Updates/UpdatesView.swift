@@ -181,7 +181,7 @@ struct UpdatesView: View {
         .accessibilityIdentifier(UpdatesAccessibilityID.updateAll)
       }
     }
-    ToolbarItem(placement: .secondaryAction) {
+    ToolbarItem(placement: .primaryAction) {
       Button {
         Task { await model.check() }
       } label: {

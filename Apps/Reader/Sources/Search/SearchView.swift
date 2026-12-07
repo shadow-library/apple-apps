@@ -118,7 +118,7 @@ struct SearchView: View {
           SearchText.status(status)
             .shadowFont(.subheadline)
             .foregroundStyle(ShadowColor.textSecondary)
-            .accessibilityIdentifier(SearchAccessibilityID.indexStatus)
+            .accessibilityIdentifier(status.isComplete ? SearchAccessibilityID.indexComplete : SearchAccessibilityID.indexStatus)
         }
         if let failure = model.rebuildFailure {
           failure.text.shadowFont(.footnote).foregroundStyle(ShadowColor.dangerText).accessibilityIdentifier(SearchAccessibilityID.rebuildFailure)

@@ -290,9 +290,7 @@ private struct NovelChapters: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.shadowRow)
-    .accessibilityElement(children: .ignore)
     .accessibilityLabel(label(mark))
-    .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier(LibraryAccessibilityID.chapterRow(mark.id))
   }
 

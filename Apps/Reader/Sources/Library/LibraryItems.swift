@@ -16,9 +16,7 @@ struct LibraryItems: View {
         ForEach(items, id: \.work.novel) { item in
           NavigationLink(value: LibraryRoute.novel(item.work.novel)) { LibraryGridCell(item: item) }
             .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel(LibraryText.accessibilityLabel(of: item))
-            .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier(LibraryAccessibilityID.gridRow(item.work.novel))
             .contextMenu { LibraryItemMenu(item: item, shelves: shelves, model: model) }
         }
@@ -28,9 +26,7 @@ struct LibraryItems: View {
         ForEach(items, id: \.work.novel) { item in
           NavigationLink(value: LibraryRoute.novel(item.work.novel)) { LibraryListRow(item: item) }
             .buttonStyle(.shadowRow)
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel(LibraryText.accessibilityLabel(of: item))
-            .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier(LibraryAccessibilityID.listRow(item.work.novel))
             .contextMenu { LibraryItemMenu(item: item, shelves: shelves, model: model) }
           if item.work.novel != items.last?.work.novel { Divider() }

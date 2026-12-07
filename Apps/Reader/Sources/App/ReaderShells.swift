@@ -20,7 +20,6 @@ struct ReaderTabShell: View {
         .accessibilityIdentifier(AppAccessibilityID.tab(section.rawValue))
       }
     }
-    .accessibilityIdentifier(AppAccessibilityID.tabs)
   }
 
   @ViewBuilder

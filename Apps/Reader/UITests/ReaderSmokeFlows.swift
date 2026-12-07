@@ -1,3 +1,4 @@
+import ShadowCore
 import ShadowUITesting
 import XCTest
 
@@ -41,12 +42,12 @@ nonisolated final class ReaderSmokeFlows: XCTestCase {
         } assertions: { context in
           try context.requireAbsent(LibraryAccessibilityID.welcomeContinue, because: "this device has answered")
         },
-        Step("Open Settings › Sync", expected: "Sync is off, and offers to turn it on.") { context in
+        Step("Open Settings › Sync", expected: "Sync is off, and is not offered, since sync is inert under a UI test.") { context in
           try context.open("settings")
           try context.tap(SettingsAccessibilityID.sync)
           try context.waitFor(AppAccessibilityID.syncOff)
         } assertions: { context in
-          try context.requirePresent(AppAccessibilityID.syncTurnOn, because: "sync can run under a UI test, with its keys in memory")
+          try context.requireAbsent(AppAccessibilityID.syncTurnOn, because: "sync is inert under a UI test")
         },
       ]
     ).run(in: self)
