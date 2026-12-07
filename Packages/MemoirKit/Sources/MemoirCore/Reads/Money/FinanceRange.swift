@@ -16,6 +16,18 @@ public enum FinanceRange: String, CaseIterable, Sendable {
     }
   }
 
+  /// The period `offset` periods after the one holding `date`, or before it for a negative offset.
+  public func period(_ offset: Int, from date: LocalDate) -> DateSpan? {
+    guard let start = period(containing: date)?.start else { return nil }
+    let shifted =
+      switch self {
+      case .week: start.adding(days: 7 * offset)
+      case .month: start.adding(months: offset)
+      case .year: start.adding(months: 12 * offset)
+      }
+    return shifted.flatMap(period(containing:))
+  }
+
   public func previousStretch(before today: LocalDate) -> DateSpan? {
     switch self {
     case .week:

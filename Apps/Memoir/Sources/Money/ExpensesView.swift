@@ -3,7 +3,7 @@ import MemoirCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// Every expense of a range, searched and paged, optionally of one category.
+/// Every expense of a period, searched and paged, optionally of one category.
 struct ExpensesView: View {
   @State private var list: ExpenseListModel
   @Environment(\.locale) private var locale
@@ -41,8 +41,14 @@ struct ExpensesView: View {
       .frame(maxWidth: .infinity)
     }
     .navigationTitle(Text("Expenses", tableName: "Money"))
+    .navigationSubtitle(subtitle)
     .searchable(text: $list.search, prompt: Text("Search notes and merchants", tableName: "Money"))
     .shadowScreen(.pushed)
     .task { await list.run() }
+  }
+
+  private var subtitle: Text {
+    guard let today = list.today, let period = list.period else { return Text(verbatim: "") }
+    return Text(verbatim: MoneyLabels.periodName(list.range, period, today: today, locale: locale))
   }
 }

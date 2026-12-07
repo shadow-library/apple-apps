@@ -44,8 +44,9 @@ struct MemoirDemoTests {
     let (book, budgets) = try await stores.main.read { transaction in (try MoneyBook.load(from: transaction), try BudgetBook.load(from: transaction)) }
     #expect(book.expenses.count > 40)
     #expect(book.settings?.defaultCurrency == Self.euro)
-    let overview = try #require(try MoneyOverview.make(book, budgets: budgets, today: today))
-    #expect(overview.spend(.month).spentSoFarMinor > 0 || overview.spend(.week).spentSoFarMinor > 0)
+    let month = try #require(try MoneyPeriod.make(book, budgets: budgets, range: .month, anchor: nil, today: today))
+    let week = try #require(try MoneyPeriod.make(book, budgets: budgets, range: .week, anchor: nil, today: today))
+    #expect(month.spend.spentSoFarMinor > 0 || week.spend.spentSoFarMinor > 0)
 
     let history = try await ReflectReads.history(in: stores, matching: HistoryQuery(page: .all), bodyClasses: [], today: today)
     #expect(history.totalRecords > 20)

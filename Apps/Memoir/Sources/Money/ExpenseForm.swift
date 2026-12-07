@@ -22,7 +22,13 @@ final class ExpenseForm {
   var rateText: String
   private(set) var currency: CurrencyCode
   var category: CategoryKey
-  var occurredOn: LocalDate
+  /// A new expense's currency follows its date (`MoneyOptions.defaultCurrency`) until the owner picks one.
+  var occurredOn: LocalDate {
+    didSet {
+      guard occurredOn != oldValue, original == nil, !currencyChosen else { return }
+      take(options.defaultCurrency(on: occurredOn))
+    }
+  }
   var note: String
   var merchant: String
   /// Nil before the vault has settings.
@@ -38,6 +44,7 @@ final class ExpenseForm {
   @ObservationIgnored private let stores: MemoirStores
   @ObservationIgnored private let original: ExpenseRecord?
   @ObservationIgnored private let originalRateText: String
+  @ObservationIgnored private var currencyChosen = false
 
   init(mode: Mode, options: MoneyOptions, context: MemoirScreenContext, locale: Locale, receipt: ReceiptDraft? = nil) {
     self.mode = mode
@@ -53,7 +60,7 @@ final class ExpenseForm {
       amountText = ""
       rateText = ""
       originalRateText = ""
-      currency = options.home ?? options.currencies(including: nil).first ?? SettingsCurrencies.supported[0]
+      currency = options.defaultCurrency(on: options.deviceToday)
       category = MoneyBook.uncategorised ?? MoneyBook.builtInCategories[0]
       occurredOn = options.deviceToday
       note = ""
@@ -100,8 +107,15 @@ final class ExpenseForm {
 
   var currencies: [CurrencyCode] { options.currencies(including: currency) }
 
+  /// The owner's own choice, which a later change of the date keeps.
   func select(_ currency: CurrencyCode) {
-    guard canChangeCurrency, currency != self.currency else { return }
+    guard canChangeCurrency else { return }
+    currencyChosen = true
+    take(currency)
+  }
+
+  private func take(_ currency: CurrencyCode) {
+    guard currency != self.currency else { return }
     self.currency = currency
     rateText = ""
   }

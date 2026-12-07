@@ -20,6 +20,15 @@ nonisolated enum MoneyAccessibilityID {
   static let overviewCategoryFilter = "memoir.money.overview.category-filter"
   static let overviewCategoriesManage = "memoir.money.overview.categories-manage"
   static let overviewSubscriptionsAll = "memoir.money.overview.subscriptions-all"
+  static let overviewPeriodPrevious = "memoir.money.overview.period-previous"
+  static let overviewPeriodNext = "memoir.money.overview.period-next"
+  static let overviewPeriodTitle = "memoir.money.overview.period-title"
+  static let overviewSpentComparison = "memoir.money.overview.spent-comparison"
+  static let overviewSpentHomeToggle = "memoir.money.overview.spent-home-toggle"
+  static let overviewSpentHomeTotal = "memoir.money.overview.spent-home-total"
+  static let overviewBreakdownCurrency = "memoir.money.overview.breakdown-currency"
+  static let overviewBudgetsByMonth = "memoir.money.overview.budgets-by-month"
+  static let overviewExpensesHeading = "memoir.money.overview.expenses-heading"
 
   static let budgetsAdd = "memoir.money.budgets.add"
   static let budgetsFailure = "memoir.money.budgets.failure"
@@ -257,6 +266,15 @@ nonisolated enum MoneyAccessibilityID {
     overviewCategoryFilter,
     overviewCategoriesManage,
     overviewSubscriptionsAll,
+    overviewPeriodPrevious,
+    overviewPeriodNext,
+    overviewPeriodTitle,
+    overviewSpentComparison,
+    overviewSpentHomeToggle,
+    overviewSpentHomeTotal,
+    overviewBreakdownCurrency,
+    overviewBudgetsByMonth,
+    overviewExpensesHeading,
     budgetsAdd,
     budgetsFailure,
     budgetsEndedShowAll,
@@ -462,7 +480,7 @@ nonisolated enum MoneyAccessibilityID {
 
   static func overviewBudget(_ id: UUID) -> String { "memoir.money.overview.budget.row.\(key(id))" }
   static func overviewCategory(_ category: String) -> String { "memoir.money.overview.category.row.\(key(category))" }
-  static func overviewCurrency(_ code: String) -> String { "memoir.money.overview.currency.row.\(key(code))" }
+  static func overviewSpentTotal(_ code: String) -> String { "memoir.money.overview.spent.row.\(key(code))" }
   static func budgetRow(_ id: UUID) -> String { "memoir.money.budgets.row.\(key(id))" }
   static func budgetRowDelete(_ id: UUID) -> String { "memoir.money.budgets.row.\(key(id)).delete" }
   static func expenseRow(_ id: UUID) -> String { "memoir.money.expenses.row.\(key(id))" }
@@ -501,7 +519,7 @@ nonisolated enum MoneyAccessibilityID {
 
   static func rows(key text: String) -> [String] {
     [
-      overviewCategory(text), overviewCurrency(text), expenseHistoryLine(text), expenseRefundLine(text), categoryRowMenu(text), categoryRowEssential(text),
+      overviewCategory(text), overviewSpentTotal(text), expenseHistoryLine(text), expenseRefundLine(text), categoryRowMenu(text), categoryRowEssential(text),
       categoryRowDefault(text), subscriptionCollision(text),
       categoryRowArchive(text), goalFormSymbol(text), savingsMonth(text), gameNoSpendDay(text),
     ]

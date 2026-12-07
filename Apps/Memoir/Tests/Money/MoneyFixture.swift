@@ -77,3 +77,10 @@ enum MoneyFixture {
     return try #require(feed.state.value)
   }
 }
+
+extension MoneyPeriod {
+  var standings: BudgetStandings? {
+    guard case .current(let standings) = budgets else { return nil }
+    return standings
+  }
+}

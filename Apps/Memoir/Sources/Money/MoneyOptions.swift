@@ -20,6 +20,8 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
   let settledPeriods: Set<MoneyCloseKey>
   /// What every refunded expense was refunded in all, as `MoneyBook` totals it.
   let refundedMinor: [UUID: Int64]
+  /// Nil before the vault has settings.
+  let expenseDefaults: ExpenseDefaults?
 
   static func load(_ context: MemoirScreenContext) async throws -> MoneyOptions {
     let today = try await context.today().date
@@ -38,7 +40,7 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
       home: book.settings?.defaultCurrency, enabled: book.settings?.enabledCurrencies ?? [], categories: categories, today: today, deviceToday: deviceToday,
       budgets: budgets,
       subscriptionBudgets: overrides, savings: savings, settledPeriods: settled,
-      refundedMinor: book.refundedMinor)
+      refundedMinor: book.refundedMinor, expenseDefaults: book.home.map { ExpenseDefaults(home: $0, budgets: budgets, expenses: book.expenses) })
   }
 
   static func budgets(in stores: MemoirStores) async throws -> Budgets {
@@ -55,6 +57,12 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
     }
     guard let current, !ordered.contains(current) else { return ordered }
     return [current] + ordered
+  }
+
+  /// The currency a new expense dated `date` starts in: one the form offers, home before anything else.
+  func defaultCurrency(on date: LocalDate) -> CurrencyCode {
+    let offered = currencies(including: nil)
+    return expenseDefaults?.currency(on: date, offered: offered) ?? home ?? offered.first ?? SettingsCurrencies.supported[0]
   }
 
   func categories(including selected: CategoryKey?) -> [CategoryEntry] {

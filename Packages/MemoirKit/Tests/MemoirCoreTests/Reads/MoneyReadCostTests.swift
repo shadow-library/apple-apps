@@ -18,8 +18,8 @@ private struct MoneyReadTimes {
   var moneyBook = Duration.seconds(Int64.max)
   var budgetBook = Duration.seconds(Int64.max)
   var savingsBook = Duration.seconds(Int64.max)
-  var overviewEntry = Duration.seconds(Int64.max)
-  var overviewReentry = Duration.seconds(Int64.max)
+  var periodEntry = Duration.seconds(Int64.max)
+  var periodReentry = Duration.seconds(Int64.max)
 }
 
 @Suite("Memoir money read cost", .serialized, TestTimeLimit.property)
@@ -39,8 +39,8 @@ struct MoneyReadCostTests {
     }
     func entry() async throws -> Duration {
       let started = clock.now
-      var overviews = MoneyReads.observeOverview(in: seeded.stores, today: seeded.today).makeAsyncIterator()
-      _ = try await overviews.next()
+      var periods = MoneyReads.observePeriod(in: seeded.stores, range: .month, anchor: nil, today: seeded.today).makeAsyncIterator()
+      _ = try await periods.next()
       return clock.now - started
     }
     for _ in 0..<rounds {
@@ -57,8 +57,8 @@ struct MoneyReadCostTests {
       _ = try await main.read { transaction in try SavingsBook.load(from: transaction) }
       times.savingsBook = min(times.savingsBook, clock.now - started)
       try await commit()
-      times.overviewEntry = min(times.overviewEntry, try await entry())
-      times.overviewReentry = min(times.overviewReentry, try await entry())
+      times.periodEntry = min(times.periodEntry, try await entry())
+      times.periodReentry = min(times.periodReentry, try await entry())
     }
     return times
   }
@@ -68,6 +68,6 @@ struct MoneyReadCostTests {
     let seeded = try await SeededScenario.seed(.largeVault)
     let times = try await Self.measure(seeded)
     #expect(times.moneyBook < moneyBookBudget, "the money book took \(times.moneyBook)")
-    #expect(times.overviewReentry * 10 < times.overviewEntry, "a re-entry with no commit (\(times.overviewReentry)) reads the shared books (\(times.overviewEntry))")
+    #expect(times.periodReentry * 10 < times.periodEntry, "a re-entry with no commit (\(times.periodReentry)) reads the shared books (\(times.periodEntry))")
   }
 }

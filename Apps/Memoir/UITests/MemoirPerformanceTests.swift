@@ -73,7 +73,7 @@
       let options = XCTMeasureOptions()
       options.iterationCount = 3
       measure(metrics: [XCTClockMetric(), XCTMemoryMetric(application: app)], options: options) {
-        _ = open(app, NavigationAccessibilityID.tab("money"), until: element(app, MoneyAccessibilityID.overviewSpent))
+        _ = open(app, NavigationAccessibilityID.tab("money"), until: first(app, withPrefix: MoneyAccessibilityID.overviewSpentTotal("")))
         _ = open(app, NavigationAccessibilityID.tab("today"), until: element(app, TodayAccessibilityID.screenDayName))
       }
     }
@@ -118,12 +118,12 @@
     /// Starts and ends on Today. Each marker is a figure or a row that only loaded data draws, never a toolbar item or a filter.
     @MainActor
     private func enterEveryScreen(_ app: XCUIApplication, into times: inout ScreenTimes) {
-      times.money.append(open(app, NavigationAccessibilityID.tab("money"), until: element(app, MoneyAccessibilityID.overviewSpent)))
+      times.money.append(open(app, NavigationAccessibilityID.tab("money"), until: first(app, withPrefix: MoneyAccessibilityID.overviewSpentTotal(""))))
       let manage = element(app, MoneyAccessibilityID.overviewBudgetsManage)
       for _ in 0..<8 where !manage.isHittable { app.swipeUp() }
       times.budgets.append(open(app, MoneyAccessibilityID.overviewBudgetsManage, until: first(app, withPrefix: String(MoneyAccessibilityID.budgetRow(Self.probe).dropLast(36)))))
       back(app)
-      let spent = element(app, MoneyAccessibilityID.overviewSpent)
+      let spent = first(app, withPrefix: MoneyAccessibilityID.overviewSpentTotal(""))
       for _ in 0..<8 where !spent.isHittable { app.swipeDown() }
       element(app, NavigationAccessibilityID.tab("reflect")).tap()
       times.history.append(open(app, NavigationAccessibilityID.reflectHubRow("history"), until: first(app, withPrefix: ReflectAccessibilityID.historyRow(""))))

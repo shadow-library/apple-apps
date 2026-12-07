@@ -135,8 +135,9 @@ nonisolated final class MemoirBudgetFlows: MemoirMoneyFlowCase {
         } assertions: { context in
           consolidated.text = try context.labelText(of: MoneyAccessibilityID.overviewConsolidatedApproximate)
         },
-        Step("Add a kroner expense whose day has a rate", expected: "The consolidated spending rises by its euro value.") { context in
+        Step("Add a kroner expense whose day has a rate", expected: "The consolidated spending rises by its euro value; the total in euros leaves nothing out.") { context in
           try context.addExpense(amount: "100", note: "Ferry", currency: "DKK")
+          try context.toggleRevealed(MoneyAccessibilityID.overviewSpentHomeToggle)
         } assertions: { context in
           try context.expectChange(of: MoneyAccessibilityID.overviewConsolidatedApproximate, from: consolidated.text, by: Decimal(string: "13.41") ?? 0)
           try context.waitForAbsence(MoneyAccessibilityID.overviewPendingNote, timeout: 2)
@@ -274,6 +275,7 @@ nonisolated final class MemoirSpendingFlows: MemoirMoneyFlowCase {
         Step("Add a euro expense inside the trip", expected: "The chip prefills Home, since the trip counts only kroner.") { context in
           try context.tap(MoneyAccessibilityID.overviewAddExpense)
           try context.enter("10", into: MoneyAccessibilityID.expenseFormAmount)
+          try context.choose("EUR", in: MoneyAccessibilityID.expenseFormCurrency)
           try context.enter("Coffee", into: MoneyAccessibilityID.expenseFormNote)
         } assertions: { context in
           try context.reveal(MoneyAccessibilityID.budgetChipReasonHome)
@@ -335,12 +337,12 @@ nonisolated final class MemoirSpendingFlows: MemoirMoneyFlowCase {
       steps: [
         Step("Add an expense", expected: "The expense is on the list and the month's total rises by it.") { context in
           try context.openMoney()
-          spent.text = try context.labelText(of: MoneyAccessibilityID.overviewSpent)
+          spent.text = try context.labelText(of: MoneyAccessibilityID.overviewSpentTotal("EUR"))
           try context.addExpense(amount: "100", note: "Shoes")
         } assertions: { context in
           expense.text = try context.expenseRow(named: "Shoes").uuidString
-          try context.expectChange(of: MoneyAccessibilityID.overviewSpent, from: spent.text, by: 100)
-          spent.text = try context.labelText(of: MoneyAccessibilityID.overviewSpent)
+          try context.expectChange(of: MoneyAccessibilityID.overviewSpentTotal("EUR"), from: spent.text, by: 100)
+          spent.text = try context.labelText(of: MoneyAccessibilityID.overviewSpentTotal("EUR"))
         },
         Step("Refund more than the amount", expected: "Refused inline.") { context in
           try context.tapRevealed(MoneyAccessibilityID.expenseRow(try expense.id()))
@@ -369,7 +371,7 @@ nonisolated final class MemoirSpendingFlows: MemoirMoneyFlowCase {
         Step("Read the month's total", expected: "The month's total falls with the amount.") { context in
           try context.navigateBack()
         } assertions: { context in
-          try context.expectChange(of: MoneyAccessibilityID.overviewSpent, from: spent.text, by: -30)
+          try context.expectChange(of: MoneyAccessibilityID.overviewSpentTotal("EUR"), from: spent.text, by: -30)
         },
         Step("Refund the rest from the row's menu", expected: "After the full refund the expense shows Refunded and offers no refund.") { context in
           let row = try expense.id()
@@ -527,6 +529,7 @@ nonisolated final class MemoirGoalFlows: MemoirMoneyFlowCase {
           savings.text = try context.labelText(of: MoneyAccessibilityID.savingsStanding)
           try context.tap(MoneyAccessibilityID.overviewAddExpense)
           try context.enter("20", into: MoneyAccessibilityID.expenseFormAmount)
+          try context.choose("EUR", in: MoneyAccessibilityID.expenseFormCurrency)
           try context.choose("Home · EUR", in: MoneyAccessibilityID.budgetChipPicker)
           try context.enter("10", into: MoneyAccessibilityID.expenseFormFromSavings)
           try context.tap(MoneyAccessibilityID.expenseFormSave)
@@ -655,6 +658,7 @@ nonisolated final class MemoirGoalFlows: MemoirMoneyFlowCase {
           try context.openMoney()
           try context.tap(MoneyAccessibilityID.overviewAddExpense)
           try context.enter("50", into: MoneyAccessibilityID.expenseFormAmount)
+          try context.choose("EUR", in: MoneyAccessibilityID.expenseFormCurrency)
           try context.openCalendar(MoneyAccessibilityID.expenseFormDate, showing: "June 2026")
         } assertions: { context in
           try context.expectDayEnabled("June 15")
@@ -1111,7 +1115,7 @@ extension FlowContext {
 
   /// The overview's expense rows load as they scroll in, so its expense card, and the count under the rows when there are any, are revealed first.
   fileprivate func expenseRow(named name: String, file: StaticString = #filePath, line: UInt = #line) throws -> UUID {
-    try reveal(MoneyAccessibilityID.overviewRange, file: file, line: line)
+    try reveal(MoneyAccessibilityID.overviewExpensesHeading, file: file, line: line)
     if element(MoneyAccessibilityID.expensesCount).exists { try reveal(MoneyAccessibilityID.expensesCount, file: file, line: line) }
     return try row(named: name, prefix: MoneyRowPrefix.expense, file: file, line: line)
   }

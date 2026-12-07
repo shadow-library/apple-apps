@@ -27,6 +27,27 @@ public struct RecordedMonth: Sendable, Hashable {
   public let medianExpenseMinor: Int64?
 }
 
+extension RecordedMonth {
+  /// A month of a monthly budget from its close's snapshot, else from the expenses logged before its cutoff, with the limit read then (nil for a snapshot,
+  /// which keeps only the limit it froze).
+  static func read(_ budget: LiveBudget, month: BudgetPeriod, book: BudgetBook, converter: BudgetConverter) -> (month: RecordedMonth, limit: BudgetLimit?) {
+    let key = MoneyCloseKey(budget: budget.id, periodStart: month.start)
+    let isClosed = book.closedPeriods.contains(key) || book.deposits[key] != nil
+    if let deposit = book.deposits[key] {
+      let recorded = RecordedMonth(
+        period: month, isClosed: isClosed, source: .closeSnapshot(deposit), spentMinor: deposit.spentMinor, limitMinor: deposit.limitMinor,
+        medianExpenseMinor: deposit.medianExpenseMinor)
+      return (recorded, nil)
+    }
+    let logged = book.logged(budget, in: month, converter: converter)
+    let limit = book.limit(of: budget, for: month, counting: logged.expenses)
+    let recorded = RecordedMonth(
+      period: month, isClosed: isClosed, source: .logged(cutoffMillis: logged.cutoffMillis, spend: logged.spend), spentMinor: logged.spend.spentMinor,
+      limitMinor: limit?.minor, medianExpenseMinor: logged.medianExpenseMinor)
+    return (recorded, limit)
+  }
+}
+
 public enum BudgetTypical: Sendable, Hashable {
   /// Fewer complete months than `BudgetThresholds.calibrationMonths`.
   case calibrating(completeMonths: Int)
@@ -47,21 +68,7 @@ public struct BudgetHistory: Sendable, Hashable {
     let before = min(period.start, today)
     var start = LocalDate(year: before.year, month: before.month, day: 1)?.adding(months: -1)
     while months.count < BudgetThresholds.typicalMonths, let monthStart = start, monthStart >= budget.record.createdOn, let span = DateSpan.month(of: monthStart) {
-      let month = BudgetPeriod(span: span)
-      let key = MoneyCloseKey(budget: budget.id, periodStart: month.start)
-      let isClosed = book.closedPeriods.contains(key) || book.deposits[key] != nil
-      if let deposit = book.deposits[key] {
-        months.append(
-          RecordedMonth(
-            period: month, isClosed: isClosed, source: .closeSnapshot(deposit), spentMinor: deposit.spentMinor, limitMinor: deposit.limitMinor,
-            medianExpenseMinor: deposit.medianExpenseMinor))
-      } else {
-        let logged = book.logged(budget, in: month, converter: converter)
-        months.append(
-          RecordedMonth(
-            period: month, isClosed: isClosed, source: .logged(cutoffMillis: logged.cutoffMillis, spend: logged.spend), spentMinor: logged.spend.spentMinor,
-            limitMinor: book.limit(of: budget, for: month, counting: logged.expenses)?.minor, medianExpenseMinor: logged.medianExpenseMinor))
-      }
+      months.append(RecordedMonth.read(budget, month: BudgetPeriod(span: span), book: book, converter: converter).month)
       start = monthStart.adding(months: -1)
     }
     months.reverse()

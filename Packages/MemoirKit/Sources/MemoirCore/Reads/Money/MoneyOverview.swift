@@ -4,8 +4,11 @@ import ShadowStore
 public struct RangeSpend: Sendable, Hashable {
   public let range: FinanceRange
   public let period: DateSpan
+  /// The period holds today: its delta compares the days up to today with the same stretch of the previous period. A past period compares in whole
+  /// with the whole period before it.
+  public let isCurrent: Bool
   public let spent: HomeTotal
-  /// The days of the period up to today, which the delta compares with the same stretch of the previous period.
+  /// The days of the period that `comparison` is set against: up to today for the current period, all of them for a past one.
   public let spentSoFarMinor: Int64
   public let comparison: DateSpan?
   public let previousMinor: Int64
@@ -15,67 +18,69 @@ public struct RangeSpend: Sendable, Hashable {
   public let daysLogged: Int
   /// Categories with at least one expense, largest first.
   public let categories: [CategorySlice]
+  /// Each currency spent in, largest first in the home currency when every one converts, else by code.
   public let currencies: [CurrencyTotal]
-}
+  /// Each currency's own categories, exactly as spent, in the order of `currencies`.
+  public let breakdowns: [CurrencyBreakdown]
 
-/// What the Money screen's head shows: the three ranges, every budget's standing, the subscriptions' monthly cost and which one needs the owner next.
-public struct MoneyOverview: Sendable, Hashable {
-  public let home: CurrencyCode
-  public let today: LocalDate
-  public let week: RangeSpend
-  public let month: RangeSpend
-  public let year: RangeSpend
-  public let budgets: BudgetStandings
-  public let subscriptions: SubscriptionTotals
-  public let highlight: SubscriptionHighlight?
-  public let expensesThisMonth: Int
-  public let unreadable: Int
-
-  public func spend(_ range: FinanceRange) -> RangeSpend {
-    switch range {
-    case .week: week
-    case .month: month
-    case .year: year
-    }
-  }
-
-  /// `nil` until the vault has its settings, which name the home currency.
-  public static func make(_ book: MoneyBook, budgets: BudgetBook, today: LocalDate) throws(FinanceError) -> MoneyOverview? {
-    guard let settings = book.settings, let converter = book.converter, let standings = try BudgetStandings.make(budgets, today: today) else { return nil }
-    let subscriptions = try SubscriptionsOverview.make(book, today: today)
-    guard let month = DateSpan.month(of: today) else { throw .dateOutOfRange }
-    return MoneyOverview(
-      home: settings.defaultCurrency, today: today, week: try rangeSpend(.week, book: book, converter: converter, today: today),
-      month: try rangeSpend(.month, book: book, converter: converter, today: today), year: try rangeSpend(.year, book: book, converter: converter, today: today),
-      budgets: standings, subscriptions: subscriptions?.totals ?? .empty,
-      highlight: subscriptions?.highlight, expensesThisMonth: book.expenses.count { month.contains($0.occurredOn) }, unreadable: book.unreadable)
-  }
-
-  static func rangeSpend(_ range: FinanceRange, book: MoneyBook, converter: HomeConverter, today: LocalDate) throws(FinanceError) -> RangeSpend {
-    guard let period = range.period(containing: today) else { throw .dateOutOfRange }
+  static func make(_ range: FinanceRange, period: DateSpan, book: MoneyBook, converter: HomeConverter, today: LocalDate) throws(FinanceError) -> RangeSpend {
+    let isCurrent = period.contains(today)
     let inRange = book.expenses.filter { period.contains($0.occurredOn) }
     let spent = try HomeTotal(home: converter.home, expenses: inRange, converter: converter)
-    let soFar = try HomeTotal(home: converter.home, expenses: inRange.filter { $0.occurredOn <= today }, converter: converter)
-    let comparison = range.previousStretch(before: today)
+    let soFar = isCurrent ? try HomeTotal(home: converter.home, expenses: inRange.filter { $0.occurredOn <= today }, converter: converter) : spent
+    let comparison = isCurrent ? range.previousStretch(before: today) : range.period(-1, from: period.start)
     let previous = try comparison.map { span throws(FinanceError) in
       try HomeTotal(home: converter.home, expenses: book.expenses.filter { span.contains($0.occurredOn) }, converter: converter).totalMinor
     }
     let daysLogged = Set(inRange.map(\.occurredOn)).count
     let average = daysLogged > 0 ? Int64(clamping: Exact.roundHalfUp(Int128(spent.totalMinor), Int128(daysLogged))) : 0
+    let currencies = try book.currencyTotals(inRange, converter: converter)
     return RangeSpend(
-      range: range, period: period, spent: spent, spentSoFarMinor: soFar.totalMinor, comparison: comparison, previousMinor: previous ?? 0,
+      range: range, period: period, isCurrent: isCurrent, spent: spent, spentSoFarMinor: soFar.totalMinor, comparison: comparison, previousMinor: previous ?? 0,
       delta: SpendDelta.fraction(current: soFar.totalMinor, previous: previous ?? 0), averagePerDayMinor: average, daysLogged: daysLogged,
-      categories: try book.breakdown(inRange, converter: converter).filter { $0.count > 0 }, currencies: try book.currencyTotals(inRange, converter: converter))
+      categories: try book.breakdown(inRange, converter: converter).filter { $0.count > 0 }, currencies: currencies,
+      breakdowns: try currencies.map { total throws(FinanceError) in
+        CurrencyBreakdown(currency: total.currency, categories: try book.breakdown(inRange, in: total.currency).filter { $0.count > 0 })
+      })
+  }
+}
+
+/// What the Money screen shows as it stands now, whatever period is browsed: the subscriptions' monthly cost, which one needs the owner next, and
+/// the money records this build cannot read.
+public struct MoneyOverview: Sendable, Hashable {
+  public let home: CurrencyCode
+  public let subscriptions: SubscriptionTotals
+  public let highlight: SubscriptionHighlight?
+  public let unreadable: Int
+
+  /// `nil` until the vault has its settings, which name the home currency.
+  public static func make(_ book: MoneyBook, today: LocalDate) throws(FinanceError) -> MoneyOverview? {
+    guard let settings = book.settings else { return nil }
+    let subscriptions = try SubscriptionsOverview.make(book, today: today)
+    return MoneyOverview(
+      home: settings.defaultCurrency, subscriptions: subscriptions?.totals ?? .empty, highlight: subscriptions?.highlight, unreadable: book.unreadable)
   }
 }
 
 public enum MoneyReads {
   public static func overview(in stores: MemoirStores, today: LocalDate) async throws(MemoirReadError) -> MoneyOverview? {
-    try await read(stores, OverviewSource.load) { source throws(FinanceError) in try MoneyOverview.make(source.book, budgets: source.budgets, today: today) }
+    try await read(stores) { book throws(FinanceError) in try MoneyOverview.make(book, today: today) }
   }
 
   public static func observeOverview(in stores: MemoirStores, today: LocalDate) -> AsyncThrowingStream<MoneyOverview?, any Error> {
-    observe(stores, OverviewSource.load) { source throws(FinanceError) in try MoneyOverview.make(source.book, budgets: source.budgets, today: today) }
+    observe(stores) { book throws(FinanceError) in try MoneyOverview.make(book, today: today) }
+  }
+
+  public static func period(in stores: MemoirStores, range: FinanceRange, anchor: LocalDate?, today: LocalDate) async throws(MemoirReadError) -> MoneyPeriod? {
+    try await read(stores, OverviewSource.load) { source throws(FinanceError) in
+      try MoneyPeriod.make(source.book, budgets: source.budgets, range: range, anchor: anchor, today: today)
+    }
+  }
+
+  public static func observePeriod(in stores: MemoirStores, range: FinanceRange, anchor: LocalDate?, today: LocalDate) -> AsyncThrowingStream<MoneyPeriod?, any Error> {
+    observe(stores, OverviewSource.load) { source throws(FinanceError) in
+      try MoneyPeriod.make(source.book, budgets: source.budgets, range: range, anchor: anchor, today: today)
+    }
   }
 
   public static func budgetStandings(in stores: MemoirStores, today: LocalDate) async throws(MemoirReadError) -> BudgetStandings? {
@@ -153,7 +158,7 @@ public enum MoneyReads {
   }
 }
 
-/// The overview's two parts, read in one transaction so its budgets and its totals see the same expenses.
+/// A period's two parts, read in one transaction so its budgets and its totals see the same expenses.
 struct OverviewSource: Sendable, Equatable {
   let book: MoneyBook
   let budgets: BudgetBook

@@ -147,13 +147,13 @@ struct BudgetsRailTests {
     let model = MoneyModel(context: context)
     let running = Task { await model.run() }
     defer { running.cancel() }
-    let overview = try #require(try await MoneyFixture.loaded(model.overview, "the overview") { $0 != nil })
-    #expect(overview.budgets.offersConsolidated == false)
+    let month = try #require(try await MoneyFixture.loaded(model.period, "the month") { $0 != nil })
+    #expect(month.standings?.offersConsolidated == false)
     #expect(!model.showsConsolidated)
 
     try await BudgetFixture.create(context, BudgetFixture.trip("Now", from: 0, through: 2))
-    let both = try await MoneyFixture.loaded(model.overview, "both budgets") { $0?.budgets.budgets.count == 2 }
-    #expect(both?.budgets.offersConsolidated == true)
+    let both = try await MoneyFixture.loaded(model.period, "both budgets") { $0?.standings?.budgets.count == 2 }
+    #expect(both?.standings?.offersConsolidated == true)
   }
 
   @Test("should count the budgets under way that are on track, at risk and over")

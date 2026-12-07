@@ -168,31 +168,60 @@ public struct CurrencyTotal: Sendable, Hashable {
   public let home: HomeTotal
 }
 
+/// One currency's spending by category, in that currency's own minor units, so nothing in it waits for a rate.
+public struct CurrencyBreakdown: Sendable, Hashable {
+  public let currency: CurrencyCode
+  /// Categories with at least one expense in the currency, largest first.
+  public let categories: [CategorySlice]
+}
+
 extension MoneyBook {
   func breakdown(_ expenses: [ExpenseRecord], converter: HomeConverter) throws(FinanceError) -> [CategorySlice] {
     let grouped = Dictionary(grouping: expenses, by: category(of:))
-    var totals = [(key: CategoryKey, count: Int, total: HomeTotal)]()
+    var totals = [(key: CategoryKey, count: Int, totalMinor: Int64, pending: PendingConversions)]()
     for key in categoryKeys {
       let members = grouped[key] ?? []
-      totals.append((key, members.count, try HomeTotal(home: converter.home, expenses: members, converter: converter)))
+      let total = try HomeTotal(home: converter.home, expenses: members, converter: converter)
+      totals.append((key, members.count, total.totalMinor, total.pending))
     }
+    return Self.slices(totals)
+  }
+
+  /// The expenses in `currency` by category, summed as spent.
+  func breakdown(_ expenses: [ExpenseRecord], in currency: CurrencyCode) throws(FinanceError) -> [CategorySlice] {
+    let grouped = Dictionary(grouping: expenses.filter { $0.currency == currency }, by: category(of:))
+    var totals = [(key: CategoryKey, count: Int, totalMinor: Int64, pending: PendingConversions)]()
+    for key in categoryKeys {
+      let members = grouped[key] ?? []
+      let total = try MoneyAmount.sum(members.map { MoneyAmount(amountMinor: $0.amountMinor, currency: currency) }, in: currency)
+      totals.append((key, members.count, total.amountMinor, .none))
+    }
+    return Self.slices(totals)
+  }
+
+  /// Largest first, the category order breaking ties, each against the largest.
+  private static func slices(_ totals: [(key: CategoryKey, count: Int, totalMinor: Int64, pending: PendingConversions)]) -> [CategorySlice] {
     let ordered = totals.enumerated().sorted { first, second in
-      first.element.total.totalMinor != second.element.total.totalMinor
-        ? first.element.total.totalMinor > second.element.total.totalMinor : first.offset < second.offset
+      first.element.totalMinor != second.element.totalMinor ? first.element.totalMinor > second.element.totalMinor : first.offset < second.offset
     }.map(\.element)
-    let largest = ordered.first?.total.totalMinor ?? 0
+    let largest = ordered.first?.totalMinor ?? 0
     return ordered.map { entry in
-      let percent = largest > 0 ? Int(clamping: Exact.roundHalfUp(Int128(entry.total.totalMinor) * 100, Int128(largest))) : 0
-      return CategorySlice(category: entry.key, count: entry.count, totalMinor: entry.total.totalMinor, pending: entry.total.pending, percentOfLargest: percent)
+      let percent = largest > 0 ? Int(clamping: Exact.roundHalfUp(Int128(entry.totalMinor) * 100, Int128(largest))) : 0
+      return CategorySlice(category: entry.key, count: entry.count, totalMinor: entry.totalMinor, pending: entry.pending, percentOfLargest: percent)
     }
   }
 
-  /// Per-currency totals, by currency code, each with what of it converted home.
+  /// Per-currency totals, each with what of it converted home: largest first in the home currency when every one converted in full, so the order
+  /// never rests on a partial sum, else by currency code.
   func currencyTotals(_ expenses: [ExpenseRecord], converter: HomeConverter) throws(FinanceError) -> [CurrencyTotal] {
-    try Dictionary(grouping: expenses, by: \.currency).sorted { $0.key.code < $1.key.code }.map { currency, members throws(FinanceError) in
+    let totals = try Dictionary(grouping: expenses, by: \.currency).sorted { $0.key.code < $1.key.code }.map { currency, members throws(FinanceError) in
       let own = try MoneyAmount.sum(members.map { MoneyAmount(amountMinor: $0.amountMinor, currency: currency) }, in: currency)
       return CurrencyTotal(
         currency: currency, count: members.count, totalMinor: own.amountMinor, home: try HomeTotal(home: converter.home, expenses: members, converter: converter))
     }
+    guard totals.allSatisfy({ $0.home.pending.count == 0 }) else { return totals }
+    return totals.enumerated().sorted { first, second in
+      first.element.home.totalMinor != second.element.home.totalMinor ? first.element.home.totalMinor > second.element.home.totalMinor : first.offset < second.offset
+    }.map(\.element)
   }
 }

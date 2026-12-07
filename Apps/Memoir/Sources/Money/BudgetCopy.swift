@@ -152,6 +152,49 @@ struct BudgetRowContent: Equatable, Identifiable, Sendable {
     self.details = details
   }
 
+  /// A monthly budget's month that has ended: closed, not judged or still to close, spent against the limit it was measured against.
+  init(_ standing: BudgetMonthStanding, locale: Locale) {
+    let currency = standing.budget.currency
+    let money = { (minor: Int64) in MoneyText.formatted(minor, currency, locale: locale) }
+    let month = standing.month
+    let spent = money(month.spentMinor)
+    id = standing.id
+    title = BudgetCopy.name(of: standing.budget)
+    kind = [BudgetCopy.kind(standing.budget.record.period, locale: locale), currency.code].joined(separator: " · ")
+    if let limit = month.limitMinor {
+      amount = String(localized: "\(spent) of \(money(limit))", table: "Money")
+      progress = limit > 0 ? min(1, Double(month.spentMinor) / Double(limit)) : (month.spentMinor > 0 ? 1 : 0)
+    } else {
+      amount = String(localized: "\(spent) spent", table: "Money")
+      progress = nil
+    }
+    let over = standing.leftMinor.flatMap { $0 < 0 ? Int64(clamping: -Int128($0)) : nil }
+    switch (standing.state, standing.leftMinor, over) {
+    case (.notJudged, _, _):
+      status = String(localized: "Not judged: Hero was off for part of it", table: "Money")
+      tone = .neutral
+    case (_, nil, _):
+      status = String(localized: "No limit set", table: "Money")
+      tone = .neutral
+    case (.closed, _, let over?):
+      status = String(localized: "Closed over by \(money(over))", table: "Money")
+      tone = .warning
+    case (.closed, _, nil):
+      status = String(localized: "Closed within budget", table: "Money")
+      tone = .success
+    case (.notClosed, _, let over?):
+      status = String(localized: "Finished over by \(money(over))", table: "Money")
+      tone = .warning
+    case (.notClosed, _, nil):
+      status = String(localized: "Finished within budget", table: "Money")
+      tone = .neutral
+    }
+    var details = [String]()
+    if let limit = standing.limit, let reduction = BudgetCopy.reduction(limit, currency: currency, locale: locale) { details.append(reduction) }
+    details += MoneyNotes.leftOut(standing.pending)
+    self.details = details
+  }
+
   var accessibilityLabel: String {
     ([title, kind, amount, status] + details).joined(separator: ", ")
   }
@@ -225,6 +268,32 @@ struct BudgetSummary: Equatable, Sendable {
     if atRisk > 0 { parts.append(String(localized: "\(atRisk) at risk", table: "Money")) }
     if over > 0 { parts.append(String(localized: "\(over) over", table: "Money")) }
     caption = parts.isEmpty ? String(localized: "None at risk", table: "Money") : parts.joined(separator: " · ")
+  }
+}
+
+extension BudgetSummary {
+  /// The period's budgets: those under way while its month holds today, a past month's and its ended trips by how they finished, and none for a past
+  /// year.
+  init?(_ budgets: PeriodBudgets) {
+    switch budgets {
+    case .current(let standings): self.init(standings)
+    case .month(let month): self.init(month)
+    case .pastYear: return nil
+    }
+  }
+
+  init(_ month: BudgetMonth) {
+    let monthly = month.monthly.filter { $0.state != .notJudged }.compactMap(\.leftMinor)
+    let trips = month.trips.filter { if case .ended = $0.phase { true } else { false } }.compactMap(\.leftMinor)
+    let finished = monthly + trips
+    guard !finished.isEmpty else {
+      value = String(localized: "No limits set", table: "Money")
+      caption = String(localized: "No budget had a limit that month.", table: "Money")
+      return
+    }
+    let over = finished.count { $0 < 0 }
+    value = String(localized: "\(finished.count - over) of \(finished.count) within", table: "Money")
+    caption = over > 0 ? String(localized: "\(over) over", table: "Money") : String(localized: "None over", table: "Money")
   }
 }
 

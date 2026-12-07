@@ -69,23 +69,30 @@ nonisolated enum MoneyLabels {
     }
   }
 
-  static func spentTitle(_ range: FinanceRange) -> String {
-    switch range {
-    case .week: String(localized: "Spent this week", table: "Money")
-    case .month: String(localized: "Spent this month", table: "Money")
-    case .year: String(localized: "Spent this year", table: "Money")
+  static func spentTitle(_ spend: RangeSpend) -> String {
+    switch (spend.range, spend.isCurrent) {
+    case (.week, true): String(localized: "Spent this week", table: "Money")
+    case (.month, true): String(localized: "Spent this month", table: "Money")
+    case (.year, true): String(localized: "Spent this year", table: "Money")
+    case (.week, false): String(localized: "Spent that week", table: "Money")
+    case (.month, false): String(localized: "Spent that month", table: "Money")
+    case (.year, false): String(localized: "Spent that year", table: "Money")
     }
   }
 
-  static func periodTitle(_ range: FinanceRange) -> String {
+  /// The stepper's title: the month and year, the week by its Monday (with the year once it is not today's), or the year.
+  static func periodName(_ range: FinanceRange, _ period: DateSpan, today: LocalDate, locale: Locale) -> String {
     switch range {
-    case .week: String(localized: "This week", table: "Money")
-    case .month: String(localized: "This month", table: "Money")
-    case .year: String(localized: "This year", table: "Money")
+    case .week:
+      let monday = MoneyDates.text(period.start, locale: locale, showsYear: period.start.year != today.year)
+      return String(localized: "Week of \(monday)", table: "Money")
+    case .month: return MoneyDates.month(period.start, locale: locale)
+    case .year: return MoneyDates.year(period.start, locale: locale)
     }
   }
 
   static func comparison(_ spend: RangeSpend) -> String {
+    guard spend.isCurrent else { return wholeComparison(spend) }
     guard let delta = spend.delta else { return String(localized: "Nothing earlier to compare with yet", table: "Money") }
     let percent = MoneyText.percent(delta)
     let percentText = percent.formatted(.percent)
@@ -99,6 +106,24 @@ nonisolated enum MoneyLabels {
     case (.month, false, false): return String(localized: "\(percentText) more than the same days last month", table: "Money")
     case (.year, false, true): return String(localized: "\(percentText) less than the same stretch last year", table: "Money")
     case (.year, false, false): return String(localized: "\(percentText) more than the same stretch last year", table: "Money")
+    }
+  }
+
+  /// A past period against the whole period before it.
+  private static func wholeComparison(_ spend: RangeSpend) -> String {
+    guard let delta = spend.delta else { return String(localized: "Nothing in the period before to compare with", table: "Money") }
+    let percent = MoneyText.percent(delta)
+    let percentText = percent.formatted(.percent)
+    switch (spend.range, percent == 0, delta.numerator < 0) {
+    case (.week, true, _): return String(localized: "About the same as the whole week before", table: "Money")
+    case (.month, true, _): return String(localized: "About the same as the whole month before", table: "Money")
+    case (.year, true, _): return String(localized: "About the same as the whole year before", table: "Money")
+    case (.week, false, true): return String(localized: "\(percentText) less than the whole week before", table: "Money")
+    case (.week, false, false): return String(localized: "\(percentText) more than the whole week before", table: "Money")
+    case (.month, false, true): return String(localized: "\(percentText) less than the whole month before", table: "Money")
+    case (.month, false, false): return String(localized: "\(percentText) more than the whole month before", table: "Money")
+    case (.year, false, true): return String(localized: "\(percentText) less than the whole year before", table: "Money")
+    case (.year, false, false): return String(localized: "\(percentText) more than the whole year before", table: "Money")
     }
   }
 

@@ -7,11 +7,13 @@ import SwiftUI
 /// A card with the Money screens' heading.
 struct MoneyCard<Accessory: View, Content: View>: View {
   let title: Text
+  let identifier: String?
   let accessory: Accessory
   let content: Content
 
-  init(_ title: Text, @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content) {
+  init(_ title: Text, identifier: String? = nil, @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content) {
     self.title = title
+    self.identifier = identifier
     self.accessory = accessory()
     self.content = content()
   }
@@ -21,17 +23,23 @@ struct MoneyCard<Accessory: View, Content: View>: View {
       content
     } header: {
       HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
-        title.shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).accessibilityAddTraits(.isHeader)
+        heading
         Spacer(minLength: Spacing.space2)
         accessory
       }
     }
   }
+
+  @ViewBuilder
+  private var heading: some View {
+    let heading = title.shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).accessibilityAddTraits(.isHeader)
+    if let identifier { heading.accessibilityIdentifier(identifier) } else { heading }
+  }
 }
 
 extension MoneyCard where Accessory == EmptyView {
-  init(_ title: Text, @ViewBuilder content: () -> Content) {
-    self.init(title, accessory: { EmptyView() }, content: content)
+  init(_ title: Text, identifier: String? = nil, @ViewBuilder content: () -> Content) {
+    self.init(title, identifier: identifier, accessory: { EmptyView() }, content: content)
   }
 }
 
@@ -91,33 +99,22 @@ struct ExpenseRowContent: Equatable {
     date = MoneyDates.text(expense.occurredOn, locale: locale)
     hasReceipt = expense.receipt != nil
     refund = row.refund.map { RefundLabels.badge($0, currency: expense.currency, locale: locale) }
-    let typed = MoneyText.formatted(expense.amountMinor, expense.currency, locale: locale)
-    let typedSpoken = MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)
+    amount = MoneyText.formatted(expense.amountMinor, expense.currency, locale: locale)
     let foreign = home.map { $0 != expense.currency } ?? false
-    let spokenAmount: String
-    var spokenSecondary: String?
-    switch (row.inHome, home) {
-    case (.converted(let minor), let home?):
-      amount = MoneyText.formatted(minor, home, locale: locale)
-      spokenAmount = MoneyText.spoken(minor, home, locale: locale)
-      secondary = foreign ? typed : nil
-      spokenSecondary = foreign ? typedSpoken : nil
+    switch row.inHome {
+    case .converted:
+      secondary = nil
       isRatePending = false
-    case (.awaitingRate, _):
-      amount = typed
-      spokenAmount = typedSpoken
+    case .awaitingRate:
       secondary = foreign ? String(localized: "Rate pending", table: "Money") : nil
-      spokenSecondary = secondary
       isRatePending = foreign
-    default:
-      amount = typed
-      spokenAmount = typedSpoken
+    case .unconvertible:
       secondary = foreign ? String(localized: "Can’t be converted", table: "Money") : nil
-      spokenSecondary = secondary
       isRatePending = false
     }
+    let spokenAmount = MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)
     let receiptNote = hasReceipt ? String(localized: "Receipt attached", table: "Money") : nil
-    spoken = [title, title == category ? nil : category, date, spokenAmount, refund, spokenSecondary, receiptNote].compactMap(\.self).joined(separator: ", ")
+    spoken = [title, title == category ? nil : category, date, spokenAmount, refund, secondary, receiptNote].compactMap(\.self).joined(separator: ", ")
   }
 }
 

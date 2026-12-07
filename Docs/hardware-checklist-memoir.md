@@ -198,7 +198,7 @@ Bank's reference rates for that day (`https://api.frankfurter.dev/v2/providers/e
 
 | # | Step | Expected | Result |
 | - | ---- | -------- | ------ |
-| 11.1 | With Settings, Money, "Fetch exchange rates" on, add an expense in kroner dated a past weekday. | Within seconds it shows its euro amount at that day's rate (rounded to eight places) and joins the month's total; "Rate pending" goes. | |
+| 11.1 | With Settings, Money, "Fetch exchange rates" on, add an expense in kroner dated a past weekday. | Within seconds its detail shows its euro amount at that day's rate (rounded to eight places) and it joins the month's total under "Show total in EUR"; "Rate pending" goes from its row, which shows only the kroner amount. | |
 | 11.2 | Add one dated a Saturday, and one dated today before 16:00 in Frankfurt. | Saturday's converts at Friday's rate at once; today's stays "Rate pending" until the day's rate is published (asked again within the hour while the app is open). | |
 | 11.3 | Watch the traffic with a proxy (Proxyman or Charles) while adding one. | Only `GET api.frankfurter.dev/v2/providers/ecb/rates` with `date`, `base` and `quotes` leaves; no amount, note, merchant or vault id. | |
 | 11.4 | Turn "Fetch exchange rates" off on the iPhone; add another expense in kroner. | No request leaves; the expense stays "Rate pending". The setting is per device: the Mac still fills it if it is open with the setting on. | |
@@ -239,7 +239,7 @@ Needs Money on, a home currency (euro), a second currency enabled (kroner) and a
 | 13.3 | Add a monthly budget in kroner, then try a second one in kroner. | The form offers no currency for a second monthly budget (it offers to turn one on) and Save stays disabled; there is no refusal to read. | `memoir.budgets.one-monthly-per-currency` | |
 | 13.4 | Create a trip starting four days ago, then one starting three days ago. | The date picker disables the days before three days ago, so the first cannot be entered; the second is accepted. | `memoir.trips.start-window` (iPhone only) | |
 | 13.5 | Create a second trip overlapping the first. | Refused, naming the trip it shares a day with. | `memoir.trips.no-overlap` | |
-| 13.6 | With a trip in kroner, add an expense dated inside it in kroner, then one in euros. | The chip prefills the trip for the kroner one and Home for the euro one, since a trip counts only its own currency; the trip's total counts the kroner one, and Home counts the euro one. | `memoir.trips.expenses-and-deletion` | |
+| 13.6 | With a trip in kroner, add an expense dated inside it in kroner, then one in euros. | The form starts in kroner, the trip's currency; the chip prefills the trip for the kroner one and Home for the euro one, since a trip counts only its own currency; the trip's total counts the kroner one, and Home counts the euro one. | `memoir.trips.expenses-and-deletion` | |
 | 13.7 | Override the euro one's chip to the trip, save and reopen. | The override is kept and the trip counts it through the kroner rate of its day; opening and saving an expense whose override names a deleted budget never rewrites it. | `memoir.trips.expenses-and-deletion`; the override is checked, the deleted-budget half is not | |
 | 13.8 | Delete the trip. | Its expenses count in the monthly budget of their currency or Home again; Home cannot be deleted or renamed. | `memoir.trips.expenses-and-deletion` | |
 | 13.9 | Spend to 80 percent, then past the limit, of a monthly budget. | The pace moves from on track to at risk to over, shown by symbol and words, with "safe to spend a day" for the days left. | `memoir.budgets.pace`; the words are checked, the symbol is manual review | |
@@ -249,6 +249,11 @@ Needs Money on, a home currency (euro), a second currency enabled (kroner) and a
 | 13.13 | Refund the same expense on two devices while both are offline, then sync. | Both refunds appear in its history; the amount follows one of them and the history reads without error. | Not automated: needs two devices | |
 | 13.14 | Confirm a subscription's cycle on one device while a second, which has not received that cycle's expense, confirms it too; delete the expense on the first before syncing. | After syncing the expense stays deleted and is not restored; edits made on the first device are not reverted. | Not automated: needs two devices | |
 | 13.15 | Set a budget override on a subscription, then confirm a cycle. | The cycle's expense counts in that budget, also after the subscription is deleted. | `memoir.budgets.subscription-override` | |
+| 13.16 | On Money, step back with ‹ under each of Week, Month and Year, then forward with ›. | The title reads "Week of Dec 7", "December 2026" or "2026" in the device's language; ‹ stops at the period holding the earliest expense and › at the one holding today; Spent, Average day, Budgets, Where it went and the expenses follow, while the money game, goals, savings and subscriptions stay as they are now. A past period's caption compares it with the whole period before it, the current one with the same days of the last. | Not automated | |
+| 13.17 | In a month with expenses in euros and kroner, read Spent, then turn on "Show total in EUR". | Spent lists one exact total per currency, the larger in euros first once both convert; the toggle adds the month in euros, saying how many expenses wait for a rate. The expense rows show only the amount as spent; the euro value is on the detail. | `memoir.budgets.consolidated` turns the total on for its pending note; the order is not checked | |
+| 13.18 | Step back to a month Home has closed, with a trip in it, under Month and then Week. | Home shows the spending and limit its close froze, "Closed within budget" or "Closed over by …", and "Reduced from … for N days on a trip" while that reduction still gives the frozen limit; the trip shows as it stands; a month not yet closed says how it finished; a past year says budgets are kept by month. | Not automated | |
+| 13.19 | In a period with two currencies, open Where it went. | A segmented picker lists the period's currencies; each shows its categories in its own currency, exactly; a period with one currency has no picker. | Not automated | |
+| 13.20 | Add an expense with a trip in kroner covering today, then with no trip after logging mostly kroner for a week, then change its date to a month ago; pick a currency by hand and change the date again. | It starts in the trip's kroner, then in the currency most used in the 30 days up to its date (home on a tie, home with nothing recent); changing the date re-applies the rule until a currency is picked by hand. | Unit tests only (`ExpenseDefaults`, `ExpenseForm`) | |
 
 ## 14. Savings, goals and paying from savings
 
@@ -311,7 +316,7 @@ Needs one device on a build before the money release (registry v5; keep an older
 
 ## 17. Performance on a large vault
 
-Several money observers (the overview, budget standings, the savings overview, the money game and the closer) re-read the ledger after every main-store
+Several money observers (the overview, the browsed period, budget standings, the savings overview, the money game and the closer) re-read the ledger after every main-store
 commit. The simulator budgets in `MemoirPerformanceTests` (see the README) say nothing about a device. Use a vault restored from an export with at least two years of daily expenses (thousands of records), several budgets and trips, and goals.
 
 | # | Step | Expected | Result |

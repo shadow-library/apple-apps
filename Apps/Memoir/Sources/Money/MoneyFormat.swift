@@ -88,6 +88,12 @@ nonisolated enum MoneyDates {
     return instant(day).formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: utc).month(.wide).year())
   }
 
+  static func year(_ day: LocalDate, locale: Locale) -> String {
+    var calendar = locale.calendar
+    calendar.timeZone = utc
+    return instant(day).formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: utc).year())
+  }
+
   /// When a command was issued, at the offset it recorded.
   static func moment(millis: Int64, offsetMinutes: Int, locale: Locale) -> String {
     moment(millis: millis, in: TimeZone(secondsFromGMT: offsetMinutes * 60) ?? utc, locale: locale)

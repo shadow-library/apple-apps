@@ -135,6 +135,7 @@ nonisolated final class MemoirCloseFlows: MemoirCloseFlowCase {
         } assertions: { context in
           let screen = CloseScreen(context)
           try screen.tapSegment("Year", of: MoneyAccessibilityID.overviewRange)
+          try screen.press(MoneyAccessibilityID.overviewSpentHomeToggle)
           try screen.expectPresent(MoneyAccessibilityID.overviewPendingNote)
         },
         Step("Open Memoir on the day May may close", expected: "The close waits for the rate.") { context in

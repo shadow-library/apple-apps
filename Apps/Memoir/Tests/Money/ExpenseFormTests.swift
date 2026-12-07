@@ -36,6 +36,34 @@ struct ExpenseFormTests {
     #expect(try await MoneyFixture.bodies(context) == [.expenseCreate(ExpenseCreation(id: id, occurredOn: expense.occurredOn))])
   }
 
+  @Test("should start a new expense in a covering trip's currency, else the one most used lately, and follow its date until one is picked")
+  func defaultsTheCurrency() async throws {
+    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.krone, MoneyFixture.yen])
+    _ = try await BudgetFixture.create(context, BudgetFixture.trip("Tokyo", from: -3, through: -3, currency: MoneyFixture.yen))
+    try await MoneyFixture.expense(context, 100, MoneyFixture.krone, on: TestClock.day(-1))
+    try await MoneyFixture.expense(context, 100, MoneyFixture.krone, on: TestClock.day(-10))
+    try await MoneyFixture.expense(context, 100, on: TestClock.day(-2))
+    let form = ExpenseForm(mode: .create, options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
+    #expect(form.currency == MoneyFixture.krone, "two krone expenses to one euro in the last 30 days")
+
+    form.rateText = "0,1"
+    form.occurredOn = TestClock.day(-3)
+    #expect(form.currency == MoneyFixture.yen, "the trip covers the new date")
+    #expect(form.rateText.isEmpty, "a rate typed for another currency goes with it")
+    form.occurredOn = TestClock.day(-40)
+    #expect(form.currency == MoneyFixture.euro, "nothing in the 30 days up to that date")
+
+    form.select(MoneyFixture.krone)
+    form.occurredOn = TestClock.day(-3)
+    #expect(form.currency == MoneyFixture.krone, "a currency picked by hand stays")
+
+    let edit = ExpenseForm(
+      mode: .edit(try await MoneyFixture.expense(context, 100, on: TestClock.day(-3))), options: try await MoneyFixture.options(context), context: context,
+      locale: MoneyFixture.english)
+    edit.occurredOn = TestClock.day0
+    #expect(edit.currency == MoneyFixture.euro, "a saved expense keeps its currency")
+  }
+
   @Test("should date a new expense by the day where this device is, and keep that zone with it")
   func datesByTheDevicesZone() async throws {
     let context = try await MoneyFixture.context(deviceZone: try #require(TimeZone(identifier: "Pacific/Kiritimati")))

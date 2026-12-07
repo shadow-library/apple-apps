@@ -59,8 +59,8 @@ struct BudgetStandingsReadTests {
     #expect(cutoff == close.instantMillis)
     #expect(october.spentMinor == 3_000, "logged after the grace but before the close counts; after the close, not")
 
-    let overview = try #require(try await MoneyReads.overview(in: stores, today: F.today))
-    #expect(overview.budgets == standings, "the overview carries the same standings")
+    let period = try #require(try await MoneyReads.period(in: stores, range: .month, anchor: nil, today: F.today))
+    #expect(period.budgets == .current(standings), "the month holding today carries the same standings")
 
     let deposit = SavingsDeposit(
       amountMinor: 0, currency: F.eur, closedOn: MoneyReadsFixture.date("2026-11-06"), command: close.id, spentMinor: 2_500, limitMinor: 80_000, medianExpenseMinor: 1_250)
