@@ -126,7 +126,8 @@ logged() {
     return 0
   fi
   "$@" >>"$log" 2>&1 || fail "$1 failed; see $log
-$(tail -n 15 "$log")"
+$(grep -E 'error' "$log" | tail -n 15)
+$(signing_hint "$log")"
 }
 
 restore_workspace() {
@@ -151,7 +152,10 @@ generate() {
 
 signing_hint() {
   local log="$1"
-  if grep -q 'has no devices from which to generate a provisioning profile' "$log"; then
+  if grep -q 'Developer Mode disabled' "$log"; then
+    printf '%s\n' "The iPhone has Developer Mode off, so Xcode cannot build for it. Turn it on under Settings > Privacy & Security > Developer Mode (the
+iPhone restarts), or skip --register-device and add the iPhone's UDID under Devices at https://developer.apple.com/account/resources/devices/list."
+  elif grep -q 'has no devices from which to generate a provisioning profile' "$log"; then
     printf '%s\n' "The team has no registered device yet, and automatic signing needs one to make the development profile it archives with.
 Connect and unlock your iPhone and run this again with --register-device, or add its UDID under Devices at
 https://developer.apple.com/account/resources/devices/list."
