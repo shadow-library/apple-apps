@@ -40,7 +40,7 @@ Add a row for every run, so a release can tell what was last checked on devices.
 
 Needs an Apple Developer team with iCloud for `com.shadow.apps.reader` and the container `iCloud.com.shadow.apps.reader`, an iPhone, an iPad (or a
 second iPhone) on the same Apple Account, a Mac, two catalogs over HTTPS (one public; one private behind a Bearer token, see
-`catalog-hosting.md`), a `.novel` exported by Novel Forge, a large one (a few hundred chapters, one chapter near 2 MiB), and a `.novelforge` archive.
+`catalog-hosting.md`), a `.shadownovel` exported by Novel Forge, a large one (a few hundred chapters, one chapter near 2 MiB), and a `.novelforge` archive.
 
 | # | Step | Expected | Result |
 | - | ---- | -------- | ------ |
@@ -54,12 +54,12 @@ second iPhone) on the same Apple Account, a Mac, two catalogs over HTTPS (one pu
 | - | ---- | -------- | ------ |
 | 2.1 | Launch Reader on the iPhone for the first time. | The welcome says what Shadow Reader does; after Get Started it asks where the library lives: iCloud (offered only when signed in to iCloud) or This Device Only. Choose This Device Only. | |
 | 2.2 | Relaunch. | The welcome does not come back; the empty library offers Import a Novel and Browse. | |
-| 2.3 | In Files, tap the `.novel` file while Reader is not running (cold start). | Reader opens and shows the import review once the library has opened: title, author, chapter count, size, Add. Add imports it and the novel opens in the library. | |
-| 2.4 | On the Mac, quit Reader, then double-click the `.novel` in Finder; then use Open With › Shadow Reader with Reader running; then File › Import Novel… (⌘O). | Each opens the import review in a window; a cold start loses no file; with two windows open, the review shows in one window only. | |
-| 2.5 | Open the same `.novel` again, then a re-export of it with one chapter revised and one added. | The review says Update, not Add, with counts of new, revised and unchanged chapters and the bytes to store; nothing is duplicated, and the reading place and bookmarks stay. | |
-| 2.6 | Open a `.novelforge` archive, a renamed `.zip` that is not a reading copy, and a truncated `.novel`. | Each is refused with a message that names the reason (a project archive is explained as such), and nothing is written. | |
+| 2.3 | In Files, tap the `.shadownovel` file while Reader is not running (cold start). | Reader opens and shows the import review once the library has opened: title, author, chapter count, size, Add. Add imports it and the novel opens in the library. | |
+| 2.4 | On the Mac, quit Reader, then double-click the `.shadownovel` in Finder; then use Open With › Shadow Reader with Reader running; then File › Import Novel… (⌘O). | Each opens the import review in a window; a cold start loses no file; with two windows open, the review shows in one window only. | |
+| 2.5 | Open the same `.shadownovel` again, then a re-export of it with one chapter revised and one added. | The review says Update, not Add, with counts of new, revised and unchanged chapters and the bytes to store; nothing is duplicated, and the reading place and bookmarks stay. | |
+| 2.6 | Open a `.novelforge` archive, a renamed `.zip` that is not a reading copy, and a truncated `.shadownovel`. | Each is refused with a message that names the reason (a project archive is explained as such), and nothing is written. | |
 | 2.7 | Open a reading copy exported by an older Novel Forge (no chapter ids). | It imports, and the review warns that chapters are matched by number. | |
-| 2.8 | Import the large `.novel` on the iPhone. | The import finishes without the app being killed; the review and progress stay responsive. | |
+| 2.8 | Import the large `.shadownovel` on the iPhone. | The import finishes without the app being killed; the review and progress stay responsive. | |
 
 ## 3. Library, novel page and covers
 

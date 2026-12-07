@@ -3,7 +3,7 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// The manuscript, the reading copy (`.novel`, chapters and art for a reader) and the project archive (`.novelforge`, everything, for importing again). Nothing is sent to a model.
+/// The manuscript, the reading copy (`.shadownovel`, chapters and art for a reader) and the project archive (`.novelforge`, everything, for importing again). Nothing is sent to a model.
 struct ExportMenu: View {
   let model: ExportModel
   let title: String

@@ -214,11 +214,11 @@ struct NovelFileReaderTests {
   @Test func shouldLoadAFileFromDiskOffTheCallersActor() async throws {
     let directory = try ReaderStoreFixture.temporaryDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
-    let url = directory.appending(path: "salt.novel")
+    let url = directory.appending(path: "salt.shadownovel")
     try NovelFixture().data().write(to: url)
     let package = try await NovelFileReader.load(contentsOf: url)
     #expect(package.chapters.count == 2)
-    await #expect(throws: ReaderImportError.notAReadingCopy) { try await NovelFileReader.load(contentsOf: directory.appending(path: "missing.novel")) }
+    await #expect(throws: ReaderImportError.notAReadingCopy) { try await NovelFileReader.load(contentsOf: directory.appending(path: "missing.shadownovel")) }
   }
 
   @Test func shouldTreatLineAndParagraphSeparatorsInNamesAsUnsafe() throws {

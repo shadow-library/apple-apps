@@ -22,7 +22,7 @@ let project = Project.app(
         "UTTypeIdentifier": "com.shadow.apps.novelforge.novel",
         "UTTypeDescription": "Novel Forge Package",
         "UTTypeConformsTo": ["public.zip-archive", "public.data"],
-        "UTTypeTagSpecification": ["public.filename-extension": ["novel"], "public.mime-type": "application/x-novel"],
+        "UTTypeTagSpecification": ["public.filename-extension": ["shadownovel"], "public.mime-type": "application/x-shadownovel"],
       ],
       [
         "UTTypeIdentifier": "com.shadow.apps.novelforge.project",

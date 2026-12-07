@@ -35,12 +35,12 @@ enum ImportErrors {
   static func headline(_ error: ReaderImportError) -> String {
     switch error {
     case .notAReadingCopy:
-      String(localized: "This file isn’t a reading copy of a novel. In Novel Forge, export a reading copy (.novel) and open that.", table: "Import")
+      String(localized: "This file isn’t a reading copy of a novel. In Novel Forge, export a reading copy (.shadownovel) and open that.", table: "Import")
     case .newerThanThisApp:
       String(localized: "This reading copy was made by a newer version of Novel Forge. Update Shadow Reader to open it.", table: "Import")
     case .projectArchiveRefused:
       String(
-        localized: "This is a Novel Forge project archive, which holds the author’s private notes. Export a reading copy (.novel) from Novel Forge instead.",
+        localized: "This is a Novel Forge project archive, which holds the author’s private notes. Export a reading copy (.shadownovel) from Novel Forge instead.",
         table: "Import")
     case .missingChapter(let number): String(localized: "Chapter \(number) is listed in the file but missing from it.", table: "Import")
     case .hashMismatch(let number): String(localized: "Chapter \(number) doesn’t match the checksum the file records, so the file was changed or damaged.", table: "Import")

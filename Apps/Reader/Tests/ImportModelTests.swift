@@ -8,7 +8,7 @@ import Testing
 @MainActor
 @Suite("NovelImportModel", TestTimeLimit.standard)
 struct ImportModelTests {
-  private let file = URL(fileURLWithPath: "/nonexistent/glass-stair.novel")
+  private let file = URL(fileURLWithPath: "/nonexistent/glass-stair.shadownovel")
 
   @Test("should review a new novel and add it once confirmed")
   func shouldReviewAndAddNewNovel() async throws {
@@ -110,11 +110,11 @@ struct ImportModelTests {
     let gate = ReadGate()
     let package = try LibraryHarness.package()
     let model = NovelImportModel(
-      importer: GatedImporter(importer: ContentImporter(stores: harness.stores), gate: gate, packages: ["a.novel": package]))
+      importer: GatedImporter(importer: ContentImporter(stores: harness.stores), gate: gate, packages: ["a.shadownovel": package]))
 
-    let first = Task { await model.open(url: URL(fileURLWithPath: "/nonexistent/a.novel")) }
+    let first = Task { await model.open(url: URL(fileURLWithPath: "/nonexistent/a.shadownovel")) }
     try await LibraryHarness.eventually { model.phase == .reading }
-    await model.open(url: URL(fileURLWithPath: "/nonexistent/b.novel"))
+    await model.open(url: URL(fileURLWithPath: "/nonexistent/b.shadownovel"))
     #expect(model.failure?.detail == "reader_import.busy")
     await gate.open()
     await first.value
@@ -132,10 +132,10 @@ struct ImportModelTests {
     let first = try LibraryHarness.package()
     let second = try LibraryHarness.package(novel: "salt-road", title: "Salt Road")
     let model = NovelImportModel(
-      importer: GatedImporter(importer: ContentImporter(stores: harness.stores), gate: gate, packages: ["a.novel": first, "b.novel": second]))
+      importer: GatedImporter(importer: ContentImporter(stores: harness.stores), gate: gate, packages: ["a.shadownovel": first, "b.shadownovel": second]))
 
-    await model.open(url: URL(fileURLWithPath: "/nonexistent/a.novel"))
-    await model.open(url: URL(fileURLWithPath: "/nonexistent/b.novel"))
+    await model.open(url: URL(fileURLWithPath: "/nonexistent/a.shadownovel"))
+    await model.open(url: URL(fileURLWithPath: "/nonexistent/b.shadownovel"))
 
     #expect(model.review?.novel == second.novel)
     #expect(await model.confirm() == second.novel)

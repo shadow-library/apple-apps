@@ -40,7 +40,7 @@ public enum ReaderImportError: ShadowError, Equatable {
     case .notAReadingCopy: "The file is not a reading copy of a novel."
     case .newerThanThisApp(let version): "The reading copy is version \(version), newer than this app reads."
     case .projectArchiveRefused:
-      "The file is a Novel Forge project archive, which holds the author’s notes and story secrets; only a reading copy (.novel) can be read."
+      "The file is a Novel Forge project archive, which holds the author’s notes and story secrets; only a reading copy (.shadownovel) can be read."
     case .missingChapter(let number): "Chapter \(number) is listed but not in the file."
     case .hashMismatch(let number): "Chapter \(number) does not match the checksum the file records."
     case .tooLarge(let bound):

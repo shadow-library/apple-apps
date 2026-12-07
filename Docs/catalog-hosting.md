@@ -94,7 +94,7 @@ Keep the token out of the catalog and of the URL. Rotate it by changing the chec
 | One chapter | 16 MiB |
 | One image | 32 MiB |
 | Paths | `A-Z a-z 0-9 . _ ~ - /` only, 512 bytes, no empty, `.` or `..` segment |
-| A bundle (`.novel`) a manifest names | 2 GiB |
+| A bundle (`.shadownovel`) a manifest names | 2 GiB |
 | Text | title, author and chapter titles 1,024 bytes; description 20,000 bytes; at most 64 tags of 64 bytes; revision 128 bytes of visible ASCII; language 35 bytes of `A-Z a-z 0-9 -` |
 | Access token | 4,096 bytes of RFC 6750 `b64token` characters |
 
@@ -109,7 +109,7 @@ less than a catalog may serve (`ImportLimits`); an update past these is shown as
 | One download (all new and revised files) | 256 MiB on the Mac, 128 MiB on iPhone and iPad |
 | Tags | 64, each cut to 100 characters |
 
-Bundles (a whole novel as one `.novel` file) are not produced by this script: a manifest may name one, but publishing writes none.
+Bundles (a whole novel as one `.shadownovel` file) are not produced by this script: a manifest may name one, but publishing writes none.
 
 ## Sample catalog
 

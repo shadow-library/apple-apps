@@ -227,7 +227,7 @@ struct CatalogClientTests {
     let directory = try ReaderStoreFixture.temporaryDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
     let server = CatalogServer()
-    let bundle = NovelManifest.Bundle(path: try F.path("n.novel"), bytes: CatalogLimits.imageBytes + 1, sha256: try ReaderStoreFixture.hash("a"))
+    let bundle = NovelManifest.Bundle(path: try F.path("n.shadownovel"), bytes: CatalogLimits.imageBytes + 1, sha256: try ReaderStoreFixture.hash("a"))
     #expect(await Self.error { try await F.client(server).fetchFile(bundle.file, into: directory) }?.code == "catalog.too_large")
     #expect(server.requests.isEmpty)
   }

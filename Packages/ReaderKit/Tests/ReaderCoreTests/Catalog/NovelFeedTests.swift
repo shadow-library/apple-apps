@@ -11,7 +11,7 @@ struct NovelFeedTests {
 
   private static func manifest(_ chapters: [(String, Int, String)], bundle: Bool = false, images: [String] = []) throws -> NovelManifest {
     let listed = try chapters.map { id, number, text in try F.chapter(id, number: number, text: text).0 }
-    let bundled = try bundle ? NovelManifest.Bundle(path: F.path("n.novel"), bytes: 10, sha256: try ReaderStoreFixture.hash("e")) : nil
+    let bundled = try bundle ? NovelManifest.Bundle(path: F.path("n.shadownovel"), bytes: 10, sha256: try ReaderStoreFixture.hash("e")) : nil
     let pictures = try images.map { hash in
       NovelManifest.Image(id: "i-\(hash)", role: .scene, sha256: try ReaderStoreFixture.hash(Character(hash)), path: try F.path("images/\(hash).jpg"))
     }

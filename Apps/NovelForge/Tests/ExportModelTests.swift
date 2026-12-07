@@ -26,7 +26,7 @@ struct ExportModelTests {
     #expect(!model.isExporting && model.prepared == nil)
   }
 
-  @Test("should export the .novel package as the core's bytes under the core's filename")
+  @Test("should export the .shadownovel package as the core's bytes under the core's filename")
   func exportsThePackage() async throws {
     let world = try await AmendWorld.make()
     try await world.final(1, title: "One", body: "First chapter.")

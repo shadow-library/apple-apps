@@ -43,7 +43,7 @@
     @MainActor
     func testShouldExportTheNovelPackageFromTheOverview() throws {
       try Flow(
-        id: "novelforge.export.package", title: "The overview exports the .novel package through the system's save sheet", app: NovelForgeFlows.app,
+        id: "novelforge.export.package", title: "The overview exports the .shadownovel package through the system's save sheet", app: NovelForgeFlows.app,
         tags: ["export"], launch: NovelForgeFlows.drafted, devices: [.phone],
         steps: [
           Step("Open the overview", expected: "More leads to the overview, which offers Export.") { context in

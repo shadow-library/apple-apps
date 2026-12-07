@@ -5,7 +5,7 @@ import ShadowCore
 import UniformTypeIdentifiers
 
 extension UTType {
-  /// Novel Forge exports the reading copy under its own identifier, so the reader imports that type rather than declaring a second one for `.novel`.
+  /// Novel Forge exports the reading copy under its own identifier, so the reader imports that type rather than declaring a second one for `.shadownovel`.
   nonisolated static let readingCopy = UTType(importedAs: "com.shadow.apps.novelforge.novel", conformingTo: .zip)
 }
 

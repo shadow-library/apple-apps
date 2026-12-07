@@ -98,7 +98,7 @@ struct ZipWriterTests {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("stored-zip-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
-    let archive = directory.appendingPathComponent("test.novel")
+    let archive = directory.appendingPathComponent("test.shadownovel")
     try ZipWriter.write(entries).write(to: archive)
 
     let test = try run(unzip, ["-t", archive.path])
@@ -107,7 +107,7 @@ struct ZipWriterTests {
 
     // Apple's unzip mangles UTF-8 names on extraction, so only the ASCII entries are extracted; -t above still checks them all.
     let plain = entries.filter { $0.name.utf8.allSatisfy { $0 < 0x80 } }
-    let plainArchive = directory.appendingPathComponent("plain.novel")
+    let plainArchive = directory.appendingPathComponent("plain.shadownovel")
     try ZipWriter.write(plain).write(to: plainArchive)
     let extracted = directory.appendingPathComponent("out")
     #expect(try run(unzip, ["-q", plainArchive.path, "-d", extracted.path]).status == 0)

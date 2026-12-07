@@ -343,12 +343,12 @@
         }
       }
     },
-    "This file isn’t a reading copy of a novel. In Novel Forge, export a reading copy (.novel) and open that.": {
+    "This file isn’t a reading copy of a novel. In Novel Forge, export a reading copy (.shadownovel) and open that.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This file isn’t a reading copy of a novel. In Novel Forge, export a reading copy (.novel) and open that."
+            "value": "This file isn’t a reading copy of a novel. In Novel Forge, export a reading copy (.shadownovel) and open that."
           }
         }
       }
@@ -363,12 +363,12 @@
         }
       }
     },
-    "This is a Novel Forge project archive, which holds the author’s private notes. Export a reading copy (.novel) from Novel Forge instead.": {
+    "This is a Novel Forge project archive, which holds the author’s private notes. Export a reading copy (.shadownovel) from Novel Forge instead.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This is a Novel Forge project archive, which holds the author’s private notes. Export a reading copy (.novel) from Novel Forge instead."
+            "value": "This is a Novel Forge project archive, which holds the author’s private notes. Export a reading copy (.shadownovel) from Novel Forge instead."
           }
         }
       }

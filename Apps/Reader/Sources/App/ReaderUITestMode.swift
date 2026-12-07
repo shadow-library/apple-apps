@@ -126,7 +126,7 @@
 
   /// Any URL opened under a UI test reads as the scenario's novel file.
   nonisolated struct UITestNovelImporter: NovelImporting {
-    static let launchURL = URL(filePath: "/uitest/the-lantern-keeper.novel")
+    static let launchURL = URL(filePath: "/uitest/the-lantern-keeper.shadownovel")
 
     let importer: ContentImporter
 

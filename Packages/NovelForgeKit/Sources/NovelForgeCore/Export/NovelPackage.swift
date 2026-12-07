@@ -74,7 +74,7 @@ extension NovelPackage {
     let text = try encode(manifest)
     entries.append(ZipEntry(name: "manifest.json", data: Data(text.utf8)))
     return NovelPackage(
-      id: id, filename: "\(id).novel", bytes: try ZipWriter.write(entries), chapterCount: usable.count,
+      id: id, filename: "\(id).shadownovel", bytes: try ZipWriter.write(entries), chapterCount: usable.count,
       imageCount: entries.count - usable.count - 1, missingImages: art.missing, manifest: text, files: entries.map(\.name))
   }
 

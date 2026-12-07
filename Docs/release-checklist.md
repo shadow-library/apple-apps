@@ -202,8 +202,8 @@ and no Health, and none of its screens has been run by automation yet, so its ha
 - [ ] App Store Connect record "Shadow Reader" (`Project.app(displayName:)` in `Apps/Reader/Project.swift`), both platforms, primary category
   Books (`public.app-category.books` is already the Mac's `LSApplicationCategoryType`).
 - [x] Icon: the shelf of books from `mise run icons`, approved 2026-12-07 (on hardware: section 1's icon check).
-- [ ] `.novel` files: Reader declares `com.shadow.apps.novelforge.novel` as an imported type and Novel Forge exports it. Check on a device with
-  only Reader installed and on one with both that a `.novel` file shows Reader's icon and "Open with Shadow Reader" (hardware checklist §2).
+- [ ] `.shadownovel` files: Reader declares `com.shadow.apps.novelforge.novel` as an imported type and Novel Forge exports it. Check on a device with
+  only Reader installed and on one with both that a `.shadownovel` file shows Reader's icon and "Open with Shadow Reader" (hardware checklist §2).
 
 ### Decisions only the owner can make
 
@@ -212,7 +212,7 @@ and no Health, and none of its screens has been run by automation yet, so its ha
   of its novels and chapters are fetched and the device's network address. Sync goes, encrypted on the device, to the owner's storage, and only the
   library's state (works, progress, statuses, shelves, bookmarks, sources without tokens, settings), never downloaded text. Decide whether a
   catalog counts as a third party under the labels; Share Diagnostics is as in section 3.
-- [ ] Age rating. Reader ships no content: it shows text and images from `.novel` files and catalogs the owner chooses. Answer the questionnaire's
+- [ ] Age rating. Reader ships no content: it shows text and images from `.shadownovel` files and catalogs the owner chooses. Answer the questionnaire's
   user-generated and unrestricted-content questions with that in mind, and decide whether a curated default catalog should ever ship.
 - [ ] Export compliance: the same end-to-end sync encryption as the other apps (`ShadowSync`), plus HTTPS through the system.
 - [ ] Privacy policy and support URLs and a contact address in App Store Connect and in `AppIdentity.reader` (`ReaderIdentity.swift`); About shows
@@ -228,7 +228,7 @@ refused except on the device itself), check it with `mise run catalog:check`, an
 
 > **Shadow Reader.** On first launch choose where the library lives (iCloud or This Device Only). Open **Browse**, tap **Add Catalog**, enter
 > `<catalog address>` and add it (no token is needed). Open a novel, tap **Read Chapter 1** or **Download to This Device**, and read;
-> the reading screen's controls show on a tap in the middle of the page. The app also opens `.novel` files exported by Novel Forge (**Import a
+> the reading screen's controls show on a tap in the middle of the page. The app also opens `.shadownovel` files exported by Novel Forge (**Import a
 > Novel** in the empty library, Import Novel… in the Mac's File menu, or Open With).
 > Shadow Reader has no account and sends nothing to the developer; it asks only the catalogs you add for their files.
 

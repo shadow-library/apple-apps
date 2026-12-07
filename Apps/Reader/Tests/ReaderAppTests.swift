@@ -402,8 +402,8 @@ struct PendingOpensTests {
   @Test("should keep a file received before any window can import it, hand it over once, and drop a duplicate still waiting")
   func shouldQueueOpensUntilTaken() {
     let opens = PendingOpens()
-    let file = URL(filePath: "/tmp/the-glass-stair.novel")
-    let other = URL(filePath: "/tmp/harbor-lights.novel")
+    let file = URL(filePath: "/tmp/the-glass-stair.shadownovel")
+    let other = URL(filePath: "/tmp/harbor-lights.shadownovel")
 
     opens.receive(file)
     opens.receive(file)
