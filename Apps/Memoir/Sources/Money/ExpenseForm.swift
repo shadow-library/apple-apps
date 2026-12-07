@@ -58,7 +58,7 @@ final class ExpenseForm {
       occurredOn = options.deviceToday
       note = ""
       merchant = ""
-      budget = BudgetPick(budgets: options.budgets, stored: nil)
+      budget = BudgetPick(budgets: options.budgets, stored: nil, spending: .expense)
       fromSavingsText = ""
       goal = nil
     case .edit(let expense):
@@ -74,7 +74,8 @@ final class ExpenseForm {
       occurredOn = expense.occurredOn
       note = expense.note ?? ""
       merchant = expense.merchant ?? ""
-      budget = BudgetPick(budgets: options.budgets, stored: expense.budget)
+      let spending = BudgetAssignment.Spending(expense, subscriptionOverride: Self.subscriptionOverride(of: expense, options: options))
+      budget = BudgetPick(budgets: options.budgets, stored: expense.budget, spending: spending)
       let editableFormat = AmountFormat(locale: locale)
       fromSavingsText = expense.fromSavingsMinor.map { MoneyText.editable($0, expense.currency, format: editableFormat) } ?? ""
       goal = expense.goal
@@ -82,8 +83,10 @@ final class ExpenseForm {
   }
 
   /// A confirmed cycle's expense counts where its subscription's override says unless it has one of its own.
-  var subscriptionOverride: UUID? {
-    original?.cycle.flatMap { options.subscriptionBudgets[$0.subscription] }
+  var subscriptionOverride: UUID? { Self.subscriptionOverride(of: original, options: options) }
+
+  private static func subscriptionOverride(of expense: ExpenseRecord?, options: MoneyOptions) -> UUID? {
+    expense?.cycle.flatMap { options.subscriptionBudgets[$0.subscription] }
   }
 
   var isEditing: Bool { original != nil }
@@ -224,7 +227,7 @@ final class ExpenseForm {
   /// The budget the expense counts in, as the chip assigns it, whose one-off threshold a draw that buys no goal must reach.
   var assignedBudget: LiveBudget? {
     guard let budget else { return nil }
-    let id = budget.assignment(currency: currency, on: occurredOn, subscriptionOverride: subscriptionOverride).budget
+    let id = budget.assignment(currency: currency, on: occurredOn).budget
     return options.budgets.budget(id) ?? (id == HomeBudget.id ? options.budgets.home : nil)
   }
 

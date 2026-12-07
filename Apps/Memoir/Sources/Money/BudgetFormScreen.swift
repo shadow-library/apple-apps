@@ -246,7 +246,7 @@ private struct BudgetFormFields: View {
   private var kindFooter: some View {
     switch form.kind {
     case .trip:
-      Text("Everything dated within the trip counts here, whatever its currency.", tableName: "Money")
+      Text("Expenses in its currency dated within the trip count here. Other currencies and subscription charges count where they always do.", tableName: "Money")
     case .monthly where form.isMonthlyUnavailable:
       Text("Every currency you use already has a monthly budget. Turn on another currency in Settings to add one.", tableName: "Money")
     case .monthly:
@@ -260,7 +260,9 @@ private struct BudgetFormFields: View {
     case .monthly:
       Text("Lowering a limit counts at once. Raising it waits for next month, unless it goes back up to the limit the month started with.", tableName: "Money")
     case .trip where form.currency != form.options.home:
-      Text("Spending in other currencies converts through \(form.options.home.code) at each day’s rate; until a rate is known, it’s counted apart.", tableName: "Money")
+      Text(
+        "Spending in another currency you move here converts through \(form.options.home.code) at each day’s rate; until a rate is known, it’s counted apart.",
+        tableName: "Money")
     case .trip:
       Text("Once the trip has started, its limit can only go down.", tableName: "Money")
     }

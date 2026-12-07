@@ -70,8 +70,12 @@ struct BudgetPropertyTests {
           #expect(assigned == BudgetAssignment(budget: own, reason: .expenseOverride))
         }
         if assigned.reason == .currency { #expect(live?.currency == expense.currency && live?.record.period == .monthly) }
-        if assigned.reason == .home {
-          #expect(budgets.live.contains { !$0.isHome && $0.record.period != .monthly && $0.covers(expense.occurredOn) } == false, "no trip held the date")
+        if assigned.reason == .trip {
+          #expect(expense.cycle == nil && live?.currency == expense.currency && live?.record.period != .monthly, "a trip takes only its currency, never a charge")
+        }
+        if assigned.reason == .home, expense.cycle == nil {
+          let trip = budgets.live.contains { !$0.isHome && $0.record.period != .monthly && $0.currency == expense.currency && $0.covers(expense.occurredOn) }
+          #expect(trip == false, "no trip in its currency held the date")
         }
       }
       let counted = Set(assignments.assignments.values.map(\.budget)).reduce(0) { $0 + assignments.expenses(assignedTo: $1).count }
@@ -212,8 +216,8 @@ struct BudgetPropertyTests {
       let replicas = try await CausalReplicas(CausalReplicaSetup(count: 2, registry: MemoirSchema.mainRegistry, seed: generator.next()))
       _ = try await replicas.write(0) { transaction in
         try FinanceFixture.settings(home: F.eur).create(in: &transaction)
-        for (number, date) in [(1, "2026-12-12"), (2, "2026-12-18"), (3, "2026-12-24"), (4, "2026-11-30")] {
-          try ExpenseRecord(id: FinanceFixture.expenseID(number), amountMinor: 1, currency: F.usd, occurredOn: F.date(date), category: category, loggedAtMillis: 1)
+        for (number, date, currency) in [(1, "2026-12-12", F.eur), (2, "2026-12-18", F.eur), (3, "2026-12-24", F.eur), (4, "2026-11-30", F.usd)] {
+          try ExpenseRecord(id: FinanceFixture.expenseID(number), amountMinor: 1, currency: currency, occurredOn: F.date(date), category: category, loggedAtMillis: 1)
             .create(in: &transaction)
         }
       }

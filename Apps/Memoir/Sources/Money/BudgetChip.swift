@@ -16,14 +16,16 @@ struct BudgetPick: Equatable, Sendable {
   private(set) var budgets: Budgets
   var override: UUID?
   let homeCurrency: CurrencyCode
+  let spending: BudgetAssignment.Spending
   private let opening: UUID?
   private let stored: UUID?
 
   /// Nil before the vault has settings, which name the home currency.
-  init?(budgets: Budgets, stored: UUID?) {
+  init?(budgets: Budgets, stored: UUID?, spending: BudgetAssignment.Spending) {
     guard let homeCurrency = budgets.homeCurrency else { return nil }
     self.budgets = budgets
     self.homeCurrency = homeCurrency
+    self.spending = spending
     self.stored = stored
     let shown = stored.flatMap { id in id == HomeBudget.id || budgets.budget(id) != nil ? id : nil }
     override = shown
@@ -47,12 +49,12 @@ struct BudgetPick: Equatable, Sendable {
     return choices
   }
 
-  func assignment(currency: CurrencyCode, on date: LocalDate, subscriptionOverride: UUID? = nil) -> BudgetAssignment {
-    BudgetAssignment.assign(currency: currency, occurredOn: date, override: override, subscriptionOverride: subscriptionOverride, among: budgets)
+  func assignment(currency: CurrencyCode, on date: LocalDate) -> BudgetAssignment {
+    BudgetAssignment.assign(currency: currency, occurredOn: date, spending: spending, override: override, among: budgets)
   }
 
-  func automatic(currency: CurrencyCode, on date: LocalDate, subscriptionOverride: UUID? = nil) -> BudgetAssignment {
-    BudgetAssignment.assign(currency: currency, occurredOn: date, subscriptionOverride: subscriptionOverride, among: budgets)
+  func automatic(currency: CurrencyCode, on date: LocalDate) -> BudgetAssignment {
+    BudgetAssignment.assign(currency: currency, occurredOn: date, spending: spending, among: budgets)
   }
 
   func name(of id: UUID) -> String {
@@ -60,19 +62,19 @@ struct BudgetPick: Equatable, Sendable {
   }
 
   /// The chip's footer: where it counts and why, or that the chosen budget does not hold the date.
-  func explanation(currency: CurrencyCode, on date: LocalDate, subscriptionOverride: UUID? = nil, locale: Locale) -> String {
-    reason(currency: currency, on: date, subscriptionOverride: subscriptionOverride, locale: locale).text
+  func explanation(currency: CurrencyCode, on date: LocalDate, locale: Locale) -> String {
+    reason(currency: currency, on: date, locale: locale).text
   }
 
   /// `explanation` with which case it is: a chosen budget that doesn't hold the date, or the assignment's own reason.
-  func reason(currency: CurrencyCode, on date: LocalDate, subscriptionOverride: UUID? = nil, locale: Locale) -> BudgetChipReason {
-    let assignment = assignment(currency: currency, on: date, subscriptionOverride: subscriptionOverride)
+  func reason(currency: CurrencyCode, on date: LocalDate, locale: Locale) -> BudgetChipReason {
+    let assignment = assignment(currency: currency, on: date)
     if let override, override != assignment.budget {
       let day = MoneyDates.text(date, locale: locale)
       let text = String(localized: "\(name(of: override)) doesn’t cover \(day), so this counts in \(name(of: assignment.budget)).", table: "Money")
       return BudgetChipReason(kind: .notCovering, text: text)
     }
-    return BudgetChipReason(kind: .assigned(assignment.reason), text: BudgetCopy.reason(assignment, currency: currency, homeCurrency: homeCurrency))
+    return BudgetChipReason(kind: .assigned(assignment.reason), text: BudgetCopy.reason(assignment, of: spending, currency: currency, homeCurrency: homeCurrency))
   }
 
   /// After a write refused a budget deleted elsewhere: the live budgets read again and the automatic budget chosen.
@@ -98,14 +100,13 @@ struct BudgetChipSection: View {
   @Binding var pick: BudgetPick
   let currency: CurrencyCode
   let date: LocalDate
-  var subscriptionOverride: UUID?
   var footnote: Text?
   @Environment(\.locale) private var locale
 
   var body: some View {
     Section {
       Picker(selection: $pick.override) {
-        Text("Automatic: \(pick.name(of: pick.automatic(currency: currency, on: date, subscriptionOverride: subscriptionOverride).budget))", tableName: "Money")
+        Text("Automatic: \(pick.name(of: pick.automatic(currency: currency, on: date).budget))", tableName: "Money")
           .tag(UUID?.none)
         ForEach(pick.choices(on: date)) { choice in
           Text(verbatim: "\(choice.name) · \(choice.currency.code)").tag(Optional(choice.id))
@@ -117,7 +118,7 @@ struct BudgetChipSection: View {
       .accessibilityIdentifier(MoneyAccessibilityID.budgetChipPicker)
     } footer: {
       VStack(alignment: .leading, spacing: Spacing.space1) {
-        let reason = pick.reason(currency: currency, on: date, subscriptionOverride: subscriptionOverride, locale: locale)
+        let reason = pick.reason(currency: currency, on: date, locale: locale)
         Text(verbatim: reason.text).accessibilityIdentifier(Self.identifier(of: reason.kind))
         if let footnote { footnote }
       }

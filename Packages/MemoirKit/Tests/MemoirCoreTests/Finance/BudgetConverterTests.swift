@@ -216,20 +216,21 @@ struct BudgetRateRequestTests {
     try await store.read { transaction in try RateFiller.requests(in: transaction, today: today) }
   }
 
-  @Test func shouldAskForATripsCurrencyOnTheDatesOfItsForeignExpensesOnce() async throws {
+  @Test func shouldAskForATripsCurrencyOnTheDatesOfTheForeignExpensesMovedIntoItOnce() async throws {
     let store = try await F.store()
     let trip = F.id(1)
     try await store.write { transaction in
       try BudgetEdits.create(F.trip("Tokyo", F.jpy, limitMinor: 100_000, from: "2026-11-18", through: "2026-11-28"), id: trip, today: Self.today, in: &transaction)
-      try Self.expense(1, 1_000, F.usd, on: "2026-11-19").create(in: &transaction)
-      try Self.expense(2, 500, F.eur, on: "2026-11-19").create(in: &transaction)
+      try Self.expense(1, 1_000, F.usd, on: "2026-11-19", budget: trip).create(in: &transaction)
+      try Self.expense(2, 500, F.eur, on: "2026-11-19", budget: trip).create(in: &transaction)
       try Self.expense(3, 1_000, F.jpy, on: "2026-11-20").create(in: &transaction)
-      var typed = try Self.expense(4, 1_000, F.usd, on: "2026-11-20")
+      var typed = try Self.expense(4, 1_000, F.usd, on: "2026-11-20", budget: trip)
       typed.manualRate = ManualRate(rate: MoneyReadsFixture.decimal("0.9"), quote: F.eur)
       try typed.create(in: &transaction)
-      try Self.expense(5, 1_000, F.usd, on: "2026-11-10").create(in: &transaction)
-      try Self.expense(6, 700, F.eur, on: "2026-11-25").create(in: &transaction)
-      try Self.expense(7, 300, F.eur, on: "2026-11-21").create(in: &transaction)
+      try Self.expense(5, 1_000, F.usd, on: "2026-11-10", budget: trip).create(in: &transaction)
+      try Self.expense(6, 700, F.eur, on: "2026-11-25", budget: trip).create(in: &transaction)
+      try Self.expense(7, 300, F.eur, on: "2026-11-21", budget: trip).create(in: &transaction)
+      try Self.expense(8, 400, F.eur, on: "2026-11-22").create(in: &transaction)
       try FxRateRecord(base: F.jpy, quote: F.eur, date: Self.today, rate: MoneyReadsFixture.decimal("0.0063")).create(in: &transaction)
     }
     let requests = try await Self.requests(in: store)

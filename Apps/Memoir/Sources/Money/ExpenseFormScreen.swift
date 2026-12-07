@@ -102,8 +102,7 @@ private struct ExpenseFormFields: View {
       }
       if let pick = form.budget {
         BudgetChipSection(
-          pick: Binding(get: { form.budget ?? pick }, set: { form.budget = $0 }), currency: form.currency, date: form.occurredOn,
-          subscriptionOverride: form.subscriptionOverride)
+          pick: Binding(get: { form.budget ?? pick }, set: { form.budget = $0 }), currency: form.currency, date: form.occurredOn)
       }
       if form.options.savings != nil {
         SavingsDrawSection(form: form)

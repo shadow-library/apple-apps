@@ -420,7 +420,7 @@ struct BudgetFormTests {
 @MainActor
 @Suite("Budget chip", TestTimeLimit.standard)
 struct BudgetChipTests {
-  @Test("should prefill the chip by the assignment rule and say why: trip, currency, Home converted, Home")
+  @Test("should prefill the chip by the assignment rule and say why: trip in its currency, currency, Home converted, Home")
   func prefillsByTheRule() async throws {
     let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.krone, MoneyFixture.yen])
     let trip = try await BudgetFixture.create(context, BudgetFixture.trip("Lisbon", from: 2, through: 4))
@@ -436,11 +436,12 @@ struct BudgetChipTests {
     }
     expect(MoneyFixture.euro, 0, HomeBudget.id, .home)
     expect(MoneyFixture.krone, 0, kroner, .currency)
-    expect(MoneyFixture.krone, 3, trip, .trip)
-    expect(MoneyFixture.yen, 0, HomeBudget.id, .home)
+    expect(MoneyFixture.euro, 3, trip, .trip)
+    expect(MoneyFixture.krone, 3, kroner, .currency)
+    expect(MoneyFixture.yen, 3, HomeBudget.id, .home)
     #expect(pick.explanation(currency: MoneyFixture.yen, on: TestClock.day0, locale: BudgetFixture.english).contains("converted"))
-    #expect(pick.explanation(currency: MoneyFixture.euro, on: TestClock.day0, locale: BudgetFixture.english).contains("converted") == false)
-    #expect(pick.explanation(currency: MoneyFixture.euro, on: TestClock.day(3), locale: BudgetFixture.english) == "The trip covers this date.")
+    #expect(pick.explanation(currency: MoneyFixture.euro, on: TestClock.day0, locale: BudgetFixture.english) == "No trip in EUR covers this date, so it counts in Home.")
+    #expect(pick.explanation(currency: MoneyFixture.euro, on: TestClock.day(3), locale: BudgetFixture.english) == "The trip covers this date and is in EUR.")
   }
 
   @Test("should save an override, say when its budget does not cover the date, and clear it back to the rule")
@@ -530,8 +531,33 @@ struct BudgetChipTests {
     let cycle = try #require(try await MoneyFixture.expenseEntries(context).first?.record)
     let cycleForm = ExpenseForm(mode: .edit(cycle), options: try await MoneyFixture.options(context), context: context, locale: BudgetFixture.english)
     #expect(cycleForm.subscriptionOverride == kroner)
-    let assignment = try #require(cycleForm.budget?.assignment(currency: cycle.currency, on: cycle.occurredOn, subscriptionOverride: cycleForm.subscriptionOverride))
+    #expect(cycleForm.budget?.spending == .subscriptionCharge(override: kroner))
+    let assignment = try #require(cycleForm.budget?.assignment(currency: cycle.currency, on: cycle.occurredOn))
     #expect(assignment == BudgetAssignment(budget: kroner, reason: .subscriptionOverride))
+  }
+
+  @Test("should keep a subscription's charges out of a trip in their currency unless the owner moves one there")
+  func keepsChargesOutOfTrips() async throws {
+    let context = try await MoneyFixture.context()
+    let trip = try await BudgetFixture.create(context, BudgetFixture.trip("Lisbon", from: 0, through: 4))
+    let form = SubscriptionForm(options: try await MoneyFixture.options(context), context: context, locale: BudgetFixture.english)
+    #expect(form.budget?.automatic(currency: MoneyFixture.euro, on: TestClock.day0) == BudgetAssignment(budget: HomeBudget.id, reason: .home))
+    #expect(
+      form.budget?.explanation(currency: MoneyFixture.euro, on: TestClock.day0, locale: BudgetFixture.english)
+        == "Subscription charges never count in a trip, so this one counts in Home.")
+    form.name = "Music"
+    form.amountText = "11.99"
+    let id = try #require(await form.save())
+    let confirmation = CycleConfirmation(subscription: id, billingDate: TestClock.day0)
+    try await context.writer.write { issuer, transaction in _ = try issuer.confirmCycle(confirmation, in: &transaction) }
+    let cycle = try #require(try await MoneyFixture.expenseEntries(context).first?.record)
+    let cycleForm = ExpenseForm(mode: .edit(cycle), options: try await MoneyFixture.options(context), context: context, locale: BudgetFixture.english)
+    #expect(cycleForm.assignedBudget?.id == HomeBudget.id)
+    cycleForm.budget?.override = trip
+    #expect(cycleForm.assignedBudget?.id == trip, "an override still moves a charge into the trip")
+
+    let logged = ExpenseForm(mode: .create, options: try await MoneyFixture.options(context), context: context, locale: BudgetFixture.english)
+    #expect(logged.assignedBudget?.id == trip)
   }
 
   @Test("should name the budgets an expense moved between in its history")

@@ -254,7 +254,7 @@ nonisolated final class MemoirSpendingFlows: MemoirMoneyFlowCase {
     let trip = ScenarioRecord.id(.budget, "money-history", "trip")
     let home = Captured()
     try Flow(
-      id: "memoir.trips.expenses-and-deletion", title: "Expenses inside a trip count in it; deleting the trip releases them", app: "Memoir",
+      id: "memoir.trips.expenses-and-deletion", title: "Expenses in a trip's currency count in it; deleting the trip releases them", app: "Memoir",
       checklist: ["13.6", "13.7", "13.8"], tags: ["money", "trips"], launch: Self.moneyHistory, coverageExemptions: Self.menuButtons,
       steps: [
         Step("Add a kroner expense inside the trip", expected: "The chip prefills the trip.") { context in
@@ -271,36 +271,37 @@ nonisolated final class MemoirSpendingFlows: MemoirMoneyFlowCase {
           try context.tap(MoneyAccessibilityID.expenseFormSave)
           try context.waitFor(MoneyAccessibilityID.overviewAddExpense)
         },
-        Step("Add a euro expense inside the trip", expected: "The chip prefills the trip for it too.") { context in
+        Step("Add a euro expense inside the trip", expected: "The chip prefills Home, since the trip counts only kroner.") { context in
           try context.tap(MoneyAccessibilityID.overviewAddExpense)
           try context.enter("10", into: MoneyAccessibilityID.expenseFormAmount)
           try context.enter("Coffee", into: MoneyAccessibilityID.expenseFormNote)
         } assertions: { context in
-          try context.reveal(MoneyAccessibilityID.budgetChipReasonTrip)
+          try context.reveal(MoneyAccessibilityID.budgetChipReasonHome)
         },
-        Step("Save it and read the trip", expected: "The trip counts each in its own currency, the euro one at the day's kroner rate; Home no longer counts them.") {
-          context in
+        Step("Save it and read the trip", expected: "The trip counts the kroner one; Home counts the euro one.") { context in
           try context.tap(MoneyAccessibilityID.expenseFormSave)
           try context.waitFor(MoneyAccessibilityID.overviewAddExpense)
         } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.overviewBudget(trip), contains: ["DKK 696.57", "DKK 2,500.00"])
-          try context.expectLabel(MoneyAccessibilityID.overviewBudget(ScenarioRecord.home), contains: [home.text])
+          try context.expectLabel(MoneyAccessibilityID.overviewBudget(trip), contains: ["DKK 622.00", "DKK 2,500.00"])
+          try context.expectChange(of: MoneyAccessibilityID.overviewBudget(ScenarioRecord.home), from: home.text, by: 10)
         },
-        Step("Override the chip to Home", expected: "The override is kept when the expense is reopened.") { context in
+        Step("Override the euro one's chip to the trip", expected: "The override is kept when the expense is reopened, and the trip counts it at the day's kroner rate.") {
+          context in
           try context.tapRevealed(MoneyAccessibilityID.expenseRow(try context.expenseRow(named: "Coffee")))
           try context.expectLabel(MoneyAccessibilityID.expenseNote, contains: ["Coffee"])
           try context.tap(MoneyAccessibilityID.expenseEdit)
-          try context.reveal(MoneyAccessibilityID.budgetChipReasonTrip)
-          try context.choose("Home · EUR", in: MoneyAccessibilityID.budgetChipPicker)
+          try context.reveal(MoneyAccessibilityID.budgetChipReasonHome)
+          try context.choose("Copenhagen weekend · DKK", in: MoneyAccessibilityID.budgetChipPicker)
           try context.tap(MoneyAccessibilityID.expenseFormSave)
           try context.waitForAbsence(MoneyAccessibilityID.expenseFormSave)
           try context.tap(MoneyAccessibilityID.expenseEdit)
         } assertions: { context in
           try context.reveal(MoneyAccessibilityID.budgetChipReasonChosen)
         },
-        Step("Delete the trip", expected: "Its expenses count in Home again, each at its day's kroner rate.") { context in
+        Step("Delete the trip", expected: "Its expenses count in Home again, the kroner ones each at its day's rate.") { context in
           try context.tap(MoneyAccessibilityID.expenseFormCancel)
           try context.openBudgets()
+          try context.expectLabel(MoneyAccessibilityID.budgetRow(trip), contains: ["DKK 696.57"])
           try context.tapRevealed(MoneyAccessibilityID.budgetRow(trip))
           try context.waitFor(MoneyAccessibilityID.budgetFormDelete)
           try context.waitFor(MoneyAccessibilityID.budgetFormName)
@@ -311,7 +312,7 @@ nonisolated final class MemoirSpendingFlows: MemoirMoneyFlowCase {
           try context.tap(MoneyAccessibilityID.budgetsDeleteConfirm)
         } assertions: { context in
           try context.waitForAbsence(MoneyAccessibilityID.budgetRow(trip))
-          try context.expectChange(of: MoneyAccessibilityID.budgetRow(ScenarioRecord.home), from: home.text, by: Decimal(string: "83.41") ?? 0)
+          try context.expectChange(of: MoneyAccessibilityID.budgetRow(ScenarioRecord.home), from: home.text, by: Decimal(string: "93.41") ?? 0)
         },
         Step("Open Home", expected: "Home, unlike the trip, cannot be deleted or renamed.") { context in
           try context.tapRevealed(MoneyAccessibilityID.budgetRow(ScenarioRecord.home))

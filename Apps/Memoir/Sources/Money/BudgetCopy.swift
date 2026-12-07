@@ -27,15 +27,19 @@ enum BudgetCopy {
   }
 
   /// Why an expense or a subscription's next charge counts in its budget, as the assignment rule decided.
-  static func reason(_ assignment: BudgetAssignment, currency: CurrencyCode, homeCurrency: CurrencyCode?) -> String {
-    switch assignment.reason {
-    case .expenseOverride: String(localized: "You chose this budget.", table: "Money")
-    case .subscriptionOverride: String(localized: "Its subscription counts every charge here.", table: "Money")
-    case .trip: String(localized: "The trip covers this date.", table: "Money")
-    case .currency: String(localized: "It’s the monthly budget for \(currency.code).", table: "Money")
-    case .home where homeCurrency.map({ $0 != currency }) ?? false:
-      String(localized: "No trip or monthly \(currency.code) budget covers it, so it counts in Home, converted.", table: "Money")
-    case .home: String(localized: "No trip covers this date, so it counts in Home.", table: "Money")
+  static func reason(_ assignment: BudgetAssignment, of spending: BudgetAssignment.Spending, currency: CurrencyCode, homeCurrency: CurrencyCode?) -> String {
+    let converted = homeCurrency.map { $0 != currency } ?? false
+    return switch (assignment.reason, spending) {
+    case (.expenseOverride, _): String(localized: "You chose this budget.", table: "Money")
+    case (.subscriptionOverride, _): String(localized: "Its subscription counts every charge here.", table: "Money")
+    case (.trip, _): String(localized: "The trip covers this date and is in \(currency.code).", table: "Money")
+    case (.currency, _): String(localized: "It’s the monthly budget for \(currency.code).", table: "Money")
+    case (.home, .expense) where converted:
+      String(localized: "No trip or monthly budget in \(currency.code) covers it, so it counts in Home, converted.", table: "Money")
+    case (.home, .expense): String(localized: "No trip in \(currency.code) covers this date, so it counts in Home.", table: "Money")
+    case (.home, .subscriptionCharge) where converted:
+      String(localized: "No monthly budget in \(currency.code) covers this charge, so it counts in Home, converted.", table: "Money")
+    case (.home, .subscriptionCharge): String(localized: "Subscription charges never count in a trip, so this one counts in Home.", table: "Money")
     }
   }
 

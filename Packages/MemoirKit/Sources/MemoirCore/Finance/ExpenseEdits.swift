@@ -134,9 +134,8 @@ public enum ExpenseEdits {
   }
 
   private static func closeKey(of expense: ExpenseRecord, subscriptionOverride: UUID?, budgets: Budgets) -> MoneyCloseKey? {
-    let budget = BudgetAssignment.assign(
-      currency: expense.currency, occurredOn: expense.occurredOn, override: expense.budget, subscriptionOverride: subscriptionOverride, among: budgets
-    ).budget
+    let spending = BudgetAssignment.Spending(expense, subscriptionOverride: subscriptionOverride)
+    let budget = BudgetAssignment.assign(currency: expense.currency, occurredOn: expense.occurredOn, spending: spending, override: expense.budget, among: budgets).budget
     let period = BudgetPeriod.containing(expense.occurredOn, of: budgets.budget(budget)?.record.period ?? .monthly)
     return period.map { MoneyCloseKey(budget: budget, periodStart: $0.start) }
   }

@@ -96,12 +96,12 @@ struct UITestMoney: Sendable {
     noSpendDays += (0...through.days(since: from)).compactMap { from.adding(days: $0) }.filter { !logged.contains($0) && !skips($0) }
   }
 
-  /// The budget each expense counts in, as `BudgetAssignment` derives it without overrides: a trip holding its date, a monthly budget in its currency,
-  /// else Home.
+  /// The budget each expense counts in, as `BudgetAssignment` derives it without overrides: a trip in its currency holding its date, a monthly budget in
+  /// its currency, else Home.
   func countsIn(_ expense: UITestExpense) -> UUID {
     if let trip = budgets.first(where: { budget in
       guard case .trip(let from, let through) = budget.period else { return false }
-      return from <= expense.date && expense.date <= through
+      return budget.currency == expense.currency && from <= expense.date && expense.date <= through
     }) {
       return trip.id
     }

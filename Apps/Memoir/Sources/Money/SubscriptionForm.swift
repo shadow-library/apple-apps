@@ -46,7 +46,7 @@ final class SubscriptionForm {
     stores = context.stores
     format = AmountFormat(locale: locale)
     self.locale = locale
-    budget = BudgetPick(budgets: options.budgets, stored: original?.budget)
+    budget = BudgetPick(budgets: options.budgets, stored: original?.budget, spending: .subscriptionCharge(override: nil))
     guard let original else {
       opening = nil
       name = ""

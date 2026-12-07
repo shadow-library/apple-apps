@@ -2733,17 +2733,6 @@
         }
       }
     },
-    "Everything dated within the trip counts here, whatever its currency.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Everything dated within the trip counts here, whatever its currency."
-          }
-        }
-      }
-    },
     "Exchange rate": {
       "extractionState": "manual",
       "localizations": {
@@ -2795,6 +2784,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Expenses in its currency count here every month. Home counts everything else."
+          }
+        }
+      }
+    },
+    "Expenses in its currency dated within the trip count here. Other currencies and subscription charges count where they always do.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expenses in its currency dated within the trip count here. Other currencies and subscription charges count where they always do."
           }
         }
       }
@@ -3801,6 +3801,17 @@
         }
       }
     },
+    "No monthly budget in %@ covers this charge, so it counts in Home, converted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No monthly budget in %@ covers this charge, so it counts in Home, converted."
+          }
+        }
+      }
+    },
     "No penalty, no reward and nothing put aside": {
       "extractionState": "manual",
       "localizations": {
@@ -3823,24 +3834,24 @@
         }
       }
     },
-    "No trip covers this date, so it counts in Home.": {
+    "No trip in %@ covers this date, so it counts in Home.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No trip covers this date, so it counts in Home."
+            "value": "No trip in %@ covers this date, so it counts in Home."
           }
         }
       }
     },
-    "No trip or monthly %@ budget covers it, so it counts in Home, converted.": {
+    "No trip or monthly budget in %@ covers it, so it counts in Home, converted.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No trip or monthly %@ budget covers it, so it counts in Home, converted."
+            "value": "No trip or monthly budget in %@ covers it, so it counts in Home, converted."
           }
         }
       }
@@ -4803,6 +4814,17 @@
         }
       }
     },
+    "Spending in another currency you move here converts through %@ at each day’s rate; until a rate is known, it’s counted apart.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending in another currency you move here converts through %@ at each day’s rate; until a rate is known, it’s counted apart."
+          }
+        }
+      }
+    },
     "Spending in kroner": {
       "extractionState": "manual",
       "localizations": {
@@ -4810,17 +4832,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spending in kroner"
-          }
-        }
-      }
-    },
-    "Spending in other currencies converts through %@ at each day’s rate; until a rate is known, it’s counted apart.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spending in other currencies converts through %@ at each day’s rate; until a rate is known, it’s counted apart."
           }
         }
       }
@@ -4910,6 +4921,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Subscription charge confirmed"
+          }
+        }
+      }
+    },
+    "Subscription charges never count in a trip, so this one counts in Home.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription charges never count in a trip, so this one counts in Home."
           }
         }
       }
@@ -5211,13 +5233,13 @@
         }
       }
     },
-    "The trip covers this date.": {
+    "The trip covers this date and is in %@.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The trip covers this date."
+            "value": "The trip covers this date and is in %@."
           }
         }
       }
