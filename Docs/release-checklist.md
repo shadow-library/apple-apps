@@ -62,9 +62,11 @@ apps, and a variable left out on the next generation goes back to its developmen
   has iCloud with CloudKit, Push Notifications and, for Memoir, HealthKit.
 - [ ] iCloud containers `iCloud.com.shadow.apps.novelforge` and `iCloud.com.shadow.apps.memoir`, assigned to their App IDs. The keychain group
   `<team id>.com.shadow.apps.shared` needs no registration.
-- [ ] CloudKit schema. `CKZoneClient` has never run against the service. Run the sync sections of both hardware checklists in the development
-  environment until the `VaultObject` record type exists with its `path`, `size`, `bytes` and `parts` fields, then deploy the schema to Production
-  in CloudKit Console for both containers. Its layout is frozen once deployed (`CloudKitRecordLayout`).
+- [ ] CloudKit schema, by hand, before any store build syncs. No build ever writes to the Development environment of the `iCloud.com.…`
+  containers (Debug runs in `iCloud.dev.…`, store builds in Production, which creates nothing), so in CloudKit Console open each container's
+  Development environment, add the record type `VaultObject` with `path` (String), `size` (Int(64)), `bytes` (Bytes) and `parts` (Asset, List),
+  save, deploy the schema to Production and check that Production lists it. Without it every save is refused as CloudKit error 12 (Invalid
+  Arguments) and sync reports "iCloud refused the request." The layout is frozen once deployed (`CloudKitRecordLayout`).
 - [ ] App Store Connect records: one per app, with the bundle id above, the name, the primary language, the SKU and both platforms.
 - [ ] Display names. Set: "Novel Forge" and "Memoir", from `Project.app(displayName:)` (Novel Forge passes it in `Apps/NovelForge/Project.swift`,
   Memoir keeps its project name), written as `CFBundleDisplayName` (home screen) and `CFBundleName` (the Mac's menu bar) and checked by
