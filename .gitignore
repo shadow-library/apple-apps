@@ -32,3 +32,6 @@ ui-test-results/
 scratch-pad/
 .worktrees/
 .playwright-mcp/
+
+# Store builds: exported .ipa files, export options and logs (Scripts/release-build.sh)
+release-builds/

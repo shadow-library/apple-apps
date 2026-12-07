@@ -1,0 +1,262 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+readonly REPO_ROOT
+readonly WORKSPACE="$REPO_ROOT/ShadowLibrary.xcworkspace"
+readonly OUTPUT_ROOT="$REPO_ROOT/release-builds"
+readonly ARCHIVES_ROOT="$HOME/Library/Developer/Xcode/Archives"
+readonly SHIPPING_APPS="Reader Memoir NovelForge"
+readonly TEAM_PATTERN='^[A-Z0-9]{10}$'
+readonly VERSION_PATTERN='^[0-9]+(\.[0-9]+){0,2}$'
+
+app=""
+team="${TUIST_DEVELOPMENT_TEAM:-}"
+marketing_version="${TUIST_MARKETING_VERSION:-1.0.0}"
+build_number="${TUIST_BUILD_NUMBER:-}"
+encryption="${TUIST_USES_NON_EXEMPT_ENCRYPTION:-}"
+upload=false
+allow_dirty=false
+dry_run=false
+generated=false
+
+usage() {
+  cat <<EOF
+Archive an app's Release build for iPhone and iPad and export it signed for App Store Connect, ready for TestFlight.
+
+Usage: mise run release:ios -- --app <App> --team <TEAM_ID> [options]
+
+The workspace is generated with the store-build variables (README, Store builds) for this one archive and generated again afterwards with the
+environment you started with, so the development build comes back. The archive goes to Xcode's Archives folder, where Organizer lists it; the
+exported .ipa goes to release-builds/<App>/<version>-<build>/.
+
+Options:
+  --app <App>                  Reader, Memoir or NovelForge
+  --team <TEAM_ID>             The paid team's ten-character id (default: TUIST_DEVELOPMENT_TEAM). Find it under Membership details at
+                               developer.apple.com/account
+  --version <x.y.z>            Marketing version App Store Connect shows (default: TUIST_MARKETING_VERSION, else 1.0.0)
+  --build <n[.n[.n]]>          Build number, higher than every earlier upload of the version (default: TUIST_BUILD_NUMBER, else the UTC
+                               date and minute of the day as YYYYMMDD.M, which only grows and has no leading zeros)
+  --encryption true|false      Written as ITSAppUsesNonExemptEncryption (default: TUIST_USES_NON_EXEMPT_ENCRYPTION). Left out, App Store
+                               Connect asks the export-compliance question before the build can be tested
+  --upload                     Upload to App Store Connect instead of only exporting the .ipa
+  --allow-dirty                Build even when the checkout has uncommitted changes
+  --dry-run                    Check the options and print the steps without running them
+  -h, --help                   Show this help
+
+Signing is automatic: the team's account must be signed in under Xcode > Settings > Accounts, or an App Store Connect API key given through
+ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID. Uploading needs the app's record in App Store Connect first (Docs/release-checklist.md).
+EOF
+}
+
+fail() {
+  printf 'error: %s\n' "$1" >&2
+  exit 1
+}
+
+step() {
+  printf '\n==> %s\n' "$1"
+}
+
+run() {
+  if $dry_run; then
+    printf '  $'
+    printf ' %q' "$@"
+    printf '\n'
+    return 0
+  fi
+  "$@"
+}
+
+parse() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+    --app) app="${2:-}"; shift 2 ;;
+    --team) team="${2:-}"; shift 2 ;;
+    --version) marketing_version="${2:-}"; shift 2 ;;
+    --build) build_number="${2:-}"; shift 2 ;;
+    --encryption) encryption="${2:-}"; shift 2 ;;
+    --upload) upload=true; shift ;;
+    --allow-dirty) allow_dirty=true; shift ;;
+    --dry-run) dry_run=true; shift ;;
+    -h | --help) usage; exit 0 ;;
+    *) fail "unknown option '$1' (see --help)" ;;
+    esac
+  done
+}
+
+validate() {
+  [[ -n "$app" ]] || fail "--app is required: one of $SHIPPING_APPS"
+  [[ " $SHIPPING_APPS " == *" $app "* ]] || fail "--app must be one of $SHIPPING_APPS, not '$app'"
+  [[ -n "$team" ]] || fail "--team is required (or TUIST_DEVELOPMENT_TEAM): the paid team's id from developer.apple.com/account"
+  [[ "$team" =~ $TEAM_PATTERN ]] || fail "--team must be ten capital letters and digits, not '$team'"
+  [[ -n "$build_number" ]] || build_number="$(date -u +%Y%m%d).$((10#$(date -u +%H) * 60 + 10#$(date -u +%M)))"
+  [[ "$marketing_version" =~ $VERSION_PATTERN ]] || fail "--version must be one to three period-separated integers, not '$marketing_version'"
+  [[ "$build_number" =~ $VERSION_PATTERN ]] || fail "--build must be one to three period-separated integers, not '$build_number'"
+  case "$encryption" in
+  "" | true | false) ;;
+  *) fail "--encryption must be true or false, not '$encryption'" ;;
+  esac
+  if [[ -n "${ASC_KEY_PATH:-}${ASC_KEY_ID:-}${ASC_ISSUER_ID:-}" ]]; then
+    [[ -n "${ASC_KEY_PATH:-}" && -n "${ASC_KEY_ID:-}" && -n "${ASC_ISSUER_ID:-}" ]] || fail "an API key needs all of ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID"
+    [[ -f "$ASC_KEY_PATH" ]] || fail "ASC_KEY_PATH names no file: $ASC_KEY_PATH"
+  fi
+  [[ -z "${CONFIGURATION:-}${XCODE_XCCONFIG_FILE:-}" ]] || fail "CONFIGURATION or XCODE_XCCONFIG_FILE is set in the environment and would change the archive"
+  command -v tuist >/dev/null || fail "tuist is not on the PATH; run this through mise (mise run release:ios)"
+  command -v xcodebuild >/dev/null || fail "xcodebuild is not on the PATH"
+  if ! $allow_dirty && [[ -n "$(git -C "$REPO_ROOT" status --porcelain)" ]]; then
+    fail "the checkout has uncommitted changes, so the build would match no commit; commit them or pass --allow-dirty"
+  fi
+}
+
+authentication() {
+  [[ -n "${ASC_KEY_PATH:-}" ]] || return 0
+  printf '%s\n' -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+}
+
+restore_workspace() {
+  local status=$?
+  if $generated; then
+    step "Generating the development workspace again"
+    tuist generate --no-open || printf 'warning: run mise run bootstrap to restore the development workspace\n' >&2
+  fi
+  exit "$status"
+}
+
+generate() {
+  step "Generating $app $marketing_version ($build_number) for team $team"
+  $dry_run || generated=true
+  run env TUIST_DEVELOPMENT_TEAM="$team" TUIST_MARKETING_VERSION="$marketing_version" TUIST_BUILD_NUMBER="$build_number" \
+    TUIST_USES_NON_EXEMPT_ENCRYPTION="$encryption" TUIST_UNRESTRICTED= tuist install
+  run env TUIST_DEVELOPMENT_TEAM="$team" TUIST_MARKETING_VERSION="$marketing_version" TUIST_BUILD_NUMBER="$build_number" \
+    TUIST_USES_NON_EXEMPT_ENCRYPTION="$encryption" TUIST_UNRESTRICTED= tuist generate --no-open
+}
+
+archive() {
+  step "Archiving $app for iOS (Release) to $archive_path"
+  local auth=()
+  while IFS= read -r line; do auth+=("$line"); done < <(authentication)
+  run mkdir -p "$output_dir" "$(dirname "$archive_path")"
+  if $dry_run; then
+    run xcodebuild archive -workspace "$WORKSPACE" -scheme "$app" -configuration Release -destination 'generic/platform=iOS' \
+      -archivePath "$archive_path" -allowProvisioningUpdates ${auth[@]+"${auth[@]}"}
+    return 0
+  fi
+  xcodebuild archive -workspace "$WORKSPACE" -scheme "$app" -configuration Release -destination 'generic/platform=iOS' \
+    -archivePath "$archive_path" -allowProvisioningUpdates ${auth[@]+"${auth[@]}"} >"$output_dir/archive.log" 2>&1 ||
+    fail "the archive failed; the last lines of $output_dir/archive.log:
+$(grep -E 'error:|BUILD FAILED|ARCHIVE FAILED' "$output_dir/archive.log" | tail -n 15)"
+}
+
+check_archive() {
+  $dry_run && return 0
+  step "Checking the archived app"
+  local info="$archive_path/Products/Applications"
+  local bundle
+  bundle="$(find "$info" -maxdepth 1 -name '*.app' -print -quit)"
+  [[ -n "$bundle" ]] || fail "the archive holds no app under $info"
+  local id version build
+  id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$bundle/Info.plist")"
+  version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$bundle/Info.plist")"
+  build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$bundle/Info.plist")"
+  [[ "$id" == com.shadow.apps.* ]] || fail "the archive is $id, not the Release com.shadow.apps.<app> id"
+  [[ "$version" == "$marketing_version" && "$build" == "$build_number" ]] ||
+    fail "the archive is $version ($build), not $marketing_version ($build_number); was the workspace generated with these variables?"
+  printf '  %s %s (%s)\n' "$id" "$version" "$build"
+}
+
+export_archive() {
+  local destination=export
+  $upload && destination=upload
+  step "Exporting for App Store Connect ($destination)"
+  local options="$output_dir/ExportOptions.plist"
+  if ! $dry_run; then
+    cat >"$options" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>method</key>
+  <string>app-store-connect</string>
+  <key>destination</key>
+  <string>$destination</string>
+  <key>teamID</key>
+  <string>$team</string>
+  <key>signingStyle</key>
+  <string>automatic</string>
+  <key>manageAppVersionAndBuildNumber</key>
+  <false/>
+  <key>uploadSymbols</key>
+  <true/>
+</dict>
+</plist>
+EOF
+  fi
+  local auth=()
+  while IFS= read -r line; do auth+=("$line"); done < <(authentication)
+  if $dry_run; then
+    run xcodebuild -exportArchive -archivePath "$archive_path" -exportOptionsPlist "$options" -exportPath "$output_dir" \
+      -allowProvisioningUpdates ${auth[@]+"${auth[@]}"}
+    return 0
+  fi
+  xcodebuild -exportArchive -archivePath "$archive_path" -exportOptionsPlist "$options" -exportPath "$output_dir" \
+    -allowProvisioningUpdates ${auth[@]+"${auth[@]}"} >"$output_dir/export.log" 2>&1 ||
+    fail "the export failed; the last lines of $output_dir/export.log:
+$(grep -iE 'error' "$output_dir/export.log" | tail -n 15)"
+}
+
+check_export() {
+  $dry_run && return 0
+  $upload && return 0
+  step "Checking the exported entitlements"
+  local ipa
+  ipa="$(find "$output_dir" -maxdepth 1 -name '*.ipa' -print -quit)"
+  [[ -n "$ipa" ]] || fail "the export wrote no .ipa to $output_dir"
+  local unpacked
+  unpacked="$(mktemp -d)"
+  unzip -q "$ipa" -d "$unpacked"
+  local entitlements
+  entitlements="$(codesign -d --entitlements - --xml "$unpacked"/Payload/*.app 2>/dev/null || true)"
+  rm -rf "$unpacked"
+  if [[ "$entitlements" == *aps-environment* && "$entitlements" != *'<string>production</string>'* ]]; then
+    fail "the exported app's aps-environment is not production; the distribution profile did not re-sign it (Docs/release-checklist.md, section 1)"
+  fi
+  printf '  %s\n' "$ipa"
+}
+
+summary() {
+  step "Done"
+  if $dry_run; then
+    printf 'Nothing was run.\n'
+    return 0
+  fi
+  printf 'Archive: %s\n' "$archive_path"
+  if $upload; then
+    printf 'Uploaded %s %s (%s). App Store Connect processes it for a few minutes; then add it to an internal group under TestFlight.\n' \
+      "$app" "$marketing_version" "$build_number"
+  else
+    printf 'Exported to %s\nUpload the .ipa with Transporter, or open Xcode > Window > Organizer, pick the archive and Distribute App, or run again\nwith --upload.\n' \
+      "$output_dir"
+  fi
+  [[ -n "$encryption" ]] || printf 'ITSAppUsesNonExemptEncryption was left out: App Store Connect asks the export-compliance question before testing.\n'
+}
+
+main() {
+  cd "$REPO_ROOT"
+  parse "$@"
+  validate
+  output_dir="$OUTPUT_ROOT/$app/$marketing_version-$build_number"
+  archive_path="$ARCHIVES_ROOT/$(date +%Y-%m-%d)/$app $marketing_version ($build_number).xcarchive"
+  if [[ -e "$archive_path" ]] && ! $dry_run; then
+    fail "an archive of $app $marketing_version ($build_number) already exists: $archive_path"
+  fi
+  trap restore_workspace EXIT
+  generate
+  archive
+  check_archive
+  export_archive
+  check_export
+  summary
+}
+
+main "$@"

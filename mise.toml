@@ -104,6 +104,10 @@ run = "tuist clean && rm -rf Derived Packages/ShadowKit/.build Packages/NovelFor
 description = "Run an app's UI-test flows on the iPhone 17 simulator and this Mac and build the review report (see --help)"
 run = "Scripts/ui-test-run.sh run"
 
+[tasks."release:ios"]
+description = "Archive an app for iPhone and export or upload it to App Store Connect for TestFlight (see --help)"
+run = "Scripts/release-build.sh"
+
 [tasks."uitest:report"]
 description = "Rebuild the review report of an earlier UI-test run (see Scripts/ui-test-run.sh --help)"
 run = "Scripts/ui-test-run.sh report"
