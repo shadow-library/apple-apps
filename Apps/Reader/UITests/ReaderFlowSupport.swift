@@ -17,6 +17,8 @@ enum ReaderFlows {
 
   /// The text view carries the id, but iOS exposes each paragraph of the novel as a bare text view beside it, outside its subtree.
   static let chapterText: [CoverageExemption] = [.role(.textView)]
+  /// The button iOS puts beside an active `.searchable` field to end the search; the system gives it no identifier.
+  static let activeSearch: [CoverageExemption] = [.label("Close")]
 }
 
 extension FlowContext {
@@ -50,15 +52,76 @@ extension FlowContext {
 
   func tapCatalogRow(_ base: String, novel: String, because reason: String, file: StaticString = #filePath, line: UInt = #line) throws {
     let row = catalogRow(base, novel: novel)
-    try waitUntil("the catalog row for \(novel) to be hittable (\(reason))", file: file, line: line) { row.exists && row.isHittable }
-    row.tap()
+    for _ in 0..<Self.lazyScrolls where !row.waitForExistence(timeout: 2) { app.swipeUp() }
+    try waitUntil("the catalog row for \(novel) to exist (\(reason))", file: file, line: line) { row.exists }
+    try reveal(row.identifier, file: file, line: line).tap()
+  }
+
+  /// A lazy list builds a row only once it nears the screen, so a row far down at a large text size exists only after scrolling towards it.
+  static let lazyScrolls = 6
+
+  /// An item of an open menu. A menu taller than the screen scrolls inside itself, which `reveal` cannot drive, and builds an item only near the screen.
+  func tapMenuItem(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    let item = element(identifier)
+    try waitUntil("an open menu", file: file, line: line) { app.collectionViews.firstMatch.exists }
+    for _ in 0..<Self.lazyScrolls where !(item.waitForExistence(timeout: 1) && item.isHittable) { app.collectionViews.firstMatch.swipeUp() }
+    try tap(identifier, file: file, line: line)
+  }
+
+  static let macBackButton = "chevron.backward"
+
+  /// The system's back button: in the phone's navigation bar, and in the Mac window's toolbar, where SwiftUI names it after its symbol.
+  func goBack(file: StaticString = #filePath, line: UInt = #line) throws {
+    let back = device.choose(phone: app.navigationBars.buttons.matching(identifier: "BackButton"), mac: app.toolbars.buttons.matching(identifier: Self.macBackButton))
+      .firstMatch
+    guard back.waitForExistence(timeout: 5) else { throw FlowExpectationFailure("No back button is on screen", file: file, line: line) }
+    back.tapOrClick()
+  }
+
+  /// A segmented picker's segments take its identifier, so they are chosen by position.
+  func chooseSegment(_ index: Int, of identifier: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    let picker = app.segmentedControls[identifier]
+    let radio = app.radioGroups[identifier]
+    try waitUntil("the “\(identifier)” picker", file: file, line: line) { picker.exists || radio.exists }
+    let segment = picker.exists ? picker.buttons.element(boundBy: index) : radio.radioButtons.element(boundBy: index)
+    segment.tapOrClick()
+  }
+
+  func tapFirst(of identifiers: [String], file: StaticString = #filePath, line: UInt = #line) throws {
+    try waitUntil("one of \(identifiers.joined(separator: ", "))", file: file, line: line) { identifiers.contains { self.exists($0) } }
+    guard let present = identifiers.first(where: { exists($0) }) else { return }
+    try tap(present, file: file, line: line)
+  }
+
+  func firstRow(startingWith prefix: String) -> XCUIElement {
+    app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+  }
+
+  func tapFirstRow(startingWith prefix: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    let row = firstRow(startingWith: prefix)
+    try waitUntil("a row starting “\(prefix)” to be hittable", file: file, line: line) { row.exists && row.isHittable }
+    row.tapOrClick()
+  }
+
+  /// A tap in the middle of the page shows the reading controls; it is a no-op while they already show.
+  func showReaderControls(file: StaticString = #filePath, line: UInt = #line) throws {
+    if exists(ReaderAccessibilityID.contents) { return }
+    app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    try waitFor(ReaderAccessibilityID.contents, file: file, line: line)
+  }
+
+  func searchFor(_ text: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    let field = app.searchFields.firstMatch
+    try waitUntil("the search field", file: file, line: line) { field.exists }
+    field.tapOrClick()
+    field.typeText(text)
   }
 
   /// The section's tab on iPhone, its sidebar row on iPad and the Mac.
   func open(_ section: String, file: StaticString = #filePath, line: UInt = #line) throws {
     let tab = element(AppAccessibilityID.tab(section))
     if tab.waitForExistence(timeout: 5) {
-      tab.tap()
+      tab.tapOrClick()
       return
     }
     try tap(AppAccessibilityID.sidebarRow(section), file: file, line: line)

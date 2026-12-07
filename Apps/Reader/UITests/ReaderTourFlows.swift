@@ -1,0 +1,188 @@
+import ShadowCore
+import ShadowUITesting
+import XCTest
+
+nonisolated final class ReaderLibraryTourFlows: XCTestCase {
+  @MainActor
+  func testShouldShowEveryLibraryScreen() throws {
+    try Flow(
+      id: "reader.tour.library", title: "Every library screen renders", app: ReaderFlows.app, tags: ["tour", "library"], launch: ReaderFlows.library,
+      steps: [
+        Step("Library grid", expected: "Both downloaded novels show as covers with their titles and chapter counts.") { context in
+          try context.waitFor(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
+        },
+        Step("View menu", expected: "The menu offers sorting, the grid or list layout, shelves and storage.") { context in
+          try context.tap(LibraryAccessibilityID.viewMenu)
+          try context.waitFor(LibraryAccessibilityID.layoutOption(key: "list"))
+        },
+        Step("List layout", expected: "The novels show as rows with their covers.") { context in
+          try context.tapMenuItem(LibraryAccessibilityID.layoutOption(key: "list"))
+          try context.waitFor(LibraryAccessibilityID.listRow(novel: ReaderFlows.harborLights))
+        },
+        Step("Manage shelves", expected: "The sheet offers to add a shelf and says there are none yet.") { context in
+          try context.tap(LibraryAccessibilityID.viewMenu)
+          try context.tapMenuItem(LibraryAccessibilityID.manageShelves)
+          try context.waitFor(LibraryAccessibilityID.shelvesName)
+        },
+        Step("Storage", expected: "Storage lists each downloaded novel's size and the search index.") { context in
+          try context.tap(LibraryAccessibilityID.shelvesDone)
+          try context.waitForAbsence(LibraryAccessibilityID.shelvesName)
+          try context.tap(LibraryAccessibilityID.viewMenu)
+          try context.tapMenuItem(LibraryAccessibilityID.storage)
+          try context.waitFor(StorageAccessibilityID.total)
+        },
+        Step("Novel page", expected: "Harbor Lights shows its cover, status, reading button and chapters.") { context in
+          try context.goBack()
+          try context.tap(LibraryAccessibilityID.listRow(novel: ReaderFlows.harborLights))
+          try context.reveal(LibraryAccessibilityID.chapterRow(chapter: "c1"))
+        },
+        Step("Details", expected: "The novel's details: publication, status, rating, follow and shelves.") { context in
+          try context.chooseSegment(1, of: LibraryAccessibilityID.novelSection)
+          try context.waitFor(LibraryAccessibilityID.novelStatus)
+        },
+        Step("Gallery", expected: "The novel has no pictures, and says so.") { context in
+          try context.chooseSegment(2, of: LibraryAccessibilityID.novelSection)
+          try context.waitFor(LibraryAccessibilityID.novelNoImages)
+        },
+        Step("Notes", expected: "The novel has no bookmarks yet, and says so.") { context in
+          try context.chooseSegment(3, of: LibraryAccessibilityID.novelSection)
+          try context.waitFor(LibraryAccessibilityID.novelNoBookmarks)
+        },
+      ]
+    ).run(in: self)
+  }
+}
+
+nonisolated final class ReaderReadingTourFlows: XCTestCase {
+  @MainActor
+  func testShouldShowEveryReadingScreen() throws {
+    try Flow(
+      id: "reader.tour.reading", title: "The reader and its sheets render", app: ReaderFlows.app, tags: ["tour", "reading"], launch: ReaderFlows.library,
+      steps: [
+        Step("Open the novel", expected: "The novel's page offers to read it.") { context in
+          try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
+          try context.waitFor(LibraryAccessibilityID.novelSection)
+        },
+        Step("Read", expected: "The first chapter opens, with the tap-zone hint over it the first time.", coverageExemptions: ReaderFlows.chapterText) { context in
+          try context.tapFirst(of: [LibraryAccessibilityID.novelContinue, LibraryAccessibilityID.novelStart])
+          try context.waitFor(ReaderAccessibilityID.screen)
+        },
+        Step("Controls", expected: "The hint is gone and the reading controls show over the chapter.", coverageExemptions: ReaderFlows.chapterText) { context in
+          if context.exists(ReaderAccessibilityID.tapZoneHint) { try context.tap(ReaderAccessibilityID.tapZoneHint) }
+          try context.waitForAbsence(ReaderAccessibilityID.tapZoneHint)
+          try context.showReaderControls()
+        },
+        Step("Contents", expected: "Contents lists the chapters, marking the one being read.") { context in
+          try context.tap(ReaderAccessibilityID.contents)
+          try context.waitFor(ReaderAccessibilityID.contentsDone)
+        },
+        Step("Bookmarks", expected: "Bookmarks says there are none and offers to add one.", coverageExemptions: ReaderFlows.chapterText) { context in
+          try context.tap(ReaderAccessibilityID.contentsDone)
+          try context.waitForAbsence(ReaderAccessibilityID.contentsDone)
+          try context.showReaderControls()
+          try context.tap(ReaderAccessibilityID.bookmarks)
+          try context.waitFor(ReaderAccessibilityID.bookmarksDone)
+        },
+        Step("Add a bookmark", expected: "The sheet asks for an optional note, with Save and Cancel.") { context in
+          try context.tap(ReaderAccessibilityID.bookmarksAdd)
+          try context.waitFor(ReaderAccessibilityID.addBookmarkSave)
+        },
+        Step("Appearance", expected: "Appearance offers themes, type, spacing and the reading mode.", coverageExemptions: ReaderFlows.chapterText) { context in
+          try context.tap(ReaderAccessibilityID.addBookmarkCancel)
+          try context.waitForAbsence(ReaderAccessibilityID.addBookmarkSave)
+          if context.exists(ReaderAccessibilityID.bookmarksDone) { try context.tap(ReaderAccessibilityID.bookmarksDone) }
+          try context.waitForAbsence(ReaderAccessibilityID.bookmarksDone)
+          try context.showReaderControls()
+          try context.tap(ReaderAccessibilityID.appearance)
+          try context.waitFor(ReaderAccessibilityID.appearanceDone)
+        },
+        Step("Close the reader", expected: "The novel's page shows again.") { context in
+          try context.tap(ReaderAccessibilityID.appearanceDone)
+          try context.waitForAbsence(ReaderAccessibilityID.appearanceDone)
+          try context.showReaderControls()
+          try context.tap(ReaderAccessibilityID.close)
+          try context.waitFor(LibraryAccessibilityID.novelSection)
+        },
+      ]
+    ).run(in: self)
+  }
+}
+
+nonisolated final class ReaderSettingsTourFlows: XCTestCase {
+  @MainActor
+  func testShouldShowEverySettingsScreen() throws {
+    try Flow(
+      id: "reader.tour.settings", title: "Every settings screen renders", app: ReaderFlows.app, tags: ["tour", "settings"], launch: ReaderFlows.catalog,
+      steps: [
+        Step("Settings", expected: "Settings lists appearance, catalogs, updates, storage, sync and about.") { context in
+          try context.open("settings")
+          try context.waitFor(SettingsAccessibilityID.sources)
+        },
+        Step("Catalogs", expected: "The sample catalog is listed, with Add Catalog.") { context in
+          try context.tap(SettingsAccessibilityID.sources)
+          try context.waitFor(SettingsAccessibilityID.sourcesAdd)
+        },
+        Step("A catalog", expected: "The catalog's name, address, novel count, token and removal.") { context in
+          try context.tapFirstRow(startingWith: "\(SettingsAccessibilityID.sourceRowBase).row.")
+          try context.waitFor(SettingsAccessibilityID.sourceName)
+        },
+        Step("Add Catalog", expected: "The sheet asks for the catalog's address, a name and a token, with Test and its own Add and Cancel.") { context in
+          try context.goBack()
+          try context.tap(SettingsAccessibilityID.sourcesAdd)
+          try context.waitFor(SettingsAccessibilityID.addAddress)
+        },
+        Step("Updates", expected: "Update settings and the novels followed.") { context in
+          try context.tap(SettingsAccessibilityID.addCancel)
+          try context.waitForAbsence(SettingsAccessibilityID.addAddress)
+          try context.goBack()
+          try context.tap(SettingsAccessibilityID.updates)
+          try context.waitFor(SettingsAccessibilityID.wifiOnly)
+        },
+        Step("Storage", expected: "Storage says nothing is downloaded yet.") { context in
+          try context.goBack()
+          try context.reveal(SettingsAccessibilityID.storage).tap()
+          try context.waitFor(StorageAccessibilityID.total)
+        },
+        Step("About", expected: "About shows the app, its version and what leaves the device.") { context in
+          try context.goBack()
+          try context.reveal(SettingsAccessibilityID.about).tap()
+          try context.waitFor(ShellAccessibilityID.aboutAcknowledgements.rawValue)
+        },
+      ]
+    ).run(in: self)
+  }
+}
+
+nonisolated final class ReaderBrowseTourFlows: XCTestCase {
+  @MainActor
+  func testShouldShowBrowseAndSearch() throws {
+    try Flow(
+      id: "reader.tour.browse", title: "Browse, a catalog novel and search render", app: ReaderFlows.app, tags: ["tour", "browse"], launch: ReaderFlows.catalog,
+      steps: [
+        Step("Browse", expected: "The sample catalog's recent novels, tags and all its novels.") { context in
+          try context.open("browse")
+          try context.waitFor(BrowseAccessibilityID.allSection)
+        },
+        Step("Filters", expected: "Tag, language and recency filters.") { context in
+          try context.tap(BrowseAccessibilityID.filters)
+          try context.waitFor(BrowseAccessibilityID.anyTag)
+        },
+        Step("A catalog novel", expected: "The Glass Stair's page offers a download and to follow it.") { context in
+          try context.tap(BrowseAccessibilityID.anyTag)
+          try context.waitForAbsence(BrowseAccessibilityID.anyTag)
+          try context.tapCatalogRow(BrowseAccessibilityID.novelRowBase, novel: ReaderFlows.glassStair, because: "the catalog lists it")
+          try context.waitFor(BrowseAccessibilityID.novelDownload)
+        },
+        Step("Search", expected: "Search explains what it looks through and its index.") { context in
+          try context.open("search")
+          try context.waitFor(SearchAccessibilityID.prompt)
+        },
+        Step("Search the catalogs", expected: "Searching the catalogs for “glass” finds The Glass Stair.", coverageExemptions: ReaderFlows.activeSearch) { context in
+          try context.searchFor("glass")
+          try context.chooseSegment(1, of: SearchAccessibilityID.scope)
+          try context.waitUntil("a catalog result") { context.firstRow(startingWith: "\(SearchAccessibilityID.catalogRowBase).row.").exists }
+        },
+      ]
+    ).run(in: self)
+  }
+}
