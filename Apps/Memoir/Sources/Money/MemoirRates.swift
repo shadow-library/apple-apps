@@ -99,7 +99,7 @@ final class MemoirRates {
   }
 
   static func live() -> MemoirRates {
-    MemoirRates(client: liveClient())
+    MemoirRates(client: PeggedRatesClient(liveClient()))
   }
 
   nonisolated static func liveClient() -> any RatesClient {
