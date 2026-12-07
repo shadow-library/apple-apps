@@ -742,7 +742,7 @@ needs an entry in the manifest of every app that links it; `mise run privacy:che
 | `mise run uitest`         | UI-test flows on the iPhone 17 simulator and this Mac, and the review report (see UI-test harness) |
 | `mise run uitest:report`  | Rebuilds the report of an earlier UI-test run |
 | `mise run tokens`         | Regenerates design-token sources from `Design/tokens.json` |
-| `mise run icons:placeholder` | Redraws Novel Forge's, Memoir's and Reader's placeholder app icons |
+| `mise run icons`          | Redraws Novel Forge's, Memoir's and Reader's app icons (iOS light, dark and tinted, every Mac size) |
 | `mise run check:build-options` | Checks the store-build options in the generated manifests |
 | `mise run screenshots`    | Captures Catalog pages (see Screenshot harness)       |
 | `mise run catalog:publish` | Publishes a static Shadow Reader catalog from a folder of novels (`-- --source <dir> --out <dir> [--now <instant>] [--prune]`; see `Docs/catalog-hosting.md`) |

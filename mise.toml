@@ -22,9 +22,9 @@ run = "swift Scripts/check-build-options.swift"
 description = "Regenerate the design-token Swift sources from Design/tokens.json"
 run = "swift Scripts/generate-design-tokens.swift"
 
-[tasks."icons:placeholder"]
-description = "Redraw the placeholder app icons of Novel Forge, Memoir and Reader from Design/tokens.json"
-run = "swift Scripts/generate-placeholder-icons.swift"
+[tasks.icons]
+description = "Redraw the app icons of Novel Forge, Memoir and Reader (iOS light, dark and tinted, and every Mac size) from Design/tokens.json"
+run = "swift Scripts/generate-app-icons.swift"
 
 [tasks."test:packages"]
 description = "Run every package's tests with SwiftPM"

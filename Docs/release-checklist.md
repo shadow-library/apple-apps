@@ -117,8 +117,8 @@ what the apps do:
   contact address. Set them in App Store Connect and in each app's `AppIdentity` (`privacyPolicyURL`, `supportURL`, `contactAddress` in
   `NovelForgeIdentity.swift` and `MemoirIdentity.swift`); About shows a row only for a value that is set. The policy must agree with the About
   screen's "What leaves this device" and with the App Privacy labels.
-- [ ] Final icons: replace `AppIcon-1024.png` (1024 pixels, also the Mac's 512@2x) and `AppIcon-mac-512.png` in each app's
-  `Resources/Assets.xcassets/AppIcon.appiconset`, opaque. The current ones are placeholders from `mise run icons:placeholder`.
+- [ ] Final icons: `mise run icons` draws every app's set from `Scripts/generate-app-icons.swift`. Novel Forge and Reader carry the web apps'
+  book; Memoir's "M" is still a placeholder. The iOS light icon is opaque; the dark and tinted ones and the Mac sizes have transparency.
 - [ ] Categories: the App Store primary and secondary category in App Store Connect, and the Mac's `LSApplicationCategoryType` through
   `Project.app(category:)` (now Novel Forge Productivity, Memoir Lifestyle, both provisional).
 - [ ] Purpose strings: the camera wording of both apps and Memoir's Health wording in their `Project.swift` are drafts.
@@ -199,7 +199,7 @@ and no Health, and none of its screens has been run by automation yet, so its ha
   `VaultObject` record type deployed to Production in its container too (section 2's CloudKit schema step, once per container).
 - [ ] App Store Connect record "Shadow Reader" (`Project.app(displayName:)` in `Apps/Reader/Project.swift`), both platforms, primary category
   Books (`public.app-category.books` is already the Mac's `LSApplicationCategoryType`).
-- [ ] Final icon: replace the placeholder in `Apps/Reader/Resources/Assets.xcassets/AppIcon.appiconset` (opaque).
+- [ ] Icon: the web app's book, from `mise run icons`; check it on the home screen in light, dark and tinted.
 - [ ] `.novel` files: Reader declares `com.shadow.apps.novelforge.novel` as an imported type and Novel Forge exports it. Check on a device with
   only Reader installed and on one with both that a `.novel` file shows Reader's icon and "Open with Shadow Reader" (hardware checklist §2).
 
