@@ -19,7 +19,6 @@ enum PlanCardErrors {
     }
   }
 
-  // apps/novel-forge-server/src/classes/app-error-code.ts:40-43; PLN_009, JOB_002 and AI_024 (a plan job's run refused by its route) read as JobsErrors says
   static func headline(code: String) -> String? {
     switch code {
     case "PLN_006": String(localized: "Only the next chapter can be planned, and the story has moved on. Plan the chapter that’s next now.", table: "PlanCard")
@@ -33,7 +32,6 @@ enum PlanCardErrors {
     }
   }
 
-  /// apps/novel-forge-web/src/lib/plan-card.ts:337-357; the reference's PLN_001 and PLN_003 offer edits to the card, which this version cannot make.
   static func notice(_ notice: ChatCardNotice) -> PlanCardNotice {
     switch notice.error.detail {
     case "PLN_008":

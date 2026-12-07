@@ -1,19 +1,16 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/context/sections.ts:1
 enum ChatPackTier: String, Codable, Sendable {
   case canonical
   case approvedIntent = "approved_intent"
   case working
 }
 
-// apps/novel-forge-server/src/modules/ai/context/sections.ts:7
 enum ChatPackSegment: String, Codable, Sendable {
   case stable
   case volatile
 }
 
-// apps/novel-forge-server/src/modules/ai/context/sections.ts:9
 struct ChatPackSection: BudgetedSection, Codable, Equatable {
   var key: String
   var tier: ChatPackTier
@@ -40,14 +37,11 @@ struct ChatPackSection: BudgetedSection, Codable, Equatable {
   }
 }
 
-/// Own reason type: the persisted omission records keep `unresolved`, which `BudgetOmissionReason` does not.
-// apps/novel-forge-server/src/modules/ai/context/sections.ts:23
 enum ChatPackOmissionReason: String, Codable, Sendable {
   case budget
   case unresolved
 }
 
-// apps/novel-forge-server/src/modules/ai/context/sections.ts:23
 struct ChatPackOmission: Codable, Equatable, Sendable {
   var key: String
   var reason: ChatPackOmissionReason
@@ -65,7 +59,6 @@ struct ChatPackOmission: Codable, Equatable, Sendable {
 }
 
 extension ChatPackSection {
-  /// apps/novel-forge-server/src/modules/ai/context/pack-render.ts:316 (asStable)
   var asStable: ChatPackSection {
     var section = self
     section.segment = .stable
@@ -75,7 +68,6 @@ extension ChatPackSection {
 
 private let sectionSeparator = "\n\n---\n\n"
 
-// apps/novel-forge-server/src/modules/ai/context/sections.ts:46 (the prompt contract: never change a label's text)
 private let sectionLabels: [JSString: String] = [
   "prev_ending": "## PREVIOUS CHAPTER ENDING",
   "continuation_state": "## CONTINUATION STATE",
@@ -120,24 +112,20 @@ private let sectionLabels: [JSString: String] = [
   "handoff": "## WHERE THE STORY STANDS",
 ]
 
-// apps/novel-forge-server/src/modules/ai/context/sections.ts:92
 private func sectionLabel(_ key: String) -> String {
   if let label = sectionLabels[JSString(key)] { return label }
   let spaced = String(String.UnicodeScalarView(key.uppercased().unicodeScalars.map { $0 == "_" ? " " : $0 }))
   return "## " + spaced
 }
 
-// apps/novel-forge-server/src/modules/ai/context/sections.ts:96
 func renderSection(_ key: String, _ content: String) -> String {
   "\(sectionLabel(key))\n\n\(content)"
 }
 
-// apps/novel-forge-server/src/modules/ai/context/sections.ts:112
 func joinSections(_ sections: [ChatPackSection]) -> String {
   sections.map(\.rendered).joined(separator: sectionSeparator)
 }
 
-// apps/novel-forge-server/src/modules/ai/context/sections.ts:117
 func splitSegments(_ sections: [ChatPackSection]) -> (renderedStable: String, renderedVolatile: String) {
   (joinSections(sections.filter { $0.segment == .stable }), joinSections(sections.filter { $0.segment != .stable }))
 }

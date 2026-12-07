@@ -4,7 +4,6 @@ import Observation
 import ShadowAppShell
 import ShadowStore
 
-/// memoir-web `ExpenseDetailScreen`: one expense with its amount at home, the rate it is fixed to, its edit history, and delete with undo.
 @MainActor
 @Observable
 final class ExpenseDetailModel {
@@ -96,7 +95,6 @@ final class ExpenseDetailModel {
     history.state.value?.entries.contains { if case .cycleConfirmed = $0.action { true } else { false } } ?? false
   }
 
-  /// memoir-web `isRestorable`: an expense with a receipt or one a subscription cycle wrote is not offered back.
   var canUndoDelete: Bool {
     guard let expense else { return false }
     return expense.receipt == nil && !isCycleExpense
@@ -161,7 +159,6 @@ final class ExpenseDetailModel {
     recordedDeletion = nil
   }
 
-  /// memoir-web `describeAuditEntry`, newest first, one line per moved field.
   func historyLines(locale: Locale) -> [HistoryLine] {
     guard let history = history.state.value else { return [] }
     let currency = expense?.currency ?? deletion?.snapshot.currency
@@ -199,7 +196,6 @@ final class ExpenseDetailModel {
     currency.map { MoneyText.formatted(minor, $0, locale: locale) } ?? String(minor)
   }
 
-  /// memoir-web `describeAuditChange`.
   private func describe(_ change: ExpenseFieldChange, currency: CurrencyCode?, locale: Locale) -> String {
     let amount = { (minor: Int64) in currency.map { MoneyText.formatted(minor, $0, locale: locale) } ?? String(minor) }
     let quoted = { (text: String) in String(localized: "“\(text)”", table: "Money") }

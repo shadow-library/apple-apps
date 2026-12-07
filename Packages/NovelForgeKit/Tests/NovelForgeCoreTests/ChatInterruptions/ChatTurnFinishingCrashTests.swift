@@ -135,8 +135,6 @@ struct ChatTurnFinishingCrashTests {
     try await Crash.expectSettled(engine, relaunched.store)
   }
 
-  // Killed inside staging, after the applied side committed and before its cards: the author's words stand applied once, and the reply says the suggestions
-  // were not saved (turn-proposals.ts:160), since the recovery reads only the steps that committed and never stages the change set again
   @Test func shouldApplyOnceAndSayTheCardsAreMissingWhenKilledBetweenTheStagingTransactions() async throws {
     let vault = try await CrashVault.make()
     defer { vault.remove() }

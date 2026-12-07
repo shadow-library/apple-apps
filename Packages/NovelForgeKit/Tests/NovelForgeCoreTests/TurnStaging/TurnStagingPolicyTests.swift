@@ -74,7 +74,6 @@ struct TurnStagingPolicyTests {
     #expect(TurnRewriteAnchoring.droppedNote(anchored.dropped) == "Forge left out a passage rewrite:\n- “lamp” in chapter 4: its draft cannot be read on this device.")
   }
 
-  // turn-proposals.spec.ts:192
   @Test func shouldNeverShowTheAuthorTheTextOfAFailureOfTheStore() {
     #expect(TurnStagingFlow.failureNote(ProposalStagingError.store(.invalidChange("disk full at /var/db"))) == applyFailedNote)
     #expect(TurnStagingFlow.failureNote(ProposalApplyError.apply(.domain(.store(.invalidChange("disk full"))))) == applyFailedNote)
@@ -83,7 +82,6 @@ struct TurnStagingPolicyTests {
     #expect(TurnStagingFlow.failureNote(ProposalStagingError.notAllowed(problems: ["x"])).hasPrefix("Change-set operation not allowed for this scope"))
   }
 
-  // turn-proposals.spec.ts:163
   @Test func shouldRefuseASplitWhoseSourcesAreMisalignedBeforeStagingAnything() async throws {
     let ops = try changeOps(#"{"op":"milestone.upsert","milestoneKey":"heist","label":"The heist"}"#)
     let split = ChangeSetSplit(ops: ops, direct: ops, cards: [], sources: [], dispositions: [.direct(index: 0, source: .idea)], held: .none)
@@ -93,7 +91,6 @@ struct TurnStagingPolicyTests {
     #expect(steps.calls == 0)
   }
 
-  // turn-proposals.spec.ts:207
   @Test func shouldKeepTheAppliedChangeWhenTheCardsCannotBeSavedAfterIt() async throws {
     let ops = try changeOps(
       #"{"op":"milestone.upsert","milestoneKey":"heist","label":"The heist"}"#, #"{"op":"milestone.remove","milestoneKey":"rise"}"#)

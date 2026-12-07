@@ -6,9 +6,6 @@ import ShadowJobs
 import ShadowStore
 import ShadowText
 
-/// A judge or editorial review of one named revision as a job (apps/novel-forge-server/src/modules/review/chapter-review.service.ts:143-154, 236-305):
-/// `prepare` reads the text, the author's settled answers and the writer pack and keeps the prompt in the checkpoint; `review` makes the one model call and
-/// appends the review in the transaction that ends the attempt, so a resumed attempt never stores it twice.
 enum ReviewPipeline {
   static let version = 1
   static let definition = NovelPipelineDefinition.ready(
@@ -141,12 +138,9 @@ extension ReviewJobState {
     }
   }
 
-  /// chapter-review.service.ts:261 and review-records.ts:62: isolated prose, or a review that ran unrestricted.
   var isolated: Bool { source.isolated || unrestricted }
 }
 
-/// A job reviews the revision it was requested for, read when it runs, where the reference re-reads the chapter as it then stands
-/// (chapter-review.service.ts:236-237); a review of a revision the head has since left is stored stale and gates nothing.
 struct ReviewPrepareStep: JobStep {
   func run(_ state: JSONValue, in context: JobStepContext) async throws -> AttemptStepOutput {
     guard let payload = try? JSONDecoder().decode(ReviewJobPayload.self, from: CanonicalJSON.encode(context.payload)), let kind = payload.reviewKind else {
@@ -190,8 +184,6 @@ struct ReviewPrepareStep: JobStep {
     return AttemptStepOutput(state: try prepared.json, next: ReviewStep.review.rawValue)
   }
 
-  /// chapter-review.service.ts:313-335: the facts locked from the reader and those hidden from the point-of-view cast, the give-away words the prose
-  /// already holds, and the task the judge reads.
   static func judgeInputs(
     body: String, chapter: Int, chapterBrief: String?, endingContract: String, locked: [DisclosureFact], world: WriterPackWorld, settled: [SettledFinding]
   ) throws(ReviewJobError) -> ReviewJobState.Judge {
@@ -217,7 +209,6 @@ struct ReviewPrepareStep: JobStep {
       leaks: leaks.map { ReviewJobState.Judge.Leak(factKey: $0.factKey, term: $0.term, excerpt: $0.excerpt) })
   }
 
-  /// A JavaScript `Map` keyed by fact key: the first fact's position, the last one's value (chapter-review.service.ts:543-545).
   static func uniqueFacts(_ facts: [DisclosureFact]) -> [DisclosureFact] {
     var order: [String] = []
     var byKey: [String: DisclosureFact] = [:]
@@ -247,8 +238,6 @@ struct ReviewCallStep: JobStep {
     }
   }
 
-  /// chapter-review.service.ts:337-365, tool-free (tool-loop.ts:45-48; orchestrator decision 5): a reply the full judge schema (`JudgeReport`) cannot read is
-  /// asked once more with the same messages (:351-355), and one still unreadable stores a failed review.
   private func judge(_ judge: ReviewJobState.Judge, _ prepared: ReviewJobState, route: ChapterCallRoute, in context: JobStepContext) async throws -> (
     ReviewOutcome, [UUID]
   ) {
@@ -275,8 +264,6 @@ struct ReviewCallStep: JobStep {
 
   private static let logger = Logger(category: "chapter.review")
 
-  /// The judge prompt's JSON response format where the route's model takes a native schema (model-router.service.ts:386, 406), in the form it can be sent;
-  /// otherwise the plain text the judge's own instructions already shape as JSON.
   static func judgeRequest(_ prompt: ChapterPromptRequest, for call: RoutedCall) -> ModelRequest {
     var request = prompt.modelRequest(model: call.route.model, maxOutputTokens: call.route.maxOutputTokens, effort: call.route.effort)
     guard case .json(let name, let schema) = request.format, call.route.supportsNativeSchema, let native = StructuredSchema.nativeForm(of: schema) else {
@@ -287,7 +274,6 @@ struct ReviewCallStep: JobStep {
     return request
   }
 
-  // apps/novel-forge-server/src/modules/review/chapter-review.service.ts:368-384
   private func editorial(_ editorial: ReviewJobState.Editorial, _ prepared: ReviewJobState, route: ChapterCallRoute, in context: JobStepContext) async throws -> (
     ReviewOutcome, [UUID]
   ) {

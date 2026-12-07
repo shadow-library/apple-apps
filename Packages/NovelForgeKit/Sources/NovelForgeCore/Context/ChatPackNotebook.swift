@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts
 extension ChatPack {
   private struct LineGroup {
     var heading: String
@@ -14,7 +13,6 @@ extension ChatPack {
     static let whitespaceRun = ProseRegex.literal(#"\s+"#, "g")
   }
 
-  // novel-chat-context.ts:123
   private static func fitGroups(_ groups: [LineGroup], maxTokens: Int, leftOut: String) -> String {
     var used = leftOutNoteTokens
     var omitted = 0
@@ -39,17 +37,14 @@ extension ChatPack {
     return rendered.joined(separator: "\n\n")
   }
 
-  // novel-chat-context.ts:147
   private static func isDecidedKind(_ kind: LedgerEntryKind) -> Bool {
     kind == .decision || kind == .system
   }
 
-  // novel-chat-context.ts:157
   private static func isTurnedDownIdea(_ entry: ChatPackLedgerEntry) -> Bool {
     entry.kind == .rejected && present(entry.ideaId) != nil && entry.rejectionScope != nil
   }
 
-  // novel-chat-context.ts:151
   private static func turnedDownScope(_ scope: LedgerRejectionScope) -> String {
     switch scope {
     case .never: "never"
@@ -58,8 +53,6 @@ extension ChatPack {
     }
   }
 
-  /// The reference slices by UTF-16 unit; a cut through a surrogate pair leaves a lone surrogate there and drops the half here.
-  // novel-chat-context.ts:162
   private static func turnedDownGroup(_ entries: [ChatPackLedgerEntry]) -> LineGroup {
     let ideas = entries.filter(isTurnedDownIdea)
     let recent = Array(ideas.suffix(turnedDownLimit))
@@ -72,24 +65,20 @@ extension ChatPack {
     return LineGroup(heading: "### Suggestions the author turned down — do not offer them again, nor close variants\(shown)", lines: lines)
   }
 
-  // novel-chat-context.ts:174
   private static func decisionLine(_ entry: ChatPackLedgerEntry) -> String {
     let why = present(entry.why).map { " — why: \($0)" } ?? ""
     let forWriter = present(entry.writerLine).map { " — for the writer: \($0)" } ?? ""
     return "- \(entry.topic): \(entry.statement)\(why)\(forWriter)"
   }
 
-  // novel-chat-context.ts:180
   private static func directionLine(_ entry: ChatPackLedgerEntry) -> String {
     "- [\(entry.topic)] \(entry.statement)\(present(entry.why).map { " — \($0)" } ?? "")"
   }
 
-  // novel-chat-context.ts:184
   private static func isAuthorsOwn(_ entry: ChatPackLedgerEntry) -> Bool {
     entry.kind == .direction || (isDecidedKind(entry.kind) && entry.decidedBy == .author)
   }
 
-  // novel-chat-context.ts:189
   static func renderNotebook(_ all: [ChatPackLedgerEntry], maxTokens: Int = Cap.notebook) -> String {
     let entries = all.filter { NotebookTopics.isVisibleInNotebook($0.topic) }
     if entries.isEmpty { return "Nothing has been decided yet." }

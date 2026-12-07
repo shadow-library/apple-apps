@@ -14,8 +14,6 @@ enum FinalChapterAmendmentMember: String, CaseIterable, FieldName {
   case summary
 }
 
-/// The finalize review a commit applied (apps/novel-forge-server/src/modules/finalize-review/finalize-review-gate.ts:143-181): the effective change of every kept
-/// item in the review's order, in the shape `ProposedChange` reads, and the milestone keys the plan claims that the answers leave unreached.
 public struct CanonReview: Sendable, Equatable {
   public var id: UUID
   public var kept: [[String: JSONValue]]
@@ -51,7 +49,6 @@ extension CanonReview: JSONRepresentable {
   }
 }
 
-// apps/novel-forge-server/src/modules/ai/graphs/chapter-finalization.graph.ts:140
 public struct Canon: Sendable, Equatable {
   public var draftRevision: String?
   public var planRevision: String?
@@ -66,7 +63,6 @@ public struct Canon: Sendable, Equatable {
   public var contract: ChapterContract
   public var disclosed: [String]?
   public var review: CanonReview?
-  /// What the reference ledgers at approval (apps/novel-forge-server/src/common/provisional-knowledge.ts:51-96), frozen here at finalize.
   public var knowledge: [KnowledgeReveal]?
   public private(set) var unrecognised: [String: JSONValue]
 
@@ -202,7 +198,6 @@ public struct FinalChapterText: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/generation/chapter-amend.dto.ts:6; `canon` is the digest of the canon it was made against, so an amendment of a canon that lost never shows
 public struct FinalChapterAmendment: RevisionBody, Sendable {
   public let canon: String
   public var text: FinalChapterText

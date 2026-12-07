@@ -37,7 +37,6 @@ struct QuestActionCompletion {
   let offersUndo: Bool
 }
 
-/// The action list and each action's own step (`quest-actions.tsx`): a sheet that stays open on a failure and closes once the change is written.
 struct QuestActionSheet<Host: QuestActionHosting>: View {
   private static var utc: TimeZone { TimeZone(identifier: "UTC") ?? .gmt }
   private static var quarterHour: Int { 15 }

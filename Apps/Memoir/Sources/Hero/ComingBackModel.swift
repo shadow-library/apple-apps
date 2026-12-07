@@ -34,7 +34,6 @@ final class ComingBackModel {
     }
   }
 
-  /// The staged mode, unless it is the one already in force (`pendingValue` in `synced-account-provider.ts`).
   var stagedIntensity: IntensityMode? {
     guard let value = comingBack.state.value, let pending = value.pendingIntensityMode, pending != value.intensityMode else { return nil }
     return pending

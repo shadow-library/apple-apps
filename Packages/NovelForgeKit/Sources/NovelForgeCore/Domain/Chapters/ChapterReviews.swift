@@ -33,7 +33,6 @@ public enum ChapterReviewError: ShadowError, Equatable {
     }
   }
 
-  // apps/novel-forge-server/src/classes/app-error-code.ts:251-257
   public var errorDescription: String? {
     switch self {
     case .reviewNotFound: "Review not found"
@@ -55,8 +54,6 @@ public enum ChapterReviewError: ShadowError, Equatable {
   }
 }
 
-/// The text a review reads: the draft at a revision, or the final chapter's text as amendments left it under the revision its canon took
-/// (apps/novel-forge-server/src/modules/review/review-records.ts:88-122). `isolated` is the prose's own flag.
 struct ReviewSource: Codable, Equatable, Sendable {
   var draftRevision: String?
   var body: String
@@ -78,7 +75,6 @@ public struct ChapterReviewView: Sendable, Equatable {
   public let openBlocking: Int
 }
 
-/// apps/novel-forge-server/src/modules/review/chapter-review.service.ts:161-174: the newest review of each kind, then the chapter's last 50, newest first.
 public struct ChapterReviewList: Sendable, Equatable {
   public let chapter: Int
   public let currentRevision: String?
@@ -87,13 +83,9 @@ public struct ChapterReviewList: Sendable, Equatable {
   public let unreadable: Int
 }
 
-/// Reviews of a chapter as it stands, each bound to the text it read; they never edit prose. Whether an open blocking finding of the latest judge review
-/// holds the chapter is the lifecycle's derivation, which reads these records, so no write here touches the draft (chapter-review.service.ts:480-521).
 public enum ChapterReviews {
-  // apps/novel-forge-server/src/modules/review/review-records.ts:9
   public static let kindOrder: [ChapterReviewKind] = [.judge, .editorial, .mechanics, .readability]
 
-  // apps/novel-forge-server/src/modules/review/chapter-review.service.ts:108-110
   static let modelKinds: Set<ChapterReviewKind> = [.judge, .editorial]
   static let historyLimit = 50
   static let mechanicalPriorWindow = 10
@@ -135,7 +127,6 @@ public enum ChapterReviews {
     return ReviewSource(draftRevision: record.canon.draftRevision, body: record.text.body, isolated: record.canon.isolated, final: true)
   }
 
-  /// The chapter plan's head, which carries the chapter's content mode (chapter-route.ts:34).
   static func plan<Transaction: StateReading & ~Copyable>(novel: UUID, chapter: Int, in transaction: borrowing Transaction) throws(ChapterReviewError) -> ChapterPlanContent? {
     let ref = try domain { () throws(DomainError) in try ChapterRefs.plan(novel: novel, chapter: chapter) }
     guard let entry = try readable(try stored { () throws(StoreError) in try ChapterPlanRecord.read(ref, in: transaction) }, ref: ref), !entry.isRemoved else {
@@ -144,7 +135,6 @@ public enum ChapterReviews {
     return entry.record.content
   }
 
-  /// Whether a generate job for the chapter is queued or running; both count, so the answer does not depend on `now` (generation.service.ts:242-243).
   static func isGenerating(novel: UUID, chapter: Int, at now: Date, in transaction: ReadTransaction) throws(ChapterReviewError) -> Bool {
     let activity = try stored { () throws(StoreError) in
       try JobActivity.load(JobActivityQuery(novel: novel, now: LeaseInstant(date: now, source: .device)), in: transaction)
@@ -153,15 +143,12 @@ public enum ChapterReviews {
     return generating.contains(chapter)
   }
 
-  /// chapter-review.service.ts:410-415.
   static func reviewable(novel: UUID, chapter: Int, at now: Date, in transaction: ReadTransaction) throws(ChapterReviewError) -> ReviewSource {
     guard let source = try source(novel: novel, chapter: chapter, in: transaction) else { throw .nothingToReview(chapter) }
     if !source.final, try isGenerating(novel: novel, chapter: chapter, at: now, in: transaction) { throw .generating(chapter) }
     return source
   }
 
-  /// Whether a review of `source` quotes prose standard models must not read: the prose is isolated, or the chapter's mode or the run made it unrestricted
-  /// (chapter-review.service.ts:261, review-records.ts:62). A plan mode this version cannot read counts as unrestricted.
   static func isolated(_ source: ReviewSource, plan: ChapterPlanContent?, unrestricted: Bool) -> Bool {
     guard !unrestricted, !source.isolated else { return true }
     switch plan?.contentMode {
@@ -170,7 +157,6 @@ public enum ChapterReviews {
     }
   }
 
-  /// chapter-review.service.ts:443-468: the newest review that raised a finding decides whether the author's answer to it still stands.
   static func settled<Transaction: StateReading & ~Copyable>(
     novel: UUID, chapter: Int, kind: ChapterReviewKind, text: ReviewedText, in transaction: borrowing Transaction
   ) throws(ChapterReviewError) -> [SettledFinding] {
@@ -207,9 +193,6 @@ public enum ChapterReviews {
     return records
   }
 
-  /// Appends the review once: a review already stored under `id` stands and false is returned. The author's answers to the same findings on the same text
-  /// carry onto it, read in this transaction and written before the append, so the review is never seen without them (chapter-review.service.ts:252-275,
-  /// 470-478).
   @discardableResult
   static func append(
     _ outcome: ReviewOutcome, kind: ChapterReviewKind, novel: UUID, chapter: Int, source: ReviewSource, isolated: Bool, id: UUID, job: EntityKey? = nil,
@@ -238,7 +221,6 @@ public enum ChapterReviews {
     return true
   }
 
-  /// The quick kinds, which call no model, on any device (chapter-review.service.ts:143-144, 244-245). Returns the stored review's id.
   static func runDirect(
     _ kind: ChapterReviewKind, novel: UUID, chapter: Int, source: ReviewSource, unrestricted: Bool, id: UUID, in transaction: inout WriteTransaction
   ) throws(ChapterReviewError) -> UUID {
@@ -255,7 +237,6 @@ public enum ChapterReviews {
     return id
   }
 
-  /// chapter-review.service.ts:386-395: the last ten earlier final chapters that are not isolated, newest first, then those with prose.
   private static func priorBodies(novel: UUID, chapter: Int, in transaction: borrowing WriteTransaction) throws(ChapterReviewError) -> [String] {
     var bodies: [String] = []
     for earlier in stride(from: chapter - 1, through: 1, by: -1) where bodies.count < mechanicalPriorWindow {
@@ -271,8 +252,6 @@ public enum ChapterReviews {
     return ResolvedWordTarget.resolve(novelRecord?.wordTarget)
   }
 
-  /// chapter-review.service.ts:181-200. An answer equal to the stored one is not written again, so a carried remedy keeps the clock it had when its review
-  /// was recorded and an approval bound to that moment is not reset by a repeated answer.
   static func setRemedy(
     novel: UUID, chapter: Int, review id: UUID, finding findingID: String, action: ReviewRemedyAction, reason: String?, in transaction: inout WriteTransaction
   ) throws(ChapterReviewError) {
@@ -285,14 +264,12 @@ public enum ChapterReviews {
     try stored { () throws(StoreError) in _ = try ReviewRemedyRecord.set(novel: novel, review: id, finding: finding.id, remedy, in: &transaction) }
   }
 
-  /// chapter-review.service.ts:202-212: the finding is open again and stops carrying to later reviews.
   static func clearRemedy(novel: UUID, chapter: Int, review id: UUID, finding findingID: String, in transaction: inout WriteTransaction) throws(ChapterReviewError) {
     let (review, finding) = try answerable(novel: novel, chapter: chapter, review: id, finding: findingID, in: transaction)
     guard try remedy(of: review, finding: finding.id, in: transaction) != nil else { return }
     try stored { () throws(StoreError) in _ = try ReviewRemedyRecord.clear(novel: novel, review: id, finding: finding.id, in: &transaction) }
   }
 
-  // apps/novel-forge-server/src/modules/review/chapter-review.service.ts:421-441
   private static func answerable(
     novel: UUID, chapter: Int, review id: UUID, finding findingID: String, in transaction: borrowing WriteTransaction
   ) throws(ChapterReviewError) -> (ChapterReviewRecord, ReviewFinding) {

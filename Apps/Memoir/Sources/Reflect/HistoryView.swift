@@ -4,8 +4,6 @@ import ShadowDesignSystem
 import ShadowStore
 import SwiftUI
 
-/// `features/history/index.tsx`: one stream of everything logged, newest first, filtered by kind, searched, paged, and a record's details beside it on a
-/// wide screen or pushed on a narrow one.
 struct HistoryView: View {
   @State private var model: HistoryModel
   private let context: MemoirScreenContext

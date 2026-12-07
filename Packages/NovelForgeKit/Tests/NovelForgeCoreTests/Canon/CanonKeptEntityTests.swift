@@ -187,7 +187,6 @@ struct CanonKeptEntityTests {
     #expect(CanonBinding.liveSince("zoe\u{308}", record: nil, keptAsNew: [JSString("zo\u{EB}"): kept]) == nil)
   }
 
-  // Accepted deviation: the reference deletes kael's rows with it (knowledge.ts, entity_id cascades) and a recreated kael starts fresh
   @Test func shouldGiveAKeptNewEntityRemovedAndCreatedAgainItsCanonsRowsBack() async throws {
     let reconciler = try Projection.reconciler()
     let store = try Projection.store(reconciler)

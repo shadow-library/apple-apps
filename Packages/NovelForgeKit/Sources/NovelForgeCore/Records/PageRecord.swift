@@ -7,7 +7,6 @@ enum PageContentMember: String, CaseIterable, FieldName {
   case body
 }
 
-// apps/novel-forge-server/src/database/schemas/bible.ts:23
 public struct PageContent: RevisionBody, Sendable {
   public var frontmatter: [String: JSONValue]?
   public var body: String?

@@ -9,7 +9,6 @@ public struct DateSpan: Sendable, Hashable {
     self.end = end
   }
 
-  /// `count` days ending on `last`, as memoir-web's `daysBack` lists them.
   public static func trailing(_ count: Int, endingOn last: LocalDate) -> DateSpan? {
     guard count >= 1, let first = last.adding(days: 1 - count) else { return nil }
     return DateSpan(start: first, end: last)
@@ -39,7 +38,6 @@ public struct DateSpan: Sendable, Hashable {
   }
 }
 
-/// One day's value in a series; `nil` is a day with nothing logged, which memoir-web shows as blank rather than zero.
 public struct DayValue<Value: Sendable & Hashable>: Sendable, Hashable {
   public let date: LocalDate
   public let value: Value?

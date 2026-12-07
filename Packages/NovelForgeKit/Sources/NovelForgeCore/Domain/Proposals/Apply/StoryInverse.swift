@@ -3,7 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/apply/premise.handler.ts:9-11 and the fields of the projects row each one restores
 enum PremiseField: String, CaseIterable, Sendable {
   case premise
   case brief
@@ -76,7 +75,6 @@ struct VolumeRestore: Sendable, Equatable {
     body = try members.nullable("body", \.stringValue)
   }
 
-  // volume.handler.ts:16
   var json: OrderedJSONObject {
     inverseOp(
       .volumeUpsert,
@@ -87,7 +85,6 @@ struct VolumeRestore: Sendable, Equatable {
   }
 }
 
-/// A milestone's reached and planned states are derived from the chapters that claim it, so only its authored fields come back (milestone.handler.ts:22).
 struct MilestoneRestore: Sendable, Equatable {
   let milestone: String
   let label: String
@@ -114,8 +111,6 @@ struct MilestoneRestore: Sendable, Equatable {
   }
 }
 
-/// Every field explicit (fact.handler.ts:24): an omitted one would merge as "keep". A missing writer note is null rather than the reference's empty string, so
-/// an empty note comes back empty.
 struct FactRestore: Sendable, Equatable {
   let fact: String
   let text: String
@@ -152,7 +147,6 @@ struct FactRestore: Sendable, Equatable {
     allowedClues = try members.nullable("allowedClues", inverseStrings)
   }
 
-  // fact.handler.ts:16
   var json: OrderedJSONObject {
     inverseOp(
       .factUpsert,
@@ -164,7 +158,6 @@ struct FactRestore: Sendable, Equatable {
   }
 }
 
-/// promise.handler.ts:13-19: the label, status and paid-off chapter a promise.update or drop changes; the last advanced chapter has no native field.
 struct PromiseRestore: Sendable, Equatable {
   let promise: PromiseRef
   let label: String?
@@ -193,7 +186,6 @@ struct PromiseRestore: Sendable, Equatable {
     chapter = try members.nullable("restoreChapterColumn", inverseInt)
   }
 
-  // promise.handler.ts:100
   var json: OrderedJSONObject {
     inverseOp(.promiseUpdate, promiseKey(promise) + [("restoreLabel", optionalText(label)), ("restoreStatus", .string(status)), ("restoreChapterColumn", optionalNumber(chapter))])
   }
@@ -223,7 +215,6 @@ struct PayoffRestore: Sendable, Equatable {
     dormant = try members.required("dormant", inverseBool)
   }
 
-  // promise.handler.ts:89
   var json: OrderedJSONObject {
     inverseOp(
       .promiseSetPayoff,
@@ -284,7 +275,6 @@ enum StoryRestore: Sendable, Equatable {
     case .factRemoval(let key): inverseOp(.factRemove, [("factKey", .string(key))])
     case .promise(let restore): restore.json
     case .payoff(let restore): restore.json
-    // promise.handler.ts:85: a drop that deletes, since the promise did not exist before the change
     case .promiseDeletion(let promise): inverseOp(.promiseDrop, promiseKey(promise) + [("hardDelete", .bool(true))])
     }
   }

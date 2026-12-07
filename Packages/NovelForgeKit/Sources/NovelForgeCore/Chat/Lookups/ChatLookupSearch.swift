@@ -43,7 +43,6 @@ struct ChatLookupSearch: Sendable {
     }
   }
 
-  // tools/search-lore.tool.ts:21-23
   private func lore(_ retrieval: NovelRetrieval, query: String, kinds: [String]?) async throws(CancellationError) -> String {
     let hits = try await search { () async throws(RetrievalError) in try await retrieval.searchLore(novel: novel, query: query, k: NovelRetrieval.defaultLoreK, kinds: kinds) }
     guard !hits.isEmpty else { return noLore }
@@ -53,7 +52,6 @@ struct ChatLookupSearch: Sendable {
     }.joined(separator: "\n")
   }
 
-  // tools/search-prose.tool.ts:21-23
   private func prose(_ retrieval: NovelRetrieval, query: String, k: Int?) async throws(CancellationError) -> String {
     let hits = try await search { () async throws(RetrievalError) in
       try await retrieval.searchProse(novel: novel, query: query, k: min(k ?? NovelRetrieval.defaultProseK, ChatLookups.maximumProseK))

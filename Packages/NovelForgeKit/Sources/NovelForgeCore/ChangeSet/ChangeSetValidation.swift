@@ -34,7 +34,6 @@ struct ChangeSetValidation: Sendable {
 
 private let maximumSafeInteger: Int64 = 9_007_199_254_740_991
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set-validation.ts:220
 let pluginAllowedOps: [OpType] = [.entityUpsert, .entityRemove, .factUpsert, .factRemove, .bibleDocumentUpsert, .bibleDocumentRemove, .briefUpdate]
 
 private let briefStructureFields = ["volumeKey", "contentMode", "claimedMilestones", "isEnding"]
@@ -57,7 +56,6 @@ extension RawRepresentable where Self: CaseIterable, RawValue == String {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set-validation.ts:22
 private func matches(_ value: OrderedJSON?, _ kind: OpFieldKind) -> Bool {
   guard let value else { return false }
   if case .null = value, kind.admitsNull { return true }
@@ -120,7 +118,6 @@ private func isBlankOrNotString(_ value: OrderedJSON) -> Bool {
   return text.jsTrim().isEmpty
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set-validation.ts:33
 private func endingContractErrors(_ value: OrderedJSON?, path: String) -> [String] {
   guard let contract = value?.objectValue else { return ["\(path): endingContract must be an object"] }
   var errors: [String] = []
@@ -132,7 +129,6 @@ private func endingContractErrors(_ value: OrderedJSON?, path: String) -> [Strin
   return errors
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set-validation.ts:44
 private func knowledgeContractErrors(_ value: OrderedJSON, path: String) -> [String] {
   guard let contract = value.objectValue else { return ["\(path): knowledgeContract must be an object"] }
   var errors = contract.keys.filter { !$0.jsEquals("pov") && !$0.jsEquals("learns") }.map { "\(path): unexpected field 'knowledgeContract.\($0)'" }
@@ -154,7 +150,6 @@ private func knowledgeContractErrors(_ value: OrderedJSON, path: String) -> [Str
   return errors
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set-validation.ts:74
 private func passageRewriteErrors(_ record: OrderedJSONObject) -> [String] {
   var errors: [String] = []
   if case .string(let passage)? = record["passage"], passage.jsTrim().isEmpty { errors.append("passage must not be blank") }
@@ -167,7 +162,6 @@ private func passageRewriteErrors(_ record: OrderedJSONObject) -> [String] {
   return errors
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set-validation.ts:89
 private func normalizedBibleDocument(_ record: OrderedJSONObject) -> OrderedJSONObject {
   var section = record["section"]
   var slug = record["slug"]
@@ -193,7 +187,6 @@ private func normalizedBibleDocument(_ record: OrderedJSONObject) -> OrderedJSON
   return OrderedJSONObject(pairs)
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set-validation.ts:107
 private func entityMaterializationErrors(_ items: [OrderedJSON], allowedOps: [OpType]?) -> [String] {
   if let allowedOps, !allowedOps.contains(.entityUpsert) { return [] }
   let records = items.compactMap(\.objectValue)
@@ -338,7 +331,6 @@ private func itemErrors(_ item: OrderedJSON, index: Int, allowedOps: [OpType]?) 
   return structuralErrors(record, op: op, path: path) + specificErrors(record, op: op, path: path)
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set-validation.ts:139
 func validateChangeSet(_ value: OrderedJSON, allowedOps: [OpType]? = nil, options: ChangeSetValidationOptions = ChangeSetValidationOptions()) -> ChangeSetValidation {
   guard case .array(let original) = value else { return ChangeSetValidation(errors: ["changeSet must be an array of operations"], value: value) }
   guard !original.isEmpty else { return ChangeSetValidation(errors: ["changeSet must contain at least one operation"], value: value) }
@@ -351,7 +343,6 @@ func validateChangeSet(_ value: OrderedJSON, allowedOps: [OpType]? = nil, option
   return ChangeSetValidation(errors: errors, value: .array(items))
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set-validation.ts:233
 func validatePluginChangeSet(_ value: OrderedJSON) -> ChangeSetValidation {
   let validation = validateChangeSet(value, allowedOps: pluginAllowedOps)
   guard case .array(let items) = validation.value else { return validation }

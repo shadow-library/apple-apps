@@ -65,7 +65,7 @@ struct ChapterRouteTests {
   private let fixture: Fixture
 
   init() throws {
-    fixture = try ReferenceFixture.decode(from: "chapter-route/chapter-route.json")
+    fixture = try FixtureFile.decode(from: "chapter-route/chapter-route.json")
   }
 
   @Test

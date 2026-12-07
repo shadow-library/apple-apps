@@ -24,10 +24,6 @@ struct WriterPackLoad: Equatable, Sendable {
   var minorNames: [String] = []
 }
 
-/// The vault as `forChapter` reads it, in one read. A final chapter's reached milestones, volume and contract come from its canon, the rest of its plan from the plan head;
-/// drafts are read at their committed head, as a pipeline pins them. Character states and relationships are what the winning canons' reviews kept; the vault
-/// keeps no aliases or world facts yet.
-// apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:196-222 and the loaders it calls
 enum WriterPackLoader {
   private static let chapterTables = [ChapterLifecycleEntry.databaseTableName, FinalChapterEntry.databaseTableName, IndexedRecord.databaseTableName]
   private static let knowledgeTables = [CharacterKnowledgeEntry.databaseTableName]
@@ -200,7 +196,6 @@ enum WriterPackLoader {
         case .readable(let head) = try DraftRecord.readHead(ref, in: transaction), !head.isRemoved
       else { continue }
       let content = head.record.content
-      // The vault returns state members in sorted key order; the reference's jsonb orders them shortest first, so neither keeps the writer's order.
       chapters.drafts.append(
         WriterPackDraft(
           chapter: entry.chapter, body: content.body, summary: content.summary, state: content.state.map { OrderedJSON(.object($0)) }, isolated: content.isolated,

@@ -38,7 +38,6 @@ enum FinanceVectors {
     return Dictionary(uniqueKeysWithValues: list.cases.filter { $0.file == file && $0.function == function }.map { ($0.id, $0) })
   }
 
-  /// Every vector must equal the reference, except a listed divergence, which must equal the exact model and differ from the reference.
   static func check(
     _ file: String, _ function: String, sourceLocation: SourceLocation = #_sourceLocation, evaluate: (FixtureValue) async throws -> FixtureValue
   ) async throws {

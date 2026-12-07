@@ -2,7 +2,6 @@
 public struct ExchangeRate: Hashable, Sendable, CustomStringConvertible {
   public static let maximumScale = 18
   public static let maximumDigits = 18
-  /// apps/memoir-server/src/database/schemas/finance.ts: `fx_rates.rate` is `numeric(18, 8)`, so the reference keeps eight decimal places.
   public static let storedScale = 8
 
   public let significand: Int64
@@ -17,7 +16,6 @@ public struct ExchangeRate: Hashable, Sendable, CustomStringConvertible {
     scale = parts.scale
   }
 
-  /// Rounds half up to `scale` decimal places first, so a provider's long rate is kept the way the reference stores it.
   public static func rounded(_ text: DecimalText, toScale scale: Int = storedScale) throws(FinanceError) -> ExchangeRate {
     guard (0...maximumScale).contains(scale) else { throw .rateOutOfRange(text) }
     let parts = try digits(of: text)
@@ -70,9 +68,6 @@ public struct ExchangeRate: Hashable, Sendable, CustomStringConvertible {
   }
 }
 
-/// Converts into the home currency with the ISO 4217 exponents applied:
-/// `home = roundHalfUp(amountMinor × rate × 10^(eHome − eSource))`, halves toward positive infinity as JavaScript's `Math.round` rounds.
-/// The reference multiplies minor units by the rate without the exponents, so it is wrong whenever the two exponents differ (JPY to EUR).
 public enum HomeConversion {
   public static func convert(_ amount: MoneyAmount, to home: CurrencyCode, at rate: ExchangeRate) throws(FinanceError) -> MoneyAmount {
     let sourceExponent = try ISO4217.exponent(of: amount.currency)

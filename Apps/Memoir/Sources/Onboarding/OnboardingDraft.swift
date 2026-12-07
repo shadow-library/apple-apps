@@ -1,8 +1,6 @@
 import Foundation
 import MemoirCore
 
-/// Every step onboarding can show. memoir-web's five (`HEADINGS`, `onboarding-screen.tsx:45-51`) are the day, the first quest, when it happens, how strict
-/// it is and the summary; here the purpose comes first, the home currency has its own step, and Home's limit has one while Money is chosen.
 nonisolated enum OnboardingStep: Hashable, Sendable, CaseIterable {
   case purpose
   case day
@@ -57,7 +55,6 @@ nonisolated enum OnboardingPurpose: Hashable, Sendable {
   }
 }
 
-/// What keeps a step from going on (`problems`, `onboarding-screen.tsx:178-184`), with the modules `ModuleSelection` refuses and a limit that is no amount.
 nonisolated enum OnboardingProblem: Equatable, Sendable {
   case modules(ModuleSelectionError)
   case sleepWindow(SleepWindowProblem)
@@ -68,7 +65,6 @@ nonisolated enum OnboardingProblem: Equatable, Sendable {
   case budgetZero
 }
 
-/// The first quest as the reference drafts it (`draft()`, `onboarding-screen.tsx:200-225`): ten minutes, untimed unless it is an anchor, no reminder.
 nonisolated struct OnboardingQuest: Sendable {
   let record: QuestRecord
   let creation: QuestCreation
@@ -81,7 +77,6 @@ nonisolated struct OnboardingDraft: Hashable, Sendable {
   static let strictnessOrder: [Strictness] = [.optional, .goal, .routine, .anchor]
   static let statOrder: [StatAffinity] = [.body, .mind, .wealth, .discipline]
   static let weekdays: [LocalDate.Weekday] = [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday]
-  /// `SPREAD_DAYS` (`onboarding-screen.tsx:75-83`): how a count a week falls across the week.
   static let spreadDays: [Set<LocalDate.Weekday>] = [
     [.monday], [.tuesday, .friday], [.monday, .wednesday, .friday], [.monday, .tuesday, .thursday, .friday],
     [.monday, .tuesday, .wednesday, .thursday, .friday], [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday], Set(weekdays),
@@ -125,7 +120,6 @@ nonisolated struct OnboardingDraft: Hashable, Sendable {
 
   var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  /// `scheduledDays` (`onboarding-screen.tsx:105-109`).
   var scheduledDays: Set<LocalDate.Weekday> {
     switch recurrence {
     case .daily: Set(Self.weekdays)
@@ -136,7 +130,6 @@ nonisolated struct OnboardingDraft: Hashable, Sendable {
 
   var orderedScheduledDays: [LocalDate.Weekday] { Self.weekdays.filter(scheduledDays.contains) }
 
-  /// Only an anchor keeps a start time (`onboarding-screen.tsx:160`).
   var questStartMinute: Int? { strictness == .anchor ? startMinute : nil }
 
   /// Home's limit in the home currency's minor units, read exactly through `AmountInput`; an empty field leaves Home without a limit until one is set.
@@ -168,13 +161,10 @@ nonisolated struct OnboardingDraft: Hashable, Sendable {
   /// No step on the path holds a problem; steps off it are not asked.
   var isComplete: Bool { path.allSatisfy { problem(at: $0) == nil } }
 
-  /// The first scheduled day from `today` on (`firstDay`, `onboarding-screen.tsx:111-115`).
   func firstDay(from today: LocalDate) -> LocalDate? {
     (0..<7).lazy.compactMap { today.adding(days: $0) }.first { scheduledDays.contains($0.weekday) }
   }
 
-  /// `onboarding.complete`'s values (`account.service.ts:159-176`): the home currency, enabled alone, and the day; the monthly budget starts unset, since
-  /// Home holds the limit. A module not chosen is written off and a chosen one left unwritten, which reads as on.
   var settings: AccountSettingsRecord? {
     guard case .success(let selection) = selection, let window = ScheduleWindow(start: wakeMinute, end: sleepMinute) else { return nil }
     var record = AccountSettingsRecord(defaultCurrency: currency, enabledCurrencies: [currency], schedule: window)

@@ -6,8 +6,6 @@ nonisolated enum QuestRepeat: String, Hashable, Sendable, CaseIterable {
   case everyNDays
 }
 
-/// Why the builder will not save yet, in the order the reference names the first of them (`quest-builder-screen.tsx:159-166`): the draft's own issues as
-/// `DraftPreview` reports them, the one a recurrence cannot even hold (a weekly quest with no day), and an edit that changes nothing.
 nonisolated enum QuestFormIssue: Hashable, Sendable {
   case draft(DraftIssue)
   case nameTooLong
@@ -28,7 +26,6 @@ nonisolated enum QuestFormIssue: Hashable, Sendable {
   }
 }
 
-/// The builder's values (`QuestFormValues`, `quest-builder-screen.tsx:47-57`) plus the record's reminder; loosely held so the form can say what is wrong.
 nonisolated struct QuestForm: Hashable, Sendable {
   static let builderStrictness: [Strictness] = [.anchor, .routine, .goal, .optional]
   static let statOrder: [StatAffinity] = [.body, .mind, .wealth, .discipline]
@@ -55,7 +52,6 @@ nonisolated struct QuestForm: Hashable, Sendable {
 
   init() {}
 
-  /// `questValues` (`quest-builder-screen.tsx:74-87`).
   init(quest: QuestSnapshot, record: QuestRecord?, threshold: QuestThresholdSummary?) {
     name = record?.name ?? quest.name ?? ""
     statAffinity = quest.statAffinity
@@ -76,8 +72,6 @@ nonisolated struct QuestForm: Hashable, Sendable {
     reminderLeadMinutes = record?.reminderLeadMinutes ?? Self.standardReminderLead
   }
 
-  /// "Duplicate as a New Quest" (`quest-detail-screen.tsx:174-190`, `quest-duplicate.search.ts`): a field outside what the builder writes falls back to the
-  /// new quest's default, and only the builder's own threshold is carried over.
   static func duplicating(_ quest: QuestSnapshot, record: QuestRecord?, threshold: QuestThresholdSummary?) -> QuestForm {
     var form = QuestForm()
     let name = record?.name ?? quest.name ?? ""
@@ -114,8 +108,6 @@ nonisolated struct QuestForm: Hashable, Sendable {
     return String(name.prefix(leading + nameLimit))
   }
 
-  /// Adding a time turns the reminder on and clearing it turns it off, as the reference's notification follows the start time
-  /// (`quest-builder-screen.tsx:120,137-138`); changing a time keeps the owner's choice.
   mutating func setStartMinute(_ minute: Int?) {
     if (minute == nil) != (startMinute == nil) { reminderEnabled = minute != nil }
     startMinute = minute
@@ -126,8 +118,6 @@ nonisolated struct QuestForm: Hashable, Sendable {
 
   var reminder: (enabled: Bool, lead: Int) { (savedReminderEnabled, reminderLeadMinutes) }
 
-  /// `recurrenceFrom` (`quest-builder-screen.tsx:93-96`): an edit keeps the quest's start, end and exceptions, and a weekly one its week interval. Nil for a
-  /// weekly quest with no day, which no recurrence can hold.
   func recurrence(base: RecurrenceRule?, today: LocalDate) -> RecurrenceRule? {
     let start = base?.startDate ?? today
     let end = base?.end ?? .never
@@ -141,7 +131,6 @@ nonisolated struct QuestForm: Hashable, Sendable {
     }
   }
 
-  /// `lockedValues` (`quest-builder-screen.tsx:150-153`): while the schedule is locked its fields keep the quest's values.
   func lockingSchedule(to original: QuestForm) -> QuestForm {
     var form = self
     form.strictness = original.strictness
@@ -153,7 +142,6 @@ nonisolated struct QuestForm: Hashable, Sendable {
   }
 }
 
-/// What saving an edit writes: the record's words and reminder when they moved, and the schedule patch (`questPatch`, `quest-builder-screen.tsx:105-127`).
 nonisolated struct QuestEdit: Sendable, Equatable {
   let record: QuestRecord?
   let patch: QuestSchedulePatch?

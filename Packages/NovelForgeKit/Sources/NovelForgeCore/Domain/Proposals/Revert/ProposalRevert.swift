@@ -6,7 +6,6 @@ import ShadowText
 public struct ProposalRevertContext: Sendable {
   let novel: UUID
   var now: Date
-  /// apply/unrestricted-raise.ts:18: asked only when a redone op raises a plan to unrestricted.
   var unrestrictedAvailable: Bool
   /// Indexes this card's apply left out whose records changed since, which the author confirmed to treat as never applied (`declinedChanged`).
   var acceptingChangedDeclined: Set<Int> = []
@@ -19,7 +18,6 @@ public struct ProposalRevertContext: Sendable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/proposal-op-undo.service.ts:22-23: an undone idea is turned down, `not_now` unless the author chose a scope
 public struct IdeaUndoChoice: Sendable, Equatable {
   var scope: LedgerRejectionScope = .notNow
   var why: String?
@@ -30,7 +28,6 @@ public struct IdeaUndoChoice: Sendable, Equatable {
   }
 }
 
-// proposal-revert.service.ts:39-49
 public struct ProposalChangeToggle: Sendable, Equatable {
   let index: Int
   /// False when the change already stood as asked: undo and redo are idempotent.
@@ -47,15 +44,9 @@ public struct ProposalRevertResult: Sendable, Equatable {
   let refs: [String]
 }
 
-/// apps/novel-forge-server/src/modules/refinement/proposal-revert.service.ts and proposal-op-undo.service.ts. Every guard reads the change's own record:
-/// `undo.postState` before an undo, the `undone_state` register before a redo, compared with `ArtifactState.matches` so an unreadable record never matches.
-/// A whole revert is each applied change undone, latest first, so a redo after it stays possible (RFN_017 is reached only while the card is not applied).
-/// Actions hold no undo and are never undone. Not ported: user feedback rows (:122, :156-158, :189-191) and the organise decision (:113).
 enum ProposalRevert {
-  // proposal-op-undo.service.ts:12
   static let redoneReason = "The author brought the change back after undoing it."
 
-  // proposal-revert.service.ts:133-164 and proposal-op-undo.service.ts:22-28
   static func undo(
     proposal id: UUID, index: Int, idea: IdeaUndoChoice = IdeaUndoChoice(), context: ProposalRevertContext, in transaction: inout WriteTransaction
   ) throws(ProposalRevertError) -> ProposalChangeToggle {
@@ -86,10 +77,6 @@ enum ProposalRevert {
     return toggle
   }
 
-  // proposal-revert.service.ts:167-197 and proposal-op-undo.service.ts:30-34. The stored inverse is content-based, so it undoes the redone change again and
-  // the first-writer-wins `undo` is never rewritten; the redo must land on the state the apply left (`undo.postState`), or the change could not be undone
-  // again. Deviation: where the reference recaptures the inverse (:183-185), a redo that lands elsewhere — a volume without an ordinal placed after a volume
-  // created since, a new plan's nearest volume — is refused (`redoDidNotRestore`); the author applies it again from a new card.
   static func redo(proposal id: UUID, index: Int, context: ProposalRevertContext, in transaction: inout WriteTransaction) throws(ProposalRevertError)
     -> ProposalChangeToggle
   {
@@ -130,9 +117,6 @@ enum ProposalRevert {
     return toggle
   }
 
-  // proposal-revert.service.ts:84-130: every applied change undone, latest first with removals last (:111), each over the state the apply left it; records
-  // that moved since refuse the whole revert (RFN_006), all of them listed (:100-107), with nothing written. An unreadable change, or one awaiting its record,
-  // refuses it too.
   static func revert(proposal id: UUID, context: ProposalRevertContext, in transaction: inout WriteTransaction) throws(ProposalRevertError) -> ProposalRevertResult {
     let turn = try ProposalTurn.load(id, novel: context.novel, in: transaction)
     guard turn.isApplied else { throw .notRevertible }
@@ -191,8 +175,6 @@ enum ProposalRevert {
     return stale
   }
 
-  // proposal-revert.service.ts:199-216 (RFN_011, RFN_014): a change toggles on its own only when it is a content change of an automatic chat or hub apply
-  // holding an undo, applied or undone
   private static func toggleable(_ index: Int, of turn: ProposalTurn, notApplied: ProposalRevertError) throws(ProposalRevertError)
     -> (op: ChangeOp, change: ProposalChangeRecord, undo: ProposalChangeUndo)
   {
@@ -228,7 +210,6 @@ enum ProposalRevert {
     }
   }
 
-  // proposal-revert.service.ts:148 applies the inverse as an op; here each handler file's undo entry point writes it back verbatim
   private static func undoHandler(_ inverse: OrderedJSONObject, context: ApplyContext, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     guard let type = OpFields(record: inverse).string("op").flatMap({ OpType(exactly: $0) }) else { throw .refused(.malformedInverse) }
     switch ApplyFrame.handlerFile(for: type) {
@@ -240,7 +221,6 @@ enum ProposalRevert {
     }
   }
 
-  // proposal-apply.service.ts:173-176: a redone rewrite brings back every rewrite its revision carried, as the apply wrote them
   private static func redoCall(_ op: ChangeOp, carried: [Int], of turn: ProposalTurn) -> ContentCall {
     guard case .draftRewritePassage(let first) = op.operation else { return .op(op) }
     let rest = carried.compactMap { index -> DraftRewritePassage? in
@@ -273,8 +253,6 @@ enum ProposalRevert {
     try performing(index) { () throws(ApplyError) in try DraftHandlers.settleWorkingCopies(chapters: chapters, novel: novel, in: &transaction) }
   }
 
-  // apply-rules.ts:46-51 over what the inverses or the redo wrote (proposal-revert.service.ts:112, :149, :186). After a per-change undo or redo it is
-  // practically unreachable: only an inverse or a redo that writes a plan is checked, brief ops are always cards, and an automatic apply refuses those.
   private static func enforce(_ overlay: PlanOverlay, index: Int, novel: UUID, in transaction: borrowing WriteTransaction) throws(ProposalRevertError) {
     do throws(DomainError) {
       try ApplyFrame.enforcePlanOps(overlay, novel: novel, in: transaction)
@@ -287,7 +265,6 @@ enum ProposalRevert {
     try revertStore { () throws(StoreError) in try ArtifactStateLoader.states(refs: refs, novel: novel, in: transaction) }
   }
 
-  // apply-rules.ts:33 (sameContent) failing closed: a ref the change did not record, or that either side cannot read, never matches
   static func mismatches(_ refs: [String], expected: ArtifactStates, actual: [JSString: ArtifactState], index: Int) -> [BaselineMismatch] {
     refs.compactMap { ref in
       let want = expected[ref]

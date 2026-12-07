@@ -3,8 +3,6 @@ import ShadowAI
 import ShadowCore
 import ShadowStore
 
-/// The author's choices for one turn, recorded on their message so a retry or another device answers it the same way; nil follows the novel
-/// (apps/novel-forge-server/src/modules/refinement/chat.dto.ts:486-511).
 public struct ChatTurnChoices: Sendable, Equatable {
   public var pace: CostTier?
   public var thinksDeeper: Bool
@@ -21,7 +19,6 @@ public struct ChatTurnChoices: Sendable, Equatable {
   }
 }
 
-/// A passage the author commented on, as the Reader selected it: offsets are UTF-16 code units into the draft at `revision` (chat.dto.ts:234-264).
 public struct ChatTurnPassage: Sendable, Equatable {
   public var chapter: Int
   public var draftId: String
@@ -124,7 +121,6 @@ public enum ChatTurnError: ShadowError {
     }
   }
 
-  // apps/novel-forge-server/src/classes/app-error-code.ts:150-161 for the CHT codes
   public var errorDescription: String? {
     switch self {
     case .sessionNotFound: "Chat session not found"
@@ -141,7 +137,6 @@ public enum ChatTurnError: ShadowError {
       default: "A passage comment on chapter \(chapter) does not match its quote — select the passage again"
       }
     case .hardLine(_, let message): message
-    // app-error-code.ts:108
     case .unrestrictedUnavailable: "Unrestricted writing isn't available in this version."
     case .messageNotAnswerable: "That message cannot be answered on this device: it is not an author message this device can read."
     case .turnRunning: "A turn is already running in this chat."

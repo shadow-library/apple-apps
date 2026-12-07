@@ -30,10 +30,8 @@ private func expectRebuilt(_ store: VaultStore) async throws {
   #expect(comparison.incremental == comparison.rebuilt)
 }
 
-/// apps/novel-forge-server/tests/ai/apply-continuity.spec.ts, with each delta a kept item of a winning canon's review (review-event-apply.ts:190-201).
 @Suite("Canon character events", TestTimeLimit.standard)
 struct CanonCharacterEventTests {
-  // apply-continuity.spec.ts:87
   @Test func shouldRecordAStateEventWithThePriorStateAsBeforeAndTheReportedStateAsAfter() async throws {
     let store = try await store()
     try await finalize(4, [Kept.state("mira", location: "the harbour", conditions: ["tired"], goal: "find the lamp")], in: store)
@@ -48,14 +46,12 @@ struct CanonCharacterEventTests {
     try await expectRebuilt(store)
   }
 
-  // apply-continuity.spec.ts:112
   @Test func shouldRecordANullBeforeStateEventTheFirstTimeACharactersStateIsReported() async throws {
     let store = try await store()
     try await finalize(3, [Kept.state("mira", location: "the tower")], in: store)
     #expect(try await CanonTables.events(novel, in: store) == [EventView("mira", 3, .state, before: nil, after: stateJSON(location: "the tower"))])
   }
 
-  // apply-continuity.spec.ts:123: the reference skips a low-confidence report; here the author's skip leaves it out of the kept set
   @Test func shouldRecordNothingForAReportedStateTheReviewDidNotKeep() async throws {
     let store = try await store()
     try await finalize(3, [], in: store)
@@ -63,7 +59,6 @@ struct CanonCharacterEventTests {
     #expect(try await CanonTables.states(novel, in: store).isEmpty)
   }
 
-  // apply-continuity.spec.ts:134
   @Test func shouldKeepBeforeAndRefreshOnlyAfterWhenTheSameEventIsReportedAgain() throws {
     let binding = try CanonBinding(
       CanonBindingEntry(
@@ -75,7 +70,6 @@ struct CanonCharacterEventTests {
     #expect(events == [EventView("mira", 5, .state, before: nil, after: stateJSON(location: "the tower"))])
   }
 
-  // apply-continuity.spec.ts:148
   @Test func shouldRecordAnAppearanceEventForEachEntityNewlySeenThisChapter() async throws {
     let store = try await store()
     try await finalize(5, [Kept.appearance("mira"), Kept.appearance("oren")], in: store)
@@ -84,7 +78,6 @@ struct CanonCharacterEventTests {
     #expect(try await CanonTables.events(novel, in: store) == Set(appeared))
   }
 
-  // apply-continuity.spec.ts:163, and :105 (a new entity appears in the chapter that introduces it)
   @Test func shouldRecordOneAppearanceWhenTheChapterAlreadyRecordedTheEntity() async throws {
     let store = try await store()
     try await finalize(5, [Kept.entity("mira"), Kept.appearance("mira")], in: store)
@@ -92,7 +85,6 @@ struct CanonCharacterEventTests {
     #expect(try await CanonTables.events(novel, in: store) == [EventView("mira", 5, .appearance, before: nil, after: nil)])
   }
 
-  // apply-continuity.spec.ts:171
   @Test func shouldRecordARelationshipEventKeyedByTargetAndKindWithThePriorNoteAsBefore() async throws {
     let store = try await store()
     try await finalize(4, [Kept.relationship("mira", "oren", "ally", note: "wary allies")], in: store)
@@ -103,7 +95,6 @@ struct CanonCharacterEventTests {
     #expect(try await CanonTables.relationships(novel, in: store) == ["mira→oren:ally@4 wary allies", "mira→oren:ally@6 trusted allies"])
   }
 
-  // apply-continuity.spec.ts:194: the newest earlier chapter, never this chapter's own row; apply-continuity.ts:271 keeps a same-chapter note the report omits
   @Test func shouldReadARelationshipsBeforeFromTheNewestEarlierChapterOnly() async throws {
     let store = try await store()
     try await finalize(2, [Kept.relationship("mira", "oren", "ally", note: "strangers")], in: store)
@@ -115,7 +106,6 @@ struct CanonCharacterEventTests {
     #expect(try await CanonTables.relationships(novel, in: store).contains("mira→oren:ally@6 trusted allies"))
   }
 
-  // apply-continuity.spec.ts:217
   @Test func shouldRecordNoRelationshipWhenTheSourceOrTargetCannotBeResolved() async throws {
     let store = try await store(entities: ["mira"])
     try await finalize(6, [Kept.relationship("mira", "ghost", "ally", note: "trusted"), Kept.relationship("ghost", "mira", "ally")], in: store)
@@ -123,7 +113,6 @@ struct CanonCharacterEventTests {
     #expect(try await CanonTables.relationships(novel, in: store).isEmpty)
   }
 
-  // apply-continuity.ts:293-297 resolves the entity at the commit, and its rows go with it (database/schemas/knowledge.ts, entity_id cascades)
   @Test func shouldStartAnEntityRemovedOrCreatedAfterTheCanonWithNothing() async throws {
     let store = try await store(entities: ["mira"])
     try await finalize(1, [Kept.appearance("mira"), Kept.state("mira", location: "the pier"), Kept.appearance("oren")], in: store)
@@ -139,7 +128,6 @@ struct CanonCharacterEventTests {
     try await expectRebuilt(store)
   }
 
-  // review-event-apply.ts:190-226 applies nothing for a chapter finalized without a review, or a review this version cannot read
   @Test func shouldDeriveNothingFromACanonWithoutAReadableReview() async throws {
     let store = try await store()
     try await write(store) { transaction in
@@ -164,36 +152,29 @@ private func promises(_ record: ThreadRecord?, then kept: [ProposedChange], at c
   return try await CanonTables.promises(novel, in: store)
 }
 
-/// apps/novel-forge-server/tests/ai/apply-continuity-promises.spec.ts; its row lock (:61) has no counterpart, as the author's register and the canon's observation
-/// never share a write.
 @Suite("Canon promise observations", TestTimeLimit.standard)
 struct CanonPromiseTests {
-  // apply-continuity-promises.spec.ts:74
   @Test func shouldNeverReopenADroppedThread() async throws {
     let state = try await promises(thread(status: .dropped), then: [Kept.thread(ledger, .open, summary: "Mira found the ledger.")])
     #expect(state["thread:ledger"]?.status == "dropped")
   }
 
-  // apply-continuity-promises.spec.ts:84
   @Test func shouldNeverMarkADroppedThreadClosed() async throws {
     let state = try await promises(thread(status: .dropped), then: [Kept.thread(ledger, .closed, summary: "Mira found the ledger.")])
     #expect(state["thread:ledger"]?.status == "dropped")
     #expect(state["thread:ledger"]?.closed == nil)
   }
 
-  // apply-continuity-promises.spec.ts:94
   @Test func shouldNeverUnSilenceAThreadTheAuthorMarkedDormant() async throws {
     let state = try await promises(thread(status: .open, dormant: true), then: [Kept.thread(ledger, .open, summary: "Mira found the ledger.", open: false)])
     #expect(state["thread:ledger"]?.open == true)
   }
 
-  // apply-continuity-promises.spec.ts:102
   @Test func shouldStillCloseAnOrdinaryOpenThread() async throws {
     let state = try await promises(thread(status: .open), then: [Kept.thread(ledger, .closed, summary: "Mira burned the ledger.")])
     #expect(state["thread:ledger"] == PromiseView(ledger, "closed", opened: 2, closed: 5, text: "Mira burned the ledger.", advanced: 5))
   }
 
-  // apply-continuity-promises.spec.ts:110
   @Test func shouldNeverReopenADroppedMystery() async throws {
     let store = try await store(entities: [])
     try await write(store) { transaction in
@@ -205,7 +186,6 @@ struct CanonPromiseTests {
     #expect(state?.closed == nil)
   }
 
-  // apply-continuity.ts:153-167: the first observation creates the promise; a later one without a summary keeps it; reopening keeps the closed chapter
   @Test func shouldCreateAPromiseTheAuthorNeverRecordedAndKeepWhatALaterObservationOmits() async throws {
     let store = try await store(entities: [])
     try await finalize(3, [Kept.thread(ledger, .closed, summary: "The ledger burns."), Kept.mystery("who", .open)], in: store)
@@ -215,13 +195,11 @@ struct CanonPromiseTests {
     #expect(state["mystery:who"] == PromiseView("who", "resolved", opened: 3, closed: 4, text: "", truth: "heir", advanced: 4))
   }
 
-  // apply-continuity.ts:151: a promise created by an observation takes its intentionally-open flag, false when absent
   @Test func shouldTakeTheFirstObservationsIntentionallyOpenFlag() async throws {
     let state = try await promises(nil, then: [Kept.thread(ledger, .open, summary: "S.", open: true)])
     #expect(state["thread:ledger"]?.open == true)
   }
 
-  // Native: the author's register written after the canon outranks the canon's observation, as an edit after finalize would in the reference
   @Test func shouldLetTheAuthorsLaterEditOutrankAnObservation() async throws {
     let clock = SchemaTestClock()
     let store = try Projection.store(try Projection.reconciler(chapterAreaDerivations), clock: clock)
@@ -240,7 +218,6 @@ struct CanonPromiseTests {
     try await expectRebuilt(store)
   }
 
-  // promise.handler.ts:196-197 deletes the row, and apply-continuity.ts:153-168 creates it again from a later observation
   @Test func shouldCreateARemovedPromiseAfreshFromALaterObservationOnly() async throws {
     let clock = SchemaTestClock()
     let store = try Projection.store(try Projection.reconciler(chapterAreaDerivations), clock: clock)
@@ -270,7 +247,6 @@ struct CanonPromiseTests {
     #expect(try await CanonTables.promises(novel, in: store)["thread:ledger"] == PromiseView(ledger, "open", opened: 2, text: "Old."))
   }
 
-  // apply-continuity.ts:215: an empty reported question never replaces the one the author wrote
   @Test func shouldKeepTheAuthorsMysteryQuestionOverAnEmptyObservedOne() async throws {
     let store = try await store(entities: [])
     try await write(store) { transaction in

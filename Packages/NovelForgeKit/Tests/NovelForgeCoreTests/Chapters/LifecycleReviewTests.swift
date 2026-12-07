@@ -53,8 +53,6 @@ private func approved(_ store: VaultStore) async throws -> UUID {
 
 @Suite("Chapter lifecycle: generating and contradiction", TestTimeLimit.standard)
 struct LifecycleReviewTests {
-  // generation.service.ts:242-243 counts pending and in-progress jobs alike; persistDraft sets generating over an approval and revokes its reveals
-  // (chapter-generation.graph.ts:184, 197).
   @Test func shouldShowAChapterGeneratingWhileItsGenerateJobIsOpenAndGiveItsApprovalBackWhenTheJobEnds() async throws {
     let store = try await store()
     let approval = try await approved(store)
@@ -77,7 +75,6 @@ struct LifecycleReviewTests {
     #expect(try await review(store, 2) == nil)
   }
 
-  // chapter-finalization.graph.ts:183 and persistDraft's setWhere (chapter-generation.graph.ts:190): nothing writes over a final draft.
   @Test func shouldKeepAFinalChapterFinalWhileAGenerateJobForItIsOpen() async throws {
     let store = try await store()
     _ = try await approved(store)
@@ -86,7 +83,6 @@ struct LifecycleReviewTests {
     #expect(try await review(store) == .final)
   }
 
-  // chapter-review.service.ts:498-520: an open blocking finding on the latest judge review of the text as it stands holds the draft, and revokes its approval.
   @Test func shouldHoldAnApprovedDraftAsAContradictionWhenALaterJudgeReviewOfItsHeadBlocks() async throws {
     let store = try await store()
     _ = try await approved(store)
@@ -110,7 +106,6 @@ struct LifecycleReviewTests {
     #expect(try await review(store) == .contradiction)
   }
 
-  // review-records.ts:151-157: only the latest judge review gates, and only while it read the text as it stands.
   @Test func shouldGateOnlyOnTheLatestJudgeReviewOfTheHead() async throws {
     let store = try await store()
     try await write(store) { transaction in try ChapterWrites.draft(novel: novel, chapter: 1, in: &transaction) }
@@ -143,7 +138,6 @@ struct LifecycleReviewTests {
     #expect(try await review(store) == .needsReview)
   }
 
-  // chapter-review.service.ts:508-513: answering the findings of a review that held an approved draft lifts it to needs review, never back to approved.
   @Test func shouldKeepAnApprovalOutOfForceAfterTheReviewThatHeldItIsAnsweredUntilTheDraftIsApprovedAgain() async throws {
     let store = try await store()
     _ = try await approved(store)
@@ -157,7 +151,6 @@ struct LifecycleReviewTests {
     #expect(try await review(store) == .approved)
   }
 
-  // review-records.ts:47-72 records a generation pass without the gate, and setOpenDraftReview skips an approved draft (chapter-generation.graph.ts:226).
   @Test func shouldNeverRevokeAnApprovalOnAGenerationPassOnceItsFindingIsAnswered() async throws {
     let store = try await store()
     let approval = try await approved(store)
@@ -178,7 +171,6 @@ struct LifecycleReviewTests {
     #expect(kept.approval == approval && kept.review == .approved && kept.judge == nil)
   }
 
-  // chapter-review.service.ts:470-478: a remedy carried onto the review before it is stored means the review never held the draft.
   @Test func shouldKeepAnApprovalInForceWhenTheReviewsBlockingFindingCarriedAnAnswer() async throws {
     let store = try await store()
     let approval = try await approved(store)
@@ -191,7 +183,6 @@ struct LifecycleReviewTests {
     #expect(try await review(store) == .approved)
   }
 
-  // generation.service.ts:505: approving answers every open blocking finding with an override, which lifts the hold.
   @Test func shouldStayHeldWhenApprovedWithoutOverridesAndApproveOnceTheFindingIsOverridden() async throws {
     let store = try await store()
     try await write(store) { transaction in try ChapterWrites.draft(novel: novel, chapter: 1, in: &transaction) }
@@ -204,7 +195,6 @@ struct LifecycleReviewTests {
     #expect(try await review(store) == .approved)
   }
 
-  // chapter-generation.graph.ts:259-266, 890-902: a generation pass the route held stays held though nothing in it blocks, until an answer re-runs the gate.
   @Test func shouldHoldAGenerationPassThatEndedInReviewUntilOneOfItsFindingsIsAnswered() async throws {
     let store = try await store()
     try await write(store) { transaction in try ChapterWrites.draft(novel: novel, chapter: 1, in: &transaction) }
@@ -226,7 +216,6 @@ struct LifecycleReviewTests {
     #expect(try await review(store) == .approved)
   }
 
-  // A consistent verdict accepts the pass (chapter-generation.graph.ts:266, 886) though a hard continuity finding is stored as blocking; finalize still sees it.
   @Test func shouldAcceptAConsistentGenerationPassWhoseFindingsTheRouteIgnoresAndStillCountItsBlockingFinding() async throws {
     let store = try await store()
     try await write(store) { transaction in try ChapterWrites.draft(novel: novel, chapter: 1, in: &transaction) }
@@ -237,7 +226,6 @@ struct LifecycleReviewTests {
     #expect(accepted.review == .needsReview && accepted.openBlocking == 1)
   }
 
-  // persistDraft sets generating over a contradiction (chapter-generation.graph.ts:184), and the gate skips a generating draft (chapter-review.service.ts:535).
   @Test func shouldShowGeneratingOverAContradiction() async throws {
     let store = try await store()
     try await write(store) { transaction in try ChapterWrites.draft(novel: novel, chapter: 1, in: &transaction) }

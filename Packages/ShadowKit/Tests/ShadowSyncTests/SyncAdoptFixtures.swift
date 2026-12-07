@@ -144,7 +144,6 @@ final class SyncAuditingProvider: StorageProvider {
 }
 
 enum SyncAdoptCheck {
-  /// A segment no ring key opens holds nothing any replica can apply, so it adds nothing to the reference.
   static func uploadedLines(_ log: SyncPutLog, ring: KeyRing) throws -> Set<Data> {
     _ = try ring.refresh()
     var lines: Set<Data> = []

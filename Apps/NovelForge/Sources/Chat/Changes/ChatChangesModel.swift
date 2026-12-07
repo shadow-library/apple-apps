@@ -8,7 +8,6 @@ nonisolated struct ChatChangesSnapshot: Equatable, Sendable {
   let page: Derived<ChatChangePage>
 }
 
-/// What the last undo or rollback of the history did (apps/novel-forge-web/src/routes/novels/$novelId/chat.tsx:72-89).
 enum ChatChangesReport: Equatable {
   case reverted
   case rolledBack(ChatRollbackResult)
@@ -19,7 +18,6 @@ enum ChatChangesReport: Equatable {
   }
 }
 
-/// chat.tsx:64-152; the window grows a page at a time, so the pages already shown stay live.
 @MainActor
 @Observable
 final class ChatChangesModel {
@@ -32,7 +30,6 @@ final class ChatChangesModel {
   private let pageSize: Int
   private let observer = ReadObserver<ChatChangesSnapshot>()
 
-  // apps/novel-forge-server/src/modules/refinement/proposal.service.ts:262 pages 30 at a time
   init(context: NovelContext, writer: any ChatProposalWriting, pageSize: Int = 30) {
     self.context = context
     self.pageSize = pageSize
@@ -72,10 +69,8 @@ final class ChatChangesModel {
     generation += 1
   }
 
-  /// chat.tsx:116: a change whose content stands applied with its undo.
   func canRevert(_ change: ChatChange) -> Bool { change.isRevertible && !isLocked }
 
-  /// chat.tsx:121: any change not wholly undone may be the point the novel goes back to.
   func canRollBack(to change: ChatChange) -> Bool { !change.isReverted && !isLocked }
 
   func revert(_ change: ChatChange) {

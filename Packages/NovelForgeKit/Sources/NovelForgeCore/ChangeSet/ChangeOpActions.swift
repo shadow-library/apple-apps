@@ -1,4 +1,3 @@
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:236
 struct GenerateChapterAction: Sendable, Equatable {
   var chapter: Int
 
@@ -12,14 +11,12 @@ struct GenerateChapterAction: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:241
 struct AuditBibleAction: Sendable, Equatable {
   init?(_ fields: OpFields) {}
 
   func encode(into encoder: inout OpEncoder) {}
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:245
 struct EnhancePremiseAction: Sendable, Equatable {
   var overview: String?
 
@@ -32,7 +29,6 @@ struct EnhancePremiseAction: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:250
 struct JudgeDraftAction: Sendable, Equatable {
   var chapter: Int
 
@@ -46,7 +42,6 @@ struct JudgeDraftAction: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:255
 struct ReviseDraftAction: Sendable, Equatable {
   var chapter: Int
   var note: String
@@ -63,7 +58,6 @@ struct ReviseDraftAction: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:261
 struct ApproveDraftAction: Sendable, Equatable {
   var chapter: Int
   var revision: Int?
@@ -86,7 +80,6 @@ struct ApproveDraftAction: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:269
 struct ApplyContinuityAction: Sendable, Equatable {
   var chapter: Int
 
@@ -100,7 +93,6 @@ struct ApplyContinuityAction: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:274
 struct ValidateAction: Sendable, Equatable {
   var scope: ValidationScope
   var chapter: Int?
@@ -117,7 +109,6 @@ struct ValidateAction: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:280
 struct FinalizeAction: Sendable, Equatable {
   var upTo: Int?
 
@@ -130,14 +121,12 @@ struct FinalizeAction: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:285
 struct OrganiseNotesAction: Sendable, Equatable {
   init?(_ fields: OpFields) {}
 
   func encode(into encoder: inout OpEncoder) {}
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:289
 struct PlanChapterAction: Sendable, Equatable {
   var chapter: Int?
   var intent: String?
@@ -159,7 +148,6 @@ struct PlanChapterAction: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:298
 struct AdvanceVolumeAction: Sendable, Equatable {
   var volumeKey: String
 

@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:13
 struct PremiseUpdate: Sendable, Equatable {
   var premise: String?
   var brief: String?
@@ -40,7 +39,6 @@ struct PremiseUpdate: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:27
 struct BibleDocumentUpsert: Sendable, Equatable {
   var section: BiblePageSection
   var slug: String
@@ -63,7 +61,6 @@ struct BibleDocumentUpsert: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:35
 struct BibleDocumentRemove: Sendable, Equatable {
   var section: BiblePageSection
   var slug: String
@@ -80,7 +77,6 @@ struct BibleDocumentRemove: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:42
 struct VolumeUpsert: Sendable, Equatable {
   var volumeKey: String
   var ordinal: Int?
@@ -109,7 +105,6 @@ struct VolumeUpsert: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:51
 struct VolumeRemove: Sendable, Equatable {
   var volumeKey: String
 
@@ -123,7 +118,6 @@ struct VolumeRemove: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:66
 struct BriefUpdate: Sendable, Equatable {
   var chapter: Int
   var title: String?
@@ -201,7 +195,6 @@ struct BriefUpdate: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:92
 struct BriefRemove: Sendable, Equatable {
   var chapter: Int
 
@@ -215,7 +208,6 @@ struct BriefRemove: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:97
 struct DraftUpdate: Sendable, Equatable {
   var chapter: Int
   var title: String?
@@ -238,7 +230,6 @@ struct DraftUpdate: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:105
 struct DraftRemove: Sendable, Equatable {
   var chapter: Int
 
@@ -252,7 +243,6 @@ struct DraftRemove: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:124
 struct DraftRewritePassage: Sendable, Equatable {
   var chapter: Int
   var passage: String
@@ -281,7 +271,6 @@ struct DraftRewritePassage: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:134
 struct EntityUpsert: Sendable, Equatable {
   var entityKey: String
   var type: EntityType
@@ -313,7 +302,6 @@ struct EntityUpsert: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:145
 struct EntityRemove: Sendable, Equatable {
   var entityKey: String
 
@@ -327,7 +315,6 @@ struct EntityRemove: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:155
 struct FactUpsert: Sendable, Equatable {
   var factKey: String
   var body: String?
@@ -365,7 +352,6 @@ struct FactUpsert: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:168
 struct FactRemove: Sendable, Equatable {
   var factKey: String
 
@@ -379,7 +365,6 @@ struct FactRemove: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:174
 struct MilestoneUpsert: Sendable, Equatable {
   var milestoneKey: String
   var label: String?
@@ -402,7 +387,6 @@ struct MilestoneUpsert: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:182
 struct MilestoneRemove: Sendable, Equatable {
   var milestoneKey: String
 
@@ -416,7 +400,6 @@ struct MilestoneRemove: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:190
 struct PromiseCreate: Sendable, Equatable {
   var kind: PromiseKind
   var key: String
@@ -439,7 +422,6 @@ struct PromiseCreate: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:199
 struct PromiseUpdate: Sendable, Equatable {
   var kind: PromiseKind
   var key: String
@@ -465,7 +447,6 @@ struct PromiseUpdate: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:209
 struct PromiseSetPayoff: Sendable, Equatable {
   var kind: PromiseKind
   var key: String
@@ -497,7 +478,6 @@ struct PromiseSetPayoff: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:222
 struct PromiseDrop: Sendable, Equatable {
   var kind: PromiseKind
   var key: String
@@ -514,7 +494,6 @@ struct PromiseDrop: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:229
 struct OrganiseRule: Sendable, Equatable {
   var rule: String
   var optionId: String

@@ -1,7 +1,6 @@
 import Foundation
 import MemoirCore
 
-/// The actions an occurrence offers, in the order the reference lists them (`quest-actions.tsx`), plus attaching a reason to a recorded outcome.
 nonisolated enum QuestActionKind: String, CaseIterable, Hashable, Sendable {
   case complete
   case partial
@@ -94,8 +93,6 @@ nonisolated enum QuestActionRequest: Hashable, Sendable {
     }
   }
 
-  /// `quest.partial` carries no reason (the reference's server drops the one its client sends), so a reason given with a partial is attached by a
-  /// `quest.attachReason` in the same write.
   func commands() throws(CommandRefusal) -> [QuestActionCommand] {
     switch self {
     case .complete(let occurrence):
@@ -123,8 +120,6 @@ nonisolated enum QuestActionRequest: Hashable, Sendable {
       body: .questAttachReason(try QuestReason(occurrence: occurrence, reasonTag: reason.tag, hasNote: reason.note != nil)), text: reason.note)
   }
 
-  /// `canUndo` (`quest-actions.tsx:54-61`): `quest.deleteLog` removes the log but reverts nothing else (XP stays granted, a broken streak or spent shield
-  /// stays), so only a bare skip or postpone of an open occurrence with nothing to lose is offered back.
   func offersUndo(on occurrence: BoardOccurrence) -> Bool {
     guard occurrence.status == .open else { return false }
     switch self {

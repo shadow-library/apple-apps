@@ -12,7 +12,6 @@ private struct Replayed {
   var isEmpty: Bool { relay.isEmpty && turn.isEmpty && frames.isEmpty }
 }
 
-/// Plays the fixture's ops the way the reference turn wires them: a relay per model call, one emitter and one event log per turn.
 private struct TurnReplay {
   private var relay = ReplyStreamRelay()
   private var emitter = TurnStreamEmitter()

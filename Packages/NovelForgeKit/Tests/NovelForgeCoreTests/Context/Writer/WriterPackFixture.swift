@@ -184,7 +184,7 @@ struct WriterPackFixture: Decodable {
   let fits: [Fit]
   let defaultBudget: Int
 
-  static let shared = Result { try ReferenceFixture.decode(WriterPackFixture.self, from: "writer-pack/writer-pack.json") }
+  static let shared = Result { try FixtureFile.decode(WriterPackFixture.self, from: "writer-pack/writer-pack.json") }
 }
 
 func writerPackDigest(_ text: String) -> String {
@@ -230,7 +230,6 @@ extension WriterPackFixture.Spec {
     }
   }
 
-  /// The world as the reference's tables hold it, aliases, character states, relationships and world facts included.
   func world() throws -> WriterPackWorld {
     var world = WriterPackWorld(writingStyle: novel?.writingStyle, ending: novel?.ending, endingQuestion: novel?.endingQuestion)
     world.plans = plans.map { plan in

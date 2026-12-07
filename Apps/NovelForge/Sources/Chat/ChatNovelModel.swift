@@ -10,8 +10,6 @@ nonisolated struct ChatSessionsSnapshot: Equatable, Sendable {
   let archived: ChatSessionList
   let novel: NovelRecord?
 
-  /// The open chat is resolved against every chat, unfiltered; History lists only chats the author posted in
-  /// (apps/novel-forge-web/src/routes/novels/$novelId/chat.tsx:183-184, :362-364).
   static func load(novel: UUID, in transaction: ReadTransaction) throws -> ChatSessionsSnapshot {
     ChatSessionsSnapshot(
       all: try ChatSessionList.load(ChatSessionListQuery(novel: novel, filter: .all), in: transaction),
@@ -159,7 +157,6 @@ final class ChatNovelModel {
     self.session(session).focus(on: target)
   }
 
-  /// chat.tsx:415-421: the chat that does not exist yet, created by its first message. A create still in flight is abandoned: it opens nothing.
   func newChat() {
     startRequest += 1
     isStarting = false
@@ -167,7 +164,6 @@ final class ChatNovelModel {
     composer.startOver()
   }
 
-  /// ChatColumn.tsx:461-465: the opening message needs words of its own; comments go with it.
   var canStartDraft: Bool {
     !isStarting && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !composer.hasStaleChips
   }
@@ -188,8 +184,6 @@ final class ChatNovelModel {
     return session(open).composer.add(chip)
   }
 
-  /// chat.tsx:424-443: the opening message creates the chat, then goes out through that chat's own sending path, carrying the composer's text with it so
-  /// a refusal or a consent prompt leaves it there.
   @discardableResult
   func startChat(_ content: String, passages: [ChatTurnPassage] = [], choices: ChatTurnChoices = ChatTurnChoices()) async -> Bool {
     let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -242,8 +236,6 @@ final class ChatNovelModel {
     }
   }
 
-  /// chat.tsx:447-451: deleting the open chat drops the author into the newest active one, or the opening composer. Its turn running here stops; whatever
-  /// the turn would still write of the deleted chat the core refuses.
   func confirmDelete(_ session: UUID) async {
     deleting = nil
     let (store, novel) = (context.store, context.novel)
@@ -271,7 +263,6 @@ final class ChatNovelModel {
     for model in sessions.values { model.novelMode = novelMode }
   }
 
-  /// chat.tsx:398-404: the chat asked for while it is still there, else the most recently updated active one; New chat asks for none.
   private func current(among overviews: [ChatSessionOverview]) -> UUID? {
     switch choice {
     case .draft: return nil

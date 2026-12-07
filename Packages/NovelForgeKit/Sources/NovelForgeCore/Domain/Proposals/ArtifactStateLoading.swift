@@ -31,7 +31,6 @@ struct CurrentRecords: Sendable, Equatable {
 }
 
 enum ArtifactStateLoader {
-  // artifact-state.ts:77
   static func states<Transaction: StateReading & ~Copyable>(refs: [String], novel: UUID, in transaction: borrowing Transaction) throws(StoreError) -> [JSString: ArtifactState] {
     var states = [JSString: ArtifactState]()
     for ref in refs {
@@ -46,7 +45,6 @@ enum ArtifactStateLoader {
     return states
   }
 
-  // artifact-state.ts:228: existing refs mapped to the fields an op of their kind writes; chapters and drafts need only existence
   static func currentRecords<Transaction: StateReading & ~Copyable>(refs: [String], novel: UUID, in transaction: borrowing Transaction) throws(StoreError) -> CurrentRecords {
     var subjects = [(ref: String, subject: ArtifactSubject)]()
     var unreadable = Set<JSString>()
@@ -111,7 +109,6 @@ extension ArtifactSubject {
   }
 }
 
-// artifact-state.ts:215; lastAdvancedChapter is observed by the pipeline and has no v1 record
 private func promiseFields(label: String?, status: String, payoffWindow: Int?, milestone: String?, volume: String?, dormant: Bool) -> OrderedJSONObject {
   jsonRecord([
     ("label", optionalText(label)), ("lastAdvancedChapter", .null), ("status", .string(status)), ("payoffMilestoneKey", optionalText(milestone)),

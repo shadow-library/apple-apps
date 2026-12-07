@@ -1,8 +1,6 @@
 import Foundation
 import ShadowStore
 
-/// One range's spending, as memoir-web's `rangeSpend` (`lib/data/finance.provider.ts:423-450`) reads it, in the home currency. Expenses still
-/// waiting for a rate are left out of every sum and counted in `spent.pending` (decision 7), where the reference adds them as zero.
 public struct RangeSpend: Sendable, Hashable {
   public let range: FinanceRange
   public let period: DateSpan

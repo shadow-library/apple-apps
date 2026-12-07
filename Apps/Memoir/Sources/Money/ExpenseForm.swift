@@ -5,10 +5,6 @@ import ShadowAppShell
 import ShadowCore
 import ShadowStore
 
-/// memoir-web `ExpenseEntryPanel` (`features/finance/expense-entry-panel.tsx`): the amount typed in the owner's locale and read exactly, the currency
-/// (fixed once saved), the category, the date, the note and the merchant, and, for a foreign currency, a rate the owner types for this expense alone,
-/// read exactly in their locale (`RateInput`), the budget it counts in, and the part paid from savings with the goal it buys. Writes go only through
-/// `ExpenseEdits`, which holds a draw on savings to the one-off rule, what is available and a goal's cooling-off.
 @MainActor
 @Observable
 final class ExpenseForm {
@@ -97,7 +93,6 @@ final class ExpenseForm {
     return String(localized: "\(MoneyText.formatted(refundedMinor, currency, locale: locale)) of this expense was refunded. The amount is what remains.", table: "Money")
   }
 
-  /// memoir-web `LOCKED_CURRENCY_HELPER`: a saved expense keeps its currency (`FIN_006`).
   var canChangeCurrency: Bool { original == nil }
 
   var currencies: [CurrencyCode] { options.currencies(including: currency) }
@@ -110,7 +105,6 @@ final class ExpenseForm {
 
   var categories: [CategoryEntry] { options.categories(including: category) }
 
-  /// memoir-web `latestDate`: today, or the saved date when it is later.
   var latestDate: LocalDate { max(options.today, original?.occurredOn ?? options.today) }
 
   var amount: Result<Int64, AmountInputRefusal> {
@@ -144,7 +138,6 @@ final class ExpenseForm {
     return MoneyLabels.rateIssue(refusal, format: format)
   }
 
-  /// Shown once something is typed, as memoir-web marks the field only when it holds text.
   var amountIssue: String? {
     guard !amountText.trimmingCharacters(in: .whitespaces).isEmpty, case .failure(let refusal) = amount else { return nil }
     return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
@@ -181,7 +174,6 @@ final class ExpenseForm {
     return original == nil || hasChanges
   }
 
-  /// memoir-web `previewText` without the estimate, which needs a rate this device may not have.
   func preview(locale: Locale) -> String? {
     guard case .success(let minor) = amount else { return nil }
     let typed = MoneyText.formatted(minor, currency, locale: locale)

@@ -22,7 +22,6 @@ public struct OnThisDay: Sendable, Equatable {
   public let excerpt: String
 }
 
-/// memoir-web `SyncedQuickLogProvider.journal` (`lib/sync/synced-quick-log-provider.ts:181-196`).
 public struct JournalOverview: Sendable, Equatable {
   public static let trendDays = 28
 
@@ -54,7 +53,6 @@ public struct JournalOverview: Sendable, Equatable {
   }
 }
 
-/// memoir-web `SyncedQuickLogProvider.meals` (`synced-quick-log-provider.ts:223-253`).
 public struct MealsOverview: Sendable, Equatable {
   public static let trendDays = 14
 
@@ -91,7 +89,6 @@ public struct MealsOverview: Sendable, Equatable {
   }
 }
 
-/// memoir-web side quests (`synced-quick-log-provider.ts:315-329`): only the first three a day carry the reward (`quick-logs.rules.ts:102,192-197`).
 public struct SideQuestsOverview: Sendable, Equatable {
   public struct Item: Sendable, Equatable {
     public let sideQuest: SideQuestRecord

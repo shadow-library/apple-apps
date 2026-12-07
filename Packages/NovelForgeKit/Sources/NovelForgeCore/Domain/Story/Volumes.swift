@@ -21,10 +21,8 @@ public struct VolumeAdvance: Sendable, Equatable {
   public let activated: String?
 }
 
-// apps/novel-forge-server/src/database/schemas/plan.ts:27 holds the title to 500 characters
 private let volumeTitleLimit = 500
 
-// apps/novel-forge-server/src/modules/refinement/apply/volume.handler.ts, apps/novel-forge-server/src/modules/bible/volume/volume.service.ts
 public enum Volumes {
   public static func create(
     novel: UUID, volume: String, ordinal: Int? = nil, title: String? = nil, objective: String? = nil, body: String? = nil, in transaction: inout WriteTransaction
@@ -52,7 +50,6 @@ public enum Volumes {
     try transaction.edit(VolumeRecord.self, ref, edit.fields)
   }
 
-  // volume.handler.ts:51 refuses while a chapter plan still names the volume
   public static func remove(novel: UUID, volume: String, in transaction: inout WriteTransaction) throws(DomainError) {
     let ref = VolumeRecord.ref(novel: novel, volume: volume)
     guard case .live(let record) = try transaction.presence(ref, as: VolumeRecord.self) else { throw .volumeNotFound(volume) }
@@ -69,7 +66,6 @@ public enum Volumes {
     }
   }
 
-  // volume.service.ts:101: only the active volume can be completed; the next volume becomes active by derivation, never by a write
   public static func markGoalMet(novel: UUID, volume: String, in transaction: inout WriteTransaction) throws(DomainError) -> VolumeAdvance {
     let ref = VolumeRecord.ref(novel: novel, volume: volume)
     guard case .live(let target) = try transaction.presence(ref, as: VolumeRecord.self) else { throw .volumeNotFound(volume) }

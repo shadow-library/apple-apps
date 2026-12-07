@@ -71,7 +71,6 @@ struct MoneyLoadState<Value: Sendable & Equatable, Content: View>: View {
   }
 }
 
-/// memoir-web `ExpenseRow`: the title, the category, the date, the amount at home and, for a foreign expense, the amount as typed or that its rate is pending.
 struct ExpenseRowContent: Equatable {
   let title: String
   let category: String

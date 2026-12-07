@@ -151,8 +151,6 @@ private func check(_ finalizeCase: FinalizeCase, reconciler: NovelForgeReconcile
   }
 }
 
-/// Decisions 2-4: whichever way the commit is asked for again, at once, on two devices, from the card again or after a crash inside it, the canon, its review,
-/// its knowledge, the records beside it and what is derived from them are those of one commit (chapter-finalization.graph.ts:127-207, generation.service.ts:583-640).
 @Suite("Finalizing twice writes the same values", TestTimeLimit.property)
 struct FinalizeIdempotencePropertyTests {
   @Test func shouldWriteTheValuesOfOneCommitHoweverTheCommitIsRepeated() async throws {

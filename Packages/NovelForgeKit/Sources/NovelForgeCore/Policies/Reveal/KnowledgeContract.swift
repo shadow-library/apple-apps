@@ -33,7 +33,6 @@ extension KnowledgeContract: Equatable {
   }
 }
 
-// platform/apps/novel-forge-server/src/common/knowledge-contract.ts:13
 func parseKnowledgeContract(_ raw: OrderedJSON) -> KnowledgeContract? {
   guard case .object(let contract) = raw else { return nil }
   let pov = (contract["pov"]?.arrayValue ?? []).compactMap(\.stringValue).filter { !$0.isEmpty }

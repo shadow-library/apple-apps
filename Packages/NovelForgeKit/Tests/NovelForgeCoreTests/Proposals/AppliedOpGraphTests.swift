@@ -3,7 +3,6 @@ import Testing
 
 @testable import NovelForgeCore
 
-// apps/novel-forge-server/tests/refinement/op-undo.spec.ts:6-12
 private let specOps = """
   {"op":"entity.upsert","entityKey":"mara","type":"character","name":"Mara"},
   {"op":"fact.upsert","factKey":"mara-debt","body":"Mara owes the guild.","subjects":["mara"]},
@@ -15,33 +14,27 @@ private let all = [0, 1, 2, 3, 4]
 
 @Suite("Applied op graph")
 struct AppliedOpGraphTests {
-  // op-undo.spec.ts:15-17
   private func graph() throws -> AppliedOpGraph {
     AppliedOpGraph(ops: try applyOps(specOps), existing: ["entity:ada"], order: all)
   }
 
-  // op-undo.spec.ts:20-22
   @Test func shouldListEveryAppliedChangeNamingARecordTheUndoneChangeCreatedLatestFirst() throws {
     #expect(try graph().dependents(0, applied: all) == [4, 1])
   }
 
-  // op-undo.spec.ts:24-27
   @Test func shouldListALaterChangeToTheSameRecordAsADependentOfAnEarlierOne() throws {
     #expect(try graph().dependents(2, applied: all) == [3])
     #expect(try graph().dependents(3, applied: all) == [])
   }
 
-  // op-undo.spec.ts:29-31
   @Test func shouldListNoDependentsForAChangeNothingElseReliesOn() throws {
     #expect(try graph().dependents(1, applied: all) == [])
   }
 
-  // op-undo.spec.ts:33-35
   @Test func shouldIgnoreDependentsAlreadyUndone() throws {
     #expect(try graph().dependents(0, applied: [0, 2, 3]) == [])
   }
 
-  // op-undo.spec.ts:37-41
   @Test func shouldNeedBackWhatAChangeReliesOnAndAnEarlierChangeToItsRecordBeforeRedoingIt() throws {
     #expect(try graph().prerequisites(4, undone: [0, 4], applied: [1, 2, 3]) == [0])
     #expect(try graph().prerequisites(3, undone: [2, 3], applied: [0, 1, 4]) == [2])

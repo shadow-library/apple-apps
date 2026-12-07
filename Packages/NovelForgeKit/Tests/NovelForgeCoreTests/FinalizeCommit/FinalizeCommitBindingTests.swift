@@ -33,7 +33,6 @@ private func answeredRead(_ book: ChapterBook, claims: [String]? = nil) async th
   try await book.answer(1, item: tower.itemKey, .edited, edit: ["location": "the sea"])
 }
 
-/// finalize-review-gate.ts:143-181 and review-event-apply.ts:190-226 as decision 3 reads them: the canon records the kept changes, G27 derives what they change.
 @Suite("Finalize commit review binding", TestTimeLimit.standard)
 struct FinalizeCommitBindingTests {
   @Test func shouldBindEveryKeptChangeInTheReviewsOrderAndCreateOnlyTheNewEntity() async throws {
@@ -66,7 +65,6 @@ struct FinalizeCommitBindingTests {
     #expect(comparison.incremental == comparison.rebuilt)
   }
 
-  // finalize-review-gate.ts:161-166: a claim the answers leave unreached is recorded so it never counts as reached
   @Test func shouldRecordAClaimTheAnswersLeaveUnreached() async throws {
     let book = try await ChapterBook.make()
     try await book.plan(1, claims: ["rise"])
@@ -80,7 +78,6 @@ struct FinalizeCommitBindingTests {
     #expect(try await PlanWorldTables.milestones(book.novel, in: book.store)["rise"]?.reached == nil)
   }
 
-  // generation.service.ts:583-602: a final chapter queues its canon refresh once, keyed by the canon it refreshes (decision 8)
   @Test func shouldRequestExactlyOneCanonRefreshPerCommit() async throws {
     let book = try await ChapterBook.make()
     try await book.draft(1)
@@ -159,7 +156,6 @@ struct FinalizeCommitBindingTests {
   }
 }
 
-/// hub-action.registrar.ts:96-100: the chat card's finalize takes the same gate and queues the refresh with the card as its origin (action-jobs.ts:27-30).
 @Suite("Finalize from a chat card", TestTimeLimit.standard)
 struct FinalizeCardActionTests {
   @Test func shouldRefuseTheCardsFinalizeUntilTheReviewIsReadAndThenFinalizeWithTheCardAsOrigin() async throws {
@@ -231,7 +227,6 @@ struct FinalizeCommitReplicaTests {
   }
 }
 
-/// The finalize_review job settling into the commit (finalize-review.service.ts:452-467), killed at every runner boundary and resumed.
 @Suite("Finalize commit from the review pipeline", TestTimeLimit.standard)
 struct FinalizeCommitPipelineTests {
   @Test(arguments: FinalizeReviewCrashTests.points)

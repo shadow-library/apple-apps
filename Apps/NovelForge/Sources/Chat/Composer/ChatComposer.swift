@@ -2,7 +2,6 @@ import NovelForgeCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chat/ChatComposer.tsx:86-176 as ChatColumn.tsx:1029-1053 wires it, without the queue and prompt chips.
 struct ChatComposer: View {
   @Bindable var state: ChatComposerState
   @Binding var draft: String
@@ -121,14 +120,12 @@ struct ChatComposer: View {
     }
   }
 
-  /// ChatComposer.tsx:51-56, without the queue's wording: a message typed while a turn runs is not queued here.
   private var placeholder: Text {
     if !state.chips.isEmpty { return Text("Add a note for the whole revision…", tableName: "ChatComposer") }
     if state.justDiscussing { return Text("Think out loud — what if…", tableName: "ChatComposer") }
     return Text("Tell the chat what you want, or ask it anything…", tableName: "ChatComposer")
   }
 
-  /// chat-queue.ts:111-116 and ChatColumn.tsx:786-790
   private var caption: Text? {
     let typed = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     if typed && state.switching != nil { return Text("Saving the mode. Send again in a moment.", tableName: "ChatComposer") }
@@ -143,7 +140,6 @@ struct ChatComposer: View {
   }
 }
 
-/// apps/novel-forge-web/src/features/chat/ComposerModeMenu.tsx:15-37 over chat-view.ts:602-606
 struct ChatComposerModeMenu: View {
   let value: ChatComposerMode
   let change: @MainActor (ChatComposerMode) -> Void
@@ -191,8 +187,6 @@ extension ChatComposerMode {
   }
 }
 
-/// apps/novel-forge-web/src/features/chat/ReplyOptionsMenu.tsx:13-47: hidden when the novel offers neither option. Before the owner has confirmed their age on
-/// this device, turning Unrestricted on asks for that first.
 struct ChatReplyOptionsMenu: View {
   @Binding var options: ChatReplyOptions
   let offer: ChatReplyOffer
@@ -243,7 +237,6 @@ struct ChatReplyOptionsMenu: View {
 
   private var isOn: Bool { (options.thinkDeeper && offer.thinkDeeper) || (options.unrestricted && offer.unrestricted == .open) }
 
-  /// chat-model.ts:58-61
   private var label: Text {
     switch (options.thinkDeeper && offer.thinkDeeper, options.unrestricted && offer.unrestricted == .open) {
     case (true, true): Text("Think deeper · Unrestricted", tableName: "ChatComposer")
@@ -254,7 +247,6 @@ struct ChatReplyOptionsMenu: View {
   }
 }
 
-/// apps/novel-forge-web/src/features/chat/PassageChips.tsx:15-36: each comment with its chapter and quote; opening one shows its chapter in the Reader.
 struct ChatComposerPassages: View {
   let state: ChatComposerState
   @Environment(NovelNavigator.self) private var navigator
@@ -305,7 +297,6 @@ struct ChatComposerPassages: View {
   }
 }
 
-/// passage-comments.ts:53-56
 struct ChatPassageReference: View {
   let chapter: Int
   let first: Int

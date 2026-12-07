@@ -38,8 +38,6 @@ nonisolated struct SettingsSnapshot: Sendable, Equatable {
   let account: AccountStanding
   let zone: AccountZone
   let intensity: IntensityMode
-  /// Staged for the next day the walk opens; nil when nothing is staged or the staged mode is the one in force (`pendingValue`,
-  /// `synced-account-provider.ts`).
   let pendingIntensity: IntensityMode?
   let titles: [TitleStanding]
 

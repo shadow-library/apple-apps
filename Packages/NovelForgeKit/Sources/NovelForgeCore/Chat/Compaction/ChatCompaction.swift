@@ -18,7 +18,6 @@ struct ChatCompactionTurn: Equatable, Sendable {
 enum ChatFoldOutcome: Equatable, Sendable {
   case kept
   case folded(summary: UUID, mode: ContentMode, callIDs: [UUID])
-  /// Nothing was written; the turn runs on the unfolded window and the next turn tries again (chat-compaction.service.ts:154-165).
   case refused(HardLineHit, callIDs: [UUID])
 }
 
@@ -63,7 +62,6 @@ enum ChatCompactionError: ShadowError {
 
 enum ChatCompaction {
   private static let logger = Logger(category: "chat.compaction")
-  // apps/novel-forge-server/src/modules/ai/defaults.ts:56
   private static let task = ModelTask.helper
   private static let role = "compact"
 
@@ -81,10 +79,6 @@ enum ChatCompaction {
     let summary: String
   }
 
-  /// Runs before every turn and returns the window the turn sends. A fold appends a summary covering every message the standing one covers plus the folded
-  /// ones, and ends the session's exchange segments in the same transaction; two devices folding at once both append and the read side keeps the one
-  /// covering most. The exchange log is also forgotten when the window's watermark moved without a fold here, as when a summary arrives by sync.
-  // apps/novel-forge-server/src/modules/refinement/chat-compaction.service.ts:118-178
   @concurrent
   static func compactIfNeeded(session: UUID, turn: ChatCompactionTurn, store: VaultStore, router: TaskRouter) async throws(ChatCompactionError)
     -> ChatCompactionResult
@@ -152,10 +146,6 @@ enum ChatCompaction {
     return try read.get()
   }
 
-  /// An unrestricted fold is held to the hard line on its inputs and its output, as the reference's router holds every unrestricted call
-  /// (model-router.service.ts:464, :763); a standard one is not screened (:721-726). The router's request guard (:710-719) screens every request the
-  /// fold sends, its repair re-ask included, and sends the hard line's system line first.
-  // chat-compaction.service.ts:145-153
   private static func summarise(_ plan: ChatFoldPlan, mode: ContentMode, turn: ChatCompactionTurn, router: TaskRouter) async throws(ChatCompactionError)
     -> Summarised
   {

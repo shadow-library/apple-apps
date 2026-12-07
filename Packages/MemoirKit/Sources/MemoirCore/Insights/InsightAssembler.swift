@@ -3,8 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-/// The read-scope classes named on a result; coarser than kinds on purpose: what kind of data was read and how much, never which rows
-/// (ai-worker.types.ts:7-8).
 public enum InsightReadClass: String, CaseIterable, Sendable {
   case quests
   case questLogs = "quest_logs"
@@ -48,15 +46,6 @@ public struct InsightAssembly: Sendable, Equatable {
   public let resultClass: SyncClass
 }
 
-/// Builds the context from the owner's own data. Consent decides what is read, before a row is fetched: without the journal class no journal entry is
-/// read and no reflection or reason text is asked of replay or kept, and without the health class the activity and restricted stores are not opened.
-///
-/// The vault's modules narrow it further, on top of consent: Quests gives quests, their logs, daily states, side quests and the recovery, comeback,
-/// returner and shield events; Hero the achievements, titles, the profile's intensity mode and the hero events, each of those also needing its
-/// `HeroEventType.sourceModule`; Money finance; Meals meals; Body the general metrics and, with the health class, the health section. The journal class is
-/// split by where its text lives: journal entries need Journal, while reason notes and reflections ride their quest logs and recovery quests and need
-/// Quests, so replay is asked for text only with both.
-// apps/memoir-server/src/modules/ai-worker/read-assembly.service.ts:49-106; ai-read.repository.ts
 public struct InsightAssembler: Sendable {
   /// Trailing windows, in days, tried in turn when everything does not fit the budget.
   static let windows = [365, 180, 90, 30, 14, 7]
@@ -228,7 +217,6 @@ struct InsightRows: Sendable {
     }
   }
 
-  /// `receipt` and the owner's notes are never read (ai-read.repository.ts:150-179).
   private mutating func readFinance(_ transaction: ReadTransaction) throws(StoreError) {
     let home = try AccountSettingsRecord.read(key: .accountSettings, in: transaction).entry?.record.defaultCurrency
     let rates = home == nil ? [] : try FxRateRecord.listing(in: transaction).entries.map(\.record)
@@ -267,7 +255,6 @@ struct InsightRows: Sendable {
     }
   }
 
-  /// Body mass rides the health consent (ai-read.repository.ts:208-214).
   mutating func readWeights(_ transaction: ReadTransaction) throws(StoreError) {
     for weight in try live(WeightRecord.self, transaction) {
       append(.health, InsightRow(date: weight.date, object: JSONRow().put("date", weight.date.isoString).put("kg", weight.kilograms.text).object, syncClass: .health))
@@ -364,7 +351,6 @@ struct InsightRows: Sendable {
   }
 }
 
-/// A row in the reference's column order; an absent optional is `null`, as a selected column without a value is.
 struct JSONRow {
   private var pairs: [(key: String, value: OrderedJSON)] = []
 

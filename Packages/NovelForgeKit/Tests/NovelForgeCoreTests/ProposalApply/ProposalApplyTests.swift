@@ -25,7 +25,6 @@ private func restaged(_ card: ProposalCard, replacing index: Int, with stored: S
   return id
 }
 
-// apps/novel-forge-server/src/modules/refinement/proposal-apply.service.ts:109-247
 @Suite("Proposal apply", TestTimeLimit.standard)
 struct ProposalApplyTests {
   @Test func shouldApplyEveryContentOpOfAWholeCardAndRecordEachChangeWithItsOwnUndo() async throws {
@@ -55,7 +54,6 @@ struct ProposalApplyTests {
     #expect(try await book.change(id, 1).undo?.priorState["entity:kael"] == .missing)
   }
 
-  // proposal-apply.service.ts:232-238: an unselected index has no change record and reads as declined
   @Test func shouldRecordOnlyTheSelectedIndexesAndLeaveTheRestDeclined() async throws {
     let book = try await StagingWorld.workspace()
     let id = try await book.stage(World.maraMotive, World.kael).proposal.id
@@ -69,7 +67,6 @@ struct ProposalApplyTests {
     #expect(try await book.proposal(id).application?.selected == [1])
   }
 
-  // proposal-apply.service.ts:241-247 (RFN_011)
   @Test func shouldRefuseASelectionOutsideTheCardAndWriteNothing() async throws {
     let book = try await StagingWorld.workspace()
     let id = try await book.stage(World.kael).proposal.id
@@ -80,7 +77,6 @@ struct ProposalApplyTests {
     #expect(try await book.entity("kael") == nil)
   }
 
-  // proposal-apply.service.ts:118-119 (RFN_001, RFN_002)
   @Test func shouldRefuseAProposalThatIsNotPendingOrNotOfThisNovel() async throws {
     let book = try await StagingWorld.workspace()
     let novel = book.novel
@@ -98,7 +94,6 @@ struct ProposalApplyTests {
     #expect(await book.applyError(applied, context: other) == .notFound(applied))
   }
 
-  // proposal-apply.service.ts:141-160, :302-321: a record changed since staging stops the whole card and records nothing
   @Test func shouldReportAConflictForTheWholeCardAndRecordNothing() async throws {
     let book = try await StagingWorld.workspace()
     let stale = try await book.stage(World.maraMotive, World.kael, session: nil).proposal.id
@@ -136,7 +131,6 @@ struct ProposalApplyTests {
     #expect(try await book.entity("mara")?.motivation == "She wants the lamp.")
   }
 
-  // proposal-apply.service.ts:106 (DECIDED for F16): any handler error rolls the whole apply back, and the error names the index to leave out
   @Test func shouldAbortTheWholeApplyOnARefusalMidCardAndNameItsIndex() async throws {
     let book = try await StagingWorld.workspace()
     let id = try await book.stage(World.maraMotive, World.missingVolume, World.kael).proposal.id
@@ -182,7 +176,6 @@ struct ProposalApplyTests {
     #expect(try await book.entity("kael") == nil)
   }
 
-  // apply-rules.ts:46-51: the plans are judged as the whole change set leaves them, and a broken rule rolls everything back
   @Test func shouldAbortTheWholeApplyWhenThePlansBreakARuleOnlyTogether() async throws {
     let book = try await StagingWorld.workspace()
     let plan = #"{"op":"brief.update","chapter":6,"body":"Mara learns the tide.","knowledgeContract":{"pov":["mara"],"learns":[{"entityKey":"mara","factKey":"tide"}]}}"#
@@ -210,7 +203,6 @@ struct ProposalApplyTests {
     #expect(try await book.change(id, 0).undo?.inverse["body"]?.stringValue == edited)
   }
 
-  // proposal-apply.service.ts:172-181: a chapter's selected rewrites land as one revision, its undo and states under the first index only
   @Test func shouldLandAChaptersRewritesAsOneRevisionWithTheUndoOnTheFirstIndex() async throws {
     let book = try await StagingWorld.workspace()
     let revisions = try await book.revisionCount(3)
@@ -244,7 +236,6 @@ struct ProposalApplyTests {
     #expect(statuses(try await book.applied(id, .indexes([1]))) == [1: .applied])
   }
 
-  // apply/unrestricted-raise.ts:18-34 (AI_024): a raise is refused unless the caller found unrestricted writing available
   @Test func shouldRaiseAPlanToUnrestrictedOnlyWhenTheCallerHasItAvailable() async throws {
     #expect(!UnrestrictedWriting.isAvailable)
     let book = try await StagingWorld.workspace()
@@ -259,7 +250,6 @@ struct ProposalApplyTests {
     #expect(try await book.livePlan(4)?.contentMode == .known(.unrestricted))
   }
 
-  // proposal-apply-plan-card.spec.ts:54 (PLN_008): a plan pass card for a chapter the story moved past is refused and stays pending
   @Test func shouldRefuseAPlanPassCardForAChapterTheStoryHasMovedPast() async throws {
     let book = try await StagingWorld.workspace()
     let stale = try await book.stage(#"{"op":"brief.update","chapter":3,"body":"Mara tests the lamp."}"#, session: nil, kind: .chapterPlan).proposal.id
@@ -272,7 +262,6 @@ struct ProposalApplyTests {
     #expect(statuses(try await book.applied(chat)) == [0: .applied])
   }
 
-  // proposal-apply.service.ts:131-133, :162; proposal-apply-volumes.spec.ts:250, :258-270
   @Test func shouldRefuseAnAutomaticApplyCarryingAnActionOrAnAlwaysCardOp() async throws {
     let book = try await StagingWorld.workspace()
     let automatic = book.context(automatic: true)
@@ -287,7 +276,6 @@ struct ProposalApplyTests {
     for id in [action, removal, plan, sourced] { #expect(try await book.decision(id) == .known(.pending)) }
   }
 
-  // proposal-apply-op-undo.spec.ts:86-98: each applied op's source is kept on the first applier's object
   @Test func shouldKeepEachSourceOfAnAutomaticApply() async throws {
     let book = try await StagingWorld.workspace()
     let id = try await book.stage(World.maraMotive, World.kael).proposal.id
@@ -298,7 +286,6 @@ struct ProposalApplyTests {
     #expect(application.sources == [.known(.quoted), .known(.idea)])
   }
 
-  // proposal-apply.service.ts:134-135 and proposal-apply-volumes.spec.ts:244: a blanket apply refuses the one-way doors before writing anything
   @Test func shouldRefuseEveryOneWayDoorOnAWholeCardApplyAndWriteNothing() async throws {
     let book = try await StagingWorld.workspace()
     let doors: [(String, OpType, String)] = [
@@ -316,7 +303,6 @@ struct ProposalApplyTests {
     #expect(try await book.entity("kael") == nil)
   }
 
-  // proposal-apply.service.ts:137-139 (RFN_008): an action this version cannot run refuses the apply; phase 7 brings the job actions
   @Test func shouldRefuseAnActionThatIsNotYetAvailableBeforeWritingAnything() async throws {
     let book = try await StagingWorld.workspace()
     let id = try await book.stage(World.kael, #"{"op":"action.validate","scope":"novel"}"#, session: nil).proposal.id

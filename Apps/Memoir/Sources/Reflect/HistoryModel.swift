@@ -9,7 +9,6 @@ struct HistoryReadKey: Hashable {
   let today: LocalDate
 }
 
-/// `features/history/index.tsx`: one stream of everything logged, filtered by kind, searched and paged, with the selected record's details.
 @MainActor
 @Observable
 final class HistoryModel {
@@ -152,7 +151,6 @@ final class HistoryModel {
     await lookups.run { main.observe(ReflectLookups.self, ReflectLookupsQuery(streaks: false)) }
   }
 
-  /// A page past the end, after records went away elsewhere, moves back to the last page, as the reference clamps it.
   private func settle(_ received: HistoryPage) {
     guard received.records.items.isEmpty, page > 1 else { return }
     page = max(1, (received.records.total + HistoryQuery.pageSize - 1) / HistoryQuery.pageSize)

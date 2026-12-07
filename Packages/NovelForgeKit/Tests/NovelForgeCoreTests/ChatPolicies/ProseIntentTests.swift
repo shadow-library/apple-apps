@@ -41,7 +41,6 @@ struct ProseIntentParityTests {
   }
 }
 
-// apps/novel-forge-server/tests/refinement/prose-intent.spec.ts:5
 struct ProseIntentSpecTests {
   @Test func shouldFlagEveryProseOpAndNothingElse() throws {
     let issues = proseEditIssues(

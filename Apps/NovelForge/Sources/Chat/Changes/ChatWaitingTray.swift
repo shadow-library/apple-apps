@@ -4,8 +4,6 @@ import ShadowDesignSystem
 import ShadowStore
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chat/WaitingTray.tsx:26-106; a card opens its own chat rather than being brought into this one. In regular width it
-/// also lists the chapters' rows of Waiting on you (phase 8 decision 6), which never open the tray on their own; a compact chat leaves them to the iPhone home.
 struct ChatWaitingTray: View {
   let tray: ChatTrayModel
   let chats: ChatNovelModel
@@ -186,7 +184,6 @@ struct ChatWaitingTray: View {
   }
 }
 
-/// pending-items.ts:55-66 for a chat's cards, with the kinds the native tray adds.
 enum ChatTrayText {
   @ViewBuilder
   static func chip(_ item: ChatTrayItem) -> some View {

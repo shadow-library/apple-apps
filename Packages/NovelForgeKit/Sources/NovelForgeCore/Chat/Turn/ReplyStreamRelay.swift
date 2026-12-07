@@ -16,11 +16,8 @@ enum ReplyStreamEvent: Equatable, Sendable {
   case reset
 }
 
-// apps/novel-forge-server/src/modules/ai/model-router.service.ts:236
 private let sentenceEnd = builtInPattern(#"[.!?\n]["'”’)\]]*"#, flags: "g")
 
-/// Port of the reference's `ReplyStreamRelay` (apps/novel-forge-server/src/modules/ai/model-router.service.ts:245-330) over the events of a streamed structured call.
-/// `refuses` makes it release the reply a whole sentence at a time, each screened first, so refused text is never shown; a refused change is never shown either.
 struct ReplyStreamRelay: Sendable {
   private let refuses: (@Sendable (String) -> Bool)?
   private var scanner = ReplyScanner()
@@ -33,7 +30,6 @@ struct ReplyStreamRelay: Sendable {
     self.refuses = refuses
   }
 
-  /// An unrestricted reply is screened against the hard line at the role's output scope (model-router.service.ts:477).
   init(contentMode: ContentMode, role: String = "chat") {
     guard contentMode == .unrestricted else {
       self.init()
@@ -43,11 +39,8 @@ struct ReplyStreamRelay: Sendable {
     self.init(refuses: { findHardLine([$0], scope: scope) != nil })
   }
 
-  /// False while no top-level `reply` string has begun; such a reply streams no text at all (model-router.service.ts:516).
   var replyFound: Bool { scanner.state != .awaitingReply }
 
-  /// A new attempt and a reset both start over, as the reference's `streamOnce` and a Synapse reset do (model-router.service.ts:822-825). Completion settles
-  /// nothing: the caller screens the output first, then calls `settle(_:)`, or `restart()` when the screen refuses it (model-router.service.ts:761-781).
   mutating func receive(_ event: StructuredStreamEvent) -> [ReplyStreamEvent] {
     switch event {
     case .attemptStarted, .reset: restart()
@@ -56,7 +49,6 @@ struct ReplyStreamRelay: Sendable {
     }
   }
 
-  // model-router.service.ts:269
   mutating func push(_ chunk: String) -> [ReplyStreamEvent] {
     var text = ""
     var elements: [ChangeSetElement] = []
@@ -78,7 +70,6 @@ struct ReplyStreamRelay: Sendable {
     return events
   }
 
-  // model-router.service.ts:281
   mutating func restart() -> [ReplyStreamEvent] {
     scanner = ReplyScanner()
     held = ""
@@ -94,7 +85,6 @@ struct ReplyStreamRelay: Sendable {
     settle(raw: String(decoding: result.json, as: UTF8.self))
   }
 
-  // model-router.service.ts:290
   mutating func settle(raw: String) -> [ReplyStreamEvent] {
     let flushed = forward("", final: true)
     guard !streamed.isEmpty || !changes.isEmpty else { return flushed }
@@ -112,7 +102,6 @@ struct ReplyStreamRelay: Sendable {
     return same ? flushed : flushed + [.reset]
   }
 
-  // model-router.service.ts:300; an element too deeply nested to read cannot be screened, so an unrestricted reply never shows it.
   private func visible(_ elements: [ChangeSetElement]) -> [ChangeSetElement] {
     guard let refuses else { return elements }
     return elements.filter { element in
@@ -121,7 +110,6 @@ struct ReplyStreamRelay: Sendable {
     }
   }
 
-  // model-router.service.ts:307. `held` never holds a sentence end before the new text is added, so the last sentence end is found in the new text alone.
   private mutating func forward(_ text: String, final: Bool) -> [ReplyStreamEvent] {
     guard let refuses else { return text.isEmpty ? [] : [.delta(text)] }
     guard !withheld else { return [] }
@@ -139,12 +127,10 @@ struct ReplyStreamRelay: Sendable {
     return [.delta(ready)]
   }
 
-  /// What the reference compares, `JSON.stringify` of the parsed element (model-router.service.ts:276).
   private static func canonical(_ element: ChangeSetElement) -> String {
     (try? OrderedJSON(parsing: element.source))?.jsonText ?? element.source
   }
 
-  // model-router.service.ts:238
   private static func stringLeaves(_ value: OrderedJSON) -> [String] {
     switch value {
     case .string(let text): [text]

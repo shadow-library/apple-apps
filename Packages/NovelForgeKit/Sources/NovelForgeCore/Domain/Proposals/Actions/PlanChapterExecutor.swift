@@ -3,9 +3,6 @@ import OSLog
 import ShadowCore
 import ShadowStore
 
-/// action-job.service.ts:57-61, :87-101 over `PlanRequests.assess`: requests the plan job of the next writable chapter (PLN_006), one plan at a time (PLN_009),
-/// with the card as its origin and the steer checked against the chat's own words; the app's job runtime runs it, and the plan arrives as a card. A card that
-/// belongs to no chat has no author words, so a future session-less plan card is refused as `refinement.card_without_chat`.
 enum PlanChapterExecutor: ProposalActionExecutor {
   static func execute(_ action: ProposalAction, in transaction: inout WriteTransaction) throws(ApplyError) -> String {
     guard case .actionPlanChapter(let plan) = action.op.operation else { throw .noHandler(action.op.type) }

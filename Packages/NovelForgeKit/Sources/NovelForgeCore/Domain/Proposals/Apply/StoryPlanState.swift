@@ -3,12 +3,7 @@ import GRDB
 import ShadowCore
 import ShadowStore
 
-/// The volumes, milestones and facts a plan's reveal rule reads. The plan world is derived after commit, so each write returns the overlay edit of the record
-/// as written (apply-rules.ts:46 judges the change set as it leaves them).
 enum StoryPlanState {
-  // volume.handler.ts:20: the state moves only through action.advance_volume, and a new volume starts not reached. A new volume without an ordinal is placed
-  // after the others (Volumes.create) rather than at the reference's 0: the active volume is derived from the order, and 0 would take it over, where the
-  // reference's stored state leaves it in place
   static func upsertVolume(_ upsert: VolumeUpsert, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let key = upsert.volumeKey
     let presence = try handlerDomain("volume:\(key)", VolumeRecord.ref(novel: novel, volume: key)) { () throws(DomainError) in
@@ -59,7 +54,6 @@ enum StoryPlanState {
     return HandlerOutcome(inverse: StoryRestore.volumeRemoval(key).json, planEdits: edits)
   }
 
-  // volume.handler.ts:48: refused while a chapter plan names the volume, including one this device cannot read
   static func removeVolume(_ key: String, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let presence = try handlerDomain("volume:\(key)", VolumeRecord.ref(novel: novel, volume: key)) { () throws(DomainError) in
       try transaction.presence(VolumeRecord.ref(novel: novel, volume: key), as: VolumeRecord.self)
@@ -70,7 +64,6 @@ enum StoryPlanState {
     return HandlerOutcome(inverse: VolumeRestore(existing, key: key).json, planEdits: [.volumeRemoved(storyKey(key))])
   }
 
-  // milestone.handler.ts:34: a new milestone needs a label; a subject is checked only when it changes; a blank label keeps the one it has
   static func upsertMilestone(_ upsert: MilestoneUpsert, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let key = upsert.milestoneKey
     let presence = try handlerDomain("milestone:\(key)", MilestoneRecord.ref(novel: novel, milestone: key)) { () throws(DomainError) in
@@ -98,7 +91,6 @@ enum StoryPlanState {
     return HandlerOutcome(inverse: MilestoneRestore(existing, key: key).json, planEdits: [.milestone(storyKey(key))])
   }
 
-  // milestone.handler.ts:39: a restore writes its subject back unchecked, as the milestone had it
   static func restoreMilestone(_ restore: MilestoneRestore, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let key = restore.milestone
     let ref = MilestoneRecord.ref(novel: novel, milestone: key)
@@ -120,8 +112,6 @@ enum StoryPlanState {
     return HandlerOutcome(inverse: StoryRestore.milestoneRemoval(key).json, planEdits: [.milestone(storyKey(key))])
   }
 
-  // milestone.handler.ts:63 over plan-state.ts:152: refused while a plan claims it or a fact's unlock names it, including ones this device cannot read; a
-  // promise's payoff naming it does not hold it back
   static func removeMilestone(_ key: String, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     try requireStoryReadable(ChapterPlanRecord.self, novel: novel, in: transaction)
     try requireStoryReadable(SecretRecord.self, novel: novel, in: transaction)
@@ -135,7 +125,6 @@ enum StoryPlanState {
     return HandlerOutcome(inverse: MilestoneRestore(existing, key: key).json, planEdits: [.milestoneRemoved(storyKey(key))])
   }
 
-  // fact.handler.ts:33 through fact.service.ts:61's merge, which refuses changed clues that name a give-away term (FCT_006): a new fact needs a body
   static func upsertFact(_ upsert: FactUpsert, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let key = upsert.factKey
     let presence = try handlerDomain("fact:\(key)", SecretRecord.ref(novel: novel, secret: key)) { () throws(DomainError) in
@@ -176,7 +165,6 @@ enum StoryPlanState {
     return HandlerOutcome(inverse: inverse.json, planEdits: [try written(key, novel: novel, in: transaction)])
   }
 
-  // fact.handler.ts:62-67 (FCT_003): the inverse restores the fact but not what characters knew of it, as a restored secret starts with no knowledge
   static func removeFact(_ key: String, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let presence = try handlerDomain("fact:\(key)", SecretRecord.ref(novel: novel, secret: key)) { () throws(DomainError) in
       try transaction.presence(SecretRecord.ref(novel: novel, secret: key), as: SecretRecord.self)

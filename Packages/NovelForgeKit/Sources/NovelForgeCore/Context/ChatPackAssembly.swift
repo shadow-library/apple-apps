@@ -6,9 +6,6 @@ struct ChatPackSections: Equatable, Sendable {
 }
 
 extension ChatPack {
-  /// World facts, character states, isolation bridges, continuation state, jobs, finalize reviews, continuity proposals and plugin sections are left out: the vault records
-  /// none of them. Budgeting is the caller's.
-  // apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:763
   static func sections(_ inputs: ChatPackInputs) throws(DisclosureError) -> ChatPackSections {
     let chapters = inputs.chapters.map(\.walledOff)
     let drafts = inputs.drafts.map(\.walledOff)

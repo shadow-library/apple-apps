@@ -30,8 +30,6 @@ public enum GuardrailOutcome: Sendable, Equatable {
   case blocked([GuardrailViolation])
 }
 
-/// The reference's output post-filter, ported on `JSRegex` with its patterns verbatim.
-// apps/memoir-server/src/modules/ai-worker/guardrails.ts
 public enum InsightGuardrails {
   public static let allowedSuggestionKinds = InsightSuggestionKind.allCases.map(\.rawValue)
 

@@ -9,15 +9,7 @@ public enum FinalizeInitiator: Sendable, Hashable {
   case approval
 }
 
-/// Finalizing a chapter (apps/novel-forge-server/src/modules/generation/generation.service.ts:583-640, finalize-refusals.ts:12 and commitFinalProse of
-/// ai/graphs/chapter-finalization.graph.ts:127-207). The canon is the one first-writer-wins value that makes the chapter final, so everything it binds is
-/// decided here: the draft head, the plan head, the approval in force, the plan's contract, what the chapter discloses to the reader, the finalize review it
-/// applies (finalize-review-gate.ts:143-181) and the knowledge its approval ledgered. The commit calls no model (decision 2): the review is mandatory, and
-/// a chapter with no ready read of its head refuses FRV_002 where the reference would extract continuity on the direct path (chapter-finalization.graph.ts:319-385).
 public enum ChapterFinalize {
-  /// Finalizes `chapter`, or the lowest approved one, refusing with every refusal `FinalizeCommitGate` names, then writes in one transaction the new entities
-  /// its kept items name, the canon with its review binding, and the chapter's canon_refresh request (generation.service.ts:590-602). Edits this device has
-  /// not saved over the approved head were never approved, so it refuses them as an unapproved draft (DRF_004) whoever asks, and the copy stays.
   @discardableResult
   public static func finalize(
     novel: UUID, chapter: Int? = nil, by initiator: FinalizeInitiator = .author, origin: JSONValue = .null, in transaction: inout WriteTransaction
@@ -59,16 +51,11 @@ public enum ChapterFinalize {
     return !sameDraftText(copy.content, head.content)
   }
 
-  /// apps/novel-forge-server/src/common/provisional-knowledge.ts:130 at finalize, for a chapter that has a plan: what it shows the reader on the plan world as it
-  /// stands, secrets an earlier chapter already disclosed included.
   static func disclosed(novel: UUID, chapter: Int, in transaction: borrowing WriteTransaction) throws(DomainError) -> [String] {
     let world = try transaction.planWorld(novel: novel, chapter: chapter)
     return world.disclosureWorld(plans: world.chapters.map(\.plan)).chapterReveals(chapter: chapter)
   }
 
-  /// commitChapterKnowledge (provisional-knowledge.ts:163-175, chapter-finalization.graph.ts:175): the pairs the approval of `revision` ledgered at this chapter,
-  /// which the canon freezes; nil, so readers recompute, where the ledger is not derived. A learner or fact the plan teaches that this version cannot read
-  /// refuses, as the ledger leaves its pair out and the freeze would keep it out once the record reads again.
   static func ledgered(
     novel: UUID, chapter: Int, revision: String, plan: ChapterContract?, in transaction: borrowing WriteTransaction
   ) throws(DomainError) -> [KnowledgeReveal]? {
@@ -86,8 +73,6 @@ public enum ChapterFinalize {
     return rows?.map { KnowledgeReveal(entityKey: $0.entity, factKey: $0.fact) }
   }
 
-  /// review-event-apply.ts:190-193 through apply-continuity.ts:84-102: a kept entity the novel has no live record of is created as generated; a live one is left
-  /// as the author keeps it (G27: no rename).
   private static func createEntities(_ entities: [ProposedChange.Entity], novel: UUID, in transaction: inout WriteTransaction) throws(DomainError) {
     for entity in entities where !entity.entityKey.isEmpty {
       let ref = EntityRecord.ref(novel: novel, entity: entity.entityKey)
@@ -106,8 +91,6 @@ public enum ChapterFinalize {
   }
 }
 
-/// What the canon records of the review it applied: every kept or edited item's effective change in the review's order (an item this version cannot read as
-/// it was stored or edited, for a version that can), and the claims the answers leave unreached (finalize-review-gate.ts:157-166).
 struct FinalizeReviewBinding {
   let review: CanonReview
   let newEntities: [ProposedChange.Entity]

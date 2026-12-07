@@ -29,8 +29,6 @@ public enum RateInputRefusal: ShadowError, Equatable {
   }
 }
 
-/// Reads a rate the owner typed, exactly, with the separators of their locale and the grouping rules of ``AmountInput``. A rate keeps at most the
-/// eight places the reference stores (``ExchangeRate/storedScale``); more places that are not zero are refused rather than rounded.
 public enum RateInput {
   /// A rate is at most 999,999.99999999: the dearest pair of currencies in use is about 140,000, and past this an expense's converted amount could overflow.
   public static let maximumWholeDigits = 6

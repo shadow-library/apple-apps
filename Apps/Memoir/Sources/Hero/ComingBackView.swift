@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// What happened recently and every choice open now, doing nothing among them (`recovery-screen.tsx`).
 struct ComingBackView: View {
   @State private var model: ComingBackModel
   @State private var generation = 0

@@ -27,18 +27,12 @@ public struct ChatPendingAction: Sendable, Equatable {
 public struct ChatWaitingContents: Sendable, Equatable {
   /// Pending cards that would apply as staged, an unreadable one included, oldest staged first.
   public let cards: [ChatWaitingCard]
-  /// Pending cards whose baseline no longer matches: the reference marks such a card conflicted (proposal-apply.service.ts:148-160) and stops waiting.
   public let conflicted: [ChatWaitingCard]
   public let actions: [ChatPendingAction]
 
-  /// What waits on the author's decision (lib/pending-items.ts:164-180 lists pending cards only).
   public var pendingCount: Int { cards.count }
 }
 
-/// Everything about the novel's cards that waits on the author. `conflicted` is never stored: each readable pending card is planned as a whole apply against
-/// the current records, as `ProposalApply` would before writing, so a card goes conflicted the moment something it was staged against changes, without an
-/// apply attempt. Unsaved editor text is not read: an apply settles it first and may then conflict where this read did not. It covers cards and their actions
-/// only: drafts to read, finalize decisions and continuity additions join it with the phases that bring them (lib/pending-items.ts:129-183).
 public struct ChatWaitingOnYou: ReadModel {
   public let contents: Derived<ChatWaitingContents>
   public let faults: [ReadFault]

@@ -84,9 +84,6 @@ struct InsightStepContext: Sendable {
   }
 }
 
-/// The insight pipeline's one step: a result already stored for the job ends it without a call; otherwise one call, the guardrails, and the result written
-/// to the store of its class. It issues no command: a suggestion is an offer the owner takes by editing the quest.
-// apps/memoir-server/src/modules/ai-worker/ai-executor.service.ts:111-170
 struct InsightStep: PipelineStep {
   static let name = "answer"
   static let logger = Logger(category: "memoir.insights")

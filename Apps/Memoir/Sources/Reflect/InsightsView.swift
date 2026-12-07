@@ -5,7 +5,6 @@ import ShadowDesignSystem
 import ShadowStore
 import SwiftUI
 
-/// `features/insights/index.tsx`: the owner's history against itself, with no leaderboards and no comparison with anyone else.
 struct InsightsView: View {
   @State private var model: InsightsModel
 
@@ -262,7 +261,6 @@ extension View {
   }
 }
 
-/// The reference's meters: a labelled track per bar, filled to its share of `maximum`.
 private struct InsightMeters: View {
   let bars: [InsightBar]
   let maximum: Double
@@ -286,7 +284,6 @@ private struct InsightMeters: View {
   }
 }
 
-/// A column chart with an audio graph and every column read by VoiceOver as the reference's labels say.
 private struct InsightColumns: View {
   let bars: [InsightBar]
   let title: String
@@ -311,7 +308,6 @@ private struct InsightColumns: View {
   }
 }
 
-/// `Trend` (`features/insights/index.tsx:226-243`): a series' name and reading over a line of its days.
 private struct InsightTrend: View {
   let series: BodySeries
 

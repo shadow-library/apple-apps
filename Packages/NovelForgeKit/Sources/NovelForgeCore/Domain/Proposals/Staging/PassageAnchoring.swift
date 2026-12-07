@@ -1,7 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/passage-rewrite.ts:10; `generating` has no native draft state before the phase 7 pipelines, and
-// `unreadable` is native: a draft this device cannot read refuses any card that rewrites it, so a turn leaves the rewrite out
 enum RewriteDropReason: String, Sendable, Equatable {
   case noDraft = "no_draft"
   case unreadable
@@ -13,7 +11,6 @@ enum RewriteDropReason: String, Sendable, Equatable {
   case ambiguous
   case unchanged
 
-  // passage-rewrite.ts:42
   var why: String {
     switch self {
     case .noDraft: "the chapter has no draft"
@@ -34,8 +31,6 @@ enum RewriteResolution: Sendable, Equatable {
   case dropped(RewriteDropReason)
 }
 
-/// A chapter's draft as a rewrite is anchored to it: `id` is `DraftIdentity`, `revision` the head's generation and `saveSeq` 0, because autosaves stay in this
-/// device's working copy, which staging settles first. `locked` is the reference's `chapter <= storyCurrentChapter || status === 'final'`.
 struct AnchorDraft: Sendable, Equatable {
   let id: String
   let revision: Int
@@ -46,10 +41,8 @@ struct AnchorDraft: Sendable, Equatable {
 }
 
 enum PassageAnchoring {
-  // passage-rewrite.ts:40
   private static let commentIndent = ProseRegex.literal(#"\n {3}"#, "g")
 
-  // passage-rewrite.ts:62; a blank passage never validates, and would never end the reference's loop
   static func occurrences(_ body: String, _ passage: String) -> [PassageSpan] {
     let length = passage.jsLength
     guard length > 0 else { return [] }
@@ -67,7 +60,6 @@ enum PassageAnchoring {
     case dropped(RewriteDropReason)
   }
 
-  // passage-rewrite.ts:94
   private static func locate(_ body: String, _ passage: String, hints: [PassageSpan]) -> Located {
     let unindented = passage.jsReplace(commentIndent, "\n")
     for candidate in unindented.jsEquals(passage) ? [passage] : [passage, unindented] {
@@ -80,7 +72,6 @@ enum PassageAnchoring {
     return .dropped(.notFound)
   }
 
-  // passage-rewrite.ts:104
   static func resolve(_ rewrite: DraftRewritePassage, draft: AnchorDraft?, hints: (AnchorDraft) -> [PassageSpan]) -> RewriteResolution {
     guard let draft else { return .dropped(.noDraft) }
     if draft.locked { return .dropped(.locked) }
@@ -110,7 +101,6 @@ enum PassageAnchoring {
     return resolved.anchor == nil ? .dropped(.notFound) : .anchored(resolved)
   }
 
-  // passage-rewrite.ts:152
   static func wholeChapterEdits(_ ops: [ChangeOp]) -> Set<Int> {
     Set(
       ops.compactMap { op in
@@ -126,8 +116,6 @@ enum PassageAnchoring {
     Array(Set(ops.compactMap(\.passageRewrite).map(\.chapter))).sorted()
   }
 
-  /// passage-rewrite.ts:176: a rewrite keeps the occurrence its anchor still finds, is anchored afresh when its passage occurs once, and is otherwise refused
-  /// (RFN_004), never guessed; the first rewrite that cannot be placed names the refusal.
   static func stamp(_ ops: [ChangeOp], drafts: [Int: AnchorDraft]) throws(ProposalStagingError) -> [ChangeOp] {
     guard ops.contains(where: { $0.passageRewrite != nil }) else { return ops }
     let wholeChapter = wholeChapterEdits(ops)
@@ -147,15 +135,12 @@ enum PassageAnchoring {
     return stamped
   }
 
-  // passage-rewrite.ts:207
   private static func rewrites(on ref: String, in ops: [ChangeOp]) -> [DraftRewritePassage]? {
     let touching = ops.filter { op in changeSetRefs([op]).contains { $0.jsEquals(ref) } }
     let rewrites = touching.compactMap(\.passageRewrite)
     return !touching.isEmpty && rewrites.count == touching.count ? rewrites : nil
   }
 
-  /// passage-rewrite.ts:223: a newer card leaves an older one standing on the refs they share only when both rewrite those drafts passage by passage and every
-  /// older passage still stands apart from every newer one in the draft as it stands.
   static func rewritesApart(older: [ChangeOp], newer: [ChangeOp], shared: [String], drafts: [Int: AnchorDraft]) -> Bool {
     shared.allSatisfy { ref in
       guard let olderRewrites = rewrites(on: ref, in: older), let newerRewrites = rewrites(on: ref, in: newer), let first = olderRewrites.first,

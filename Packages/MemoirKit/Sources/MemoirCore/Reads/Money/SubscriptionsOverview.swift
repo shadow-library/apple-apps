@@ -1,6 +1,5 @@
 import Foundation
 
-/// memoir-web `SubscriptionDueState` (`lib/data/finance.types.ts:156`); never stored.
 public enum SubscriptionDueState: String, Sendable, CaseIterable {
   case none
   case upcoming
@@ -9,7 +8,6 @@ public enum SubscriptionDueState: String, Sendable, CaseIterable {
 }
 
 extension SubscriptionReminderLead {
-  /// memoir-web `REMINDER_LEAD_DAYS` (`lib/data/finance.rules.ts:31-37`).
   public var days: Int {
     switch self {
     case .onDay: 0
@@ -22,7 +20,6 @@ extension SubscriptionReminderLead {
 }
 
 public struct SubscriptionStanding: Sendable, Equatable {
-  /// memoir-web `DEFAULT_UPCOMING_WINDOW_DAYS` (`finance.rules.ts:29`): without a reminder a renewal shows as upcoming a week ahead.
   public static let defaultUpcomingWindowDays = 7
 
   public let subscription: SubscriptionRecord
@@ -53,7 +50,6 @@ public struct SubscriptionStanding: Sendable, Equatable {
     monthlyInHome = HomeConverter.convert(monthlyEquivalent, home: home, rate: rates[subscription.currency])
   }
 
-  /// memoir-web `deriveDueState` (`finance.rules.ts:141-149`): a cycle already confirmed is `none` however far past its date.
   static func dueState(active: Bool, confirmed: Bool, daysUntilDue: Int, window: Int) -> SubscriptionDueState {
     guard active, !confirmed else { return .none }
     if daysUntilDue < 0 { return .overdue }
@@ -70,7 +66,6 @@ public struct UpcomingCharge: Sendable, Hashable {
   public let inHome: HomeAmount
 }
 
-/// memoir-web `SubscriptionCollision` (`finance.types.ts:325-332`): a day on which more than one active subscription renews, shown as information.
 public struct SubscriptionCollision: Sendable, Hashable {
   public let date: LocalDate
   public let subscriptions: [UUID]
@@ -86,12 +81,10 @@ public struct SubscriptionTotals: Sendable, Hashable {
   public let activeCount: Int
   /// The active subscriptions' monthly equivalents that converted, in the home currency.
   public let monthlyMinor: Int64
-  /// memoir-web `yearlyTotalMinor` (`finance.provider.ts:568`): twelve times the monthly total.
   public let yearlyMinor: Int64
   public let pending: PendingConversions
 }
 
-/// memoir-web `SubscriptionHighlight` (`finance.provider.ts:479-485`): the oldest renewal waiting to be confirmed, with how many wait, or else the next one.
 public enum SubscriptionHighlight: Sendable, Hashable {
   case overdue(subscription: UUID, dueOn: LocalDate, count: Int)
   case next(subscription: UUID, dueOn: LocalDate)
@@ -110,8 +103,6 @@ public struct SubscriptionsOverview: Sendable, Equatable {
   /// Subscriptions whose terms this version cannot read (a frequency from a newer app), left out of everything else.
   public let unreadable: Int
 
-  /// `nil` until the vault has its settings. memoir-web `financeSubscriptionsView` (`finance.provider.ts:527-574`); a subscription's monthly equivalent
-  /// converts at the newest recorded rate of its currency on or before today, where the reference takes the newest rate an expense locked.
   public static func make(_ book: MoneyBook, today: LocalDate) throws(FinanceError) -> SubscriptionsOverview? {
     guard let home = book.home else { return nil }
     let rates = book.latestRates(home: home, today: today)

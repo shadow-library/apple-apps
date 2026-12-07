@@ -1,7 +1,5 @@
-// apps/novel-forge-server/src/modules/ai/prompts/review.prompt.ts:11
 let editorialReviewVersion = "1.3.0"
 
-// apps/novel-forge-server/src/modules/ai/prompts/review.prompt.ts:6
 let editorialReviewSystem =
   #"""
   You are an editorial reviewer for a serialized novel chapter. You receive the chapter draft, the brief it was written against, and the established canon. Evaluate: does the chapter fulfill its brief objectives? Does it maintain canon? Is the prose quality consistent with the established style? Rate each issue as blocking (must revise) or suggestion (would strengthen). If the chapter meets its brief and maintains canon, approve it.
@@ -15,15 +13,12 @@ let editorialReviewSystem =
   System panels (```system <Title> fenced blocks) and tables are the story's in-world interface: never flag them as telling, as non-prose or for style, and never proofread their terse labels; a value in one that contradicts canon belongs in findings.
   """#
 
-// apps/novel-forge-server/src/modules/review/chapter-review.service.ts:375
 let editorialNoPlan = "(no plan was written for this chapter)"
 
-// apps/novel-forge-server/src/modules/review/chapter-review.service.ts:375
 func editorialChapterBrief(plan: String?, endingContract: String) -> String {
   [plan ?? editorialNoPlan, endingContract].filter { !$0.isEmpty }.joined(separator: "\n\n")
 }
 
-// apps/novel-forge-server/src/modules/review/chapter-review.service.ts:376; settledFindings is renderSettledFindings, which is empty or opens with a blank line.
 func editorialReviewRequest(contextPack: String, chapterBrief: String, draftBody: String, settledFindings: String) -> ChapterPromptRequest {
   ChapterPromptRequest(
     [

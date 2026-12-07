@@ -3,8 +3,6 @@ import MemoirCore
 import Observation
 import ShadowAppShell
 
-/// `features/settings/delete-screen.tsx` without the server's sign-in step: two statements to tick, then the typed word, then a last question; "Stop Here"
-/// clears the statements, and nothing is erased before the last answer.
 @MainActor
 @Observable
 final class DeleteVaultModel {

@@ -18,10 +18,6 @@ public enum HealthSource: Sendable, Hashable {
   case samples(HealthSampleKind)
 }
 
-/// The built-in metrics and their fixed classes. Active energy is health class, though the plan lists only steps and workouts as Activity: Health
-/// computes it from heart rate and body mass. Each has a derived id, so every device seeds the same record and two seeds converge. The reference's
-/// built-ins are steps, calories burned, sleep and water; outcomes (a quest completed because a threshold was crossed) are quest completions, general
-/// class by construction, so no built-in metric is general.
 public enum BuiltinMetric: String, CaseIterable, Sendable {
   case steps
   case activeEnergy = "active_energy"
@@ -65,7 +61,6 @@ public enum BuiltinMetric: String, CaseIterable, Sendable {
     }
   }
 
-  /// Sleep is kept in whole minutes, where the reference's built-in counts hours, so integer arithmetic holds it exactly; a sleep threshold is in minutes.
   public var definition: MetricDefinition {
     switch self {
     case .steps: MetricDefinition(name: "Steps", unit: "steps", valueType: .count, direction: .higher)

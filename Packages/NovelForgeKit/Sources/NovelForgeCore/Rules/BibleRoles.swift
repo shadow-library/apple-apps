@@ -1,7 +1,6 @@
 import Foundation
 import ShadowText
 
-// apps/novel-forge-server/src/modules/eval/bible-readiness.ts:54
 struct BibleRole: Sendable, Equatable {
   let stage: BibleStage
   let label: String
@@ -23,9 +22,7 @@ public struct BibleStages: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/eval/bible-readiness.ts; a page stands for a document row: its derived title, and `isEmpty` for `!hasText(body)`
 enum BibleRoles {
-  // bible-readiness.ts:150
   static func roles(pages: [PageSummary], entities: [EntityRecord], volumes: [VolumeRecord]) -> [BibleRole] {
     bibleManifest.map { chapter in
       let documents = pages.filter { !$0.isEmpty && serves($0, chapter) }.map { address(section: $0.section, slug: $0.slug) }
@@ -34,7 +31,6 @@ enum BibleRoles {
     }
   }
 
-  // platform/apps/novel-forge-web/src/lib/bible-topics.ts:252: a document covering several roles files under the earliest in manifest order
   static func stages(of roles: [BibleRole]) -> BibleStages {
     var stages = [JSString: BibleStage]()
     for role in roles {
@@ -51,12 +47,10 @@ enum BibleRoles {
     stages(of: roles(pages: pages, entities: entities, volumes: volumes))
   }
 
-  // bible-readiness.ts:122
   static func address(section: BiblePageSection, slug: String) -> String {
     "\(section.rawValue)/\(slug)"
   }
 
-  // bible-readiness.ts:86
   private static func recordCoverage(of stage: BibleStage, entities: [EntityRecord], volumes: [VolumeRecord]) -> String? {
     switch stage {
     case .factionsAndLocations:
@@ -77,12 +71,10 @@ enum BibleRoles {
     }
   }
 
-  // bible-readiness.ts:114
   private static func plural(_ count: Int, _ noun: String) -> String {
     "\(count) \(noun)\(count == 1 ? "" : "s")"
   }
 
-  // bible-readiness.ts:130
   private static func serves(_ page: PageSummary, _ chapter: BibleChapterSpec) -> Bool {
     if page.section == chapter.section, page.slug.jsEquals(chapter.slug) { return true }
     guard chapter.role.sections.contains(page.section) else { return false }
@@ -90,7 +82,6 @@ enum BibleRoles {
     return words.contains { word in chapter.role.keywords.contains { matches(word, keyword: $0) } }
   }
 
-  // bible-readiness.ts:126
   private static func matches(_ word: String, keyword: String) -> Bool {
     word.jsEquals(keyword) || word.jsEquals(keyword + "s") || word.jsEquals(keyword + "es") || (keyword.jsEndsWith("y") && word.jsEquals(keyword.jsSlice(0, -1) + "ies"))
   }

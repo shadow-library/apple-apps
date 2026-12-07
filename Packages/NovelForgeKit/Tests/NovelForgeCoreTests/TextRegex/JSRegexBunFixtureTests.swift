@@ -3,7 +3,6 @@ import Testing
 
 @testable import ShadowText
 
-/// bun's results for every reference entry, recorded by `Fixtures/regex/generate.ts`; compared exactly, with no tolerance.
 struct JSRegexBunFixtureTests {
   struct Fixture: Decodable {
     let unicode: UnicodeData
@@ -39,7 +38,7 @@ struct JSRegexBunFixtureTests {
     let s: [String]?
   }
 
-  private static let fixture = Result { try ReferenceFixture.decode(Fixture.self, from: "regex/cases.json") }
+  private static let fixture = Result { try FixtureFile.decode(Fixture.self, from: "regex/cases.json") }
 
   private static let properties: [(String, JSRegexProperty)] = [
     ("\\p{L}", .letter), ("\\p{N}", .number), ("\\p{Lu}", .uppercaseLetter), ("\\p{Script=Han}", .script(.han)), ("\\p{Script=Hiragana}", .script(.hiragana)),
@@ -68,7 +67,7 @@ struct JSRegexBunFixtureTests {
       let inputs = fixture.cases.filter { $0.entry == index }.flatMap(\.inputs)
       #expect(fixture.cases.allSatisfy { $0.entry != index || $0.location == entry.location })
       #expect(inputs.count >= 32, "\(entry.location) has \(inputs.count) inputs")
-      guard !entry.location.hasSuffix("passage-context.ts:36") else { continue }
+      guard !entry.location.hasSuffix("passage-context:36") else { continue }
       let matching = inputs.filter { !$0.m.isEmpty }.count
       #expect(Double(matching) >= 0.25 * Double(inputs.count), "\(entry.location) matches \(matching) of \(inputs.count)")
     }

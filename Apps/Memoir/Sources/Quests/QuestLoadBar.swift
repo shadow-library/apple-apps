@@ -2,7 +2,6 @@ import MemoirCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// A day's planned minutes on a track twice the soft capacity, so an overload has room to show past the capacity mark (`fixture-provider.ts:65-66,511-520`).
 struct QuestLoadBar: View {
   static let trackScale = 2
 

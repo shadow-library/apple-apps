@@ -4,14 +4,12 @@ import ShadowStore
 
 extension DraftMark: FieldName {}
 
-// apps/novel-forge-server/src/database/schemas/projects.ts:43
 public enum ContentGenerator: String, CaseIterable, Sendable {
   case standard
   case unrestricted
   case human
 }
 
-// apps/novel-forge-server/src/database/schemas/ai.ts:76
 public enum DraftSource: String, CaseIterable, Sendable {
   case generated
   case patched
@@ -40,7 +38,6 @@ enum DraftContentMember: String, CaseIterable, FieldName {
   case leakHold = "leak_hold"
 }
 
-// apps/novel-forge-server/src/database/schemas/ai.ts:267-291; the review status, stale reason and word count are derived, never stored
 public struct DraftContent: RevisionBody, Sendable {
   public var title: String?
   public var body: String
@@ -82,14 +79,11 @@ public struct DraftContent: RevisionBody, Sendable {
     set { storedUpstream = newValue.json }
   }
 
-  /// The continuation state a generation run wrote (apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:209), which CHP_005 requires of an
-  /// isolated chapter (common/finalize-gate.ts:21); nil when it records none this version can read.
   public var state: [String: JSONValue]? {
     get { storedState.objectValue }
     set { storedState = newValue.json }
   }
 
-  /// The generation run that wrote the revision (chapter-generation.graph.ts:210).
   public var run: String? {
     get { storedRun.stringValue }
     set { storedRun = newValue.json }
@@ -100,8 +94,6 @@ public struct DraftContent: RevisionBody, Sendable {
     set { storedJob = newValue.json }
   }
 
-  /// The head a passage rewrite was written over when it brought in a locked secret its passage did not give away (schema v4, holdNewLeaks in
-  /// apps/novel-forge-server/src/modules/generation/passage-leaks.ts:13). Naming the parent holds that one revision: content copied into a later one holds nothing.
   public var leakHeldOver: String? {
     get { storedLeakHold.stringValue }
     set { storedLeakHold = newValue.json }

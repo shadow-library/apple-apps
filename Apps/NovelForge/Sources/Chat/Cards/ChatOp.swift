@@ -22,7 +22,6 @@ nonisolated struct ChatOp: Equatable, Sendable {
 
   var isAction: Bool { type.hasPrefix("action.") }
 
-  // apps/novel-forge-web/src/lib/proposals.ts:5-9: applied only when the author selects them deliberately, so they start unselected
   var isGuarded: Bool { Self.guarded.contains(type) }
 
   /// An action with no executor in ProposalActionRegistry yet, so its card's apply would be refused.
@@ -35,7 +34,6 @@ nonisolated struct ChatOp: Equatable, Sendable {
     fields.filter { Self.identifying.contains($0.key) }
   }
 
-  // apps/novel-forge-web/src/features/chat/chat-view.ts:74-86
   var subject: String {
     if !isReadable { return String(localized: "A change this version cannot read", table: "ChatCards") }
     let (chapter, volume) = (scalar("chapter"), scalar("volumeKey"))
@@ -54,12 +52,10 @@ nonisolated struct ChatOp: Equatable, Sendable {
     }
   }
 
-  /// chat-view.ts:165-167: the words a passage rewrite takes out and puts in.
   var passageDiff: (removed: String, added: String) {
     (scalar("passage").trimmingCharacters(in: .whitespacesAndNewlines), scalar("replacement").trimmingCharacters(in: .whitespacesAndNewlines))
   }
 
-  /// chat-view.ts:152-157: a card whose every change rewrites passages of one chapter names that chapter.
   static func title(of ops: [ChatOp]) -> String {
     let chapters = Set(ops.map { $0.isPassageRewrite ? $0.scalar("chapter") : nil })
     if chapters.count == 1, let chapter = chapters.first ?? nil { return String(localized: "\(ops.count) changes to chapter \(chapter)", table: "ChatCards") }
@@ -79,14 +75,12 @@ nonisolated struct ChatOp: Equatable, Sendable {
     fields[key]?.stringValue.flatMap(Self.trimmed)
   }
 
-  // chat-view.ts:50-54: "Premise" stands for the premise, brief, themes and instructions together
   private var storySubject: String {
     let named = Self.storyFields.compactMap { fields[$0.key] == nil ? nil : String(localized: $0.label) }
     let premise = Self.premiseFields.contains { fields[$0] != nil } || named.isEmpty
     return ((premise ? [String(localized: "Premise", table: "ChatCards")] : []) + named).joined(separator: ", ")
   }
 
-  // chat-view.ts:61-72
   private var rewriteSubject: String {
     let chapter = scalar("chapter")
     let label = text("label")
@@ -98,7 +92,6 @@ nonisolated struct ChatOp: Equatable, Sendable {
     return "¶\(paragraph) · \(label)"
   }
 
-  // chat-view.ts:88-118
   private var actionSubject: String {
     let chapter = scalar("chapter")
     switch type {
@@ -129,7 +122,6 @@ nonisolated struct ChatOp: Equatable, Sendable {
 
   private static let guarded: Set<String> = ["action.finalize", "action.approve_draft", "action.apply_continuity", "action.generate_chapter"]
   private static let identifying: Set<String> = ["op", "entityKey", "factKey", "section", "slug", "key", "kind", "volumeKey", "milestoneKey", "chapter", "upTo"]
-  // chat-view.ts:35-43
   private static let premiseFields = ["premise", "brief", "themes", "instructions"]
   private static let storyFields: [(key: String, label: LocalizedStringResource)] = [
     ("theme", LocalizedStringResource("Theme", table: "ChatCards")), ("readerPromise", LocalizedStringResource("Reader promise", table: "ChatCards")),
@@ -138,7 +130,6 @@ nonisolated struct ChatOp: Equatable, Sendable {
   ]
 }
 
-/// apps/novel-forge-web/src/features/proposals/ChangeOpBody.tsx:10-37: scalar fields as a key and value grid, prose fields as Markdown.
 nonisolated struct ChatOpBody: Equatable, Sendable {
   struct Field: Equatable, Sendable {
     let key: String
@@ -160,7 +151,6 @@ nonisolated struct ChatOpBody: Equatable, Sendable {
     inline = entries.filter { !isProse($0.key, $0.value) }.map { Field(key: $0.key, value: Self.format($0.value)) }
   }
 
-  // ChangeOpBody.tsx:33-37
   static func format(_ value: JSONValue) -> String {
     switch value {
     case .null: "null"
@@ -179,7 +169,6 @@ nonisolated struct ChatOpBody: Equatable, Sendable {
     return String(decoding: data, as: UTF8.self)
   }
 
-  // ChangeOpBody.tsx:11-31
   private static let proseFields: Set<String> = [
     "body", "premise", "brief", "objective", "escalation", "payoff", "hook", "conflict", "motivation", "notes", "summary", "chapterSummary", "instructions", "note",
     "opposition", "theme", "readerPromise", "endingQuestion", "ending",

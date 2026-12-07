@@ -1,5 +1,3 @@
-/// Spending in one calendar month, in the home currency. An expense still waiting for its rate, or one that cannot be converted, adds nothing and is
-/// counted instead; the reference adds it as zero without saying so.
 public struct MonthSpend: Hashable, Sendable {
   public let home: CurrencyCode
   public let first: LocalDate
@@ -31,7 +29,6 @@ public struct MonthSpend: Hashable, Sendable {
   }
 }
 
-/// memoir-web `budgetStanding`: this month's spending against the monthly budget, with the days left counting today.
 public struct BudgetStanding: Hashable, Sendable {
   public let budget: MoneyAmount
   public let spend: MonthSpend
@@ -56,8 +53,6 @@ extension AccountSettingsRecord {
     return budget
   }
 
-  /// apps/memoir-server/src/modules/account/account.service.ts:165-173: the default currency is always enabled, and changing it clears the budget, which
-  /// was kept in the old currency's minor units.
   public mutating func changeDefaultCurrency(to currency: CurrencyCode) throws(FinanceError) {
     _ = try ISO4217.exponent(of: currency)
     var enabled = [currency]

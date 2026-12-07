@@ -4,7 +4,6 @@ import ShadowStore
 
 extension ApprovalMember: FieldName {}
 
-// apps/novel-forge-server/src/database/schemas/generation.ts:53 keeps one approved revision per draft; here every approval is an item and the one in force is derived
 public struct ApprovalRecord: ChapterAppendedRecord {
   public static let kind = NovelForgeKind.approval
   public static let novelMember = ApprovalMember.novel

@@ -4,9 +4,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// memoir-web `ExpensesScreen` (`features/finance/expenses-screen.tsx`): the range's spending, how the budgets stand, the subscriptions' monthly cost and
-/// the average day, the budgets, the expense list, where the money went, and the subscriptions and currencies rails; with Hero on, money in the game
-/// first, then the savings goals and what has been saved under budget.
 struct MoneyView: View {
   @State private var model: MoneyModel
   @State private var game: MoneyGameModel
@@ -54,7 +51,6 @@ struct MoneyView: View {
     }
   }
 
-  /// memoir-web `headerMeta`: the range and what it spent; each budget's standing, in its own currency, is on the budgets rail.
   private var subtitle: Text {
     guard !dynamicTypeSize.isAccessibilitySize, let overview = model.overview.state.value ?? nil else { return Text(verbatim: "") }
     let spent = MoneyText.formatted(overview.spend(model.range).spent.totalMinor, overview.home, locale: locale)
@@ -134,7 +130,6 @@ private struct MoneyOverviewContent: View {
     Text(verbatim: MoneyText.formatted(minor, overview.home, locale: locale)).monospacedDigit()
   }
 
-  /// memoir-web `BudgetKpi`, over every budget under way rather than one: how many are on track, at risk or over.
   private var budgetStatistic: some View {
     let summary = BudgetSummary(overview.budgets)
     return ShadowStatistic(Text("Budgets", tableName: "Money"), value: Text(verbatim: summary.value), caption: Text(verbatim: summary.caption))
@@ -211,7 +206,6 @@ private struct ExpensesCard: View {
   }
 }
 
-/// memoir-web "Where it went": each category's share against the largest; a category opens its expenses.
 private struct BreakdownCard: View {
   let spend: RangeSpend
   let home: CurrencyCode
@@ -267,7 +261,6 @@ private struct SubscriptionsRail: View {
   }
 }
 
-/// memoir-web "Multi-currency": each foreign currency's spending as typed, and what of it converted home or still waits for a rate.
 private struct CurrenciesRail: View {
   let spend: RangeSpend
   let home: CurrencyCode
@@ -337,7 +330,6 @@ enum MoneyNotes {
     return parts
   }
 
-  /// memoir-web `unconvertedSubscriptionsNote`.
   static func unconvertedSubscriptions(_ pending: PendingConversions) -> String? {
     guard pending.count > 0 else { return nil }
     let currencies = pending.currencies.map(\.code).joined(separator: "/")
@@ -345,7 +337,6 @@ enum MoneyNotes {
     return String(localized: "\(pending.count) not converted — no \(currencies) rate yet", table: "Money")
   }
 
-  /// memoir-web `subscriptionsKpiNote`.
   static func subscriptions(_ overview: MoneyOverview, name: (UUID) -> String?, locale: Locale) -> String {
     let active = String(localized: "\(overview.subscriptions.activeCount) active", table: "Money")
     if let unconverted = unconvertedSubscriptions(overview.subscriptions.pending) { return [active, unconverted].joined(separator: " · ") }

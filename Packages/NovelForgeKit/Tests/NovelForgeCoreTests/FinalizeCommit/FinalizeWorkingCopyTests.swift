@@ -5,8 +5,6 @@ import Testing
 
 @testable import NovelForgeCore
 
-/// An autosave inside the fold window of an unapproved hand edit is held in this device's working copy (draft-save.ts:206); approving or finalizing acts on
-/// the text the author sees, never on the head beneath it.
 @Suite("Finalize and approve over this device's working copy", TestTimeLimit.standard)
 struct FinalizeWorkingCopyTests {
   private static let edited = "Mine, typed after the last save."

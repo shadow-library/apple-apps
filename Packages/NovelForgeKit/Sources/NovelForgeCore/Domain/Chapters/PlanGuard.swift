@@ -67,7 +67,6 @@ struct PlanOverlay: Sendable, Equatable {
     edits += more
   }
 
-  /// apps/novel-forge-server/src/modules/refinement/apply/apply-rules.ts:49: the chapters whose plan the change set writes, the only ones it checks.
   var written: [Int] {
     Array(
       Set(
@@ -81,14 +80,10 @@ struct PlanOverlay: Sendable, Equatable {
 }
 
 extension NovelPlanWorld {
-  /// apps/novel-forge-server/src/common/plan-state.ts:32 (enforcePlanWrite) for one plan as it would stand once written: its milestone claims, the single
-  /// ending and the reveal rule, judged as D20's verdicts judge the plans that stand.
   func refusal(of content: ChapterPlanContent, ref: EntityRef, novel: UUID, chapter: Int) throws(DomainError) -> DomainError? {
     try refusal(of: PlanOverlay([.plan(chapter: chapter, ref: ref, content: content)]), novel: novel)
   }
 
-  /// apps/novel-forge-server/src/modules/refinement/apply/apply-rules.ts:46 (enforcePlanOps): every written plan, in chapter order, judged against the world as
-  /// the whole overlay leaves it, so one edit may rely on another; the first refusal is returned.
   func refusal(of overlay: PlanOverlay, novel: UUID) throws(DomainError) -> DomainError? {
     let laid = try LaidPlanWorld(self, overlay, novel: novel)
     for chapter in overlay.written {
@@ -109,7 +104,6 @@ extension NovelPlanWorld {
     return nil
   }
 
-  /// apps/novel-forge-server/src/common/brief-volume.ts:9 over the chapters the world reads.
   func nearestVolume(to chapter: Int) -> String? {
     nearestVolumeKey(chapters.map { PlanClaims(chapter: $0.chapter, volumeKey: $0.volume, isEnding: $0.ending, claimedMilestones: $0.claims) }, chapter: chapter)
   }

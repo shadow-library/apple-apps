@@ -8,8 +8,6 @@ struct StreamedLookup: Equatable, Identifiable {
   var status: TurnLookupStatus
 }
 
-/// What a running turn has shown so far, folded from its events: a reset voids the reply and the changes, never the lookups
-/// (apps/novel-forge-web/src/lib/chat-turn-timeline.ts:130-135).
 struct StreamedTurn: Equatable {
   enum Write: Equatable {
     case reply
@@ -71,20 +69,16 @@ struct StreamedTurn: Equatable {
 
   var runningLookup: StreamedLookup? { lookups.last { $0.status == .running } }
 
-  /// chat-turn-timeline.ts:124-128: while the turn runs, a source still being read belongs to the tail.
   func settledLookups(live: Bool) -> [StreamedLookup] {
     live ? lookups.filter { $0.status != .running } : lookups
   }
 }
 
-/// The lines a turn draws, as apps/novel-forge-web/src/lib/chat-turn-timeline.ts words them.
 enum ChatTurnTimeline {
-  /// chat-turn-timeline.ts:64-67
   static let slowAfter: TimeInterval = 45
 
   static var slowNote: String { String(localized: "This one’s taking longer than usual. The model is still answering.", table: "Chat") }
 
-  /// chat-turn-timeline.ts:137-143 over chat-turn-phase.ts:18-28.
   static func tail(_ turn: StreamedTurn, mode: ChatSessionMode) -> String {
     if let lookup = turn.runningLookup { return ChatLookupLabel.reading(lookup) }
     switch turn.lastWrite {
@@ -94,7 +88,6 @@ enum ChatTurnTimeline {
     }
   }
 
-  /// chat-turn-timeline.ts:80-82
   static func saving(_ count: Int, mode: ChatSessionMode) -> String {
     switch mode {
     case .auto: String(localized: "Saving \(count) changes to your Story Bible", table: "Chat")
@@ -102,7 +95,6 @@ enum ChatTurnTimeline {
     }
   }
 
-  /// chat-turn-timeline.ts:108-121, without the per-kind nouns: the count of sources read and of those that failed.
   static func readSummary(_ lookups: [StreamedLookup]) -> String {
     let failed = lookups.count { $0.status == .error }
     let read = lookups.count - failed
@@ -112,7 +104,6 @@ enum ChatTurnTimeline {
     return summary + " · " + String(localized: "\(failed) couldn’t be read", table: "Chat")
   }
 
-  /// chat-turn-timeline.ts:145-149
   static func worked(_ seconds: TimeInterval, stopped: Bool, sources: Int) -> String {
     let elapsed = elapsed(seconds)
     let lead = stopped ? String(localized: "Stopped after \(elapsed)", table: "Chat") : String(localized: "Worked \(elapsed)", table: "Chat")
@@ -125,7 +116,6 @@ enum ChatTurnTimeline {
   }
 }
 
-/// apps/novel-forge-web/src/lib/chat-lookup-label.ts: a lookup named by what it read, from the arguments the model sent.
 enum ChatLookupLabel {
   private static let queryLimit = 40
 
@@ -136,14 +126,12 @@ enum ChatLookupLabel {
     return label(tool: tool, arguments: arguments)
   }
 
-  /// chat-turn-timeline.ts:101-106
   static func reading(_ lookup: StreamedLookup) -> String {
     guard lookup.label != generic else { return String(localized: "Looking something up", table: "Chat") }
     let subject = lookup.tool == "get_bible_document" ? lookup.label : lowerFirst(lookup.label)
     return String(localized: "Reading \(subject)", table: "Chat")
   }
 
-  // chat-lookup-label.ts:78-100
   private static func label(tool: String, arguments: [String: Any]) -> String {
     switch tool {
     case "get_bible_document": bible(arguments)
@@ -163,20 +151,17 @@ enum ChatLookupLabel {
     }
   }
 
-  // chat-lookup-label.ts:27-32
   private static func bible(_ arguments: [String: Any]) -> String {
     if let slug = text(arguments["slug"]) { return capitalise(humanise(slug)) }
     if let section = text(arguments["section"]) { return String(localized: "\(capitalise(humanise(section))) page", table: "Chat") }
     return String(localized: "Story Bible page", table: "Chat")
   }
 
-  // chat-lookup-label.ts:43-48
   private static func summaries(_ arguments: [String: Any]) -> String {
     guard let from = chapter(arguments["from"]), let to = chapter(arguments["to"]) else { return String(localized: "Chapter summaries", table: "Chat") }
     return from == to ? String(localized: "Chapter \(from) summary", table: "Chat") : String(localized: "Summaries of chapters \(from)–\(to)", table: "Chat")
   }
 
-  // chat-lookup-label.ts:34-41
   private static func notes(_ arguments: [String: Any]) -> String {
     if let from = chapter(arguments["from"]) { return String(localized: "Notes from ¶\(from)", table: "Chat") }
     if let part = chapter(arguments["part"]) { return String(localized: "Notes, part \(part)", table: "Chat") }
@@ -190,13 +175,11 @@ enum ChatLookupLabel {
     return trimmed.isEmpty ? nil : trimmed
   }
 
-  /// A whole number only: the reference prints any finite number, and the lookups take whole chapters and paragraphs.
   private static func chapter(_ value: Any?) -> Int? {
     guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
     return Int(exactly: number.doubleValue)
   }
 
-  // chat-lookup-label.ts:13-16
   private static func humanise(_ key: String) -> String {
     let name = key.split(whereSeparator: { $0 == ":" || $0 == "/" }).last.map(String.init) ?? key
     return name.split(whereSeparator: { $0 == "-" || $0 == "_" }).joined(separator: " ").trimmingCharacters(in: .whitespaces)
@@ -210,7 +193,6 @@ enum ChatLookupLabel {
     value.prefix(1).lowercased() + value.dropFirst()
   }
 
-  // chat-lookup-label.ts:18-20
   private static func quoted(_ query: String) -> String {
     guard query.count > queryLimit else { return "“\(query)”" }
     var cut = query.prefix(queryLimit)

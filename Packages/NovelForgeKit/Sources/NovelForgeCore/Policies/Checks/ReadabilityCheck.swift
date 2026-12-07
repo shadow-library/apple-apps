@@ -50,7 +50,6 @@ enum ReadabilityCheck {
     return crossed
   }
 
-  // apps/novel-forge-server/src/modules/ai/graphs/readability-check.ts:73
   static func assessReadability(_ body: String) -> ReadabilityEvidence? {
     let metrics = ProseMetrics.computeReadabilityMetrics(body)
     if metrics.words < minWords { return nil }
@@ -71,7 +70,6 @@ enum ReadabilityCheck {
     ].joined(separator: " · ")
   }
 
-  // apps/novel-forge-server/src/modules/ai/graphs/readability-check.ts:84
   static func renderReadabilityEvidence(_ evidence: ReadabilityEvidence) -> String {
     var lines = [
       "## READABILITY EVIDENCE", measurements(evidence), "Over the default's limits: \(evidence.overLimits.isEmpty ? "none" : evidence.overLimits.joined(separator: "; "))",
@@ -83,7 +81,6 @@ enum ReadabilityCheck {
     return lines.joined(separator: "\n")
   }
 
-  // apps/novel-forge-server/src/modules/ai/graphs/readability-check.ts:93
   static func readabilityNote(_ evidence: ReadabilityEvidence?) -> String? {
     guard let evidence, !evidence.overLimits.isEmpty else { return nil }
     return "[info] \(prefix)measured \(measurements(evidence)); over the default's limits: \(evidence.overLimits.joined(separator: "; "))"

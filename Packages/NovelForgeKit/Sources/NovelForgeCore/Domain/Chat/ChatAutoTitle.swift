@@ -45,15 +45,9 @@ enum ChatAutoTitleError: ShadowError {
   }
 }
 
-/// apps/novel-forge-server/src/modules/refinement/chat-session.service.ts:139-172: names a session from its opening author message alone. The reference
-/// writes `title` only while it is null; here the name goes into the first-writer-wins `auto_title`, beside the author's `title` register, so a rename made
-/// on any device at any time wins, and two devices naming the session at once keep the first name. The caller runs it beside the turn, off the main actor,
-/// and adds `callIDs` to the reply's model calls when it can (turn-cost.service.ts:17 folds the title run into the turn's cost).
 enum ChatAutoTitle {
   private static let logger = Logger(category: "chat.title")
-  // chat-session.service.ts:35
   static let minimumCharacters = 15
-  // apps/novel-forge-server/src/modules/ai/defaults.ts:55
   private static let task = ModelTask.helper
   private static let role = "title"
 
@@ -89,9 +83,6 @@ enum ChatAutoTitle {
     return written ? .named(title, callIDs: callIDs) : .kept(callIDs: callIDs)
   }
 
-  /// chat-session.service.ts:140-143 and chat.service.ts:331 (`ordinal === 1`): the trimmed text of `message` when it is the author's and the first message
-  /// of the session's transcript, at least 15 UTF-16 units long, and the session holds neither the author's title nor an automatic one. A transcript this
-  /// device cannot read names nothing.
   static func openingText(session: UUID, novel: UUID, message: UUID, in transaction: ReadTransaction) throws(StoreError) -> String? {
     guard let record = try untitled(session, novel: novel, in: transaction) else { return nil }
     guard case .readable(let entry) = try ChatMessageRecord.read(id: message, in: transaction), entry.record.session == record.id, entry.record.novel == novel,
@@ -110,7 +101,6 @@ enum ChatAutoTitle {
     return text.jsLength >= minimumCharacters ? text : nil
   }
 
-  /// Checked again where the name is written: a rename the author made while the model ran must never be covered (chat-session.service.ts:160).
   static func nameIfUntitled(_ session: UUID, novel: UUID, title: String, in transaction: inout WriteTransaction) throws(StoreError) -> Bool {
     guard try untitled(session, novel: novel, in: transaction) != nil else { return false }
     var edit = ChatSessionEdit()
@@ -148,8 +138,6 @@ enum ChatAutoTitle {
     }
   }
 
-  /// chat-session.service.ts:148-158. An unrestricted turn's name is held to the hard line on its input and its output, as the reference's router holds
-  /// every unrestricted call (model-router.service.ts:464, :763); the route's guard screens each request.
   private static func ask(_ message: String, turn: ChatAutoTitleTurn, router: TaskRouter) async throws(ChatAutoTitleError) -> Answer {
     let unrestricted = turn.contentMode == .unrestricted
     if unrestricted, let hit = screenTexts(inputScreens(OrderedJSONObject([(key: "message", value: .string(message))]))) { return .refused(hit, callIDs: []) }

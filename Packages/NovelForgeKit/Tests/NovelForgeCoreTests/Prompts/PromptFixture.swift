@@ -5,7 +5,7 @@ import ShadowText
 
 enum PromptFixture {
   static let root: OrderedJSON = {
-    do { return try OrderedJSON(parsing: String(decoding: try ReferenceFixture.data("prompts/prompts.json"), as: UTF8.self)) } catch {
+    do { return try OrderedJSON(parsing: String(decoding: try FixtureFile.data("prompts/prompts.json"), as: UTF8.self)) } catch {
       preconditionFailure("prompts.json is unreadable: \(error)")
     }
   }()

@@ -1,6 +1,5 @@
 import ShadowText
 
-/// memoir-web's journal text rules (`lib/data/quick-logs.rules.ts:115-134`) on `ShadowText`, so words and excerpts match the web's character for character.
 public enum JournalText {
   public static let excerptLength = 160
 

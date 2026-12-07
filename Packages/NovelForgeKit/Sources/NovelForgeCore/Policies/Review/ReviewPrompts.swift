@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/review/review-prompts.ts:5
 struct SettledFinding: Equatable, Sendable {
   var fingerprint: String
   var action: StoredEnum<ReviewRemedyAction>
@@ -8,7 +7,6 @@ struct SettledFinding: Equatable, Sendable {
   var text: String
 }
 
-// apps/novel-forge-server/src/modules/review/review-prompts.ts:12
 struct JudgeTask: Sendable {
   var body: String
   var chapterBrief: String?
@@ -20,7 +18,6 @@ struct JudgeTask: Sendable {
 }
 
 enum ReviewPrompts {
-  // apps/novel-forge-server/src/modules/review/review-prompts.ts:23
   private static func renderForbiddenWithClues(_ facts: [DisclosureFact]) -> String {
     facts.map { fact in
       let clues = (fact.allowedClues ?? []).map { $0.jsTrim() }.filter { !$0.isEmpty }
@@ -29,7 +26,6 @@ enum ReviewPrompts {
     }.joined(separator: "\n")
   }
 
-  // apps/novel-forge-server/src/modules/review/review-prompts.ts:32
   static func renderSettledFindings(_ settled: [SettledFinding]) -> String {
     let lines = settled.filter { $0.action != .known(.fixingMyself) && !$0.text.isEmpty }.map { finding in
       let author = finding.reason.flatMap { $0.isEmpty ? nil : " (the author: \($0))" } ?? ""
@@ -39,7 +35,6 @@ enum ReviewPrompts {
     return "\n\n## ALREADY SETTLED BY THE AUTHOR\nThe author dismissed or overrode these findings on this exact text. Do not raise them again:\n\(lines.joined(separator: "\n"))"
   }
 
-  // apps/novel-forge-server/src/modules/review/review-prompts.ts:41
   static func renderJudgeTask(_ task: JudgeTask) -> String {
     let brief =
       task.chapterBrief.flatMap { $0.isEmpty ? nil : $0 }.map {

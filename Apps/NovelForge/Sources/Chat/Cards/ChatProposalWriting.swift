@@ -21,7 +21,6 @@ nonisolated enum ChatApplyResult: Equatable, Sendable {
 }
 
 nonisolated struct ChatUndoDependent: Equatable, Sendable {
-  /// `plan`, `draft`, `knowledge` or `suggestion` (undo-impact.ts:8).
   let kind: String
   let ref: String
   let chapter: Int?
@@ -35,7 +34,6 @@ nonisolated struct ChatUndoImpact: Equatable, Sendable {
 
   static let none = ChatUndoImpact(dependents: [], finalUnaffected: 0)
 
-  // apps/novel-forge-web/src/features/chat/chat-view.ts:169-175
   static func merged(_ impacts: [ChatUndoImpact]) -> ChatUndoImpact {
     var refs = Set<String>()
     let dependents = impacts.flatMap(\.dependents).filter { refs.insert($0.ref).inserted }

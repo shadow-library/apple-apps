@@ -50,7 +50,6 @@ struct PlanPipelineCrashTests {
     #expect(try await world.engineWorld.status(receipt.job.ref) == .succeeded(handle.attempt))
   }
 
-  // plan-job.service.ts:146-151: a later attempt of a job whose card is already staged settles with no call
   @Test func shouldSettleALaterAttemptOfAStagedJobWithNoCall() async throws {
     let world = try await PlanJobWorld(calls: 1)
     let engine = try world.engine()
@@ -61,7 +60,6 @@ struct PlanPipelineCrashTests {
     #expect(try await world.cardWrites(of: receipt.job) == 1)
   }
 
-  // action-jobs.ts:61-72: the card is found already there when the stage step runs, so the stage writes nothing
   @Test func shouldStageNothingWhenTheCardArrivedBeforeTheStageStep() async throws {
     let world = try await PlanJobWorld(calls: 1)
     let engine = try world.engine(.once(at: .afterCommit(step: 0)))

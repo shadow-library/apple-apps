@@ -5,8 +5,6 @@ import ShadowDesignSystem
 import ShadowText
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chapter-workspace/FinalizeReviewItemCard.tsx:42-100: one update that needs the author's call, with its proposal, the line
-/// it was read from, what a flag puts at stake, and Keep, Edit or Skip.
 struct FinalizeReviewItemCard: View {
   let item: FinalizeReviewScreen.Item
   let model: FinalizeModel
@@ -63,7 +61,6 @@ struct FinalizeReviewItemCard: View {
   }
 }
 
-/// apps/novel-forge-web/src/features/chapter-workspace/FinalizeReviewDialog.tsx:364-407: a routine update as one row, kept or skipped without opening a card.
 struct FinalizeRoutineRow: View {
   let item: FinalizeReviewScreen.Item
   let model: FinalizeModel
@@ -191,7 +188,6 @@ struct FinalizeChoiceButton: View {
   }
 }
 
-/// FinalizeReviewItemCard.tsx:183-220: the core refuses a skip without a reason, so the reason is asked before the skip is sent.
 struct FinalizeSkipForm: View {
   let item: FinalizeReviewScreen.Item
   let model: FinalizeModel
@@ -203,7 +199,6 @@ struct FinalizeSkipForm: View {
     _reason = State(initialValue: item.reason ?? "")
   }
 
-  /// FinalizeReviewItemCard.tsx:186-189 with the core's own trim: nil while there is nothing to send.
   static func reason(_ text: String) -> String? {
     let trimmed = text.jsTrim()
     return trimmed.isEmpty ? nil : trimmed
@@ -240,7 +235,6 @@ struct FinalizeSkipForm: View {
   }
 }
 
-/// FinalizeReviewItemCard.tsx:109-172: the fields an edit may change, starting from what finalize would apply.
 struct FinalizeEditForm: View {
   let item: FinalizeReviewScreen.Item
   let model: FinalizeModel

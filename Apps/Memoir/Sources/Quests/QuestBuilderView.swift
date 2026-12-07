@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// `features/quests/quest-builder-screen.tsx`: three decisions (what it is, when it happens, how strict), with the week it would make beside them.
 struct QuestBuilderView: View {
   @State private var model: QuestBuilderModel
   @Environment(\.dismiss) private var dismiss
@@ -308,7 +307,6 @@ struct QuestBuilderView: View {
       })
   }
 
-  /// `repeatsHelper` (`quest-builder-screen.tsx:168-175`).
   private var repeatsHelper: Text {
     let interval = DraftPreview.intervalRange
     if let block = lockReason { return Text(verbatim: block) }
@@ -419,7 +417,6 @@ private struct QuestBuilderField<Content: View>: View {
   }
 }
 
-/// "Effect on your week" (`quest-builder-screen.tsx:497-534`, `fixture-provider.ts:608-631`).
 private struct QuestWeekEffect: View {
   let preview: DraftPreview
   let interval: Int
@@ -464,7 +461,6 @@ private struct QuestWeekEffect: View {
     }
   }
 
-  /// `everyNDaysNote` (`fixture-provider.ts:131-134`).
   private var cadence: Text? {
     guard let runs = preview.dailyCadence else { return nil }
     let days = DraftPreview.windowDays
@@ -473,7 +469,6 @@ private struct QuestWeekEffect: View {
       : Text("Every \(interval) days — \(runs) times in the next \(days) days.", tableName: "Quests")
   }
 
-  /// `previewDayLabel` (`fixture-provider.ts:136-140`).
   static func label(_ day: DraftPreviewDay) -> String {
     switch day.offset {
     case 0: String(localized: "Today", table: "Quests")

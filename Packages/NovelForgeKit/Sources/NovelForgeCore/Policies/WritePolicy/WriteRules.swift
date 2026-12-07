@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:319
 private func isFilled(_ value: OrderedJSON?) -> Bool {
   switch value {
   case nil, .null?: false
@@ -10,18 +9,15 @@ private func isFilled(_ value: OrderedJSON?) -> Bool {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:326
 private func clearsField(_ type: OpType, _ fields: OrderedJSONObject, _ current: WritePolicyRecordFields?) -> Bool {
   guard let current else { return false }
   return declaredOpFields(type).contains { field in fields[field].map { !isFilled($0) } == true && isFilled(current[field]) }
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:333
 private func clearsPayoff(_ payoff: PromiseSetPayoff, _ current: WritePolicyRecordFields?) -> Bool {
   payoff.someday == true && WritePolicyTables.payoffFields.contains { isFilled(current?[$0]) }
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:338
 func alwaysCardRule(_ op: ChangeOp, _ state: WritePolicyState) -> AlwaysCardRule? {
   let current = state.fields(of: changeSetRefs([op]).first)
   let fields = opFields(op)
@@ -52,12 +48,10 @@ func alwaysCardRule(_ op: ChangeOp, _ state: WritePolicyState) -> AlwaysCardRule
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:358
 func isPlannerSide(_ op: ChangeOp) -> Bool {
   op.type.isPlannerSide
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:363
 func asChangeSetRef(_ ref: String) -> String {
   let prefix = "bible_doc:"
   return ref.jsStartsWith(prefix) ? "doc:\(ref.jsSlice(prefix.jsLength))" : ref
@@ -68,7 +62,6 @@ private func named(_ key: String?) -> String? {
   return key
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:368
 func opReferences(_ op: ChangeOp) -> [String] {
   if isActionOp(op) {
     let fields = opFields(op)
@@ -102,7 +95,6 @@ func opReferences(_ op: ChangeOp) -> [String] {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:416
 func ideaCardRule(_ op: ChangeOp) -> AlwaysCardRule? {
   if case .card(let rule) = op.type.ideaPolicy { return rule }
   guard case .volumeUpsert(let volume) = op.operation, volume.objective != nil else { return nil }

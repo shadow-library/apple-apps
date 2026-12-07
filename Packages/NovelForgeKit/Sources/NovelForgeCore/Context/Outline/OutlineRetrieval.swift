@@ -18,7 +18,6 @@ struct OutlineRetrieval: Sendable {
     }
   }
 
-  /// context-assembler.service.ts:662-664: a failed search reads as no hits.
   func recall(novel: UUID, query: String) async -> RetrievalResults {
     do {
       return try await search(novel, query)
@@ -31,7 +30,6 @@ struct OutlineRetrieval: Sendable {
 }
 
 extension RetrievalHit {
-  /// context-assembler.service.ts:667,671: `Ch <chapter>` for prose, `<kind>:<refKey>` for lore.
   var outlineLabel: String {
     switch origin {
     case .prose(let chapter): "Ch \(chapter)"

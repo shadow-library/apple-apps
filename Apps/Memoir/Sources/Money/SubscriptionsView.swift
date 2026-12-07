@@ -4,7 +4,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// memoir-web `SubscriptionsScreen` (`features/finance/subscriptions-screen.tsx`).
 struct SubscriptionsView: View {
   @State private var model: SubscriptionsModel
   @Environment(\.locale) private var locale
@@ -177,7 +176,6 @@ private struct SubscriptionRow: View {
     return labels.isEmpty ? nil : Text(verbatim: labels.joined(separator: " · "))
   }
 
-  /// memoir-web `dueLabel` and the monthly equivalent.
   private var meta: String {
     let subscription = standing.subscription
     let day = MoneyDates.text(standing.nextDue, locale: locale)

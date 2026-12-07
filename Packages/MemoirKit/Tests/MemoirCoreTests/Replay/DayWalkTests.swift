@@ -116,7 +116,6 @@ struct DayWalkTests {
     #expect(after.compassion.recoveries[try Self.date("2026-03-11")] == nil, "the miss that spawned a Recovery quest never happened")
   }
 
-  /// Issued after the day closed, as the reference's offline completion: the user's outcome replaces the system miss, and the closed day keeps its HP.
   @Test func shouldLetAnOutcomeIssuedAfterTheCloseReplaceTheMissWithoutRecomputingTheDay() throws {
     let offline = try Fixture.command(2, .questComplete(try Fixture.occurrence("2026-03-10")), at: "2026-03-11T08:10:00Z")
     let state = Replay.run(try Fixture.entries([try Self.create(), offline]))
@@ -147,8 +146,6 @@ struct DayWalkTests {
     #expect(state.logs.count == ReplayState.catchUpLimitDays)
   }
 
-  /// The catch-up limit counts back from the day the zone in force reached, as the reference reads today in the account's zone before it promotes the
-  /// staged one (`rollover.service.ts:155,177`).
   @Test func shouldCountTheCatchUpLimitFromTheReplacedZonesDayAfterAForwardChange() throws {
     let commands = [
       try Fixture.command(1, .accountSetTimeZone(try TimeZoneChange(identifier: "UTC")), at: "2026-03-09T08:00:00Z"),

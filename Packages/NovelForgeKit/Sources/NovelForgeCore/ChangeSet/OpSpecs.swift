@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/change-set/op-specs.ts:3
 enum OpFieldKind: String, Sendable {
   case string = "string"
   case nullableString = "string|null"
@@ -33,7 +32,6 @@ struct OpSpec: Sendable {
   let description: String?
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/op-specs.ts:143
 let opMetadataFields = ["rationale", "quote", "startedEmpty", "ideaId"]
 
 private let serverMetadataFields = ["startedEmpty", "ideaId"]
@@ -47,7 +45,6 @@ struct OpVocabularyOptions: Sendable, Equatable {
 }
 
 extension OpType {
-  // apps/novel-forge-server/src/modules/refinement/change-set/op-specs.ts:20
   var declaredSpec: OpSpec {
     switch self {
     case .premiseUpdate:
@@ -172,7 +169,6 @@ extension OpType {
     }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/change-set/op-specs.ts:152
   var spec: OpSpec {
     let declared = declaredSpec
     let metadata = [OpField("rationale", .string), OpField("quote", .string), OpField("ideaId", .string)] + (self == .briefUpdate ? [OpField("startedEmpty", .boolean)] : [])
@@ -190,19 +186,16 @@ extension OpType {
   fileprivate var isUnquoted: Bool { self == .draftRewritePassage }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/op-specs.ts:160
 func declaredOpFields(_ op: OpType) -> [String] {
   let spec = op.declaredSpec
   let stamped = op.serverStampedFields
   return (spec.required + spec.optional).map(\.name).filter { field in !stamped.contains { $0.jsEquals(field) } }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/op-specs.ts:171
 func isActionOp(_ op: OpType) -> Bool {
   op.isAction
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/op-specs.ts:186
 func modelHiddenFields(_ op: OpType, _ options: OpVocabularyOptions) -> [String] {
   let quoted = options.quotes && !op.isAction && !op.isUnquoted
   return serverMetadataFields + op.serverStampedFields + (quoted ? [] : ["quote"])

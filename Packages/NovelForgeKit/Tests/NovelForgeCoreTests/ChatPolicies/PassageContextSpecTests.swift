@@ -51,7 +51,6 @@ private func refusal(_ inputs: [PassageContextInput], _ drafts: [PassageDraft], 
   }
 }
 
-// apps/novel-forge-server/tests/refinement/passage-context.spec.ts:111
 struct PassageResolveSpecTests {
   @Test func shouldKeepAPassageThatStillStandsWhereItWasSelected() throws {
     #expect(try resolve([input()], [draft()]) == [context()])
@@ -147,7 +146,6 @@ struct PassageResolveSpecTests {
   }
 }
 
-// apps/novel-forge-server/tests/refinement/passage-context.spec.ts:178
 struct TurnContentSpecTests {
   @Test func shouldLeaveAMessageWithoutPassageCommentsAsItIs() {
     #expect(renderTurnContent("Tighten chapter 3.", contexts: nil) == "Tighten chapter 3.")

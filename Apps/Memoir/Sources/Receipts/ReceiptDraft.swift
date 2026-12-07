@@ -48,7 +48,6 @@ final class ReceiptDraft {
 
   var hasPhoto: Bool { photo != .none }
 
-  /// memoir-web blocks saving while the photo uploads or is invalid; here while it is prepared or could not be used.
   var blocksSave: Bool {
     switch photo {
     case .preparing, .failed: true

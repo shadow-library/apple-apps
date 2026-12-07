@@ -3,7 +3,6 @@ import MemoirCore
 import ShadowCore
 import Testing
 
-/// `Fixtures/commands/`: the reference's verdict on each payload, and the native one where the case records a deliberate difference.
 @Suite("Memoir command vectors", TestTimeLimit.quick)
 struct CommandVectorTests {
   private enum Verdict: CustomStringConvertible {

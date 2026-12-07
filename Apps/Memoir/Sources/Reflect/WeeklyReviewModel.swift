@@ -10,8 +10,6 @@ enum ReviewSaveStatus: Equatable {
   case saved
 }
 
-/// `features/review/index.tsx`: last week in the steps of the modules that are on (reflection and the close always). The answers and the week's
-/// completion stay on this device (`WeeklyReviewAnswers`), and a review already finished opens on its last step.
 @MainActor
 @Observable
 final class WeeklyReviewModel {
@@ -96,7 +94,6 @@ final class WeeklyReviewModel {
     step = steps[index - 1]
   }
 
-  /// Continue; on the reflection step of an unfinished review this finishes it (`advance`, `features/review/index.tsx:76-82`).
   func advance() async {
     if step == .reflect, !isComplete {
       await finish()

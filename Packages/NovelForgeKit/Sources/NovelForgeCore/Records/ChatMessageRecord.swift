@@ -5,9 +5,6 @@ import ShadowText
 
 extension ChatMessageMember: FieldName {}
 
-// Reading is total and lossless: `contexts` and `question` keep their stored JSON even when it cannot be decoded, and `hasUnreadableContexts` / `hasUnreadableQuestion` say so.
-// Consumers fail closed: the hard-line screen and compaction refuse or skip a message with unreadable contexts, and renderers show its text with a "passage could not be shown" marker.
-// apps/novel-forge-server/src/database/schemas/refinement.ts:189-226; the ordinal, run id, model name and exchange are replaced by `seen`, the call ids and the local turn store
 public struct ChatMessageRecord: AppendedRecord {
   public static let kind = NovelForgeKind.chatMessage
   public static let novelMember = ChatMessageMember.novel
@@ -35,7 +32,6 @@ public struct ChatMessageRecord: AppendedRecord {
   public let held: String?
   public private(set) var unrecognised: [String: JSONValue]
 
-  // apps/novel-forge-server/src/modules/refinement/chat.service.ts:274 refuses an author message with neither text nor passages; an empty passage list is stored as none (:436)
   public init(
     id: UUID = UUID(), novel: UUID, session: UUID, role: ChatRole, content: String, contexts: [JSONValue]? = nil, answers: UUID? = nil, seen: UUID? = nil, pace: CostTier? = nil,
     deeper: Bool? = nil, contentMode: ContentMode? = nil, justDiscussing: Bool? = nil, proseEdits: Bool? = nil, tokens: Int? = nil,

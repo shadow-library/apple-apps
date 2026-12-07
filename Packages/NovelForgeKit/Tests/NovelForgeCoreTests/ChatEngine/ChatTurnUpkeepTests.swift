@@ -28,7 +28,6 @@ private func begunTurn(_ content: String, engine: ChatTurnEngine, book: ChapterB
   return prepared.basis
 }
 
-// The session upkeep the engine runs through Domain/Chat: naming beside the turn (chat.service.ts:331), clearing deleted chats at launch.
 @Suite("Chat turn session upkeep", TestTimeLimit.standard)
 struct ChatTurnUpkeepTests {
   @Test func shouldNameTheSessionFromItsOpeningMessageAndCarryTheTitlesCallsWhenItFinishesFirst() async throws {

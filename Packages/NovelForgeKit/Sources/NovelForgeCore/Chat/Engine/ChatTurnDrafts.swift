@@ -3,7 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/chat.dto.ts:256
 private let passageHashPattern = builtInPattern("^[0-9a-f]{64}$")
 
 /// A live draft as the author sees it on this device: its head, read through this device's working copy as `DraftReadThrough` reads it, with the identity,
@@ -18,15 +17,12 @@ struct ChatTurnDraft: Sendable {
     PassageDraft(id: identity, chapter: record.chapter, revision: generation, saveSeq: 0, body: record.content.body, isolated: record.content.isolated)
   }
 
-  /// passage-context.ts:60: the body of the revision the author read, by its generation; the newest when branches share one.
   func body(at generation: Int) -> String? {
     revisions.first { $0.generation == Int64(generation) }?.body.body?.body
   }
 }
 
 enum ChatTurnDrafts {
-  /// The DTO's member limits (chat.dto.ts:234-264), which the reference enforces before the turn runs; a quote's and a comment's length are counted in code
-  /// points, as the schema validator counts them. The draft id is the native `DraftIdentity`, not the reference's digits.
   static func validate(_ passages: [ChatTurnPassage]) throws(ChatTurnError) {
     guard passages.count <= maxPassageContexts else { throw .tooManyPassages(limit: maxPassageContexts) }
     for (index, passage) in passages.enumerated() {
@@ -55,7 +51,6 @@ enum ChatTurnDrafts {
     return drafts
   }
 
-  /// passage-context.ts:92 over the drafts as this device reads them.
   static func resolve(_ passages: [ChatTurnPassage], drafts: [Int: ChatTurnDraft]) throws(ChatTurnError) -> [ChatPassageContext] {
     do throws(PassageContextError) {
       return try resolvePassageContexts(passages.map(\.input), drafts: drafts.values.map(\.passageDraft)) { draftId, revision in

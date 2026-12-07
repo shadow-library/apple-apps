@@ -1,4 +1,3 @@
-/// Exact order of canonical decimals: the reference compares `Number(value)`, which agrees wherever a double holds the value exactly.
 extension DecimalText: Comparable {
   public static func < (lhs: DecimalText, rhs: DecimalText) -> Bool {
     let left = Parts(lhs.text)

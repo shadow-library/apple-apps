@@ -2,9 +2,6 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-/// apps/novel-forge-server/src/modules/hub/hub-action.registrar.ts:96-100: the author's accepted card finalizes `upTo`, or the lowest approved chapter, through
-/// the same gate and commit as `ChapterFinalize` (generation.service.ts:583-602), its canon_refresh request carrying the card as its origin
-/// (actions/action-jobs.ts:27-30).
 enum FinalizeExecutor: ProposalActionExecutor {
   static func execute(_ action: ProposalAction, in transaction: inout WriteTransaction) throws(ApplyError) -> String {
     guard case .actionFinalize(let finalize) = action.op.operation else { throw .noHandler(action.op.type) }

@@ -57,8 +57,6 @@ public struct ChatMessageRow: Hashable, Sendable, FetchableRecord, PersistableRe
 
   public var id: UUID? { ChatColumns.id(of: ref, .chatMessage) }
 
-  /// An unknown mode counts, and so does a modeless message not known to be the author's: the reference runs a reply with no recorded selection in the
-  /// novel's mode, which may be unrestricted (apps/novel-forge-server/src/modules/refinement/chat-compaction.service.ts:181-186).
   public var claimsUnrestricted: Bool {
     guard let contentMode else { return role != .known(.user) }
     return contentMode != .known(.standard)

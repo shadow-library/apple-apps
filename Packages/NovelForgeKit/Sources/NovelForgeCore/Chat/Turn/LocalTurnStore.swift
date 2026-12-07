@@ -26,11 +26,8 @@ enum LocalTurnStore {
     "CREATE TABLE IF NOT EXISTS nf_local_turn_stop (turn BLOB NOT NULL PRIMARY KEY, stopped_at INTEGER NOT NULL) STRICT, WITHOUT ROWID",
   ]
 
-  /// What a turn this replica stopped running without ending is failed with: the native stand-in for the reference's pending cutoff (chat.service.ts:138, :207).
   static let interrupted = TurnFailure(code: "CHT_013", message: "The turn stopped responding — the app closed while it ran")
 
-  /// A new turn supersedes the session's ended turns, since the reference reports a failure only while the transcript ends on its message
-  /// (chat.service.ts:248-251), and the session's turns of another replica, which a restored or cloned database brought along and which never run here.
   static func begin(
     _ id: UUID, novel: UUID, session: UUID, userMessage: UUID, replica: ReplicaID, at now: Date, in database: Database
   ) throws(StoreError) {
@@ -146,8 +143,6 @@ enum LocalTurnStore {
     }
   }
 
-  /// `lastMessage` is the newest message of the session's transcript (chat.service.ts:223-251): an ended turn shows only while it is that turn's message,
-  /// and only when no turn is pending. Only `replica`'s turns count, so another device's turn reads as none here. Rows that cannot be read are stepped over.
   static func status(session: UUID, lastMessage: UUID?, replica: ReplicaID, in database: Database) throws(StoreError) -> LocalTurnStatus {
     try storeExecute(in: database) {
       guard try database.tableExists(turnTable) else { return .idle }

@@ -19,7 +19,6 @@ struct ChatTurnPrepared: Sendable {
 }
 
 extension CostTier {
-  /// The reference's tiers as the native paces (Think deeper is its own flag, as `TaskCall.thinksDeeper`).
   var pace: Pace {
     switch self {
     case .economy: .swift
@@ -51,15 +50,12 @@ private struct ChatTurnSnapshot: Sendable {
 }
 
 extension ChatTurnEngine {
-  // apps/novel-forge-server/src/modules/refinement/chat.service.ts:269-311, through building the request; nothing is written but a compaction's summary.
   func prepare(_ authored: ChatTurnAuthored, session: UUID, novel: UUID, turn: UUID, router: TaskRouter) async throws(ChatTurnError) -> ChatTurnPrepared {
     if case .new(let content, let passages, _) = authored {
-      // chat.dto.ts:471-476
       guard content.unicodeScalars.count <= maxChatTurnCharacters else { throw .messageTooLong(limit: maxChatTurnCharacters) }
       try ChatTurnDrafts.validate(passages)
     }
     let snapshot = try await snapshot(authored, session: session, novel: novel)
-    // chat.service.ts:274
     if snapshot.message == nil, snapshot.content.jsTrim().isEmpty, snapshot.contexts.isEmpty { throw .emptyMessage }
 
     let novelMode = snapshot.novel.contentMode.known ?? .unrestricted
@@ -70,7 +66,6 @@ extension ChatTurnEngine {
       authored: authored, asked: snapshot.choices.contentMode)
     let compacted = try await compact(session, selection: selection, novelMode: novelMode, router: router)
 
-    // chat.service.ts:284, :414-423
     let call: RoutedCall
     do {
       call = try await router.prepare(
@@ -79,7 +74,6 @@ extension ChatTurnEngine {
     } catch {
       throw .routing(error)
     }
-    // chat.service.ts:285-290: refused before it is saved, since a stored message would ride every later turn's history
     if selection.contentMode == .unrestricted, let hit = screenTexts(turnScreens(snapshot.content, contexts: snapshot.contexts)) {
       Self.logger.notice("Refused a chat turn before saving it rule=\(hit.rule.rawValue, privacy: .public) source=\(hit.source, privacy: .public)")
       throw .hardLine(code: hardLineError(hit).code, message: hardLineError(hit).errorDescription ?? hit.source)
@@ -94,12 +88,10 @@ extension ChatTurnEngine {
       history = window.messages
     }
     let sessionMode = snapshot.session.mode.known.flatMap { RefinementChatMode(rawValue: $0.rawValue) } ?? .manual
-    // chat.service.ts:293-297
     let organiseRequest = isNotesOrganiseRequest(snapshot.content) && snapshot.notesWords >= organiseMinWords
     let organise = organiseRouting(organiseRequest: organiseRequest, mode: sessionMode, justDiscussing: snapshot.choices.justDiscussing)
     let turnRules = renderTurnRules(
       ChatTurnPermissions(proseEdits: snapshot.choices.proseEdits, justDiscussing: snapshot.choices.justDiscussing, organiseNotes: organiseRequest, mode: sessionMode))
-    // chat.service.ts:299-307: the hub's lookups; a standard turn continues its segment only while the session is known to hold no unrestricted text
     let scope = chatScopeInstructions(ChatLookups.tools)
     let playbook = ChatContextExchange.playbookDigest(scope)
     let keyed = selection.contentMode == .standard && window.lock == .unlocked
@@ -107,7 +99,6 @@ extension ChatTurnEngine {
       window, messages: history, mode: selection.contentMode, keyed: keyed, playbook: playbook, exchanges: snapshot.exchanges)
     let rendered = renderTurnContent(snapshot.content, contexts: snapshot.contexts)
     let requestTokens = countTokens(turnRules) + countTokens(rendered) + ChatTurnConversation.tokens(conversation.plain)
-    // chat.service.ts:308-311
     let pack: ChatContextPack
     do {
       pack = try await store.chatContext(novel: novel, since: snapshot.opened, promptTokens: chatPromptTokens(scope), requestTokens: requestTokens)
@@ -117,7 +108,6 @@ extension ChatTurnEngine {
     let update = keyed ? ChatContextExchange.contextUpdate(pack, holding: conversation.segment?.sections) : nil
     let stableContext = [conversation.segment?.stableContext, pack.renderedStable].compactMap { $0 }.first { !$0.allSatisfy(\.isWhitespace) } ?? "nothing"
     let volatile = update?.text ?? (pack.renderedVolatile.allSatisfy(\.isWhitespace) ? "nothing" : pack.renderedVolatile)
-    // chat.service.ts:398-403
     let exchange = update.map { update in
       ChatExchangePlan(
         segment: conversation.segment?.id ?? UUID().uuidString.lowercased(),
@@ -127,7 +117,6 @@ extension ChatTurnEngine {
 
     let userMessage = snapshot.message ?? UUID()
     let seen = history.last?.record.id
-    // Answering a message already sent never names the session again: the device that sent it did (chat.service.ts:331).
     let opens = snapshot.message == nil && window.summary == nil && !history.contains { $0.role == .user }
     let basis = ChatTurnBasis(
       turn: turn, novel: novel, session: session, userMessage: userMessage, seen: seen, contentMode: selection.contentMode, costTier: selection.costTier,
@@ -137,7 +126,6 @@ extension ChatTurnEngine {
       compactionCalls: compacted.calls, namesSession: opens)
     let message: ChatMessageRecord?
     do {
-      // chat.service.ts:425-445; the turn's choices are recorded, so a retry or another device answers it the same way
       message =
         snapshot.message == nil
         ? try ChatMessageRecord(
@@ -150,16 +138,12 @@ extension ChatTurnEngine {
     return ChatTurnPrepared(basis: basis, message: message, call: call)
   }
 
-  /// Orchestrator decision 5, while the build cannot write unrestricted text: a new message that only follows an unrestricted novel is written standard,
-  /// and one that asks for unrestricted writing, or an earlier message whose turn would be unrestricted, is refused as the reference refuses an
-  /// unavailable mode (chat.dto.ts:502, AI_024). Answer, retry and resume start from a basis this check made, so none of them can run unrestricted.
   private func available(_ selection: ChatSelection, authored: ChatTurnAuthored, asked: ContentMode?) throws(ChatTurnError) -> ChatSelection {
     guard selection.contentMode == .unrestricted, !unrestrictedAvailable else { return selection }
     guard case .new = authored, asked != .unrestricted else { throw .unrestrictedUnavailable }
     return ChatSelection(contentMode: .standard, costTier: selection.costTier)
   }
 
-  // chat.service.ts:282; a compaction that cannot run fails the turn before its message is saved, as the reference's does before its run exists
   private func compact(_ session: UUID, selection: ChatSelection, novelMode: ContentMode, router: TaskRouter) async throws(ChatTurnError)
     -> (window: ChatConversationWindow, calls: [UUID])
   {
@@ -192,7 +176,6 @@ extension ChatTurnEngine {
   }
 
   private static func snapshot(_ authored: ChatTurnAuthored, session: UUID, novel: UUID, in transaction: ReadTransaction) throws -> ChatTurnSnapshot {
-    // chat.service.ts:270-271
     guard case .readable(let sessionEntry) = try ChatSessionRecord.read(id: session, in: transaction), !sessionEntry.isRemoved, sessionEntry.record.novel == novel
     else { throw ChatTurnError.sessionNotFound }
     guard sessionEntry.record.status == .known(.active) else { throw ChatTurnError.sessionArchived }
@@ -204,7 +187,6 @@ extension ChatTurnEngine {
     let message: UUID?
     switch authored {
     case .new(let text, let passages, let chosen):
-      // chat.service.ts:273: passages are anchored to the drafts as this device shows them
       let drafts = try ChatTurnDrafts.read(passages.map(\.chapter), novel: novel, in: transaction)
       (content, contexts, choices, message) = (text, try ChatTurnDrafts.resolve(passages, drafts: drafts), chosen, nil)
     case .existing(let id):

@@ -21,7 +21,6 @@ private func number(_ value: OrderedJSON?) -> Int? {
   value?.numberValue.flatMap { Int(exactly: $0) }
 }
 
-// apps/novel-forge-server/src/modules/refinement/proposal.service.ts:138-182
 @Suite("Proposal staging", TestTimeLimit.standard)
 struct ProposalStagingTests {
   @Test func shouldCaptureABaselineEqualToTheArtifactStatesOfTheCurrentRecords() async throws {
@@ -113,7 +112,6 @@ struct ProposalStagingTests {
     #expect(try await book.workingCopy(2) != nil)
   }
 
-  // proposal-warnings.ts:38 reads the stored prose; here that is the prose the author sees, the working copy included
   @Test func shouldReviewNegationEchoesAgainstTheWorkingCopy() async throws {
     let book = try await World.workspace()
     let unsaved = "Mara carries a dagger to the tower."
@@ -139,7 +137,6 @@ struct ProposalStagingTests {
     #expect(baseline == ArtifactStates(try await book.states(["draft:3"])))
   }
 
-  // passage-rewrite.spec.ts:399
   @Test func shouldStageEachRewriteWithItsAnchorAndTheDraftsBaseline() async throws {
     let book = try await World.workspace()
     let staged = try await book.stage(Text.rewrite(Text.wrist, Text.wristRewrite), Text.rewrite(Text.fear, Text.fearRewrite))
@@ -157,7 +154,6 @@ struct ProposalStagingTests {
     #expect(card.baseline.refs == ["draft:3"])
   }
 
-  // passage-rewrite.spec.ts:248, through the settled working copy
   @Test func shouldAnchorAfreshAPassageThatMovedInTheWorkingCopy() async throws {
     let book = try await World.workspace()
     let moved = "Dawn.\n\n\(Text.body)"
@@ -171,7 +167,6 @@ struct ProposalStagingTests {
     #expect(try await book.workingCopy(3)?.content.body == moved)
   }
 
-  // passage-rewrite.spec.ts:266-274, :179
   @Test func shouldRefuseARewriteItCannotPlaceAndStageNothing() async throws {
     let book = try await World.workspace()
     let cases: [(String, ProposalStagingError)] = [
@@ -206,7 +201,6 @@ struct ProposalStagingTests {
     #expect(await book.refusal(plugin)?.code == "RFN_004")
   }
 
-  // apps/novel-forge-server/tests/refinement/proposal-started-empty.spec.ts:21; idea-id.ts:37
   @Test func shouldDropTheStartedEmptyMarkAndStampEveryContentOpsIdeaId() async throws {
     let book = try await World.book()
     let plan = #"{"op":"brief.update","chapter":4,"body":"x","startedEmpty":true,"ideaId":"forged"}"#
@@ -221,7 +215,6 @@ struct ProposalStagingTests {
     #expect(try storedOp(kept, 0)["startedEmpty"] == .bool(true))
   }
 
-  // proposal.service.ts:106 with keepSupplied false; hub-action.registrar.ts:72
   @Test func shouldBindAnApprovalToTheDraftAsItStandsAndLeaveAChapterWithoutOneUnstamped() async throws {
     let book = try await World.workspace()
     let card = try await book.stage(
@@ -276,7 +269,6 @@ struct ProposalStagingTests {
     #expect(bare["draftId"] == nil && bare["revision"] == nil && bare["saveSeq"] == nil)
   }
 
-  // apps/novel-forge-server/tests/refinement/proposal-service-warnings.spec.ts:18-36
   @Test func shouldCarryTheRevealClearWarningOnlyWhenTheFactIsCurrentlyDated() async throws {
     let book = try await World.book()
     let novel = book.novel
@@ -292,7 +284,6 @@ struct ProposalStagingTests {
     #expect(omitted.warnings.isEmpty)
   }
 
-  // proposal.service.ts:147-153: caller warnings replace only the negation-echo review; the isolated-source warning comes last
   @Test func shouldReviewNegationEchoesUnlessTheCallerSuppliedWarnings() async throws {
     let book = try await World.book()
     let novel = book.novel
@@ -312,7 +303,6 @@ struct ProposalStagingTests {
     #expect(card.warnings.count == 3)
   }
 
-  // plan-diagnostics.ts:227: the plan findings follow the untyped warnings, and only a plan pass card carries them
   @Test func shouldAppendAPlanCardsFindingsAfterItsWarnings() async throws {
     let book = try await World.book()
     let finding = ProposalDiagnostic(kind: .known(.density), message: "Density: 1 scene(s) — keep it if that is what you intend.")

@@ -15,8 +15,6 @@ private struct Prior {
   var autoKept: Bool
 }
 
-/// apps/novel-forge-server/src/modules/finalize-review/finalize-review.service.ts:523-554 at read time. The reference matches a keep or edit against the item stored
-/// on the review row, so a re-read that proposes something else or leaves the item out erases the answer; here the answer names its proposal by digest and stands.
 func carryAnswers(onto items: [FinalizeReviewItem], answers: [FinalizeAnswer], earlier: [FinalizeReviewItem]) -> [FinalizeReviewItem] {
   var answered: [JSString: Prior] = [:]
   for item in earlier where item.decision == .skipped && item.category != .summary {

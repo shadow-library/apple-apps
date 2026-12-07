@@ -2,8 +2,6 @@ import MemoirCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// `features/today/hero-card.tsx`: level and experience to the next, coins, HP, the Crown's period and momentum; with Money on, the money streak and this
-/// week's logging (once there is any money activity), the saving streak, a debuff in force and Home's danger badge.
 struct TodayHeroCard: View {
   private static let pipLimit = 10
 
@@ -156,7 +154,6 @@ struct TodayHeroCard: View {
     .accessibilityIdentifier(TodayAccessibilityID.heroCardHp)
   }
 
-  /// `crownProgress` (`hero-card.tsx:24-27`).
   private func crownText(_ crown: CrownWindow) -> some View {
     Group {
       switch crown.cadence {
@@ -169,8 +166,6 @@ struct TodayHeroCard: View {
     .accessibilityIdentifier(TodayAccessibilityID.heroCardCrown)
   }
 
-  /// `momentumLabel` (`hero-card.tsx:18-22`): a day not yet opened is a start, and a return is framed as one; without an active quest none is shown,
-  /// since momentum measures how quests are kept.
   private var momentum: String? {
     switch hero.momentum {
     case .notStarted: return String(localized: "starting", table: "Today")
@@ -211,7 +206,6 @@ struct TodayHeroCard: View {
     }
   }
 
-  /// `TITLES` (`lib/data/hero.provider.ts:173-191`).
   static func titleName(_ id: TitleID) -> String {
     switch id {
     case .steadyBuilder: String(localized: "Steady Builder", table: "Today")

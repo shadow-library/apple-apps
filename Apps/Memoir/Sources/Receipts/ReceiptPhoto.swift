@@ -11,7 +11,6 @@ nonisolated enum ReceiptPhotoError: Error, Equatable {
 /// included), so every device shows the same bytes and a photo library's location never reaches the vault.
 nonisolated struct ReceiptPhoto: Sendable, Equatable {
   static let contentType = "image/jpeg"
-  /// memoir-web `RECEIPT_MAX_BYTES`, far under the sync kernel's blob limit.
   static let maximumBytes = 8 * 1024 * 1024
   /// What a picked file may be before it is read at all; the image is shrunk afterwards.
   static let maximumSourceBytes = 64 * 1024 * 1024

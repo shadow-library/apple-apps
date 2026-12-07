@@ -15,7 +15,6 @@ public enum JobDerivations {
   ]
 }
 
-/// The phase 7 kinds of apps/novel-forge-server/src/database/schemas/jobs.ts:62.
 public enum NovelJobKind: String, CaseIterable, Sendable {
   case generate
   case plan
@@ -32,8 +31,6 @@ public enum NovelJobKind: String, CaseIterable, Sendable {
   }
 }
 
-/// A novel's job is scoped by its lower-cased id and a chapter job targets `chapter:<n>`: one chapter per job (orchestrator decision 8), where the reference
-/// spells each kind's target its own way (generation.service.ts:281, finalize-review-stage.ts:9, chapter-review.service.ts:149).
 public enum NovelJobAddress {
   private static let chapterPrefix = "chapter:"
 

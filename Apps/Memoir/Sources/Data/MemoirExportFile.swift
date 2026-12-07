@@ -1,9 +1,6 @@
 import Foundation
 import ShadowCore
 
-/// `memoir-export.json`, version 2: every entity of the three stores as stored, so amounts stay integer minor units and measurements stay decimal
-/// strings, beside the receipt images this device holds. Modelled on memoir-server's export manifest (`export-assembler.service.ts`), whose
-/// `tables` become one section per store and kind; the command log is included, since here it is the history the hero is worked out from.
 nonisolated struct MemoirExportFile: Codable, Equatable, Sendable {
   static let format = "com.shadow.apps.memoir.export"
   static let currentVersion = 2

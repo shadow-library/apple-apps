@@ -3,9 +3,6 @@ import MemoirCore
 import ShadowCore
 import ShadowStore
 
-/// The sets the export and deletion screens list (`projectRecordCounts`, `lib/sync/projection.ts:762-773`), counted from the records of all three
-/// stores; a removed record is not counted. The hero's level, titles and achievements are worked out from the history, so they have no count of
-/// their own.
 nonisolated struct VaultContents: Equatable, Sendable {
   enum Item: CaseIterable, Sendable {
     case quests, actions, expenses, subscriptions, receipts, journalEntries, weights, meals, sideQuests, metricDays, coachingResults

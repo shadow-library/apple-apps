@@ -17,7 +17,6 @@ struct EndingModeDistribution: Equatable, Sendable {
 }
 
 extension ProseMetrics {
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:530
   static func computeEndingModeDistribution(_ entries: [EndingModeEntry]) -> EndingModeDistribution {
     var tallies: [JSString: Int] = [:]
     var insertionOrder: [String] = []

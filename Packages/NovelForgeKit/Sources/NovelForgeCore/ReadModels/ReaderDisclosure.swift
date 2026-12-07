@@ -38,7 +38,6 @@ extension ReaderDisclosure {
     entries.map { entries in entries.filter { $0.chapter == chapter }.map(\.secret) }
   }
 
-  /// apps/novel-forge-server/src/modules/bible/fact/knowledge-view.ts:160 (shownToReader): a chapter before `chapter` disclosed it.
   public func isShown(_ secret: String, before chapter: Int) -> Derived<Bool> {
     self.chapter(of: secret).map { disclosed in disclosed.map { $0 < chapter } ?? false }
   }

@@ -7,8 +7,6 @@ extension ProposalChangeField: FieldName {}
 extension ProposalChangeUndoMember: FieldName {}
 extension ProposalChangeResultMember: FieldName {}
 
-/// apps/novel-forge-server/src/modules/refinement/op-undo.ts:5-8. The inverse stays the stored op object: OP_SPECS refuses the nulls an inverse restores
-/// (apply/apply.types.ts:52-54), so it is not revalidated as a change-set operation.
 public struct ProposalChangeUndo: Sendable, Equatable {
   public let inverse: JSONValue
   let priorState: ArtifactStates
@@ -54,7 +52,6 @@ extension ProposalChangeUndo: JSONRepresentable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/apply/apply.types.ts:21-24
 public struct ProposalChangeResult: Sendable, Equatable {
   public var error: String?
   public var note: String?
@@ -213,7 +210,6 @@ extension ProposalChangeRecord {
     return try transaction.set(ref, [ProposalChangeField.status.rawValue: StoredEnum.known(ProposalChangeStatus.applied).json])
   }
 
-  /// apps/novel-forge-server/src/modules/refinement/proposal-apply.service.ts:259-280: a pending action settles once, failed when its result holds an error.
   static func settleAction(_ ref: EntityRef, result: ProposalChangeResult, in transaction: inout WriteTransaction) throws(StoreError) -> ActionSettlement {
     let change = try existing(ref, in: transaction)
     guard change.status == .known(.pending), change.result == nil else { return .alreadySettled(change.actionOutcome) }

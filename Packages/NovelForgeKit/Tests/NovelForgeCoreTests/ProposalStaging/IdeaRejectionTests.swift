@@ -8,7 +8,6 @@ import Testing
 
 private typealias World = StagingWorld
 
-// apps/novel-forge-server/tests/refinement/idea-rejection.service.spec.ts:11-13
 private let kael = #"{"op":"entity.upsert","entityKey":"kael","type":"character","name":"Kael","motivation":"He wants the lamp."}"#
 private let secret = #"{"op":"fact.upsert","factKey":"kael_betrayal","body":"Kael sold the keeper out."}"#
 private let rule = #"{"op":"organise.rule","rule":"No magic at sea.","optionId":"r1"}"#
@@ -53,10 +52,8 @@ extension ChapterBook {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/idea-rejection.service.ts:36-82
 @Suite("Idea rejections", TestTimeLimit.standard)
 struct IdeaRejectionTests {
-  // idea-rejection.service.spec.ts:45
   @Test func shouldRecordNeverWithNoAnchorUnderTheIdeaTopicAndALabelThatNamesTheRecord() async throws {
     let book = try await World.book()
     let proposal = try await card(book)
@@ -70,7 +67,6 @@ struct IdeaRejectionTests {
     #expect(try await book.active(ideaId).map(\.id) == [entry.id])
   }
 
-  // idea-rejection.service.spec.ts:63
   @Test func shouldAnchorNotNowToTheActiveVolumeAndNotThisVersionToTheRecordAsItStands() async throws {
     let book = try await World.book()
     let novel = book.novel
@@ -105,7 +101,6 @@ struct IdeaRejectionTests {
     #expect(anchored == expected)
   }
 
-  // idea-rejections.ts:27 as ChatContextLedger judges it against committed states: a rejection over an unsaved copy stays in scope
   @Test func shouldKeepAVersionRejectionTakenOverAnUnsavedCopyInScope() async throws {
     let book = try await World.workspace()
     let proposal = try await book.stage(#"{"op":"draft.update","chapter":3,"title":"The Bout"}"#, session: nil).proposal
@@ -114,7 +109,6 @@ struct IdeaRejectionTests {
     #expect(try await book.chatNotebook().map(\.ideaId) == [entry.idea])
   }
 
-  // idea-rejection.service.spec.ts:82
   @Test func shouldReplaceAnEarlierScopeForTheSameIdeaRatherThanStackASecondEntry() async throws {
     let book = try await World.book()
     let proposal = try await card(book)
@@ -127,13 +121,11 @@ struct IdeaRejectionTests {
     #expect(try await book.ledger().entry(first.id)?.status == .superseded)
   }
 
-  // idea-rejection.service.spec.ts:91
   @Test func shouldKeepASecretOutOfTheLabel() async throws {
     let book = try await World.book()
     #expect(try await book.reject(try await card(book).id, 3, .never).statement == "Secret kael_betrayal")
   }
 
-  // idea-rejection.service.spec.ts:99
   @Test func shouldRefuseAMissingOpAnActionAndAVersionScopeForAChangeThatTouchesNoRecord() async throws {
     let book = try await World.book()
     let proposal = try await card(book)
@@ -162,7 +154,6 @@ struct IdeaRejectionTests {
     await #expect(throws: IdeaRejectionError.volumesUnreadable) { try await book.reject(proposal.id, 0, .notNow) }
   }
 
-  // idea-rejection.service.ts:68
   @Test func shouldWithdrawTheRejectionOfAnIdeaTheAuthorAdopted() async throws {
     let book = try await World.book()
     let novel = book.novel
@@ -175,7 +166,6 @@ struct IdeaRejectionTests {
     #expect(try await book.run { try NotebookIdeaRejections.withdrawRejection(of: op, reason: "Again.", novel: novel, in: &$0) }.isEmpty)
   }
 
-  // idea-rejections.ts:76 as the chat context reads the Notebook (F19b): a rejection steers the model until its scope lapses
   @Test func shouldLandInTheNotebookAndLapseAsWithoutLapsedRejectionsJudgesIt() async throws {
     let book = try await World.book()
     let novel = book.novel

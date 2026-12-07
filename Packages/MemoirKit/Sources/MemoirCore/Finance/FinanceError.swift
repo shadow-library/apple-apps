@@ -17,7 +17,6 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
   case billingDayOutOfRange(Int)
   case dateOutOfRange
   case subscriptionAbsent(UUID)
-  /// The reference's `FIN_006` for the currency: an expense keeps the currency, rate, receipt and logging time of its first write.
   case expenseFieldFixed(String)
   case expenseExists(UUID)
   case refundExceedsAmount(refund: Int64, amount: Int64)

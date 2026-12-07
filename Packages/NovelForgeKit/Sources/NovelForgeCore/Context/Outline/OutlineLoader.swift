@@ -38,7 +38,6 @@ struct OutlineLoad: Equatable, Sendable {
 private let chapterTables = [ChapterLifecycleEntry.databaseTableName, FinalChapterEntry.databaseTableName, IndexedRecord.databaseTableName]
 private let planWorldTables = [PlanWorldEntry.databaseTableName, ChapterContractEntry.databaseTableName, IndexedRecord.databaseTableName]
 
-// apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:587 and catalog.service.ts:182, every query read in one transaction
 enum OutlineLoader {
   /// A part this version cannot read is reported rather than left out: a planner that cannot see a locked secret or a decision cannot plan around it.
   static func load(novel: UUID, chapter: Int, in transaction: ReadTransaction) throws(StoreError) -> OutlineLoad {
@@ -103,8 +102,6 @@ enum OutlineLoader {
     return OutlineLoad(world: world, unreadable: unreadable)
   }
 
-  /// The stored plan world, or nil while it or what it is built from is faulted, or when it is missing although the novel has records it is built from.
-  // apps/novel-forge-server/src/common/plan-world.ts:39 (loadPlanState) as the plan-world derivation stored it
   private static func storedPlanWorld(novel: UUID, report: ReadFaults, in transaction: ReadTransaction) throws(StoreError) -> NovelPlanWorld? {
     guard report.blocking(planWorldTables).isEmpty else { return nil }
     let stored = try transaction.query { database in try PlanWorldEntry.filter(Column("novel") == novel).fetchOne(database) }
@@ -181,7 +178,6 @@ enum OutlineLoader {
     var neighbours: [OutlineNeighbour] = []
   }
 
-  // apps/novel-forge-server/src/modules/actions/chapter-plan.service.ts:73,132: the chapter's own plan, the previous chapter's ending contract and the plans either side
   private static func planSlot(novel: UUID, chapter: Int, in transaction: ReadTransaction) throws(StoreError) -> Slot {
     func head(_ number: Int) throws(StoreError) -> ChapterPlanContent? {
       guard let ref = try? ChapterPlanRecord.ref(novel: novel, chapter: number), case .readable(let entry) = try ChapterPlanRecord.readHead(ref, in: transaction), !entry.isRemoved

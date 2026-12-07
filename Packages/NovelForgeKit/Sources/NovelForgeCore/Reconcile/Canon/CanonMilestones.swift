@@ -1,10 +1,6 @@
 import ShadowCore
 import ShadowText
 
-/// The milestones a final chapter reached. Without a review it reaches what its contract claims
-/// (apps/novel-forge-server/src/modules/ai/graphs/chapter-finalization.graph.ts:177); with one, only what the author kept: a claim the review left unreached
-/// is dropped (apps/novel-forge-server/src/modules/finalize-review/finalize-review-gate.ts:161-166) and a kept milestone reached, claimed or not
-/// (apps/novel-forge-server/src/modules/finalize-review/review-event-apply.ts:216-222). A review this version cannot read reaches nothing.
 enum CanonMilestones {
   /// From the stored canon's `review` member, for a reader that does not decode the whole canon.
   static func reached(claims: [String], review stored: JSONValue?) -> [String] {

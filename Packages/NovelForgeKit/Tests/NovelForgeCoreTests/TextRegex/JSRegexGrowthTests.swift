@@ -29,14 +29,14 @@ struct JSRegexGrowthTests {
 
   static let probes = [
     Probe(
-      location: "deterministic-metrics.ts:221", source: "[^.!?]+[.!?]+(?=\\s|$)|[^.!?]+$", flags: "g", prefix: "", repeated: "a", suffix: ".b", exponent: 2, budget: 1.5),
-    Probe(location: "deterministic-metrics.ts:313", source: "[.!?]+[\"'”’)\\]]*(?=\\s|$)", flags: "g", prefix: "", repeated: ".", suffix: "x", exponent: 2, budget: 0.75),
+      location: "deterministic-metrics:221", source: "[^.!?]+[.!?]+(?=\\s|$)|[^.!?]+$", flags: "g", prefix: "", repeated: "a", suffix: ".b", exponent: 2, budget: 1.5),
+    Probe(location: "deterministic-metrics:313", source: "[.!?]+[\"'”’)\\]]*(?=\\s|$)", flags: "g", prefix: "", repeated: ".", suffix: "x", exponent: 2, budget: 0.75),
     Probe(
-      location: "deterministic-metrics.ts:477",
+      location: "deterministic-metrics:477",
       source: dialogueTag, flags: "gi", prefix: "\"",
       repeated: " ", suffix: "x", exponent: 2, budget: 0.75),
     Probe(
-      location: "deterministic-metrics.ts:477", source: dialogueTag, flags: "gi", prefix: "", repeated: "\" x", suffix: "", exponent: 1, budget: 50),
+      location: "deterministic-metrics:477", source: dialogueTag, flags: "gi", prefix: "", repeated: "\" x", suffix: "", exponent: 1, budget: 50),
   ]
 
   @Test(arguments: probes)

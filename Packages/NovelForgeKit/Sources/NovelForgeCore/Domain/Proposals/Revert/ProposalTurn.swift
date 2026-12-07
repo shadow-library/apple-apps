@@ -10,7 +10,6 @@ struct ProposalTurn: Sendable {
 
   var ops: [ChangeOp?] { proposal.card.ops }
 
-  // apps/novel-forge-server/src/modules/refinement/proposal-revert.service.ts:87-92 (RFN_001)
   static func load<Transaction: StateReading & ~Copyable>(_ id: UUID, novel: UUID, in transaction: borrowing Transaction) throws(ProposalRevertError) -> ProposalTurn {
     let reading = try revertStore { () throws(StoreError) in try ProposalRecord.read(id: id, in: transaction) }
     switch reading {
@@ -25,8 +24,6 @@ struct ProposalTurn: Sendable {
 
   var isApplied: Bool { proposal.decision == .known(.applied) }
 
-  /// apps/novel-forge-server/src/modules/refinement/apply/apply-rules.ts:30 (PER_OP_UNDO_KINDS) and proposal-apply.service.ts:177: only an automatic apply
-  /// of a chat or hub card keeps changes that are undone and redone one at a time.
   var togglesPerChange: Bool {
     guard let kind = proposal.card.kind.known, kind == .chat || kind == .hub else { return false }
     return proposal.application?.automatic == true
@@ -50,7 +47,6 @@ struct ProposalTurn: Sendable {
     return (change, undo)
   }
 
-  /// proposal-revert.service.ts:225-226: the content changes holding an undo, by their status.
   func indexes(_ status: ProposalChangeStatus) -> [Int] {
     entries.indices.filter { undoable($0)?.change.status == .known(status) }
   }
@@ -68,7 +64,6 @@ struct ProposalTurn: Sendable {
     }
   }
 
-  /// proposal-revert.service.ts:222-232; every content index takes its place in the apply order, so a change recorded by another applier keeps its position.
   var graph: AppliedOpGraph {
     let content = ops.indices.filter { contentOp(at: $0) != nil }
     return AppliedOpGraph(ops: ops, baseline: proposal.card.baseline, order: ApplyFrame.applyOrder(ops, content))

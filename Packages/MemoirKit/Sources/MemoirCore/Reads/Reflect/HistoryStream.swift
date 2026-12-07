@@ -3,7 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-/// memoir-web `HistoryKind` (`lib/data/reflect.types.ts`, `reflect.derive.ts:29-41`).
 public enum HistoryKind: String, Sendable, CaseIterable {
   case quest
   case hero
@@ -29,7 +28,6 @@ public enum HistoryItem: Sendable, Equatable {
 }
 
 public struct HistoryRecord: Sendable, Equatable {
-  /// Stable across reads: the kind's prefix and the record's own key, as memoir-web names its rows.
   public let id: String
   public let kind: HistoryKind
   public let date: LocalDate
@@ -38,13 +36,10 @@ public struct HistoryRecord: Sendable, Equatable {
   /// The class of the store it came from.
   public let syncClass: SyncClass
   public let item: HistoryItem
-  /// Only text safe to match a typed query against: names, merchants and category names. Journal text, notes and reason notes are never matched, as
-  /// memoir-web's `haystack` leaves them out (`reflect.derive.ts:213-214`); an unlock, whose name is the app's copy, matches nothing.
   let haystack: String
 }
 
 public struct HistoryQuery: Sendable, Hashable {
-  /// memoir-web `HISTORY_PAGE_SIZE` (`reflect.derive.ts:43`).
   public static let pageSize = 20
 
   /// `nil` lists every kind.
@@ -70,7 +65,6 @@ public struct HistoryQuery: Sendable, Hashable {
   }
 }
 
-/// memoir-web `historyTotals` (`reflect.derive.ts:386-402`) over the matched records. `spent` leaves out expenses still waiting for a rate.
 public struct HistoryTotals: Sendable, Equatable {
   public let questRecords: Int
   public let outcomes: Int
@@ -84,7 +78,6 @@ public struct HistoryTotals: Sendable, Equatable {
   public let weights: Int
 }
 
-/// memoir-web `deriveHistory` (`reflect.derive.ts:404-437`): every record newest first, filtered by kind and a typed query, paged.
 public struct HistoryPage: Sendable, Equatable {
   /// The classes whose stores the stream read.
   public let classes: Set<SyncClass>

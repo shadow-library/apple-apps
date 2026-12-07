@@ -3,15 +3,9 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/schemas/knowledge-contract.schema.ts:3
 private let contractKey = ProseRegex.literal("^[a-z0-9_]+$")
 
-/// The author's chapter plan (apps/novel-forge-server/src/modules/generation/brief.service.ts). Whether an approval survives the edit, and which drafts go
-/// stale, is derived from the plan terms; nothing here resets them.
 public enum ChapterPlans {
-  /// brief.service.ts:62 (updateBrief): creates the plan or edits it, refused for a chapter at or before the latest final one (PLN_005) and when the plan
-  /// as written would claim a milestone it cannot (PLN_003), be a second ending (PLN_002) or reveal a fact still locked there (PLN_001). Raising the content
-  /// mode to unrestricted is not gated here: the model catalog it asks is not ported yet.
   public static func write(novel: UUID, chapter: Int, _ edit: PlanEdit, in transaction: inout WriteTransaction) throws(DomainError) {
     let ref = try ChapterRefs.plan(novel: novel, chapter: chapter)
     let scenes = try normalizedScenes(edit.scenes)
@@ -71,7 +65,6 @@ public enum ChapterPlans {
     if case .set(let ending) = edit.isEnding { content.contract.isEnding = ending }
   }
 
-  // brief.service.ts:63-65: validated as sent, then normalized
   private static func normalizedScenes(_ change: FieldChange<[PlanScene]?>) throws(DomainError) -> FieldChange<[PlanScene]?> {
     guard case .set(let scenes?) = change else { return change }
     let errors = validateBriefScenes(.array(scenes.map { sceneJSON($0.scene) }))
@@ -79,7 +72,6 @@ public enum ChapterPlans {
     return .set(normalizeBriefScenes(scenes.map(\.scene)).map(PlanScene.init))
   }
 
-  /// A scene in the shape the reference validates, with only the members it was given.
   private static func sceneJSON(_ scene: BriefScene) -> OrderedJSON {
     var members: [(key: String, value: OrderedJSON)] = [(key: "summary", value: .string(scene.summary)), (key: "pov", value: scene.pov.map(OrderedJSON.string) ?? .null)]
     for (key, text) in [("goal", scene.goal), ("obstacle", scene.obstacle), ("turn", scene.turn)] {
@@ -90,7 +82,6 @@ public enum ChapterPlans {
     return .object(OrderedJSONObject(members))
   }
 
-  // brief.service.ts:27 (handEditedEndingContract)
   private static func handEdited(_ change: FieldChange<ChapterEndingContract?>) throws(DomainError) -> FieldChange<ChapterEndingContract?> {
     guard case .set(let contract?) = change else { return change }
     guard case .known = contract.hookType else { throw .invalidKey(field: "endingContract.hookType") }
@@ -102,7 +93,6 @@ public enum ChapterPlans {
       ChapterEndingContract(hookType: contract.hookType, emotionalBeat: fields[0].1, openQuestion: fields[1].1, handoffState: fields[2].1, mustNotResolve: mustNotResolve))
   }
 
-  // knowledge-contract.schema.ts:6-18: at least one POV entity, and learns named by keys
   private static func requireContract(_ change: FieldChange<PlanKnowledge>) throws(DomainError) {
     guard case .set(let knowledge) = change else { return }
     guard !knowledge.pov.isEmpty else { throw .belowMinimum(field: "knowledgeContract.pov", minimum: 1) }

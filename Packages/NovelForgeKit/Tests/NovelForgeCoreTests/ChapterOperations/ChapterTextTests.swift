@@ -19,7 +19,7 @@ private struct ComposeCase: Decodable {
 @Suite("Chapter text rules")
 struct ChapterTextTests {
   @Test func shouldComposePlanBodiesAsTheReferenceDoes() throws {
-    let cases = try ReferenceFixture.decode([ComposeCase].self, from: "chapter-operations/compose.json")
+    let cases = try FixtureFile.decode([ComposeCase].self, from: "chapter-operations/compose.json")
     #expect(cases.count == 400)
     for (index, sample) in cases.enumerated() {
       let composed = composePlanBody(sample.body, scenes: sample.scenes)

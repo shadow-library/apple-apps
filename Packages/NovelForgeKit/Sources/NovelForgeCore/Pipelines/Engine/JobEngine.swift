@@ -127,8 +127,6 @@ public final class JobEngine: Sendable {
     claim.release()
   }
 
-  /// The job's key; a request already made answers its job as stored, and a cancelled or failed job is requested again as its next run
-  /// (apps/novel-forge-server/src/modules/jobs/job.service.ts:133-135, 165-175 resets a terminal job).
   @concurrent
   public func request(_ request: NovelJobRequest) async throws(JobEngineError) -> JobKey {
     guard request.chapter >= 1 else { throw .chapterOutOfRange(request.chapter) }

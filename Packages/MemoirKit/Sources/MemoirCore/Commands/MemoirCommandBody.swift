@@ -59,7 +59,6 @@ public enum MemoirCommandBody: Sendable, Hashable {
     try self.init(type: command.type, payload: command.payload.members, occurrence: command.occurrence)
   }
 
-  /// Decodes a payload with the reference's checks and the native refusals, refuses any key the kind does not have, then applies the payload's own rules.
   public init(type: CommandType, payload members: [String: JSONValue], occurrence: Occurrence?) throws(CommandRefusal) {
     guard let kind = MemoirCommandKind(type) else { throw .unknownType(type.name) }
     switch (kind.occurrenceUse, occurrence) {

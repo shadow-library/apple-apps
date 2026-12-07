@@ -10,7 +10,6 @@ public struct CategoryEntry: Sendable, Hashable {
   public let essential: CategoryEssential
 }
 
-/// memoir-web `financeCategoriesView` (`lib/data/finance.provider.ts:576-581`): every category and its share of this month's spending.
 public struct CategoriesOverview: Sendable, Hashable {
   public let categories: [CategoryEntry]
   /// `nil` until the vault has its settings; otherwise every category, largest first.

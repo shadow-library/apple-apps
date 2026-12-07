@@ -5,7 +5,7 @@ import ShadowText
 
 enum PipelinePromptFixture {
   static let root: OrderedJSON = {
-    do { return try OrderedJSON(parsing: String(decoding: try ReferenceFixture.data("prompts-pipelines/prompts-pipelines.json"), as: UTF8.self)) } catch {
+    do { return try OrderedJSON(parsing: String(decoding: try FixtureFile.data("prompts-pipelines/prompts-pipelines.json"), as: UTF8.self)) } catch {
       preconditionFailure("prompts-pipelines.json is unreadable: \(error)")
     }
   }()

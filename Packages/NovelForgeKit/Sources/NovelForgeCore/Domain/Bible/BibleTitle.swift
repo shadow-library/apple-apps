@@ -2,28 +2,23 @@ import Foundation
 import ShadowCore
 import ShadowText
 
-// apps/novel-forge-server/src/common/bible-doc-title.ts
 enum BibleTitle {
-  // bible-doc-title.ts:9
   static func humanise(slug: String) -> String {
     let words = slug.jsReplaceRuns(of: ["-", "_"], with: " ").jsTrim()
     guard let first = words.utf16.first, !UTF16.isLeadSurrogate(first), let head = words.unicodeScalars.first else { return words }
     return String(head).uppercased() + String(words.unicodeScalars.dropFirst())
   }
 
-  // bible-doc-title.ts:13
   static func authored(_ frontmatter: [String: JSONValue]?) -> String? {
     guard let title = frontmatter?["title"]?.stringValue else { return nil }
     let trimmed = title.jsTrim()
     return trimmed.isEmpty ? nil : trimmed
   }
 
-  // bible-doc-title.ts:19
   static func derive(slug: String, frontmatter: [String: JSONValue]?, body: String?) -> String {
     authored(frontmatter) ?? topHeading(in: body ?? "")?.jsTrim() ?? humanise(slug: slug)
   }
 
-  // bible-doc-title.ts:28
   static func ensure(slug: String, frontmatter: [String: JSONValue]?, body: String?) -> [String: JSONValue] {
     if authored(frontmatter) != nil, let frontmatter { return frontmatter }
     var folded = frontmatter ?? [:]

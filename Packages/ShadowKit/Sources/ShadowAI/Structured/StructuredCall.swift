@@ -134,9 +134,6 @@ public struct StructuredCall: Sendable {
     }
   }
 
-  /// The reference's repair ladder (novel-forge-server/src/modules/ai/model-router.service.ts:527-605): the first reply is judged by the schema, then
-  /// `postValidate` and `advise`; one repair re-ask carries every issue; the repair is judged without `advise`; tolerant extraction tries the repair's
-  /// other values, then the first reply's, which keeps a first reply that had only advisory issues.
   private func ladder(
     _ request: ModelRequest, nativeSchema: JSONValue?, name: String, schema: JSONValue, review: StructuredReview, attempts: inout StructuredAttempts,
     observer: (StructuredStreamEvent) -> Void
@@ -197,8 +194,6 @@ public struct StructuredCall: Sendable {
     throw .invalid(issues: secondIssues, responses: attempts.responses)
   }
 
-  /// A reply whose stop says it is no answer fails the call, except a repair after a first reply kept for advisory issues only, which the reference
-  /// reads as text like any other (model-router.service.ts:548-600).
   private static func requireAnswer(_ response: ModelResponse, responses: [ModelResponse]) throws(StructuredError) {
     switch response.stop {
     case .refusal(let category): throw .refused(category: category, responses: responses)

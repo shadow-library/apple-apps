@@ -1,4 +1,3 @@
-// apps/novel-forge-server/src/modules/ai/prompts/writing-instructions.ts:6
 let legacyDefaultWritingInstructions: [String] = [
   #"""
   HOW TO WRITE EACH CHAPTER:

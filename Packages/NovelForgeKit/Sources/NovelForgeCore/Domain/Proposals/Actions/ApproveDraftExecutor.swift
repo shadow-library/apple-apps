@@ -3,8 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-/// apps/novel-forge-server/src/modules/hub/hub-action.registrar.ts:69-78 and proposal-apply.service.ts:58 (bindApprovalRevision). The approval names exactly
-/// one revision: the head the card's own applied change wrote, when it wrote this draft, else the revision the card was staged against.
 enum ApproveDraftExecutor: ProposalActionExecutor {
   static func execute(_ action: ProposalAction, in transaction: inout WriteTransaction) throws(ApplyError) -> String {
     guard case .actionApproveDraft(let approval) = action.op.operation else { throw .noHandler(action.op.type) }
@@ -13,7 +11,6 @@ enum ApproveDraftExecutor: ProposalActionExecutor {
     let head = try DraftHandlers.reading(chapter) { () throws(DomainError) in try transaction.liveDraft(novel: novel, chapter: chapter) }
     try requireCopyOverHead(head, novel: novel, chapter: chapter, in: transaction)
     let unsaved = try handlerStore { () throws(StoreError) in try ChapterFinalize.holdsUnsavedEdits(over: head, novel: novel, chapter: chapter, in: transaction) }
-    // generation.service.ts:463 (DRF_013): the revision approved is the one the author sees
     guard try binds(approval, head: head, action: action, in: transaction), !unsaved else {
       throw .domain(.draftConflict(chapter: chapter, head: head.revision))
     }
@@ -38,7 +35,6 @@ enum ApproveDraftExecutor: ProposalActionExecutor {
       let current = try handlerStore { () throws(StoreError) in try ArtifactStateLoader.states(refs: [ref], novel: action.novel, in: transaction) }
       return current[JSString(ref)].map(written.matches) ?? false
     }
-    // hub-action.registrar.ts:72 without its /^\d+$/ check: the stamp is `<identity>/<revision id>`, split at the last "/"
     guard approval.revision != nil, approval.saveSeq != nil, let draftId = approval.draftId, let slash = draftId.lastIndex(of: "/") else { return false }
     let identity = draftId[..<slash]
     let revision = draftId[draftId.index(after: slash)...]

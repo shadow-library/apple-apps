@@ -131,7 +131,6 @@ public final class AttemptRunner: Sendable {
     return launch(AttemptRun(runner: self, record: begun.record, job: begun.job, pipeline: pipeline, control: control), from: checkpoint)
   }
 
-  /// An attempt whose kind `pipeline` does not know is left for a launch that does (apps/novel-forge-server/src/modules/jobs/job.executor.ts:135-139).
   public func resumeInterrupted(pipeline: @escaping @Sendable (JobRecord) -> AttemptPipeline?) async throws(JobRunError) -> [AttemptHandle] {
     try await resumeInterrupted(where: { _ in true }, pipeline: pipeline)
   }

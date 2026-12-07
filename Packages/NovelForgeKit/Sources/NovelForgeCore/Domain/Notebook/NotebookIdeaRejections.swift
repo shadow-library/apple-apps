@@ -3,7 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/classes/app-error-code.ts:166, :225-230
 public enum IdeaRejectionError: ShadowError, Equatable {
   case proposalNotFound(UUID)
   case proposalUnreadable(UUID)
@@ -60,13 +59,9 @@ public enum IdeaRejectionError: ShadowError, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/idea-rejection.service.ts; the unique active-idea index (ledger.ts:73) holds only on one device, so two devices can
-// each leave an active rejection of one idea: the next rejection or withdrawal on its topic settles every one of them.
 enum NotebookIdeaRejections {
   static let replacedReason = "Replaced by a later rejection of the same idea."
 
-  /// idea-rejection.service.ts:36: records a declined op as the Notebook rejection of its idea; rejecting it again replaces the earlier scope rather than
-  /// stacking a second entry. A `not_this_version` anchor binds the version the author sees, so this device's working copy of a draft it names is committed first, as an approval's is; the anchor then holds against the committed state the chat context compares.
   @discardableResult
   static func reject(
     proposal: UUID, opIndex: Int, scope: LedgerRejectionScope, why: String? = nil, novel: UUID, in transaction: inout WriteTransaction
@@ -95,7 +90,6 @@ enum NotebookIdeaRejections {
     }
   }
 
-  /// idea-rejection.service.ts:68: takes back the author's rejection of an idea they have since adopted; nothing when none is active.
   @discardableResult
   static func withdrawRejection(of op: ChangeOp, reason: String, novel: UUID, in transaction: inout WriteTransaction) throws(IdeaRejectionError)
     -> [NotebookWithdrawalRecord]
@@ -112,7 +106,6 @@ enum NotebookIdeaRejections {
     return withdrawn
   }
 
-  // idea-rejection.service.ts:37-40
   private static func change(_ index: Int, of proposal: UUID, novel: UUID, in transaction: borrowing WriteTransaction) throws(IdeaRejectionError) -> ChangeOp {
     let reading: RecordReading<ProposalRecord>
     do throws(StoreError) {
@@ -134,7 +127,6 @@ enum NotebookIdeaRejections {
     }
   }
 
-  // idea-rejections.ts:42 over loadRejectionContext (idea-rejections.ts:56)
   private static func anchor(_ scope: LedgerRejectionScope, refs: [String], novel: UUID, in transaction: inout WriteTransaction) throws(IdeaRejectionError) -> JSONValue? {
     let context: RejectionContext
     switch scope {
@@ -182,7 +174,6 @@ enum NotebookIdeaRejections {
 }
 
 extension VaultStore {
-  /// Turns down change `opIndex` of a card in the Notebook (idea-rejection.service.ts:36), replacing an earlier rejection of the same idea.
   @discardableResult
   public func rejectIdea(proposal: UUID, opIndex: Int, scope: LedgerRejectionScope, why: String? = nil, novel: UUID) async throws(IdeaRejectionError)
     -> NotebookEntryRecord

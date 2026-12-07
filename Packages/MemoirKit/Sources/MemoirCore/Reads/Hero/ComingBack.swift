@@ -5,7 +5,6 @@ public struct ComingBackQuery: Sendable, Hashable {
   public init() {}
 }
 
-/// A quest's misses in the week before the open day, oldest first (`lib/sync/projection.ts:983-1001`).
 public struct RecentMisses: Sendable, Hashable, Identifiable {
   public static let windowDays = 7
 
@@ -22,7 +21,6 @@ public struct RecentMisses: Sendable, Hashable, Identifiable {
   }
 }
 
-/// The choices the screen offers for the reason (`synced-hero-provider.ts:90-138`); the words are the app's.
 public enum ComingBackChoice: String, Sendable, Hashable {
   case keepOneQuestToday
   case keepRecoveryQuest
@@ -44,7 +42,6 @@ public struct ReturnerStanding: Sendable, Hashable {
 public struct ComingBack: ReplayReadModel {
   public let openDay: LocalDate?
   public let reason: ComingBackReason?
-  /// The Comeback was armed today and its bonus already claimed (`synced-hero-provider.ts:161-165`).
   public let comebackClaimed: Bool
   public let choices: [ComingBackChoice]
   /// Latest miss first.

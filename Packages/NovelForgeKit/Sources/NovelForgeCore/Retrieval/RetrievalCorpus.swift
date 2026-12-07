@@ -1,11 +1,8 @@
 import Foundation
 import ShadowStore
 
-/// The `kind` the reference stores on a lore row; `search_lore` filters by these strings.
 public enum RetrievalLoreKind: String, CaseIterable, Sendable {
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-finalization.graph.ts:243, every entity type alike
   case character
-  // apps/novel-forge-server/src/modules/ai/graphs/bible-builder.graph.ts:267
   case bibleDoc = "bible_doc"
 }
 
@@ -48,7 +45,6 @@ enum RetrievalCorpus {
     return sha256Hex(([hashDomain, String(version)] + parts).map { "\($0.utf8.count):\($0)" }.joined())
   }
 
-  /// apps/novel-forge-server/src/modules/ai/retrieval/indexing.service.ts:126-128: a chapter with no prose is left out.
   private static func prose(_ ref: EntityRef, in transaction: ReadTransaction) throws(StoreError) -> RetrievalContent? {
     guard case .readable(let entry) = try FinalChapterRecord.read(ref, in: transaction), !entry.isRemoved else { return nil }
     let body = entry.record.text.body
@@ -56,7 +52,6 @@ enum RetrievalCorpus {
     return .prose(chapter: entry.record.chapter, body: body)
   }
 
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-finalization.graph.ts:238-241
   private static func entityLore(_ ref: EntityRef, in transaction: ReadTransaction) throws(StoreError) -> RetrievalContent? {
     guard case .readable(let entry) = try EntityRecord.read(ref, in: transaction), !entry.isRemoved else { return nil }
     let entity = entry.record
@@ -65,7 +60,6 @@ enum RetrievalCorpus {
     return .lore(kind: .character, refKey: entity.entity, text: text)
   }
 
-  // apps/novel-forge-server/src/modules/ai/graphs/bible-builder.graph.ts:264-267
   private static func pageLore(_ ref: EntityRef, in transaction: ReadTransaction) throws(StoreError) -> RetrievalContent? {
     guard case .readable(let entry) = try PageRecord.readHead(ref, in: transaction), !entry.isRemoved else { return nil }
     let page = entry.record

@@ -29,7 +29,6 @@ enum PatchRepairOutcome: Equatable, Sendable {
 }
 
 enum PatchRepair {
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:770
   static func resolve(_ proposal: RepairProposal, prose: String) -> PatchRepairOutcome {
     if proposal.action == .rewrite, let body = proposal.body, !body.isEmpty { return .rewriteBody(body) }
     guard proposal.action == .patch, let patches = proposal.patches, !patches.isEmpty else { return .fallBackToRewrite(nil) }
@@ -40,7 +39,6 @@ enum PatchRepair {
     }
   }
 
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:778
   static func apply(_ patches: [ProsePatch], to prose: String) throws(PatchRejection) -> String {
     var patched = prose
     for (index, patch) in patches.enumerated() {
@@ -55,7 +53,6 @@ enum PatchRepair {
 }
 
 enum RevisionSource {
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:131
   static func named(attempt: Int, repairMode: RepairMode) -> DraftSource {
     if attempt == 0 { return .generated }
     return repairMode == .patch ? .patched : .rewritten

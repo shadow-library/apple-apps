@@ -66,10 +66,8 @@ private func planSchema(readerValueItems: OrderedJSON) -> OrderedJSON {
     ], required: ["title", "objective", "scenes", "requiredContext", "endingContract", "chapterPurpose", "readerValue"])
 }
 
-// apps/novel-forge-server/src/modules/ai/schemas/chapter-plan.schema.ts:31
 let chapterPlanSchema: OrderedJSON = planSchema(readerValueItems: pipelineText())
 
-// apps/novel-forge-server/src/modules/ai/prompts/chapter-plan.prompt.ts:58
 let chapterPlanConstrainedSchema: OrderedJSON = planSchema(readerValueItems: pipelineChoice(readerValueChanges))
 
 let chapterPlanSchemaName = "chapter-plan"

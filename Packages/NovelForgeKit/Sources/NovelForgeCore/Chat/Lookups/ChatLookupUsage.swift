@@ -21,13 +21,11 @@ private func windowStart(_ period: UsagePeriod, now: Date) -> Date? {
   }
 }
 
-// tools/get-usage.tool.ts:32
 private func formatUSD(nanoUSD: Int64) -> String {
   let amount = Double(nanoUSD) / Double(Cost.nanoUSDPerUSD)
   return "$\(amount > 0 && amount < 0.01 ? amount.jsToFixed(4) : amount.jsToFixed(2))"
 }
 
-// tools/get-usage.tool.ts:40: toLocaleString('en-US')
 private func formatTokens(_ count: Int) -> String {
   let digits = String(count)
   var grouped = ""
@@ -44,7 +42,6 @@ private func saturatingAdd(_ left: Int64, _ right: Int64) -> Int64 {
 }
 
 extension ChatLookupReader {
-  // tools/get-usage.tool.ts:82; the on-device ledger records neither a chapter, a run nor how long a call took, so those scopes and the duration are answered or left out plainly
   func usage(chapter: Double?, period: UsagePeriod?, lastRun: Bool?) throws(ChatLookupFailure) -> String {
     if lastRun == true { return "The on-device ledger does not group calls into runs, so there is no last run to report." }
     if let chapter { return "The on-device ledger records no chapter, so usage cannot be scoped to chapter \(chapter.jsString)." }

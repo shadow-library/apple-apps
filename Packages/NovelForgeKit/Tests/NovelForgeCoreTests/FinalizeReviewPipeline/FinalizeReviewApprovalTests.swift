@@ -8,8 +8,6 @@ import Testing
 @testable import NovelForgeCore
 @testable import ShadowJobs
 
-/// apps/novel-forge-server/src/modules/generation/generation.service.ts:457-512: approving requests the revision's finalize review, answers the open blocking
-/// findings and is refused while the chapter generates.
 @Suite("Finalize review on approval", TestTimeLimit.standard)
 struct FinalizeReviewApprovalTests {
   @Test func shouldRequestTheFinalizeReviewOfTheApprovedRevisionOnceForTheSameProseAndPlan() async throws {
@@ -38,7 +36,6 @@ struct FinalizeReviewApprovalTests {
     #expect(try await snapshot(world, next)?.job.request.key.run == 2)
   }
 
-  // finalize-review-stage.ts:31-38: the plan the revision was approved under binds the review, and so does the exact prose.
   @Test func shouldRequestAnotherFinalizeReviewWhenThePlanHeadOrTheRevisionChanges() async throws {
     let world = try await FinalizeReviewWorld()
     try await world.draft()
@@ -62,7 +59,6 @@ struct FinalizeReviewApprovalTests {
     #expect(input.sourceHash == hashReviewedBody(FinalizeReviewScript.prose) && input.revision == head)
   }
 
-  // finalize-review-stage.ts:55-60: approving again over a read that failed prepares it again.
   @Test func shouldPrepareAFailedReadAgainWhenTheSameRevisionIsApprovedAgain() async throws {
     let world = try await FinalizeReviewWorld(replies: [[.failure(.invalidRequest("refused"))], FinalizeReviewScript.reply()])
     let engine = try world.engine()
@@ -77,7 +73,6 @@ struct FinalizeReviewApprovalTests {
     #expect(try await world.reviews().count == 1)
   }
 
-  // generation.service.ts:482: the approval's write skips a draft that is generating, and the refusal reads as a conflict (draft-write-guard.ts:20).
   @Test func shouldRefuseToApproveWhileTheLifecycleReadsTheChapterGeneratingFromItsOpenGenerateJob() async throws {
     let world = try await FinalizeReviewWorld()
     let head = try await world.draft()
@@ -96,7 +91,6 @@ struct FinalizeReviewApprovalTests {
     #expect(try await review() == .approved)
   }
 
-  // review-records.ts:151-182
   @Test func shouldOverrideTheBlockingFindingsStillOpenOnTheLatestJudgeReviewOfTheApprovedText() async throws {
     let world = try await FinalizeReviewWorld()
     let head = try await world.draft()
@@ -143,7 +137,6 @@ struct FinalizeReviewApprovalTests {
     #expect(entry?.review == .approved && entry?.approval == approval)
   }
 
-  // finalize-review.service.ts:564-578 over stored reads and the job's state.
   @Test func shouldTellWhyTheReviewCannotBeAnsweredYet() async throws {
     let world = try await FinalizeReviewWorld(replies: [[.failure(.invalidRequest("refused"))]])
     let (store, novel) = (world.store, world.novel)

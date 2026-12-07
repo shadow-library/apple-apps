@@ -12,7 +12,6 @@ public enum StartedGeneration: Sendable {
   case elsewhere(EntityRef)
 }
 
-/// generation.service.ts:276-286 (`GenerateBody`): the author's guidance and the repair ladder's switch and cap.
 public struct GenerationOptions: Sendable, Equatable {
   public var guidance: String
   public var autoFix: Bool
@@ -31,7 +30,6 @@ public enum GenerationRequestError: ShadowError {
   case chapterLocked
   case generationRunning
   case contradiction
-  /// `blocker` is nil where the reference would interpolate `undefined`.
   case outOfOrder(chapter: Int, blocker: Int?)
   case externalChapter(chapter: Int, blocker: Int)
   case draftExists(Int)
@@ -58,7 +56,6 @@ public enum GenerationRequestError: ShadowError {
     }
   }
 
-  // apps/novel-forge-server/src/classes/app-error-code.ts:20-66
   public var errorDescription: String? {
     switch self {
     case .planMissing: "No brief exists for the requested chapter(s) — outline the plan before generating"
@@ -100,14 +97,12 @@ public struct GenerationReport: Sendable, Equatable {
 }
 
 extension JobEngine {
-  /// generation.service.ts:224-228: a chapter with a draft is regenerated from the chapter itself.
   public func generateChapter(novel: UUID, chapter: Int, options: GenerationOptions = GenerationOptions(), origin: JSONValue = .null) async throws(GenerationRequestError)
     -> StartedGeneration
   {
     try await startGeneration(novel: novel, chapter: chapter, options: options, origin: origin, regenerating: false)
   }
 
-  /// generation.service.ts:236-273 with its gates in order; asks made together share one run, decided in the request's own write.
   public func regenerateChapter(novel: UUID, chapter: Int, options: GenerationOptions = GenerationOptions(), origin: JSONValue = .null) async throws(GenerationRequestError)
     -> StartedGeneration
   {
@@ -165,7 +160,6 @@ enum GenerationRequests {
       kind: .generate, novel: novel, chapter: chapter, fingerprint: fingerprint, payload: payload.json, origin: origin, rerunOnceSucceeded: true)
   }
 
-  /// The gates of generation.service.ts:224-273 in their order, then the route (AI_024); returns the fingerprint of decision 8, plan revision and upstream.
   static func gate(
     novel: UUID, chapter: Int, refusingDraft: Bool, at now: LeaseInstant, unrestrictedAvailable: Bool, in transaction: borrowing WriteTransaction
   ) throws(GenerationRequestError) -> String {
@@ -223,7 +217,6 @@ enum GenerationRequests {
     return ChapterFingerprint.digest(["plan": .string(plan.revision), "upstream": upstream.json])
   }
 
-  /// Any generate job of the novel queued or running, this chapter's own runs included (generation.service.ts:242-243, 260), as the job activity reads it.
   private static func generating(novel: UUID, chapter: Int, at now: LeaseInstant, in transaction: borrowing WriteTransaction) throws(GenerationRequestError) -> Bool {
     try domain { () throws(DomainError) in
       guard try !transaction.faulted(novel: novel, keyedByNovel: [JobActivityRow.databaseTableName]) else { throw .lifecycleUnavailable(chapter) }
@@ -232,7 +225,6 @@ enum GenerationRequests {
     }
   }
 
-  /// The plan's knowledge contract in the shape `parseKnowledgeContract` reads (common/knowledge-contract.ts), for the teaching gate.
   static func knowledgeContractJSON(_ contract: ChapterContract) -> OrderedJSON {
     let learns = contract.reveals.map { reveal in OrderedJSON.object(OrderedJSONObject([("entityKey", .string(reveal.entityKey)), ("factKey", .string(reveal.factKey))])) }
     return .object(OrderedJSONObject([("pov", .array(contract.pov.map(OrderedJSON.string))), ("learns", .array(learns))]))

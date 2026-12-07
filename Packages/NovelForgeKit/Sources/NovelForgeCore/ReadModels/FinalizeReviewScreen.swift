@@ -14,9 +14,6 @@ public struct FinalizeReviewScreenQuery: Sendable, Hashable {
   }
 }
 
-/// The finalize review dialog's read: apps/novel-forge-server/src/modules/finalize-review/finalize-review.service.ts:118-185 (presentFinalizeReview) over the
-/// same chain and answers `FinalizeReadiness` gates on, the head's state when no read of it is ready as `FinalizeReviewDecisions.openReview` refuses it, and
-/// for a final chapter the review its canon applied. Excerpts are withheld whenever the read or the head is isolated, whichever way isolation moved since.
 public struct FinalizeReviewScreen: ReadModel {
   public struct Item: Sendable, Equatable {
     public let key: String
@@ -144,7 +141,6 @@ public struct FinalizeReviewScreen: ReadModel {
   }
 
   public let state: State
-  /// The routine categories later reviews keep without asking (finalize-review-items.ts:71).
   public let autoKeep: [FinalizeCategory]
   /// The head draft is isolated, or the final chapter's canon: only its author finalizes it, never its approval.
   public let isolated: Bool
@@ -315,7 +311,6 @@ public struct FinalizeReviewScreen: ReadModel {
     return evidence.map { _ in FinalizeReviewItem.withheldEvidence }
   }
 
-  // apps/novel-forge-server/src/modules/ai/isolation-read-policy.ts:49,61-69
   private static func withheld(_ change: [String: JSONValue], _ redacted: Bool) -> [String: JSONValue] {
     guard redacted else { return change }
     return change.reduce(into: [:]) { result, member in

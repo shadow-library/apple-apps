@@ -177,8 +177,6 @@ public struct QuestSchedulePatch: Sendable, Hashable {
   }
 }
 
-/// The reference's `RecurrenceRule` wire shape (`parseRecurrence`), read into the native rule. A monthly day below 1 is refused here, where the
-/// reference accepts it and later produces dates that do not exist.
 enum QuestRecurrenceCoding {
   private enum Frequency: String, RuleKey {
     case daily
@@ -375,7 +373,6 @@ public struct QuestUpdate: Sendable, Hashable {
     self.patch = patch
   }
 
-  /// The reference reads `payload.patch ?? {}` without checking its shape and names the patch's fields without a `patch.` prefix.
   init(reading reader: inout PayloadReader) throws(CommandRefusal) {
     let questId = try reader.uuid("questId")
     var patchReader = PayloadReader([:])

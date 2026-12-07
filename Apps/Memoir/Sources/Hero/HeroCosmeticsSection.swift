@@ -7,7 +7,6 @@ private struct UnlockOffer: Identifiable {
   var id: String { cosmetic.rawValue }
 }
 
-/// Cosmetics change nothing about how the game plays; a purchase asks first, an equip does not (`cosmetics-panel.tsx`).
 struct HeroCosmeticsSection: View {
   let deck: HeroDeck
   let model: HeroModel

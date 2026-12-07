@@ -38,7 +38,6 @@ public struct VolumeStateEntry: Hashable, Sendable, FetchableRecord, Persistable
   }
 }
 
-// The reference stores a volume's state and a concurrent insert could activate two, so each device derives it from the goal-met registers.
 public struct VolumeStateDerivation: Derivation {
   public static let version = 1
   public static let definition = """

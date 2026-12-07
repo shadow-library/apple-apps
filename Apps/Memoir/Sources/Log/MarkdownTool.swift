@@ -1,7 +1,5 @@
 import Foundation
 
-/// The journal's markdown-lite toolbar (`applyMarkdownTool`, `quick-logs.rules.ts`): bold and italic wrap the selection, quote, list and heading prefix
-/// its line. Offsets count UTF-16 code units, as the reference's string indices do.
 nonisolated enum MarkdownTool: String, CaseIterable, Hashable, Sendable {
   case bold
   case italic

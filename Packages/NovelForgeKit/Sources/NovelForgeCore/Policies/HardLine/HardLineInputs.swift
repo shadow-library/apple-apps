@@ -15,7 +15,6 @@ private let refLabels: [JSString: @Sendable (String) -> String] = [
   "doc": { "The Bible page \"\($0)\"" },
 ]
 
-// apps/novel-forge-server/src/modules/ai/hard-line.ts:126
 func describeSection(_ key: String, sourceRefs: [String]) -> String {
   if key.jsEquals("brief") {
     let chapter = sourceRefs.first { $0.jsStartsWith(chapterPrefix) }?.jsSlice(chapterPrefix.jsLength) ?? ""
@@ -71,14 +70,12 @@ private let backgroundInputs: [JSString: String] = {
   return table
 }()
 
-// apps/novel-forge-server/src/modules/ai/hard-line.ts:208
 func isClassifiedInput(_ key: String) -> Bool {
   suppliedInputs[JSString(key)] != nil || backgroundInputs[JSString(key)] != nil
 }
 
 private let creativeRoles: Set<JSString> = ["generation", "fix", "revision", "chat"]
 
-// apps/novel-forge-server/src/modules/ai/hard-line.ts:215
 func outputScope(role: String) -> HardLineScope {
   creativeRoles.contains(JSString(role)) ? .supplied : .background
 }
@@ -92,7 +89,6 @@ extension HardLineContent {
     }
   }
 
-  // apps/novel-forge-server/src/modules/ai/hard-line.ts:219
   var plainText: String {
     switch self {
     case .text(let text): text
@@ -107,7 +103,6 @@ private func itemTexts(_ item: OrderedJSON) -> [String] {
   return [HardLineContent(json: content).plainText]
 }
 
-// apps/novel-forge-server/src/modules/ai/hard-line.ts:225
 func valueTexts(_ value: OrderedJSON) -> [String] {
   switch value {
   case .string(let text): [text]
@@ -117,7 +112,6 @@ func valueTexts(_ value: OrderedJSON) -> [String] {
   }
 }
 
-// apps/novel-forge-server/src/modules/ai/hard-line.ts:234
 func inputScreens(_ input: OrderedJSONObject) -> [ScreenedText] {
   input.entries.flatMap { entry in
     let key = JSString(entry.key)
@@ -127,20 +121,17 @@ func inputScreens(_ input: OrderedJSONObject) -> [ScreenedText] {
   }
 }
 
-// apps/novel-forge-server/src/modules/ai/hard-line.ts:243
 func outputScreens(_ output: OrderedJSON, role: String) -> [ScreenedText] {
   let scope = outputScope(role: role)
   return valueTexts(output).map { ScreenedText(text: $0, scope: scope, source: "The generated text") }
 }
 
-// apps/novel-forge-server/src/modules/ai/hard-line.ts:249
 func wireMessageTexts(_ messages: [WireMessage]) -> [String] {
   messages.map(\.content.plainText)
 }
 
 private let suppliedSections: Set<JSString> = ["brief"]
 
-// apps/novel-forge-server/src/modules/ai/hard-line.ts:256
 func sectionScreens(_ sections: [ContextSection]) -> [ScreenedText] {
   sections.map { section in
     ScreenedText(

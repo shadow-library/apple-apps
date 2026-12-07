@@ -8,8 +8,6 @@ import Testing
 
 @Suite("Chapter replicas: both ask while connected", TestTimeLimit.standard)
 struct ChapterReplicaConnectedTests {
-  /// What the second device's own ask answers while the first device's attempt runs: the same job, or for a generate the refusal of a second one
-  /// (generation.service.ts:242-243, as `GenerationRequests.generating` reads the job activity).
   private static func expectSecondAsk(_ start: StageStart, stage: ChapterStage, job: EntityRef) {
     switch (stage, start) {
     case (.generate, .refused(let code)): #expect(code == GenerationRequestError.generationRunning.code)

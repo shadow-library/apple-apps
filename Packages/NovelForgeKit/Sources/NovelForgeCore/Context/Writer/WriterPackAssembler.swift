@@ -23,7 +23,6 @@ enum WriterPackError: ShadowError {
 
   var errorDescription: String? {
     switch self {
-    // apps/novel-forge-server/src/classes/app-error-code.ts:200
     case .contextTooLarge(let detail, _, _): "The writer's required material does not fit — \(detail)."
     case .disclosure(let error): error.errorDescription
     case .hardLine(let error): error.errorDescription
@@ -34,7 +33,6 @@ enum WriterPackError: ShadowError {
 }
 
 struct WriterPackOptions: Equatable, Sendable {
-  // context-assembler.service.ts:126
   static let defaultBudget = 24_000
 
   var budgetTokens = defaultBudget
@@ -46,9 +44,6 @@ struct WriterPackOptions: Equatable, Sendable {
   var enforceReservations = false
 }
 
-/// The writer's context for one chapter. `renderedStable` leads the request as its cached prefix; `brief` is the plan the writer reads beside the pack, scrubbed
-/// by the same `disclosure`, which the caller keeps for whatever else it shows the writer.
-// apps/novel-forge-server/src/modules/ai/context/sections.ts:29 (AssembledPack)
 struct WriterPack: Equatable, Sendable {
   var chapter: Int
   /// What the pack could fill: the budget less the plan's tokens.
@@ -66,8 +61,6 @@ struct WriterPack: Equatable, Sendable {
 }
 
 extension WriterPack {
-  /// The generation prompt's input, the stable context leading as its cached prefix; `guidance` is the run's feedback, scrubbed by the pack's policy.
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:477-516
   func generationInput(guidance: String) -> ChapterGenerationInput {
     ChapterGenerationInput(
       stableContext: renderedStable, volatileContext: renderedVolatile, chapterBrief: brief.chapterBrief, endingContract: brief.endingContract, guidance: guidance)
@@ -75,13 +68,10 @@ extension WriterPack {
 }
 
 private let largestNamed = 2
-// context-assembler.service.ts:348
 private let carriedKeys: Set<JSString> = ["hidden_constraints", "open_canon", "volume_objective", "completed_volumes"]
 
 private func tokenCount(_ value: Int) -> String { Double(value).enUSGrouped }
 
-/// Fails when a required section is over its limit or the required sections together are over the writer's budget.
-// apps/novel-forge-server/src/modules/ai/context/writer-context.ts:57
 func assertWriterContextFits(_ reservations: [WriterReservation], budgetTokens: Int) throws(WriterPackError) {
   if let over = reservations.first(where: { $0.tokens > $0.cap }) {
     let overBy = over.tokens - over.cap
@@ -110,7 +100,6 @@ func assertWriterContextFits(_ reservations: [WriterReservation], budgetTokens: 
   throw .contextTooLarge(detail: detail, section: crossing?.name, overBy: overBy)
 }
 
-// apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:112 (chapterWriterRefs)
 func chapterWriterRefs(_ plan: WriterPackPlan?) -> [String] {
   let contextRefs = plan?.contextRefs ?? []
   return contextRefs + castRefs(plan).filter { ref in !contextRefs.contains { $0.jsEquals(ref) } }
@@ -122,11 +111,6 @@ private func castRefs(_ plan: WriterPackPlan?) -> [String] {
 }
 
 enum WriterPackAssembler {
-  /// The writer pack of `chapter`. Required sections are reserved, cut to their caps and always kept; the optional ones claim what the budget leaves by priority.
-  /// Stable sections lead the rendered pack so its prefix stays byte-identical across calls while the canon is unchanged. An isolated chapter's prose, summary
-  /// and state reach only the permissive route; isolation bridges are not built, so a standard route reads it as walled off. A permissive pack is screened for the
-  /// hard line (native-only, see `finalize`).
-  // apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:193 (forChapter), with no plugin sections
   static func assemble(
     _ world: WriterPackWorld, chapter: Int, options: WriterPackOptions = WriterPackOptions(), disclosure given: WriterDisclosurePolicy? = nil
   ) throws(WriterPackError) -> (pack: WriterPack, disclosure: WriterDisclosurePolicy) {
@@ -173,7 +157,6 @@ enum WriterPackAssembler {
     var disclosure: WriterDisclosurePolicy
   }
 
-  // context-assembler.service.ts:194-405
   private static func compose(_ world: WriterPackWorld, chapter: Int, rawIsolated: Bool, given: WriterDisclosurePolicy?) throws(DisclosureError) -> Composed {
     let plan = world.plan(for: chapter)
     let disclosureWorld = world.disclosureWorld
@@ -225,7 +208,6 @@ enum WriterPackAssembler {
       resolution = try world.resolveRefs(refs, chapter: chapter, disclosure: &disclosure)
       let carried = Set(pack.sections.filter { carriedKeys.contains(JSString($0.key)) }.flatMap(\.sourceRefs).map { JSString($0) })
       characterRefs = Set(resolution.characters.map { JSString("ref:\($0)") })
-      // context-assembler.service.ts:355 interpolates a missing POV as "null"
       let povRef = "entity:\(plan?.pov ?? "null")"
       let required = resolution.characters.filter { ref in contextRefs.contains { $0.jsEquals(ref) } && !ref.jsEquals(povRef) && !cast.contains { $0.jsEquals(ref) } }
       requiredCharacters = Set(required.prefix(WriterPackRender.fullCastMax).map { JSString("ref:\($0)") })
@@ -284,9 +266,6 @@ enum WriterPackAssembler {
     var rendered: String
   }
 
-  /// `screen` holds the minor names of a permissive pack. The reference's forChapter passes no policy to finalizePack and screens at the router; screening the
-  /// permissive pack here as well is a native-only defence.
-  // apps/novel-forge-server/src/modules/ai/context/pack-finalize.ts:23 (finalizePack), with no plugin sections and nothing persisted
   private static func finalize(_ sections: [ChatPackSection], budgetTokens: Int, screen minorNames: [String]?, omitted: [ChatPackOmission]) throws(WriterPackError) -> Finished {
     let budgeted = applyBudget(sections, budgetTokens: budgetTokens)
     let fitting = budgeted.fitting

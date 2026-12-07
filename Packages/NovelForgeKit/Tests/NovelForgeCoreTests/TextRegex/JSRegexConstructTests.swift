@@ -3,7 +3,6 @@ import Testing
 
 @testable import ShadowText
 
-/// Constructs the reference does not use but the engine accepts, compared with JavaScript on short inputs over a case-folding alphabet.
 struct JSRegexConstructTests {
   private static let alphabet = [
     "a", "b", "c", "d", "x", "_", "1", "2", " ", "\n", "ſ", "K", "k", "S", "s", "ς", "σ", "Σ", "ß", "ẞ", "İ", "i", "I", "ı", "😀", "𝒜", "é", "ﬀ", "f", "\u{345}",

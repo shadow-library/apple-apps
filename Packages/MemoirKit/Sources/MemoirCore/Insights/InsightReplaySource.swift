@@ -156,7 +156,6 @@ public struct InsightDailyState: Sendable, Equatable {
   }
 }
 
-/// The compassion trail and the earned catalogues, read as one class (ai-read.repository.ts:101-148).
 public enum InsightProgressionEvent: Sendable, Equatable {
   case recoveryQuest(date: LocalDate, sourceQuest: UUID?, state: RecoveryQuestState, isReturnerDay: Bool, completedAtMillis: Int64?, reflectionText: String?)
   case comeback(date: LocalDate, kind: String, xpBonus: Int, coinBonus: Int)

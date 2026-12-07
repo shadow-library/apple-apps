@@ -26,8 +26,6 @@ public enum OpenRouterGenerationError: Error, Sendable, Equatable {
   }
 }
 
-/// The reference platform reads `usage.cost` from the stream only; the path and the `data.total_cost` and `data.native_tokens_*` fields follow
-/// https://openrouter.ai/docs/api-reference/get-a-generation.
 public struct OpenRouterGenerationLookup: Sendable {
   private let configuration: OpenRouterConfiguration
   private let credential: @Sendable () async throws(ModelError) -> ProviderCredential

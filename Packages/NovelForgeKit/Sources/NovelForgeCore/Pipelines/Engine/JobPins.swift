@@ -87,8 +87,6 @@ struct JobPins: Sendable, Equatable {
   }
 }
 
-/// Native: the reference hashes the rendered pack (writer-snapshot-capture.ts:6), which an attempt builds after it starts; the pin hashes what that pack is
-/// built from instead, each live entity, page and fact by every field it stores (a document by its head revision too), with the count this device cannot read.
 enum StoryBibleHash {
   static func of<Transaction: StateReading & ~Copyable>(_ novel: UUID, in transaction: borrowing Transaction) throws(StoreError) -> String {
     let entities = try EntityRecord.listing(novel: novel, in: transaction)

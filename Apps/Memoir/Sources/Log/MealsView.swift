@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// `features/quick-logs/meals-screen.tsx`: today's meals, a meal typed or taken from a preset, and the last 14 days of calories.
 struct MealsView: View {
   @State private var model: MealsModel
   @State private var isAddingMeal = false
@@ -232,7 +231,6 @@ struct PresetChips: View {
   }
 }
 
-/// `meal-entry-panel.tsx`: what it was, its calories and its kind, with the presets beside them.
 struct MealEntrySheet: View {
   @Bindable var model: MealsModel
   let presets: [MealPresetRecord]

@@ -36,7 +36,6 @@ struct ChatSelectionParityTests {
   }
 }
 
-// apps/novel-forge-server/tests/refinement/chat-selection.spec.ts:14
 struct ChatSelectionSpecTests {
   private let project = ChatProjectConfig(contentMode: .standard, costTier: .performant)
 

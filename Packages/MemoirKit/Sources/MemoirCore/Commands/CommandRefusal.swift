@@ -16,8 +16,6 @@ public enum FieldProblem: String, Sendable, Hashable {
   case duplicate
 }
 
-/// Why a command is refused before it is issued, or why a stored payload does not decode. `field` names the field as the reference's
-/// `ValidationError` does, and `referenceCode` is the reference's `AppErrorCode` where it refuses the same input.
 public enum CommandRefusal: ShadowError, Equatable {
   case unknownType(String)
   case invalidField(field: String, problem: FieldProblem)

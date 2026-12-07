@@ -2,10 +2,7 @@ import ShadowAI
 import ShadowCore
 import ShadowText
 
-/// The prompt half of the response contract, word for word; every rule in it also has a filter behind it in `InsightGuardrails`.
-// apps/memoir-server/src/modules/ai-worker/prompt-contract.ts:8-30
 public enum InsightPrompt {
-  /// The reference's `ai.prompt-version`, stored with every result (bootstrap.ts:147).
   public static let version = "v1"
   public static let schemaName = "memoir_insight"
 
@@ -28,10 +25,6 @@ public enum InsightPrompt {
     "Give one or two suggestions, each naming a quest id present in the data — they become one-tap offers the person confirms themselves.",
   ].joined(separator: "\n")
 
-  /// The reply checked about as far as `parseDraft` reads it, so its tolerance and the guardrails' filtering decide the rest: only `answer` is required,
-  /// `patterns` may hold any values, a suggestion requires nothing, and a numeric quest id is let through for the guardrails to compare. Objects stay
-  /// closed and members typed because native output needs that; in the prompt form a reply with another member, or a mistyped one, costs one repair
-  /// re-ask where the reference would drop it.
   public static let schema: JSONValue = [
     "type": "object",
     "properties": [

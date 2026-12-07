@@ -21,7 +21,6 @@ struct ReviewFact: Identifiable, Equatable {
   var id: String { label }
 }
 
-/// `deriveReview`'s copy (`reflect.derive.ts:743-931`) over the core's review.
 enum WeeklyReviewPresentation {
   static func title(_ step: ReviewStep) -> String {
     switch step {
@@ -108,7 +107,6 @@ enum WeeklyReviewPresentation {
     return String(localized: "\(money.renewed.count) subscriptions renewed this week: \(names.formatted(.list(type: .and))).", table: "Reflect")
   }
 
-  /// `bodyFacts` (`reflect.derive.ts:840-889`).
   static func bodyHeadline(_ body: ReviewBody) -> String {
     guard !body.series.isEmpty else { return String(localized: "Too few body entries this week to read anything from.", table: "Reflect") }
     let names = body.series.map { lowered(ReflectCopy.subjectName($0.subject)) }.formatted(.list(type: .and))

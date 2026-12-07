@@ -31,7 +31,6 @@ private func termError(_ term: OrderedJSON, index: Int) -> String? {
   }
 }
 
-// platform/apps/novel-forge-server/src/common/unlock-condition.ts:24
 func validateUnlockCondition(_ value: OrderedJSON) -> [String] {
   guard case .object(let record) = value else { return ["unlock must be an object"] }
   let unexpected = record.keys.filter { !$0.jsEquals("all") }
@@ -40,7 +39,6 @@ func validateUnlockCondition(_ value: OrderedJSON) -> [String] {
   return terms.enumerated().compactMap { termError($1, index: $0) }
 }
 
-// platform/apps/novel-forge-server/src/common/unlock-condition.ts:33
 func isUnlockCondition(_ value: OrderedJSON) -> Bool {
   validateUnlockCondition(value).isEmpty
 }

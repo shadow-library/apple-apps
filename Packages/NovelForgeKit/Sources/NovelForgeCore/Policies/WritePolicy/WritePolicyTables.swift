@@ -6,7 +6,6 @@ enum IdeaPolicy: Sendable, Equatable {
 }
 
 extension OpType {
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:88
   var isDirectKind: Bool {
     switch self {
     case .premiseUpdate, .bibleDocumentUpsert, .entityUpsert, .factUpsert, .volumeUpsert, .promiseCreate, .promiseUpdate: true
@@ -14,7 +13,6 @@ extension OpType {
     }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:98
   var alwaysCardRule: AlwaysCardRule? {
     if isAction { return .action }
     switch self {
@@ -26,7 +24,6 @@ extension OpType {
     }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:115
   var ideaPolicy: IdeaPolicy {
     switch self {
     case .premiseUpdate, .bibleDocumentUpsert, .volumeUpsert, .entityUpsert, .milestoneUpsert, .promiseCreate, .promiseUpdate: .idea
@@ -42,10 +39,8 @@ extension OpType {
     }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:141
   var isPlannerSide: Bool { self == .milestoneUpsert }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:154
   var textFields: [String] {
     switch self {
     case .premiseUpdate: WritePolicyTables.storyFields
@@ -60,7 +55,6 @@ extension OpType {
 }
 
 enum WritePolicyTables {
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:143
   static let minQuoteWords = 3
   static let noveltyFloor = 4.0
   static let removalFloor = 4.0
@@ -71,7 +65,6 @@ enum WritePolicyTables {
   static let identifierKeyFields = ["entityKey", "factKey", "volumeKey", "milestoneKey", "key"]
   static let displayKeyFields = ["section", "slug", "name"]
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:174
   static let quoteStopwords: Set<JSString> = Set(stopwordList.jsSplit(" ").map { JSString($0) })
 
   private static let stopwordList: String =

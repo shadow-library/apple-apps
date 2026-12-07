@@ -3,8 +3,6 @@ import ShadowCore
 import ShadowJobs
 import ShadowStore
 
-/// hub-action.registrar.ts:57-61 over `ReviewRequests.jobRequest` (chapter-review.service.ts:143-154): requests the judge review of the chapter as it stands;
-/// the reference runs it inside the action and answers the verdict, here the app's job runtime runs it and the review lands in the chapter's checks.
 enum JudgeDraftExecutor: ProposalActionExecutor {
   static func execute(_ action: ProposalAction, in transaction: inout WriteTransaction) throws(ApplyError) -> String {
     guard case .actionJudgeDraft(let judge) = action.op.operation else { throw .noHandler(action.op.type) }

@@ -54,7 +54,6 @@ enum TodayContent: Equatable {
   case firstDay
 }
 
-/// The end-of-day note (`fixture-provider.ts:296-312`).
 struct TodayDayEnd: Equatable {
   let scheduled: Int
   let kept: Int

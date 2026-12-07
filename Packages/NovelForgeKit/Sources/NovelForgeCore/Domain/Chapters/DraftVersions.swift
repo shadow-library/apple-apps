@@ -2,10 +2,7 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-/// A draft's kept revisions (apps/novel-forge-server/src/modules/generation/draft-versions.service.ts).
 public enum DraftVersions {
-  /// draft-versions.service.ts:43, newest first. The approved version is the one the chapter's latest approval names, as the reference's single
-  /// `approved_revision` is; whether that approval is still in force is the lifecycle's to say.
   public static func list<Transaction: StateReading & ~Copyable>(novel: UUID, chapter: Int, in transaction: borrowing Transaction) throws(DomainError) -> [DraftVersion] {
     let ref = try ChapterRefs.draft(novel: novel, chapter: chapter)
     let reading = try storeCall { () throws(StoreError) in try DraftRecord.read(ref, in: transaction) }
@@ -21,8 +18,6 @@ public enum DraftVersions {
     }
   }
 
-  /// draft-versions.service.ts:76: the old text becomes a new revision through the hand-save path, so it needs approving again; this device's working copy
-  /// is kept as a version first. Returns the revision the draft rests on afterwards.
   public static func restore(novel: UUID, chapter: Int, revision: String, base: String?, in transaction: inout WriteTransaction) throws(DomainError) -> String {
     try transaction.requireNovel(novel)
     let live = try transaction.liveDraft(novel: novel, chapter: chapter)

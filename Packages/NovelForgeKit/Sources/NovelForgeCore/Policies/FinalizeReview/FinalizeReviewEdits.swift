@@ -67,7 +67,6 @@ private func openFlag<Record>(_ field: any WritableKeyPath<Record, Bool?> & Send
   EditableField(name: "intentionallyOpen", accepts: isFlag) { $0[keyPath: field] = flag($1) }
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:382
 private let entityFields: [EditableField<ProposedChange.Entity>] = [filled("name", \.name), text("notes", \.notes)]
 
 private let stateFields: [EditableField<ProposedChange.CharacterState>] = [
@@ -110,7 +109,6 @@ private func edit<Record>(_ record: Record, _ patch: OrderedJSONObject, _ fields
   return edited
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:413; a field named after an `Object.prototype` member is refused, which the reference accepts.
 func editedChange(_ proposed: ProposedChange, _ patch: OrderedJSONObject) throws(FinalizeReviewError) -> ProposedChange {
   switch proposed {
   case .entity(let entity): .entity(try edit(entity, patch, entityFields))
@@ -125,12 +123,10 @@ func editedChange(_ proposed: ProposedChange, _ patch: OrderedJSONObject) throws
   }
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:431
 func effectiveChange(_ item: FinalizeReviewItem) -> ProposedChange {
   item.decision == .edited ? item.edited ?? item.proposed : item.proposed
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:436
 func openItems(_ items: [FinalizeReviewItem]) -> [FinalizeReviewItem] {
   items.filter { $0.decision == nil }
 }

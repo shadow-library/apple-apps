@@ -1,9 +1,7 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/prompts/chapter-expand.prompt.ts:21
 let chapterExpandVersion = "1.3.0"
 
-// apps/novel-forge-server/src/modules/ai/prompts/chapter-expand.prompt.ts:7
 let chapterExpandSystem =
   #"""
   You are expanding a chapter draft that came in under its length target. You receive the context pack (the author's writing instructions plus established canon), the chapter brief, its ending contract, and the current draft with its word count, plus any guidance the draft was written under. Return the complete chapter, lengthened to the requested size by deepening what is already there: dramatize moments the draft summarizes as on-page scene, let conversations run their full course, give the POV character's perceptions, reactions, and decisions room, and stage the physical movement between beats. Follow the author's writing instructions for how the prose reads, and keep the draft's point of view and tense.
@@ -32,7 +30,6 @@ struct ChapterExpandInput: Equatable, Sendable {
   var missingWords: Double
 }
 
-// apps/novel-forge-server/src/modules/ai/prompts/chapter-expand.prompt.ts:26
 func chapterExpandRequest(_ input: ChapterExpandInput) -> ChapterPromptRequest {
   let messages = [
     PromptMessage(.system, chapterExpandSystem),

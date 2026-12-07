@@ -12,7 +12,7 @@ private struct StagingFixture {
   let clears: [OrderedJSONObject]
 
   static func load() throws -> StagingFixture {
-    let text = String(decoding: try ReferenceFixture.data("proposal-staging/staging.json"), as: UTF8.self)
+    let text = String(decoding: try FixtureFile.data("proposal-staging/staging.json"), as: UTF8.self)
     let root = try #require(try OrderedJSON(parsing: text).objectValue)
     func section(_ name: String) throws -> [OrderedJSONObject] {
       let items = try #require(root[name]?.arrayValue)
@@ -47,10 +47,8 @@ private func texts(_ value: OrderedJSON?) throws -> [String] {
   try #require(value?.arrayValue).map { try #require($0.stringValue) }
 }
 
-// Fixtures/proposal-staging/staging.json, from apps/novel-forge-server/src/modules/refinement/passage-rewrite.ts and proposal-warnings.ts
 @Suite("Proposal staging parity")
 struct ProposalStagingParityTests {
-  // passage-rewrite.ts:176 (stampPassageAnchors)
   @Test func shouldAnchorEveryRewriteOrRefuseTheChangeSetAsTheReferenceDoes() throws {
     let fixture = try StagingFixture.load()
     #expect(fixture.anchors.count == 220)
@@ -73,7 +71,6 @@ struct ProposalStagingParityTests {
     #expect(reasons == [.noDraft, .locked, .isolated, .wholeChapter, .tooLong, .notFound, .ambiguous, .unchanged])
   }
 
-  // passage-rewrite.ts:223 (rewritesApart)
   @Test func shouldTellCardsApartByTheirStandingPassagesAsTheReferenceDoes() throws {
     let fixture = try StagingFixture.load()
     #expect(fixture.apart.count == 100)
@@ -84,7 +81,6 @@ struct ProposalStagingParityTests {
     }
   }
 
-  // proposal-warnings.ts:82 (negationEchoWarnings)
   @Test func shouldWarnOfEveryNegationEchoAsTheReferenceDoes() throws {
     let fixture = try StagingFixture.load()
     #expect(fixture.echoes.count == 160)
@@ -99,7 +95,6 @@ struct ProposalStagingParityTests {
     }
   }
 
-  // proposal-warnings.ts:109 (revealClearWarnings)
   @Test func shouldWarnOfEveryClearedRevealDateAsTheReferenceDoes() throws {
     let fixture = try StagingFixture.load()
     #expect(fixture.clears.count == 60)

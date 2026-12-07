@@ -3,12 +3,9 @@ import NovelForgeCore
 import ShadowCore
 import ShadowDesignSystem
 
-/// apps/novel-forge-web/src/lib/finalize-review.ts: the words and choices of the finalize review dialog.
 enum FinalizeReviewDisplay {
-  // finalize-review.ts:60
   static let autoKeepCategories: [FinalizeCategory] = [.appearance, .characterState, .relationship, .promise, .entity, .milestone]
 
-  // finalize-review.ts:62-71
   static func category(_ category: FinalizeCategory?) -> String {
     switch category {
     case .entity?: String(localized: "New in the Story Bible", table: "Finalize")
@@ -23,7 +20,6 @@ enum FinalizeReviewDisplay {
     }
   }
 
-  // finalize-review.ts:73-82
   static func autoKeep(_ category: FinalizeCategory) -> String {
     switch category {
     case .entity: String(localized: "New world details", table: "Finalize")
@@ -37,7 +33,6 @@ enum FinalizeReviewDisplay {
     }
   }
 
-  // finalize-review.ts:163-171
   static func tag(_ item: FinalizeReviewScreen.Item) -> (label: String, intent: ShadowBadgeIntent) {
     switch item.flag {
     case .unplannedDisclosure?: return (String(localized: "Unplanned disclosure", table: "Finalize"), .danger)
@@ -51,7 +46,6 @@ enum FinalizeReviewDisplay {
     return (category(item.category), .accent)
   }
 
-  // finalize-review.ts:174-185
   static func stakes(_ item: FinalizeReviewScreen.Item) -> String? {
     let list = item.dependents.joined(separator: ", ")
     switch item.flag {
@@ -69,14 +63,12 @@ enum FinalizeReviewDisplay {
     }
   }
 
-  /// finalize-review.ts:188-192: an isolated chapter's excerpt arrives as the withheld placeholder, shown as it is and unquoted.
   static func evidence(_ evidence: String?) -> (label: String?, text: String)? {
     guard let evidence, !evidence.isEmpty else { return nil }
     if evidence.hasPrefix("[excerpt withheld") { return (nil, evidence) }
     return (String(localized: "From the chapter:", table: "Finalize"), "“\(evidence)”")
   }
 
-  // finalize-review.ts:201-207
   static func decision(_ item: FinalizeReviewScreen.Item) -> String {
     if item.autoKept { return String(localized: "Kept automatically", table: "Finalize") }
     switch item.decision {
@@ -87,31 +79,26 @@ enum FinalizeReviewDisplay {
     }
   }
 
-  // finalize-review.ts:288-291
   static func finalizeTitle(kept: Int) -> String {
     kept == 0 ? String(localized: "Finalize Without Updates", table: "Finalize") : String(localized: "Finalize and Keep \(kept) Updates", table: "Finalize")
   }
 
-  // finalize-review.ts:293-296
   static func keepAllTitle(_ routine: [FinalizeReviewScreen.Item]) -> String {
     if routine.contains(where: { $0.decision == nil }) { return String(localized: "Keep All", table: "Finalize") }
     return routine.contains { $0.decision == .skipped } ? String(localized: "All Answered", table: "Finalize") : String(localized: "All Kept", table: "Finalize")
   }
 
-  // finalize-review.ts:311-315: the categories this review batched, plus any already on so it can be turned off.
   static func autoKeepChoices(routine: [FinalizeReviewScreen.Item], autoKeep: [FinalizeCategory]) -> [FinalizeCategory] {
     let shown = Set(routine.compactMap(\.category)).union(autoKeep)
     return autoKeepCategories.filter(shown.contains)
   }
 
-  // finalize-review.ts:317-322
   static func toggled(_ current: [FinalizeCategory], _ category: FinalizeCategory, on: Bool) -> [FinalizeCategory] {
     var next = Set(current)
     if on { next.insert(category) } else { next.remove(category) }
     return autoKeepCategories.filter(next.contains)
   }
 
-  /// finalize-review.ts:330-335 without the revision number: native revisions are content hashes.
   static func subtitle(open: Int) -> String {
     let ask = open == 0 ? String(localized: "Nothing needs your call.", table: "Finalize") : String(localized: "\(open) updates need your call.", table: "Finalize")
     let read = String(localized: "Read from the version you approved.", table: "Finalize")
@@ -120,7 +107,6 @@ enum FinalizeReviewDisplay {
     return "\(read) \(ask) \(skip)"
   }
 
-  /// finalize-review.service.ts:159-168: what the disclosure check found among the review's items.
   static func disclosures(_ items: [FinalizeReviewScreen.Item]) -> [String] {
     items.filter { $0.flag == .unplannedDisclosure }.map(\.claim)
   }

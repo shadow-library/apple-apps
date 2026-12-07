@@ -12,7 +12,6 @@ private func plan(_ chapter: Int, _ references: [String]) -> ImpactPlan {
   ImpactPlan(chapter: chapter, references: references)
 }
 
-// apps/novel-forge-server/tests/refinement/undo-impact.spec.ts:10-31, each plan's references as planReferences reads them
 private let rows = ImpactRows(
   plans: [
     plan(3, ["volume:v1", "entity:mira"]), plan(4, ["entity:kael", "entity:kael", "entity:kael", "fact:crown"]),
@@ -38,7 +37,6 @@ private func dependent(_ kind: UndoDependentKind, _ ref: String, _ chapter: Int?
 private let proposal41 = "proposal:\(suggestion41.uuidString.lowercased())"
 private let proposal42 = "proposal:\(suggestion42.uuidString.lowercased())"
 
-// undo-impact.spec.ts:42-156
 private let cases: [(name: String, change: UndoneChange, dependents: [UndoDependent], finalUnaffected: Int)] = [
   (
     "a created character lists every plan that names it, their drafts, what it knows and the suggestions that name it", created("entity:kael"),
@@ -93,7 +91,6 @@ private let cases: [(name: String, change: UndoneChange, dependents: [UndoDepend
 
 @Suite("Undo impact", TestTimeLimit.standard)
 struct UndoImpactTests {
-  // undo-impact.spec.ts:158-164
   @Test(arguments: cases.indices)
   func shouldFindWhatReliesOnTheUndoneRecords(_ index: Int) {
     let testCase = cases[index]
@@ -102,13 +99,11 @@ struct UndoImpactTests {
     #expect(impact.finalUnaffected == testCase.finalUnaffected, "\(testCase.name)")
   }
 
-  // undo-impact.spec.ts:167-175
   @Test func shouldReadARecordWhoseInverseRemovesItAsCreatedAndEveryOtherAsUpdated() {
     let change = UndoImpacts.undoneChange(["entity:kael", "entity:mira", "premise"], removed: ["entity:kael"])
     #expect(change == UndoneChange(created: ["entity:kael"], updated: ["entity:mira", "premise"]))
   }
 
-  // undo-impact.ts:80-92: a plan names its volume, POV and learners, the secrets it teaches, its claims and its cited pages
   @Test func shouldReadAPlansReferencesAsABriefUpdateCarryingItsFields() {
     var content = ChapterPlanContent(body: "Kael at the forge.")
     content.volume = "v1"
@@ -122,7 +117,6 @@ struct UndoImpactTests {
       ])
   }
 
-  // undo-impact.spec.ts:190-200 over the store: an unapplied card refuses (RFN_007); an applied one lists what relies on the records it created
   @Test func shouldListAPendingSuggestionThatNamesARecordTheCardCreated() async throws {
     let (book, id) = try await RevertWorld.turn()
     #expect(await impactRefusal(book, id) == .notRevertible)

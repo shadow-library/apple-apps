@@ -1,6 +1,5 @@
 import ShadowCore
 
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts:41
 struct ChatPackStory: Codable, Equatable, Sendable {
   var title: String?
   var premise: String?
@@ -15,7 +14,6 @@ struct ChatPackStory: Codable, Equatable, Sendable {
   var authorInstructions: String?
 }
 
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts:46
 struct ChatPackLedgerEntry: Codable, Equatable, Sendable {
   var kind: LedgerEntryKind
   var topic: String
@@ -28,7 +26,6 @@ struct ChatPackLedgerEntry: Codable, Equatable, Sendable {
   var rejectionScope: LedgerRejectionScope?
 }
 
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts:48
 struct ChatPackVolume: Codable, Equatable, Sendable {
   var volumeKey: String
   var ordinal: Int
@@ -42,8 +39,6 @@ enum ChatPackPromiseKind: String, Codable, Sendable {
   case mystery
 }
 
-/// A thread (`text` is its summary) or a mystery (`text` is its question); the reference types them apart, the chat renders them alike.
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts:49
 struct ChatPackPromise: Codable, Equatable, Sendable {
   var kind: ChatPackPromiseKind
   var key: String
@@ -57,7 +52,6 @@ struct ChatPackPromise: Codable, Equatable, Sendable {
   var intentionallyOpen: Bool
 }
 
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts:79
 struct ChatPackEntity: Codable, Equatable, Sendable {
   var entityKey: String
   var name: String
@@ -65,28 +59,23 @@ struct ChatPackEntity: Codable, Equatable, Sendable {
   var isMajor: Bool
 }
 
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts:80
 struct ChatPackPage: Codable, Equatable, Sendable {
   var section: String
   var slug: String
   var frontmatter: [String: JSONValue]?
 }
 
-/// `disclosedInChapter` is the chapter a final chapter first disclosed the secret in; nil while it is still a secret to the reader.
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts:81
 struct ChatPackFact: Codable, Equatable, Sendable {
   var factKey: String
   var disclosedInChapter: Int?
 }
 
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts:83
 struct ChatPackMilestone: Codable, Equatable, Sendable {
   var milestoneKey: String
   var label: String
   var state: MilestoneState
 }
 
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts:57
 struct ChatPackChapter: Codable, Equatable, Sendable {
   var number: Int
   var title: String?
@@ -94,7 +83,6 @@ struct ChatPackChapter: Codable, Equatable, Sendable {
   var isolated: Bool
 }
 
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts:58
 struct ChatPackDraft: Codable, Equatable, Sendable {
   var chapter: Int
   var title: String?
@@ -116,8 +104,6 @@ struct ChatPackEndingContract: Codable, Equatable, Sendable {
   var handoffState: String?
 }
 
-/// `revision` is shown as given; the vault has no counter, so the caller says what a plan's revision reads as.
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts:59
 struct ChatPackBrief: Codable, Equatable, Sendable {
   var chapter: Int
   var title: String?
@@ -136,7 +122,6 @@ struct ChatPackBrief: Codable, Equatable, Sendable {
   var writeMode: BriefWriteMode
 }
 
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts:529
 struct ChatPackAwaitingAuthor: Codable, Equatable, Sendable {
   struct Asking: Codable, Equatable, Sendable {
     var chapter: Int
@@ -150,7 +135,6 @@ struct ChatPackAwaitingAuthor: Codable, Equatable, Sendable {
   static let none = ChatPackAwaitingAuthor(continuity: [], asking: [], answered: [])
 }
 
-// apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:868
 struct ChatPackPipeline: Codable, Equatable, Sendable {
   struct Draft: Codable, Equatable, Sendable {
     var chapter: Int
@@ -164,7 +148,6 @@ struct ChatPackPipeline: Codable, Equatable, Sendable {
   var awaiting: ChatPackAwaitingAuthor
 }
 
-// apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:924
 struct ChatPackChanges: Codable, Equatable, Sendable {
   /// A volume has no revision counter in the vault, so a native one carries none.
   struct Volume: Codable, Equatable, Sendable {
@@ -200,14 +183,12 @@ struct ChatPackProgressLine: Codable, Equatable, Sendable {
   var label: String
 }
 
-// apps/novel-forge-server/src/modules/ai/context/pack-render.ts:326
 struct ChatPackEndingRow: Codable, Equatable, Sendable {
   var content: String?
   var summary: String?
   var isolated: Bool
 }
 
-// apps/novel-forge-server/src/modules/ai/context/pack-render.ts:327
 struct ChatPackEndingDraft: Codable, Equatable, Sendable {
   var body: String?
   var summary: String?
@@ -215,7 +196,6 @@ struct ChatPackEndingDraft: Codable, Equatable, Sendable {
   var staleReason: String?
 }
 
-// apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:753
 struct ChatPackInputs: Codable, Equatable, Sendable {
   /// Nil when the novel has no record: the story and progress sections are then left out.
   var story: ChatPackStory?

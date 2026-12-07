@@ -10,12 +10,7 @@ struct WalkDriver: Sendable {
   let ruleset: Ruleset
 }
 
-/// `RolloverService.advanceOne`, run to its end before every command: each elapsed day closes under the settings it was lived under, then the staged
-/// settings are promoted and the driver's day opens (`rollover.service.ts:155-181,368-447`). Days are read through the offsets commands recorded, never zone
-/// data.
 extension ReplayState {
-  /// The reference's `rollover.catchup-max-days`: the walk never closes a day this far before the day it reached, so an absence of any length costs fixed
-  /// work.
   public static let catchUpLimitDays = 90
 
   mutating func walk(to driver: WalkDriver) {
@@ -48,7 +43,6 @@ extension ReplayState {
     try? MemoirCommand.localDate(instantMillis: instantMillis, utcOffsetMinutes: offset)
   }
 
-  /// Logs in the order the reference's table holds them: by the instant each row was first written, a day's misses in quest creation order.
   func insertionOrdered(_ entries: [(occurrence: Occurrence, value: QuestLogEntry)]) -> [(occurrence: Occurrence, value: QuestLogEntry)] {
     let keyed = entries.map { entry in (entry: entry, order: quests[entry.occurrence.quest]?.createdOrder ?? 0) }
     return keyed.sorted { first, second in

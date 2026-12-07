@@ -9,11 +9,8 @@ import Testing
 @testable import NovelForgeCore
 @testable import ShadowJobs
 
-/// apps/novel-forge-server/tests/finalize-review/finalize-review.service.spec.ts, through the engine: approval requests the job, the pipeline reads the review,
-/// and the author answers it with the decision operations.
 @Suite("Finalize review pipeline", TestTimeLimit.standard)
 struct FinalizeReviewServiceSpecTests {
-  // finalize-review.service.spec.ts:86
   @Test func shouldReadTheApprovedRevisionIntoConsequentialAndRoutineItemsAndAppendTheReview() async throws {
     let world = try await FinalizeReviewWorld()
     let engine = try world.engine()
@@ -30,7 +27,6 @@ struct FinalizeReviewServiceSpecTests {
     #expect(request.messages.contains { $0.text.contains("mira (character): Mira") })
   }
 
-  // finalize-review.service.spec.ts:99
   @Test func shouldKeepRoutineItemsOfTheAuthorsAutoKeepCategoriesWithoutAsking() async throws {
     let world = try await FinalizeReviewWorld()
     try await world.prepared(on: try world.engine(), autoKeep: [.appearance])
@@ -44,7 +40,6 @@ struct FinalizeReviewServiceSpecTests {
     #expect(try await answers(world).isEmpty)
   }
 
-  // finalize-review.service.spec.ts:114
   @Test func shouldPersistAnInlineEditAsTheValueFinalizeApplies() async throws {
     let world = try await FinalizeReviewWorld()
     try await world.prepared(on: try world.engine(), autoKeep: [])
@@ -56,7 +51,6 @@ struct FinalizeReviewServiceSpecTests {
     #expect(state.entityKey == "mira" && state.location == "the lighthouse")
   }
 
-  // finalize-review.service.spec.ts:125
   @Test func shouldNeverAskASkippedItemAgainEvenWhenTheRevisionIsReadAgain() async throws {
     let world = try await FinalizeReviewWorld(replies: [FinalizeReviewScript.reply(), FinalizeReviewScript.reply()])
     let engine = try world.engine()
@@ -72,7 +66,6 @@ struct FinalizeReviewServiceSpecTests {
     #expect(try await world.open().consequential == 0)
   }
 
-  // finalize-review.service.spec.ts:139
   @Test func shouldCarryASkipIntoTheNextRevisionsReviewEvenWhenTheReReadWordsTheUpdateDifferently() async throws {
     let reworded = FinalizeReviewScript.replacing(
       FinalizeReviewScript.extraction, "threads", with: [["threadKey": "lamp_debt", "status": "closed", "summary": "The keeper is repaid at last"]])
@@ -88,7 +81,6 @@ struct FinalizeReviewServiceSpecTests {
     #expect(payoff.claim == "Paid off: The keeper is repaid at last" && payoff.decision == .skipped && payoff.reason == "not paid yet")
   }
 
-  // finalize-review.service.spec.ts:156
   @Test func shouldRefuseASkipWithoutAReasonAndAnyDecisionOnceTheProseMovedPastTheReview() async throws {
     let world = try await FinalizeReviewWorld()
     try await world.prepared(on: try world.engine())
@@ -108,7 +100,6 @@ struct FinalizeReviewServiceSpecTests {
     }
   }
 
-  // finalize-review.service.spec.ts:167, read once the chapter is isolated at approval: the read and what it proposes quote nothing of the prose.
   @Test func shouldWithholdAnIsolatedChaptersEvidenceFromTheReviewItReads() async throws {
     let world = try await FinalizeReviewWorld()
     try await world.prepared(on: try world.engine(unrestrictedAvailable: true), isolated: true)
@@ -121,7 +112,6 @@ struct FinalizeReviewServiceSpecTests {
     #expect(world.provider.requests.first?.messages.contains { $0.text.contains("This chapter is walled off from the rest of the book.") } == true)
   }
 
-  // finalize-review.service.spec.ts:180
   @Test func shouldKeepEveryRoutineItemWithoutAskingWhileTheAuthorHasNotChosenCategories() async throws {
     let world = try await FinalizeReviewWorld()
     try await world.prepared(on: try world.engine())
@@ -131,7 +121,6 @@ struct FinalizeReviewServiceSpecTests {
       ])
   }
 
-  // finalize-review.service.spec.ts:193
   @Test func shouldFinalizeTheChapterOnceApprovalLeftNothingToAsk() async throws {
     let world = try await FinalizeReviewWorld(replies: [FinalizeReviewScript.reply(FinalizeReviewScript.confident)])
     try await world.prepared(on: try world.engine())
@@ -139,7 +128,6 @@ struct FinalizeReviewServiceSpecTests {
     #expect(try await world.reviews().count == 1)
   }
 
-  // finalize-review.service.spec.ts:202
   @Test func shouldLeaveTheChapterForTheAuthorWhileAnUnsureUpdateWaitsOnThem() async throws {
     let world = try await FinalizeReviewWorld()
     try await world.prepared(on: try world.engine())
@@ -147,7 +135,6 @@ struct FinalizeReviewServiceSpecTests {
     #expect(try await world.open() == (1, 0))
   }
 
-  // finalize-review.service.spec.ts:211, 221: a refusal or failure of the commit leaves the prepared review, and the job succeeds.
   @Test func shouldLeaveAnAnsweredReviewWaitingWhenFinalizeRefusesTheChapter() async throws {
     let world = try await FinalizeReviewWorld(replies: [FinalizeReviewScript.reply(FinalizeReviewScript.confident)])
     world.recorder.refuse(with: .finalizeOutOfOrder(1))
@@ -157,7 +144,6 @@ struct FinalizeReviewServiceSpecTests {
     #expect(try await world.base.status(job).phase == .succeeded)
   }
 
-  // finalize-review.service.spec.ts:254
   @Test func shouldNeverFinalizeAnIsolatedChapterOnItsOwnEvenWhenItsReviewAsksNothing() async throws {
     var nothing = FinalizeReviewScript.replacing(FinalizeReviewScript.confident, "appeared", with: [])
     nothing = FinalizeReviewScript.replacing(nothing, "characterStates", with: [])
@@ -167,7 +153,6 @@ struct FinalizeReviewServiceSpecTests {
     #expect(world.recorder.finalized.isEmpty)
   }
 
-  // finalize-review.service.spec.ts:264
   @Test func shouldAskTheRoutineCategoriesTheAuthorTurnedOffAndFinalizeNothingUntilTheyAnswer() async throws {
     let world = try await FinalizeReviewWorld(replies: [FinalizeReviewScript.reply(FinalizeReviewScript.confident)])
     try await world.prepared(on: try world.engine(), autoKeep: [])

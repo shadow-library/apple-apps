@@ -45,12 +45,7 @@ public struct ThresholdOffer: Sendable, Hashable {
   public let comparison: ThresholdComparison
 }
 
-/// `threshold-offer.ts`: a quest whose threshold a metric's day crosses is offered for completion on that date unless the occurrence already has a log.
-/// Like the reference, which offers only for `is_health` metrics, a general metric's day never offers.
-/// Offers are a read and never write; only the owner's own `quest.complete` grants the reward, so replay gives the same result on a device that holds
-/// none of the metrics. Which quests are active and which occurrences have a log is replay's, so the caller passes both.
 public enum ThresholdOffers {
-  /// Offers in the reference's order: by metric, then day, then quest as `activeQuests` lists them.
   public static func offers(
     thresholds: [QuestThreshold], days: [MetricDayValue], activeQuests: [(id: UUID, name: String)], logged: Set<Occurrence>
   ) -> [ThresholdOffer] {

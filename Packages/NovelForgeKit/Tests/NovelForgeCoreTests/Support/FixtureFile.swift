@@ -1,7 +1,7 @@
 import Foundation
 import ShadowText
 
-enum ReferenceFixture {
+enum FixtureFile {
   static func data(_ path: String) throws -> Data {
     try Data(contentsOf: packageRoot.appendingPathComponent("Fixtures").appendingPathComponent(path))
   }

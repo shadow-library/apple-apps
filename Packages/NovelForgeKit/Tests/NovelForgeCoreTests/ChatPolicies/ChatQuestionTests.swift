@@ -39,7 +39,6 @@ struct ChatQuestionParityTests {
   }
 }
 
-// apps/novel-forge-server/tests/refinement/chat-question.spec.ts:16
 struct ChatQuestionSpecTests {
   private let valid =
     #"{"question":"Who opposes Mira?","why":"the reader needs someone to root against","answers":[{"title":"A rival guild","tradeOff":"crowds out the court politics","recommended":true},{"title":"A corrupt council","why":"raises the stakes citywide"}],"progressKey":"opposition"}"#

@@ -6,7 +6,7 @@ import Testing
 @testable import NovelForgeCore
 
 private enum ChunkerFixture {
-  static let loaded: Result<JSONValue, any Error> = Result { try ReferenceFixture.decode(JSONValue.self, from: "retrieval/chunker.json") }
+  static let loaded: Result<JSONValue, any Error> = Result { try FixtureFile.decode(JSONValue.self, from: "retrieval/chunker.json") }
 
   static func cases() throws -> [JSONValue] {
     try loaded.get()["cases"].orThrow("cases").list()
@@ -23,7 +23,6 @@ private func removingLoneSurrogates(_ units: [UInt16]) -> [UInt16] {
   }
 }
 
-// Fixtures/retrieval/generate.ts runs apps/novel-forge-server/src/modules/ai/retrieval/chunker.ts on every case
 @Suite("Retrieval chunker parity", TestTimeLimit.quick)
 struct RetrievalChunkerParityTests {
   @Test func shouldUseTheReferenceDefaultTarget() throws {

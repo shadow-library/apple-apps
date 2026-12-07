@@ -44,7 +44,6 @@ private enum ChecklistWorld {
 
 @Suite("Progress checklist read model", TestTimeLimit.standard)
 struct ProgressChecklistTests {
-  // apps/novel-forge-server/src/common/progress.ts:73,125
   @Test func shouldAnswerFromTheNovelTheFirstVolumeAndTheNextChapterPlan() async throws {
     let store = try await ChecklistWorld.store()
     #expect(
@@ -57,7 +56,6 @@ struct ProgressChecklistTests {
     #expect(try await ChecklistWorld.item(.nextChapterPlanned, in: store)?.status == .answered)
   }
 
-  // next-chapter.ts:11 and batch-selection.ts:19: a chapter with a draft is written, so the item stops applying
   @Test func shouldDropTheNextChapterItemOnceChapterOneHasADraft() async throws {
     let store = try await ChecklistWorld.store()
     try await ReadWorld.write(store) { transaction in
@@ -79,7 +77,6 @@ struct ProgressChecklistTests {
     #expect(try await store.load(ProgressChecklist.self, checklistNovel).checklist.isUnavailable)
   }
 
-  // plan-state.ts:94: a plan whose reveal no longer holds is not a plan for the checklist
   @Test func shouldNotCountANextChapterPlanThatBreaksTheRevealRule() async throws {
     let store = try await ChecklistWorld.store()
     try await ReadWorld.write(store) { transaction in
@@ -90,7 +87,6 @@ struct ProgressChecklistTests {
     #expect(try await ChecklistWorld.item(.nextChapterPlanned, in: store)?.status == .open)
   }
 
-  // progress.ts:30,101 and new-novel.service.ts:70: the latest active override wins over the answer
   @Test func shouldApplyTheLatestActiveOverrideAndNameItsEntry() async throws {
     let store = try await ChecklistWorld.store()
     let latest = try await store.write { transaction -> UUID in
@@ -126,7 +122,6 @@ struct ProgressChecklistTests {
     #expect(try await store.load(ProgressChecklist.self, unreadable).checklist == .available(.unreadable))
   }
 
-  // platform/apps/novel-forge-web/src/features/chat/chat-view.ts:379; the percentages are Math.round's for one to eight visible items
   @Test func shouldSummariseVisibleSettledAndDismissedItemsLikeTheWebChecklist() {
     func item(_ status: ProgressStatus) -> ChecklistItem { ChecklistItem(key: .premise, label: "", why: "", status: status, overrideEntry: nil) }
     let checklist = Checklist(items: [item(.answered), item(.undecided), item(.open), item(.dismissed), item(.open), item(.open)])
@@ -149,7 +144,6 @@ struct ProgressChecklistTests {
 
 @Suite("Checklist overrides", TestTimeLimit.standard)
 struct ChecklistOverrideTests {
-  // new-novel.service.ts:81-88
   @Test func shouldRecordAFirstOverrideAsASystemEntry() async throws {
     let store = try await ChecklistWorld.store()
     let entry = try await store.write { transaction in try ChecklistOverrides.set(.theme, to: .undecided, novel: checklistNovel, in: &transaction) }
@@ -191,7 +185,6 @@ struct ChecklistOverrideTests {
     #expect(try await ChecklistWorld.item(.ending, in: store)?.overrideEntry == second.id)
   }
 
-  // new-novel.service.ts:90-96
   @Test func shouldClearByWithdrawingEveryActiveEntryAtTheExactTopic() async throws {
     let store = try await ChecklistWorld.store()
     let ids = try await store.write { transaction -> [UUID] in

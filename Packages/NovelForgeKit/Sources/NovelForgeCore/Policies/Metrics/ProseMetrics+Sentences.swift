@@ -14,14 +14,12 @@ extension ProseMetrics {
 
   private static let sentencePattern = ProseRegex.literal(#"[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$"#, "g")
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:218
   static func splitSentences(_ text: String) -> [String] {
     let normalized = text.jsReplace(ProseRegex.whitespaceRunGlobal, " ").jsTrim()
     if normalized.isEmpty { return [] }
     return normalized.jsMatchAll(sentencePattern).map { $0.text.jsTrim() }.filter { !$0.isEmpty }
   }
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:233
   static func computeSentenceLengthMetrics(_ body: String) -> SentenceLengthMetrics {
     let sentences = splitSentences(body)
     let lengths = sentences.map(countWords)

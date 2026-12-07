@@ -23,7 +23,6 @@ struct LogHub: View {
     .shadowScreen(.root)
   }
 
-  /// The reference's footer names every capture screen, so it shows only while all of them are listed.
   static func footer(listing destinations: [MemoirDestination]) -> LocalizedStringResource {
     guard destinations == MemoirDestination.allCases.filter({ $0.tab == .log }) else {
       return LocalizedStringResource("Each entry is meant to take under ten seconds.", table: "Navigation")

@@ -1,7 +1,6 @@
 import Foundation
 import MemoirCore
 
-/// The Hero area's sentences built from the read models, in memoir-web's words (`synced-hero-provider.ts`, `hero.provider.ts`, `labels.ts`).
 nonisolated enum HeroCopy {
   static func heroName(_ name: HeroName) -> String {
     switch name {
@@ -39,13 +38,11 @@ nonisolated enum HeroCopy {
 
   static var noHPYet: String { String(localized: "No HP yet", table: "Hero") }
 
-  /// `hpNoteFor` (`hero.provider.ts:22-26`).
   static func hpNote(_ hp: DayHP?) -> String {
     guard let hp, hp.hpMax > 0 else { return String(localized: "Arrives with your first quest kept.", table: "Hero") }
     return hp.hpEnd >= hp.hpMax ? String(localized: "full", table: "Hero") : String(localized: "Regenerates overnight, on its own.", table: "Hero")
   }
 
-  /// A Returner or Recovery day shows "Returning" whatever the momentum (`synced-hero-provider.ts:282`); without an active quest none is shown.
   static func momentum(_ momentum: HeroMomentum, comingBack: ComingBackReason?) -> String? {
     guard case .measured(let bucket) = momentum else { return nil }
     if comingBack == .returner || comingBack == .recovery { return String(localized: "Returning", table: "Hero") }
@@ -117,7 +114,6 @@ nonisolated enum HeroCopy {
     return String(localized: "\(self.stat(stat)) +\(event.statDelta)", table: "Hero")
   }
 
-  /// `eventValue` (`synced-hero-provider.ts:190-194`), with coins as a word where the reference draws ◈; nil when the event moved neither.
   static func eventValue(_ event: HeroEvent) -> String? {
     var parts: [String] = []
     if event.xpDelta > 0 { parts.append(String(localized: "+\(event.xpDelta) XP", table: "Hero")) }
@@ -148,7 +144,6 @@ nonisolated enum HeroCopy {
     }
   }
 
-  /// `shieldNote` (`synced-hero-provider.ts:203-206`).
   static func shieldNote(_ shields: ShieldStanding) -> String {
     guard shields.cap > 0 else { return String(localized: "None of your quests can hold a shield yet. Quests on a streak earn them as you keep them.", table: "Hero") }
     return String(

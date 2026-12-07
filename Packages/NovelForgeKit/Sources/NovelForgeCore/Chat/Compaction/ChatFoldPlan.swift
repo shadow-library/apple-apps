@@ -2,11 +2,8 @@ import Foundation
 import ShadowText
 
 struct ChatFoldPlan: Equatable, Sendable {
-  // chat-compaction.service.ts:25-26
   static let maxVerbatimTurns = 12
   static let keepVerbatimTurns = 6
-  /// Native: the reference folds everything past the newest six at once (chat-compaction.service.ts:131); after a mass return, such as a session whose
-  /// summaries this version cannot read, that could outgrow the helper model's context, so a fold takes the oldest within this many transcript tokens.
   static let maxFoldTokens = 24_000
 
   let novel: UUID
@@ -24,9 +21,6 @@ struct ChatFoldPlan: Equatable, Sendable {
 }
 
 extension ChatConversationWindow {
-  /// Folds once the window outgrows the history budget or the verbatim cap; the newest messages stay verbatim, a refused author message is folded
-  /// without its text, and the next turn folds what `maxFoldTokens` left.
-  // chat-compaction.service.ts:125-136
   func foldPlan(historyBudget: Int = ChatContextAssembler.historyBudget) -> ChatFoldPlan? {
     guard messages.count > ChatFoldPlan.keepVerbatimTurns else { return nil }
     let total = messages.reduce(0) { sum, message in Self.saturatingSum(sum, message.tokens) }
@@ -48,15 +42,11 @@ extension ChatConversationWindow {
       transcript: lines.joined(separator: "\n\n"), covered: covered)
   }
 
-  /// The reference raises a fold for the novel's mode, the turn's, the prior summary's or a folded reply's (chat-compaction.service.ts:138-142); here a
-  /// folded author message in unrestricted mode raises it too, and so does a session known to hold unrestricted text. A lock hidden by a fault does not:
-  /// everything the fold sends has its own claim.
   func foldMode(_ plan: ChatFoldPlan, turn: ContentMode, novel: ContentMode) -> ContentMode {
     let raised = turn == .unrestricted || novel == .unrestricted || summaryClaimsUnrestricted || plan.folded.contains(where: \.claimsUnrestricted) || lock == .locked
     return raised ? .unrestricted : .standard
   }
 
-  // chat-compaction.service.ts:133-135
   private static func transcriptLine(_ message: ChatWindowMessage) -> String? {
     switch message.role {
     case .assistant: "assistant: \(message.record.content)"

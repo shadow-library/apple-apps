@@ -44,14 +44,11 @@ public struct PlanRevealEntry: Codable, Hashable, Sendable, FetchableRecord, Per
     case rivalEnding = "rival_ending"
   }
 
-  /// The reference's stale reason after its prefix (apps/novel-forge-server/src/common/plan-state.ts:94).
   public var reason: String? {
     violations.isEmpty ? nil : renderRevealRuleViolations(violations.map { RevealRuleViolation(factKey: $0.fact, missing: $0.missing) })
   }
 }
 
-// apps/novel-forge-server/src/common/plan-state.ts:91 (reconcilePlanState): one row per plan that is not removed; only a plan after the latest final chapter is judged.
-// The reference refuses a second ending when a plan is written (plan-state.ts:40); two devices can still both mark one, so each other ending is flagged here.
 public struct PlanRevealDerivation: Derivation {
   public static let version = 1
   public static let definition = """

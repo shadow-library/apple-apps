@@ -72,7 +72,6 @@ final class GenerationModel {
     runtime?.consentAllowed()
   }
 
-  /// ChapterList.tsx:147: only a run that is queued, waiting or running blocks asking again; a failed one does not.
   static func isBusy(_ line: ChapterJobLine) -> Bool {
     if case .failed = line.state { return false }
     return true

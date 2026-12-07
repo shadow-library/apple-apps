@@ -1,7 +1,6 @@
 import MemoirCore
 import Testing
 
-/// The seeded cases of the reference's properties.spec.ts: each matches the reference output and holds the property natively.
 @Suite("Rule property vectors", TestTimeLimit.property)
 struct RulePropertyVectorTests {
   private let ruleset = Ruleset.v1

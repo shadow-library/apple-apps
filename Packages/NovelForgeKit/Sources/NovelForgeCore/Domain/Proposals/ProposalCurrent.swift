@@ -1,7 +1,6 @@
 import Foundation
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/proposal-current.ts:4
 struct ProposalOpCurrent: Sendable, Equatable {
   let index: Int
   let exists: Bool
@@ -9,20 +8,16 @@ struct ProposalOpCurrent: Sendable, Equatable {
   var isUnreadable = false
 }
 
-// proposal-current.ts:10
 private let currentOps: Set<OpType> = [.premiseUpdate, .bibleDocumentUpsert, .entityUpsert, .factUpsert, .volumeUpsert, .milestoneUpsert, .promiseCreate, .promiseUpdate]
 
-// proposal-current.ts:21
 private let nonContentKeys: Set<JSString> = [
   "op", "entityKey", "section", "slug", "key", "factKey", "volumeKey", "milestoneKey", "rationale", "quote", "startedEmpty", "ideaId",
 ]
 
-// proposal-current.ts:23
 func currentRefs(_ changeSet: [ChangeOp]) -> [String] {
   changeSetRefs(changeSet.filter { currentOps.contains($0.type) })
 }
 
-// proposal-current.ts:27
 private func currentValues(_ op: ChangeOp, _ record: OrderedJSONObject) -> OrderedJSONObject {
   if op.type == .bibleDocumentUpsert {
     return OrderedJSONObject([(key: "frontmatter", value: record["frontmatter"] ?? .null), (key: "body", value: record["body"] ?? .null)])
@@ -32,7 +27,6 @@ private func currentValues(_ op: ChangeOp, _ record: OrderedJSONObject) -> Order
   return OrderedJSONObject(carried.compactMap { key in record[key].map { (key: key, value: $0) } })
 }
 
-// proposal-current.ts:34
 func proposalCurrent(_ changeSet: [ChangeOp], records: CurrentRecords) -> [ProposalOpCurrent] {
   changeSet.enumerated().compactMap { index, op in
     guard currentOps.contains(op.type) else { return nil }

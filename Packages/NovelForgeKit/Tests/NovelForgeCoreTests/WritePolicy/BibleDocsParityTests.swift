@@ -27,13 +27,13 @@ struct BibleDocsParityTests {
   }
 
   @Test func shouldHoldTheReferenceReservedAddresses() throws {
-    let fixture = try ReferenceFixture.decode(Fixture.self, from: "write-policy/bible-docs.json")
+    let fixture = try FixtureFile.decode(Fixture.self, from: "write-policy/bible-docs.json")
     #expect(BibleDocAddress.organisedTimeline == BibleDocAddress(section: fixture.organisedTimeline.section, slug: fixture.organisedTimeline.slug))
     #expect(BibleDocAddress.openQuestions == BibleDocAddress(section: fixture.openQuestions.section, slug: fixture.openQuestions.slug))
   }
 
   @Test func shouldReportPageAccessAsTheReference() throws {
-    let fixture = try ReferenceFixture.decode(Fixture.self, from: "write-policy/bible-docs.json")
+    let fixture = try FixtureFile.decode(Fixture.self, from: "write-policy/bible-docs.json")
     #expect(fixture.access.count > 100)
     #expect(fixture.access.contains { $0.access.plannerOnly } && fixture.access.contains { $0.access.writerExcluded && !$0.access.plannerOnly })
     for item in fixture.access {

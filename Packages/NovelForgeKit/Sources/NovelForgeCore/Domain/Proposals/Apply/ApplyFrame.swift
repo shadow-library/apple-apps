@@ -49,23 +49,19 @@ public enum ApplyError: ShadowError, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/apply/apply.types.ts:32: restoring a plan's earlier unrestricted mode is not choosing it
 enum ApplyIntent: Sendable, Equatable {
   case apply
   case redo
   case undo
 }
 
-// apply.types.ts:27; the transaction is passed beside it, and stale marks and applied artifacts are derived or returned per step
 struct ApplyContext: Sendable {
   let novel: UUID
   let intent: ApplyIntent
   let now: Date
-  /// apply.types.ts:33 (unrestrictedRaise `allowed`): set on an apply or a redo whose caller found unrestricted writing available, never on an undo.
   var unrestrictedRaise = false
 }
 
-// apply.types.ts:15; `declined` is never stored (an unselected index has no change record) and `reverted` is written by an undo, not an apply
 struct OpResult: Sendable, Equatable {
   let index: Int
   var status: ProposalChangeStatus
@@ -74,7 +70,6 @@ struct OpResult: Sendable, Equatable {
   var result: OrderedJSONObject?
 }
 
-// apply.types.ts:36
 public struct BaselineMismatch: Sendable, Equatable {
   let ref: String
   let expected: ArtifactState?
@@ -127,7 +122,6 @@ struct AppliedStep: Sendable, Equatable {
 }
 
 enum ApplyFrame {
-  // apps/novel-forge-server/src/modules/refinement/apply/content-op-handlers.ts:15
   static func handlerFile(for type: OpType) -> ContentHandlerFile? {
     switch type {
     case .premiseUpdate, .volumeUpsert, .volumeRemove, .factUpsert, .factRemove, .milestoneUpsert, .milestoneRemove, .promiseCreate, .promiseUpdate, .promiseSetPayoff,
@@ -143,8 +137,6 @@ enum ApplyFrame {
     }
   }
 
-  // content-op-handlers.ts:41-56: the handler sees the operation without its rationale, quote, idea id or started-empty mark, so none is ever stored beside
-  // the content it explains; an unreadable record the call writes is refused before any handler runs
   static func perform(_ call: ContentCall, context: ApplyContext, in transaction: inout WriteTransaction) throws(ApplyError) -> AppliedStep {
     try perform(call, context: context, in: &transaction, through: dispatch)
   }
@@ -171,21 +163,17 @@ enum ApplyFrame {
     return AppliedStep(result: outcome.result, inverse: outcome.inverse, priorState: prior, postState: post, planEdits: outcome.planEdits)
   }
 
-  // apps/novel-forge-server/src/modules/refinement/apply/apply-rules.ts:46-51: plans, and the facts, volumes and milestones their reveal rule reads, are
-  // checked as the whole change set leaves them; without a written plan nothing is checked (the plan state it would reconcile is derived)
   static func enforcePlanOps(_ overlay: PlanOverlay, novel: UUID, in transaction: borrowing WriteTransaction) throws(DomainError) {
     guard let first = overlay.written.first else { return }
     let world = try transaction.planWorld(novel: novel, chapter: first)
     if let refusal = try world.refusal(of: overlay, novel: novel) { throw refusal }
   }
 
-  // apply-rules.ts:13: the op that releases a brief, plan claim or fact unlock may be listed after the removal
   static func removalsLast<Item>(_ items: [Item], type: (Item) -> OpType) -> [Item] {
     items.filter { type($0) != .volumeRemove && type($0) != .milestoneRemove } + items.filter { type($0) == .volumeRemove }
       + items.filter { type($0) == .milestoneRemove }
   }
 
-  // apply-rules.ts:42; an index without a readable op never runs, so it has no place in the order
   static func applyOrder(_ ops: [ChangeOp?], _ indexes: [Int]) -> [Int] {
     let present = indexes.compactMap { index in ops.indices.contains(index) ? ops[index].map { (index: index, type: $0.type) } : nil }
     return removalsLast(present) { $0.type }.map(\.index)
@@ -243,12 +231,10 @@ struct ApplyStep: Sendable, Equatable {
 }
 
 enum ApplyPlan: Sendable, Equatable {
-  /// apps/novel-forge-server/src/modules/refinement/proposal-apply.service.ts:148-160: no handler runs and no change is recorded.
   case conflicted([BaselineMismatch])
   /// Content steps in the order they run (removals last), then actions in index order, then skipped indexes in index order.
   case ready([ApplyStep])
 
-  // proposal-apply.service.ts:232-238 for the selected indexes only: content `applied`, actions `pending`, a skipped op `failed` with its problems
   func opResults(sources: [OpSource?] = []) -> [OpResult] {
     guard case .ready(let steps) = self else { return [] }
     return steps.sorted { $0.index < $1.index }.map { step in
@@ -265,7 +251,6 @@ enum ApplyPlan: Sendable, Equatable {
 enum ApplyPlanner {
   private static let unreadableOp = "the stored operation could not be read"
 
-  // proposal-apply.service.ts:241-247
   static func resolve(_ selection: ApplySelection, count: Int) throws(ApplyError) -> [Int] {
     guard case .indexes(let indexes) = selection else { return Array(0..<count) }
     let unique = Array(Set(indexes)).sorted()
@@ -335,8 +320,6 @@ enum ApplyPlanner {
     }
   }
 
-  // proposal-apply.service.ts:302-321, failing closed: a ref the baseline lacks or cannot decode, or that either side cannot read, is a conflict. A ref only
-  // passage rewrites touch finds its passage again, so only its existence is compared
   private static func baselineMismatches(_ content: [(index: Int, op: ChangeOp)], baseline: ArtifactStates, current: ArtifactStates)
     -> [BaselineMismatch]
   {
@@ -354,7 +337,6 @@ enum ApplyPlanner {
     }
   }
 
-  // proposal-apply.service.ts:74-80
   private static func rewritesByChapter(_ content: [(index: Int, op: ChangeOp)]) throws(ApplyError) -> [Int: [(index: Int, rewrite: DraftRewritePassage)]] {
     var byChapter = [Int: [(index: Int, rewrite: DraftRewritePassage)]]()
     for entry in content {

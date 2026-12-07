@@ -5,7 +5,6 @@ struct WriterVolumeChapter: Equatable, Sendable {
   var summary: String
 }
 
-// apps/novel-forge-server/src/modules/ai/context/writer-context.ts:100
 struct WriterCompletedVolume: Equatable, Sendable {
   var ordinal: Int
   var title: String
@@ -22,7 +21,6 @@ private let spaceRun = ProseRegex.literal(" +")
 private let sentenceEnd = ProseRegex.literal(#"(?<=[.!?。！？])\s+"#, "u")
 
 extension WriterRender {
-  // writer-context.ts:119
   private static func leadingWords(_ text: String, maxTokens: Int) -> String {
     if countTokens(text) <= maxTokens { return text }
     let words = text.jsSplit(spaceRun)
@@ -40,17 +38,14 @@ extension WriterRender {
     return head + "…"
   }
 
-  // writer-context.ts:132
   private static func capped(_ text: String, maxTokens: Int) -> String {
     leadingWords(text.jsReplace(ProseRegex.whitespaceRunGlobal, " ").jsTrim(), maxTokens: maxTokens)
   }
 
-  // writer-context.ts:138
   private static func firstSentence(_ summary: String, scrub: (String) throws(DisclosureError) -> String) throws(DisclosureError) -> String {
     capped(try scrub(summary).jsSplit(sentenceEnd, limit: 1).first ?? "", maxTokens: turnCap)
   }
 
-  // writer-context.ts:142
   private static func volumeBlock(_ volume: WriterCompletedVolume, scrub: (String) throws(DisclosureError) -> String) throws(DisclosureError) -> String? {
     guard let first = volume.chapters.first, let last = volume.chapters.last else { return nil }
     let span = first.number == last.number ? "chapter \(first.number)" : "chapters \(first.number)–\(last.number)"
@@ -64,8 +59,6 @@ extension WriterRender {
     return leadingWords(lines.joined(separator: "\n"), maxTokens: volumeBlockCap)
   }
 
-  /// The newest volumes are kept when they cannot all fit, and the text says how many earlier ones it leaves out.
-  // writer-context.ts:164
   static func renderCompletedVolumes(
     _ volumes: [WriterCompletedVolume], maxTokens: Int, scrub: (String) throws(DisclosureError) -> String = { $0 }
   ) throws(DisclosureError) -> String? {

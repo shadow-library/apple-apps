@@ -4,7 +4,6 @@ import ShadowStore
 
 @testable import MemoirCore
 
-/// One line of `Fixtures/replay/scenarios.json`: native steps, the reference's outcome of each and its state at the end.
 struct ReplayScenario: Decodable {
   struct Step: Decodable {
     struct OccurrenceName: Decodable {
@@ -47,7 +46,6 @@ struct ReplayScenario: Decodable {
   }
 }
 
-/// The reference's state in the shape both sides can produce; collections whose order carries no meaning are sorted.
 struct ReplaySnapshot: Decodable, Equatable {
   struct Hero: Decodable, Equatable {
     let totalXP: Int
@@ -385,7 +383,6 @@ struct ReplayScenarioRun {
     return formatter.date(from: text).map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) }
   }
 
-  /// The native state in the reference snapshot's shape, its ledger keys naming the occurrence or day as the generator writes them.
   var snapshot: ReplaySnapshot {
     let hero = state.hero
     return ReplaySnapshot(

@@ -37,7 +37,6 @@ enum JobsErrors {
     PresentedError(headline: String(localized: "This chapter has no approved version to read. Approve it again.", table: "Jobs"), detail: nil)
   }
 
-  // apps/novel-forge-server/src/classes/app-error-code.ts:20-66, 296-309 for the domain codes
   static func headline(code: String) -> String? {
     switch code {
     case "DRF_003": String(localized: "Another chapter has an unresolved contradiction. Repair or regenerate it first.", table: "Jobs")

@@ -102,7 +102,6 @@ struct FinalizeCommitFaultTests {
     #expect(try await book.run(book.commit(1)) == 1)
   }
 
-  // M18 (provisional-knowledge.ts:171-173): only the rows bound to the finalized revision are committed
   @Test func shouldFreezeOnlyTheLedgerRowsOfTheFinalizedRevision() async throws {
     let (book, _) = try await planned()
     let novel = book.novel

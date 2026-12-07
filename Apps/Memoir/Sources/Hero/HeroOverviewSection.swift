@@ -86,7 +86,6 @@ struct HeroTally<Value: View>: View {
   }
 }
 
-/// Pips while the maximum is small enough to count at a glance, a bar beyond it (`hero-screen.tsx:121-140`).
 struct HeroHPTally: View {
   static let pipCap = 10
 

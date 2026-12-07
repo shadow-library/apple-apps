@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// Every zone this device knows, searchable, as `timeZoneOptions` lists them (`lib/format/date-time.ts:67-74`), plus the ones already chosen.
 struct TimeZoneList: View {
   let selected: String?
   let deviceZone: String
@@ -65,7 +64,6 @@ struct TimeZoneList: View {
   }
 }
 
-/// Settings' time zone: a change is staged for the next day when a zone is in force (`account.service.ts:137-139`).
 struct SettingsTimeZoneView: View {
   @State private var model: SettingsModel
 

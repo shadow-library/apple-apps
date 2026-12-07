@@ -14,7 +14,7 @@ struct ArtifactStateWorld {
   }
 
   static func load() throws -> [ArtifactStateWorld] {
-    let data = try ReferenceFixture.data("artifact-state/worlds.json")
+    let data = try FixtureFile.data("artifact-state/worlds.json")
     let parsed = try OrderedJSON(parsing: String(decoding: data, as: UTF8.self))
     return (parsed.objectValue?["worlds"]?.arrayValue ?? []).compactMap { $0.objectValue.map(ArtifactStateWorld.init) }
   }

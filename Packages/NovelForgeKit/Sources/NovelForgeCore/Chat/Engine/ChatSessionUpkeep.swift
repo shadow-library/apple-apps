@@ -9,8 +9,6 @@ struct ChatTitleTurn: Equatable, Sendable {
   let consent: AIConsentRequirement
 }
 
-/// The session upkeep a turn relies on: naming a session from its opening message beside the turn (chat.service.ts:331), which answers the ledger ids the
-/// naming spent, and clearing this device's turns of chats deleted elsewhere before launch resumes any.
 struct ChatSessionUpkeep: Sendable {
   let nameSession: @Sendable (_ session: UUID, _ novel: UUID, _ opening: UUID, _ turn: ChatTitleTurn, _ router: TaskRouter) async -> [UUID]
   let forgetRemovedChats: @Sendable () async throws(StoreError) -> Void

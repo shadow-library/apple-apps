@@ -8,7 +8,6 @@ import ShadowText
 
 @testable import NovelForgeCore
 
-/// How the author asks for the commit: by chapter number, for the lowest approved chapter (generation.service.ts:604-612), or by a chat card's action.
 enum FinalizeRepeatPath: String, CaseIterable, Sendable {
   case named
   case lowest
@@ -111,14 +110,10 @@ struct FinalizeCase: Sendable, CustomStringConvertible {
     }
   }
 
-  /// The first commit's answer: every item answered or kept on its own commits, an open one refuses FRV_005 (finalize-review-gate.ts:55).
   var first: FinalizeAttempt {
     open > 0 ? .refused(FinalizeRefusal.unanswered(count: open).code) : .finalized(chapter)
   }
 
-  /// What the same path answers the second time: a card already applied refuses RFN_002 (proposal-apply.service.ts:118-119); once final, the chapter refuses
-  /// DRF_002 (finalize-refusals.ts:13) and the lowest approved one DRF_001, as commitProse sets reviewStatus final (chapter-finalization.graph.ts:183,
-  /// generation.service.ts:604-613); a refused commit refuses again as it did.
   var again: FinalizeAttempt {
     if path == .card { return .refused(ProposalApplyError.notPending(.known(.applied)).code) }
     guard open == 0 else { return first }

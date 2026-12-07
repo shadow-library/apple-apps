@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// `features/planning/index.tsx`: the week or month as planned, its locks and loads, the Crown, the reschedule budget and the plan lock of today.
 struct PlanningBoardView: View {
   @State private var model: PlanBoardModel
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -171,7 +170,6 @@ struct PlanningBoardView: View {
     }
   }
 
-  /// `carryOver` (`fixture-provider.ts:446-466`).
   private func carryOverCallout(_ carryOver: CarryOver) -> some View {
     let name = QuestsCopy.name(carryOver.name)
     let title =
@@ -190,7 +188,6 @@ struct PlanningBoardView: View {
     .accessibilityIdentifier(PlanAccessibilityID.carryOverCard)
   }
 
-  /// `crownSummary` (`features/planning/index.tsx:238-242`).
   private func crownCard(_ crown: CrownWindow) -> some View {
     let kept = (Double(crown.keptPercent) / 100).formatted(.percent.precision(.fractionLength(0)))
     let label = crown.cadence == .daily ? String(localized: "today", table: "Plan") : String(localized: "this week", table: "Plan")
@@ -217,7 +214,6 @@ struct PlanningBoardView: View {
     .accessibilityIdentifier(PlanAccessibilityID.crownCard)
   }
 
-  /// `rescheduleSummary` (`features/planning/index.tsx:244-248`).
   private func rescheduleCard(_ busiest: BusiestReschedule?) -> some View {
     let cap = busiest?.budget.cap ?? RescheduleBudget.cap
     let rule = String(
@@ -243,7 +239,6 @@ struct PlanningBoardView: View {
     .accessibilityIdentifier(PlanAccessibilityID.rescheduleCard)
   }
 
-  /// `glance` (`fixture-provider.ts:493-505`).
   private func glanceCard(_ board: PlanBoard) -> some View {
     let glance = board.glance
     return ShadowCard {
@@ -269,7 +264,6 @@ struct PlanningBoardView: View {
   }
 }
 
-/// `PlanDayCard` (`features/planning/index.tsx:273-298`, `fixture-provider.ts:523-556`).
 private struct PlanDayCard: View {
   let day: PlanDay
 
@@ -340,7 +334,6 @@ private struct PlanDayCard: View {
   }
 }
 
-/// The month grid (`features/planning/index.tsx:250-271`): each day's scheduled outcomes as dots; a day opens its week.
 private struct PlanMonthGrid: View {
   let cells: [PlanMonthCell]
   let weekStart: LocalDate.Weekday
@@ -387,7 +380,6 @@ private struct PlanMonthGrid: View {
     }
   }
 
-  /// `monthCellLabel` (`features/planning/index.tsx:236-239`).
   private func label(_ cell: PlanMonthCell) -> Text {
     let date = QuestsCopy.shortDate(cell.date)
     return cell.lock == .active
@@ -419,7 +411,6 @@ private struct PlanMonthCellView: View {
   }
 }
 
-/// `outcomeTone` (`quest-presenters.ts:62-67`) over the board's state, where an occurrence still open has none.
 private enum PlanTone {
   case kept
   case partial

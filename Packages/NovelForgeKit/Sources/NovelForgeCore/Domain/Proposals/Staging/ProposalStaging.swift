@@ -3,8 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/proposal.service.ts:48-69 (CreateProposalInput). Deviations: the card stores no scope, so a plugin's
-// supersession by scope (proposal.service.ts:86-87) is not ported; a plan pass card's diagnostics (plan-diagnostics.ts:216) come from the caller.
 struct ProposalStagingInput: Sendable {
   var novel: UUID
   var session: UUID?
@@ -18,7 +16,6 @@ struct ProposalStagingInput: Sendable {
   var sourceIsolated = false
   /// States read before the change set was written, so an edit made meanwhile conflicts at apply; read now otherwise.
   var baseline: ArtifactStates?
-  /// A plan pass card's typed findings (plan-diagnostics.ts:216), computed by the pipeline that stages it; ignored for every other kind.
   var planDiagnostics: [ProposalDiagnostic] = []
 
   init(
@@ -43,9 +40,6 @@ struct StagedProposal: Sendable, Equatable {
 }
 
 enum ProposalStager {
-  /// proposal.service.ts:138: a pending card with a freshly captured baseline that supersedes the session's pending cards touching the same records or action
-  /// decisions, in one transaction. The baseline, the anchors and the warnings read each draft through this device's working copy, as the apply's settle
-  /// will commit it, without writing it; only a chapter an approval binds to has its copy committed first, so the approval names a real revision.
   static func stage(_ input: ProposalStagingInput, id: UUID = UUID(), in transaction: inout WriteTransaction) throws(ProposalStagingError) -> StagedProposal {
     let original = input.changeSet.ops
     if input.kind == .plugin {
@@ -112,7 +106,6 @@ enum ProposalStager {
     return StagedProposal(proposal: proposal, superseded: replaced.map(\.id))
   }
 
-  // proposal.service.ts:74 (pickBaseline) and :146
   private static func baseline(
     of refs: [String], supplied: ArtifactStates?, novel: UUID, drafts: [Int: DraftRecord], in transaction: borrowing WriteTransaction
   ) throws(ProposalStagingError) -> ArtifactStates {
@@ -124,7 +117,6 @@ enum ProposalStager {
     }
   }
 
-  // proposal.service.ts:185: advisory, so a check that cannot run costs the author no proposal
   private static func reviewWarnings(_ ops: [ChangeOp], novel: UUID, drafts: [Int: DraftRecord], in transaction: borrowing WriteTransaction) -> [String] {
     do throws(StoreError) {
       return ProposalWarnings.negationEchoes(ops, baselines: try ProposalWarnings.baselineTexts(ops, novel: novel, drafts: drafts, in: transaction)) ?? []
@@ -133,7 +125,6 @@ enum ProposalStager {
     }
   }
 
-  // proposal.service.ts:205
   private static func revealClearWarnings(_ ops: [ChangeOp], novel: UUID, in transaction: borrowing WriteTransaction) -> [String] {
     do throws(StoreError) {
       return ProposalWarnings.revealClears(ops, datedFacts: try ProposalWarnings.datedFacts(ops, novel: novel, in: transaction))

@@ -17,7 +17,6 @@ extension ReviewFindings {
     }
   }
 
-  // apps/novel-forge-server/src/modules/review/review-findings.ts:247
   static func proofreadingFindings(body: String, slips: [ProofreadSlip]) -> [DraftFinding] {
     var seen = Set<String>()
     var drafts: [DraftFinding] = []
@@ -35,7 +34,6 @@ extension ReviewFindings {
     return drafts
   }
 
-  // apps/novel-forge-server/src/modules/review/review-findings.ts:263
   static func editorialOutcome(body: String, output: ReviewOutput, hasBrief: Bool) -> ReviewOutcome {
     let proofread = output.proofreading != nil
     var drafts = (output.findings ?? []).map { DraftFinding(severity: $0.severity == .blocking ? .blocking : .note, category: .editorial, text: $0.text, evidence: $0.evidence) }
@@ -50,7 +48,6 @@ extension ReviewFindings {
     return outcome(kind: .editorial, body: body, base: base, drafts: drafts)
   }
 
-  // apps/novel-forge-server/src/modules/review/review-findings.ts:292
   static func mechanicsOutcome(body: String, priorBodies: [String], target: ResolvedWordTarget) -> ReviewOutcome {
     let drafts = MechanicalCheck.checkDraftMechanics(body, priorMarkdown: priorBodies, target: target).map {
       DraftFinding(severity: $0.severity == .hard ? .warning : .note, category: .mechanics, text: $0.text.jsReplace(mechanicalPrefix, ""))
@@ -63,7 +60,6 @@ extension ReviewFindings {
     return outcome(kind: .mechanics, body: body, base: base, drafts: drafts)
   }
 
-  // apps/novel-forge-server/src/modules/review/review-findings.ts:319
   static func readabilityOutcome(body: String) -> ReviewOutcome {
     let checked = ["sentence length", "paragraph length", "reading grade", "ornate constructions"]
     guard let evidence = ReadabilityCheck.assessReadability(body) else {

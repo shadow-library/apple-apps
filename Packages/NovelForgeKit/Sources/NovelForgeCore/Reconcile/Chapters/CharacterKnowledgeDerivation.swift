@@ -58,10 +58,6 @@ struct KnowledgeContributor: Equatable {
 }
 
 enum DerivedLedger {
-  /// apps/novel-forge-server/src/common/provisional-knowledge.ts:88 and 163 replayed in chapter order on the current world: each contributor is ledgered as an
-  /// approval would, and a final one committed as finalize would, so every pair lands at its earliest contributor and a manual row stays authoritative. A pair
-  /// the author retracted stays hidden, whichever chapter claims it. `plans` are the world's chapters with each contributor's learns cut to what it could ledger.
-  /// A frozen contributor commits the pairs its finalizing device recorded, which the reveal rule is not asked about again.
   static func rows(
     world: NovelPlanWorld, plans: [DisclosurePlan], entities: [String], manual: [KnowledgeRow], retracted: Set<LedgerPair>, contributors: [KnowledgeContributor]
   ) -> [KnowledgeRow] {
@@ -75,7 +71,6 @@ enum DerivedLedger {
         ledger.ledgerBriefReveals(chapter: contributor.chapter, draftRevision: contributor.chapter, contexts: contexts)
         if contributor.isFinal { ledger.commitProvisionalRows(chapter: contributor.chapter, draftRevision: contributor.chapter) }
       }
-      // review-event-apply.ts:203-214, after commitChapterKnowledge (chapter-finalization.graph.ts:175-176): a kept item never displaces a row the pair holds
       for pair in contributor.generated where !ledger.knowledge.contains(where: { $0.pair == pair }) {
         ledger.knowledge.append(
           KnowledgeRow(factKey: pair.factKey, entityKey: pair.entityKey, learnedInChapter: contributor.chapter, source: .generated, status: .committed))
@@ -86,7 +81,6 @@ enum DerivedLedger {
 }
 
 extension NovelPlanWorld {
-  /// The world as the reference's loaders read it, with `plans` in place of the world's chapters and the latest ending standing.
   func disclosureWorld(plans: [DisclosurePlan], entities: [String] = [], knowledge: [KnowledgeRow] = []) -> DisclosureWorld {
     DisclosureWorld(
       facts: facts.map(\.disclosureFact), entities: entities.map { DisclosureEntity(entityKey: $0, name: "") }, knowledge: knowledge,
@@ -152,7 +146,6 @@ public struct CharacterKnowledgeDerivation: Derivation {
     }
     for final in finals {
       revisions[final.chapter] = .some(final.draftRevision)
-      // provisional-knowledge.ts:73-96 and 163-175: finalize commits only what its bound approval ledgered; an approval not yet readable here commits nothing.
       let since: HLCTimestamp?
       if let named = final.approval {
         since = approved[named].map { approval in final.canonClock.map { min($0, approval) } ?? approval }
@@ -221,10 +214,6 @@ public struct CharacterKnowledgeDerivation: Derivation {
     var factLive = [JSString: HLCTimestamp]()
     for key in facts { factLive[key] = try context.records.state(of: SecretRecord.ref(novel: novel, secret: key.value), scope: .vault)?.liveSince }
 
-    // provisional-knowledge.ts:73-79 skips a learn whose fact or learner did not exist when the chapter was approved, and finalize commits only what was
-    // ledgered; a record removed and then restored or created again is a new row there (fact.handler.ts:61), so it counts from its latest create or restore,
-    // and a learner a canon keeps as new from the earliest such canon (`CanonBinding.liveSince`).
-    // The reference's re-ledgering of a revoked pair (provisional-knowledge.ts:183-232) skips this check at the earliest other claimant; here it holds there too.
     let wasLive = { (fact: String, entity: String, cutoff: HLCTimestamp?) -> Bool in
       guard let cutoff, let since = factLive[JSString(fact)], let learner = entityLive[JSString(entity)] else { return false }
       return since <= cutoff && learner <= cutoff
@@ -233,7 +222,6 @@ public struct CharacterKnowledgeDerivation: Derivation {
       guard let cutoff = since[chapter.chapter] else { return chapter.plan }
       return chapter.plan(learning: chapter.learns.filter { wasLive($0.fact, $0.entity, cutoff) })
     }
-    // review-event-apply.ts:204-209 skips a kept item whose fact or learner does not exist at the commit the canon records.
     let committed = contributors.map { contributor in
       var cut = contributor
       cut.frozen = contributor.frozen?.filter { wasLive($0.factKey, $0.entityKey, contributor.since) }

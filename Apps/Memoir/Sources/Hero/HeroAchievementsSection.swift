@@ -2,7 +2,6 @@ import MemoirCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// Locked achievements keep their name and any counter hidden, as the reference does (`achievements-panel.tsx`): only a teaser shows.
 struct HeroAchievementsSection: View {
   let achievements: [AchievementStanding]
   @State private var selection: AchievementID?

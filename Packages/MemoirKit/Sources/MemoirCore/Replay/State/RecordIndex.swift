@@ -11,7 +11,6 @@ public struct QuickLogOutcome: Sendable, Hashable, Codable {
   public var rewarded: Bool { reward != nil }
 }
 
-/// A metric a command created; deletion only deactivates it, as the reference's does, so later commands still find it.
 public struct ReplayMetric: Sendable, Hashable, Codable {
   public let metricClass: SyncClass
   public internal(set) var isActive: Bool

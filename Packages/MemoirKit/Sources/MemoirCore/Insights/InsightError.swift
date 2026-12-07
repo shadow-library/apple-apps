@@ -7,9 +7,7 @@ import ShadowStore
 public enum InsightError: ShadowError {
   case questionLength(Int)
   case scheduleMinuteOutOfRange(Int)
-  /// The reference's `AI_009`: the reply had no usable answer (prompt-contract.ts:33-37).
   case unusableAnswer
-  /// The reference's `AI_013`: the model or the provider declined the request; it is not retried.
   case refused
   case truncated
   case model(code: String)
@@ -91,14 +89,10 @@ public enum InsightError: ShadowError {
     "routing.consent_required", "routing.daily_spend_limit", "routing.monthly_spend_limit", "routing.spend_unavailable", "insight.consent_unsettled",
   ]
 
-  /// The reference retries an unusable answer and an unreachable model up to its attempt limit and never a refusal or a guardrail block
-  /// (ai-executor.service.ts:139-150).
   public static func isRetryable(code: String) -> Bool {
     retryableCodes.contains(code) || isHold(code: code) || code.hasPrefix("store.")
   }
 
-  /// A call that could not be sent then: a consent withdrawn or a spend cap reached after the attempt began. Such a failure is retried without counting
-  /// towards the attempt limit, as the reference holds and requeues the task (ai-executor.service.ts:120-124, 201-215).
   public static func isHold(code: String) -> Bool {
     holdCodes.contains(code)
   }

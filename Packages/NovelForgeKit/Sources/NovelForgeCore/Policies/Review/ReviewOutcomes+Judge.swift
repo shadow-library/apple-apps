@@ -18,7 +18,6 @@ extension ReviewFindings {
     return compliance.issues.map { DraftFinding(severity: .warning, category: category, text: $0) }
   }
 
-  // apps/novel-forge-server/src/modules/review/review-findings.ts:146
   static func judgeOutcome(body: String, evidence: JudgeEvidence) -> ReviewOutcome {
     let output = evidence.output
     let locked = evidence.lockedFromReader.count
@@ -85,7 +84,6 @@ extension ReviewFindings {
     }
   }
 
-  // apps/novel-forge-server/src/modules/review/review-findings.ts:226
   static func graphJudgeOutcome(body: String, verdict: String?, findings: [CheckFinding]) -> ReviewOutcome {
     let drafts = findings.map(graphFinding)
     func compliance(_ category: ReviewFindingCategory) -> ReviewCompliance {

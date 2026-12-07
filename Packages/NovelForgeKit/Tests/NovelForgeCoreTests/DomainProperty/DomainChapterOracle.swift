@@ -83,8 +83,6 @@ enum ChapterOracle {
     return states
   }
 
-  /// chapter-review.service.ts:498-520 and chapter-generation.graph.ts:259-266, 890-902, restated: the latest judge review of the head as it stands holds it
-  /// while a blocking finding is open, unless it is a generation pass nobody answered, which holds when its route did and no approval of the head came after.
   private static func holds(_ judge: JudgeRecord?, head: String, body: String?, approvals: [AppendedEntry<ApprovalRecord>]) -> Bool {
     guard let judge, let body, judge.entry.record.draftRevision == head, judge.entry.record.bodyHash == hashReviewedBody(body) else { return false }
     let review = judge.entry.record
@@ -106,8 +104,6 @@ enum ChapterOracle {
     return !accepted && !approvals.contains { $0.clock > judge.entry.clock }
   }
 
-  /// chapter-review.service.ts:508-513: a manual judge review of the head that held the draft when recorded, on the remedies written up to its clock, leaves
-  /// every earlier approval out of force for good.
   private static func resetClock(_ records: NovelRecords, chapter: Int, head: String, approvals: [AppendedEntry<ApprovalRecord>]) -> HLCTimestamp? {
     guard let body = records.bodies[chapter], let earliest = approvals.map(\.clock).min() else { return nil }
     let held = (records.judgeReviews[chapter] ?? []).filter { review in

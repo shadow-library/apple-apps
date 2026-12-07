@@ -16,7 +16,6 @@ public enum ComebackEventKind: String, RuleKey, Codable, CodingKeyRepresentable 
   case reFired = "re_fired"
 }
 
-/// The reference's `comebackEvents` row, one per day and kind.
 public struct ComebackEvent: Sendable, Hashable, Codable {
   public let kind: ComebackEventKind
   public let trigger: ComebackTrigger?

@@ -1,7 +1,6 @@
 import Foundation
 import MemoirCore
 
-/// Coming back's headline and body for its reason (`synced-hero-provider.ts:84-130`, `labels.ts:13-22`).
 nonisolated struct ComingBackCopy: Equatable {
   let headline: String
   let body: String
@@ -35,7 +34,6 @@ nonisolated struct ComingBackCopy: Equatable {
     }
   }
 
-  /// `missedRecently` (`synced-hero-provider.ts:189-201`).
   static func missMeta(_ quest: RecentMisses) -> String {
     guard let last = quest.misses.last?.date else { return "" }
     let lastText = HeroDates.text(last, year: false)

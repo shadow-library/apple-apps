@@ -4,7 +4,6 @@ import ShadowDesignSystem
 import ShadowSyncRuntime
 import SwiftUI
 
-/// The first run of an empty vault (`features/onboarding/onboarding-screen.tsx`): no account, the steps the chosen modules need, and the app after them.
 struct OnboardingView: View {
   @State private var model: OnboardingModel
   @State private var restore: RestoreModel
@@ -215,7 +214,6 @@ struct OnboardingField<Content: View>: View {
   }
 }
 
-/// A choice drawn as a card, as the reference's card radio groups.
 struct OnboardingChoice<Label: View>: View {
   let id: String
   let isSelected: Bool

@@ -335,7 +335,6 @@ public struct UnlockRow: Hashable, Sendable, FetchableRecord, PersistableRecord 
 
   public let kind: UnlockKind
   public let id: String
-  /// Nil for a cosmetic, whose day the reference does not keep.
   public let unlockedOn: LocalDate?
   public let source: CosmeticSource?
   public let equipped: Bool

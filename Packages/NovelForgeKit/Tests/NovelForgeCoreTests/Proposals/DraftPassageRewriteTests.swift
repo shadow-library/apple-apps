@@ -6,7 +6,6 @@ import Testing
 
 @testable import NovelForgeCore
 
-// apps/novel-forge-server/tests/refinement/passage-rewrite.spec.ts:24-34
 private let body = [
   "The salle smelled of chalk. Again, the light came in bars.", "Corin flexed his right hand until the knuckles stopped aching.", "“Again,” Mara said.",
   "He was afraid of her, and he knew it.",
@@ -23,7 +22,6 @@ private func replacingFirst(_ text: String, _ target: String, _ replacement: Str
 
 private let rewritten = replacingFirst(replacingFirst(body, wrist, wristRewrite), fear, fearRewrite)
 
-/// A rewrite of chapter 3 anchored, as staging anchors it, to the first occurrence of `passage` in `text` (passage-rewrite.ts:114-122).
 private func stamped(_ passage: String, _ replacement: String, in text: String = body, draft identity: String, label: String? = nil) throws -> DraftRewritePassage {
   let start = text.jsIndexOf(passage)
   try #require(start >= 0)
@@ -50,7 +48,6 @@ private func refusal(_ body: () throws(ApplyRefusal) -> String) -> ApplyRefusal?
   }
 }
 
-// passage-rewrite.spec.ts:283-345
 @Suite("Rewritten body")
 struct DraftRewrittenBodyTests {
   private func written(_ rewrites: [DraftRewritePassage], in text: String = body, draftId: String = "3") throws(ApplyRefusal) -> String {
@@ -95,7 +92,6 @@ struct DraftRewrittenBodyTests {
     #expect(refused?.errorDescription?.contains("¶2 in chapter 3") == true)
   }
 
-  // RULES F14 (a): passage-rewrite.ts:71 (`!anchor`)
   @Test func shouldRefuseARewriteWithNoAnchorAsNoLongerStanding() throws {
     var rewrite = try stamped(wrist, wristRewrite, draft: "3")
     rewrite.anchor = nil
@@ -116,7 +112,6 @@ struct DraftRewrittenBodyTests {
   }
 }
 
-/// Chapters 1 and 2 final, so the story cursor stands at 2; chapter 3 holds `body` as a draft (passage-rewrite.spec.ts:57-69).
 private func workspace() async throws -> ChapterBook {
   let book = try await ChapterBook.make(reconciling: NovelForgeDerivations.standard)
   try await book.finalized(through: 2)
@@ -129,7 +124,6 @@ private func both(_ book: ChapterBook) async throws -> [DraftRewritePassage] {
   return [try stamped(wrist, wristRewrite, draft: identity, label: "the wrist injury"), try stamped(fear, fearRewrite, draft: identity, label: "show the fear")]
 }
 
-// passage-rewrite.spec.ts:388-554 (ProposalApplyService passage rewrites), through the frame
 @Suite("Passage rewrites applied", TestTimeLimit.standard)
 struct DraftPassageRewriteTests {
   @Test func shouldWriteEverySelectedRewriteOfAChapterAsOnePassageRewrittenRevision() async throws {
@@ -195,7 +189,6 @@ struct DraftPassageRewriteTests {
     #expect(try await book.draftContent(3)?.body == replacingFirst(edited, fear, fearRewrite))
   }
 
-  // passage-rewrite.spec.ts:476 and RULES F14 (d)
   @Test func shouldRefuseAFinalChapterAndAnIsolatedDraft() async throws {
     let book = try await workspace()
     let rewrite = try stamped("tide", "sea", in: "The tide turns.", draft: try #require(try await book.identity(2)))
@@ -230,7 +223,6 @@ struct DraftPassageRewriteTests {
     #expect(applyRefusal(try await book.perform(.passageRewrites(chapter: 3, rewrites))) == .stale(passage: "“the wrist injury”", chapter: 3))
   }
 
-  // passage-rewrite.spec.ts:494
   @Test func shouldPutThePriorBodyBackWhenTheRewritesAreUndone() async throws {
     let book = try await workspace()
     let call = ContentCall.passageRewrites(chapter: 3, try await both(book))
@@ -239,7 +231,6 @@ struct DraftPassageRewriteTests {
     #expect(try await book.headSource(3) == .chatEdited)
   }
 
-  // passage-rewrite.spec.ts:504
   @Test func shouldPutBackTheBodyAsItStoodBeforeARelocatedApplyTheEditElsewhereIncluded() async throws {
     let book = try await workspace()
     let call = ContentCall.passageRewrites(chapter: 3, try await both(book))
@@ -249,7 +240,6 @@ struct DraftPassageRewriteTests {
     #expect(try await book.draftContent(3)?.body == "Dawn.\n\n\(body)")
   }
 
-  // passage-rewrite.spec.ts:514: the working copy is this port's autosave; settled before the apply, it is what the undo keeps
   @Test func shouldKeepAnAutosaveSettledBeforeTheApplyWhenTheRewritesAreUndone() async throws {
     let book = try await workspace()
     let novel = book.novel
@@ -276,7 +266,6 @@ struct DraftPassageRewriteTests {
     #expect(try await book.workingCopy(3)?.content.body == "Dawn.\n\n\(body)")
   }
 
-  // saveHandWrittenDraft normalizes the body it writes (draft-save.ts:56)
   @Test func shouldNormalizeTheLineEndingsAReplacementBrings() async throws {
     let book = try await workspace()
     let rewrite = try stamped(fear, "Damp.\r\nCold.\rStill.", draft: try #require(try await book.identity(3)))
@@ -321,7 +310,6 @@ private func leakWorkspace(sealed: Bool = true) async throws -> (ChapterBook, St
   return (book, identity)
 }
 
-/// The seal revealed to Mara by chapter 2, approved but not final, so chapter 3's writer may know it only while that approval stands (provisional-knowledge.ts).
 private func revealWorkspace() async throws -> (ChapterBook, String) {
   let book = try await ChapterBook.make(reconciling: NovelForgeDerivations.standard)
   let novel = book.novel
@@ -347,8 +335,6 @@ private func leakRewrite(_ book: ChapterBook, identity: String) async throws -> 
   return held
 }
 
-// apps/novel-forge-server/src/modules/generation/passage-leaks.ts:13 through draft.handler.ts:129, and what lifts the hold the reference stores
-// (chapter-review.service.ts:508-513, draft-save.ts:73, generation.service.ts:474)
 @Suite("Passage rewrites holding a leak", TestTimeLimit.standard)
 struct PassageLeakHoldTests {
   @Test func shouldHoldARewriteThatBringsInALockedSecretAsAContradiction() async throws {
@@ -425,8 +411,6 @@ struct PassageLeakHoldTests {
     #expect(try await book.lifecycle(3)?.review == .contradiction)
   }
 
-  // generation.service.ts:457-505 approves over a contradiction and overrides only open findings; the hold never comes back once the approval lapses
-  // (draft-staleness.ts:41, plan-state.ts:139 reset an approval to needs review)
   @Test func shouldApproveOverTheHoldOverridingNothingAndNotHoldAgainOnceTheApprovalLapses() async throws {
     let (book, identity) = try await leakWorkspace()
     _ = try await leakRewrite(book, identity: identity)
@@ -438,7 +422,6 @@ struct PassageLeakHoldTests {
     try await book.plan(3, claims: ["rise"])
     #expect(try await book.lifecycle(3)?.review == .needsReview)
   }
-  // apply-rules.ts:41-44: the change set's ops apply in one transaction, so the rewrite is judged by the policy the fact upsert before it already changed
   @Test func shouldHoldARewriteThatGivesAwayASecretTheSameChangeSetCreates() async throws {
     let (book, _) = try await leakWorkspace(sealed: false)
     let id = try await book.stage(sealUpsert, leakingRewrite).proposal.id
@@ -463,7 +446,6 @@ struct PassageLeakHoldTests {
     #expect(try await corrupt.lifecycle(3)?.review == .contradiction)
   }
 
-  // persistDraft sets generating over any status (chapter-generation.graph.ts:171-184); the hold is back once the job ends without a new head
   @Test func shouldShowAHeldChapterGeneratingWhileAGenerateJobIsOpen() async throws {
     let (book, identity) = try await leakWorkspace()
     _ = try await leakRewrite(book, identity: identity)
@@ -474,7 +456,6 @@ struct PassageLeakHoldTests {
     #expect(try await book.lifecycle(3)?.review == .contradiction)
   }
 
-  // A review of an earlier revision recorded later runs no gate (chapter-review.service.ts:485-489), so it gives back no hold the head's review lifted
   @Test func shouldNotHoldAgainWhenAReviewOfAnEarlierRevisionLandsAfterTheHeadsReview() async throws {
     let (book, identity) = try await leakWorkspace()
     let earlier = try await leakRewrite(book, identity: identity)
@@ -486,7 +467,6 @@ struct PassageLeakHoldTests {
     let entry = try #require(try await book.lifecycle(3))
     #expect(entry.review == .needsReview && entry.judge == nil)
   }
-  // draft.handler.ts:84 revokes chapter 2's provisional reveals inside the transaction, before the rewrite of chapter 3 is judged (:129)
   @Test func shouldHoldARewriteOnceAnEarlierChaptersApprovalThatRevealedTheSecretEnds() async throws {
     let (alone, aloneIdentity) = try await revealWorkspace()
     _ = try await leakRewrite(alone, identity: aloneIdentity)

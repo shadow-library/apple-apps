@@ -1,7 +1,6 @@
 import NovelForgeCore
 import SwiftUI
 
-/// What the tray asks a transcript to show: a message, or the reply whose card or receipt carries a proposal (WaitingTray.tsx:114-122 marks the card).
 nonisolated enum ChatFocusTarget: Equatable, Sendable {
   case message(UUID)
   case proposal(UUID)

@@ -86,7 +86,7 @@ struct ChangeSetValidationParityTests {
 
   @Test func shouldParseAnOptionalChangeSetAsTheReferenceDoes() throws {
     let fixture = try ChangeSetValidationFixture.load()
-    let cases = try ReferenceFixture.decode(ChangeSetOptionalFixture.self, from: "change-set/optional.json").cases
+    let cases = try FixtureFile.decode(ChangeSetOptionalFixture.self, from: "change-set/optional.json").cases
     #expect(cases.count >= 20)
     for item in cases {
       let raw = try item.text.map(csParse)

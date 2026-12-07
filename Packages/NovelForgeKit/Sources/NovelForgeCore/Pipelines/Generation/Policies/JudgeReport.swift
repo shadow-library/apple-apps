@@ -30,7 +30,6 @@ enum JudgeReportError: ShadowError, Equatable {
 }
 
 extension JudgeReport {
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:339
   static func parse(_ raw: String) throws(JudgeReportError) -> JudgeReport {
     var firstIssue: String?
     for candidate in candidates(in: raw) {
@@ -55,7 +54,6 @@ extension JudgeReport {
     return whole + extractJSONObjects(raw)
   }
 
-  // apps/novel-forge-server/src/modules/ai/json-extract.ts:7
   private static func extractJSONObjects(_ text: String) -> [OrderedJSON] {
     let bytes = Array(text.utf8)
     var objects: [OrderedJSON] = []

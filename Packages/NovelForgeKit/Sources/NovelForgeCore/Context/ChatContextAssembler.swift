@@ -3,8 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-/// The chat's context as one turn sends it: `renderedStable` is `ChatRefineRequestParts`' stable context, never empty as the Notebook section is always kept.
-// apps/novel-forge-server/src/modules/ai/context/sections.ts:29 (AssembledPack)
 struct ChatContextPack: Equatable, Sendable {
   let sections: [ChatPackSection]
   /// The sections not sent: the stable ones the budget dropped, then the volatile ones, then, as `unresolved`, those that could not be read.
@@ -20,12 +18,10 @@ struct ChatContextPack: Equatable, Sendable {
 }
 
 enum ChatContextAssembler {
-  // context-assembler.service.ts:133-135
   static let historyBudget = 6_000
   static let summaryBudget = 1_500
   static let historyAllowance = historyBudget + summaryBudget + ChatPack.messageAllowance
 
-  /// The parts each section is built from, in the order the reference adds the sections.
   static let sectionParts: [(key: String, parts: Set<ChatContextPart>)] = [
     ("story", [.novel]),
     ("notebook", [.notebook]),
@@ -48,9 +44,6 @@ enum ChatContextAssembler {
 
   static let incompleteNotebook = "Some of the author's decisions could not be read on this device just now; ask before settling anything they may have decided."
 
-  /// The stable sections are budgeted against a fixed reservation so the cached prefix holds still as the conversation grows; what they keep is pinned, and the
-  /// volatile sections take what the request leaves. The required sections are always kept, so a request near the history ceiling may run past the budget.
-  // context-assembler.service.ts:858-866
   static func assemble(_ inputs: ChatContextInputs, promptTokens: Int, requestTokens: Int) -> ChatContextPack {
     var unresolved = inputs.unresolved
     let built = sections(inputs.pack, unresolved: &unresolved)

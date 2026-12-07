@@ -17,7 +17,6 @@ struct ProposalActionCaller: Sendable {
   let now: LeaseInstant
 }
 
-/// A selected action of an applied card, run after the card's content committed (proposal-apply.service.ts:224-226).
 struct ProposalAction: Sendable {
   let proposal: ProposalRecord
   let index: Int
@@ -28,13 +27,10 @@ struct ProposalAction: Sendable {
   var requester: ReplicaID { caller.requester }
 }
 
-/// apps/novel-forge-server/src/modules/refinement/action-registry.ts:21: an executor reads every record it needs and throws before its first write; it
-/// returns the summary its change settles with.
 protocol ProposalActionExecutor {
   static func execute(_ action: ProposalAction, in transaction: inout WriteTransaction) throws(ApplyError) -> String
 }
 
-// action-registry.ts:27: an action with no executor reads "not yet available" and keeps its card's apply refused
 public enum ProposalActionRegistry {
   public static func isRunnable(_ type: OpType) -> Bool { executor(for: type) != nil }
 

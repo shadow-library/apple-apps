@@ -95,7 +95,6 @@ private func contextFor(_ plan: PlanClaims, _ world: PlanWorld, reached: Set<JSS
   UnlockContext(chapter: plan.chapter, endingChapter: endingChapter, volumeKey: plan.volumeKey, volumeOrdinals: world.volumeOrdinals, reachedMilestones: reached)
 }
 
-// platform/apps/novel-forge-server/src/common/reveal-rule.ts:66
 func planUnlockContext(_ plan: PlanClaims, _ world: PlanWorld) -> UnlockContext {
   var reached = reachedBy(world, chapter: plan.chapter)
   for key in plan.claimedMilestones ?? [] { reached.insert(JSString(key)) }
@@ -105,7 +104,6 @@ func planUnlockContext(_ plan: PlanClaims, _ world: PlanWorld) -> UnlockContext 
   return contextFor(plan, world, reached: reached, endingChapter: endingChapterOf(plan, world))
 }
 
-// platform/apps/novel-forge-server/src/common/reveal-rule.ts:76
 func planUnlockContexts(_ world: PlanWorld) -> [PlanContextEntry] {
   let endingChapter = world.plans.first { $0.claims.isEnding }?.claims.chapter
   var claimedBefore = Set<JSString>()
@@ -119,7 +117,6 @@ func planUnlockContexts(_ world: PlanWorld) -> [PlanContextEntry] {
   return entries
 }
 
-// platform/apps/novel-forge-server/src/common/reveal-rule.ts:94
 func revealRequirements(_ fact: RevealFact, _ context: UnlockContext) -> [String] {
   if fact.source == .seed && fact.unlock == nil { return [] }
   var missing: [String] = []
@@ -132,12 +129,10 @@ func revealRequirements(_ fact: RevealFact, _ context: UnlockContext) -> [String
   return missing
 }
 
-// platform/apps/novel-forge-server/src/common/reveal-rule.ts:103
 func learnedFactKeys(_ knowledgeContract: OrderedJSON) -> [String] {
   (parseKnowledgeContract(knowledgeContract)?.learns.map(\.factKey) ?? []).jsUnique()
 }
 
-// platform/apps/novel-forge-server/src/common/reveal-rule.ts:108
 func findPlanRevealViolations(_ plan: PlanRow, facts: [RevealFact], world: PlanWorld, context: UnlockContext? = nil) -> [RevealRuleViolation] {
   let learned = learnedFactKeys(plan.knowledgeContract)
   if learned.isEmpty { return [] }
@@ -149,12 +144,10 @@ func findPlanRevealViolations(_ plan: PlanRow, facts: [RevealFact], world: PlanW
   }
 }
 
-// platform/apps/novel-forge-server/src/common/reveal-rule.ts:120
 func renderRevealRuleViolations(_ violations: [RevealRuleViolation]) -> String {
   violations.map { "\($0.factKey) (needs \($0.missing.joined(separator: " and ")))" }.joined(separator: "; ")
 }
 
-// platform/apps/novel-forge-server/src/common/reveal-rule.ts:125
 func findPlanClaimProblems(_ plan: PlanClaims, _ world: PlanWorld) -> [String] {
   let milestoneByKey = world.milestones.jsLastByKey(\.milestoneKey)
   return (plan.claimedMilestones ?? []).flatMap { key -> [String] in
@@ -167,13 +160,11 @@ func findPlanClaimProblems(_ plan: PlanClaims, _ world: PlanWorld) -> [String] {
   }
 }
 
-// platform/apps/novel-forge-server/src/common/reveal-rule.ts:136
 func findRivalEnding(_ plan: PlanClaims, _ world: PlanWorld) -> Int? {
   guard plan.isEnding else { return nil }
   return world.plans.first { $0.claims.isEnding && $0.claims.chapter != plan.chapter }?.claims.chapter
 }
 
-// platform/apps/novel-forge-server/src/common/reveal-rule.ts:142
 func milestonePlanStates(_ world: PlanWorld) -> [MilestonePlanEntry] {
   var earliestClaim: [JSString: Int] = [:]
   for plan in world.plans {
@@ -192,7 +183,6 @@ func milestonePlanStates(_ world: PlanWorld) -> [MilestonePlanEntry] {
   return order.compactMap { states[$0] }
 }
 
-// platform/apps/novel-forge-server/src/common/reveal-rule.ts:157
 func factPlannedChapters(_ facts: [RevealFact], _ world: PlanWorld, contexts: [PlanContextEntry]? = nil) -> [FactPlannedChapter] {
   var order: [JSString] = []
   var planned: [JSString: FactPlannedChapter] = [:]

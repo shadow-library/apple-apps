@@ -1,10 +1,8 @@
-// apps/novel-forge-server/src/modules/ai/schemas/generation.schema.ts:4
 struct CharacterPosition: Codable, Equatable, Sendable {
   var entityKey: String
   var location: String
 }
 
-// apps/novel-forge-server/src/modules/ai/schemas/generation.schema.ts:13
 struct GenerationState: Codable, Equatable, Sendable {
   var openConflict: String?
   var characterPositions: [CharacterPosition]?
@@ -24,7 +22,6 @@ struct GenerationState: Codable, Equatable, Sendable {
   }
 }
 
-// apps/novel-forge-server/src/modules/ai/schemas/generation.schema.ts:37
 struct ChapterDraftOutput: Codable, Equatable, Sendable {
   var title: String
   var body: String

@@ -30,7 +30,6 @@ struct QuestReadContext {
 
   var scheduleWindow: ScheduleWindow { settings?.schedule ?? .standard }
 
-  /// `weekStart` 0 is Sunday and anything else Monday, as the reference reads it (`lib/sync/projection.ts:458`).
   var weekStart: LocalDate.Weekday { settings?.weekStart == 0 ? .sunday : .monday }
 
   /// The day after the open day, when every day-relative read turns.
@@ -174,9 +173,6 @@ struct OccurrenceSource {
   }
 }
 
-/// Which actions replay would take for one occurrence, in the order its handlers check (`ReplayState+Quests.swift`), and why the others are not offered.
-/// A closed day keeps only the log's edits, as the reference's client does (`quest-presenters.ts:73`): replay would still take a late completion there, which
-/// would let the owner collect late XP and streak days for any day of the past.
 struct OccurrenceRules {
   let quest: QuestRow
   let isScheduled: Bool

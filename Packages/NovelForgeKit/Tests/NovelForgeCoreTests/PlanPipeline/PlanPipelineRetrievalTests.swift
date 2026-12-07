@@ -22,7 +22,6 @@ struct PlanPipelineRetrievalTests {
     try await store.read { transaction in try transaction.database.tableExists(RetrievalTables.source) }
   }
 
-  // context-assembler.service.ts:659-674
   @Test func shouldGiveThePlannerTheProseRetrievalFindsForTheVolumeGoalFromAnIndexItCaughtUp() async throws {
     let world = try await Self.world()
     #expect(try await Self.indexed(world.store) == false)

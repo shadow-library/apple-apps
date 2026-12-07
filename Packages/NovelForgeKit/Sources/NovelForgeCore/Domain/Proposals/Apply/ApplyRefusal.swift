@@ -1,6 +1,5 @@
 import ShadowCore
 
-// apps/novel-forge-server/src/classes/app-error-code.ts:168-197: an op a handler refuses before its first write
 public enum ApplyRefusal: ShadowError, Equatable {
   case locked
   case isolated
@@ -29,7 +28,6 @@ public enum ApplyRefusal: ShadowError, Equatable {
     case .notAllowed: "RFN_004"
     case .malformedInverse: "refinement.malformed_inverse"
     case .unsettledWorkingCopy: "refinement.unsettled_working_copy"
-    // app-error-code.ts:218
     case .lastAdvancedAhead: "PMS_003"
     case .lastAdvancedUntracked: "refinement.last_advanced_untracked"
     case .unreadableReferences: "refinement.unreadable_references"

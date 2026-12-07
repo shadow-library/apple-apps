@@ -1,7 +1,5 @@
 import Foundation
 
-/// The conversation a turn sends (apps/novel-forge-server/src/modules/refinement/chat-compaction.service.ts:35-39): `plain` is the summary and each stored
-/// message as written, which the history budget reads; `history` is what is sent, the open segment's turns as this device sent them when one continues.
 struct ChatTurnConversation: Equatable, Sendable {
   struct Segment: Equatable, Sendable {
     let id: String
@@ -9,16 +7,12 @@ struct ChatTurnConversation: Equatable, Sendable {
     let sections: ChatHeldSections
   }
 
-  // chat-compaction.service.ts:30
   static let maxSegmentTokens = 24_000
 
   let plain: [PromptMessage]
   let history: [PromptMessage]
   let segment: Segment?
 
-  /// `messages` are the window's messages the turn's history holds, oldest first. A keyed turn continues the latest reply's segment when this device
-  /// recorded it, the window has not been folded since and the playbook is the same, unless replaying it would run past `maxSegmentTokens`
-  /// (chat-compaction.service.ts:80-88); any other turn sends the plain window, a standard one with placeholders for unrestricted text (:74-77).
   static func build(
     _ window: ChatConversationWindow, messages: [ChatWindowMessage], mode: ContentMode, keyed: Bool, playbook: String, exchanges: [UUID: ChatExchange]
   ) -> ChatTurnConversation {
@@ -38,7 +32,6 @@ struct ChatTurnConversation: Equatable, Sendable {
     return ChatTurnConversation(plain: plain, history: history, segment: Segment(id: held.id, stableContext: held.stableContext, sections: held.sections))
   }
 
-  // chat-compaction.service.ts:56
   static func tokens(_ messages: [PromptMessage]) -> Int {
     messages.reduce(0) { $0 + countTokens($1.text) }
   }

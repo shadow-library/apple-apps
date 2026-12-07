@@ -25,7 +25,6 @@ struct DeterministicMetricsReport: Sendable {
 }
 
 extension ProseMetrics {
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:560
   static func computeChapterMetrics(_ input: ChapterMetricsInput, priorBodies: [String], target: ResolvedWordTarget = .resolve()) -> ChapterMetricsReport {
     let prose = ChapterProse.proseOnly(input.body)
     let words = countWords(prose)
@@ -44,7 +43,6 @@ extension ProseMetrics {
     )
   }
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:588
   static func computeDeterministicMetricsReport(
     _ chapters: [ChapterMetricsInput],
     priorBodiesByChapter: [Int: [String]],

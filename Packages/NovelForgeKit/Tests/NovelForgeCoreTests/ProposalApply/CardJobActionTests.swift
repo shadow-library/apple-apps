@@ -80,7 +80,6 @@ enum SkewedDevice: CaseIterable, Sendable {
   }
 }
 
-// hub-action.registrar.ts:39-61, action-job.service.ts:57-61: the job actions only request their job, with the card as its origin
 @Suite("Card job actions", TestTimeLimit.standard)
 struct CardJobActionTests {
   @Test func shouldRequestTheGenerateJobWithTheCardAsItsOrigin() async throws {

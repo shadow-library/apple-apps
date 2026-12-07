@@ -10,7 +10,6 @@ import Testing
 
 @Suite("Plan pipeline", TestTimeLimit.standard)
 struct PlanPipelineTests {
-  // plan-job.service.ts:23-27 (PLN_006)
   @Test func shouldRefuseToPlanAChapterOtherThanTheNextWritableOne() async throws {
     let world = try await PlanJobWorld()
     let engine = try world.engine()
@@ -19,7 +18,6 @@ struct PlanPipelineTests {
     #expect(receipt.chapter == 1 && !receipt.deduped)
   }
 
-  // plan-job.service.ts:106-114 (PLN_009); action-job.service.ts:104-110 dedupes the same target
   @Test func shouldAnswerTheSamePlanWithItsJobAndRefuseASecondPlanWhileOneIsOpen() async throws {
     let world = try await PlanJobWorld()
     let engine = try world.engine()
@@ -42,7 +40,6 @@ struct PlanPipelineTests {
     #expect(!second.deduped && second.job.run == 2)
   }
 
-  // chapter-plan.service.ts:46-49 (PLN_007)
   @Test func shouldRefuseAnEmptyPlanOverAPlanAlreadyThere() async throws {
     let world = try await PlanJobWorld { novel, transaction in
       _ = try ChapterPlanRecord(novel: novel, chapter: 1, content: ChapterPlanContent(title: "Old", body: "Mara waits.")).create(in: &transaction)
@@ -72,7 +69,6 @@ struct PlanPipelineTests {
     #expect(op["direction"] == .string(PlanJobWorld.intent))
   }
 
-  // plan-job.service.ts:43-72, 96-103: an intent the chat called intent holds only where the author's message states it
   @Test func shouldKeepAnIntentOnlyWhereTheAuthorsMessagesInTheChatStateIt() async throws {
     let session = SchemaFixture.uuid("00000000-0000-4000-8000-0000000000c1")
     let (stated, reply) = (SchemaFixture.uuid("00000000-0000-4000-8000-0000000000d1"), SchemaFixture.uuid("00000000-0000-4000-8000-0000000000d2"))
@@ -95,7 +91,6 @@ struct PlanPipelineTests {
     #expect(steered?["intent"] == nil && steered?["direction"] == .string("Kael returns"))
   }
 
-  // chapter-plan.service.ts:116-124; plan-job.service.ts:163-167; context-ref-resolver.ts:195-202 drops `fact:heir` though the fact is revealed and resolves
   @Test func shouldStageTheVettedPlanAsOneSessionlessCardThatWaitsOnTheAuthorAndAppliesToTheBrief() async throws {
     let world = try await PlanJobWorld { novel, transaction in
       _ = try SecretRecord(novel: novel, secret: "heir", text: "Mara is the heir.", revealChapter: 1).create(in: &transaction)
@@ -130,7 +125,6 @@ struct PlanPipelineTests {
     #expect(plan?.title == "The Lamp" && plan?.contextRefs == ["entity:mara"])
   }
 
-  // chapter-plan.service.ts:102 (planAdvice re-asks once), :116 (vetPlan keeps only claimable milestones)
   @Test func shouldAdviseThePlannerOnceAndKeepOnlyTheMilestonesTheChapterCanClaim() async throws {
     let world = try await PlanJobWorld(replies: [PlanJobWorld.overclaimingText, PlanJobWorld.overclaimingText])
     let engine = try world.engine()
@@ -143,7 +137,6 @@ struct PlanPipelineTests {
     #expect(op["claimedMilestones"] == .array([]))
   }
 
-  // plan-job.service.ts:159-161 (PLN_006 at run time)
   @Test func shouldRefuseAtRunTimeWhenADraftMovedTheStoryOnWhileTheJobWaited() async throws {
     let world = try await PlanJobWorld()
     let engine = try world.engine()
@@ -154,7 +147,6 @@ struct PlanPipelineTests {
     #expect(try await world.card(of: receipt.job) == nil)
   }
 
-  // plan-job.service.ts:29-33, 164-166 (PLN_008)
   @Test func shouldStageNothingWhenADraftMovedTheStoryOnWhileThePlanWasMade() async throws {
     let world = try await PlanJobWorld()
     let engine = try world.engine(.once(at: .afterCommit(step: 0)))
@@ -170,7 +162,6 @@ struct PlanPipelineTests {
     #expect(try await world.card(of: receipt.job) == nil)
   }
 
-  // context-assembler.service.ts:644 reads isolated chapters raw for a permissive planner (chapter 1 here is the isolated draft before chapter 2)
   @Test(arguments: [ContentMode.standard, .unrestricted])
   func shouldReadAnIsolatedChapterRawOnlyForAnUnrestrictedNovel(_ mode: ContentMode) async throws {
     let marker = "Quillfeather"
@@ -209,7 +200,6 @@ struct PlanPipelineTests {
     #expect(world.provider.requests.isEmpty)
   }
 
-  // job.service.ts:144 (JOB_002): a plan is refused while the chapter is being generated, when asked and again when it runs
   @Test func shouldRefuseAPlanWhileAGenerateJobIsOpenForTheChapter() async throws {
     let world = try await PlanJobWorld()
     let engine = try world.engine()
@@ -222,8 +212,6 @@ struct PlanPipelineTests {
     #expect(await world.refusal(engine)?.code == "JOB_002")
   }
 
-  // chapter-plan.service.ts:71-79: a plan head that became unreadable after the attempt started (the engine's pin refuses one before) reads as a plan, as
-  // PlanRequests.planExists reads it
   @Test(arguments: [false, true])
   func shouldFailClosedOnAPlanHeadThatBecameUnreadableAfterTheStart(_ empty: Bool) async throws {
     let world = try await PlanJobWorld()

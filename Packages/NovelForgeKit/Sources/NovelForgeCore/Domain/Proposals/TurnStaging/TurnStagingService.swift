@@ -3,7 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/chat-turn-staging.service.ts:24-29, :46-55
 struct TurnStagingRequest: Sendable {
   let novel: UUID
   let session: UUID
@@ -28,8 +27,6 @@ struct TurnStagingRequest: Sendable {
 }
 
 extension VaultStore {
-  /// chat-turn-staging.service.ts:46: validates the turn's change set for the hub, leaves out the rewrites it cannot place, splits the rest by the write
-  /// policy over the records as they stand, applies the direct side automatically and stages the rest as one card, each step one write transaction.
   func stageTurn(_ request: TurnStagingRequest) async throws(TurnStagingError) -> TurnStagingResult {
     let proposed: [ChangeOp]
     do throws(ChangeSetError) {
@@ -57,7 +54,6 @@ extension VaultStore {
       let ideasDropped = !turn.droppedIdeas.isEmpty
       return try await TurnStagingFlow.stage(turn.split, warnings: request.warnings, steps: steps) { result in
         var result = result
-        // chat-turn-staging.service.ts:146
         if ideasDropped { result.applyNote = [result.applyNote, ideasDroppedNote].compactMap { $0 }.joined(separator: " ") }
         return TurnStagingFlow.noted(result, leading: [dropped])
       }
@@ -77,7 +73,6 @@ extension VaultStore {
 struct TurnStagingPlan: Sendable {
   enum Route: Sendable {
     case empty
-    /// chat-turn-staging.service.ts:110: the author asked to organise their notes and the turn holds that action alone.
     case organise([ChangeOp])
     case split(TurnSplit)
   }
@@ -85,7 +80,6 @@ struct TurnStagingPlan: Sendable {
   let route: Route
   let droppedRewrites: [DroppedRewrite]
 
-  /// chat-turn-staging.service.ts:56-65, :110-129 over this transaction, which writes nothing.
   static func make(_ request: TurnStagingRequest, ops: [ChangeOp], in transaction: borrowing WriteTransaction) throws(TurnStagingError) -> TurnStagingPlan {
     let anchored = try anchored(ops, request: request, in: transaction)
     let kept = anchored.ops
@@ -110,17 +104,14 @@ struct TurnStagingPlan: Sendable {
     return TurnStagingPlan(route: .split(split), droppedRewrites: anchored.dropped)
   }
 
-  /// turn-proposals.ts:176 for the refusal this version gives: no device runs the organise job before the chapter pipelines, so the card waits for the author.
   static func organiseWaitsNote() -> String {
     guard ProposalActionRegistry.executor(for: .actionOrganiseNotes) == nil else { return organiseRefusedNote }
     let message = ApplyError.notYetAvailable(.actionOrganiseNotes).errorDescription ?? ""
     return "\(organiseRefusedNote) \(message.jsReplace(sentenceEnd, "."))"
   }
 
-  // turn-proposals.ts:179
   private static let sentenceEnd = ProseRegex.literal(#"\.?$"#)
 
-  // passage-rewrite.ts:126 (loadChapters) through this device's working copies, as staging reads them; a draft it cannot read leaves its rewrites out
   private static func anchored(_ ops: [ChangeOp], request: TurnStagingRequest, in transaction: borrowing WriteTransaction) throws(TurnStagingError) -> AnchoredRewrites {
     var drafts = [Int: AnchorDraft]()
     var unreadable = Set<Int>()
@@ -135,8 +126,6 @@ struct TurnStagingPlan: Sendable {
     return TurnRewriteAnchoring.anchor(ops, drafts: drafts, unreadable: unreadable, contexts: request.contexts)
   }
 
-  /// idea-rejections.ts:67 (loadRejectedIdeas). Anything this device cannot read — a Notebook entry, a rejection scope or anchor it does not know, a volume,
-  /// a record a rejection is anchored to — fails the read, so every idea stays a card (turn-proposals.ts:108).
   static func rejectedIdeas(_ ideaIds: [String], novel: UUID, in transaction: borrowing WriteTransaction) -> Set<JSString>? {
     do throws(StoreError) {
       let ledger = try NotebookLedger.load(novel: novel, in: transaction)
@@ -171,7 +160,6 @@ struct TurnStoreSteps: TurnStagingSteps {
   let store: VaultStore
   let request: TurnStagingRequest
 
-  // turn-proposals.ts:141-157 in one transaction: a direct card that cannot stage, raises warnings of its own or does not apply is never written
   func applyDirect(_ ops: [ChangeOp], sources: [OpSource], entityMaterialization: Bool, cardsFollow: Bool, notes: TurnStagingNotes) async -> TurnDirectOutcome {
     let request = request
     do {
@@ -204,8 +192,6 @@ struct TurnStoreSteps: TurnStagingSteps {
     }
   }
 
-  /// turn-proposals.ts:136, :168 and :131. An approval over a working copy that rests on an earlier head refuses the whole staging, so the staging runs
-  /// again without that chapter's approvals and the reply says why; it never turns the rest into something else.
   func stageCards(
     _ ops: [ChangeOp], warnings: [String], entityMaterialization: Bool, notes: @escaping @Sendable (TurnCardStaging) -> TurnStagingNotes
   ) async throws(TurnStagingError) -> TurnCardStaging {
@@ -249,7 +235,6 @@ struct TurnStoreSteps: TurnStagingSteps {
     return empty
   }
 
-  // chat-turn-staging.service.ts:90-104: the stager does not check allowed ops, so the change set is validated for the hub here
   private static func stage(
     _ ops: [ChangeOp], warnings: [String], entityMaterialization: Bool, request: TurnStagingRequest, in transaction: inout WriteTransaction
   ) throws(TurnStagingError) -> StagedProposal {

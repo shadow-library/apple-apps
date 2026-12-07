@@ -13,7 +13,6 @@ extension TodaySnapshot {
   static let upcomingLimit = 4
   static let laterTodayLimit = 2
 
-  /// `upcoming` (`fixture-provider.ts:398-414`): today's open quests with a time, the first of tomorrow's, and the Crown's close.
   var upcoming: [TodayUpcomingEntry] {
     let today = board.date
     let later = board.occurrences.filter { ($0.status == .open || $0.status == .recorded(.rescheduled)) && $0.plannedMinute != nil }
@@ -48,7 +47,6 @@ extension TodaySnapshot {
   }
 }
 
-/// `features/today/day-rail.tsx`, the streaks and what comes next; quick logs and recent activity belong to the Log and History screens.
 struct TodayRail: View {
   let snapshot: TodaySnapshot
 
@@ -128,7 +126,6 @@ struct TodayStreakRow: View {
     .accessibilityIdentifier(TodayAccessibilityID.railStreak(entry.quest.uuidString))
   }
 
-  /// `streakLabel` (`fixture-provider.ts:361-364`).
   private var label: String {
     switch entry.streak.standing {
     case .running(let days): String(localized: "\(days) d", table: "Today")
@@ -137,7 +134,6 @@ struct TodayStreakRow: View {
     }
   }
 
-  /// `streakEndNote` (`fixture-provider.ts:367-376`) with `closedAgo` (`:150-155`).
   private var note: String? {
     guard entry.showsEnd else { return nil }
     guard let ended = entry.endedOn else { return String(localized: "The record stays.", table: "Today") }

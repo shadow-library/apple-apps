@@ -30,12 +30,6 @@ public enum CommandIssueError: ShadowError {
   }
 }
 
-/// Turns a typed body into an appended `mm_command`: a UUIDv7 id, the device's instant, the UTC offset in force and the zone's date at it
-/// (`IssueClock.stamp`), and `Ruleset.current`'s version.
-///
-/// `issuedOn` is the zone's date, never the account's open day: after a backward zone change the open day can run ahead of it
-/// (`accountToday`, `rules/time.ts:157-161`), but the open day is derived state, so replay takes `max(issuedOn, open day)` itself.
-/// The clock should be built on the account's time zone in force, which replay has promoted, not necessarily the device's.
 public struct CommandIssuer: Sendable {
   public let clock: IssueClock
   private let wallClock: @Sendable () -> Date
@@ -109,8 +103,6 @@ public struct CommandIssuer: Sendable {
     return command
   }
 
-  /// Runs the reference's checks on the record the command names before issuing it. The caller still writes the record through its typed record write,
-  /// in this transaction for a main-store record and in the restricted store's own for a health-class one.
   @discardableResult
   public func issue(
     _ body: MemoirCommandBody, text: String? = nil, content: some CommandContent, in transaction: inout WriteTransaction

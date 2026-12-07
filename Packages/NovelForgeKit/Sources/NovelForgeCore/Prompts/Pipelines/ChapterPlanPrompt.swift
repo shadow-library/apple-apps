@@ -1,19 +1,14 @@
 import Foundation
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/prompts/chapter-plan.prompt.ts:45
 let chapterPlanVersion = "1.4.0"
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.service.ts:41
 let chapterPlanNone = "(none)"
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.service.ts:42
 let chapterPlanEnding = "The author plans this chapter as the ending of the book: the ending may be planned into it."
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.service.ts:43
 let chapterPlanNotEnding = "This chapter is not the ending."
 
-// apps/novel-forge-server/src/modules/ai/prompts/chapter-plan.prompt.ts:9
 let chapterPlanSystem = "\(authoringStylePlanning)\n\n\(editByDeletion)\n\n\(chapterPlanSystemBody)"
 
 private let chapterPlanSystemBody =
@@ -49,7 +44,6 @@ private let chapterPlanSystemBody =
   {"title": "...", "objective": "...", "scenes": [{"summary": "...", "pov": "entity_key", "goal": "...", "obstacle": "...", "turn": "...", "beats": ["...", "..."], "estimatedWords": 700}], "requiredContext": ["entity:..."], "continuesIntoNextChapter": false, "startsFromPreviousChapter": false, "handoffBeat": "...", "endingContract": {"hookType": "turn", "emotionalBeat": "...", "openQuestion": "...", "handoffState": "...", "mustNotResolve": ["..."]}, "knowledgeContract": {"pov": ["entity_key"], "learns": [{"entityKey": "entity_key", "factKey": "fact_key"}]}, "claimedMilestones": ["milestone_key"], "chapterPurpose": "...", "readerValue": ["new_information"], "repetitionRisks": ["..."], "densityRisk": "...", "moves": "..."}
   """#
 
-// apps/novel-forge-server/src/modules/ai/prompts/outline.prompt.ts:44
 struct ChapterPlanLength: Equatable, Sendable {
   private static let wordsPerScene = 750.0
   private static let minimumScenes = 2.0
@@ -78,7 +72,6 @@ struct ChapterPlanInput: Equatable, Sendable {
   var chosenDirection: String?
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.service.ts:103
 func chapterPlanRequest(_ input: ChapterPlanInput) -> ChapterPromptRequest {
   let ending = input.isEnding ? chapterPlanEnding : chapterPlanNotEnding
   let length = input.length

@@ -2,7 +2,6 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-// apps/novel-forge-server/src/classes/app-error-code.ts:220
 public enum NotebookError: ShadowError {
   case novelNotFound(UUID)
   case entryNotFound(UUID)

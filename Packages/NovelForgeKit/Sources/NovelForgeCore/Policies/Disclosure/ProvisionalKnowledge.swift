@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/common/provisional-knowledge.ts:23
 struct ResolvedBriefReveals: Equatable, Sendable {
   var pairs: [LedgerPair]
   var factKeys: [String]
@@ -14,8 +13,6 @@ struct LedgerOutcome: Equatable, Sendable {
 }
 
 extension DisclosureWorld {
-  // apps/novel-forge-server/src/common/provisional-knowledge.ts:49 (resolveBriefReveals, which read the chapter's stored plan, its facts and entities)
-  /// `contexts`, when given, is `plannedUnlockContexts` of this world computed once by a caller that resolves many chapters.
   func resolveBriefReveals(chapter: Int, contexts: ((Int) -> UnlockContext)? = nil) -> ResolvedBriefReveals {
     guard let contract = parseKnowledgeContract(storedPlan(for: chapter)?.row.knowledgeContract ?? .null), !contract.learns.isEmpty else {
       return ResolvedBriefReveals(pairs: [], factKeys: [], skipped: [], locked: [])
@@ -46,7 +43,6 @@ extension DisclosureWorld {
     return ResolvedBriefReveals(pairs: pairs, factKeys: resolvedFacts.map(\.factKey), skipped: skipped, locked: lockedFacts.map(\.factKey))
   }
 
-  // apps/novel-forge-server/src/common/provisional-knowledge.ts:144 (datedReveals, which read the undisclosed facts dated at or before the chapter)
   func datedReveals(chapter: Int) -> [String] {
     let dated = facts.filter { fact in
       guard let revealChapter = fact.revealChapter else { return false }
@@ -58,21 +54,17 @@ extension DisclosureWorld {
     return dated.filter { holdsAt($0, chapter) && !holdsAt($0, chapter - 1) }.map(\.factKey)
   }
 
-  // apps/novel-forge-server/src/common/provisional-knowledge.ts:130 without its write: the facts the chapter shows the reader, already disclosed ones included
-  // when its plan has a contract
   func chapterReveals(chapter: Int) -> [String] {
     guard let plan = storedPlan(for: chapter) else { return [] }
     guard parseKnowledgeContract(plan.row.knowledgeContract) != nil else { return datedReveals(chapter: chapter) }
     return resolveBriefReveals(chapter: chapter).factKeys
   }
 
-  // apps/novel-forge-server/src/common/provisional-knowledge.ts:130
   mutating func discloseChapterReveals(chapter: Int) {
     let disclosed = Set(chapterReveals(chapter: chapter).map { JSString($0) })
     for index in facts.indices where facts[index].disclosedInChapter == nil && disclosed.contains(JSString(facts[index].factKey)) { facts[index].disclosedInChapter = chapter }
   }
 
-  // apps/novel-forge-server/src/common/provisional-knowledge.ts:36; a row for a pair already held changes only when it came from a plan and the new chapter is earlier
   mutating func writeBriefReveals(_ rows: [KnowledgeRow]) {
     for row in rows {
       guard let index = knowledge.firstIndex(where: { $0.pair == row.pair }) else {
@@ -86,7 +78,6 @@ extension DisclosureWorld {
     }
   }
 
-  // apps/novel-forge-server/src/common/provisional-knowledge.ts:88
   @discardableResult
   mutating func ledgerBriefReveals(chapter: Int, draftRevision: Int, contexts: ((Int) -> UnlockContext)? = nil) -> LedgerOutcome {
     revokeProvisionalReveals(chapters: [chapter])
@@ -98,8 +89,6 @@ extension DisclosureWorld {
     return LedgerOutcome(applied: resolved.pairs.count, skipped: resolved.skipped)
   }
 
-  /// Character events, which the reference revokes here too, are not part of this port.
-  // apps/novel-forge-server/src/common/provisional-knowledge.ts:105
   mutating func revokeProvisionalReveals(chapters: [Int]) {
     if chapters.isEmpty { return }
     let revoked = Set(chapters)
@@ -108,7 +97,6 @@ extension DisclosureWorld {
     if !deleted.isEmpty { writeBriefReveals(remainingClaims(revoked: revoked, deleted: deleted.map(\.pair))) }
   }
 
-  // apps/novel-forge-server/src/common/provisional-knowledge.ts:163
   mutating func commitChapterKnowledge(chapter: Int, draftRevision: Int) {
     commitProvisionalRows(chapter: chapter, draftRevision: draftRevision)
     discloseChapterReveals(chapter: chapter)
@@ -120,7 +108,6 @@ extension DisclosureWorld {
     knowledge.removeAll(where: provisional)
   }
 
-  // apps/novel-forge-server/src/common/provisional-knowledge.ts:183 (reledgerRemainingClaims, which read the revoked pairs' facts and entities and the approved or final drafts)
   private func remainingClaims(revoked: Set<Int>, deleted: [LedgerPair]) -> [KnowledgeRow] {
     let deletedFacts = Set(deleted.map { JSString($0.factKey) })
     let deletedEntities = Set(deleted.map { JSString($0.entityKey) })

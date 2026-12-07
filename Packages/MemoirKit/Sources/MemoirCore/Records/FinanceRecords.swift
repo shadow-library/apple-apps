@@ -388,8 +388,6 @@ public struct FxRateRecord: NaturalKeyRecord {
   }
 }
 
-/// The owner's day: `start` is the first minute of the day, `end` the minute they go to sleep. Stored as one field so the pair stays valid under merge.
-/// apps/memoir-server/src/modules/account/sleep-window.ts:3-14: the sleep from `end` round to `start` lasts 3 to 14 hours.
 public struct ScheduleWindow: Hashable, Sendable, StoredValue {
   public static let minimumSleepMinutes = 3 * 60
   public static let maximumSleepMinutes = 14 * 60

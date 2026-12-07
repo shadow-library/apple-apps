@@ -3,7 +3,6 @@ import ShadowText
 private let allowedCluesLead = "Signs you may show while their cause stays unexplained:"
 
 extension WriterRender {
-  // pack-render.ts:223
   static func sizedSectionCeiling(_ key: String, available: Int) -> Int {
     max(0, available - countTokens(renderSection(key, "")) - ChatPack.sizedSectionMargin)
   }
@@ -13,7 +12,6 @@ extension WriterRender {
     var omitted: [ChatPackOmission]
   }
 
-  // pack-render.ts:89
   static func fitFacts(_ facts: [DisclosureFact], maxTokens: Int, line: (DisclosureFact) -> String) -> FactCut {
     var cut = FactCut(kept: [], omitted: [])
     var used = 0
@@ -29,7 +27,6 @@ extension WriterRender {
     return cut
   }
 
-  // pack-render.ts:106
   static func subjectsFirst(_ facts: [DisclosureFact], castKeys: Set<JSString>) -> [DisclosureFact] {
     func about(_ fact: DisclosureFact) -> Bool { (fact.subjects ?? []).contains { castKeys.contains(JSString($0)) } }
     return facts.filter(about) + facts.filter { !about($0) }
@@ -39,8 +36,6 @@ extension WriterRender {
     facts.map { "fact:\($0.factKey)" }
   }
 
-  /// What the point-of-view cast knows, this chapter's reveals, what only the reader knows and the behavioural constraints.
-  // context-assembler.service.ts:282
   static func knowledgeSections(view: KnowledgeView, chapterCast: Set<JSString>, disclosure: inout WriterDisclosurePolicy) throws(DisclosureError) -> WriterRendered {
     var rendered = WriterRendered()
     var learnedIn: [JSString: Int] = [:]
@@ -85,8 +80,6 @@ extension WriterRender {
     return rendered
   }
 
-  /// The author's licence to foreshadow, so it reaches the writer unscrubbed.
-  // pack-render.ts:131
   static func allowedClues(disclosure: WriterDisclosurePolicy) throws(DisclosureError) -> WriterRendered {
     var rendered = WriterRendered()
     let clues = try disclosure.allowedClues()

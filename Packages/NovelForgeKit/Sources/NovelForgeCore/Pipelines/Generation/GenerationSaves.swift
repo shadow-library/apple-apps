@@ -12,7 +12,6 @@ extension DraftRecord {
   }
 }
 
-/// Orchestrator decision 6: revisions are kept beside the head, which moves at the end only if unmoved; persistDraft writes over it (graph.ts:128-218).
 enum GenerationSaves {
   static let logger = Logger(category: "chapter.generation")
 
@@ -26,7 +25,6 @@ enum GenerationSaves {
     return revisions.reversed().map(\.id)
   }
 
-  /// Save number `ordinal`: the first draft of an empty chapter is its head, any other is kept beside it; a final chapter refuses (graph.ts:190, 194).
   static func save(
     _ content: DraftContent, ordinal: Int, target: NovelJobTarget, run: String, job: EntityKey, startedOn head: String?, plan: String?, snapshots: [PendingSnapshot],
     at now: Date, in transaction: inout WriteTransaction
@@ -67,7 +65,6 @@ enum GenerationSaves {
     return revision
   }
 
-  /// Fire and forget (writer-snapshot.service.ts:89-101): a capture that fails is rolled back to its savepoint and logged, and the save goes on.
   private static func record(_ captures: [WriterSnapshotCapture], ordinal: Int, at now: Date, in database: Database) {
     for capture in captures {
       let id = derivedID("com.shadow.library.novelforgekit.writer-snapshot", "\(capture.run ?? "")|\(ordinal)|\(capture.role.rawValue)|\(capture.attempt)")
@@ -82,7 +79,6 @@ enum GenerationSaves {
     }
   }
 
-  /// accept, acceptAsIs, awaitReview and finish (chapter-generation.graph.ts:884-914); the pass is stored only for the head (review-records.ts:48-49).
   static func finish(
     _ state: GenerationJobState, target: NovelJobTarget, run: String, job: EntityKey, attempt: AttemptID, in transaction: inout WriteTransaction
   ) throws(GenerationJobError) -> Bool {
@@ -125,7 +121,6 @@ enum GenerationSaves {
     return isHead
   }
 
-  /// The author's working copy over the head is kept as a version first, as persistDraft keeps the body it replaces (chapter-generation.graph.ts:139-154).
   private static func promote(
     _ judged: String, over head: DraftHead, ref: EntityRef, novel: UUID, chapter: Int, in transaction: inout WriteTransaction
   ) throws(GenerationJobError) {

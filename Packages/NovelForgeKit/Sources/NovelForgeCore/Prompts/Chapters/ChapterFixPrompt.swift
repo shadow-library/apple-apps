@@ -1,9 +1,7 @@
 import ShadowAI
 
-// apps/novel-forge-server/src/modules/ai/prompts/fix.prompt.ts:33
 let chapterFixVersion = "1.7.1"
 
-// apps/novel-forge-server/src/modules/ai/prompts/fix.prompt.ts:8
 let chapterFixSystem =
   #"""
   \#(authoringStyleRepair)
@@ -20,7 +18,6 @@ let chapterFixSystem =
   {"action": "patch" or "rewrite", "patches": [{"find": "...", "replace": "..."}] (patch only), "body": "..." (rewrite only)}
   """#
 
-// apps/novel-forge-server/src/modules/ai/prompts/fix.prompt.ts:17
 let chapterFixFewShots: [PromptMessage] = [
   PromptMessage(
     .user,
@@ -34,7 +31,6 @@ let chapterFixFewShots: [PromptMessage] = [
     """#),
 ]
 
-// apps/novel-forge-server/src/modules/ai/prompts/fix.prompt.ts:38
 func chapterFixRequest(contextPack: String, prose: String, findings: String) -> ChapterPromptRequest {
   let messages =
     [PromptMessage(.system, chapterFixSystem)] + chapterFixFewShots + [

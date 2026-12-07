@@ -84,7 +84,6 @@ public struct AttemptStep: Sendable, Hashable {
 }
 
 public struct AttemptFailure: Sendable, Hashable {
-  /// apps/novel-forge-server/src/modules/jobs/job.service.ts:270 keeps the first 2000 UTF-16 units; a split pair loses its first half here.
   static let messageLimit = 2000
 
   public let code: String

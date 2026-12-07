@@ -32,7 +32,6 @@ struct EvaluationFailedRateReport: Sendable, Equatable {
 enum ProcessInvariants {
   static let evaluationFailed = "evaluation_failed"
 
-  // apps/novel-forge-server/src/modules/eval/process-invariants.ts:47
   static func checkFailOpen(_ drafts: [DraftJudgeRow], approvals: [ApprovalRow]) -> FailOpenInvariantReport {
     let approved = Set(approvals.map(\.chapter))
     let failed = drafts.filter { $0.judge == evaluationFailed }
@@ -45,7 +44,6 @@ enum ProcessInvariants {
     return FailOpenInvariantReport(totalDrafts: drafts.count, evaluationFailedCount: failed.count, violations: violations, holds: violations.isEmpty)
   }
 
-  // apps/novel-forge-server/src/modules/eval/process-invariants.ts:73
   static func evaluationFailedRate(_ drafts: [DraftJudgeRow]) -> EvaluationFailedRateReport {
     let failed = drafts.filter { $0.judge == evaluationFailed }.count
     return EvaluationFailedRateReport(total: drafts.count, evaluationFailedCount: failed, rate: drafts.isEmpty ? 0 : Double(failed) / Double(drafts.count))

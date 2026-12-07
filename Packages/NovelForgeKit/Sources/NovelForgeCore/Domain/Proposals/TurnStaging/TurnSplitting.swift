@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/turn-proposals.ts:81
 struct TurnPolicyContext: Sendable {
   var authorMessage: String
   var mode: RefinementChatMode
@@ -8,7 +7,6 @@ struct TurnPolicyContext: Sendable {
   var warnings: [String]
 }
 
-// turn-proposals.ts:90
 struct TurnSplit: Sendable, Equatable {
   let split: ChangeSetSplit
   /// Ideas left out because the author turned them down, or because they leaned on one that was.
@@ -21,8 +19,6 @@ extension ChangeSetSplit {
   }
 }
 
-/// turn-proposals.ts:102 over the records as they stand when the turn stages. `rejectedIdeas` answers which candidate ideas the author turned down in a
-/// scope that still holds, or nil when they cannot be read, and then no idea applies; one answering none leaves the split as the policy made it.
 func splitTurnChangeSet(_ ops: [ChangeOp], context: TurnPolicyContext, state: WritePolicyState, rejectedIdeas: ([String]) -> Set<JSString>?) -> TurnSplit {
   func input(_ ops: [ChangeOp], _ ideas: IdeaHandling) -> WritePolicyInput {
     WritePolicyInput(

@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// TurnReceipt.tsx:26-68 with the panel's applied changes (ProgressPanel.tsx:140-186) inline: the receipt line, then each change with undo or redo.
 struct ChatReceipt: View {
   let model: ChatReceiptModel
   let presenter: ChatCardsPresenter
@@ -96,7 +95,6 @@ struct ChatReceiptRow: View {
     }
   }
 
-  // progress-panel-view.ts:587-592
   private func promptView(_ prompt: ChatChangePrompt) -> some View {
     let count = prompt.steps.count
     return ShadowCallout(Text(verbatim: promptTitle(prompt)), intent: .info) {

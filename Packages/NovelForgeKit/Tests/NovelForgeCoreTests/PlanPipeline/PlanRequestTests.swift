@@ -27,7 +27,6 @@ struct PlanRequestTests {
     #expect(await world.refusal(engine, steer: .card(intent: nil, direction: "Kael returns", origin: Self.origin()), empty: true)?.code == "PLN_009")
   }
 
-  // plan-job.service.ts:51-59, 66: the author's words count only after the chat's previous plan card, ranked by the order cards were staged in
   @Test func shouldReadOnlyTheAuthorsMessagesAfterTheChatsPreviousPlanCard() async throws {
     let ids = (1...4).map { SchemaFixture.uuid(String(format: "00000000-0000-4000-8000-0000000000d%d", $0)) }
     let (earlierCard, originCard) = (SchemaFixture.uuid("00000000-0000-4000-8000-0000000000e1"), SchemaFixture.uuid("00000000-0000-4000-8000-0000000000e2"))

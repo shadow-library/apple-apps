@@ -6,7 +6,7 @@ import ShadowText
 
 enum FinalizeReviewFixture {
   static func load(_ name: String) throws -> OrderedJSON {
-    try OrderedJSON(parsing: String(decoding: try ReferenceFixture.data("finalize-review/\(name)"), as: UTF8.self))
+    try OrderedJSON(parsing: String(decoding: try FixtureFile.data("finalize-review/\(name)"), as: UTF8.self))
   }
 }
 
@@ -154,7 +154,6 @@ func fixtureReviewItem(_ json: OrderedJSON) throws -> FinalizeReviewItem {
 private func optional(_ value: String?) -> JSONValue { value.map(JSONValue.string) ?? .null }
 
 extension FinalizeReviewItem {
-  /// The reference's `ProposedItem` shape, which carries no edit or reason.
   var proposedJSON: JSONValue {
     .object([
       "itemKey": .string(itemKey), "category": .string(category.rawValue), "triage": .string(triage.rawValue), "basis": .string(basis.rawValue), "subjectKey": .string(subjectKey),

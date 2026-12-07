@@ -34,7 +34,6 @@ struct PlannerOnlyGuardParityTests {
   }
 }
 
-// apps/novel-forge-server/tests/refinement/planner-only-guard.spec.ts:5
 struct PlannerOnlyGuardSpecTests {
   @Test func shouldNoticeALookupThatReadTheOrganisedTimelineOrTheOpenQuestionsAndNoOtherPage() throws {
     #expect(readsPlannerOnlyPage(tool: "get_bible_document", args: try args(#"{"section":"project","slug":"timeline"}"#)))

@@ -3,10 +3,7 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/apply/draft.handler.ts, passage-rewrite.ts. Every refusal comes before the first write. The intent changes
-// nothing here: apply.types.ts:32 concerns a plan's content mode only.
 enum DraftHandlers: ContentOpHandler {
-  // draft.handler.ts:134-138
   static func apply(_ operation: ChangeOperation, context: ApplyContext, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     switch operation {
     case .draftUpdate(let update): try write(DraftWrite(update), novel: context.novel, in: &transaction)
@@ -16,8 +13,6 @@ enum DraftHandlers: ContentOpHandler {
     }
   }
 
-  // draft.handler.ts:114: a chapter's selected rewrites land as one passage_rewritten revision, built from the head this transaction reads, held when they
-  // bring in a leak (:129)
   static func rewritePassages(chapter: Int, _ rewrites: [DraftRewritePassage], context: ApplyContext, in transaction: inout WriteTransaction) throws(ApplyError)
     -> HandlerOutcome
   {
@@ -50,7 +45,6 @@ enum DraftHandlers: ContentOpHandler {
     return HandlerOutcome(inverse: DraftWrite(restoring: head.content, chapter: chapter).inverse)
   }
 
-  /// Writes back what an inverse captured (draft.handler.ts:15-34): a restore through the `draft.update` path, a removal through `draft.remove`.
   static func undo(_ inverse: OrderedJSONObject, context: ApplyContext, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let decoded: DraftInverse
     do throws(ApplyRefusal) {
@@ -64,9 +58,6 @@ enum DraftHandlers: ContentOpHandler {
     }
   }
 
-  /// Commits this device's working copy of each chapter's live, unfinalized draft as its next revision, as the reference's autosave already is when an apply
-  /// locks the row (passage-rewrite.spec.ts:514); a copy over a removed draft is kept as a version beside it. Run before the baseline check or an undo's
-  /// guard, so the state they compare and the inverse a handler captures include it; a handler refuses a write over a copy left unsettled.
   static func settleWorkingCopies(chapters: [Int], novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) {
     for chapter in Set(chapters).sorted() where chapter >= 1 {
       let presence: DraftPresence
@@ -97,7 +88,6 @@ enum DraftHandlers: ContentOpHandler {
     }
   }
 
-  // draft.handler.ts:37
   private static func write(_ write: DraftWrite, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let chapter = write.chapter
     let ref = try draftRef(novel: novel, chapter: chapter)
@@ -118,7 +108,6 @@ enum DraftHandlers: ContentOpHandler {
     return HandlerOutcome(inverse: DraftWrite(restoring: head.content, chapter: chapter).inverse)
   }
 
-  // draft.handler.ts:45, :59-74: a draft starts only at the next writable chapter, standard and not isolated unless a restore says otherwise
   private static func start(
     _ write: DraftWrite, body: String?, ref: EntityRef, over presence: DraftPresence, entries: [ChapterLifecycleEntry], novel: UUID,
     in transaction: inout WriteTransaction
@@ -154,7 +143,6 @@ enum DraftHandlers: ContentOpHandler {
     return HandlerOutcome(inverse: DraftInverse.removal(chapter: chapter))
   }
 
-  // draft.handler.ts:95
   private static func remove(chapter: Int, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let ref = try draftRef(novel: novel, chapter: chapter)
     guard case .live(let head) = try presence(novel: novel, chapter: chapter, in: transaction) else { throw .domain(.draftNotFound(chapter)) }

@@ -3,14 +3,12 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ledger/ledger.service.ts; the guards read the local state, `NotebookResolution` carries the merge across devices
 public enum Notebook {
   private static let stepKeyLimit = 60
   private static let ideaIdLimit = 64
   private static let authorKinds: [LedgerEntryKind] = [.direction, .rejected, .backlog]
   private static let supersedeKinds: [LedgerEntryKind] = [.decision, .direction, .rejected, .backlog]
 
-  // ledger.service.ts:104
   @discardableResult
   public static func record(_ entries: [NewNotebookEntry], novel: UUID, in transaction: inout WriteTransaction) throws(NotebookError) -> [NotebookEntryRecord] {
     guard !entries.isEmpty else { return [] }
@@ -27,7 +25,6 @@ public enum Notebook {
     try record([entry], novel: novel, in: &transaction)[0]
   }
 
-  // ledger.service.ts:119, ledger.dto.ts:63
   @discardableResult
   public static func recordByAuthor(_ entry: AuthorNotebookEntry, novel: UUID, in transaction: inout WriteTransaction) throws(NotebookError) -> NotebookEntryRecord {
     guard authorKinds.contains(entry.kind) else { throw .kindNotAllowed(entry.kind.rawValue) }
@@ -38,7 +35,6 @@ public enum Notebook {
       NewNotebookEntry(kind: entry.kind, topic: entry.topic, statement: entry.statement, why: entry.why, decidedBy: .author, payload: payload), novel: novel, in: &transaction)
   }
 
-  // ledger.service.ts:128
   @discardableResult
   public static func supersede(_ id: UUID, with next: NotebookSuccessor, novel: UUID, in transaction: inout WriteTransaction) throws(NotebookError) -> NotebookEntryRecord {
     try requireNovel(novel, in: transaction)
@@ -46,7 +42,6 @@ public enum Notebook {
     return try succeed(try active(id, in: ledger), with: next, novel: novel, ledger: ledger, in: &transaction)
   }
 
-  // ledger.service.ts:152, ledger.dto.ts:80
   @discardableResult
   public static func supersedeByAuthor(_ id: UUID, rewrite: NotebookRewrite, novel: UUID, in transaction: inout WriteTransaction) throws(NotebookError) -> NotebookEntryRecord {
     if let kind = rewrite.kind, !supersedeKinds.contains(kind) { throw .kindNotAllowed(kind.rawValue) }
@@ -62,7 +57,6 @@ public enum Notebook {
     return try succeed(previous, with: try rewritten(previous, rewrite), novel: novel, ledger: ledger, in: &transaction)
   }
 
-  // ledger.service.ts:146
   @discardableResult
   public static func withdraw(_ id: UUID, reason: String, novel: UUID, in transaction: inout WriteTransaction) throws(NotebookError) -> NotebookWithdrawalRecord {
     try require(field: "reason", reason, limit: NotebookLimits.reason)
@@ -86,7 +80,6 @@ public enum Notebook {
     return record
   }
 
-  // ledger.service.ts:24
   private static func row(for entry: NewNotebookEntry, novel: UUID, supersedes: UUID? = nil) -> NotebookEntryRecord {
     NotebookEntryRecord(
       novel: novel, entryKind: .known(entry.kind), topic: entry.topic, statement: entry.statement.jsTrim(), why: nonEmpty(entry.why?.jsTrim()),
@@ -100,7 +93,6 @@ public enum Notebook {
     return text
   }
 
-  // ledger.service.ts:53
   private static func rewritten(_ previous: NotebookEntry, _ rewrite: NotebookRewrite) throws(NotebookError) -> NotebookSuccessor {
     guard let kind = previous.record.entryKind.known, previous.record.rejectionScope.map({ $0.known != nil }) ?? true else { throw .entryNotUnderstood(previous.id) }
     let superseded = SupersededLedgerEntry(
@@ -124,7 +116,6 @@ public enum Notebook {
     return entry
   }
 
-  // ledger.ts:78 rejection_check, ledger.ts:73 the unique idea index over active rows, ledger.ts:59 column lengths
   private static func check(_ records: [NotebookEntryRecord], against ledger: NotebookLedger, retiring previous: NotebookEntry?) throws(NotebookError) {
     var rejected = Set(ledger.active().filter { $0.id != previous?.id }.compactMap(\.record.idea))
     for record in records {

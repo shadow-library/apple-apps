@@ -39,8 +39,6 @@ struct TodayNoticeView: View {
   }
 }
 
-/// `COMING_BACK_NOTICES` (`lib/data/labels.ts:13-22`): Today frames a Returner day or a Recovery quest (`features/today/index.tsx:96-111`); a Comeback is
-/// the Hero screen's to explain.
 struct TodayComingBack: View {
   let reason: ComingBackReason
 
@@ -173,7 +171,6 @@ struct TodayRecoverySheet: View {
   }
 }
 
-/// `NothingDueToday` (`features/today/index.tsx:36-55`).
 struct TodayNothingDue: View {
   let next: NextOccurrence?
   let today: LocalDate
@@ -200,7 +197,6 @@ struct TodayNothingDue: View {
   }
 }
 
-/// The first day's empty state (`features/today/index.tsx:111-138`).
 struct TodayFirstDay: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
@@ -233,7 +229,6 @@ struct TodayFirstDay: View {
   }
 }
 
-/// `daySummary` (`fixture-provider.ts:296-312`) with the actions under it (`features/today/index.tsx:162-179`).
 struct TodayDayEndCard: View {
   let end: TodayDayEnd
 

@@ -2,8 +2,6 @@ import Foundation
 import NovelForgeCore
 import ShadowAppShell
 
-/// Headlines for what approve, the finalize review's answers and finalize refuse (apps/novel-forge-server/src/classes/app-error-code.ts:17-84, 295-311); the
-/// job codes a read surfaces keep `JobsErrors`' words.
 enum FinalizeErrors {
   static func presented(_ error: any Error) -> PresentedError {
     if let answer = error as? FinalizeAnswerError { return presented(answer) }
@@ -39,7 +37,6 @@ enum FinalizeErrors {
     }
   }
 
-  /// finalize-refusals.ts:35-46 through FinalizeReadiness, in its order; one headline per reason finalize refuses the chapter now.
   static func headline(for blocker: FinalizeBlocker) -> String {
     switch blocker {
     case .draftNotFound: String(localized: "This chapter has no draft to finalize.", table: "Finalize")
@@ -60,7 +57,6 @@ enum FinalizeErrors {
     }
   }
 
-  // app-error-code.ts:17-84, 295-311
   static func headline(code: String) -> String? {
     switch code {
     case "DRF_001": String(localized: "This chapter has no draft. It may have been removed on another device.", table: "Finalize")

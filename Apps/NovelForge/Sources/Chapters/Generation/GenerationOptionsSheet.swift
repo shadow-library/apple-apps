@@ -2,7 +2,6 @@ import NovelForgeCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chapters/ChapterList.tsx:176-179 sends `autoFix`; the guidance and the cap are `GenerateBody` (generation.service.ts:276-286).
 struct GenerationOptionsSheet: View {
   let kind: GenerationKind
   let chapter: Int
@@ -65,7 +64,6 @@ struct GenerationOptionsSheet: View {
     }
   }
 
-  // RegenerateChapter.tsx:47
   private var description: LocalizedStringKey {
     switch kind {
     case .generate: "Writes the chapter from its plan, then checks it and repairs what the checks find."

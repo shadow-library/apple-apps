@@ -22,7 +22,7 @@ struct HardLineFixture: Decodable {
   let sections: [SectionRow]
 
   static func load() throws -> HardLineFixture {
-    try ReferenceFixture.decode(from: "hard-line/hard-line.json")
+    try FixtureFile.decode(from: "hard-line/hard-line.json")
   }
 }
 

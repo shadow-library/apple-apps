@@ -15,7 +15,7 @@ struct NovelForgeSchemaTests {
   private static func frozenPath(_ version: Int) -> String { "schema/registry-v\(version).json" }
 
   @Test func shouldMatchTheFrozenRegistryDescription() throws {
-    let frozen = try ReferenceFixture.data(Self.frozenPath(NovelForgeSchema.version))
+    let frozen = try FixtureFile.data(Self.frozenPath(NovelForgeSchema.version))
     let current = SchemaFixture.registry.canonicalDescription()
     #expect(
       current == frozen,
@@ -30,7 +30,7 @@ struct NovelForgeSchemaTests {
   @Test func shouldStayCompatibleWithEveryFrozenRegistry() throws {
     #expect(Self.frozenVersions.last == NovelForgeSchema.version)
     for version in Self.frozenVersions {
-      let frozen = try SchemaRegistry(canonicalDescription: try ReferenceFixture.data(Self.frozenPath(version)))
+      let frozen = try SchemaRegistry(canonicalDescription: try FixtureFile.data(Self.frozenPath(version)))
       #expect(frozen.version == version)
       #expect(SchemaFixture.registry.incompatibilities(with: frozen) == [], "the schema cannot carry version \(version) additively")
     }

@@ -25,8 +25,6 @@ public struct StreakBoardEntry: Sendable, Hashable, Identifiable {
   public let quest: UUID
   public let name: String?
   public let streak: StreakSummary
-  /// For a run that has ended and had reached a week (`fixture-provider.ts:353`): the day it closed, the first unshielded break after the last kept day,
-  /// else the first scheduled day after it (`fixture-provider.ts:367-376`); nil when neither is known.
   public let endedOn: LocalDate?
   public let showsEnd: Bool
   /// The seven days ending on the board's date, oldest first.
@@ -35,7 +33,6 @@ public struct StreakBoardEntry: Sendable, Hashable, Identifiable {
   public var id: UUID { quest }
 }
 
-/// The active quests with the longest current runs (`fixture-provider.ts:340-358`), each with its last seven days.
 public struct StreakBoard: ReplayReadModel {
   public static let weekDays = 7
   public static let endNoteMinimumDays = 7

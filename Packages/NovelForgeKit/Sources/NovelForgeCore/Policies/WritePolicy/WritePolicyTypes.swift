@@ -1,19 +1,16 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:8
 enum OpSide: String, Sendable {
   case direct
   case card
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:10
 enum WriteHold: String, CaseIterable, Sendable {
   case none
   case turn
   case writerRead = "writer_read"
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:11
 enum CardReason: String, CaseIterable, Sendable {
   case justDiscussing = "just_discussing"
   case manualMode = "manual_mode"
@@ -28,7 +25,6 @@ enum CardReason: String, CaseIterable, Sendable {
   case dependsOnCard = "depends_on_card"
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:23
 enum AlwaysCardRule: String, CaseIterable, Sendable {
   case removal
   case action
@@ -46,13 +42,11 @@ enum AlwaysCardRule: String, CaseIterable, Sendable {
   case notebookDirection = "notebook_direction"
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:39
 public enum OpSource: String, CaseIterable, Sendable {
   case quoted
   case idea
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:56
 enum OpDisposition: Sendable, Equatable {
   case direct(index: Int, source: OpSource)
   case card(index: Int, reason: CardReason, rule: AlwaysCardRule?)
@@ -71,10 +65,8 @@ enum OpDisposition: Sendable, Equatable {
   }
 }
 
-/// The fields `loadCurrentRecords` reads for one existing record, as the reference's `Record<string, unknown>`: an absent key is `undefined`.
 typealias WritePolicyRecordFields = OrderedJSONObject
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:58
 struct WritePolicyState: Sendable {
   private let current: [JSString: WritePolicyRecordFields]
   /// Records that exist but this device cannot read: an op that writes or names one is always held for the author, and never counts as creating it.
@@ -101,19 +93,16 @@ struct WritePolicyState: Sendable {
   }
 }
 
-// apps/novel-forge-server/src/database/schemas/refinement.ts:153
 enum RefinementChatMode: String, CaseIterable, Sendable {
   case manual
   case auto
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:71
 enum IdeaHandling: String, CaseIterable, Sendable {
   case apply
   case card
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:63
 struct WritePolicyInput: Sendable {
   var ops: [ChangeOp]
   var authorMessage: String
@@ -139,7 +128,6 @@ struct WritePolicyInput: Sendable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:77
 struct ChangeSetSplit: Sendable, Equatable {
   let ops: [ChangeOp]
   let direct: [ChangeOp]

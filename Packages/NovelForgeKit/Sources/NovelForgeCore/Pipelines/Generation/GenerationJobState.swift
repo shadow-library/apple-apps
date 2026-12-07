@@ -7,7 +7,6 @@ extension RepairMode: Codable {}
 extension JudgeRoute: Codable {}
 extension GenerationVerdict: Codable {}
 
-/// generation.service.ts:282; regenerate asks with repairs on and no guidance (:272), capped by the graph's default (chapter-generation.graph.ts:66).
 struct GenerationJobPayload: Equatable, Sendable {
   let guidance: String
   let autoFix: Bool
@@ -29,7 +28,6 @@ struct GenerationJobPayload: Equatable, Sendable {
   }
 }
 
-/// Which part of the judge node a finding came from (chapter-generation.graph.ts:669-697): the stored pass is categorised by it, never by its text.
 enum FindingSource: String, Codable, Sendable {
   case continuity
   case ending
@@ -74,7 +72,6 @@ struct JudgeFact: Codable, Equatable, Sendable {
   var fact: DisclosureFact { DisclosureFact(factKey: factKey, text: text, constraintNote: constraintNote, writerNote: writerNote, terms: terms, source: source) }
 }
 
-/// A writer attempt's messages as sent, recorded in the transaction that saves the revision it produced (writer-snapshot.service.ts:76-86).
 struct PendingSnapshot: Codable, Equatable, Sendable {
   let role: WriterAttemptRole
   let attempt: Int
@@ -96,7 +93,6 @@ struct GenerationJobState: Codable, Equatable, Sendable {
     var resolved: ResolvedWordTarget { ResolvedWordTarget(min: min, max: max, aim: aim) }
   }
 
-  /// What the judge reads from the plan and the knowledge ledger, unscrubbed: the judge sees the whole forbidden list (chapter-generation.graph.ts:634).
   struct JudgeInputs: Codable, Equatable, Sendable {
     let pov: String?
     let briefBody: String?
@@ -198,7 +194,6 @@ struct GenerationJobState: Codable, Equatable, Sendable {
     expansion = Expansion(words: settled.words, passes: settled.passes, initialWords: settled.initialWords, stopped: settled.stopped)
   }
 
-  /// Another expansion pass while one is due (draft-expansion.ts:47), then the title an untitled draft asks for (chapter-generation.graph.ts:525), then the save.
   var afterWriting: GenerationStep {
     if let state = expansionState, DraftExpansion.nextRequest(state, target: pinned.target.resolved) != nil { return .expand }
     return phase == .draft && title.isEmpty ? .title : .save

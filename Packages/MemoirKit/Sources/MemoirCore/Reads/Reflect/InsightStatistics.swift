@@ -1,7 +1,6 @@
 import Foundation
 import ShadowStore
 
-/// memoir-web `InsightPeriod` (`lib/data/reflect.derive.ts:142`).
 public enum InsightPeriod: Int, Sendable, CaseIterable {
   case thirtyDays = 30
   case ninetyDays = 90
@@ -79,8 +78,6 @@ extension ReflectBodySource {
   }
 }
 
-/// memoir-web `deriveInsights` (`reflect.derive.ts:701-735`) as data: adherence with a partial counted as half, XP, spending, reasons and body trends
-/// over the period ending today, and for 30 and 90 days the same measures over the period before.
 public struct InsightStatistics: Sendable, Equatable {
   public let period: InsightPeriod
   public let window: DateSpan
@@ -99,7 +96,6 @@ public struct InsightStatistics: Sendable, Equatable {
   public let byQuest: [QuestAdherence]
   /// Monday to Sunday.
   public let byWeekday: [WeekdayAdherence]
-  /// memoir-web `weakestWeekday` (`reflect.derive.ts:587-591`): the lowest-kept weekday with entries, once at least two weekdays have them.
   public let weakestWeekday: LocalDate.Weekday?
   /// Each calendar month the period touches, the first counted from the period's start.
   public let xpByMonth: [MonthXP]
@@ -139,7 +135,6 @@ public struct InsightStatistics: Sendable, Equatable {
       } ?? [], bodyClasses: body.classes, body: body.series(in: window, minimum: (2, 2)).series)
   }
 
-  /// memoir-web `adherenceByQuest` (`reflect.derive.ts:557-571`): each quest's kept share, most kept first.
   private static func byQuest(_ counted: [QuestLogRow], names: [UUID: String]) -> [QuestAdherence] {
     var order = [UUID]()
     var grouped = [UUID: [QuestLogRow]]()
@@ -155,7 +150,6 @@ public struct InsightStatistics: Sendable, Equatable {
     }.map(\.element)
   }
 
-  /// memoir-web `xpByMonth` (`reflect.derive.ts:615-638`), stepping months as integers.
   private static func xpByMonth(_ general: ReflectGeneral, window: DateSpan) -> [MonthXP] {
     var months = [MonthXP]()
     var index = window.start.monthIndex

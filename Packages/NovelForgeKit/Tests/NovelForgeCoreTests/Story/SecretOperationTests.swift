@@ -141,7 +141,6 @@ struct SecretOperationTests {
     #expect(try await world.secret("kin") == .absent)
   }
 
-  // fact.service.ts:85: changed clues may not name a give-away term; clues and terms left as they were are not judged again
   @Test
   func shouldRefuseChangedCluesThatNameAGiveawayTerm() async throws {
     let world = try await StoryWorld.make()

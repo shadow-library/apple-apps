@@ -28,7 +28,6 @@ extension ProseMetrics {
   static let longSentenceWords = 30
   static let longParagraphWords = 120
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:270
   static let ornatePatterns: [OrnatePattern] = [
     OrnatePattern(
       label: "abstract noun doing concrete work",
@@ -79,12 +78,10 @@ extension ProseMetrics {
     return sentences.map { $0.jsTrim() }.filter { alphanumeric.test($0) }
   }
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:333
   static func splitProseParagraphs(_ body: String) -> [String] {
     body.jsSplit(lineBreakRun).map { $0.jsReplace(ProseRegex.whitespaceRunGlobal, " ").jsTrim() }.filter { !$0.isEmpty }
   }
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:342
   static func countSyllables(_ word: String) -> Int {
     let letters = word.jsToLowerCase().jsReplace(nonLetters, "")
     if letters.isEmpty { return 0 }
@@ -97,7 +94,6 @@ extension ProseMetrics {
     texts.map { (text: $0, words: countWords($0)) }.jsStableSorted { $0.words > $1.words }.map(\.text)
   }
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:354
   static func computeReadabilityMetrics(_ body: String, patterns: [OrnatePattern] = ornatePatterns) -> ReadabilityMetrics {
     let prose = ChapterProse.proseOnly(body)
     let paragraphs = splitProseParagraphs(prose)

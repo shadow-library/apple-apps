@@ -1,4 +1,3 @@
-// apps/novel-forge-server/src/modules/ai/prompts/authoring-preamble.ts
 let authoringStyle =
   #"""
   AUTHORING GUIDELINES:
@@ -19,7 +18,6 @@ private let voiceAndCanonRules =
   - Canon always wins over dramatic convenience — if the brief says the character cannot use this power, they cannot. Canon is the world's rules and what has already happened; the themes, where the story ends up, and a character's stated ideals are not rules a character must obey in a given scene.
   """#
 
-// apps/novel-forge-server/src/modules/ai/prompts/authoring-preamble.ts:17
 let authoringStylePlanning = "AUTHORING GUIDELINES:\n- Write in third-person limited, past tense, from the POV character's perspective.\n\(voiceAndCanonRules)"
 
 let editByDeletion =
@@ -31,7 +29,6 @@ let clueDiscipline =
 let systemPanels =
   #"SYSTEM PANELS: Only when canon or the chapter brief establishes an in-world system interface the characters see (status windows, quests, attributes, skills), show each message it gives as a panel: a line ```system <Title>, the message, then a line ```. Inside a panel, stats, skills and inventory go in a GFM table (a header row, then a | --- | divider row); notices are short plain lines. Narration, thoughts and dialogue stay outside panels. Every value continues from the latest one in the continuation state's establishedFacts or the recent summaries and changes only by what this chapter shows happening. Show a panel only where the message changes the scene, keep it to a few lines, and let the prose carry the drama. Never invent a system, stat or skill that canon and the brief lack, never use panels or tables in a story without one, and never fence the chapter as a whole. Panels and tables do not count toward the chapter's length. When the chapter shows stats, establishedFacts keeps one entry per stat sheet with its current values, such as "Kai: Level 3, Strength 14, Agility 12". If canon lets only its holder see the system, no one else reads, quotes or reacts to a panel unless told. Each open quest or task keeps one establishedFacts entry (name, goal, reward, any deadline) until shown completed, failed or abandoned; list stat sheets and open quests first in establishedFacts."#
 
-// apps/novel-forge-server/src/modules/ai/prompts/authoring-preamble.ts:35
 let authoringStyleRepair =
   "AUTHORING GUIDELINES:\n- Keep the point of view and tense the writing style asks for; when it sets none, write in third-person limited, past tense, from the POV character's perspective.\n\(voiceAndCanonRules)"
 

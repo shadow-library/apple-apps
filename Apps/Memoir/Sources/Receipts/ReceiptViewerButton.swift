@@ -4,7 +4,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// memoir-web's "View Receipt" on an expense's detail, opening the receipt photo in a sheet.
 struct ReceiptViewerButton: View {
   let receipt: UUID
   let subject: String
@@ -27,6 +26,5 @@ struct ReceiptViewerButton: View {
     }
   }
 
-  /// memoir-web `deleteDescription`'s addition for an expense with a receipt.
   static var deletionNote: String { String(localized: "Its receipt photo is deleted too.", table: "Receipts") }
 }

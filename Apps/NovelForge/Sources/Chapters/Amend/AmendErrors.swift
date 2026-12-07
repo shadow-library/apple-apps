@@ -19,7 +19,6 @@ enum AmendErrors {
     }
   }
 
-  // apps/novel-forge-server/src/classes/app-error-code.ts:19-27,71-74
   static func headline(code: String) -> String? {
     switch code {
     case "CHP_001": String(localized: "This chapter isn’t there any more.", table: "Amend")

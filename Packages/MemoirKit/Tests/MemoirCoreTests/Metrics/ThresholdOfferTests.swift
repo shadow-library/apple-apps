@@ -5,7 +5,6 @@ import Testing
 
 @testable import MemoirCore
 
-/// The cases of the reference's `tests/metrics/threshold-offer.spec.ts`, over the native inputs.
 @Suite("ThresholdOffers", TestTimeLimit.quick)
 struct ThresholdOfferTests {
   private static let steps = MetricReference(id: MemoirStoreFixture.uuid("0190f3a0-0000-7000-8000-0000000000e1"), metricClass: .activity)

@@ -11,7 +11,7 @@ enum ChapterPlanFixtureError: Error {
 
 enum ChapterPlanFixture {
   static func cases(_ name: String) throws -> [PlanJSON] {
-    let root = try JSONSerialization.jsonObject(with: ReferenceFixture.data("chapter-plan/chapter-plan.json")) as? PlanJSON
+    let root = try JSONSerialization.jsonObject(with: FixtureFile.data("chapter-plan/chapter-plan.json")) as? PlanJSON
     return root?[name] as? [PlanJSON] ?? []
   }
 

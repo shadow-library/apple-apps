@@ -5,9 +5,6 @@ import ShadowJobs
 import ShadowStore
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chapter-workspace/FinalizeReviewDialog.tsx:60-507 without the bridge and the undo, which phase 7 has not ported: the
-/// approved chapter's Story Bible updates by category, the author's answers, what else blocks finalize, and Finalize. While no device is running the read,
-/// its job line takes the spinner's place.
 struct FinalizeReviewDialog: View {
   let context: NovelContext
   let chapter: Int
@@ -63,7 +60,6 @@ struct FinalizeReviewDialog: View {
     )
     .onChange(of: model.isFormOpen, initial: true) { dismissGuard.hasUnsavedChanges = model.isFormOpen }
     .onChange(of: model.finalizing, initial: true) { dismissGuard.isBusy = model.finalizing }
-    // FinalizeReviewDialog.tsx:213-217: Escape closes an open form before the dialog.
     .onKeyPress(.escape) {
       guard model.isFormOpen else { return .ignored }
       model.closeForms()
@@ -120,7 +116,6 @@ struct FinalizeReviewDialog: View {
     dismiss()
   }
 
-  // finalize-review.ts:337-340
   private func title(_ presentation: FinalizePresentation?) -> Text {
     if presentation?.phase == .applied { return Text("Chapter \(chapter)’s Story Bible updates", tableName: "Finalize") }
     return Text("Finalize chapter \(chapter): what it changes in your Story Bible", tableName: "Finalize")
@@ -210,7 +205,6 @@ struct FinalizeReviewDialog: View {
         note(autoFinalizeNote(presentation))
       }
     case .failed(let failure):
-      // FinalizeReviewDialog.tsx:269-277 with the job's own error in JobsErrors' words
       ShadowCallout(
         Text("Reading the updates from this chapter failed", tableName: "Finalize"), message: Text(verbatim: JobsErrors.failure(failure)), intent: .danger
       ) { readAgain }
@@ -344,7 +338,6 @@ struct FinalizeReviewDialog: View {
     }
   }
 
-  // FinalizeReviewDialog.tsx:418-438 with finalize-review.service.ts:159-168
   private func disclosure(_ presentation: FinalizePresentation) -> some View {
     let findings = FinalizeReviewDisplay.disclosures(presentation.review?.items ?? [])
     return VStack(alignment: .leading, spacing: Spacing.space2) {
@@ -374,7 +367,6 @@ struct FinalizeReviewDialog: View {
     }
   }
 
-  // FinalizeReviewDialog.tsx:464-477
   private func autoKeep(_ presentation: FinalizePresentation) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       Text("Keep automatically from now on:", tableName: "Finalize").shadowFont(.subheadline)

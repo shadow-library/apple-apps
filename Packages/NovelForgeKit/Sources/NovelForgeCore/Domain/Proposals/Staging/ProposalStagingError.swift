@@ -2,7 +2,6 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-// apps/novel-forge-server/src/classes/app-error-code.ts:166-169
 enum ProposalStagingError: ShadowError, Equatable {
   case notAllowed(problems: [String])
   case rewriteNotPlaced(chapter: Int, reason: RewriteDropReason)
@@ -44,7 +43,6 @@ enum ProposalStagingError: ShadowError, Equatable {
   }
 }
 
-// app-error-code.ts:166-167
 public enum ProposalDecisionError: ShadowError, Equatable {
   case notFound(UUID)
   case notPending(StoredEnum<ProposalDecision>?)

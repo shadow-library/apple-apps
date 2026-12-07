@@ -4,7 +4,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/database/schemas/knowledge.ts (character_events.kind)
 public enum CharacterEventKind: String, Codable, CaseIterable, Sendable {
   case appearance
   case state
@@ -58,7 +57,6 @@ public struct CanonRelationshipEntry: Codable, Hashable, Sendable, FetchableReco
   public let note: String?
 }
 
-/// `before` and `after` are the reference's jsonb payloads as canonical JSON text, nil where it stores null.
 public struct CharacterEventEntry: Codable, Hashable, Sendable, FetchableRecord, PersistableRecord {
   public static let databaseTableName = "nf_derived_character_event"
 
@@ -88,10 +86,6 @@ private func nfc(_ key: String) -> String { key.jsNormalize(.nfc) }
 
 private func text(_ value: String?) -> JSONValue { value.map(JSONValue.string) ?? .null }
 
-/// The appearances, character states, relationships and character events the novel's winning canons keep, replayed in chapter order as
-/// apps/novel-forge-server/src/modules/finalize-review/review-event-apply.ts:190-201 applies each kept change through applyContinuityDelta
-/// (apps/novel-forge-server/src/modules/ai/graphs/apply-continuity.ts:72-354).
-/// An entity counts for a chapter only when it is live now and its `CanonBinding.liveSince` is at or before that canon's clock.
 struct CanonCharacters: Equatable {
   var appearances: [CanonAppearanceEntry] = []
   var states: [CharacterStateEntry] = []
@@ -173,7 +167,6 @@ struct CanonCharacters: Equatable {
       }
     }
 
-    // apply-continuity.ts:105-122: an appearance row is inserted once per chapter, and only an inserted one records an event
     private mutating func appear(_ entity: String, chapter: Int, clock: HLCTimestamp) {
       guard resolves(entity, at: clock) else { return }
       let key = EventKey(entity: JSString(entity), chapter: chapter, kind: .appearance, detail: JSString(""))
@@ -182,7 +175,6 @@ struct CanonCharacters: Equatable {
       record(key, entity: entity, before: nil, after: nil)
     }
 
-    // apply-continuity.ts:286-353: a reported state replaces the whole snapshot, an omitted field becoming null
     private mutating func report(_ state: ProposedChange.CharacterState, chapter: Int, clock: HLCTimestamp) {
       let entity = nfc(state.entityKey)
       guard resolves(entity, at: clock) else { return }
@@ -193,7 +185,6 @@ struct CanonCharacters: Equatable {
       record(EventKey(entity: slot, chapter: chapter, kind: .state, detail: JSString("")), entity: entity, before: before, after: reported.snapshot)
     }
 
-    // apply-continuity.ts:224-284: both ends must resolve; `before` is the newest earlier chapter's note, a second report in the same chapter keeps a note it omits
     private mutating func relate(_ relationship: ProposedChange.Relationship, chapter: Int, clock: HLCTimestamp) {
       let (entity, target, kind) = (nfc(relationship.entityKey), nfc(relationship.targetKey), nfc(relationship.kind))
       guard resolves(entity, at: clock), resolves(target, at: clock) else { return }
@@ -216,7 +207,6 @@ struct CanonCharacters: Equatable {
         before: earlier.map { edge($0.note) }, after: edge(saved.note))
     }
 
-    // apply-continuity.ts:51-70: a second event for the same (entity, chapter, kind, detail) refreshes `after` and keeps the `before` written first
     private mutating func record(_ key: EventKey, entity: String, before: JSONValue?, after: JSONValue?) {
       if let index = eventRows[key] {
         let first = events[index]

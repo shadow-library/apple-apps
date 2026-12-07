@@ -3,7 +3,6 @@ import ShadowCore
 import ShadowText
 
 extension ArtifactSubject {
-  // The hash input follows the reference's field lists (artifact-state.ts:50-199, common/content-hash.ts:21-47) over the native record, canonicalised by computeContentHash so two devices agree
   var contentHash: String {
     switch self {
     case .premise(let novel): computeContentHash(premiseHashInput(novel))
@@ -64,7 +63,6 @@ private func factHashInput(_ fact: SecretRecord) -> OrderedJSONObject {
 }
 
 extension VolumeRecord {
-  // The state is derived from the volumes' order and goals, so it stays out of the hash; the reference joins it only once it leaves not_started
   fileprivate var hashRecord: OrderedJSONObject {
     jsonRecord([
       ("volumeKey", .string(volume)), ("ordinal", optionalNumber(ordinal)), ("title", optionalText(title)), ("objective", optionalText(objective)), ("body", optionalText(body)),
@@ -73,7 +71,6 @@ extension VolumeRecord {
 }
 
 extension ChapterPlanRecord {
-  // writeMode and densityRisk are written by brief.update but are outside the reference's brief field list, so they extend the hash natively; a plan without them keeps the reference hash
   fileprivate var contentHash: String {
     let base = briefContentHash(hashRecord)
     var extras: [(String, OrderedJSON)] = []

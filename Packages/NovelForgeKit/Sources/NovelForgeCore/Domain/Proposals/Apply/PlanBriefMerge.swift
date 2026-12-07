@@ -2,15 +2,12 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-// apps/novel-forge-server/src/modules/refinement/brief-merge.ts:6: read only for a plan the op creates, and only for a field it leaves out
 struct PlanDefaults: Sendable, Equatable {
   var volume: String?
   var contentMode: StoredEnum<ContentMode>?
 }
 
 enum PlanBriefMerge {
-  /// brief-merge.ts:44: the plan as applying `update` leaves it; pure, so a plan card's preview judges what the apply would write. The plan's guidance, its
-  /// inserted mark and members this version does not know are kept from the plan it merges into.
   static func merged(_ existing: ChapterPlanContent?, _ update: BriefUpdate, defaults: PlanDefaults) -> ChapterPlanContent {
     var content = existing ?? ChapterPlanContent(body: "")
     if let title = update.title { content.title = title }

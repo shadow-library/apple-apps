@@ -9,7 +9,6 @@ nonisolated enum ChatAnswerBlock: Equatable, Sendable {
   /// Its record, or a passage it points at, cannot be read here (chat_turn.message_not_answerable).
   case unreadable
 
-  /// `novelMode` is what a message with no recorded mode follows (chat-selection.ts:22); `unrestrictedAvailable` is the engine's.
   static func of(_ message: ChatTranscriptMessage, novelMode: ContentMode, unrestrictedAvailable: Bool) -> ChatAnswerBlock? {
     guard let record = message.record, record.role == .known(.user), !message.row.hasUnreadableContexts else { return .unreadable }
     if message.isCovered { return .folded }

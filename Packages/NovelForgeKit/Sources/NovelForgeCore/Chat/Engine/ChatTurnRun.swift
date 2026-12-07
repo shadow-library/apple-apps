@@ -7,16 +7,12 @@ import ShadowStore
 import ShadowText
 import Synchronization
 
-// apps/novel-forge-server/src/modules/refinement/chat.service.ts:119
 private let maxLookupRounds = 3
 
-// chat.service.ts:367
 private let lookupBudgetExhausted = "\n\nLookup budget exhausted — answer with what you have; do not request more lookups."
 
-// apps/novel-forge-server/src/modules/ai/prompts/chat-refine.prompt.ts:76
 private let role = "chat"
 
-/// Native: the reference appends its reply before staging, so a staging failure leaves the reply without its cards and says nothing.
 let stagingFailedNote = "The changes this reply suggests could not be saved — ask again to see them."
 let unlinkedFailureCode = "chat_turn.unlinked"
 let recoveryUnavailableCode = "chat_turn.recovery_unavailable"
@@ -78,7 +74,6 @@ final class ChatTurnRun: Sendable {
 
   private var store: VaultStore { engine.store }
 
-  /// chat.service.ts:329-331: not awaited, it overlaps the turn; its ledger ids join the reply only when it finished first.
   func nameSession(router: TaskRouter) {
     let naming = engine.name(ChatSessionNaming(basis), router: router)
     Task.detached { [self] in
@@ -123,7 +118,6 @@ final class ChatTurnRun: Sendable {
 
   // MARK: asking
 
-  // chat.service.ts:349-396
   private func ask() async throws(ChatTurnStop) -> ChatTurnSettled {
     let call = try await routed()
     begun.withLock { $0.call = call }
@@ -149,10 +143,8 @@ final class ChatTurnRun: Sendable {
       output = try await invoke(call, rounds: &rounds, calls: &carry.calls)
       settledCount = rounds.count
     }
-    // chat.service.ts:373
     if !(output.lookups ?? []).isEmpty { output = ChatRefineOutput(reply: output.reply) }
 
-    // chat.service.ts:375-394
     let requested: [String] = NegationEchoDetector.shared?.requestedNegations(basis.authorWords) ?? []
     let exempt = Set(requested.map { JSString($0) })
     output = guarded(output)
@@ -202,11 +194,8 @@ final class ChatTurnRun: Sendable {
     }
   }
 
-  /// One structured call with its own relay (model-router.service.ts:442-451); a keyed turn keeps a repair's exchange in its rounds, as the reference's
-  /// `onRepair` does (chat.service.ts:347).
   private func invoke(_ call: RoutedCall, rounds: inout [PromptMessage], calls: inout [UUID]) async throws(ChatTurnStop) -> ChatRefineOutput {
     let unrestricted = basis.contentMode == .unrestricted
-    // model-router.service.ts:464: an unrestricted call is held to the hard line on its inputs before it is sent
     if unrestricted, let hit = screenTexts(inputScreens(screenedInput(rounds))) { throw .failed(ChatTurnFailures.hardLine(hit)) }
     let parts = ChatRefineRequestParts(
       scopeInstructions: chatScopeInstructions(ChatLookups.tools), stableContext: basis.stableContext, history: basis.history, turn: basis.parts, rounds: rounds)
@@ -226,7 +215,6 @@ final class ChatTurnRun: Sendable {
           if keyed, case .repair = attempt.purpose {
             repairs = attempt.request.messages.dropFirst(sent).map { PromptMessage($0.role == .assistant ? .assistant : .user, $0.text) }
           }
-        // a stop ends the call as a failed attempt, and the stopped turn keeps what it wrote (apps/novel-forge-web/src/features/chat/StreamedTurn.tsx:28)
         case .completed(.failed) where control.stop == nil:
           stream.relay(relay.restart())
         case .textDelta:
@@ -247,7 +235,6 @@ final class ChatTurnRun: Sendable {
       stream.relay(relay.restart())
       throw .failed(TurnFailure(code: ChatTurnFailures.unreadableReplyCode, message: ChatTurnFailures.unreadableReply))
     }
-    // model-router.service.ts:761-781: what an unrestricted model wrote is screened before anything keeps it, and what it showed is voided
     if unrestricted, let hit = screenTexts(outputScreens(json, role: role)) {
       stream.relay(relay.restart())
       throw .failed(ChatTurnFailures.hardLine(hit))
@@ -256,7 +243,6 @@ final class ChatTurnRun: Sendable {
     return output
   }
 
-  // model-router.service.ts:464 reads the prompt's input variables; the turn's are chat-refine.prompt.ts:31-48's
   private func screenedInput(_ rounds: [PromptMessage]) -> OrderedJSONObject {
     OrderedJSONObject([
       ("scopeInstructions", .string(chatScopeInstructions(ChatLookups.tools))), ("stableContext", .string(basis.stableContext)),
@@ -265,7 +251,6 @@ final class ChatTurnRun: Sendable {
     ])
   }
 
-  // apps/novel-forge-server/src/modules/refinement/chat-lookup.service.ts:51-118
   private func lookUp(_ requested: [ChatLookup], round: Int, service: ChatLookupService, counts: inout ChatLookupCounts) async throws(ChatTurnStop) -> ChatLookupRound {
     if Task.isCancelled || control.stop != nil { throw .stopped }
     for lookup in requested {
@@ -293,7 +278,6 @@ final class ChatTurnRun: Sendable {
     return results
   }
 
-  // chat.service.ts:368: `JSON.stringify({ reply, lookups })`
   private static func lookupRequest(_ output: ChatRefineOutput) -> String {
     let lookups = (output.lookups ?? []).map { lookup in
       OrderedJSON.object(OrderedJSONObject([("tool", .string(lookup.tool))] + (lookup.args.map { [("args", OrderedJSON.object($0))] } ?? [])))
@@ -301,18 +285,15 @@ final class ChatTurnRun: Sendable {
     return OrderedJSON.object(OrderedJSONObject([("reply", .string(output.reply)), ("lookups", .array(lookups))])).jsonText
   }
 
-  // chat.service.ts:381: `JSON.stringify({ reply, changeSet })`, which leaves out an absent change set
   private static func changeSetReply(_ output: ChatRefineOutput) -> String {
     let changeSet = output.changeSet.map { [("changeSet", OrderedJSON.array($0.map(OrderedJSON.object)))] } ?? []
     return OrderedJSON.object(OrderedJSONObject([("reply", .string(output.reply))] + changeSet)).jsonText
   }
 
-  // chat.service.ts:296
   private func guarded(_ output: ChatRefineOutput) -> ChatRefineOutput {
     withLaterPlansRouted(withheldProse(output), organise: basis.organise)
   }
 
-  // chat.service.ts:121-130
   private func withheldProse(_ output: ChatRefineOutput) -> ChatRefineOutput {
     guard !basis.proseEdits, let changeSet = output.changeSet, !changeSet.isEmpty else { return output }
     let (kept, withheld) = withoutProseEditOps(changeSet)
@@ -320,7 +301,6 @@ final class ChatTurnRun: Sendable {
     return ChatRefineOutput(reply: "\(output.reply)\n\n\(proseWithheldNote(changeSet))", changeSet: kept.isEmpty ? nil : kept, question: output.question)
   }
 
-  /// chat.service.ts:506-514: a check that cannot run stages without its warnings. Drafts are read through this device's working copies.
   private func negationWarnings(_ output: ChatRefineOutput, exempt: Set<JSString>) async -> [String] {
     guard let changeSet = output.changeSet, !changeSet.isEmpty,
       let ops = try? parseOptionalChangeSet(.array(changeSet.map(OrderedJSON.object)), allowedOps: hubAllowedOps), !ops.isEmpty
@@ -341,10 +321,6 @@ final class ChatTurnRun: Sendable {
 
   // MARK: finishing
 
-  /// chat.service.ts:447-487 in two steps: the staging (its own transactions) with the reply's id, then the reply appended in one transaction with its
-  /// exchange and the end of the local turn. What staging left is saved first, and staging never runs twice for one reply: a run that starts from a saved
-  /// answer first reads which staging transactions committed, and fails rather than stage when it cannot read them. A chat deleted while the turn ran, here
-  /// or on another device, stages nothing and takes no reply, and what this device kept of it goes in the reply's transaction instead.
   private func finish(_ answer: ChatTurnSettled) async -> Ending {
     var outcome = staged
     if outcome == nil, settled != nil {
@@ -400,7 +376,6 @@ final class ChatTurnRun: Sendable {
     } catch {
       stream.requeue(pending)
       ChatTurnEngine.logger.error("Could not append a turn's reply code=\(error.code, privacy: .public)")
-      // turn-proposals.ts:19 (the reference's UNLINKED case): the author's words applied, but no reply names them
       guard result.appliedProposal == nil else { return .failed(TurnFailure(code: unlinkedFailureCode, message: unlinkedNote)) }
       return .failed(ChatTurnFailures.failure(error))
     }
@@ -409,7 +384,6 @@ final class ChatTurnRun: Sendable {
     return .answered
   }
 
-  // chat.service.ts:479; a staging that throws still leaves the reply, with the reasons it gathered (F18's retry notes) and a line saying so
   private func stage(_ answer: ChatTurnSettled) async -> ChatTurnStaged {
     let request = TurnStagingRequest(
       novel: basis.novel, session: basis.session, reply: basis.reply, replyText: answer.reply, changeSet: answer.changeSet, authorMessage: basis.authorWords,
@@ -429,10 +403,6 @@ final class ChatTurnRun: Sendable {
 
   private struct RecoveryUnavailable: Error {}
 
-  /// What a run that stopped after staging committed and before it saved the result had staged, from the steps recorded in the staging transactions:
-  /// nil when nothing committed. The last step's notes are the reply's, as the staging would have ended there; cards that were to follow an applied side
-  /// and whose step never committed are said to be missing, as when their transaction fails (turn-proposals.ts:160). A step recorded without notes says
-  /// only that.
   private func recoveredStaging() async -> Result<ChatTurnStaged?, RecoveryUnavailable> {
     let reply = basis.reply
     let read: [TurnStagingMark]?

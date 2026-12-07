@@ -14,7 +14,6 @@ struct ResolvedWordTarget: Equatable, Sendable {
   let max: Double
   let aim: Double
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:55
   static func resolve(_ project: WordTargetSource? = nil) -> ResolvedWordTarget {
     let min = project?.wordTargetMin ?? defaultMin
     let max = project?.wordTargetMax ?? defaultMax

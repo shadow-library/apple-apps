@@ -11,7 +11,6 @@ enum EditorStatus: Equatable {
   case deleted
   case failed(PresentedError)
 
-  // platform/apps/novel-forge-web/src/lib/chapter-editor.ts:leaveWarning
   var leaveWarning: String {
     switch self {
     case .conflict:

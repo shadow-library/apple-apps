@@ -3,7 +3,6 @@ import Testing
 
 @testable import MemoirCore
 
-/// `Fixtures/money/vectors.json`: money in the game, which the reference does not have, against outcomes worked out by hand.
 @Suite("Memoir money replay vectors", TestTimeLimit.quick)
 struct MoneyReplayVectorTests {
   @Test func shouldGiveEveryVectorAReasonAndAnOutcomePerStep() throws {

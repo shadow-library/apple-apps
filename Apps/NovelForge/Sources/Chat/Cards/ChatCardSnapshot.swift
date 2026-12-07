@@ -3,7 +3,6 @@ import NovelForgeCore
 import ShadowCore
 import ShadowStore
 
-/// TurnProposalCard.tsx:115, with `conflicted` derived at read time and `reverted` once every content change is undone (proposal.service.ts:297).
 enum ChatCardStatus: Equatable {
   case pending
   case conflicted
@@ -72,12 +71,10 @@ nonisolated struct ChatCardSnapshot: Equatable, Sendable {
 
   func state(of index: Int) -> ProposalChangeEntryState? { entry(index)?.state }
 
-  /// progress-panel-view.ts:293: Forge's idea by the source the first applier recorded for it.
   func isIdea(_ index: Int) -> Bool {
     guard let sources = application?.sources, sources.indices.contains(index) else { return false }
     return sources[index] == .known(.idea)
   }
 
-  /// A content change that stands applied and holds its undo (proposal.service.ts:297).
   var isRevertible: Bool { change?.isRevertible == true }
 }

@@ -1,7 +1,5 @@
 import Foundation
 
-/// `quick-logs-commands.service.ts`: the first log of a kind on the account's day earns its reward once, keyed `<kind>_<date>`; a backdated entry, or
-/// one a scheduled quest of the same module could take, earns nothing, so the quest's own completion carries the reward.
 extension ReplayState {
   mutating func logFirstOfDay(
     _ id: UUID, _ source: QuickLogSource, on date: LocalDate, link: QuestModuleLink, type: HeroEventType, in context: ApplyContext

@@ -3,7 +3,6 @@ import ShadowText
 /// A content word as UTF-16 code units: a bigram of a spaceless run can hold half a surrogate pair, which no Swift string keeps.
 typealias QuoteToken = [UInt16]
 
-// apps/novel-forge-server/src/modules/refinement/write-policy.ts:259
 struct AuthorWords: Sendable, Equatable {
   let stated: Set<QuoteToken>
   let hedged: Set<QuoteToken>
@@ -27,7 +26,6 @@ struct QuoteRule: Sendable {
   let word: JSRegex
   let possessive: JSRegex
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:165
   init() throws(JSRegexError) {
     hedgeCue = try JSRegex(
       #"\b(if|maybe|perhaps|might|could|probably|possibly|wonder|whether|suppose|imagine|not sure|or should)\b|也许|或许|可能|大概|如果|要是|もし|かもしれ|たぶん|多分|아마|만약"#
@@ -47,7 +45,6 @@ struct QuoteRule: Sendable {
     possessive = try JSRegex("'s$")
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:183
   func normaliseForQuote(_ text: String) -> String {
     text.jsNormalize(.nfkc).jsToLowerCase()
       .jsReplace(singleQuotes, "'")
@@ -57,12 +54,10 @@ struct QuoteRule: Sendable {
       .jsTrim()
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:194
   func trimQuoteMarks(_ quote: String) -> String {
     quote.jsReplace(quoteMarks, "")
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:210
   func contentTokens(_ text: String) -> [QuoteToken] {
     let normalised = normaliseForQuote(text)
     let units = normalised.jsCodeUnits
@@ -74,24 +69,20 @@ struct QuoteRule: Sendable {
     return spaced + spaceless
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:221
   func splitSentences(_ text: String) -> [String] {
     text.jsSplit(sentenceBreak).map(normaliseForQuote).filter { !$0.isEmpty }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:229
   func sentenceIsTentative(_ sentence: String) -> Bool {
     sentence.jsReplace(trailingClosers, "").jsEndsWith("?") || hedgeCue.test(sentence) || rejectionCue.test(sentence)
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:234
   func quoteFoundIn(_ quote: String, _ text: String) -> Bool {
     let needle = normaliseForQuote(trimQuoteMarks(quote))
     if contentTokens(needle).count < WritePolicyTables.minQuoteWords { return false }
     return normaliseForQuote(text).jsIncludes(needle)
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:241
   func quoteIsTentative(_ quote: String, _ text: String) -> Bool {
     let needle = normaliseForQuote(trimQuoteMarks(quote))
     let candidates = splitSentences(text) + [normaliseForQuote(text)]
@@ -103,7 +94,6 @@ struct QuoteRule: Sendable {
     return asked || negationCue.test(clause) || rejectionCue.test(after)
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:266
   func authorWords(_ vocabulary: String) -> AuthorWords {
     let sentences = splitSentences(vocabulary)
     let tentative = sentences.map(sentenceIsTentative)
@@ -112,14 +102,12 @@ struct QuoteRule: Sendable {
     return AuthorWords(stated: stated, hedged: hedged)
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:198
   private static func stem(_ word: String) -> String {
     if word.jsLength > 4, word.jsEndsWith("ies") { return "\(word.jsSlice(0, -3))y" }
     if word.jsLength > 4, word.jsEndsWith("s"), !word.jsEndsWith("ss") { return word.jsSlice(0, -1) }
     return word
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:205
   private static func bigrams(_ run: ArraySlice<UInt16>) -> [QuoteToken] {
     if run.count < 2 { return [Array(run)] }
     return zip(run, run.dropFirst()).map { [$0, $1] }

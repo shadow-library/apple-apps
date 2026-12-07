@@ -67,7 +67,7 @@ struct ChangeSetVocabularyParityTests {
 
 struct ChangeSetRefsParityTests {
   private static func cases() throws -> [ChangeSetRefsCase] {
-    try ReferenceFixture.decode(ChangeSetRefsFixture.self, from: "change-set/refs.json").cases
+    try FixtureFile.decode(ChangeSetRefsFixture.self, from: "change-set/refs.json").cases
   }
 
   private static func ops(_ item: ChangeSetRefsCase) throws -> [ChangeOp] {

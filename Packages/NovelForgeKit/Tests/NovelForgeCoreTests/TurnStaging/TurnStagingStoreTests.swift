@@ -66,7 +66,6 @@ private func movedWhy(_ chapter: Int) -> String? {
   ProposalStagingError.approvalOverMovedDraft(chapter: chapter).errorDescription
 }
 
-// apps/novel-forge-server/src/modules/refinement/turn-proposals.ts:127-174 and chat-turn-staging.service.ts:46-149 over the store
 @Suite("Turn staging over the store")
 struct TurnStagingStoreTests {
   @Test func shouldApplyTheAuthorsWordsAndStageTheRestAsOneCardAfterwards() async throws {
@@ -130,7 +129,6 @@ struct TurnStagingStoreTests {
     #expect(try await book.livePlan(4)?.contentMode == .known(.unrestricted))
   }
 
-  // turn-proposals.ts:154-156: the direct card is rolled back with its transaction, so only the cards stand and nothing was applied
   @Test func shouldTurnEveryOpIntoACardWhenTheAutomaticApplyIsRefusedLeavingNoOtherProposal() async throws {
     let book = try await StagingWorld.book()
     let ghostMilestone = #"{"op":"milestone.upsert","milestoneKey":"heist","label":"The heist","subjectEntityKey":"nobody"}"#
@@ -216,7 +214,6 @@ struct TurnStagingStoreTests {
     #expect(try await book.proposalCount() == 0)
   }
 
-  // chat-turn-staging.service.ts:132
   @Test func shouldLeaveOutAnIdeaTheAuthorTurnedDownAndSaySo() async throws {
     let book = try await StagingWorld.book()
     let first = try await book.turn(try Turn.request(Turn.kael, novel: book.novel, mode: .manual, now: book.clock.now))
@@ -233,7 +230,6 @@ struct TurnStagingStoreTests {
     #expect(alongside.cardProposal == nil && alongside.applyNote == ideasDroppedNote)
   }
 
-  // turn-proposals.ts:126: a later turn's card replaces the session's earlier one on the same record, so the session never holds two overlapping pending cards
   @Test func shouldReplaceTheSessionsEarlierCardOnTheSameRecord() async throws {
     let book = try await StagingWorld.book()
     let first = try await book.turn(try Turn.request(Turn.kael, novel: book.novel, mode: .manual, now: book.clock.now))
@@ -243,7 +239,6 @@ struct TurnStagingStoreTests {
     #expect(try await book.pendingCards() == [try #require(second.cardProposal)])
   }
 
-  // turn-proposals.ts:146-148. The write policy keeps an undating fact a card, so the split that sends one to the direct side is built by hand.
   @Test func shouldStageEveryOpAsOneCardWhenTheDirectSideRaisesAWarningOfItsOwn() async throws {
     let book = try await StagingWorld.book()
     let ops = try changeOps(#"{"op":"fact.upsert","factKey":"heir","revealChapter":null}"#, Turn.removeRise)
@@ -259,7 +254,6 @@ struct TurnStagingStoreTests {
     #expect(try await book.proposalCount() == 1)
   }
 
-  // turn-proposals.ts:108: a Notebook entry this device cannot read may be the rejection of this very idea, so no idea applies
   @Test func shouldKeepEveryIdeaACardWhenANotebookEntryCannotBeRead() async throws {
     let control = try await StagingWorld.book()
     #expect(try await control.turn(try Turn.request(Turn.kael, novel: control.novel, now: control.clock.now)).appliedProposal != nil)
@@ -344,7 +338,6 @@ struct TurnStagingStoreTests {
     #expect(result.replyNote == [movedWhy(3), movedWhy(4)].compactMap { $0 }.joined(separator: "\n\n"))
   }
 
-  // turn-proposals.ts:171-172: why an approval was left out still reaches the reply when the card then fails for another reason
   @Test func shouldCarryWhyAnApprovalWasLeftOutWhenTheCardThenFails() async throws {
     let book = try await StagingWorld.workspace()
     try await movedHead(3, in: book)
@@ -375,7 +368,6 @@ struct TurnStagingStoreTests {
     #expect(result.replyNote == "Forge left out a passage rewrite:\n- A passage in chapter 3: \(RewriteDropReason.unreadable.why).")
   }
 
-  // chat-turn-staging.service.ts:111: a turn held whole goes through the split, where the organise action is a card like any action
   @Test func shouldSplitAnOrganiseTurnTheWarningsHoldWhole() async throws {
     let book = try await StagingWorld.book()
     let result = try await book.turn(try Turn.request(Turn.organise, novel: book.novel, organise: .start, warnings: ["echo"], now: book.clock.now))

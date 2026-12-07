@@ -2,7 +2,6 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-/// A subscription's validated cycle. A custom interval of zero or less is refused, where the reference stops the due date from moving.
 public struct BillingTerms: Hashable, Sendable {
   public let frequency: SubscriptionFrequency
   public let cycle: SubscriptionCycle
@@ -31,7 +30,6 @@ public struct BillingTerms: Hashable, Sendable {
     try self.init(frequency: subscription.frequency, customIntervalDays: subscription.customIntervalDays, billingDay: subscription.billingDay)
   }
 
-  /// apps/memoir-server/src/modules/finance/finance-commands.service.ts:100-106, in integer division that truncates toward zero as `BigInt` does.
   public func monthlyEquivalentMinor(of amountMinor: Int64) throws(FinanceError) -> Int64 {
     let amount = Int128(amountMinor)
     let monthly: Int128 =
@@ -69,10 +67,6 @@ public struct CycleConfirmation: Hashable, Sendable {
   }
 }
 
-/// Derived from the owner's anchor date and the confirmed cycles, never stored. The latest confirmed billing date wins whatever order the confirmations
-/// arrive in; one before the anchor (the owner moved the due date forward) leaves the anchor as the next due date. Unlike the reference's
-/// `subscription.update`, which sets `nextDueDate` outright, an anchor moved to or before the latest confirmed billing date is ignored and the next due
-/// date stays the cycle after that billing date.
 public struct SubscriptionSchedule: Hashable, Sendable {
   public let nextDue: LocalDate
   public let lastConfirmed: LocalDate?
@@ -104,12 +98,6 @@ public enum SubscriptionCycles {
       cycle: seed, loggedAtMillis: loggedAtMillis)
   }
 
-  /// Writes the cycle's expense in the transaction that appends the confirm command, with its rate captured. Returns `nil` when this device already
-  /// holds the cycle's expense in any state, so confirming again here never re-inserts an expense the owner deleted (the reference re-inserts it).
-  /// Unlike the reference, the expense does not copy the subscription's note: the seed is first-writer and would keep it past the expense's deletion.
-  /// A device that has not received the expense yet writes it again under the same derived id, but only its first-writer fields (the seed, currency,
-  /// rate and logging time) and no removal, so whatever its clock it neither restores an expense the owner deleted elsewhere nor reverts an edit made
-  /// there; two seeds of one cycle settle on the earlier. It purges no change record: any it holds for the expense were written elsewhere.
   @discardableResult
   public static func confirm(_ confirmation: CycleConfirmation, loggedAtMillis: Int64, in transaction: inout WriteTransaction) throws(FinanceError) -> ExpenseRecord? {
     let reading: MemoirReading<MemoirEntry<SubscriptionRecord>>

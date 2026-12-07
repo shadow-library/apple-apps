@@ -28,12 +28,10 @@ private func hash(ofCodeUnits units: [UInt16]) -> String {
   sha256Hex(String(decoding: units, as: UTF16.self))
 }
 
-// apps/novel-forge-server/src/modules/generation/passage-anchor.ts:21
 func passageHash(_ passage: String) -> String {
   hash(ofCodeUnits: passage.jsCodeUnits)
 }
 
-// apps/novel-forge-server/src/modules/generation/passage-anchor.ts:25
 func anchorContext(_ body: String, start: Int, end: Int) -> (contextBefore: String, contextAfter: String) {
   (
     contextBefore: JSText.string(fromCodeUnits: body.jsSliceCodeUnits(max(0, sum(start, -anchorContextChars)), start)),
@@ -47,7 +45,6 @@ private func surroundedAt(_ body: String, _ anchor: PassageAnchor, start: Int, e
   return body.jsSliceCodeUnits(max(0, sum(start, -before.count)), start) == before && body.jsSliceCodeUnits(end, sum(end, after.count)) == after
 }
 
-// apps/novel-forge-server/src/modules/generation/passage-anchor.ts:41
 func locatePassage(_ body: String, anchor: PassageAnchor) -> PassageLocation {
   let units = body.jsCodeUnits
   let inPlace = hash(ofCodeUnits: body.jsSliceCodeUnits(anchor.start, anchor.end)) == anchor.passageHash
@@ -65,14 +62,12 @@ func locatePassage(_ body: String, anchor: PassageAnchor) -> PassageLocation {
 private let leadingWhitespace = try? JSRegex(#"^\s*"#)
 private let trailingWhitespace = try? JSRegex(#"\s*$"#)
 
-// apps/novel-forge-server/src/modules/generation/passage-anchor.ts:50
 func fitReplacement(_ passage: String, _ replacement: String) -> String {
   let leading = leadingWhitespace?.exec(passage)?.text ?? ""
   let trailing = trailingWhitespace?.exec(passage)?.text ?? ""
   return "\(leading)\(replacement.jsTrim())\(trailing)"
 }
 
-// apps/novel-forge-server/src/modules/generation/passage-anchor.ts:56
 func replacePassage(_ body: String, start: Int, end: Int, replacement: String) -> String {
   JSText.string(fromCodeUnits: body.jsSliceCodeUnits(0, start) + replacement.jsCodeUnits + body.jsSliceCodeUnits(end))
 }

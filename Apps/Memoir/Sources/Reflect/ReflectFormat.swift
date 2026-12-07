@@ -28,7 +28,6 @@ nonisolated enum ReflectFormat {
     return symbols[weekday.rawValue % 7]
   }
 
-  /// A month's short name, with a two-digit year where the reference adds one (`monthLabel`).
   static func month(year: Int, month: Int, withYear: Bool) -> String {
     guard let first = LocalDate(year: year, month: month, day: 1) else { return "\(year)-\(month)" }
     let style = Date.FormatStyle(timeZone: utc).month(.abbreviated)

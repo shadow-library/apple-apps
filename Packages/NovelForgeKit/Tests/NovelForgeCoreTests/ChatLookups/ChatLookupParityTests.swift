@@ -80,7 +80,7 @@ struct ChatLookupParityTests {
   }
 
   @Test func shouldTraceArgumentsAsTheReferenceDoes() throws {
-    let file = try ReferenceFixture.data("chat-lookups/chat-lookups.json")
+    let file = try FixtureFile.data("chat-lookups/chat-lookups.json")
     let root = try #require(try OrderedJSON(parsing: String(decoding: file, as: UTF8.self)).objectValue)
     let cases = try #require(root["trace"]?.arrayValue)
     #expect(cases.count > 100)

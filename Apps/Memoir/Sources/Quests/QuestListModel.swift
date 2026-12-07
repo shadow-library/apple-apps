@@ -18,7 +18,6 @@ nonisolated struct QuestListing: ReplayReadModel {
 
   var isSearching: Bool { !shown.search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
-  /// How many quests the filter holds before the search narrows it (`filterNote`, `quest-list-screen.tsx:30-36`).
   var inFilter: Int {
     switch shown.filter {
     case .active: all.entries.count { $0.quest.isActive }

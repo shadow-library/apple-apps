@@ -10,7 +10,6 @@ enum ChatTraceValue: Equatable, Sendable {
   case count(Double)
 }
 
-/// The keys of a lookup's arguments that its label reads, in the reference's order; never the lookup's result.
 struct ChatTraceArgs: Equatable, Sendable {
   struct Entry: Equatable, Sendable {
     let key: String
@@ -24,10 +23,8 @@ struct ChatTraceArgs: Equatable, Sendable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat-turn-trace.ts:11
 private let countKeys: Set<String> = ["chapter", "from", "to", "part"]
 
-// apps/novel-forge-server/src/modules/refinement/chat-turn-trace.ts:27
 private let traceKeys: [String: [String]] = [
   "get_bible_document": ["slug", "section"],
   "get_brief": ["chapter"],
@@ -49,12 +46,10 @@ private let traceKeys: [String: [String]] = [
 private let queryLimit = 40
 private let textLimit = 120
 
-// apps/novel-forge-server/src/modules/refinement/chat-turn-trace.ts:51
 private func clipped(_ value: String, limit: Int) -> String {
   value.jsLength > limit ? "\(value.jsSlice(0, limit).jsTrimEnd())…" : value
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat-turn-trace.ts:55
 private func traceValue(_ key: String, _ value: OrderedJSON?) -> ChatTraceValue? {
   if countKeys.contains(key) {
     guard let number = value?.numberValue, number.isFinite else { return nil }
@@ -64,7 +59,6 @@ private func traceValue(_ key: String, _ value: OrderedJSON?) -> ChatTraceValue?
   return .text(clipped(text.jsTrim(), limit: key == "query" ? queryLimit : textLimit))
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat-turn-trace.ts:61
 func traceArgs(tool: String, args: OrderedJSONObject) -> ChatTraceArgs {
   let keys = traceKeys.first { $0.key.jsEquals(tool) }?.value ?? []
   return ChatTraceArgs(entries: keys.compactMap { key in traceValue(key, args[key]).map { ChatTraceArgs.Entry(key: key, value: $0) } })

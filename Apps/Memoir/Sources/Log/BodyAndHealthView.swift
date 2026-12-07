@@ -4,8 +4,6 @@ import ShadowDesignSystem
 import ShadowStore
 import SwiftUI
 
-/// `features/quick-logs/health-screen.tsx`: the quests a metric's day can complete, each metric's day and last 14 days, Apple Health, and the owner's own
-/// metrics.
 struct BodyAndHealthView: View {
   @State private var model: BodyAndHealthModel
   @State private var editing: MetricEditing?

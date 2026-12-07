@@ -67,10 +67,8 @@ func expectContentRoundTrip(_ book: ChapterBook, _ call: ContentCall, through ro
 
 private let world = BiblePageSection.world
 
-// apps/novel-forge-server/src/modules/refinement/apply/bible-document.handler.ts, entity.handler.ts and tests/refinement/proposal-apply-op-undo.spec.ts
 @Suite("Bible handlers", TestTimeLimit.standard)
 struct BibleHandlerTests {
-  // bible-document.handler.ts:27-33
   @Test func shouldCreateAPageAsGivenWithoutDerivingATitle() async throws {
     let book = try await ChapterBook.make()
     let step = try await book.perform(try draftCall(##"{"op":"bible_document.upsert","section":"world","slug":"city","body":"# The Drowned City\nBells."}"##)).get()
@@ -82,7 +80,6 @@ struct BibleHandlerTests {
     #expect(step.inverse == (try inverseObject(#"{"op":"bible_document.remove","section":"world","slug":"city"}"#)))
   }
 
-  // bible-document.handler.ts:36: an undefined column drops out of the upsert's set
   @Test func shouldKeepTheFrontmatterOrBodyAnUpsertLeavesOutOfAnExistingPage() async throws {
     let book = try await ChapterBook.make()
     let novel = book.novel
@@ -94,7 +91,6 @@ struct BibleHandlerTests {
     #expect(try await book.page(world, "city")?.content == PageContent(frontmatter: ["tags": .array(["port"])], body: "New."))
   }
 
-  // bible-document.handler.ts:37 (setWhere)
   @Test func shouldWriteNoRevisionForAPageTheUpsertLeavesAsItWas() async throws {
     let book = try await ChapterBook.make()
     let novel = book.novel
@@ -114,7 +110,6 @@ struct BibleHandlerTests {
     #expect(try await book.page(world, "city")?.content.body?.jsEquals("cafe\u{301}") == true)
   }
 
-  // bible-document.handler.ts:60
   @Test func shouldRefuseRemovingAPageThatIsNotThereAsDOC001() async throws {
     let book = try await ChapterBook.make()
     let outcome = try await book.perform(try draftCall(#"{"op":"bible_document.remove","section":"world","slug":"city"}"#))
@@ -168,7 +163,6 @@ struct BibleHandlerTests {
     try await expectContentRoundTrip(book, try draftCall(#"{"op":"bible_document.upsert","section":"world","slug":"city","body":"Once more."}"#), through: .bible)
   }
 
-  // entity.handler.ts:30
   @Test(arguments: [#"{"op":"entity.upsert","entityKey":"ada","type":"character"}"#, #"{"op":"entity.upsert","entityKey":"ada","type":"character","name":""}"#])
   func shouldRefuseANewEntityWithoutAName(_ json: String) async throws {
     let book = try await ChapterBook.make()
@@ -176,7 +170,6 @@ struct BibleHandlerTests {
     #expect(try await book.entity("ada") == nil)
   }
 
-  // entity.handler.ts:47 and proposal-apply-op-undo.spec.ts:19
   @Test func shouldCreateAGeneratedEntityWhoseUndoRemovesIt() async throws {
     let book = try await ChapterBook.make()
     let step = try await book.perform(try draftCall(#"{"op":"entity.upsert","entityKey":"ren","type":"character","name":"Ren","notes":"Waits below."}"#)).get()
@@ -187,7 +180,6 @@ struct BibleHandlerTests {
     #expect(step.inverse == (try inverseObject(#"{"op":"entity.remove","entityKey":"ren"}"#)))
   }
 
-  // proposal-apply-op-undo.spec.ts:105, :120, :186: an edit keeps the name it leaves out, its undo empties what it filled, its redo fills it again
   @Test func shouldEditOnlyTheFieldsTheOpNamesAndPutThemBackOnUndo() async throws {
     let book = try await ChapterBook.make()
     let novel = book.novel
@@ -207,7 +199,6 @@ struct BibleHandlerTests {
     #expect(try await book.entity("ada")?.notes == "Ada keeps the slip in her boot.")
   }
 
-  // entity.handler.ts:33
   @Test func shouldTakeTheTypeTheOpNames() async throws {
     let book = try await ChapterBook.make()
     let call = try draftCall(#"{"op":"entity.upsert","entityKey":"mara","type":"faction"}"#)
@@ -218,7 +209,6 @@ struct BibleHandlerTests {
     #expect(try await book.entity("mara")?.type == .known(.character))
   }
 
-  // entity.handler.ts:57
   @Test func shouldRefuseRemovingAnEntityThatIsNotThereAsRFN004() async throws {
     let book = try await ChapterBook.make()
     #expect(applyRefusal(try await book.perform(try draftCall(#"{"op":"entity.remove","entityKey":"ada"}"#))) == .notAllowed)
@@ -237,7 +227,6 @@ struct BibleHandlerTests {
     #expect(ada.significance == .known(.major))
   }
 
-  // entity.handler.ts:47: a removed key the chat names again is inserted anew
   @Test func shouldCreateAnEntityAnApplyWritesOverARemovedOneAfresh() async throws {
     let book = try await ChapterBook.make()
     let novel = book.novel
@@ -299,7 +288,6 @@ struct BibleHandlerTests {
     try await expectContentRoundTrip(book, try draftCall(#"{"op":"entity.upsert","entityKey":"ada","type":"faction","name":"The Ada"}"#), through: .bible)
   }
 
-  // entity.service.ts and Entities.create refuse these on the author's path, so the chat cannot write them either
   @Test(arguments: [
     #"{"op":"bible_document.upsert","section":"world","slug":"","body":"x"}"#, #"{"op":"bible_document.remove","section":"world","slug":""}"#,
     #"{"op":"entity.upsert","entityKey":"","type":"character","name":"X"}"#, #"{"op":"entity.remove","entityKey":""}"#,

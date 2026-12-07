@@ -63,7 +63,6 @@ struct FinalizeIdempotenceExampleTests {
     #expect(comparison.incremental == comparison.rebuilt)
   }
 
-  // hub-action.registrar.ts:96-100 through finalize-refusals.ts:13: a new card's finalize of a final chapter refuses DRF_002 and writes only the card's records
   @Test func shouldRefuseANewCardsFinalizeOfAFinalChapterAndWriteOnlyTheCard() async throws {
     let reconciler = try Projection.reconciler()
     let clock = OperationClock()
@@ -82,7 +81,6 @@ struct FinalizeIdempotenceExampleTests {
     #expect(cards(after) == cards(once))
   }
 
-  // finalize-review.service.ts:452-467: the review approval settled finalizes once; the author, the job run again and a launch find the chapter final
   @Test func shouldLeaveWhatApprovalCommittedWhenTheAuthorTheJobAndALaunchAskAgain() async throws {
     let world = try await FinalizeReviewWorld(replies: [FinalizeReviewScript.reply(FinalizeReviewScript.confident)])
     let engine = try world.engine(finalizing: FinalizeReviewPipeline.commit)

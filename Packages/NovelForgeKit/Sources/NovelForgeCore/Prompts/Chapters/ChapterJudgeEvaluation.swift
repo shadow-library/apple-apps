@@ -8,7 +8,6 @@ struct ChapterJudgeEvaluationInput: Equatable, Sendable {
   var readabilityEvidence: String
 }
 
-// apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:628
 func chapterJudgeEvaluation(_ input: ChapterJudgeEvaluationInput) -> String {
   let renderedContract = renderEndingContract(input.endingContract)
   let contractBlock =

@@ -3,13 +3,11 @@ import ShadowCore
 import ShadowJobs
 import ShadowStore
 
-/// `ai_task_kind` (schemas/ai.ts:38).
 public enum InsightJobKind: String, CaseIterable, Sendable {
   case adhoc = "insight_adhoc"
   case scheduled = "insight_scheduled"
 }
 
-/// The owner's question: 1 to 2,000 characters, as the reference's DTO counts them (ai.dto.ts:28-29, code points).
 public enum InsightQuestion {
   public static let maximumLength = 2000
 
@@ -20,9 +18,6 @@ public enum InsightQuestion {
   }
 }
 
-/// An insight job's key. The vault is one owner's, so every insight shares one scope; a scheduled job targets its local date, so every device that finds
-/// the same night due asks for the same job, as the reference derives the night's task id from account and date (scheduled-query.repository.ts:25-31);
-/// an ad-hoc job targets the question's own id. The fingerprint is the prompt version.
 public enum InsightJobAddress {
   public static let scope = "memoir.insights"
   private static let datePrefix = "date:"

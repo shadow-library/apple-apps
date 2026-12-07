@@ -1,7 +1,6 @@
 import Foundation
 import ShadowCore
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:14; `json` is the reference's stored shape, absent optionals left out.
 enum ProposedChange: Sendable {
   case entity(Entity)
   case appearance(entityKey: String)
@@ -76,7 +75,6 @@ enum ProposedChange: Sendable {
     }
   }
 
-  // apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:85
   var itemKey: String {
     switch self {
     case .entity(let entity): "entity:\(entity.entityKey)"
@@ -91,13 +89,11 @@ enum ProposedChange: Sendable {
     }
   }
 
-  /// Lowercase sha256 hex of the RFC 8785 canonical `json`: equal exactly when the reference's `sameProposal` holds, so an answer can name the change it saw.
   var digest: String {
     sha256Hex(String(decoding: CanonicalJSON.encode(json), as: UTF8.self))
   }
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:122
 func sameProposal(_ left: ProposedChange, _ right: ProposedChange) -> Bool {
   CanonicalJSON.encode(left.json) == CanonicalJSON.encode(right.json)
 }

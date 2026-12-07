@@ -2,8 +2,6 @@ import Foundation
 import ShadowCore
 import ShadowText
 
-/// A plan as an inverse writes it back (brief.handler.ts:19-41): every field the op can change, explicit, an empty one `null`; the knowledge contract always
-/// named, so an undone reveal does not merge as "keep". No contract is `null`, as are no claims.
 struct BriefRestore: Sendable, Equatable {
   let chapter: Int
   let title: String?
@@ -77,7 +75,6 @@ struct BriefRestore: Sendable, Equatable {
     isEnding = try members.bool("isEnding")
   }
 
-  // brief.handler.ts:18
   static func removal(chapter: Int) -> OrderedJSONObject {
     inverseOp(.briefRemove, [("chapter", .int(Int64(chapter)))])
   }

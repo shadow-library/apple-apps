@@ -13,7 +13,6 @@ struct BibleTitleTests {
     let title: String
   }
 
-  // Expected values come from running deriveBibleDocTitle of the reference with bun
   static let cases: [Case] = [
     Case(slug: "the-hidden_war", frontmatter: nil, body: nil, title: "The hidden war"),
     Case(slug: "x", frontmatter: ["title": "  Given  "], body: "# H", title: "Given"),

@@ -1,8 +1,6 @@
 import Foundation
 import MemoirCore
 
-/// Why a wake and sleep pair is not a day (`sleep-window.rules.ts:12-30`): the sleep from the sleep time round to the wake time lasts 3 to 14 hours, the
-/// same check `ScheduleWindow` makes before it will hold the pair.
 nonisolated enum SleepWindowProblem: Hashable, Sendable {
   case sameTime
   case tooShort(sleepMinutes: Int)

@@ -10,9 +10,6 @@ public enum JobCostScope: Sendable, Hashable {
   case novel(UUID)
 }
 
-/// Spend per job and in total over a scope, from the calls each job's attempts name joined to the ledger (orchestrator decision 19). Every job in scope
-/// has a figure, zero when it made no call (apps/novel-forge-server/src/modules/jobs/job.service.ts:443); a call two jobs name counts for each and once in
-/// the total. Any fault on the tables a total reads leaves it unavailable, entry faults included, since a withdrawn row would make it read low.
 public struct JobCosts: ReadModel {
   public let jobs: Derived<[EntityRef: JobCost]>
   public let total: Derived<JobCost>

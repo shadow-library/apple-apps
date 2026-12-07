@@ -26,10 +26,6 @@ nonisolated enum OnboardingRefusal: Error {
   case alreadySetUp
 }
 
-/// The onboarding steps (`features/onboarding/onboarding-screen.tsx`), on the path the chosen modules need. Where the reference saves the day with
-/// `onboarding.complete` and then creates the quest, failing between them, here the settings record, the first time zone, Home and, with Quests, the quest
-/// with its record are one write, so a failure leaves nothing half done. Every command in it is stamped in the chosen zone, the clock the account's first
-/// day is lived in.
 @MainActor
 @Observable
 final class OnboardingModel {

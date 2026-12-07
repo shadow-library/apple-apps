@@ -60,9 +60,6 @@ public enum ReplayOrderError: ShadowError, Hashable {
   }
 }
 
-/// Replay derives hero state from the command log: commands in clock order, each applied under its own ruleset version to the state the ones before
-/// it left, with the days walked as the reference's rollover gate walks them before every command. It reads only what commands recorded (instants,
-/// offsets, `issuedOn`) and never the device's clock or zone data.
 public enum Replay {
   /// By the clock on the appended item, then by id, so every device orders the same set the same way.
   public static func ordered(_ commands: [ReplayCommand]) -> [ReplayCommand] {

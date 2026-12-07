@@ -17,7 +17,6 @@ enum NotebookPageLinkMember: String, CaseIterable, FieldName {
   case slug
 }
 
-// apps/novel-forge-server/src/database/schemas/ledger.ts:17
 public struct NotebookPageLink: Sendable, Equatable {
   public var section: StoredPageSection
   public var slug: String
@@ -47,7 +46,6 @@ extension NotebookPageLink: JSONRepresentable {
   }
 }
 
-// apps/novel-forge-server/src/database/schemas/ledger.ts:35
 public struct NotebookLinks: Sendable, Equatable {
   public var pages: [NotebookPageLink]?
   public var entities: [String]?
@@ -90,7 +88,6 @@ extension NotebookLinks: JSONRepresentable {
   }
 }
 
-// apps/novel-forge-server/src/database/schemas/ledger.ts:48; superseded and withdrawn are derived from the entries and withdrawals that follow
 public struct NotebookEntryRecord: AppendedRecord {
   public static let kind = NovelForgeKind.notebookEntry
   public static let novelMember = NotebookEntryMember.novel

@@ -1,7 +1,6 @@
 import Foundation
 import ShadowCore
 
-/// A plan's knowledge contract as the author writes it (apps/novel-forge-server/src/modules/ai/schemas/knowledge-contract.schema.ts:16).
 public struct PlanKnowledge: Sendable, Equatable, JSONWritable {
   public var pov: [String]
   public var learns: [KnowledgeReveal]
@@ -17,8 +16,6 @@ public struct PlanKnowledge: Sendable, Equatable, JSONWritable {
   }
 }
 
-/// The author's edit of a chapter plan (apps/novel-forge-server/src/modules/generation/generation.dto.ts:102): `.keep` leaves a field as it is, as an
-/// omitted member does; a blank title keeps the title.
 public struct PlanEdit: Sendable, Equatable {
   public var body: String
   public var title: String?
@@ -39,7 +36,6 @@ public struct PlanEdit: Sendable, Equatable {
   }
 }
 
-/// The author's own text for a draft (generation.dto.ts:182); a nil title or summary keeps the stored one.
 public struct DraftEdit: Sendable, Equatable {
   public var title: String?
   public var body: String
@@ -52,7 +48,6 @@ public struct DraftEdit: Sendable, Equatable {
   }
 }
 
-/// Pasted prose (generation.dto.ts:253); a nil title, summary or isolation keeps the stored one.
 public struct DraftImport: Sendable, Equatable {
   public var prose: String
   public var title: String?
@@ -67,7 +62,6 @@ public struct DraftImport: Sendable, Equatable {
   }
 }
 
-/// Replacement prose for a final chapter (apps/novel-forge-server/src/modules/generation/chapter-amend.dto.ts:6); a nil title or note keeps the stored one.
 public struct ChapterAmendment: Sendable, Equatable {
   public var content: String
   public var title: String?
@@ -80,7 +74,6 @@ public struct ChapterAmendment: Sendable, Equatable {
   }
 }
 
-/// How the author approves (generation.dto.ts:212): `asWritten` approves a stale draft over the stale cause the author saw.
 public enum ApprovalIntent: Sendable, Equatable {
   case standard
   case asWritten(seen: StaleCause)

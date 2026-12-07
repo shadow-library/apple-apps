@@ -74,7 +74,6 @@ private func trimmedText(_ value: String?) -> String? {
 
 private func promiseRef(_ promise: PlanPromise) -> String { "\(promise.kind.rawValue):\(promise.key)" }
 
-// apps/novel-forge-server/src/modules/ai/context/dormant-threads.ts:28
 private func flags(_ promises: [PlanPromise], currentChapter: Int) -> [JSString: PromiseFlag] {
   var flagged: [JSString: PromiseFlag] = [:]
   for promise in promises where promise.isOpen && !promise.intentionallyOpen {
@@ -86,7 +85,6 @@ private func flags(_ promises: [PlanPromise], currentChapter: Int) -> [JSString:
   return flagged
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:82
 private func hookObligation(_ chapter: Int, _ ending: PlanEnding?) -> PlanObligation? {
   guard chapter > 1, let ending else { return nil }
   let question = trimmedText(ending.openQuestion)
@@ -97,7 +95,6 @@ private func hookObligation(_ chapter: Int, _ ending: PlanEnding?) -> PlanObliga
   return PlanObligation(kind: .hook, ref: "chapter:\(chapter - 1)", text: "Chapter \(chapter - 1) ends on \(subject)\(opens)")
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:96
 private func byUrgency(_ left: PromiseCandidate, _ right: PromiseCandidate) -> Int {
   func rank(_ candidate: PromiseCandidate) -> Int { candidate.overdue ? 0 : candidate.due ? 1 : 2 }
   let byRank = rank(left) - rank(right)
@@ -110,7 +107,6 @@ private func byUrgency(_ left: PromiseCandidate, _ right: PromiseCandidate) -> I
   return JSText.codeUnitPrecedes(right.ref, left.ref) ? 1 : 0
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:108
 private func candidate(_ promise: PlanPromise, label: String, sources: ObligationSources) -> PromiseCandidate {
   let chapter = sources.chapter
   let standing = resolvePromiseDueStanding(promise.payoff, chapter: chapter, milestoneStates: sources.milestoneStates, volumeStates: sources.volumeStates)
@@ -128,7 +124,6 @@ private func candidate(_ promise: PlanPromise, label: String, sources: Obligatio
   )
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:138
 private func promiseObligation(_ sources: ObligationSources) -> PlanObligation? {
   let flagged = flags(sources.threads + sources.mysteries, currentChapter: sources.chapter - 1)
   let open = { (promise: PlanPromise) in promise.isOpen && !promise.intentionallyOpen }
@@ -153,25 +148,20 @@ private func promiseObligation(_ sources: ObligationSources) -> PlanObligation? 
   }
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:163
 private func volumeObligation(_ volume: ObligationVolume?) -> PlanObligation? {
   guard let volume, let objective = trimmedText(volume.objective) else { return nil }
   return PlanObligation(kind: .volumeGoal, ref: "volume:\(volume.volumeKey)", text: "The goal of \(trimmedText(volume.title) ?? volume.volumeKey): \(objective)")
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:170
-// Feed threads and mysteries in one canonical order (e.g. sorted by key): the urgency comparator is intransitive, so replicas must agree on input order.
 func selectObligations(_ sources: ObligationSources) -> [PlanObligation] {
   [hookObligation(sources.chapter, sources.previousEnding), promiseObligation(sources), volumeObligation(sources.volume)].compactMap { $0 }
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:176
 func renderObligations(_ obligations: [PlanObligation]) -> String {
   if obligations.isEmpty { return "(none recorded — choose from the catalog)" }
   return obligations.map { "- \($0.text)\($0.ref.map { " [\($0)]" } ?? "")" }.joined(separator: "\n")
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:181
 func planRationale(_ obligations: [PlanObligation], moves: String? = nil) -> String? {
   var lines = obligations.map { "- \($0.text)" }
   if let moves = trimmedText(moves) { lines.append("This plan moves: \(moves)") }

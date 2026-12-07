@@ -51,7 +51,6 @@ struct OrderSearchCost: Equatable, Sendable {
 
 struct WithholdingOutcome: Equatable, Sendable {
   let text: String
-  /// The matches the reference's own order replaced, which is what it counts.
   let count: Int
   /// Per code unit of the input: withheld under at least one order of the ties.
   let hidden: [Bool]
@@ -62,8 +61,6 @@ struct WithholdingOutcome: Equatable, Sendable {
   let searchCost: OrderSearchCost
 }
 
-/// Withholdings that could change places with one another in the reference: equal weights, whose order follows the database's unordered or collated reads, and a
-/// de-duplicated pattern whose kept weight depends on that order. Each run is a maximal stretch whose possible weights overlap.
 func tieRuns(_ withholdings: [Withholding]) -> [[Int]] {
   var runs: [(members: [Int], lowest: Int)] = []
   for (index, withholding) in withholdings.enumerated() {
@@ -253,10 +250,6 @@ func applyWithholdings(_ withholdings: [Withholding], to text: String, budget: I
   }
 }
 
-/// The withholdings applied to `text` in the reference's order, unless orders of tied withholdings withhold different code units: then every code unit any order
-/// withholds is withheld, each withheld stretch of the whole text under one marker. Orders that differ only in the marker text they leave keep the reference order's
-/// text, one of their outputs. Orders are searched only within components of withholdings that can affect one another; a component with more orders than `budget`
-/// allows is withheld over every stretch its matches could reach.
 private func decidedWithholdings(_ withholdings: [Withholding], to text: String, budget: Int) throws(JSRegexExhausted) -> WithholdingOutcome {
   let start = ScrubUnits(text)
   var canonical = start

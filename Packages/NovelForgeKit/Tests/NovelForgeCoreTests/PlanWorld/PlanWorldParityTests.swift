@@ -99,7 +99,7 @@ private func write(_ fixture: ReconcileFixture.Case, novel: UUID, in transaction
 struct PlanWorldParityTests {
   @Test(arguments: 0..<4)
   func shouldMatchReconcilePlanStateOnEveryReferenceCase(shard: Int) async throws {
-    let fixture = try ReferenceFixture.decode(ReconcileFixture.self, from: "plan-world/reconcile.json")
+    let fixture = try FixtureFile.decode(ReconcileFixture.self, from: "plan-world/reconcile.json")
     #expect(fixture.cases.count == 240)
     let store = try Projection.store(try Projection.reconciler(ProjectionDerivations.all + PlanWorldDerivations.all))
     let cases = fixture.cases.enumerated().filter { $0.offset % 4 == shard }

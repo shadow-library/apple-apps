@@ -3,8 +3,6 @@ import ShadowCore
 import ShadowJobs
 import ShadowStore
 
-/// What a card action that asks for a job shares: the card as the job's origin (action-jobs.ts:27-30), the request written inside the action's own transaction
-/// so it settles with the change, and the refusals of the request's gates carried as the failures the card shows.
 enum JobActionRequest {
   static func origin(of action: ProposalAction) -> ChapterPlanOrigin? {
     action.proposal.card.session.map { ChapterPlanOrigin(session: $0, message: action.proposal.card.message, proposal: action.proposal.id, opIndex: action.index) }

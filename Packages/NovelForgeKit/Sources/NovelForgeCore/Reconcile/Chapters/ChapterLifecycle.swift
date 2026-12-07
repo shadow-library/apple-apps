@@ -2,10 +2,6 @@ import Foundation
 import ShadowCore
 import ShadowText
 
-/// A draft's review status (apps/novel-forge-server/src/database/schemas/generation.ts:36), which the reference stores and this derives in the order its writes
-/// override one another: final (chapter-finalization.graph.ts:183; persistDraft never writes over it, chapter-generation.graph.ts:190), then generating (an
-/// open generate job; persistDraft sets it over any other status, :171-184, and the review gate skips it, chapter-review.service.ts:535), then contradiction
-/// (the gate holds an approved draft too, :515-518), then approved, then needs review.
 public enum DraftReviewState: String, Codable, CaseIterable, Sendable {
   case generating
   case needsReview = "needs_review"
@@ -14,15 +10,11 @@ public enum DraftReviewState: String, Codable, CaseIterable, Sendable {
   case final
 }
 
-/// The latest judge review of an unfinalized chapter that read the head as it stands (apps/novel-forge-server/src/modules/review/review-records.ts:151).
 struct HeadJudgement: Equatable {
   let review: UUID
   let clock: HLCTimestamp
   /// The blocking findings no remedy settled.
   let openBlocking: Int
-  /// For a generation pass none of whose findings has a remedy, whether its own route held the draft (chapter-generation.graph.ts:711, 890-902): recording it
-  /// runs no gate (review-records.ts:47-72). Nil for any other review, which the gate decides on open blocking findings (chapter-review.service.ts:196, 208,
-  /// 273).
   let outcome: Bool?
 }
 
@@ -47,17 +39,9 @@ struct LifecycleInputs {
   var canonLearns: [Int: String] = [:]
   /// The rendered violations of each plan that fails the reveal rule.
   var reveals: [Int: String] = [:]
-  /// Chapters with an open generate job, queued or running (generation.service.ts:242-243 counts `pending` and `in_progress` alike); generating lasts the whole
-  /// open job, from its request, where the reference starts it at persistDraft's first write.
   var generating: Set<Int> = []
   var judgements: [Int: HeadJudgement] = [:]
-  /// The clock of the latest judge review of the head that held the draft when it was recorded, after an approval of the head: the gate lifts a hold to needs
-  /// review and never gives an approval back (chapter-review.service.ts:508-513), so only a later approval is in force. Known gap: answering a carried remedy
-  /// again moves its clock past the review's and can revoke the approval, where the reference only lifts a contradiction; keeping a remedy's first-set clock
-  /// closes it (follow-up with G24).
   var resets: [Int: HLCTimestamp] = [:]
-  /// Unfinalized chapters whose head holds the leak its passage rewrite brought in (passage-leaks.ts:20-24) and no judge review of the head as it stands has run
-  /// its gate since (chapter-review.service.ts:508-513); an approval of the head lifts it too (generation.service.ts:474), and a later revision never holds it.
   var leakHolds: Set<Int> = []
 }
 
@@ -72,8 +56,6 @@ struct ChapterState: Equatable {
   /// The learns digest of an unfinalized chapter's plan head, approved or not; nil for a final chapter or an unreadable plan.
   let planLearns: String?
   let review: DraftReviewState?
-  /// Nil while the chapter is generating or held as a contradiction, both of which revoke what the approval ledgered (chapter-generation.graph.ts:197,
-  /// chapter-review.service.ts:519); a job that ends without moving the head gives it back.
   let approval: ChapterApprovalEntry?
   let stale: StaleCause?
   let planStale: StaleCause?
@@ -140,11 +122,6 @@ enum ChapterLifecycle {
 
   private static let acceptedCategories: Set<ReviewFindingCategory> = [.continuity, .readability]
 
-  /// Whether a generation pass ended held: routeAfterJudge (chapter-generation.graph.ts:259-266) accepts only a consistent verdict with no ending, brief,
-  /// knowledge or hard mechanical finding, so any other run ends in awaitReview or acceptAsIs. Exact on the pass as the generation pipeline stores it: findings
-  /// categorised by their source, the judge's own always continuity, and an issue line for a non-compliant block that names none. review-findings.ts:226
-  /// categorises by text prefix and drops such a block, which loses the route. Readability, soft mechanics and continuity never hold; a finding this version
-  /// cannot read does.
   static func outcomeHolds(verdict: String?, findings: [ReviewFinding]) -> Bool {
     guard let verdict, verdict.jsEquals("consistent") else { return true }
     return findings.contains { finding in
@@ -174,7 +151,6 @@ enum ChapterLifecycle {
         }
         let teaches = now?.isFinal == true ? inputs.canonLearns[chapter] : now?.taught
         if let taught, teaches != taught {
-          // draft-staleness.ts:46 names a change of what the cast learns; plan-state.ts:142 an approval lost while the plan still teaches the same.
           let lost = teaches == nil && now?.isFinal != true && now?.planLearns == taught
           found.append(UpstreamDifference(cause: .ancestorKnowledge(chapter: chapter, lost: lost), json: ["chapter": chapter.json, "taught": teaches.json]))
         }

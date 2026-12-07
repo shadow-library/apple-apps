@@ -33,7 +33,6 @@ public struct JSRegex: Sendable, Hashable, CustomStringConvertible {
 
   public var description: String { "/\(source)/\(flags)" }
 
-  /// `escapeRegExp` from the reference's `term-text.ts`.
   public static func escape(_ term: String) -> String {
     var escaped = String.UnicodeScalarView()
     for scalar in term.unicodeScalars {

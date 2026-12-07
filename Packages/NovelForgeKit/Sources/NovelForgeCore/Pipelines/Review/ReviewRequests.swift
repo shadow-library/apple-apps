@@ -44,9 +44,6 @@ public enum ReviewRequestError: ShadowError {
 }
 
 extension JobEngine {
-  /// apps/novel-forge-server/src/modules/review/chapter-review.service.ts:143-154: the quick kinds answer at once; a judge or editorial review of the text as it
-  /// stands is requested as a job and run here. The same text, kind, raise and pace is one job, run again once its review is stored, so asking twice while it
-  /// runs runs it once.
   public func requestReview(novel: UUID, chapter: Int, kind: ChapterReviewKind, unrestricted: Bool = false, pace: Pace? = nil) async throws(ReviewRequestError)
     -> StartedReview
   {

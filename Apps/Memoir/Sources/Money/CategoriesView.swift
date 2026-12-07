@@ -4,7 +4,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// memoir-web `CategoriesScreen` (`features/finance/categories-screen.tsx`).
 struct CategoriesView: View {
   @State private var model: CategoriesModel
   @Environment(\.locale) private var locale

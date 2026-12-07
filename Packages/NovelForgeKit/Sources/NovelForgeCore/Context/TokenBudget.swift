@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/context/token-budget.ts
 public struct TruncatedText: Sendable, Equatable {
   public let text: String
   public let truncated: Bool
@@ -49,7 +48,6 @@ extension BudgetedSection {
   public var priority: Int? { nil }
 }
 
-/// Deviation from the reference's exact o200k_base count: a deterministic estimate that never falls as a prefix or suffix grows and errs high.
 public func countTokens(_ text: String) -> Int {
   var hundredths = 0
   var kind: RunKind?

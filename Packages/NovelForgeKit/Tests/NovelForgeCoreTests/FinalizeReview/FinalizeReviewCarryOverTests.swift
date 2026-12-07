@@ -4,9 +4,6 @@ import Testing
 
 @testable import NovelForgeCore
 
-/// Replays the reference's reads and answers natively: answers keyed by revision and item key with a proposal digest, carried at read time. The reference forgets
-/// an answer once a read of the same revision proposes something else for a keep or edit, or leaves the item out; natively the answer stands. Items whose
-/// answers may part from then on are marked, as are routine keeps given while marked and skips inherited from a marked item.
 private struct CarryReplay {
   let base: OrderedJSON
   var chain: [RevisionReview] = []

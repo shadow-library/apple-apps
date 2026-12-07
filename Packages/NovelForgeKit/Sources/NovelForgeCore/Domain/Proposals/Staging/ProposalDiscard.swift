@@ -2,16 +2,11 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-// apps/novel-forge-server/src/modules/refinement/proposal.service.ts:72, :398-409
 enum ProposalDiscard {
-  /// proposal.service.ts:72 (DISCARDABLE = pending | conflicted): `conflicted` is derived, never stored, so a card is discardable while its merged decision is
-  /// pending. A superseded, discarded or applied card is refused, as is a decision this version does not know.
   static func isDiscardable(_ decision: StoredEnum<ProposalDecision>?) -> Bool {
     decision == .known(.pending)
   }
 
-  /// proposal.service.ts:398: the decision read in this transaction is the source of truth, so an apply or supersession that arrived meanwhile settles the
-  /// card first. A card this device cannot read is still set aside, by its stored decision and novel alone.
   @discardableResult
   static func discard(_ proposal: UUID, novel: UUID, in transaction: inout WriteTransaction) throws(ProposalDecisionError) -> ChangeRecord {
     let ref = ProposalRecord.ref(id: proposal)

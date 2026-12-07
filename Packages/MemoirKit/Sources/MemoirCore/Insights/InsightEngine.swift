@@ -26,7 +26,6 @@ public enum InsightDue: Sendable {
 public final class InsightEngine: Sendable {
   public typealias RouterSource = @Sendable () async -> TaskRouter
 
-  /// `ai.max-attempts` (bootstrap.ts:141).
   public static let maximumAttempts = 3
 
   let stores: MemoirStores
@@ -109,7 +108,6 @@ public final class InsightEngine: Sendable {
     }
   }
 
-  /// What keeps a call from being sent now, checked before an attempt is spent on it, as the reference holds a task rather than failing it.
   private func hold() async throws(InsightError) -> InsightDue? {
     let router = await services.router()
     do {

@@ -22,7 +22,7 @@ struct WireSchemaFixture: Decodable {
   let cases: [WireSchemaCase]
 
   static func load() throws -> WireSchemaFixture {
-    try ReferenceFixture.decode(WireSchemaFixture.self, from: "change-set/wire-schema.json")
+    try FixtureFile.decode(WireSchemaFixture.self, from: "change-set/wire-schema.json")
   }
 }
 

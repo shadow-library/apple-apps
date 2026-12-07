@@ -6,9 +6,6 @@ import ShadowJobs
 import ShadowStore
 import Synchronization
 
-/// Runs chat turns on this device (apps/novel-forge-server/src/modules/refinement/chat.service.ts:268-411). Everything up to saving the author's message is
-/// checked first and refused with a `ChatTurnError`, writing nothing; from then on the turn runs in the background and ends in its reply, or as failed,
-/// cancelled or interrupted on its local turn row. Model calls, validation and decoding run off the caller's actor.
 public final class ChatTurnEngine: Sendable {
   static let logger = Logger(category: "chat.turn")
 
@@ -258,8 +255,6 @@ public final class ChatTurnEngine: Sendable {
     return handles
   }
 
-  /// A naming owed past its turn, as when the reply was appended while the title call ran, or the turn failed at this launch: the reference names a session
-  /// from its opening message whatever becomes of the turn (chat-session.service.ts:139). A resumed turn's naming is that one, not another.
   private func resumeOwedNamings() async {
     let replica = store.replica
     let owed: [ChatSessionNaming]
@@ -274,7 +269,6 @@ public final class ChatTurnEngine: Sendable {
     for naming in owed { _ = name(naming, router: router) }
   }
 
-  /// chat.service.ts:331 once per opening message: a naming asked for while its session's naming runs here shares it, so a quick Resume asks no second title.
   func name(_ naming: ChatSessionNaming, router: TaskRouter) -> Task<[UUID]?, Never> {
     namings.withLock { namings in
       if let running = namings[naming.session] { return running.answer }
@@ -298,8 +292,6 @@ public final class ChatTurnEngine: Sendable {
     }
   }
 
-  /// It names only while the naming is still owed; nil when that cannot be read, which leaves it owed. Every other end, a failed naming's included, ends it,
-  /// as the reference logs a failed one and moves on.
   private func owedNaming(_ naming: ChatSessionNaming, router: TaskRouter) async -> [UUID]? {
     do throws(StoreError) {
       guard try await store.read({ transaction in try LocalSessionNamings.isOwed(naming, in: transaction.database) }) else { return [] }
@@ -450,7 +442,6 @@ public final class ChatTurnEngine: Sendable {
     return start(run, opening: [.user(message: prepared.basis.userMessage)], router: router)
   }
 
-  /// chat.service.ts:270-271 for a turn that resumes or is tried again: its chat is still active and its novel still there.
   private func standing(session: UUID, novel: UUID) async throws(ChatTurnError) {
     let refusal = try await storeCall { () async throws(StoreError) in
       try await store.read { transaction -> ChatTurnError? in

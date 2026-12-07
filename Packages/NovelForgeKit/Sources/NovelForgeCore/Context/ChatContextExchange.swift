@@ -2,7 +2,6 @@ import Foundation
 import ShadowCore
 import ShadowText
 
-// apps/novel-forge-server/src/database/schemas/refinement.ts:105
 struct ChatHeldSection: Equatable, Sendable {
   let digest: String
   let heading: String
@@ -32,7 +31,6 @@ struct ChatHeldSections: Equatable, Sendable {
   }
 }
 
-// refinement.ts:111
 struct ChatSegmentOpening: Equatable, Sendable {
   /// The compaction watermark when the segment opened, as the window's owner writes it; a different one ends the segment.
   let through: String
@@ -40,7 +38,6 @@ struct ChatSegmentOpening: Equatable, Sendable {
   let stableContext: String
 }
 
-// refinement.ts:123: what one reply's turn sent, so the next turn on this device sends it again unchanged and only appends
 struct ChatExchange: Equatable, Sendable {
   let segment: String
   let opening: ChatSegmentOpening?
@@ -49,7 +46,6 @@ struct ChatExchange: Equatable, Sendable {
   let messages: [PromptMessage]
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat-exchange.ts:15
 struct ChatContextUpdate: Equatable, Sendable {
   let text: String
   let sections: ChatHeldSections
@@ -64,27 +60,21 @@ struct ChatExchangeRow<Message: Sendable>: Sendable {
 }
 
 enum ChatContextExchange {
-  // chat-exchange.ts:22-25
   static let unchanged = "Unchanged since the previous turn."
   static let changed = "Changed since the previous turn — each section below replaces the one of the same name earlier in this conversation:"
   static let gone = "Nothing now."
   static let leftOut = "Left out this turn for space — the earlier version may be out of date; look it up if you need it."
-  /// Native: the reference has no wording for a section that could not be read; it is neither left out for space nor gone.
   static let unreadable = "Could not be read on this device this turn — the earlier version may be out of date; do not rely on it."
 
-  // chat-exchange.ts:31
   static func playbookDigest(_ scopeInstructions: String) -> String {
     sha256Hex(scopeInstructions)
   }
 
-  // chat-exchange.ts:35
   static func held(_ section: ChatPackSection) -> ChatHeldSection {
     let lineEnd = section.rendered.jsIndexOf("\n")
     return ChatHeldSection(digest: sha256Hex(section.rendered), heading: lineEnd == -1 ? section.rendered : section.rendered.jsSlice(0, lineEnd))
   }
 
-  /// The opening turn sends the whole volatile context, later turns only changed sections; a section the budget left out is flagged stale and sent whole on return.
-  // chat-exchange.ts:40
   static func contextUpdate(_ pack: ChatContextPack, holding: ChatHeldSections?) -> ChatContextUpdate {
     var sections = ChatHeldSections()
     for section in pack.sections { sections[section.key] = held(section) }
@@ -101,8 +91,6 @@ enum ChatContextExchange {
     return reasons.isEmpty ? gone : leftOut
   }
 
-  /// The segment the latest reply belongs to while it can be continued: no compaction since, the same playbook, and the reply has an exchange on this device.
-  // chat-exchange.ts:59
   static func heldSegment<Message>(_ rows: [ChatExchangeRow<Message>], through: String, playbook: String) -> (id: String, stableContext: String, sections: ChatHeldSections)? {
     guard let latest = rows.last(where: { $0.role == .assistant })?.exchange else { return nil }
     let opening = rows.first { $0.exchange.map { $0.segment.jsEquals(latest.segment) && $0.opening != nil } ?? false }?.exchange?.opening
@@ -110,8 +98,6 @@ enum ChatContextExchange {
     return (latest.segment, opening.stableContext, latest.sections)
   }
 
-  /// The window as the segment's turns sent it; a turn's own message carries the author's, so the author's row is not sent again.
-  // chat-exchange.ts:68
   static func replayWindow<Message>(_ rows: [ChatExchangeRow<Message>], segment: String, render: (ChatExchangeRow<Message>) -> [PromptMessage]) -> [PromptMessage] {
     let replayed = Set(rows.compactMap { row in row.role == .assistant && row.exchange?.segment.jsEquals(segment) == true ? row.turn : nil })
     return rows.flatMap { row -> [PromptMessage] in

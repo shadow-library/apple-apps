@@ -4,9 +4,6 @@ import ShadowCore
 import ShadowJobs
 import ShadowStore
 
-/// apps/novel-forge-web/src/features/chapters/chapter-status.ts:11-22: a final chapter reads final whatever its review status, any other one by its review
-/// status, and a draft with none reads as a draft. Deviations: finalizing (an approved chapter whose read of its Story Bible updates is still open) and the
-/// generation's step on the generating chip are this app's own.
 nonisolated enum ChapterStatus: Equatable, Sendable {
   case drafting
   case generating(AttemptStep?)

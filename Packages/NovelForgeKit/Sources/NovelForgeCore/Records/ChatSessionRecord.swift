@@ -5,7 +5,6 @@ import ShadowText
 
 extension ChatSessionField: FieldName {}
 
-// apps/novel-forge-server/src/database/schemas/refinement.ts:157-187; the project scope, summary watermark and turn timestamps are derived from the messages and summaries
 public struct ChatSessionRecord: NovelForgeRecord {
   public static let kind = NovelForgeKind.chatSession
 
@@ -16,7 +15,6 @@ public struct ChatSessionRecord: NovelForgeRecord {
   public internal(set) var mode: StoredEnum<ChatSessionMode>
   public internal(set) var status: StoredEnum<ChatSessionStatus>
 
-  // apps/novel-forge-server/src/modules/refinement/chat-session.service.ts:55 creates every session in `auto` mode
   public init(
     id: UUID = UUID(), novel: UUID, title: String? = nil, autoTitle: String? = nil, mode: ChatSessionMode = .auto, status: ChatSessionStatus = .active
   ) throws(ChatRecordError) {
@@ -86,7 +84,6 @@ public struct ChatSessionEdit: Sendable, Equatable {
 
   public init() {}
 
-  // Deliberate deviation: chat-session.service.ts:67 stores any title, a blank one included; clearing is `rename(nil)`.
   public mutating func rename(_ title: String?) throws(ChatRecordError) {
     self.title = .set(try title.map(validatedChatTitle))
   }

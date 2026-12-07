@@ -29,9 +29,7 @@ public struct EntityDetails: Sendable, Equatable {
   var isEmpty: Bool { self == EntityDetails() }
 }
 
-// apps/novel-forge-server/src/modules/bible/entity/entity.service.ts; aliases, relationships, states, events and images have no kind in schema v1
 public enum Entities {
-  // entity.service.ts:46: inserts, or on a live key updates every field the call names (the type is kept); a removed key is created anew
   public static func create(
     novel: UUID, entity: String, type: EntityType, name: String, _ details: EntityDetails = EntityDetails(), in transaction: inout WriteTransaction
   ) throws(DomainError) {
@@ -48,7 +46,6 @@ public enum Entities {
     }
   }
 
-  // entity.service.ts:46 upserts; the author's create refuses a live key instead of silently editing it, and a removed key is created anew
   public static func createNew(
     novel: UUID, entity: String, type: EntityType, name: String, _ details: EntityDetails = EntityDetails(), in transaction: inout WriteTransaction
   ) throws(DomainError) {
@@ -60,7 +57,6 @@ public enum Entities {
     try transaction.create(applying(details, name: name, to: EntityRecord(novel: novel, entity: entity, type: .known(type), name: name)))
   }
 
-  // entity.service.ts:119: UpdateEntityBody needs at least one property; a missing or removed entity is ENT_001
   public static func edit(novel: UUID, entity: String, name: String? = nil, _ details: EntityDetails = EntityDetails(), in transaction: inout WriteTransaction) throws(DomainError)
   {
     guard name != nil || !details.isEmpty else { throw .noChanges }
@@ -70,7 +66,6 @@ public enum Entities {
     try transaction.edit(EntityRecord.self, ref, difference(from: existing, to: applying(details, name: name ?? existing.name, to: existing)).fields)
   }
 
-  // entity.service.ts:261: the reference deletes the row; here the record is marked removed and its dependants are hidden by derivation
   public static func remove(novel: UUID, entity: String, in transaction: inout WriteTransaction) throws(DomainError) {
     let ref = EntityRecord.ref(novel: novel, entity: entity)
     guard case .live = try transaction.presence(ref, as: EntityRecord.self) else { throw .entityNotFound(entity) }
@@ -85,7 +80,6 @@ public enum Entities {
     }
   }
 
-  // entity.service.ts:110
   public static func get<Transaction: StateReading & ~Copyable>(novel: UUID, entity: String, in transaction: borrowing Transaction) throws(DomainError) -> EntityRecord? {
     let ref = EntityRecord.ref(novel: novel, entity: entity)
     let reading: RecordReading<EntityRecord>
@@ -98,7 +92,6 @@ public enum Entities {
     return found.record
   }
 
-  // entity.service.ts:83: the reference pages by updated time, which a record does not carry; here the order is the entity key
   public static func list<Transaction: StateReading & ~Copyable>(
     novel: UUID, type: EntityType? = nil, origin: EntityOrigin? = nil, in transaction: borrowing Transaction
   ) throws(DomainError) -> [EntityRecord] {

@@ -4,7 +4,6 @@ import ShadowDesignSystem
 import ShadowStore
 import SwiftUI
 
-/// The transcript's last place: the turn running here, or how the last one ended (apps/novel-forge-web/src/features/chat/ChatColumn.tsx:900-922).
 struct ChatTurnStatusView: View {
   let model: ChatSessionModel
   let mode: ChatSessionMode
@@ -68,7 +67,6 @@ struct ChatTurnStatusView: View {
   }
 }
 
-/// apps/novel-forge-web/src/components/nf/TurnStatus.tsx:115-137
 struct ChatFailedTurn: View {
   let failure: TurnFailure
   let store: VaultStore
@@ -99,8 +97,6 @@ struct ChatFailedTurn: View {
   }
 }
 
-/// A streamed turn as a timeline (apps/novel-forge-web/src/features/chat/StreamedTurn.tsx:23-35 over src/lib/chat-turn-timeline.ts:162-173): what was read,
-/// the reply so far, what is being saved, and the live tail with its elapsed time.
 struct StreamedTurnView: View {
   enum Ending: Equatable {
     case live
@@ -139,7 +135,6 @@ struct StreamedTurnView: View {
     return true
   }
 
-  /// StreamedTurn's TurnLiveTail (TurnTimeline.tsx:100-121): the elapsed time from a second on, and a note once the turn turns slow.
   private func tail(at now: Date) -> some View {
     let elapsed = now.timeIntervalSince(turn.startedAt)
     return VStack(alignment: .leading, spacing: Spacing.space1) {
@@ -157,7 +152,6 @@ struct StreamedTurnView: View {
   }
 }
 
-/// TurnTimeline.tsx:26-90: what the turn read, as one line that opens on its sources.
 struct ChatReadRow: View {
   let lookups: [StreamedLookup]
 
@@ -190,7 +184,6 @@ struct ChatReadRow: View {
     }
   }
 
-  // TurnTimeline.tsx:72
   private func status(_ status: TurnLookupStatus) -> Text {
     switch status {
     case .running: Text("reading", tableName: "Chat")

@@ -11,7 +11,6 @@ public enum ChatSessionFilter: Sendable, Equatable {
 public struct ChatSessionListQuery: Sendable, Equatable {
   public let novel: UUID
   public let filter: ChatSessionFilter
-  /// Only chats the author has posted in (chat.dto.ts:63-64).
   public let startedOnly: Bool
 
   public init(novel: UUID, filter: ChatSessionFilter = .active, startedOnly: Bool = false) {
@@ -21,8 +20,6 @@ public struct ChatSessionListQuery: Sendable, Equatable {
   }
 }
 
-/// chat-session.service.ts:73-94: the novel's chats, most recently updated first, by status and, if asked, only those the author posted in. Deleted chats are
-/// never listed. The whole list is read: a novel holds tens of chats and its rows are derived and indexed by novel, so the reference's paging is not kept.
 public struct ChatSessionList: ReadModel {
   public let sessions: Derived<[ChatSessionOverview]>
   public let faults: [ReadFault]

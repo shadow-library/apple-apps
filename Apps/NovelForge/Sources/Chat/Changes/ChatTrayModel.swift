@@ -130,7 +130,6 @@ nonisolated struct ChatTraySnapshot: Equatable, Sendable {
       case .known(.user):
         return ChatTrayLast(session: session, message: record.id, kind: .author(ChatAnswerBlock.of(last, novelMode: mode, unrestrictedAvailable: unrestrictedAvailable)))
       case .known(.assistant):
-        // chat-view.ts:625-629: Forge's newest reply asked a question the author has not written after
         guard let question = record.questionCard, !question.answers.isEmpty else { return nil }
         if let key = question.progressKey.flatMap(ProgressItemKey.init(rawValue:)) {
           if undecided == nil { undecided = try Self.undecided(novel: novel, in: transaction) }
@@ -143,14 +142,12 @@ nonisolated struct ChatTraySnapshot: Equatable, Sendable {
     }
   }
 
-  /// ChatColumn.tsx:641-647: Undecided for now on a checklist item answers its question.
   private static func undecided(novel: UUID, in transaction: ReadTransaction) throws -> Set<ProgressItemKey> {
     let items = try ProgressChecklist.load(novel, in: transaction).checklist.value?.checklist?.items ?? []
     return Set(items.filter { $0.status == .undecided }.map(\.key))
   }
 }
 
-/// apps/novel-forge-web/src/lib/pending-items.ts:97-105: the card's own summary, else the one action it runs, else how many changes it holds.
 nonisolated enum ChatTrayTitles {
   static func title(_ card: ProposalCard) -> String {
     title(summary: card.summary, ops: ChatOp.ops(of: card))
@@ -188,8 +185,6 @@ nonisolated struct ChatTrayItem: Identifiable, Equatable, Sendable {
 
   var isAnswerable: Bool { kind == .elsewhere(nil) }
 
-  /// Everything waiting on the author across the novel: unanswered messages and questions chat by chat, then cards by age (pending-items.ts:121-123,
-  /// :164-180), then actions that did not run.
   static func items(_ snapshot: ChatTraySnapshot, activities: [UUID: ChatTrayActivity]) -> [ChatTrayItem] {
     var messages = [ChatTrayItem]()
     var questions = [ChatTrayItem]()

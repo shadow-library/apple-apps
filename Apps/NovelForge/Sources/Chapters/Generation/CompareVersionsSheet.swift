@@ -3,7 +3,6 @@ import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chapter-workspace/CompareVersionsDialog.tsx:44-117: the older version reads first, removed text struck through and added text underlined.
 struct CompareVersionsSheet: View {
   let context: NovelContext
   let chapter: Int

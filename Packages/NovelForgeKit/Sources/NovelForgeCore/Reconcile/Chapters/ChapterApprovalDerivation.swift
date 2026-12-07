@@ -52,7 +52,6 @@ struct ChapterApprovalEntry: Hashable, Sendable, FetchableRecord, PersistableRec
     container["clock"] = clock.description
   }
 
-  /// Chronological, so the latest is the last: clock, then id (apps/novel-forge-server's single approved revision becomes the latest approval item).
   static func precedes(_ first: ChapterApprovalEntry, _ second: ChapterApprovalEntry) -> Bool {
     guard first.clock == second.clock else { return first.clock < second.clock }
     return first.ref < second.ref

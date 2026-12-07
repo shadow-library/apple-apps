@@ -20,7 +20,6 @@ enum MechanicalCheck {
 
   static let paragraphBreak = ProseRegex.literal(#"\n\s*\n"#)
 
-  // apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:19
   static func resolveWordCountHardBounds(_ target: ResolvedWordTarget) -> WordCountBounds {
     WordCountBounds(min: target.min - wordCountHardSlack, max: target.max + wordCountHardSlack)
   }
@@ -28,7 +27,6 @@ enum MechanicalCheck {
   static let wordCountHardMin = resolveWordCountHardBounds(.resolve()).min
   static let wordCountHardMax = resolveWordCountHardBounds(.resolve()).max
 
-  // apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:110
   static func findBoundaryEcho(_ body: String, _ prevBody: String?) -> String? {
     guard let prevBody, !prevBody.isEmpty else { return nil }
     let opening = Array(ProseMetrics.tokenizeWords(body).prefix(boundaryEchoWindowWords))
@@ -42,7 +40,6 @@ enum MechanicalCheck {
     body.jsSplit(paragraphBreak).map { $0.jsReplace(ProseRegex.whitespaceRunGlobal, " ").jsTrim() }.filter { !$0.isEmpty }
   }
 
-  // apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:132
   static func findDuplicatedParagraphs(_ body: String, minWords: Int = duplicateParagraphMinWords) -> [String] {
     var counts: [JSString: Int] = [:]
     var order: [String] = []
@@ -72,7 +69,6 @@ enum MechanicalCheck {
     return nil
   }
 
-  // apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:151
   static func checkDraftMechanics(_ markdown: String, priorMarkdown: [String] = [], target: ResolvedWordTarget = .resolve()) -> [CheckFinding] {
     var findings: [CheckFinding] = []
     let split = ChapterProse.split(markdown)

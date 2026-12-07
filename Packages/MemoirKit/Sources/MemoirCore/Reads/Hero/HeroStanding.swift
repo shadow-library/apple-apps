@@ -1,7 +1,6 @@
 import Foundation
 import ShadowStore
 
-/// The Crown period containing a day, as far as it has run: `modules/progression/hero-standing.service.ts:64-77`.
 public struct CrownWindow: Sendable, Hashable {
   public let cadence: CrownCadence
   public let periodStart: LocalDate
@@ -43,8 +42,6 @@ public struct ComebackStanding: Sendable, Hashable {
   }
 }
 
-/// Why the open day frames a return (`hero-standing.service.ts:79-88`, `synced-hero-provider.ts:156-159`): the Returner ritual outranks a Recovery
-/// quest the same return spawned, and a Comeback armed or claimed today comes last.
 public enum ComingBackReason: String, Sendable, Hashable {
   case returner
   case recovery
@@ -58,8 +55,6 @@ public enum ComingBackReason: String, Sendable, Hashable {
   }
 }
 
-/// The shields the active quests hold: a quest outside streak eligibility counts toward the cap only while it holds one
-/// (`hero-standing.service.ts:55-59`).
 public struct ShieldStanding: Sendable, Hashable {
   public let available: Int
   public let cap: Int
@@ -78,7 +73,6 @@ public struct ShieldStanding: Sendable, Hashable {
   }
 }
 
-/// The hero's level and how far into it: `hero-standing.service.ts:51-53`. `xpForNextLevel` is 0 at the highest level.
 public struct LevelProgress: Sendable, Hashable {
   public let level: Int
   public let totalXP: Int

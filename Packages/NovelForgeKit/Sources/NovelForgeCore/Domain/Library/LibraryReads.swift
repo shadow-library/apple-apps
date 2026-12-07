@@ -4,7 +4,6 @@ import ShadowStore
 import ShadowText
 
 extension Library {
-  // project.service.ts:139: the main list shows live, non-archived novels; archived ones are listed apart
   public static func novels<Transaction: StateReading & ~Copyable>(in transaction: borrowing Transaction) throws(DomainError) -> NovelList {
     try list(archived: false, in: transaction)
   }
@@ -13,7 +12,6 @@ extension Library {
     try list(archived: true, in: transaction)
   }
 
-  // project.service.ts:164
   public static func novel<Transaction: StateReading & ~Copyable>(_ novel: UUID, in transaction: borrowing Transaction) throws(DomainError) -> NovelRecord? {
     let ref = NovelForgeKey.novel(novel)
     let reading: RecordReading<NovelRecord>

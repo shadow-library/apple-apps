@@ -1,7 +1,5 @@
-// apps/novel-forge-server/src/modules/notes/organise-plan.ts:60
 let organiseMinWords = 600
 
-// packages/sdk/src/organise.ts:6
 private let timelineOpeningLabel = "The opening"
 
 private let laterMaterial = [
@@ -17,17 +15,13 @@ private let chapterIdeas = [
   "The author's structure and pacing outrank genre habits: a craft concern such as a slow opening is one sentence of advice in the reply, never the premise of every option.",
 ].joined(separator: " ")
 
-// apps/novel-forge-server/src/modules/ai/prompts/scope-playbooks.ts:30
 let hubGuidance = [hubGuidanceCore, laterMaterial, chapterIdeas].joined(separator: " ")
 
-// apps/novel-forge-server/src/modules/ai/prompts/scope-playbooks.ts:36
 let hubContentOps: [OpType] = [
   .premiseUpdate, .bibleDocumentUpsert, .bibleDocumentRemove, .volumeUpsert, .volumeRemove, .briefUpdate, .briefRemove, .draftUpdate, .draftRemove, .draftRewritePassage,
   .entityUpsert, .entityRemove, .factUpsert, .factRemove, .milestoneUpsert, .milestoneRemove, .promiseCreate, .promiseUpdate, .promiseSetPayoff, .promiseDrop,
 ]
 
-// apps/novel-forge-server/src/modules/ai/prompts/scope-playbooks.ts:66
 let hubAllowedOps: [OpType] = hubContentOps + OpType.actions
 
-// apps/novel-forge-server/src/modules/ai/prompts/scope-playbooks.ts:62
 let hubInstructions = [hubGuidance, renderOpVocabulary(hubContentOps, OpVocabularyOptions(quotes: true)), renderActionVocabulary(OpType.actions)].joined(separator: "\n\n")

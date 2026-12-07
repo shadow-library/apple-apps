@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:344
 enum ChangeOperation: Sendable, Equatable {
   case premiseUpdate(PremiseUpdate)
   case bibleDocumentUpsert(BibleDocumentUpsert)
@@ -183,7 +182,6 @@ struct ChangeOp: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/op-specs.ts:177
 func opFields(_ op: ChangeOp) -> OrderedJSONObject {
   op.fields
 }

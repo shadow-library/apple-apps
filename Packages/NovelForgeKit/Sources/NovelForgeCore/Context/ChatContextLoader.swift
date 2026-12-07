@@ -28,14 +28,12 @@ struct ChatContextInputs: Equatable, Sendable {
   var incomplete: Set<ChatContextPart> = []
 }
 
-/// A head read with what the reference shows of it: its revision (`ChatLookupReader.revisionLabel`), and when it last changed.
 private struct HeadRead<Record: Sendable & Equatable>: Sendable, Equatable {
   let record: Record
   let revision: String
   let changed: HLCTimestamp?
 }
 
-// apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:753 (forNovelChat), every query read in one transaction
 enum ChatContextLoader {
   private static let recordTables = [IndexedRecord.databaseTableName]
   private static let notebookTables = [NotebookEntryStateRow.databaseTableName]
@@ -79,7 +77,6 @@ enum ChatContextLoader {
     if chapters.latestUnreadable { unresolved.insert(.latestEnding) }
     let progress = try ProgressChecklist.load(novel, in: transaction).checklist.value
     if case .present = project, progress?.checklist == nil { unresolved.insert(.progress) }
-    // context-assembler.service.ts:877 counts every pending proposal of the novel, a card this version cannot read included
     let proposals = try ChatPendingProposals.load(novel, in: transaction)
     if proposals.count.isUnavailable || !proposals.faults.isEmpty { incomplete.insert(.proposals) }
 
@@ -112,7 +109,6 @@ enum ChatContextLoader {
     return ChatContextInputs(pack: inputs, unresolved: unresolved, incomplete: incomplete)
   }
 
-  /// When the session was created, as its first-writer-wins `novel` member records it: the clock `load(since:)` takes for the reference's `session.createdAt`.
   static func sessionOpened(_ session: UUID, in transaction: ReadTransaction) throws(StoreError) -> HLCTimestamp? {
     guard case .record(let state)? = try transaction.state(of: ChatSessionRecord.ref(session), scope: .vault) else { return nil }
     return state[field: ChatSessionField.novel.rawValue]?.clock
@@ -126,7 +122,6 @@ enum ChatContextLoader {
     }
   }
 
-  // context-assembler.service.ts:812 and novel-chat-context.ts:41
   private static func story(_ novel: NovelRecord) -> ChatPackStory {
     ChatPackStory(
       title: novel.title, premise: novel.premise, brief: novel.brief, themes: novel.themes ?? [], theme: novel.theme, endingQuestion: novel.endingQuestion,
@@ -138,8 +133,6 @@ enum ChatContextLoader {
     ChatPackProgressLine(status: ChatPackProgressStatus(rawValue: item.status.rawValue) ?? .dismissed, label: item.label)
   }
 
-  /// `lastAdvancedChapter` has no v1 record (artifact-state.ts:215), so a promise reads as never moved since it opened; `dormant` is the reference's `intentionallyOpen`.
-  // context-assembler.service.ts:758-759 reads the open threads and mysteries
   private static func promise(_ promise: StoryPromise) -> ChatPackPromise? {
     switch promise {
     case .thread(let thread):
@@ -160,7 +153,6 @@ enum ChatContextLoader {
     var pages: [HeadRead<PageRecord>] = []
   }
 
-  // context-assembler.service.ts:760-765: pages in section then slug order
   private static func bibleListing(_ novel: UUID, in transaction: ReadTransaction) throws(StoreError) -> BibleListing {
     let pages = try heads(PageRecord.self, novel: novel, in: transaction).sorted { left, right in
       let (first, second) = (left.record, right.record)
@@ -243,7 +235,6 @@ enum ChatContextLoader {
     return try ChatTurnDrafts.readThrough(entry.record.content, novel: novel, chapter: chapter, in: transaction)
   }
 
-  // novel-chat-context.ts:59
   private static func brief(_ plan: HeadRead<ChapterPlanRecord>, staleReason: String?) -> ChatPackBrief {
     let content = plan.record.content
     return ChatPackBrief(
@@ -256,8 +247,6 @@ enum ChatContextLoader {
       revision: plan.revision, staleReason: staleReason, writeMode: content.writeMode.known ?? .standard)
   }
 
-  /// Volumes are field records with no revision counter, so a changed volume carries none.
-  // context-assembler.service.ts:924 (changedSince): what changed after `since`, volumes then plans then pages
   private static func changes(
     since: HLCTimestamp, volumes: [VolumeItem], plans: [HeadRead<ChapterPlanRecord>], pages: [HeadRead<PageRecord>], in transaction: ReadTransaction
   ) throws(StoreError) -> ChatPackChanges {
@@ -288,7 +277,6 @@ enum ChatContextLoader {
   }
 }
 
-/// When the record last changed: its newest member or head, as the reference's `updatedAt`.
 func lastChange(_ state: EntityState) -> HLCTimestamp? {
   switch state {
   case .record(let record): record.fields.values.map(\.clock).max()

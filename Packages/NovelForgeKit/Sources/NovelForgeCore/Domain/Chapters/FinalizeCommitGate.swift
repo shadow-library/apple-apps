@@ -4,8 +4,6 @@ import ShadowCore
 import ShadowJobs
 import ShadowStore
 
-/// The refusals of finalize no other domain error states (app-error-code.ts:81-84, 296-309): FIN_004, the review gate's FRV_002-006 (FRV_003 from the
-/// finalize_review job state), and an isolated chapter that only its author finalizes (decision 12).
 public enum FinalizeRefusal: Hashable, Sendable {
   case openBlockingFindings(chapter: Int, count: Int)
   /// No read of the approved head is stored and none has ended: the commit asks for one in a write of its own (decision 2).
@@ -50,10 +48,6 @@ struct FinalizeCommitTarget {
   let answers: [String: [String: StoredFinalizeAnswer]]
 }
 
-/// The finalize gate as the commit runs it, inside its transaction: the head must be the approval's revision first, then everything `FinalizeReadiness`
-/// refuses, in finalizeRefusals' order (apps/novel-forge-server/src/modules/generation/finalize-refusals.ts:35-46), except that what readiness reads from
-/// derived rows and lets pass when an entry of them is faulted is read again here from the records, failing closed: the finalize review chain and its
-/// answers, the chapter's judge reviews, and the final chapters before it.
 enum FinalizeCommitGate {
   private static let registry = NovelForgeSchema.registry
 
@@ -116,7 +110,6 @@ enum FinalizeCommitGate {
     return FinalizeCommitTarget(chapter: chapter, head: head, approval: approval, review: review, answers: answers)
   }
 
-  // generation.service.ts:604-612
   static func target(novel: UUID, chapter: Int?, in transaction: borrowing WriteTransaction) throws(DomainError) -> Int {
     if let chapter { return chapter }
     guard let lowest = try transaction.lifecycleEntries(novel: novel).filter({ $0.review == .approved }).map(\.chapter).min() else { throw .draftNotFound(nil) }

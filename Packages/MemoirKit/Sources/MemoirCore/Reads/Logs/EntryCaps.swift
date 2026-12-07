@@ -1,6 +1,5 @@
 import ShadowStore
 
-/// memoir-web `LoggableModule` (`lib/data/entry-caps.ts:1`).
 public enum LoggableModule: String, Sendable, CaseIterable {
   case expenses
   case journal
@@ -18,8 +17,6 @@ public enum EntryCapLevel: String, Sendable, CaseIterable {
   case reached
 }
 
-/// memoir-web `deriveCapAdvisory` (`lib/data/entry-caps.ts:16-33`): advisory only, so nothing here can block a save. Native Memoir has no plan tiers,
-/// so whether to show it is the app's choice; the web shows it only on the free plan (`capAdvisoryForTier`, `:45-47`).
 public struct EntryCapAdvisory: Sendable, Hashable {
   public static let monthlyLimit = 100
   /// The share of the limit, in percent, from which the advisory reads `approaching`.
@@ -47,8 +44,6 @@ public struct EntryCapAdvisory: Sendable, Hashable {
   public var ratio: Fraction? { limit > 0 ? Fraction(numerator: used, denominator: limit) : nil }
 }
 
-/// Each module's advisory for the calendar month holding `today`, counting the entries dated in it, as memoir-web's `monthlyCounts` does
-/// (`lib/sync/synced-quick-log-provider.ts:95-112`, `synced-finance-provider.ts:36-42`).
 public struct EntryCapsOverview: Sendable, Hashable {
   public let month: DateSpan
   /// The classes whose stores were counted: general always, health when weights were.

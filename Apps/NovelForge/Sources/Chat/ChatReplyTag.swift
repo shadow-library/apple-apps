@@ -4,8 +4,6 @@ import ShadowAI
 import ShadowAppShell
 import ShadowCore
 
-/// The line under a reply (apps/novel-forge-web/src/components/nf/ChatModel.tsx:15-23 over src/lib/chat-model.ts:15-22): its pace, Unrestricted when it
-/// was, its cost, how long the turn worked, and when it was written. The reference names the model for admins only, and no model is stored here.
 enum ChatReplyTag {
   static func parts(of reply: ChatMessageRecord, cost: ChatReplyCost?, at date: Date, now: Date = Date()) -> [String] {
     var parts = [String]()
@@ -17,7 +15,6 @@ enum ChatReplyTag {
     return parts
   }
 
-  /// apps/novel-forge-web/src/lib/usage.ts:157-162
   static func usd(_ cost: Cost) -> String {
     let value = Decimal(cost.nanoUSD) / Decimal(Cost.nanoUSDPerUSD)
     let thousandth = Decimal(string: "0.001") ?? 0
@@ -30,7 +27,6 @@ enum ChatReplyTag {
     return value.formatted(.currency(code: "USD").precision(.fractionLength(2)))
   }
 
-  /// apps/novel-forge-web/src/lib/format.ts:36-47
   static func time(_ date: Date, now: Date = Date()) -> String {
     let calendar = Calendar.current
     let clock = date.formatted(date: .omitted, time: .shortened)
@@ -40,7 +36,6 @@ enum ChatReplyTag {
     return "\(day), \(clock)"
   }
 
-  /// apps/novel-forge-web/src/lib/chat-turn-timeline.ts:156-159: the saved trace's working time and the sources it read.
   static func worked(_ trace: JSONValue?) -> String? {
     guard let fields = trace?.objectValue, let milliseconds = fields["timing"]?.objectValue?["workedMs"]?.intValue else { return nil }
     let sources = fields["sources"]?.arrayValue ?? []

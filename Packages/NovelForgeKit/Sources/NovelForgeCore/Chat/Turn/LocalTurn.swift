@@ -1,8 +1,6 @@
 import Foundation
 import ShadowCore
 
-/// `cancelled` is the author stopping the turn deliberately: terminal, not a failure, and never retried automatically
-/// (apps/novel-forge-server/src/modules/refinement/chat.service.ts:82-90).
 public enum LocalTurnState: String, Sendable, CaseIterable {
   case pending
   case failed
@@ -51,8 +49,6 @@ public struct LocalTurn: Sendable, Equatable {
   public var savedRounds: Int { checkpoint?.round ?? 0 }
 }
 
-/// The session's turn as the transcript shows it (chat.service.ts:223-230): the pending turn when one runs; otherwise the turn that failed or was cancelled,
-/// only while the transcript still ends on its message.
 public struct LocalTurnStatus: Sendable, Equatable {
   public let pending: LocalTurn?
   public let ended: LocalTurn?

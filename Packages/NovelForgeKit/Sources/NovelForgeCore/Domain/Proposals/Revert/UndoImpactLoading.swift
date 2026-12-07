@@ -4,8 +4,6 @@ import ShadowStore
 import ShadowText
 
 extension UndoImpacts {
-  /// apps/novel-forge-server/src/modules/refinement/proposal.service.ts:347-354 for the whole card (its applied changes), :361-370 for change `index` alone,
-  /// which is refused (RFN_014) wherever its undo would be.
   static func impact(proposal id: UUID, index: Int?, novel: UUID, in transaction: ReadTransaction) throws(ProposalRevertError) -> UndoImpact {
     let turn = try ProposalTurn.load(id, novel: novel, in: transaction)
     guard turn.isApplied else { throw .notRevertible }
@@ -33,7 +31,6 @@ extension UndoImpacts {
   }
 }
 
-// undo-impact.ts:165-196
 enum ImpactRowLoader {
   static func rows(changedRefs: [String], excluding proposal: UUID, novel: UUID, in transaction: ReadTransaction) throws(ProposalRevertError)
     -> (rows: ImpactRows, unreadable: Int)
@@ -57,8 +54,6 @@ enum ImpactRowLoader {
     return (rows, plans.unreadable + drafts.unreadable + finals.unreadable + proposals.unreadable)
   }
 
-  /// undo-impact.ts:80-92 (planReferences) through write-policy.ts:368 (opReferences, `brief.update`): the plan's volume, every entity it names as a POV or a
-  /// learner, the secrets it teaches, the milestones it claims and the Story Bible pages it cites.
   static func references(of plan: ChapterPlanContent) -> [String] {
     let contract = plan.contract
     let entities = [plan.pov] + (plan.scenes ?? []).map(\.scene.pov) + contract.pov.map(Optional.some) + contract.learns.map { Optional.some($0.reveal.entityKey) }
@@ -71,7 +66,6 @@ enum ImpactRowLoader {
     return key
   }
 
-  // undo-impact.ts:166-190: the knowledge rows about a changed secret or a changed character, as the derived ledger holds them
   private static func knowledge(changedRefs: [String], novel: UUID, in transaction: ReadTransaction) throws(ProposalRevertError) -> [ImpactKnowledge] {
     let facts = Set(keys(changedRefs, "fact:").map { JSString($0) })
     let entities = Set(keys(changedRefs, "entity:").map { JSString($0) })
@@ -83,7 +77,6 @@ enum ImpactRowLoader {
     }
   }
 
-  // undo-impact.ts:161
   private static func keys(_ refs: [String], _ prefix: String) -> [String] {
     refs.filter { $0.jsStartsWith(prefix) }.map { $0.jsSlice(prefix.jsLength) }
   }

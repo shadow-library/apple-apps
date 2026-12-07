@@ -147,7 +147,6 @@ struct PlanCardTests {
     #expect(PlanCardContent([ChatOp(index: 0, stored: ["op": "brief.update", "title": "No chapter"], problems: [])]) == nil)
   }
 
-  // plan-card.ts:391-393, PlanCard.tsx:533
   @Test func shouldNotSaveAPlanWithoutATitleOrAScene() throws {
     let plan = { (stored: JSONValue) in PlanCardContent([ChatOp(index: 0, stored: stored, problems: [])]) }
     let titleOnly = try #require(plan(["op": "brief.update", "chapter": 1, "title": "The Lamp", "scenes": [["summary": " ", "pov": "mara"]]]))
@@ -178,7 +177,6 @@ struct PlanCardTests {
     #expect(shown == Array(repeating: PlanCardLabels.unavailable, count: 3))
   }
 
-  // chat-view.ts:625-629
   @Test func shouldWaitForAnAnswerOnlyWhileForgesNewestReplyAsksAndTheAuthorHasNotWrittenSince() {
     let author = { (position: Int) in ChatTurnMark(position: position, isAuthor: true, asks: nil) }
     let reply = { (position: Int, asks: Bool) in ChatTurnMark(position: position, isAuthor: false, asks: asks) }
@@ -204,7 +202,6 @@ struct PlanCardTests {
     #expect(!planning.offersChip(isBusy: false) && planning.jobs.count == 1 && !planning.jobsUnavailable)
   }
 
-  // ChatPlanCard.tsx:60
   @Test func shouldKeepTheEndingBackUnlessTheChaptersSavedPlanIsTheEnding() async throws {
     let world = try await PlanWorld.make(plans: 0)
     let novel = world.novel

@@ -4,12 +4,10 @@ import Testing
 
 @testable import NovelForgeCore
 
-// Fixtures/bible-plan-handlers/merge.json: mergeBriefUpdate (apps/novel-forge-server/src/modules/refinement/brief-merge.ts:44) over plans it created and
-// ops the change-set validator accepts, printed in the shape a captured plan inverse takes
 @Suite("Plan merge parity")
 struct PlanHandlerMergeParityTests {
   @Test func shouldMergeEveryPlanUpdateAsTheReferenceDoes() throws {
-    let text = String(decoding: try ReferenceFixture.data("bible-plan-handlers/merge.json"), as: UTF8.self)
+    let text = String(decoding: try FixtureFile.data("bible-plan-handlers/merge.json"), as: UTF8.self)
     let cases = try #require(try OrderedJSON(parsing: text).arrayValue)
     #expect(cases.count == 160)
     for (index, entry) in cases.enumerated() {

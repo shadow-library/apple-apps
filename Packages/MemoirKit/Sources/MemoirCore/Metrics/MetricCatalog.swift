@@ -26,7 +26,6 @@ public struct MetricCatalog: Sendable {
     try await update(metric, to: definition, metric.metricClass.metricClass)
   }
 
-  /// Removes the definition and keeps the metric's days, as the reference deactivates a metric and never touches its entries.
   public func delete(_ metric: MetricReference, detach: Bool = false) async throws(MetricsError) {
     try refuseBuiltin(metric)
     try await remove(metric, metric.metricClass.metricClass)
@@ -45,9 +44,6 @@ public struct MetricCatalog: Sendable {
     return created
   }
 
-  /// The owner's value for a day: it wins over a Health import of the same day for as long as it is set. Only a general metric's entry appends
-  /// `metric.register`; for an activity or health metric the day record is the whole effect, as the reference's `registerEntry` moves no ledger, so the
-  /// main store never learns on which days such a metric was logged.
   public func register(_ value: DecimalText, for metric: MetricReference, on date: LocalDate, source: MetricEntrySource = .manual, questLog: Occurrence? = nil)
     async throws(MetricsError)
   {
@@ -57,7 +53,6 @@ public struct MetricCatalog: Sendable {
     try await issue(.metricRegister(MetricRegistration(metric: metric, date: date, source: source, questLog: questLog)))
   }
 
-  /// Clears the owner's entry, so a Health import of the day shows again. The reference has no command for this.
   public func clearEntry(for metric: MetricReference, on date: LocalDate) async throws(MetricsError) {
     try await enter(nil, for: metric, on: date, metric.metricClass.metricClass)
   }

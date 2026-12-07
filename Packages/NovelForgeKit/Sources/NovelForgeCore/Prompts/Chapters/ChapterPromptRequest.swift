@@ -1,7 +1,6 @@
 import ShadowAI
 
 struct ChapterPromptRequest: Equatable, Sendable {
-  // apps/novel-forge-server/src/modules/ai/prompt-caching.ts:6
   static let minCacheableTokens = 1024
   static let maxBreakpoints = 4
 
@@ -15,7 +14,6 @@ struct ChapterPromptRequest: Equatable, Sendable {
   let cacheBreakpoints: [Int]
   let layout: Layout
 
-  // apps/novel-forge-server/src/modules/ai/prompt-caching.ts:45
   init(_ messages: [PromptMessage], layout: Layout, skippingUsers skipped: Int = 0) {
     let users = messages.indices.filter { messages[$0].role == .user }
     let stable = users.dropFirst(skipped).prefix(1)
@@ -23,8 +21,6 @@ struct ChapterPromptRequest: Equatable, Sendable {
     self.init(messages, layout: layout, breakpointsAt: [systemIndex] + stable + [messages.count - 2])
   }
 
-  // apps/novel-forge-server/src/modules/ai/prompt-caching.ts:32
-  // countTokens is the deterministic estimate (decision 18), so a prefix near the threshold may be marked here and not in the reference.
   init(_ messages: [PromptMessage], layout: Layout, breakpointsAt indexes: [Int]) {
     self.messages = messages
     self.layout = layout

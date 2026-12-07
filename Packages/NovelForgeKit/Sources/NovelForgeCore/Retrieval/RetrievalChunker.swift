@@ -1,18 +1,14 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/retrieval/chunker.ts
 enum RetrievalChunker {
-  // chunker.ts:6
   static let defaultTargetChars = 2000
 
   private static let paragraphBreak = ProseRegex.literal(#"\n\n+"#)
   private static let sentenceEnd = ProseRegex.literal(#"[.!?] "#, "g")
   private static let paragraphJoin = "\n\n".jsCodeUnits
 
-  /// Works on UTF-16 code units, as the reference measures and cuts; a cut through a surrogate pair drops the dangling halves where JavaScript keeps them.
-  // chunker.ts:22
   static func chunk(_ text: String, targetChars: Int = defaultTargetChars) -> [String] {
-    precondition(targetChars > 0, "the reference never ends with a target of \(targetChars)")
+    precondition(targetChars > 0, "a chunk needs a positive target, not \(targetChars)")
     var chunks: [[UInt16]] = []
     var current: [UInt16] = []
     for paragraph in text.jsSplit(paragraphBreak).map(\.jsCodeUnits) {
@@ -43,7 +39,6 @@ enum RetrievalChunker {
     return chunks.map { JSText.string(fromCodeUnits: $0) }
   }
 
-  // chunker.ts:8
   private static func splitAtSentence(_ units: [UInt16], limit: Int) -> ([UInt16], [UInt16]) {
     var machine = sentenceEnd.machine(for: units)
     var lastGood = 0

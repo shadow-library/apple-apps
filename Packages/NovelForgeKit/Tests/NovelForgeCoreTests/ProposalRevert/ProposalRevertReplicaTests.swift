@@ -201,8 +201,6 @@ struct ProposalRevertReplicaTests {
     try await expectConverged(reconciler, replicas)
   }
 
-  // A redo of a change on one device while another undoes what it relies on: each guard passes on its own device, so the merge keeps the redone change
-  // over a removed prerequisite (the stranded outcome the reference's row lock prevents); every replica converges on it without a projection fault
   @Test func shouldConvergeWhenARedoRacesAnUndoOfItsPrerequisite() async throws {
     let (reconciler, replicas) = try await makeReplicas(seed: 0xF17F)
     let id = try await stage(RevertWorld.kael, RevertWorld.kaelEscapes, in: replicas)

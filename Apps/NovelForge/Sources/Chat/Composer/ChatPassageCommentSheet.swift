@@ -4,7 +4,6 @@ import ShadowDesignSystem
 import ShadowStore
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chat/ChapterReader.tsx:286-366, over the draft's source text: a selection in the rendered prose cannot be read back.
 struct ChatPassageCommentSheet: View {
   let context: NovelContext
   let chapter: Int
@@ -58,7 +57,6 @@ struct ChatPassageCommentSheet: View {
         Text("No draft to comment on", tableName: "ChatComposer"), systemImage: "text.bubble",
         message: Text("Only a chapter’s draft can be commented on in the chat.", tableName: "ChatComposer"))
     case .loaded(let source?) where source.isolated:
-      // passage-comments.ts:71-73
       ShadowContentUnavailable(
         Text("This chapter is isolated", tableName: "ChatComposer"), systemImage: "lock",
         message: Text("Its text never goes to the chat, so it can’t be commented on there.", tableName: "ChatComposer"))
@@ -102,7 +100,6 @@ struct ChatPassageCommentSheet: View {
     case .failure(.empty):
       Text("Select the words you want to comment on.", tableName: "ChatComposer").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
     case .failure(.tooLong):
-      // passage-comments.ts:42-43
       ShadowValidationMessage(Text("Select at most \(ChatPassageSource.maxQuoteLength.formatted()) characters to comment on.", tableName: "ChatComposer"))
     case .failure(.unmapped):
       ShadowValidationMessage(Text("The reader can’t place that selection in the chapter’s text — select a little less.", tableName: "ChatComposer"))
@@ -114,7 +111,6 @@ struct ChatPassageCommentSheet: View {
     return selection
   }
 
-  /// chat.dto.ts:262 counts the comment in code points, as the engine checks it.
   private var canAdd: Bool { selection != nil && comment.unicodeScalars.count <= ChatPassageChip.commentLimit }
 
   private func add() async {
@@ -133,7 +129,6 @@ struct ChatPassageCommentSheet: View {
     if dismissGuard.requestDismiss() { dismiss() }
   }
 
-  /// passage-comments.ts:15
   static var quickComments: [String] {
     [
       String(localized: "Tighten", table: "ChatComposer"), String(localized: "Show, don’t tell", table: "ChatComposer"), String(localized: "Cut", table: "ChatComposer"),
@@ -141,7 +136,6 @@ struct ChatPassageCommentSheet: View {
     ]
   }
 
-  /// passage-comments.ts:163-167
   static func withQuickComment(_ current: String, _ quick: String) -> String {
     let text = current.trimmingCharacters(in: .whitespacesAndNewlines)
     guard let last = text.last else { return quick }

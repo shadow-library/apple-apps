@@ -154,7 +154,6 @@ struct CanonBinding: Sendable {
     }
   }
 
-  /// The novel's bindings in chapter order, the order the reference committed them in (FIN_001).
   static func all(of novel: UUID, in context: DerivationContext) throws(StoreError) -> [CanonBinding] {
     var bindings = [CanonBinding]()
     for entry in try context.fetchAll(CanonBindingEntry.filter(Column("novel") == novel).order(Column("chapter"))) { bindings.append(try CanonBinding(entry)) }
@@ -173,8 +172,6 @@ struct CanonBinding: Sendable {
     return since
   }
 
-  /// Deviation: once re-created, a `keptAsNew` entity regains every canon and approval since that clock, even those made while removed; the reference starts fresh.
-  /// Still lost until an earliest-create clock exists: on three devices, a losing ch1 canon's create of the entity re-created after ch2 drops ch2's rows of it.
   static func liveSince(_ key: String, record: HLCTimestamp?, keptAsNew: [JSString: HLCTimestamp]) -> HLCTimestamp? {
     guard let record else { return nil }
     guard let kept = keptAsNew[JSString(key.jsNormalize(.nfc))] else { return record }

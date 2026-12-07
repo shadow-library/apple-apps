@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set.types.ts:345
 public enum OpType: String, CaseIterable, Sendable {
   case premiseUpdate = "premise.update"
   case bibleDocumentUpsert = "bible_document.upsert"
@@ -38,10 +37,8 @@ public enum OpType: String, CaseIterable, Sendable {
 
   var isAction: Bool { rawValue.jsStartsWith("action.") }
 
-  // apps/novel-forge-server/src/modules/refinement/change-set/op-specs.ts:167
   static let actions: [OpType] = allCases.filter(\.isAction)
 
-  // apps/novel-forge-server/src/modules/refinement/change-set/op-specs.ts:168
   static let content: [OpType] = allCases.filter { !$0.isAction }
 
   init?(exactly text: String) {

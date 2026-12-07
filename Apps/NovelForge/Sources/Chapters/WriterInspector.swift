@@ -15,7 +15,6 @@ nonisolated struct WriterRun: Equatable, Sendable {
   var started: Date { attempts.first?.recordedAt ?? .distantPast }
 }
 
-// apps/novel-forge-web/src/lib/writers-view.ts:4-94
 enum WriterDisplay {
   static func runs(_ snapshots: [WriterSnapshotSummary]) -> [WriterRun] {
     var order = [String]()
@@ -45,7 +44,6 @@ enum WriterDisplay {
     }
   }
 
-  // Deviation: the reference labels a run "<role> · version N" (writers-view.ts:38); revisions are opaque hashes here, so it is "<role> · <time>".
   static func runLabel(_ run: WriterRun) -> String {
     String(localized: "\(label(run.role)) · \(ChatReplyTag.time(run.started))", table: "Costs")
   }
@@ -190,7 +188,6 @@ final class WriterInspectorModel {
   }
 }
 
-/// apps/novel-forge-web/src/features/chapter-workspace/WritersView.tsx:22-108; only the device that made a call keeps what it sent.
 struct WriterInspector: View {
   @State private var model: WriterInspectorModel
 

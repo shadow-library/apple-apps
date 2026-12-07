@@ -14,7 +14,6 @@ nonisolated struct MealDraft: Equatable, Sendable {
 
   var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  /// `mealCaloriesError` (`quick-logs.rules.ts:54-58`).
   var caloriesProblem: String? {
     guard let calories else { return String(localized: "Enter the calories — zero is a valid answer.", table: "Log") }
     if calories < 0 { return String(localized: "Calories are a whole number, zero or more.", table: "Log") }
@@ -41,11 +40,9 @@ enum PresetLogOutcome: Equatable {
   case failed
 }
 
-/// `features/quick-logs/meals-screen.tsx` and `meal-entry-panel.tsx`: today's meals, a typed meal, the presets and the last 14 days of calories.
 @MainActor
 @Observable
 final class MealsModel {
-  /// `RELOG_GUARD_MS`, `RELOG_CONFIRM_MS` and `RELOG_CONFIRM_SETTLE_MS` (`meals-screen.tsx:24-26`).
   static let relogGuard = Duration.milliseconds(1_500)
   static let relogConfirm = Duration.milliseconds(4_000)
   static let relogSettle = Duration.milliseconds(400)

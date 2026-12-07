@@ -3,13 +3,10 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/isolation-read-policy.ts:48
 let isolatedSourceWarning = "Read from an unrestricted chapter: excerpts are withheld; review every entry before it becomes canon."
 
-/// The text fields a text op would overwrite, as `loadBaselineTexts` reads them (proposal-warnings.ts:38), keyed like `changeSetRefs`.
 typealias BaselineTexts = [JSString: [String: String?]]
 
-// apps/novel-forge-server/src/modules/refinement/proposal-warnings.ts; every check is advisory: one that cannot run stages the card without its warnings
 enum ProposalWarnings {
   private struct TextOp {
     let ref: String
@@ -18,7 +15,6 @@ enum ProposalWarnings {
     let proposed: [String: String]
   }
 
-  // proposal-warnings.ts:12-36
   private static func textOp(_ op: ChangeOp) -> TextOp? {
     switch op.operation {
     case .briefUpdate(let brief):
@@ -42,7 +38,6 @@ enum ProposalWarnings {
     return Dictionary(fields.compactMap { field in written[field]?.stringValue.map { (field, $0) } }) { first, _ in first }
   }
 
-  /// proposal-warnings.ts:82: one warning per clause where a text op removed something by writing its absence; nil when the detector is unavailable.
   static func negationEchoes(_ ops: [ChangeOp], baselines: BaselineTexts, options: NegationEchoOptions = NegationEchoOptions()) -> [String]? {
     var warnings = [String]()
     for op in ops {
@@ -58,8 +53,6 @@ enum ProposalWarnings {
     return warnings
   }
 
-  /// proposal-warnings.ts:38: the stored text of each record a text op would overwrite, a draft as `drafts` reads it through this device's working copy; a
-  /// record that is missing, removed or unreadable here has none.
   static func baselineTexts<Transaction: StateReading & ~Copyable>(
     _ ops: [ChangeOp], novel: UUID, drafts: [Int: DraftRecord] = [:], in transaction: borrowing Transaction
   ) throws(StoreError) -> BaselineTexts {
@@ -83,7 +76,6 @@ enum ProposalWarnings {
     return fact.factKey
   }
 
-  /// proposal-warnings.ts:109: one warning per `fact.upsert` that clears a reveal date the fact has now; omitting the field or undating an unscheduled fact is silent.
   static func revealClears(_ ops: [ChangeOp], datedFacts: [JSString: Int]) -> [String] {
     ops.compactMap { op in
       guard let key = undatedFact(op), let dated = datedFacts[JSString(key)] else { return nil }
@@ -91,8 +83,6 @@ enum ProposalWarnings {
     }
   }
 
-  /// proposal-warnings.ts:117: the reveal chapter of each fact an undating op names, as stored; one this device cannot read gives no warning, and its
-  /// unreadable baseline conflicts at apply instead.
   static func datedFacts<Transaction: StateReading & ~Copyable>(_ ops: [ChangeOp], novel: UUID, in transaction: borrowing Transaction) throws(StoreError) -> [JSString: Int] {
     var dated = [JSString: Int]()
     for key in ops.compactMap(undatedFact) {
@@ -104,7 +94,6 @@ enum ProposalWarnings {
     return dated
   }
 
-  /// apps/novel-forge-server/src/modules/refinement/plan-diagnostics.ts:227: the warnings no plan check typed, as `other`, then the plan card's own findings.
   static func diagnostics(others: [String], plan: [ProposalDiagnostic]) -> [ProposalDiagnostic] {
     others.map { ProposalDiagnostic(kind: .known(.other), message: $0) } + plan
   }

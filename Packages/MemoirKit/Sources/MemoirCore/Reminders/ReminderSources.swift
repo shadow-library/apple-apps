@@ -4,7 +4,6 @@ import ShadowStore
 /// Everything a reminder plan reads, from the main store only (the projection's quest and log rows, the quest and subscription records, the settings and
 /// the confirm-cycle commands), so no health- or activity-class value can reach a reminder. It holds no instant: the plan applies `now` to it.
 public struct ReminderSources: Sendable, Equatable {
-  /// The reference stores the lead in a `smallint` (`quests.reminder_lead_min`, at least zero).
   static let maximumLeadMinutes = Int(Int16.max)
   /// Logs from two days before the open day on: a reminder's occurrence is no earlier than the day before the clock's today, which a backward zone change
   /// leaves at most a day behind the open day.

@@ -1,11 +1,5 @@
 import Foundation
 
-/// Everything replay derives from the command log: quests and their logs, the hero ledger, streaks, compassion mechanics, the settings in force,
-/// each day's state, and what happened to every command. A pure value: the same ordered commands and records always give the same state.
-///
-/// Commands apply through `Replay.step`, which first walks the days (`Replay/Days`: closing days, misses, HP, Crown settlement, opening the next) and
-/// then runs the handler; both write the same fields through the internal operations below, as the reference's handlers and its rollover share one
-/// ledger and one log.
 public struct ReplayState: Sendable, Hashable {
   public static let initial = ReplayState()
 
@@ -48,7 +42,6 @@ public struct ReplayState: Sendable, Hashable {
     streaks[quest]?.state ?? .empty
   }
 
-  /// The account's day for a command: its zone's date, or the open day when a backward zone change left that ahead (`rules/time.ts:157-161`).
   public func accountDay(issuedOn: LocalDate) -> LocalDate {
     max(issuedOn, openDay ?? issuedOn)
   }

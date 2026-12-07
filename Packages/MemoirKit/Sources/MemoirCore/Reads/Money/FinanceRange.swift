@@ -4,7 +4,6 @@ public enum FinanceRange: String, CaseIterable, Sendable {
   case month
   case year
 
-  /// memoir-web `financePeriod` (`lib/data/finance.rules.ts:226`): the calendar year or month, or the Monday-to-Sunday week holding `today`.
   public func period(containing today: LocalDate) -> DateSpan? {
     switch self {
     case .year:
@@ -17,8 +16,6 @@ public enum FinanceRange: String, CaseIterable, Sendable {
     }
   }
 
-  /// memoir-web `previousStretch` (`finance.rules.ts:236-243`): the previous period from its start up to the same point, the 1st to the 14th of last
-  /// month when today is the 14th, clamped to the shorter month's end.
   public func previousStretch(before today: LocalDate) -> DateSpan? {
     switch self {
     case .week:
@@ -41,8 +38,6 @@ public enum FinanceRange: String, CaseIterable, Sendable {
 }
 
 public enum SpendDelta {
-  /// memoir-web `spendDelta` (`finance.rules.ts:249`): the change against the previous stretch as an exact fraction; `nil` when the previous stretch
-  /// spent nothing to compare with, or when the change does not fit in `Int` terms.
   public static func fraction(current: Int64, previous: Int64) -> Fraction? {
     guard previous > 0 else { return nil }
     return Fraction.exactly(Int128(current) - Int128(previous), Int128(previous))

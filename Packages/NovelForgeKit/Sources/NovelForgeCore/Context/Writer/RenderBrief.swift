@@ -10,7 +10,6 @@ struct WriterBriefInput: Equatable, Sendable {
   var endingContract: ChapterEndingContract?
 }
 
-// apps/novel-forge-server/src/modules/ai/context/writer-brief.ts:9
 struct WriterBrief: Equatable, Sendable {
   var chapterBrief: String
   var endingContract: String
@@ -19,12 +18,10 @@ struct WriterBrief: Equatable, Sendable {
 private let guidanceHeading = "Author guidance:"
 
 extension WriterRender {
-  // apps/novel-forge-server/src/common/brief-body.ts:107
   private static func stringList(_ values: [String]) -> [String] {
     values.filter { !$0.jsTrim().isEmpty }.map { $0.jsTrim() }
   }
 
-  // brief-body.ts:115
   static func renderChapterBrief(_ brief: WriterBriefInput?) -> String {
     var directives: [String] = []
     if let pov = brief?.pov?.jsTrim(), !pov.isEmpty { directives.append("POV: \(pov)") }
@@ -37,8 +34,6 @@ extension WriterRender {
     return [brief?.body ?? "", directives.joined(separator: "\n"), guidance.isEmpty ? "" : "\(guidanceHeading)\n\(guidance)"].filter { !$0.isEmpty }.joined(separator: "\n\n")
   }
 
-  /// `canonFacts` are every fact of the novel; only a `mustNotResolve` entry that could name one makes the writer notes matter.
-  // apps/novel-forge-server/src/modules/ai/context/writer-brief.ts:21
   static func writerBrief(_ brief: WriterBriefInput?, canonFacts: [DisclosureFact], disclosure: inout WriterDisclosurePolicy) throws(DisclosureError) -> WriterBrief {
     var notes: [JSString: String?] = [:]
     if brief?.endingContract?.mustNotResolve?.isEmpty == false {
@@ -49,7 +44,6 @@ extension WriterRender {
       endingContract: try disclosure.scrub(renderEndingContract(brief?.endingContract, factWriterNotes: notes), .plan))
   }
 
-  // apps/novel-forge-server/src/modules/ai/context/pack-render.ts:122
   static func writingStyleSection(_ stored: String?, disclosure: inout WriterDisclosurePolicy) throws(DisclosureError) -> ChatPackSection {
     var additions = writingInstructionAdditions(stored)
     if let text = additions { additions = try disclosure.scrub(text, .style) }
@@ -59,6 +53,5 @@ extension WriterRender {
     return section
   }
 
-  // pack-render.ts:120
   static let writingStyleBudget = 4_000
 }

@@ -30,7 +30,6 @@ public struct ChatTranscriptPage: Sendable, Equatable {
   public var hasEarlier: Bool { (messages.first?.position ?? 1) > 1 }
 }
 
-/// apps/novel-forge-server/src/modules/refinement/chat-session.service.ts:116-129: the latest `limit` messages before a position, returned oldest first.
 public struct ChatTranscript: ReadModel {
   public static let pageSize = 50
 
@@ -95,7 +94,6 @@ public struct ChatWindowContents: Sendable, Equatable {
   public let messages: [ChatTranscriptMessage]
 }
 
-/// The conversation a turn and compaction read (chat-compaction.service.ts:90-110 and :198-203): the standing summary and the messages it leaves out.
 public struct ChatWindow: ReadModel {
   public let window: Derived<ChatWindowContents?>
   public let lock: Derived<ChatUnrestrictedLock?>

@@ -6,7 +6,7 @@ import ShadowText
 
 enum DisclosureFixture {
   static func load(_ name: String) throws -> OrderedJSON {
-    let text = String(decoding: try ReferenceFixture.data("disclosure/\(name)"), as: UTF8.self)
+    let text = String(decoding: try FixtureFile.data("disclosure/\(name)"), as: UTF8.self)
     return try OrderedJSON(parsing: text)
   }
 

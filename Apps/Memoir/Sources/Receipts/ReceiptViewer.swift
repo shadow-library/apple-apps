@@ -5,7 +5,6 @@ import ShadowDesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// memoir-web `ReceiptViewer`'s dialog: the receipt photo, zoomable, with the expense it belongs to as its subtitle, and a way to share or save it.
 struct ReceiptViewer: View {
   @State private var model: ReceiptViewerModel
   @State private var zoom = ReceiptZoom()

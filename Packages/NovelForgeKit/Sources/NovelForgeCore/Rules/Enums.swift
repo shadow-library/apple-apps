@@ -1,4 +1,3 @@
-// apps/novel-forge-server/src/modules/ai/schemas/enums.ts:13
 public enum HookType: String, CaseIterable, Codable, Sendable {
   case cliffhanger
   case revelation

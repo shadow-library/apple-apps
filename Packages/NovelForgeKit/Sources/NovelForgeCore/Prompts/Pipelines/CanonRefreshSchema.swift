@@ -36,11 +36,9 @@ private func canonRefreshSchema(changeSet: OrderedJSON) -> OrderedJSON {
 
 private let canonRefreshChangeDescription = "the ops that bring the page or record up to date (bible_document.upsert, entity.upsert only)"
 
-// apps/novel-forge-server/src/modules/ai/schemas/chapter-canon-refresh.schema.ts:27
 let canonRefreshSchema: OrderedJSON = canonRefreshSchema(
   changeSet: pipelineList(jsonObject([("type", .string("object"))]), minItems: 1, description: canonRefreshChangeDescription))
 
-// apps/novel-forge-server/src/modules/ai/prompts/chapter-canon-refresh.prompt.ts:40
 let canonRefreshConstrainedSchema: OrderedJSON = canonRefreshSchema(
   changeSet: pipelineList(ChangeSetItemSchema(canonRefreshOps).json, minItems: 1, description: canonRefreshChangeDescription))
 

@@ -3,7 +3,6 @@ import MemoirCore
 import Observation
 import ShadowAppShell
 
-/// `features/quick-logs/side-quests-screen.tsx`: something done that no quest asked for, with the day's three rewarded entries and the month's XP.
 @MainActor
 @Observable
 final class SideQuestsModel {

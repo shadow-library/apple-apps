@@ -2,8 +2,6 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-/// apps/novel-forge-server/src/modules/hub/hub-action.registrar.ts:39-45 over `GenerationRequests.jobRequest` (generation.service.ts:224-273): requests the
-/// chapter's generate job with the card as its origin; the app's job runtime runs it. A chapter that has a draft is regenerated from the chapter itself (DRF_015).
 enum GenerateChapterExecutor: ProposalActionExecutor {
   static func execute(_ action: ProposalAction, in transaction: inout WriteTransaction) throws(ApplyError) -> String {
     guard case .actionGenerateChapter(let generate) = action.op.operation else { throw .noHandler(action.op.type) }

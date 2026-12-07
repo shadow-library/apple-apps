@@ -27,8 +27,6 @@ private func unreadableHead(_ record: some KeyedRecord, in world: StoryWorld) as
   try await world.run { _ = try $0.revise(ref, body: .object(["body": .int(1)])) }
 }
 
-// apps/novel-forge-server/src/modules/refinement/apply/apply-rules.ts:46: the facts, milestones and volumes a change set writes reach the plan check through the
-// overlay, since the plan world is derived only after the commit
 @Suite("Story handlers: plan edits through the overlay")
 struct StoryHandlerOverlayTests {
   @Test func shouldJudgeAPlanAgainstTheFactAsTheHandlerWroteIt() async throws {
@@ -46,7 +44,6 @@ struct StoryHandlerOverlayTests {
     }
   }
 
-  // proposal-apply-plan-rules.spec.ts:57
   @Test func shouldAcceptAChangeSetThatCreatesTheMilestoneClaimsItAndRevealsTheFactItUnlocksInAnyOrder() async throws {
     let plan = try storyPlan(5, learns: [reveal("mara", "lamp_rank_4_rule")], claims: ["lamp_rank_4"])
     for planFirst in [true, false] {
@@ -139,7 +136,6 @@ private func overlayKey(_ edit: PlanOverlay.Edit) -> String? {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/artifact-state.ts rule (F11a): a record this device cannot read never counts as absent
 @Suite("Story handlers: records this device cannot read")
 struct StoryHandlerUnreadableTests {
   @Test func shouldRefuseRemovingAVolumeWhileAChapterPlanCannotBeRead() async throws {

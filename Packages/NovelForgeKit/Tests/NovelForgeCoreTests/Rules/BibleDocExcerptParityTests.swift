@@ -6,7 +6,7 @@ import Testing
 @testable import NovelForgeCore
 
 private enum BibleDocsFixture {
-  static let cases: Result<JSONValue, any Error> = Result { try ReferenceFixture.decode(JSONValue.self, from: "bible-docs/cases.json") }
+  static let cases: Result<JSONValue, any Error> = Result { try FixtureFile.decode(JSONValue.self, from: "bible-docs/cases.json") }
 
   static func section(_ key: String) throws -> [JSONValue] {
     try cases.get()[key].orThrow("section \(key)").list()
@@ -27,8 +27,6 @@ private func removingLoneSurrogates(_ units: [UInt16]) -> [UInt16] {
   }
 }
 
-// Fixtures/bible-docs/generate.ts runs apps/novel-forge-server/src/modules/ai/context/bible-docs.ts, modules/eval/bible-readiness.ts and
-// platform/apps/novel-forge-web/src/lib/bible-topics.ts on every case
 struct BibleDocExcerptParityTests {
   @Test func shouldMatchTheReferenceExcerptOnEveryCase() throws {
     let cases = try BibleDocsFixture.section("excerpts")

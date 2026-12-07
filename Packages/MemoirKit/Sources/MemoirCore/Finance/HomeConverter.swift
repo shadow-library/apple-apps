@@ -64,8 +64,6 @@ public struct HomeConverter: Sendable {
 }
 
 extension ExpenseRecord {
-  /// Capture at write: a foreign expense takes the `mm_fx_rate` already recorded for its own date; without one it saves unconverted and the rate filler
-  /// fills it later. Like the reference, writing never calls the rates service.
   public func capturingRate<Source: RecordSource & ~Copyable>(home: CurrencyCode, from source: borrowing Source) throws(FinanceError) -> ExpenseRecord {
     guard currency != home, rate == nil else { return self }
     let reading: MemoirReading<MemoirEntry<FxRateRecord>>

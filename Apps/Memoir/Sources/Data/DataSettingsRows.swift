@@ -1,7 +1,6 @@
 import ShadowDesignSystem
 import SwiftUI
 
-/// The export and deletion rows of Settings' "Data and privacy" (`DATA_ROWS`, `settings-screen.tsx:49-60`).
 struct DataSettingsRows: View {
   var body: some View {
     NavigationLink(value: MemoirRoute.settings(.export)) {

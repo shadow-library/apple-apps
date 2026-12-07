@@ -1,8 +1,6 @@
 import Foundation
 import ShadowCore
 
-/// Reads a payload object field by field with the reference's checks (`quest-command.types.ts` and the handlers' `require*` helpers), naming each
-/// field as the reference's `ValidationError` does. Every key must be read: `finish()` refuses the rest, which the reference would ignore.
 struct PayloadReader {
   private let members: [String: JSONValue]
   private let prefix: String
@@ -22,7 +20,6 @@ struct PayloadReader {
     return members[key]
   }
 
-  /// Absent and `null` both read as `nil`, as the reference's `value === undefined || value === null`.
   mutating func present(_ key: String) -> JSONValue? {
     guard let value = value(key), !value.isNull else { return nil }
     return value

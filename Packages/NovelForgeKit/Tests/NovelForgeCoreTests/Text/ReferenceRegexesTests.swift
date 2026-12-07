@@ -16,8 +16,8 @@ struct ReferenceRegexesTests {
   }
 
   @Test func shouldHoldTheReferenceRegexesWithRepositoryRelativeLocations() throws {
-    let collected = try ReferenceFixture.decode(Collected.self, from: "text/reference-regexes.json")
-    let raw = String(decoding: try ReferenceFixture.data("text/reference-regexes.json"), as: UTF8.self)
+    let collected = try FixtureFile.decode(Collected.self, from: "text/regexes.json")
+    let raw = String(decoding: try FixtureFile.data("text/regexes.json"), as: UTF8.self)
     #expect(collected.files.count == 28)
     #expect(collected.regexes.count == 127)
     #expect(collected.count == collected.regexes.count)

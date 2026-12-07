@@ -54,7 +54,6 @@ struct MoneyReadsTests {
     #expect(currencies.first { $0.currency.code == "USD" }?.home.totalMinor == 4500)
   }
 
-  /// `categoryBreakdown` (`finance.rules.ts:166-181`): largest first, each against the largest, halves up.
   @Test func shouldBreakSpendingDownByCategoryAgainstTheLargest() async throws {
     let stores = try await Self.seeded()
     let overview = try #require(try await MoneyReads.overview(in: stores, today: Self.today))
@@ -291,7 +290,6 @@ struct MoneyReadsTests {
     }
   }
 
-  /// The reference deletes the row outright (`expense.repository.ts:53-59`); a removed record keeps its fields, so a deletion clears the owner's words.
   @Test func shouldLeaveNoNoteOrMerchantOfADeletedExpenseInTheMainStore() async throws {
     let stores = try MemoirStores.openInMemory()
     let expense = MoneyReadsFixture.expense(1, 1250, "EUR", on: "2026-11-20", merchant: "Zebrabakery", note: "Quokkalunch")
@@ -333,7 +331,6 @@ struct MoneyReadsTests {
     #expect(remaining == 0, "a newer device's change record of the expense is purged by its stored expense id")
   }
 
-  /// The reference cascades the receipt with the expense (`finance-commands.service.ts:244-250`); a purge, unlike a removal, leaves no field naming the blob.
   @Test func shouldPurgeTheReceiptOfADeletedExpenseAndKeepAnotherExpensesReceipt() async throws {
     let stores = try MemoirStores.openInMemory()
     let blob = try #require(BlobName(String(repeating: "ab", count: 32)))

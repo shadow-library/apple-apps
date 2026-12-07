@@ -55,8 +55,6 @@ public struct ProposalEntryRow: Hashable, Sendable, FetchableRecord, Persistable
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/proposal.service.ts:264-300 lists each op's result; here an index's record is its result, and an action
-// reads its settled outcome (proposal-apply.service.ts:259-280) while a content change reads its status register, which undo and redo move.
 public struct ProposalChangeEntryDerivation: Derivation {
   public static let version = 1
   public static let definition = """

@@ -35,8 +35,6 @@ struct MoneyRuleTests {
     #expect(throws: AmountInputRefusal.tooPrecise(allowedPlaces: 2)) { try Self.parse("1.234", "USD") }
   }
 
-  /// memoir-web `parseAmountToMinor` (`lib/data/finance.rules.ts:61-81`) reads `1.234` as 1234 and `12abc34` as 1234 by stripping and guessing; the
-  /// native reader refuses what it would have to guess.
   @Test func shouldRefuseWhatTheWebWouldGuessWithATypedReason() {
     #expect(throws: AmountInputRefusal.empty) { try Self.parse("", "EUR") }
     #expect(throws: AmountInputRefusal.empty) { try Self.parse(" . ", "EUR") }
@@ -63,7 +61,6 @@ struct MoneyRuleTests {
     #expect(try Self.parse("1,234.56", "USD", AmountFormat(locale: Locale(identifier: "en_US"))) == 123_456)
   }
 
-  /// `financePeriod` and `previousStretch` (`finance.rules.ts:226-243`).
   @Test func shouldPortTheFinancePeriodsAndPreviousStretches() {
     let today = MoneyReadsFixture.date("2026-03-31")
     #expect(FinanceRange.week.period(containing: today) == DateSpan(start: MoneyReadsFixture.date("2026-03-30"), end: MoneyReadsFixture.date("2026-04-05")))
@@ -80,14 +77,12 @@ struct MoneyRuleTests {
     #expect(FinanceRange.week.period(containing: MoneyReadsFixture.date("2026-03-29"))?.start == MoneyReadsFixture.date("2026-03-23"), "a Sunday belongs to the week before")
   }
 
-  /// `spendDelta` (`finance.rules.ts:249-252`).
   @Test func shouldGiveNoDeltaWithoutEarlierSpending() {
     #expect(SpendDelta.fraction(current: 500, previous: 0) == nil)
     #expect(SpendDelta.fraction(current: 150, previous: 100) == Fraction(numerator: 1, denominator: 2))
     #expect(SpendDelta.fraction(current: 50, previous: 100) == Fraction(numerator: -1, denominator: 2))
   }
 
-  /// `deriveDueState` with `REMINDER_LEAD_DAYS` (`finance.rules.ts:31-37,133-149`).
   @Test func shouldDeriveTheDueStateWithTheReminderWindow() {
     #expect(SubscriptionStanding.dueState(active: false, confirmed: false, daysUntilDue: -3, window: 7) == SubscriptionDueState.none)
     #expect(SubscriptionStanding.dueState(active: true, confirmed: true, daysUntilDue: -3, window: 7) == SubscriptionDueState.none)
@@ -99,7 +94,6 @@ struct MoneyRuleTests {
     #expect(SubscriptionReminderLead.allCases.map(\.days) == [0, 1, 2, 3, 7])
   }
 
-  /// `expenseChanges` (`finance.rules.ts:357-367`): only the owner-visible fields that moved, an empty text being no text.
   @Test func shouldDiffAnExpenseEdit() {
     let before = MoneyReadsFixture.expense(1, 1250, "EUR", on: "2026-11-20", merchant: "Café", note: "")
     var after = before

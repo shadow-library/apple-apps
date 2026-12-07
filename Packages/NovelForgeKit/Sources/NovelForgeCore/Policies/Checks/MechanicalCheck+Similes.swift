@@ -15,7 +15,6 @@ extension MechanicalCheck {
   static let simileFramePerThousandMax = 2.0
   static let simileFrameMinCount = 5
 
-  // apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:60
   static let simileFrames: [SimileFrame] = [
     SimileFrame(
       label: "like a", pattern: ProseRegex.literal(#"(?<!\b(?:i|you|we|they|would|do|does|did|to|might|may|could|should|will|\w+n['’]t)\s)(?<!['’]d\s)\blike an?\b"#, "gi")),
@@ -33,7 +32,6 @@ extension MechanicalCheck {
     return opening == -1 ? unquoted : unquoted.jsSlice(0, opening)
   }
 
-  // apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:80
   static func findSimileFrameOveruse(_ body: String) -> [SimileFrameOveruse] {
     let words = ProseMetrics.countWords(body)
     if words == 0 { return [] }

@@ -31,7 +31,6 @@ private func carries(_ pack: WriterPack, _ text: String) -> Bool {
 
 @Suite("Canon in the writer pack", TestTimeLimit.standard)
 struct CanonWriterPackTests {
-  // apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:538 reads the character_states and entity_relationships the kept items wrote
   @Test func shouldHandTheWriterTheStatesAndRelationshipsTheWinningCanonKept() async throws {
     let store = try Projection.store(try Projection.reconciler())
     _ = try await Projection.write(store) { transaction in
@@ -58,7 +57,6 @@ struct CanonWriterPackTests {
     #expect(rendered("relationships").contains("Mira → oren (ally): wary [ch 1]"))
   }
 
-  // finalize-review-gate.ts:161-166: a claim the review left unreached no longer counts as reached, so the secret it gates stays out of the writer's pack
   @Test func shouldKeepASecretGatedOnAnUnreachedClaimOutOfThePack() async throws {
     let reached = try await gated { transaction in
       try CanonWrites.finalize(novel: novel, chapter: 1, review: review([]), contract: contract(claims: ["rise"]), in: &transaction)

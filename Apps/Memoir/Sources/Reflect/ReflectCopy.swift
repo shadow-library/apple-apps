@@ -2,7 +2,6 @@ import Foundation
 import MemoirCore
 import ShadowStore
 
-/// The reference's words for the Reflect surfaces (`lib/data/reflect.derive.ts`, `lib/data/labels.ts`, `lib/data/finance.types.ts`).
 nonisolated enum ReflectCopy {
   static func kind(_ kind: HistoryKind) -> String {
     switch kind {
@@ -109,7 +108,6 @@ nonisolated enum ReflectCopy {
   /// The built-in categories by the names History shows, so its search finds them by those names.
   static let builtInCategoryNames = Dictionary(uniqueKeysWithValues: MoneyBook.builtInCategories.compactMap { key in builtInCategory(key).map { (key, $0) } })
 
-  /// `BUILT_IN_CATEGORIES` (`finance.types.ts:64-74`): a built-in category is always named in the app's words.
   static func builtInCategory(_ key: CategoryKey) -> String? {
     switch key.key {
     case "food": String(localized: "Food", table: "Reflect")
@@ -154,7 +152,6 @@ nonisolated enum ReflectCopy {
     }
   }
 
-  /// A metric's value in its own unit: durations in hours and minutes, water in litres as the reference shows it, counts whole.
   static func metricValue(_ value: DecimalText, of metric: MetricDescriptor) -> String {
     guard let number = ReflectFormat.double(value) else { return value.text }
     return metricValue(number, of: metric, exact: value)
@@ -191,7 +188,6 @@ nonisolated enum ReflectCopy {
     String(localized: "\(ReflectFormat.decimal(value)) kg", table: "Reflect")
   }
 
-  /// `movement` (`reflect.derive.ts:181-183`): level, down or up by the change.
   static func movement(_ change: DecimalText?) -> String {
     guard let change, !ReflectFormat.isZero(change) else { return String(localized: "level", table: "Reflect") }
     let amount = ReflectFormat.decimal(ReflectFormat.magnitude(change))

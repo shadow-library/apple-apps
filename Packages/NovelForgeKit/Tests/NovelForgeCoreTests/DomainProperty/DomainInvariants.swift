@@ -248,8 +248,6 @@ struct DomainInvariants {
     return plan.reveals.contains { learn in records.secrets[learn.factKey].map { !isRevealed($0, at: chapter) } ?? false }
   }
 
-  /// A fact is revealed at a chapter once its reveal chapter, if any, has come and, if it has an unlock condition, every milestone it names has been claimed by
-  /// a chapter up to that one, a final chapter's canon or a plan, the chapter's own claims included (reveal-rule.ts:66); a seed without a condition always is.
   private func isRevealed(_ fact: SecretRecord, at chapter: Int) -> Bool {
     let dated = fact.revealChapter.map { $0 <= chapter }
     switch fact.unlock {

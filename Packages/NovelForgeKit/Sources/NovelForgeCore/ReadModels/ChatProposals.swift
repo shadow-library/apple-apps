@@ -27,8 +27,6 @@ public struct ChatProposal: ReadModel {
   }
 }
 
-/// The novel's proposals whose merged decision is pending, oldest staged first, a card this version cannot read included; a proposal whose card is absent
-/// or names no readable novel gets no row. apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:877 counts pending rows.
 public struct ChatPendingProposals: ReadModel {
   public let proposals: Derived<[ProposalState]>
   public let faults: [ReadFault]

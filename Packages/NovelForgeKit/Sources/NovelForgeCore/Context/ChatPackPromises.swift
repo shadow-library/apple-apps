@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts
 extension ChatPack {
   private enum Standing: String {
     case due
@@ -11,11 +10,8 @@ extension ChatPack {
 
   private static let standingOrder: [Standing] = [.due, .dormant, .open, .onPurpose]
 
-  // dormant-threads.ts:4
   private static let dormantThresholdChapters = 6
 
-  /// The promises `computeDormantThreads` flags as `dormant` at `currentChapter`; an overdue one is reported as overdue, never as dormant.
-  // dormant-threads.ts:27
   private static func dormantRefs(_ promises: [ChatPackPromise], currentChapter: Int) -> Set<JSString> {
     var refs = Set<JSString>()
     for promise in promises where promise.isOpen && !promise.intentionallyOpen {
@@ -26,7 +22,6 @@ extension ChatPack {
     return refs
   }
 
-  // novel-chat-context.ts:269
   static func payoffLabel(window: Int?, milestoneKey: String?, volumeKey: String?) -> String {
     if let milestoneKey = present(milestoneKey) { return "milestone \(milestoneKey)" }
     if let volumeKey = present(volumeKey) { return "volume \(volumeKey)" }
@@ -34,7 +29,6 @@ extension ChatPack {
     return "someday"
   }
 
-  // novel-chat-context.ts:299
   static func renderPromises(
     _ promises: [ChatPackPromise], nextChapter: Int, milestoneStates: [JSString: MilestoneState] = [:], volumeStates: [JSString: VolumeState] = [:]
   ) -> String {
@@ -53,7 +47,6 @@ extension ChatPack {
       let ref = "\(promise.kind.rawValue):\(promise.key)"
       let label = promise.kind == .thread ? (present(promise.text?.jsTrim()) ?? promise.key) : (promise.text ?? "")
       let standing = standing(of: promise, ref: ref)
-      // The reference joins a null where a promise never moved, leaving an empty slot between the other facts.
       let facts = [
         "opened ch \(promise.openedChapter.map(String.init) ?? "?")",
         promise.lastAdvancedChapter.map { "last moved ch \($0)" } ?? "",

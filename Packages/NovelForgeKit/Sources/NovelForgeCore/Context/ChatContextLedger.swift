@@ -3,7 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:817: the Notebook section reads the active ledger without its lapsed rejections
 enum ChatContextLedger {
   struct Notebook: Equatable, Sendable {
     let entries: [ChatPackLedgerEntry]

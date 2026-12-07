@@ -5,8 +5,6 @@ import ShadowStore
 import ShadowText
 
 extension JobEngine {
-  /// apps/novel-forge-server/src/modules/generation/generation.service.ts:768-799: a helper call outside any job, through the engine's routers and the novel's
-  /// live hard line. An isolated chapter that is not final gets its summary and state back unsaved; every other summary is saved over the prose it read.
   public func summarize(novel: UUID, chapter: Int, pace: Pace? = nil) async throws(ReviewRequestError) -> ChapterSummaryResult {
     let now = services.now()
     let (source, plan, novelPace): (ChapterSummary.Source, ChapterPlanContent?, Pace)

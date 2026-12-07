@@ -17,7 +17,6 @@ struct CanonRefreshPipelineTests {
     return (key, try await engine.run(job: key.ref).result)
   }
 
-  // chapter-canon-refresh.service.ts:82-146: one call over the Bible and the chapter, then one bible_audit card and the report that names it
   @Test func shouldStageOneSessionlessBibleAuditCardAndStoreTheReport() async throws {
     let world = try await RefreshWorld(replies: [RefreshWorld.reply([RefreshWorld.crowning])])
     let (key, result) = try await Self.refresh(world)
@@ -62,7 +61,6 @@ struct CanonRefreshPipelineTests {
     #expect(try await world.mara()?.status == RefreshWorld.crowned)
   }
 
-  // bible-audit-report.ts:249, chapter-canon-refresh.service.ts:112-114: findings whose every change is withheld store a report and stage no card
   @Test func shouldStoreTheReportButStageNoCardWhenEveryChangeIsWithheld() async throws {
     let kael = RefreshWorld.update(
       "Kael appears for the first time.", quotes: [("chapter:1", "crowned herself queen of the salt road")],
@@ -77,7 +75,6 @@ struct CanonRefreshPipelineTests {
     #expect(card == nil && proposals.isEmpty)
   }
 
-  // chapter-canon-refresh.service.ts:105; bible-audit-report.ts:258
   @Test(arguments: [0, 1])
   func shouldStoreNothingWhenNothingStands(unquotedUpdates: Int) async throws {
     let unquoted = Array(
@@ -92,7 +89,6 @@ struct CanonRefreshPipelineTests {
     #expect(reports.isEmpty && card == nil)
   }
 
-  // chapter-canon-refresh.service.ts:181-182: an isolated chapter is never read by the refresh
   @Test func shouldNotRefreshAnIsolatedChapter() async throws {
     let world = try await RefreshWorld(replies: [RefreshWorld.reply([RefreshWorld.crowning])], canon: Canon(body: RefreshWorld.prose, isolated: true))
     let (_, result) = try await Self.refresh(world, unrestrictedAvailable: true)
@@ -107,7 +103,6 @@ struct CanonRefreshPipelineTests {
     #expect(result == .settled(.succeeded) && world.provider.requests.isEmpty && reports.isEmpty)
   }
 
-  // model-router.service.ts:375-378 with the novel's own plugin class: an unrestricted novel's refresh reaches the unrestricted model only where it may
   @Test func shouldRouteAnUnrestrictedNovelsRefreshUnrestrictedOnlyWhereItIsAvailable() async throws {
     let allowed = try await RefreshWorld(replies: [RefreshWorld.reply([RefreshWorld.crowning])], mode: .unrestricted)
     let (_, ran) = try await Self.refresh(allowed, unrestrictedAvailable: true)
@@ -126,7 +121,6 @@ struct CanonRefreshPipelineTests {
     #expect(standard.provider.requests.first?.model != CompactionWorld.unrestrictedModel)
   }
 
-  // hard-line.ts:234 with the novel's live minor names (G19): the chapter text is screened before an unrestricted call is sent
   @Test func shouldRefuseAnUnrestrictedRefreshWhoseChapterNamesAMinor() async throws {
     let world = try await RefreshWorld(
       replies: [RefreshWorld.reply([RefreshWorld.crowning])], mode: .unrestricted, canon: Canon(body: "Pip and the orgasm.")
@@ -139,7 +133,6 @@ struct CanonRefreshPipelineTests {
     #expect(world.provider.requests.isEmpty && reports.isEmpty)
   }
 
-  // chapter-canon-refresh.service.ts:69-70: a report already stored for the canon answers the run with no call
   @Test func shouldAnswerARunWithTheReportAlreadyStoredForTheCanon() async throws {
     let world = try await RefreshWorld(replies: [RefreshWorld.reply([RefreshWorld.crowning])])
     let (novel, digest) = (world.novel, try await world.canonDigest())
@@ -164,7 +157,6 @@ struct CanonRefreshPipelineTests {
     #expect(result == .settled(.succeeded) && world.provider.requests.isEmpty && reports.isEmpty)
   }
 
-  // chapter-canon-refresh.service.ts:181
   @Test func shouldSettleARefreshOfAChapterThatIsNotFinalWithNoCall() async throws {
     let world = try await RefreshWorld(replies: [RefreshWorld.reply([RefreshWorld.crowning])])
     let engine = try world.engine()
@@ -192,7 +184,6 @@ struct CanonRefreshPipelineTests {
     #expect(RefreshRecords.report(of: key.ref) == UUID(uuidString: "8E536027-839F-889D-837F-740A2C51C0B2"))
   }
 
-  // chapter-canon-refresh.service.ts:120: `summary.slice(0, 300)` counts UTF-16 code units, not characters
   @Test func shouldCutTheCardSummaryAtThreeHundredCodeUnits() async throws {
     let world = try await RefreshWorld()
     let (novel, digest) = (world.novel, try await world.canonDigest())

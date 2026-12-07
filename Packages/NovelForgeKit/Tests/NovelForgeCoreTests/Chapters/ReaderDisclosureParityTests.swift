@@ -72,7 +72,6 @@ private func seed(_ fixture: ReaderDisclosureFixture.Case, novel: UUID, in trans
   for plan in fixture.plans { try PlanWorldWrites.putPlan(novel: novel, chapter: plan.chapter, planContent(volume: plan.volume, plan.contract), in: &transaction) }
 }
 
-/// A novel of the fixture on its way through its chapters; `stopped` once a chapter is refused, as the reference stops at it.
 private struct Book {
   let fixture: ReaderDisclosureFixture.Case
   let novel: UUID
@@ -83,7 +82,6 @@ private struct Book {
   var next: Int? { !stopped && finalized < fixture.finals ? finalized + 1 : nil }
 }
 
-/// What `done` finals later the reference held, the secrets created by then, and the next chapter drafted, approved and finalized through the domain operations.
 private func step(_ done: Int, _ books: [Book], in store: VaultStore) async throws -> [Book] {
   let now = store.wallClock()
   let drafted = try await Projection.write(store) { transaction in
@@ -128,7 +126,6 @@ private func step(_ done: Int, _ books: [Book], in store: VaultStore) async thro
   }
 }
 
-/// The reference's tables when chapter `chapter` is finalized: the secrets created by then, every plan, and the milestones the chapters before it reached.
 private func referenceWorld(_ fixture: ReaderDisclosureFixture.Case, finalizing chapter: Int) -> DisclosureWorld {
   let facts = fixture.facts.filter { $0.createdAfter < chapter }.map { fact in
     let unlock = fact.unlock.map { terms in UnlockCondition(validating: OrderedJSON(.object(["all": .array(terms.map(\.json))]))).map(FactUnlock.condition) ?? .unreadable }
@@ -153,7 +150,7 @@ private func referenceWorld(_ fixture: ReaderDisclosureFixture.Case, finalizing 
 @Suite("Reader disclosure parity with the reference", TestTimeLimit.standard)
 struct ReaderDisclosureParityTests {
   @Test func shouldComputeWhatEachChapterDisclosesAtFinalizeAsTheReferenceDoesInEveryWorld() throws {
-    let fixture = try ReferenceFixture.decode(ReaderDisclosureFixture.self, from: "reader-disclosure/disclosure.json")
+    let fixture = try FixtureFile.decode(ReaderDisclosureFixture.self, from: "reader-disclosure/disclosure.json")
     #expect(fixture.cases.count == 300)
     for (offset, world) in fixture.cases.enumerated() {
       var disclosed = [JSString: Int]()
@@ -168,7 +165,7 @@ struct ReaderDisclosureParityTests {
   /// Every third world by default, every world with `NOVELFORGE_PROPERTY_SCALE` of 2 or more.
   @Test(arguments: 0..<4)
   func shouldDiscloseWhatTheReferenceDisclosesWhenItFinalizesChapterByChapter(shard: Int) async throws {
-    let fixture = try ReferenceFixture.decode(ReaderDisclosureFixture.self, from: "reader-disclosure/disclosure.json")
+    let fixture = try FixtureFile.decode(ReaderDisclosureFixture.self, from: "reader-disclosure/disclosure.json")
     let unread: [any Derivation.Type] = [CharacterKnowledgeDerivation.self, ChapterHeadingSourceDerivation.self, ChapterHeadingDerivation.self]
     let derivations = chapterAreaDerivations.filter { derivation in !unread.contains { $0 == type(of: derivation) } }
     let store = try Projection.store(try Projection.reconciler(derivations))

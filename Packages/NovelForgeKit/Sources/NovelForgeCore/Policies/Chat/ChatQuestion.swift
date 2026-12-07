@@ -14,13 +14,9 @@ public struct ChatQuestion: Equatable, Sendable {
   public internal(set) var progressKey: String?
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat-question.ts:19
 private let minAnswers = 2
-// apps/novel-forge-server/src/modules/refinement/chat-question.ts:20
 private let maxAnswers = 4
-// apps/novel-forge-server/src/modules/refinement/chat-question.ts:21
 private let historyQuestionChars = 160
-// apps/novel-forge-server/src/modules/refinement/chat-question.ts:22
 private let historyTitleChars = 60
 
 private func entry(_ key: String, _ value: OrderedJSON) -> (key: String, value: OrderedJSON) { (key: key, value: value) }
@@ -29,7 +25,6 @@ private func object(_ pairs: [(key: String, value: OrderedJSON)]) -> OrderedJSON
 
 private func nonBlankText() -> OrderedJSON { object([entry("type", .string("string")), entry("minLength", .int(1))]) }
 
-// apps/novel-forge-server/src/modules/refinement/chat-question.ts:27
 let chatQuestionWireSchema: OrderedJSON = object([
   entry("type", .string("object")),
   entry(
@@ -75,7 +70,6 @@ private func nonBlankString(_ value: OrderedJSON?) -> String? {
   return text
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat-question.ts:54
 func sanitizeChatQuestion(_ candidate: OrderedJSON?, allowedProgressKeys: [String]) -> ChatQuestion? {
   guard let raw = candidate?.objectValue, let question = nonBlankString(raw["question"]) else { return nil }
   guard let items = raw["answers"]?.arrayValue, items.count >= minAnswers, items.count <= maxAnswers else { return nil }
@@ -108,7 +102,6 @@ extension ChatQuestionAnswer {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat-question.ts:79
 func renderQuestionForHistory(_ question: OrderedJSON?) -> String? {
   guard let raw = question?.objectValue, let text = nonBlankString(raw["question"]) else { return nil }
   let titles = (raw["answers"]?.arrayValue ?? []).compactMap { answer in

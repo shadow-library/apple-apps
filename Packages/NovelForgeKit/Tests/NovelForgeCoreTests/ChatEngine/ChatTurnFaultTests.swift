@@ -88,7 +88,6 @@ struct ChatTurnFaultTests {
     #expect(try await World.proposalCount(in: book.store) == 2)
   }
 
-  // turn-proposals.ts:19: the author's words applied but the reply could not be written; a retry links the reply to what was staged, never staging again
   @Test func shouldReportAnUnlinkedTurnAndLinkItsReplyOnRetry() async throws {
     let book = try await World.book()
     let engine = try await World.engine(book.store, provider: ScriptedModelProvider(calls: [split()]), faults: World.faults(.failure, at: .appending))
@@ -135,7 +134,6 @@ struct ChatTurnFaultTests {
     #expect(try await World.record(handle.turn, in: book.store) == nil)
   }
 
-  // model-router.service.ts:822-825 and the F22a relay: a reply that breaks off after it showed text voids what it showed
   @Test func shouldVoidShownTextWhenTheReplyBreaksOffMidStream() async throws {
     let book = try await World.book()
     let provider = ScriptedModelProvider(calls: [
@@ -151,7 +149,6 @@ struct ChatTurnFaultTests {
     #expect(delta < reset && events.last == .error(failed))
   }
 
-  // chat.service.ts:373
   @Test func shouldDropTheQuestionOfAnAnswerThatStillAsksForLookupsAfterTheCap() async throws {
     let book = try await World.book()
     let lookup = World.reply(("reply", World.text("Checking.")), ("lookups", #"[{"tool":"get_entity","args":{"entityKey":"mara"}}]"#))
@@ -166,7 +163,6 @@ struct ChatTurnFaultTests {
     #expect(record.id == reply && record.content == "Final." && record.question == nil && record.cardProposal == nil)
   }
 
-  // chat-lookup.service.ts:68-79: a tool's per-turn budget holds across a resumed turn
   @Test func shouldKeepEachToolsBudgetAcrossAResume() async throws {
     let book = try await World.book()
     let twice = World.reply(

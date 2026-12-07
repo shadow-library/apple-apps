@@ -1,7 +1,6 @@
 import Foundation
 import ShadowText
 
-// platform/apps/novel-forge-web/src/lib/bible-topics.ts:3
 public enum BibleTopic: String, CaseIterable, Sendable {
   case core
   case people
@@ -13,9 +12,7 @@ public enum BibleTopic: String, CaseIterable, Sendable {
   case author
 }
 
-// platform/apps/novel-forge-web/src/lib/bible-topics.ts and story-bible.ts
 public enum BibleTopics {
-  // bible-topics.ts:219
   public static func topic(of entity: EntityRecord) -> BibleTopic {
     guard case .known(let type) = entity.type else { return .lore }
     switch type {
@@ -28,7 +25,6 @@ public enum BibleTopics {
     }
   }
 
-  // bible-topics.ts:270; `stages` are the server's bible roles (bible-overview.service.ts:36) as stagesByDocument files them
   public static func topic(of page: PageSummary, stages: BibleStages? = nil) -> BibleTopic {
     let label = "\(page.title) \(page.slug.jsReplace(Pattern.separatorRuns, " "))"
     if isAuthorOnly(label) { return .author }
@@ -38,19 +34,16 @@ public enum BibleTopics {
     return stages?.stage(of: page).map(stageTopic) ?? fallback
   }
 
-  // bible-topics.ts:195
   public static func isAuthorOnly(_ text: String) -> Bool {
     Pattern.authorOnly.test(text)
   }
 
-  // story-bible.ts:74
   public static func excerpt(of entity: EntityRecord, limit: Int = 140) -> String {
     guard let body = entity.body?.jsTrim(), !body.isEmpty else { return "" }
     let paragraph = plainText(strippingHeading(body, name: entity.name)).jsSplit(Pattern.paragraphBreak, limit: 1).first ?? ""
     return clip(paragraph, limit: limit)
   }
 
-  // bible-topics.ts:38
   private static func stageTopic(_ stage: BibleStage) -> BibleTopic {
     switch stage {
     case .foundation, .plot, .volumes: .core
@@ -61,7 +54,6 @@ public enum BibleTopics {
     }
   }
 
-  // bible-topics.ts:48
   private static func sectionTopic(_ section: BiblePageSection) -> BibleTopic {
     switch section {
     case .project, .plot, .storyState, .ai: .core
@@ -70,7 +62,6 @@ public enum BibleTopics {
     }
   }
 
-  // bible-topics.ts:207
   private static func byKeywords(_ text: String, among allowed: [BibleTopic] = BibleTopic.allCases) -> BibleTopic? {
     let pieces: [String] = text.jsToLowerCase().jsSplit(Pattern.nonWord)
     let found = Set(pieces.filter { !$0.isEmpty }.map { JSString($0) })
@@ -80,7 +71,6 @@ public enum BibleTopics {
     return nil
   }
 
-  // story-bible.ts:45
   private static func strippingHeading(_ body: String, name: String) -> String {
     guard let match = body.jsMatchAll(Pattern.entityHeading).first, let captured = match.groups.first.flatMap({ $0 }), !captured.isEmpty else { return body }
     let heading = captured.jsReplace(Pattern.emphasisMarks, "").jsTrim().jsToLowerCase()
@@ -88,7 +78,6 @@ public enum BibleTopics {
     return body.jsSlice(match.endIndex).jsReplace(Pattern.leadingSpace, "")
   }
 
-  // story-bible.ts:53
   private static func plainText(_ markdown: String) -> String {
     markdown.jsSplit("\n")
       .filter { !Pattern.headingLine.test($0) && !Pattern.ruleLine.test($0) }
@@ -100,7 +89,6 @@ public enum BibleTopics {
       .jsTrim()
   }
 
-  // story-bible.ts:66
   private static func clip(_ text: String, limit: Int) -> String {
     let flat = text.jsReplace(Pattern.whitespaceRuns, " ").jsTrim()
     guard flat.jsLength > limit else { return flat }
@@ -142,7 +130,6 @@ public enum BibleTopics {
     }
   }
 
-  // bible-topics.ts:59
   private static let keywordTopics: [(topic: BibleTopic, words: [String])] = [
     (
       .people,

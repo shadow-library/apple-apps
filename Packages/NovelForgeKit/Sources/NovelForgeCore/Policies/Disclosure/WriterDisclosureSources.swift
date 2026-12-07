@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:309
 struct LaterVolume: Equatable, Sendable {
   let volumeKey: String
   let title: String?
@@ -8,7 +7,6 @@ struct LaterVolume: Equatable, Sendable {
   let body: String?
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:317
 struct WriterDisclosureSources: Equatable, Sendable {
   var chapter: Int
   var lockedFacts: [DisclosureFact]
@@ -25,7 +23,6 @@ private func present(_ text: String?) -> String? {
   return text
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:333
 func writerDisclosurePolicy(_ sources: WriterDisclosureSources) throws(DisclosureError) -> WriterDisclosurePolicy {
   let plannerOnly = ([sources.ending, sources.endingQuestion] + sources.laterVolumes.flatMap { [$0.objective, $0.body] }).compactMap(present)
   return try WriterDisclosurePolicy(
@@ -34,13 +31,10 @@ func writerDisclosurePolicy(_ sources: WriterDisclosureSources) throws(Disclosur
       volumeOrdinals: sources.volumeOrdinals, currentVolumeOrdinal: sources.currentVolumeOrdinal))
 }
 
-/// The plan marked as the ending. The reference reads whichever such row the database returns first; of two (a merge can leave them) the later chapter is taken, so no
-/// chapter counts as at the ending that the other choice would keep from it.
 private func endingPlan(_ plans: [DisclosurePlan]) -> PlanClaims? {
   plans.map(\.claims).filter(\.isEnding).reduce(nil as PlanClaims?) { best, plan in best.map { plan.chapter > $0.chapter ? plan : $0 } ?? plan }
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:348 (loadWriterDisclosureSources and loadDisclosureRecords, which read the project, its plans, volumes and pages)
 func writerDisclosureSources(in world: DisclosureWorld, chapter: Int, overlay: DisclosurePlan? = nil) -> WriterDisclosureSources {
   let plan = (overlay ?? world.storedPlan(for: chapter))?.claims
   let storedEnding = endingPlan(world.plans)
@@ -57,7 +51,6 @@ func writerDisclosureSources(in world: DisclosureWorld, chapter: Int, overlay: D
     plannerPages: world.pages.filter { isPlannerOnlyBibleDoc($0.address) }, volumeOrdinals: volumeOrdinals, currentVolumeOrdinal: currentVolumeOrdinal)
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:404 (loadArtDisclosurePolicy)
 func artDisclosurePolicy(in world: DisclosureWorld, chapter: Int) throws(DisclosureError) -> WriterDisclosurePolicy {
   var sources = writerDisclosureSources(in: world, chapter: chapter)
   sources.ending = present(world.ending)
@@ -65,7 +58,6 @@ func artDisclosurePolicy(in world: DisclosureWorld, chapter: Int) throws(Disclos
   return try writerDisclosurePolicy(sources)
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:413 (loadWriterDisclosurePolicy)
 func writerDisclosurePolicy(in world: DisclosureWorld, chapter: Int) throws(DisclosureError) -> WriterDisclosurePolicy {
   try writerDisclosurePolicy(writerDisclosureSources(in: world, chapter: chapter))
 }

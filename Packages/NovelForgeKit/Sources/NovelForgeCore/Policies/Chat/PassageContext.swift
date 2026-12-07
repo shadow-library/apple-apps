@@ -1,21 +1,15 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:10
 let maxPassageContexts = 10
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:11
 let maxPassageQuoteChars = 2000
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:12
 let maxPassageCommentChars = 2000
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:13
 let passageCommentsHeading = "Passage comments:"
 
 private let maxSafeInteger: UInt = 9_007_199_254_740_991
 
-/// Offsets are UTF-16 code units into the draft body as the author read it, at `revision`.
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:16
 struct PassageContextInput: Equatable, Sendable {
   var chapter: Int
   var draftId: String
@@ -28,7 +22,6 @@ struct PassageContextInput: Equatable, Sendable {
   var comment: String
 }
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:75
 struct ChatPassageContext: Equatable, Sendable {
   var chapter: Int
   var draftId: String
@@ -87,7 +80,6 @@ private func sliceEquals(_ body: String, _ input: PassageContextInput) -> Bool {
   body.jsSliceCodeUnits(input.start, input.end) == input.quote.jsCodeUnits
 }
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:45
 func relocateQuote(_ body: String, input: PassageContextInput, earlierBody: String?) -> PassageSpan? {
   guard let earlierBody, sliceEquals(earlierBody, input) else { return uniqueSpan(body, input.quote) }
   let context = anchorContext(earlierBody, start: input.start, end: input.end)
@@ -99,13 +91,11 @@ func relocateQuote(_ body: String, input: PassageContextInput, earlierBody: Stri
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:53
 private func isWellFormed(_ input: PassageContextInput) -> Bool {
   guard input.start.magnitude <= maxSafeInteger, input.end.magnitude <= maxSafeInteger else { return false }
   return input.quote.jsTrim().jsLength > 0 && input.end - input.start == input.quote.jsLength && passageHash(input.quote).jsEquals(input.passageHash)
 }
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:69
 private func anchored(_ draft: PassageDraft, _ input: PassageContextInput, earlierBody: () -> String?) throws(PassageContextError) -> ChatPassageContext {
   let inPlace = sliceEquals(draft.body, input)
   let located = inPlace ? PassageSpan(start: input.start, end: input.end) : relocateQuote(draft.body, input: input, earlierBody: earlierBody())
@@ -127,13 +117,11 @@ private func anchored(_ draft: PassageDraft, _ input: PassageContextInput, earli
   )
 }
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:60
 private func earlierBody(_ draft: PassageDraft, _ input: PassageContextInput, snapshot: (_ draftId: String, _ revision: Int) -> String?) -> String? {
   guard input.revision < draft.revision else { return nil }
   return snapshot(draft.id, input.revision)
 }
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:92
 func resolvePassageContexts(
   _ inputs: [PassageContextInput], drafts: [PassageDraft], snapshot: (_ draftId: String, _ revision: Int) -> String?
 ) throws(PassageContextError) -> [ChatPassageContext] {
@@ -151,7 +139,6 @@ private func indented(_ text: String) -> String {
   text.jsSplit("\n").joined(separator: "\n   ")
 }
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:112
 private func renderPassageContext(_ context: ChatPassageContext, _ index: Int) -> String {
   let paragraphs = context.firstParagraph == context.lastParagraph ? "¶\(context.firstParagraph)" : "¶\(context.firstParagraph)–\(context.lastParagraph)"
   return [
@@ -161,19 +148,16 @@ private func renderPassageContext(_ context: ChatPassageContext, _ index: Int) -
   ].joined(separator: "\n")
 }
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:122
 func renderTurnContent(_ content: String, contexts: [ChatPassageContext]?) -> String {
   guard let contexts, !contexts.isEmpty else { return content }
   let block = ([passageCommentsHeading] + contexts.enumerated().map { renderPassageContext($1, $0) }).joined(separator: "\n")
   return content.jsTrim().isEmpty ? block : "\(content)\n\n\(block)"
 }
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:129
 func authorWords(_ content: String, contexts: [ChatPassageContext]?) -> String {
   ([content] + (contexts ?? []).map(\.comment)).filter { !$0.jsTrim().isEmpty }.joined(separator: "\n\n")
 }
 
-// apps/novel-forge-server/src/modules/refinement/passage-context.ts:134
 func turnScreens(_ content: String, contexts: [ChatPassageContext]?) -> [ScreenedText] {
   [ScreenedText(text: content, scope: .supplied, source: "Your message")]
     + (contexts ?? []).flatMap { context in

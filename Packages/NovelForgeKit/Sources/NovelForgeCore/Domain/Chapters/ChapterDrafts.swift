@@ -3,13 +3,9 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/generation/draft-save.ts:10
 public let handEditFoldWindow: TimeInterval = 600
 
-/// The author's own writes to a chapter's draft (apps/novel-forge-server/src/modules/generation/draft-save.ts). Every revision records what it was written
-/// against (`DraftUpstream.current`), so later chapters' stale marks and the approval in force follow from it.
 public enum ChapterDrafts {
-  /// draft-save.ts:55; a save that would fold (draft-save.ts:206) is held in this device's working copy; pass the store's `wallClock()` as `now`.
   public static func save(
     novel: UUID, chapter: Int, _ edit: DraftEdit, base: String?, at now: Date, in transaction: inout WriteTransaction
   ) throws(DomainError) -> DraftSaveOutcome {
@@ -45,7 +41,6 @@ public enum ChapterDrafts {
     return .committed(revision: try commit(content, novel: novel, chapter: chapter, in: &transaction))
   }
 
-  /// generation.service.ts:573: pasted prose is never folded; this device's working copy is kept as a version first, so no autosaved text is lost.
   public static func importDraft(novel: UUID, chapter: Int, _ draft: DraftImport, base: String?, in transaction: inout WriteTransaction) throws(DomainError) -> String {
     try transaction.requireNovel(novel)
     let body = normalizeLineEndings(draft.prose)
@@ -68,7 +63,6 @@ public enum ChapterDrafts {
     return try commit(content, novel: novel, chapter: chapter, in: &transaction)
   }
 
-  /// generation.service.ts:327 ("write it myself"): an empty hand-written draft at the next writable chapter; returns that chapter.
   public static func startNext(novel: UUID, in transaction: inout WriteTransaction) throws(DomainError) -> Int {
     try transaction.requireNovel(novel)
     let chapter = try nextWritableChapter(novel: novel, in: transaction)
@@ -92,7 +86,6 @@ public enum ChapterDrafts {
     try storeCall { () throws(StoreError) in try DraftWorkingCopy.discard(novel: novel, chapter: chapter, in: transaction.database) }
   }
 
-  /// apps/novel-forge-server/src/common/next-chapter.ts:11, from the lifecycle as reconciled: a chapter with a draft or a canon is written.
   static func nextWritableChapter(novel: UUID, in transaction: borrowing WriteTransaction) throws(DomainError) -> Int {
     guard try !transaction.lifecycleFaulted(novel: novel) else { throw .lifecycleUnavailable(nil) }
     let entries = try transaction.lifecycleEntries(novel: novel)
@@ -100,14 +93,12 @@ public enum ChapterDrafts {
       draftChapters: entries.filter { $0.draft != nil }.map(\.chapter), finalizedChapters: entries.filter(\.isFinal).map(\.chapter))
   }
 
-  /// draft-save.ts:63-66: a final chapter takes no draft write, nor one the AI is writing, and a write against a revision that is not the head is a conflict.
   static func requireOpen(novel: UUID, chapter: Int, head: DraftHead, base: String?, in transaction: borrowing WriteTransaction) throws(DomainError) {
     guard try !transaction.isFinal(novel: novel, chapter: chapter) else { throw .draftFinal(chapter) }
     try requireNotGenerating(novel: novel, chapter: chapter, in: transaction)
     if let base, !base.utf8.elementsEqual(head.revision.utf8) { throw .draftConflict(chapter: chapter, head: head.revision) }
   }
 
-  /// draft-save.ts:185-191 (DRF_019); a faulted lifecycle refuses nothing, since a run keeps a head that moved under it as a version.
   static func requireNotGenerating(novel: UUID, chapter: Int, in transaction: borrowing WriteTransaction) throws(DomainError) {
     guard try !transaction.lifecycleFaulted(novel: novel) else { return }
     let entry = try storeCall { () throws(StoreError) in try ChapterLifecycleEntry.read(novel: novel, chapter: chapter, in: transaction.database) }
@@ -141,7 +132,6 @@ public enum ChapterDrafts {
     return revision
   }
 
-  /// draft-save.ts:166 (startDraft): the first draft of the next writable chapter, never over a live one (draft-save.ts:179); a removed draft is restored.
   private static func start(novel: UUID, chapter: Int, _ content: DraftContent, in transaction: inout WriteTransaction) throws(DomainError) -> String {
     let next = try nextWritableChapter(novel: novel, in: transaction)
     guard chapter == next else { throw .notNextChapter(chapter: chapter, next: next) }
@@ -175,7 +165,6 @@ public enum ChapterDrafts {
     }
   }
 
-  /// draft-save.ts:206 (foldsIntoCurrent): only into the author's own recent hand edit that nobody has approved or marked stale since.
   private static func foldsIntoHead(_ head: DraftHead, novel: UUID, chapter: Int, at now: Date, in transaction: borrowing WriteTransaction) throws(DomainError) -> Bool {
     guard head.content.source.known == .handEdited, now.timeIntervalSince(head.created.date) < handEditFoldWindow else { return false }
     let approvals = try storeCall { () throws(StoreError) in try ApprovalRecord.listing(novel: novel, chapter: chapter, in: transaction) }
@@ -205,7 +194,6 @@ public enum ChapterDrafts {
   }
 }
 
-/// draft-save.ts:151 compares with `isDeepStrictEqual`: code unit for code unit.
 func sameDraftText(_ first: DraftContent, _ second: DraftContent) -> Bool {
   sameUnits(first.title, second.title) && first.body.jsEquals(second.body) && sameUnits(first.summary, second.summary)
 }

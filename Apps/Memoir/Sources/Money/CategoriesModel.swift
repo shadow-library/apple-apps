@@ -4,8 +4,6 @@ import Observation
 import ShadowAppShell
 import ShadowStore
 
-/// memoir-web `CategoriesScreen`: every category with this month's spending, archived and restored by hand, and marked essential or not, which keeps a
-/// goal's lever off it; uncategorised and subscriptions always stay.
 @MainActor
 @Observable
 final class CategoriesModel {

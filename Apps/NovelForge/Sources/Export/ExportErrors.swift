@@ -22,7 +22,6 @@ enum ExportErrors {
     return PresentedError(headline: headline(code: error.code) ?? generic, detail: error.code)
   }
 
-  // apps/novel-forge-server/src/classes/app-error-code.ts:EXP_001
   static func headline(code: String) -> String? {
     switch code {
     case "PRJ_001": String(localized: "This novel isn’t there any more.", table: "Export")

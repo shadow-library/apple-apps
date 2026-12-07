@@ -3,8 +3,6 @@ import GRDB
 import ShadowAI
 import ShadowStore
 
-/// What one call an attempt names cost, from its ledger entry and the attempts it abandoned (apps/novel-forge-server/src/modules/jobs/job.service.ts:444-480
-/// sums by run; here the attempt's call ids stand for the run, orchestrator decision 19).
 public struct JobCallCost: Hashable, Sendable, FetchableRecord, PersistableRecord {
   public static let databaseTableName = "nf_derived_job_call_cost"
 
@@ -86,7 +84,6 @@ public struct JobCallCostDerivation: Derivation {
   }
 }
 
-/// A job's, or a chapter's, model spend (apps/novel-forge-server/src/modules/ai/usage/call-usage.ts:37-46), shaped as `ChatReplyCost`.
 public struct JobCost: Hashable, Sendable {
   public static let zero = JobCost(calls: 0, usage: .zero, cost: .zero, estimated: .zero, pendingCalls: 0, missingCalls: 0)
 

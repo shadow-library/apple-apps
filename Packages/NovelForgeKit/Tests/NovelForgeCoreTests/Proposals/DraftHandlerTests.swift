@@ -82,10 +82,8 @@ private func inverseJSON(_ text: String) throws -> OrderedJSONObject {
   try #require(try OrderedJSON(parsing: text).objectValue)
 }
 
-// apps/novel-forge-server/tests/refinement/proposal-draft-ops.spec.ts and apply/draft.handler.ts:37-108
 @Suite("Draft handlers", TestTimeLimit.standard)
 struct DraftHandlerTests {
-  // proposal-draft-ops.spec.ts:29, :62
   @Test func shouldWriteAChatEditAsAChatEditedRevisionKeepingTheFieldsItLeavesOut() async throws {
     let book = try await ChapterBook.make()
     try await book.draft(1, "The ferry waits.")
@@ -107,7 +105,6 @@ struct DraftHandlerTests {
     #expect(try await book.draftContent(1)?.body == "One.\nTwo.\nThree.")
   }
 
-  // draft.handler.ts:40, :44 and passage-rewrite.spec.ts:179
   @Test func shouldRefuseEveryWriteToAFinalChapter() async throws {
     let book = try await ChapterBook.make()
     try await book.finalized(through: 1)
@@ -119,7 +116,6 @@ struct DraftHandlerTests {
     #expect(try await book.revisionCount(1) == before)
   }
 
-  // proposal-draft-ops.spec.ts:55
   @Test func shouldRefuseToRewriteAnIsolatedDraftsProseTheChatCouldNotRead() async throws {
     let book = try await ChapterBook.make()
     let novel = book.novel
@@ -129,7 +125,6 @@ struct DraftHandlerTests {
     #expect(try await book.revisionCount(1) == 1)
   }
 
-  // proposal-draft-ops.spec.ts:62, :73
   @Test(arguments: [#"{"op":"draft.update","chapter":1,"title":"Slack Water"}"#, #"{"op":"draft.update","chapter":1,"title":"Slack Water","body":"Walled off."}"#])
   func shouldStillLetATitleOrTheBodyItHoldsThroughOnAnIsolatedDraft(_ json: String) async throws {
     let book = try await ChapterBook.make()
@@ -142,7 +137,6 @@ struct DraftHandlerTests {
     #expect(content.isolated)
   }
 
-  // proposal-draft-ops.spec.ts:135, :163
   @Test func shouldStartAChatWrittenDraftStandardAndOnlyAtTheNextWritableChapter() async throws {
     let book = try await ChapterBook.make()
     let ahead = try await book.perform(try draftCall(#"{"op":"draft.update","chapter":3,"body":"Written ahead of a gap."}"#))
@@ -157,13 +151,11 @@ struct DraftHandlerTests {
     #expect(started.inverse == (try inverseJSON(#"{"op":"draft.remove","chapter":1}"#)))
   }
 
-  // draft.handler.ts:45
   @Test func shouldRefuseToStartADraftWithoutABody() async throws {
     let book = try await ChapterBook.make()
     #expect(applyRefusal(try await book.perform(try draftCall(#"{"op":"draft.update","chapter":1,"title":"Only a title"}"#))) == .notAllowed)
   }
 
-  // next-chapter.ts:18 inside one apply: the second start sees the first
   @Test func shouldStartChaptersInOrderWithinOneApply() async throws {
     let book = try await ChapterBook.make()
     let context = book.applyContext()
@@ -184,14 +176,12 @@ struct DraftHandlerTests {
     #expect(try await book.draftContent(2)?.body == "Two.")
   }
 
-  // proposal-draft-ops.spec.ts:173 and draft.handler.ts:97
   @Test func shouldRefuseToRemoveAMissingDraft() async throws {
     let book = try await ChapterBook.make()
     let outcome = try await book.perform(try draftCall(#"{"op":"draft.remove","chapter":1}"#))
     #expect(throws: ApplyError.domain(.draftNotFound(1))) { try outcome.get() }
   }
 
-  // proposal-draft-ops.spec.ts:147, :155
   @Test func shouldBringARemovedIsolatedDraftBackWithItsContainment() async throws {
     let book = try await ChapterBook.make()
     let novel = book.novel
@@ -246,7 +236,6 @@ struct DraftHandlerTests {
     #expect(try await book.draftContent(1) != nil)
   }
 
-  // proposal-draft-ops.spec.ts:94, :125: later chapters go stale through what their revisions rest on (D21), as after a hand edit
   @Test func shouldLeaveTheNextChapterStaleAfterAChatEditOrRemoval() async throws {
     let book = try await ChapterBook.make()
     try await book.draft(1)
@@ -326,7 +315,6 @@ extension DraftHandlerTests {
     #expect(try await book.draftContent(1)?.summary == nil)
   }
 
-  // next-chapter.ts:11 inside one apply: a chapter the apply removed is the next to write
   @Test func shouldRemoveAndRecreateAChapterWithinOneApply() async throws {
     let book = try await ChapterBook.make()
     try await book.draft(1)

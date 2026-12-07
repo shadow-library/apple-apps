@@ -27,7 +27,6 @@ struct ChatLookupReader {
     }
   }
 
-  /// The vault keeps no revision counter; a revision reads as how many versions the chain holds, which is the reference's `revision` for a record saved once per version.
   static func revisionLabel(_ state: EntityState?) -> String {
     guard case .revisioned(let revisioned)? = state, let head = revisioned.headRevision, let item = revisioned.revisions[ExactString(head)] else { return "1" }
     return String(item.generation < Int64(Int.max) ? item.generation + 1 : Int64(Int.max))
@@ -46,7 +45,6 @@ struct ChatLookupReader {
   }
 }
 
-// Postgres jsonb stores object keys by length, then bytes, and the reference prints them back in that order.
 enum JSONBText {
   static func object(_ pairs: [(key: String, value: OrderedJSON)]) -> OrderedJSON {
     let sorted = pairs.sorted { left, right in

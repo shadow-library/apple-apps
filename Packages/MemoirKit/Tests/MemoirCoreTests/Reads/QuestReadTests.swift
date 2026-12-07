@@ -43,7 +43,6 @@ struct QuestReadTests {
     #expect(unnamed.quest.name == nil && unnamed.quest.strictness == .goal)
   }
 
-  /// `lib/data/reflect.derive.ts:131-170` and `lib/sync/projection.ts:225-245`: a partial holds half, a postponed occurrence is counted where it moved.
   @Test func shouldMeasureAdherenceOverThirtyDaysWithAPartialAsHalf() async throws {
     let device = try await Self.listDevice()
     let entries = try await device.load(QuestList.self, QuestListQuery()).entries
@@ -62,14 +61,12 @@ struct QuestReadTests {
     #expect(detail.totals.byState == [.completed: 3, .partial: 1, .postponed: 1] && detail.totals.xp == detail.summary?.xpEarned)
     #expect(detail.today?.status == .recorded(.completed) && detail.scheduleEdit == .available)
     #expect(detail.load?.daysPerWeek == Fraction(7) && detail.load?.weeklyMinutes == Fraction(420))
-    #expect(detail.load?.share == Fraction(numerator: 420, denominator: 420 + 315 + 210), "fixture-provider.ts:603-606: against every active quest's week")
+    #expect(detail.load?.share == Fraction(numerator: 420, denominator: 420 + 315 + 210), "against every active quest's week")
     let missing = try await device.load(QuestDetail.self, QuestDetailQuery(quest: MemoirStoreFixture.uuid("0190f3a0-0000-7000-8000-00000000ffff")))
     #expect(missing.summary == nil && missing.history.isEmpty && missing.load == nil)
     #expect(try await device.load(QuestDetail.self, QuestDetailQuery(quest: Self.read)).scheduleEdit == .unavailable(.questInactive))
   }
 
-  /// `fixture-provider.ts:340-376`: the longest current runs first, and a run of a week or more that ended names the day it closed, the first
-  /// unshielded break after its last kept day.
   @Test func shouldRankTheStreakBoardAndDateTheEndOfARunThatHadReachedAWeek() async throws {
     let device = try Device()
     let quests = (1...4).map { MemoirStoreFixture.uuid(String(format: "0190f3a0-0000-7000-8000-00000000f1%02d", $0)) }
@@ -145,7 +142,6 @@ struct QuestReadTests {
     #expect(plan.weekStart == .sunday && plan.from == Device.day(-1) && plan.days.first?.relation == .past)
   }
 
-  /// `fixture-provider.ts:558-573`: whole weeks from the one holding the 1st, outcomes only inside the month.
   @Test func shouldGridAMonthInWholeWeeks() async throws {
     let device = try Device()
     try await device.createStandardQuests()
@@ -160,7 +156,6 @@ struct QuestReadTests {
     #expect(month.first?.outcomes == [], "outside the month")
   }
 
-  /// `fixture-provider.ts:608-631` and `quest-builder-screen.tsx:159-166`.
   @Test func shouldPreviewADraftsWeekWithoutWritingAnything() async throws {
     let device = try Device()
     try await device.createStandardQuests()

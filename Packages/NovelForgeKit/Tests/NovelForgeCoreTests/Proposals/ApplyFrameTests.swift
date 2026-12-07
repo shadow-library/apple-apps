@@ -73,7 +73,6 @@ struct ApplyFrameTests {
     #expect(try readable.get().postState[JSString("volume:kept")] == .missing)
   }
 
-  // content-op-handlers.ts:25
   @Test func shouldApplyAnOrganiseRuleAsNoWrite() async throws {
     let store = try SchemaFixture.store()
     let outcome = try await perform(store, try call(#"{"op":"organise.rule","rule":"Keep it short.","optionId":"o1"}"#))
@@ -98,7 +97,6 @@ struct ApplyFrameTests {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/apply/apply-rules.ts:46-51 over common/plan-state.ts:32-46
 @Suite("Plan ops overlaid")
 struct PlanOpsOverlayTests {
   private func enforce(_ book: ChapterBook, _ edits: [PlanOverlay.Edit]) async throws {

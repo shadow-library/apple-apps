@@ -440,7 +440,6 @@ private func shaped(_ upstream: DraftUpstream, _ chapter: Int) -> Bool {
   return rest && first.chapter == 1
 }
 
-// Rule 4 of ChapterFingerprint read as the reference's ledger leaves it: every pair at its earliest final or approved chapter, a manual row over any plan.
 private func expectedKnowledge(
   _ novel: UUID, _ world: OracleNovel, _ lifecycle: [Int: ChapterLifecycleEntry], _ universe: ProjectionUniverse, in transaction: ReadTransaction,
   planWorld: NovelPlanWorld?
@@ -489,8 +488,6 @@ private func expectedKnowledge(
   return Set(ledger.values.filter { liveFacts.contains($0.fact) && liveEntities.contains($0.entity) })
 }
 
-// provisional-knowledge.ts:141 read per secret from what each canon recorded: the lowest final chapter that recorded it while it was live, a live secret's `removed`
-// clock being its last create or restore.
 private func expectedDisclosure(_ novel: UUID, _ world: OracleNovel, _ universe: ProjectionUniverse, in transaction: ReadTransaction) throws
   -> (disclosed: [String: Int], seen: Set<String>)
 {

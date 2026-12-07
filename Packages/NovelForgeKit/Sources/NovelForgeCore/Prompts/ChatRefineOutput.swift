@@ -45,7 +45,6 @@ struct ChatRefineOutput: ChatTurnOutput, Equatable {
 
 private let lookupsUnavailable = "lookups are not available for this scope — answer from the provided context"
 
-// apps/novel-forge-server/src/modules/ai/prompts/chat-refine.prompt.ts:146
 func validateTurnOutput(_ output: OrderedJSON, allowedOps: [OpType]? = nil, lookupsAllowed: Bool = false) -> [String] {
   let fields = output.objectValue
   let lookups = fields?["lookups"]?.arrayValue ?? []
@@ -60,7 +59,6 @@ func validateTurnOutput(_ output: OrderedJSON, allowedOps: [OpType]? = nil, look
   return lookups.allSatisfy { !($0.objectValue?["tool"]?.stringValue ?? "").isEmpty } ? [] : ["every lookup needs a tool name"]
 }
 
-// apps/novel-forge-server/src/modules/ai/prompts/chat-refine.prompt.ts:137
 func adviseTurnOutput(_ output: OrderedJSON, proseEdits: Bool, organiseNotes: Bool) -> [String] {
   let fields = output.objectValue
   guard (fields?["lookups"]?.arrayValue ?? []).isEmpty else { return [] }
@@ -68,7 +66,6 @@ func adviseTurnOutput(_ output: OrderedJSON, proseEdits: Bool, organiseNotes: Bo
   return (proseEdits ? [] : proseEditIssues(changeSet)) + laterPlanIssues(changeSet, organiseRequest: organiseNotes)
 }
 
-// apps/novel-forge-server/src/modules/ai/prompts/chat-refine.prompt.ts:129
 func chatRefineReview(lookupsAllowed: Bool, proseEdits: Bool = false, organiseNotes: Bool = false) -> StructuredReview {
   StructuredReview(
     postValidate: { data in

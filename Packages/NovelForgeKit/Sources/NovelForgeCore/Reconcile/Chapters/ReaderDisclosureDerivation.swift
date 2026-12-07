@@ -4,7 +4,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-/// The final chapter in which the reader learned a secret (the reference's `canon_facts.disclosed_in_chapter`).
 public struct ReaderDisclosureEntry: Hashable, Sendable, FetchableRecord, PersistableRecord {
   public static let databaseTableName = "nf_derived_reader_disclosure"
 
@@ -39,9 +38,6 @@ extension EntityState {
   }
 }
 
-// apps/novel-forge-server/src/common/provisional-knowledge.ts:141: a secret is disclosed by the lowest final chapter whose canon recorded it, provided the secret was live
-// when that canon was written, as finalize could mark only a row that existed; a secret removed and created again afterwards is a new row. A canon that recorded no
-// set, or that this version cannot read, discloses nothing.
 public struct ReaderDisclosureDerivation: Derivation {
   public static let version = 1
   public static let definition = """

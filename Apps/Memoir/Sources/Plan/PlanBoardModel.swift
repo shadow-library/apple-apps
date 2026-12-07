@@ -20,14 +20,11 @@ nonisolated struct PlanBoardSnapshot: ReplayReadModel {
     return PlanBoardSnapshot(board: board, openDay: openDay)
   }
 
-  /// `isPlanEmpty` (`features/planning/index.tsx:27-29`).
   var isEmpty: Bool {
     board.days.allSatisfy { $0.occurrences.isEmpty } && (board.month ?? []).allSatisfy { $0.outcomes.isEmpty }
   }
 }
 
-/// The lock control beside the week (`features/planning/index.tsx:96-121`): only the week holding the open day offers it, and only as the open day's
-/// board allows.
 nonisolated enum PlanLockControl: Equatable, Sendable {
   case hidden
   case notThisWeek
@@ -118,7 +115,6 @@ final class PlanBoardModel {
     anchor = today ?? anchor
   }
 
-  /// `jumpToWeek` (`features/planning/index.tsx:43-47`).
   func showWeek(of date: LocalDate) {
     scope = .week
     anchor = date

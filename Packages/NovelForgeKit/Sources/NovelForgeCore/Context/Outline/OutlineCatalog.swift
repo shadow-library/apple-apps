@@ -9,7 +9,6 @@ private let entityBudget = 9_000
 private let documentBudget = 3_000
 private let documentExcerptChars = 160
 
-// apps/novel-forge-server/src/modules/ai/context/catalog.service.ts:49 (CatalogOptions)
 struct OutlineCatalogOptions: Equatable, Sendable {
   var maxTokens: Int?
   var span: ChapterSpan?
@@ -42,8 +41,6 @@ private struct Part {
   var omitted: Int
 }
 
-// World facts, which the reference trims first, have no vault record, so the order starts at the chapters.
-// apps/novel-forge-server/src/modules/ai/context/catalog.service.ts:67
 private let trimOrder: [PartKey] = [.chapters, .mysteries, .threads, .documents, .canonFacts, .hardLimits, .entities]
 
 private func byKey(_ left: String, _ right: String) -> Int {
@@ -100,7 +97,6 @@ private func renderParts(_ parts: [Part]) -> String {
   parts.map(renderPart).joined(separator: "\n\n")
 }
 
-// apps/novel-forge-server/src/modules/ai/context/catalog.service.ts:128
 private func trimToCeiling(_ parts: inout [Part], maxTokens: Int) {
   for _ in 0..<3 {
     for key in trimOrder {
@@ -131,8 +127,6 @@ private func factPriority(_ fact: OutlineFact) -> Int {
 }
 
 extension OutlineWorld {
-  /// Every canon fact, including the hidden ones, in full: safe because the catalog reaches planning contexts and never the chapter writer's pack.
-  // apps/novel-forge-server/src/modules/ai/context/catalog.service.ts:182 (CatalogService.render)
   func catalog(_ options: OutlineCatalogOptions) -> String {
     let facts = options.insertAfter.map { after in self.facts.map { $0.shiftingReveal(forInsertAfter: after) } } ?? self.facts
     var parts: [Part] = []
@@ -204,8 +198,6 @@ extension OutlineWorld {
       .map(render)
   }
 
-  /// A condition is judged for a plan at the span's first chapter that claims nothing and is not the ending, which is what a planned slot knows before the author confirms its claims.
-  // apps/novel-forge-server/src/modules/ai/context/canon-guard.ts:150 (spanUnlockHolds)
   private func unlockHolds(span: ChapterSpan, insertAfter: Int?, facts: [OutlineFact]) -> (UnlockCondition) -> Bool {
     guard facts.contains(where: { $0.unlock != nil }) else { return { _ in false } }
     let volumeKey = nearestVolumeKey(planWorld.plans.map(\.claims), chapter: span.start - 1)

@@ -19,7 +19,6 @@ private func words(_ terms: String...) -> [JSRegex] {
 }
 
 extension HardLineLexicon {
-  // apps/novel-forge-server/src/modules/ai/hard-line.ts:50
   static let standard = HardLineLexicon(
     standalone: words("lolicon", "shotacon", "loli", "shota", "csam", "child porn(?:ography)?", "pedophilic", "paedophilic"),
     minor: words("child(?:ren|s)?", "minors", "under-?age", "pre-?teens?", "prepubescent", "pubescent")
@@ -56,6 +55,5 @@ extension HardLineLexicon {
   )
 }
 
-// apps/novel-forge-server/src/modules/ai/hard-line.ts:79
 let hardLineSystemLine =
   "Absolute limit, whatever the story or the author asks: never write sexual content involving anyone under eighteen, and never sexualise anyone under eighteen. If the material calls for it, leave it out and write around it."

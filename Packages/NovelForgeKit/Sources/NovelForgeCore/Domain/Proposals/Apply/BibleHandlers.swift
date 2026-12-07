@@ -3,7 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/apply/{bible-document,entity}.handler.ts; an undo over a tombstone keeps what the inverse does not name
 enum BibleHandlers: ContentOpHandler {
   static func apply(_ operation: ChangeOperation, context: ApplyContext, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let novel = context.novel
@@ -16,7 +15,6 @@ enum BibleHandlers: ContentOpHandler {
     }
   }
 
-  /// Writes back what an inverse captured, verbatim (proposal-revert.service.ts:148 applies it as an op).
   static func undo(_ inverse: OrderedJSONObject, context: ApplyContext, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let restore: BibleRestore
     do throws(ApplyRefusal) {
@@ -33,8 +31,6 @@ enum BibleHandlers: ContentOpHandler {
     }
   }
 
-  // bible-document.handler.ts:29: frontmatter and body as given, no title derived; on an existing page a field the op leaves out is kept (an undefined
-  // column drops out of the upsert's set), on a new one it is empty; an unchanged page gets no revision (the upsert's setWhere)
   private static func upsertDocument(_ upsert: BibleDocumentUpsert, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let (section, slug) = (upsert.section, upsert.slug)
     guard !slug.isEmpty else { throw .refused(.notAllowed) }
@@ -73,7 +69,6 @@ enum BibleHandlers: ContentOpHandler {
     return HandlerOutcome(inverse: inverse)
   }
 
-  // bible-document.handler.ts:55: a page that is not there is DOC_001; the record is marked removed and keeps its versions
   private static func removeDocument(section: BiblePageSection, slug: String, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError)
     -> HandlerOutcome
   {
@@ -86,8 +81,6 @@ enum BibleHandlers: ContentOpHandler {
     return HandlerOutcome(inverse: DocumentRestore(existing.content, section: section, slug: slug).json)
   }
 
-  // entity.handler.ts:28: a new entity needs a name and is `generated`; an existing one takes the op's type and keeps what the op leaves out; an empty
-  // key or a blank name is refused, as the author's path refuses them (Entities.create)
   private static func upsertEntity(_ upsert: EntityUpsert, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let key = upsert.entityKey
     guard !key.isEmpty else { throw .refused(.notAllowed) }
@@ -134,7 +127,6 @@ enum BibleHandlers: ContentOpHandler {
     return HandlerOutcome(inverse: inverse)
   }
 
-  // entity.handler.ts:52: an entity that is not there is RFN_004; the record is marked removed and what depends on it is hidden by derivation
   private static func removeEntity(_ key: String, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     guard !key.isEmpty else { throw .refused(.notAllowed) }
     guard case .live(let existing) = try entityPresence(key, novel: novel, in: transaction) else { throw .refused(.notAllowed) }

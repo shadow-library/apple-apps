@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// ChatColumn.tsx:1236-1260: the reply's receipt, its card and its question, all in the thread since the native chat has no side panel.
 struct ChatReplyCards: View {
   let reply: ChatMessageRecord
   let cards: ChatCardsContext
@@ -66,7 +65,6 @@ private struct ChatReceiptHost: View {
   }
 }
 
-/// ChatColumn.tsx:264 and :888: a question is settled once the author has written after it; answering waits while a turn runs.
 private struct ChatQuestionHost: View {
   let question: ChatQuestion
   let reply: ChatMessageRecord
@@ -94,7 +92,6 @@ enum ChatQuestionAnswering {
     return messages.contains { $0.position > position && $0.record?.role == .known(.user) }
   }
 
-  /// ChatColumn.tsx:641-647: without a checklist item the chat is told; with one, the item is left open and counts as answered.
   static func leaveUndecided(_ key: ProgressItemKey?, session: ChatSessionModel) async -> ChatCardNotice? {
     guard let key else {
       await session.send(String(localized: "Undecided for now.", table: "ChatCards"))

@@ -186,7 +186,6 @@ enum RuleVectors {
     return cases
   }
 
-  /// Every vector must agree with the reference, except a listed divergence, which must agree with the exact model and not with the reference.
   static func check(
     _ file: String, _ function: String, sourceLocation: SourceLocation = #_sourceLocation, evaluate: (FixtureValue) throws -> FixtureValue
   ) throws {

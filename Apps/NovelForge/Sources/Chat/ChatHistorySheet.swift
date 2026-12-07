@@ -9,8 +9,6 @@ enum ChatHistoryFilter: Hashable, CaseIterable {
   case archived
 }
 
-/// Every chat the author posted in, active or archived, with rename, archive and delete (apps/novel-forge-web/src/routes/novels/$novelId/chat.tsx:177-356).
-/// The reference's search over titles and summaries is not kept: no summary is listed here.
 struct ChatHistorySheet: View {
   let model: ChatNovelModel
   @State private var filter = ChatHistoryFilter.active
@@ -55,7 +53,6 @@ struct ChatHistorySheet: View {
     }
   }
 
-  // chat.tsx:154-162
   @ViewBuilder
   private var empty: some View {
     switch filter {

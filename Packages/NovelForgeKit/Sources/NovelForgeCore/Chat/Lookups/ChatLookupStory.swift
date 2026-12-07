@@ -4,7 +4,6 @@ import ShadowStore
 import ShadowText
 
 extension ChatLookupReader {
-  // tools/get-plot-threads.tool.ts:18; the reference leaves the order to the database, the vault lists by key
   func plotThreads(status: ThreadStatus?) throws(ChatLookupFailure) -> String {
     let tables = [IndexedRecord.databaseTableName]
     let report = try query { () throws(StoreError) in try ReadFaults(novel: novel, reading: tables, in: transaction) }
@@ -23,7 +22,6 @@ extension ChatLookupReader {
     }.joined(separator: "\n")
   }
 
-  // tools/get-canon-facts.tool.ts:16; a fault in the reader disclosure reads as nothing disclosed, which withholds more
   func canonFacts(keys: [String]) throws(ChatLookupFailure) -> String {
     let disclosure = try query { () throws(StoreError) in try ReaderDisclosure.load(novel, in: transaction) }
     let planned = try plannedChapters()
@@ -70,7 +68,6 @@ extension ChatLookupReader {
     case chapters([JSString: Int])
   }
 
-  // plan-state.ts:85: the chapter whose plan currently schedules each fact's reveal
   fileprivate func plannedChapters() throws(ChatLookupFailure) -> Planned {
     let tables = [PlanWorldEntry.databaseTableName]
     let report = try query { () throws(StoreError) in try ReadFaults(novel: novel, reading: tables, in: transaction) }

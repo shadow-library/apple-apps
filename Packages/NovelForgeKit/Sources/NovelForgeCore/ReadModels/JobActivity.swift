@@ -42,8 +42,6 @@ public struct JobActivity: ReadModel {
 
   public var queued: Derived<[JobActivityEntry]> { entries.map { $0.filter { $0.status.phase == .queued } } }
 
-  /// The chapters with an open generate job, queued or running, as apps/novel-forge-server/src/modules/generation/generation.service.ts:242-243 counts
-  /// `pending` and `in_progress` alike.
   public var generating: Derived<[Int]> { generations { _ in true } }
 
   /// The chapters a generate job is running for at `now`.

@@ -8,7 +8,6 @@ public struct ChatSessionOverview: Sendable, Equatable {
   public let record: ChatSessionRecord?
 }
 
-/// Every chat of a novel, removed ones included, most recently updated first (chat-session.service.ts:73-94 sorts by `updatedAt` descending).
 public struct ChatSessions: ReadModel {
   public let sessions: Derived<[ChatSessionOverview]>
   public let faults: [ReadFault]

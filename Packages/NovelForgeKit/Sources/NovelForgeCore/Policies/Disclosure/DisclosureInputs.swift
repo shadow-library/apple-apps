@@ -1,13 +1,11 @@
 import ShadowCore
 import ShadowText
 
-/// A stored unlock the app cannot read (from a newer version, or malformed) never holds: the reference could not have stored it, and treating it as absent would unlock the fact.
 enum FactUnlock: Equatable, Sendable {
   case condition(UnlockCondition)
   case unreadable
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/knowledge-view.ts:19 (FactLike) with the canon-fact columns the loaders read
 struct DisclosureFact: Equatable, Sendable {
   var factKey: String
   var text: String
@@ -74,13 +72,11 @@ func unlockHolds(_ fact: DisclosureFact, _ context: UnlockContext) -> Bool {
   }
 }
 
-// apps/novel-forge-server/src/database/schemas/knowledge.ts:43
 public enum KnowledgeStatus: String, CaseIterable, Codable, Sendable {
   case provisional
   case committed
 }
 
-// apps/novel-forge-server/src/database/schemas/knowledge.ts:180, keyed by fact and entity key where the reference keys by row id
 struct KnowledgeRow: Equatable, Sendable {
   var factKey: String
   var entityKey: String
@@ -132,7 +128,6 @@ struct DisclosureVolume: Equatable, Sendable {
   var body: String?
 }
 
-// apps/novel-forge-server/src/common/plan-world.ts:20 (PlanOverlay); a stored plan carries the same columns
 struct DisclosurePlan: Equatable, Sendable {
   var row: PlanRow
   var endingContract: OrderedJSON
@@ -192,8 +187,6 @@ struct DraftRow: Equatable, Sendable {
   var reviewStatus: DraftReviewStatus
 }
 
-/// What the reference's loaders read from one project's tables, in table order. Facts and entities are the live ones; `knowledge` may still name a removed fact or
-/// entity, and such a row counts for nothing, as a database row would have been deleted with its parent.
 struct DisclosureWorld: Equatable, Sendable {
   var ending: String?
   var endingQuestion: String?
@@ -205,7 +198,6 @@ struct DisclosureWorld: Equatable, Sendable {
   var volumes: [DisclosureVolume]
   var pages: [DisclosurePage]
   var drafts: [DraftRow]
-  /// The reference's `knowledge.reader-knows-label` setting, off by default.
   var readerKnowsLabel: Bool
 
   init(

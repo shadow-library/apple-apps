@@ -5,7 +5,6 @@ import ShadowStore
 extension ReviewRemedyField: FieldName {}
 extension ReviewRemedyMember: FieldName {}
 
-// apps/novel-forge-server/src/database/schemas/review.ts:75-90
 public struct ReviewRemedy: Sendable, Equatable {
   public var action: StoredEnum<ReviewRemedyAction>
   public var fingerprint: String
@@ -40,7 +39,6 @@ extension ReviewRemedy: JSONRepresentable {
   }
 }
 
-/// One per (review, finding), unique as at review.ts:89; a clear stores null, so whichever of a set and a clear is later stands on every device.
 public struct ReviewRemedyRecord: KeyedRecord {
   public static let kind = NovelForgeKind.reviewRemedy
 

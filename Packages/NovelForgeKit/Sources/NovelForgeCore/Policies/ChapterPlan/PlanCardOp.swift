@@ -29,7 +29,6 @@ private func knowledgeContract(pov: [String], learns: [KnowledgeReveal]) -> Chan
   return ChangeKnowledgeContract(record)
 }
 
-// apps/novel-forge-server/src/common/brief-body.ts:89
 private func briefFrame(_ plan: PlannedChapter) -> String {
   var lines = [plan.objective.jsReplace(ProseRegex.whitespaceRunGlobal, " ").jsTrim()]
   if plan.continuesIntoNextChapter { lines.append(continuesLine) }
@@ -38,7 +37,6 @@ private func briefFrame(_ plan: PlannedChapter) -> String {
   return lines.joined(separator: "\n")
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:273
 func emptyPlanOp(_ input: PlanOpInput) -> PlanCardOp {
   var update = blankUpdate(chapter: input.chapter)
   update.body = ""
@@ -48,7 +46,6 @@ func emptyPlanOp(_ input: PlanOpInput) -> PlanCardOp {
   return PlanCardOp(update: update, rationale: input.rationale.flatMap { $0.isEmpty ? nil : $0 }, startedEmpty: true)
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:284
 func chapterPlanOp(_ input: PlanOpInput, existing: ExistingPlan?, vetted: VettedPlan, contextRefs: [String]) -> PlanCardOp {
   let plan = vetted.plan
   let scenes = normalizeBriefScenes(plan.scenes)

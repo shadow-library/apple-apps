@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chat/TurnProposalCard.tsx:110-211
 struct ChatProposalCard: View {
   let model: ChatProposalCardModel
   let presenter: ChatCardsPresenter
@@ -122,7 +121,6 @@ struct ChatProposalCard: View {
   }
 }
 
-/// One change of a card: whether it is included, what it is, and what applying it did (TurnProposalCard.tsx:123-149).
 struct ChatCardOpRow: View {
   let model: ChatProposalCardModel
   let op: ChatOp
@@ -172,7 +170,6 @@ struct ChatCardOpRow: View {
   }
 }
 
-/// TurnProposalCard.tsx:36-52: the chapter's words a rewrite takes out, then the words it puts in.
 struct ChatPassageDiff: View {
   let op: ChatOp
 
@@ -190,7 +187,6 @@ struct ChatPassageDiff: View {
   }
 }
 
-/// apps/novel-forge-web/src/features/proposals/ChangeOpBody.tsx:40-67
 struct ChatOpBodyView: View {
   let fields: ChatOpBody
 
@@ -236,7 +232,6 @@ struct ChatCardStatusBadge: View {
   }
 }
 
-/// TurnProposalCard.tsx:17-22
 struct ChatEntryBadge: View {
   let state: ProposalChangeEntryState
 

@@ -3,7 +3,6 @@ import GRDB
 import ShadowCore
 import ShadowStore
 
-// apps/novel-forge-server/src/modules/ai/retrieval/retrieval.service.ts:12
 public struct RetrievalHit: Sendable, Equatable {
   public enum Origin: Sendable, Hashable {
     case prose(chapter: Int)
@@ -109,12 +108,7 @@ public enum RetrievalError: ShadowError {
   }
 }
 
-/// Search over a novel's finalized prose and lore (the reference's `RetrievalService`), from an index this device keeps and never syncs. `catchUp(novel:)`
-/// brings the index level with the records and is cheap when nothing changed; `embedPending(novel:limit:)`, run after it, embeds what the catch-up added
-/// when `embedders` has a model for the novel. A search reads whatever the last catch-up and embedding pass left, and ranks by FTS alone until vectors of
-/// the novel's current model exist.
 public struct NovelRetrieval: Sendable {
-  // retrieval.service.ts:22-23
   public static let defaultProseK = 5
   public static let defaultLoreK = 6
 

@@ -2,7 +2,6 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-// apps/novel-forge-server/src/classes/app-error-code.ts:166-191 and classes/op-dependency.error.ts:8
 public enum ProposalRevertError: ShadowError, Equatable {
   case notFound(UUID)
   case unreadable(UUID)

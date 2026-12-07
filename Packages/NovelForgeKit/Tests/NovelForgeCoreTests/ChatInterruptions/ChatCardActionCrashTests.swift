@@ -25,7 +25,6 @@ private func cardedActions(_ book: ChapterBook) async throws -> UUID {
   return try #require(record.cardProposal)
 }
 
-/// The author applies both actions of the card and the process ends once the content committed, before any action ran (proposal-apply.service.ts:220).
 private func appliedContentOnly(_ card: UUID, in book: ChapterBook) async throws {
   let context = book.context()
   let outcome = try await book.run { try ProposalApply.apply(proposal: card, selection: .indexes([0, 1]), context: context, in: &$0) }

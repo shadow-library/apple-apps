@@ -17,7 +17,6 @@ private func policy(
       chapter: 5, lockedFacts: lockedFacts, plannerOnly: plannerOnly, plannerPages: plannerPages, volumeOrdinals: volumeOrdinals, currentVolumeOrdinal: currentVolumeOrdinal))
 }
 
-// Transcribed from apps/novel-forge-server/tests/knowledge/writer-disclosure-policy.spec.ts.
 @Suite("WriterDisclosurePolicy")
 struct WriterDisclosurePolicySpecTests {
   @Test("should replace leak findings with writer-safe lines and withhold the truth, author note and key")
@@ -168,7 +167,6 @@ struct WriterDisclosurePolicySpecTests {
   }
 }
 
-// Behaviour the reference cannot show or that this port settles differently; each case discloses no more than the reference would.
 @Suite("WriterDisclosurePolicy deviations")
 struct WriterDisclosurePolicyDeviationTests {
   private let heir = DisclosureFact(factKey: "heir", text: "Mara is the lost heir.", writerNote: "Keep calm.", terms: ["lost heir"])

@@ -33,7 +33,6 @@ nonisolated enum ReviewJobPhase: Equatable, Sendable {
   }
 }
 
-/// apps/novel-forge-web/src/lib/chapter-checks.ts:1-330 and features/chapter-workspace/ChecksPanel.tsx.
 enum ChecksDisplay {
   static let kinds = ChapterReviews.kindOrder
 

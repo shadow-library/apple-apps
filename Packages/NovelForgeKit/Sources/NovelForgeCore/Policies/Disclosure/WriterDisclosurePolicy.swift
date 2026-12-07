@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:12
 enum WriterField: String, CaseIterable, Sendable {
   case prose
   case summary
@@ -17,9 +16,7 @@ enum WriterField: String, CaseIterable, Sendable {
   case plugin
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:14
 struct WriterDisclosureInput: Equatable, Sendable {
-  /// Nil is the planner's view, the reference's `Number.POSITIVE_INFINITY`: every reference resolves.
   var chapter: Int?
   var lockedFacts: [DisclosureFact]
   var plannerOnly: [String]
@@ -32,7 +29,6 @@ struct Withholding: Sendable {
   let pattern: JSRegex
   let weight: Int
   let copyFieldsOnly: Bool
-  /// The weights the reference could have kept for this pattern; see `uniqueByPattern`.
   var possibleWeights: ClosedRange<Int>
   /// Nil when unknown: no body given, or one the pattern does not wrap.
   var reach: WithholdingReach?
@@ -51,7 +47,6 @@ struct WithheldCount: Equatable, Sendable {
   var count: Int
 }
 
-/// Scrubs of one field where the order search gave up and withheld more than any order of the reference would.
 struct FailedClosedCount: Equatable, Sendable {
   let field: WriterField
   /// Components withheld over every stretch their matches could reach.
@@ -78,22 +73,14 @@ private let notWordBefore = #"(?<![\p{L}\p{N}])"#
 private let notWordAfter = #"(?![\p{L}\p{N}])"#
 private let emphasisMark = "[*_]{0,2}"
 private let wordGap = #"[*_]{0,2}\s+[*_]{0,2}"#
-// The reference's call stack ends a writer note that quotes a finding leading back to itself; a chain this deep is refused as one.
 private let maximumLeakNoteDepth = 64
 
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:51
 private let unspacedScript = ProseRegex.literal(#"[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]"#, "u")
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:53
 private let prescanLeak = ProseRegex.literal(#"^"(.+?)" exposes \[([^\]]+)\]"#)
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:54
 private let sentenceBreak = ProseRegex.literal(#"(?<=[.!?。！？])\s+|\n+"#, "u")
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:55
 private let listMarker = ProseRegex.literal(#"^\s*(?:[-*+>]|\d+[.)]|#{1,6})\s+"#)
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:56
 private let trailingPunctuation = ProseRegex.literal(#"[\s.!?;:,…。！？]+$"#, "u")
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:57
 private let emphasis = ProseRegex.literal(#"\*+|_{2,}|`"#, "g")
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:62
 private let characterClasses: [(matches: JSRegex, pattern: String)] = [
   (ProseRegex.literal(#"["“”„«»]"#, "u"), #"["“”„«»]"#),
   (ProseRegex.literal(#"['’‘`]"#, "u"), #"['’‘`]"#),
@@ -126,7 +113,6 @@ private func compile(_ body: [BodyAtom], between before: String, and after: Stri
   }
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:82
 private func passagePattern(_ text: String, _ floor: PassageFloor, copyFieldsOnly: Bool) throws(DisclosureError) -> Withholding? {
   let trimmed = text.jsReplace(listMarker, "").jsReplace(emphasis, "").jsReplace(trailingPunctuation, "").jsTrim()
   guard longEnough(trimmed, floor) else { return nil }
@@ -136,7 +122,6 @@ private func passagePattern(_ text: String, _ floor: PassageFloor, copyFieldsOnl
   return try compile(body, between: notWordBefore, and: notWordAfter, weight: trimmed.jsLength, copyFieldsOnly: copyFieldsOnly)
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:93
 private func passageWithholdings(_ text: String?, _ floor: PassageFloor, copyFieldsOnly: Bool = false) throws(DisclosureError) -> [Withholding] {
   guard let text, !text.jsTrim().isEmpty else { return [] }
   var withholdings = [try passagePattern(text, floor, copyFieldsOnly: copyFieldsOnly)]
@@ -144,12 +129,10 @@ private func passageWithholdings(_ text: String?, _ floor: PassageFloor, copyFie
   return withholdings.compactMap { $0 }
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:99
 private func keyWithholding(_ key: String) throws(DisclosureError) -> Withholding {
   try compile(escapedAtoms(key), between: #"(?<![\p{L}\p{N}_])"#, and: #"(?![\p{L}\p{N}_])"#, weight: key.jsLength)
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:104
 private func factWithholdings(_ fact: DisclosureFact) throws(DisclosureError) -> [Withholding] {
   var withholdings = try passageWithholdings(fact.text, .truth) + passageWithholdings(fact.constraintNote, .passage)
   withholdings.append(try keyWithholding("fact:" + fact.factKey))
@@ -162,9 +145,6 @@ private func factWithholdings(_ fact: DisclosureFact) throws(DisclosureError) ->
   return withholdings
 }
 
-/// A repeated pattern keeps the first copy that applies to every field, else the last; which copy that is follows the order the reference read the facts, volumes and
-/// pages in, so any weight among those copies is possible.
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:113
 private func uniqueByPattern(_ withholdings: [Withholding]) -> [Withholding] {
   var order: [JSString] = []
   var copies: [JSString: [Withholding]] = [:]
@@ -183,7 +163,6 @@ private func uniqueByPattern(_ withholdings: [Withholding]) -> [Withholding] {
   return kept.jsStableSorted { $0.weight > $1.weight }
 }
 
-/// The text of a finding after the prefix, by the reference's arithmetic: the prefix is found in the lowercased line and the original line is sliced at that offset.
 private func leakFinding(_ line: String, prefixAt: Int) -> JudgeIssue {
   let start = prefixAt + knowledgeLeakPrefix.jsLength
   let units = line.jsCodeUnits
@@ -192,8 +171,6 @@ private func leakFinding(_ line: String, prefixAt: Int) -> JudgeIssue {
   return JudgeIssue(line.jsSlice(start + 1).jsTrimEnd(), opensWithLoneSurrogate: true)
 }
 
-/// A value: each copy keeps its own `withheld` counts.
-// apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:133
 struct WriterDisclosurePolicy: Sendable {
   let chapter: Int?
   let lockedFacts: [DisclosureFact]
@@ -223,10 +200,8 @@ struct WriterDisclosurePolicy: Sendable {
     currentVolumeOrdinal = nil
   }
 
-  // apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:154
   static let planner = WriterDisclosurePolicy(planner: ())
 
-  // apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:178
   mutating func scrub(_ text: String, _ field: WriterField) throws(DisclosureError) -> String {
     try scrub(text, field, depth: 0)
   }
@@ -260,14 +235,12 @@ struct WriterDisclosurePolicy: Sendable {
     applyWithholdings(withholdings.filter { !$0.copyFieldsOnly || copyFields.contains(field) }, to: text)
   }
 
-  // apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:195
   mutating func scrubSystemMessages(_ messages: [String]) throws(DisclosureError) -> [String] {
     var scrubbed: [String] = []
     for message in messages { scrubbed.append(try scrub(message, .plugin)) }
     return scrubbed
   }
 
-  // apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:201
   mutating func scrubState(_ value: OrderedJSON, establishedFactsMax: Int) throws(DisclosureError) -> OrderedJSON {
     switch value {
     case .string(let text):
@@ -300,7 +273,6 @@ struct WriterDisclosurePolicy: Sendable {
     }
   }
 
-  // apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:221
   func canResolve(_ ref: String) -> Bool {
     guard let chapter else { return true }
     let colon = ref.jsIndexOf(":")
@@ -320,13 +292,11 @@ struct WriterDisclosurePolicy: Sendable {
     return true
   }
 
-  // apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:243
   func opensBy(_ openedChapter: Int?) -> Bool {
     guard let chapter, let openedChapter else { return true }
     return openedChapter <= chapter
   }
 
-  // apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:252
   func allowedClues() throws(DisclosureError) -> [String] {
     var clues: [String] = []
     for fact in lockedFacts {
@@ -337,13 +307,11 @@ struct WriterDisclosurePolicy: Sendable {
     return clues.map { $0.jsTrim() }.jsUnique().filter { !$0.isEmpty }
   }
 
-  // apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:260
   mutating func leakLines(_ body: String) throws(DisclosureError) -> [String] {
     let leaks = try scanKnowledgeLeaks(body, hidden: lockedFacts).map { PrescanLeak(factKey: $0.factKey, term: $0.term) }
     return try safeLines(writerSafeLeakLines(prescan: leaks, judgeIssues: [JudgeIssue](), forbidden: lockedFacts), depth: 0)
   }
 
-  // apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:269
   mutating func scrubLeakLine(_ line: String) throws(DisclosureError) -> String {
     try scrubLeakLine(line, depth: 0)
   }
@@ -361,7 +329,6 @@ struct WriterDisclosurePolicy: Sendable {
     return safe
   }
 
-  // apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:277
   private mutating func establishedFacts(_ entries: [OrderedJSON], max: Int) throws(DisclosureError) -> [String] {
     var clean: [String] = []
     for entry in entries {
@@ -372,7 +339,6 @@ struct WriterDisclosurePolicy: Sendable {
     return scrubbed
   }
 
-  // apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:284
   private mutating func splitLeakFindings(_ text: String, depth: Int) throws(DisclosureError) -> (kept: String, safeLines: [String]) {
     guard text.jsToLowerCase().jsIncludes(knowledgeLeakPrefix) else { return (text, []) }
     var prescan: [PrescanLeak] = []

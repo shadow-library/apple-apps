@@ -33,9 +33,6 @@ nonisolated struct MetricDraft: Equatable, Sendable {
   }
 }
 
-/// `features/quick-logs/health-screen.tsx`: each metric's day, typed by hand or read from Health, its last 14 days, and the quests whose threshold a
-/// day crosses. Each metric is read and written only in the store of its class; accepting an offer is the owner's own `quest.complete`, issued through
-/// the quest actions, so nothing here completes a quest by itself.
 @MainActor
 @Observable
 final class BodyAndHealthModel {
@@ -144,7 +141,6 @@ final class BodyAndHealthModel {
     }
   }
 
-  /// Removes the definition and keeps its days, as the reference deactivates a metric.
   @discardableResult
   func delete(_ metric: MetricDescriptor) async -> Bool {
     guard metric.builtin == nil else { return false }

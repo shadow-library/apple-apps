@@ -1,7 +1,6 @@
 import Foundation
 import MemoirCore
 
-/// The reference's words for quest actions and their states (`lib/data/labels.ts`, `quest-presenters.ts`, `quest-actions.tsx`, `command-errors.ts`).
 enum QuestActionCopy {
   static func name(_ quest: QuestSnapshot) -> String {
     quest.name ?? String(localized: "Unnamed quest", table: "Today")
@@ -85,7 +84,6 @@ enum QuestActionCopy {
     String(localized: "\(count) shields", table: "Today")
   }
 
-  /// `breakStreakNote` (`quest-presenters.ts:186-190`), from what replay would do to the streak.
   static func streakNote(_ cost: BreakCost) -> String {
     switch cost.streak {
     case .untracked: String(localized: "Doesn’t touch a streak — this quest doesn’t keep one.", table: "Today")
@@ -94,7 +92,6 @@ enum QuestActionCopy {
     }
   }
 
-  /// `breakCostNote` (`quest-presenters.ts:197-202`), from the HP the day's close would charge.
   static func costNote(_ occurrence: BoardOccurrence) -> String {
     let hp = occurrence.breakCost.hp
     if hp > 0 { return String(localized: "Spends \(hp) HP when the day closes.", table: "Today") }
@@ -136,7 +133,6 @@ enum QuestActionCopy {
     }
   }
 
-  /// Why the action is not offered, in the reference's words where it has them.
   static func unavailable(_ reason: QuestActionUnavailable, for kind: QuestActionKind) -> String? {
     switch reason {
     case .blocked(let block): blocked(block, for: kind)
@@ -194,7 +190,6 @@ enum QuestActionCopy {
     }
   }
 
-  /// `messageFor` (`fixture-provider.ts:731-737`) with the break notes `quest-actions.tsx` adds to a skip or postpone.
   static func success(_ request: QuestActionRequest, for occurrence: BoardOccurrence) -> String {
     let name = name(occurrence.quest)
     let notes = [streakNote(occurrence.breakCost), costNote(occurrence)]
@@ -217,7 +212,6 @@ enum QuestActionCopy {
     }
   }
 
-  /// `couldNot` (`command-feedback.ts:93-96`), one sentence per action so each reads naturally once translated.
   static func failure(_ kind: QuestActionKind, name: String, message: String) -> String {
     switch kind {
     case .complete: String(localized: "Couldn’t complete ‘\(name)’: \(message)", table: "Today")

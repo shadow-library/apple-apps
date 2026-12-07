@@ -3,7 +3,6 @@ import ShadowAI
 import ShadowStore
 
 extension VaultStore {
-  /// A new, untitled chat of the novel (chat-session.service.ts:52-61).
   @discardableResult
   public func createChatSession(novel: UUID, mode: ChatSessionMode = .auto) async throws(ChatSessionError) -> ChatSessionRecord {
     try await writeChat { transaction throws(ChatSessionError) in try ChatSessionOperations.create(novel: novel, mode: mode, in: &transaction) }

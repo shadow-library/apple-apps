@@ -30,13 +30,11 @@ private func termHolds(_ term: UnlockTerm, _ context: UnlockContext) -> Bool {
   }
 }
 
-// platform/apps/novel-forge-server/src/common/unlock-condition.ts:62
 func evaluateUnlock(_ condition: UnlockCondition, _ context: UnlockContext) -> UnlockEvaluation {
   let missing = condition.all.filter { !termHolds($0, context) }
   return UnlockEvaluation(holds: missing.isEmpty, missing: missing)
 }
 
-// platform/apps/novel-forge-server/src/common/unlock-condition.ts:67
 func describeUnlockTerm(_ term: UnlockTerm) -> String {
   switch term {
   case .milestone(let key): "milestone \(key) reached"

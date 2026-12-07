@@ -22,8 +22,6 @@ public struct DaySummary: Sendable, Hashable {
   public let missedCount: Int
 }
 
-/// The day's plan lock and whether it can be set or cleared: only on the account's open day, and only over active quests scheduled on it
-/// (`compassion-commands.service.ts`, `fixture-provider.ts:802-813`). `capacity` is the advisory the lock is measured against and never refuses it.
 public struct DayLockSummary: Sendable, Hashable {
   public let state: DayLockState
   public let quests: [UUID]
@@ -44,7 +42,6 @@ public struct RecoveryOffer: Sendable, Hashable {
   public let complete: ActionAvailability
 }
 
-/// The soonest occurrence after a day with nothing scheduled (`fixture-provider.ts:331-337`).
 public struct NextOccurrence: Sendable, Hashable {
   public let quest: UUID
   public let name: String?

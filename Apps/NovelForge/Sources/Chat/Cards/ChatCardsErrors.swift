@@ -50,7 +50,6 @@ enum ChatCardsErrors {
 
   private static var storeHeadline: String { String(localized: "Your data could not be read or saved.", table: "ChatCards") }
 
-  // proposal-apply.service.ts, proposal-revert.service.ts and app-error-code.ts:150-218 name these codes; each gets the words the author acts on
   private static func headline(_ code: String, during write: Write) -> String? {
     switch code {
     case "RFN_001": String(localized: "These changes could not be found. They may have been removed on another device.", table: "ChatCards")

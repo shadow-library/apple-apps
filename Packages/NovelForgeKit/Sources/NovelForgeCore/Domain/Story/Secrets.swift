@@ -26,9 +26,7 @@ public struct SecretChanges: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/fact.service.ts; plan state is derived
 public enum Secrets {
-  // fact.service.ts:61: creates the secret or merges the changes into it; an omitted field keeps its value, a nil clears it
   public static func upsert(novel: UUID, secret: String, text: String, _ changes: SecretChanges = SecretChanges(), in transaction: inout WriteTransaction) throws(DomainError) {
     try requireKey(secret, field: "factKey")
     guard !text.isEmpty else { throw .blank(field: "text") }
@@ -51,7 +49,6 @@ public enum Secrets {
     }
   }
 
-  // fact.service.ts:85 over reveal-term.ts:39: changed clues may not name a give-away term of their fact; a new fact has every clue judged
   static func requireNoGiveaways(before: SecretRecord?, after: SecretRecord) throws(DomainError) {
     let prior = before.map { ClueTermFields(allowedClues: $0.cluesAndTerms?.clues, terms: $0.cluesAndTerms?.terms) }
     let giveaways: [String]
@@ -63,7 +60,6 @@ public enum Secrets {
     guard giveaways.isEmpty else { throw .clueNamesTerm(giveaways.joined(separator: "; ")) }
   }
 
-  // fact.service.ts:102: the knowledge rows of a removed secret are hidden by derivation, never deleted
   public static func remove(novel: UUID, secret: String, in transaction: inout WriteTransaction) throws(DomainError) {
     try transaction.requireNovel(novel)
     let ref = SecretRecord.ref(novel: novel, secret: secret)
@@ -79,7 +75,6 @@ public enum Secrets {
     }
   }
 
-  // fact.service.ts:73
   private static func applying(_ changes: SecretChanges, text: String, to record: SecretRecord) -> SecretRecord {
     var record = record
     record.text = text
@@ -108,7 +103,6 @@ public enum Secrets {
   }
 }
 
-// fact.service.ts:119,140: only the author's manual reveals are records; a retraction is a removal
 public enum ManualReveals {
   public static func reveal(novel: UUID, secret: String, entity: String, chapter: Int, note: String? = nil, in transaction: inout WriteTransaction) throws(DomainError) {
     try requireAtLeast(chapter, 1, field: "chapter")

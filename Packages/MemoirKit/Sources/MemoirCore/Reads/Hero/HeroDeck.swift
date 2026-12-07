@@ -2,7 +2,6 @@ import Foundation
 import ShadowStore
 
 public struct HeroDeckQuery: Sendable, Hashable {
-  /// `EVENT_LIMIT` (`lib/sync/synced-hero-provider.ts:47`).
   public static let defaultEventLimit = 8
 
   public let eventLimit: Int
@@ -12,16 +11,13 @@ public struct HeroDeckQuery: Sendable, Hashable {
   }
 }
 
-/// What the hero is called (`lib/data/hero.provider.ts:36-39`): the displayed title, else a prompt to choose one once any is earned.
 public enum HeroName: Sendable, Hashable {
   case title(TitleID)
   case chooseTitle
   case untitled
 }
 
-/// One stat with its share of the hero's best stat, rounded half up (`synced-hero-provider.ts:170-180`).
 public struct LifetimeStat: Sendable, Hashable {
-  /// `STAT_ORDER` (`synced-hero-provider.ts:52`).
   public static let order: [StatAffinity] = [.body, .mind, .wealth, .discipline]
 
   public let stat: StatAffinity
@@ -39,7 +35,6 @@ public struct ProgressionEntry: Sendable, Hashable, Identifiable {
   public var isRewarded: Bool { event.xpDelta > 0 || event.coinsDelta > 0 }
 }
 
-/// A closed Crown period (`lib/sync/projection.ts:956-961`): banked when anything of it was left to bank.
 public struct CrownClose: Sendable, Hashable, Identifiable {
   public static let historyLength = 7
 
@@ -64,7 +59,6 @@ public struct TitleStanding: Sendable, Hashable, Identifiable {
   public let isDisplayed: Bool
 }
 
-/// `cosmeticsFor` (`synced-hero-provider.ts:141-153`): equipped, owned, affordable, short of coins by an amount, or only an achievement's.
 public enum CosmeticState: Sendable, Hashable {
   case equipped(CosmeticSource)
   case owned(CosmeticSource)

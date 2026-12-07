@@ -1,4 +1,3 @@
-// apps/novel-forge-server/src/database/schemas/finalize-review.ts:33 without `reverted`: phase 7 has no revert of applied updates.
 enum FinalizeReviewStatus: String, CaseIterable, Sendable {
   case preparing
   case ready
@@ -6,9 +5,7 @@ enum FinalizeReviewStatus: String, CaseIterable, Sendable {
   case applied
 }
 
-// apps/novel-forge-server/src/database/schemas/finalize-review.ts:24 without the row id, position and decision time.
 struct FinalizeReviewItem: Equatable, Sendable {
-  // apps/novel-forge-server/src/modules/ai/isolation-read-policy.ts:41
   static let withheldEvidence = "[excerpt withheld: unrestricted chapter]"
 
   var itemKey: String
@@ -50,10 +47,8 @@ struct FinalizeAnswer: Equatable, Sendable {
   }
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:68
 let routineCategories: [FinalizeCategory] = [.appearance, .characterState, .relationship, .promise, .entity, .milestone]
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:71 over the novel's `auto_keep`, nil until the author chooses.
 func effectiveAutoKeep(_ chosen: [FinalizeCategory]?) -> [FinalizeCategory] {
   chosen ?? routineCategories
 }

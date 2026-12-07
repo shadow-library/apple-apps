@@ -36,7 +36,7 @@ private struct ContractFixture: Decodable {
 
 struct ContractParityTests {
   private static func load() throws -> [ContractCase] {
-    try ReferenceFixture.decode(ContractFixture.self, from: "reveal/contract.json").contracts
+    try FixtureFile.decode(ContractFixture.self, from: "reveal/contract.json").contracts
   }
 
   @Test func shouldCarryAtLeastThreeHundredCases() throws {

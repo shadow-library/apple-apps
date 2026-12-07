@@ -42,8 +42,6 @@ struct SeededScenario {
     #expect(commands.allSatisfy { $0.instantMillis <= anchorMillis })
   }
 
-  /// Every seeded close agrees with what `BudgetCloseReads` would have judged: its spending, median and limit, its outcome over the covered days and
-  /// typical month, and its deposit from the reference, converted at the budget currency's newest rate on the close day.
   func expectClosesAgreeWithTheRules() async throws {
     let book = try await stores.main.read { transaction in try BudgetBook.load(from: transaction) }
     let closes = try await replayed().money.closes

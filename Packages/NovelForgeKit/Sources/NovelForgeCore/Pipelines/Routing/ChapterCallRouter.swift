@@ -4,9 +4,6 @@ import ShadowAI
 import ShadowCore
 import ShadowText
 
-/// One model call about a chapter. The plan head carries the chapter's mode, copied from the novel's when the plan was made, so changing the novel's mode never
-/// re-routes a chapter (chapter-route.ts:34). `isolated` is whether the prose the call reads is walled off: a draft's or canon's own flag, false for a call that
-/// drafts afresh. `raised` is the reference's plugin raise of the writer class (chapter-generation.graph.ts:122); no native policy raises yet.
 struct ChapterCallSource: Sendable, Equatable {
   let novel: UUID
   let chapter: Int
@@ -30,7 +27,6 @@ struct ChapterCallRoute: Sendable, Equatable {
   let chapter: Int
   let role: ChapterRole
   let contentMode: ModelContentMode
-  /// Set when what the call writes must be stored as isolated unrestricted prose (chapter-route.ts:45-47).
   let containment: ChapterContainment?
 
   fileprivate init(novel: UUID, chapter: Int, role: ChapterRole, contentMode: ModelContentMode, containment: ChapterContainment?) {
@@ -52,9 +48,6 @@ struct ChapterTextResult: Sendable, Equatable {
 enum ChapterCallRouter {
   static let logger = Logger(category: "chapter.route")
 
-  /// Strict: a chapter that must be unrestricted is refused (`AI_024`) where this build cannot write it, never sent standard. A mode the plan names that this
-  /// version cannot read is refused rather than guessed. `TaskRouter` has no build-flag check, so this is the gate, as `ChatTurnPreparation` is for chat.
-  // apps/novel-forge-server/src/modules/ai/chapter-route.ts:35-38,45-47,70-75; graphs/chapter-generation.graph.ts:123-126
   static func route(_ source: ChapterCallSource, unrestrictedAvailable: Bool = UnrestrictedWriting.isAvailable) throws(ChapterCallError) -> ChapterCallRoute {
     let planMode: ModelContentMode?
     switch source.plan?.contentMode {
@@ -90,16 +83,11 @@ extension ChapterCallRoute {
     return call
   }
 
-  /// An unrestricted call's writer-pack sections, each named by its records, then its prompt inputs, each at its scope; a standard model holds the line itself,
-  /// so a standard call is not screened. `lexicon` carries the novel's minor names (G19); a job step passes its live one.
-  // apps/novel-forge-server/src/modules/ai/context/pack-finalize.ts:36-39; model-router.service.ts:464,721-726
   func screenInputs(_ input: OrderedJSONObject, sections: [ContextSection] = [], lexicon: HardLineLexicon) throws(ChapterCallError) {
     guard contentMode == .unrestricted, let hit = screenTexts(sectionScreens(sections) + inputScreens(input), lexicon: lexicon) else { return }
     throw refused(hit)
   }
 
-  /// What an unrestricted model wrote, held to its role's scope before anything keeps it; text that is not JSON is screened whole.
-  // apps/novel-forge-server/src/modules/ai/model-router.service.ts:705-708,761-781
   func screenOutput(_ json: Data, lexicon: HardLineLexicon) throws(ChapterCallError) {
     guard contentMode == .unrestricted else { return }
     let text = String(decoding: json, as: UTF8.self)
@@ -136,8 +124,6 @@ extension ChapterCallRoute {
     return result
   }
 
-  /// `run` for a call whose reply is text the caller parses, as the reference's chat clients answer (model-router.service.ts:383-391): one request, screened,
-  /// guarded and ledgered as `run`'s are, with nothing added to it; the whole reply is screened before it returns.
   func runText(
     _ router: TaskRouter, pace: Pace, thinksDeeper: Bool = false, consent: AIConsentRequirement, screening input: OrderedJSONObject, sections: [ContextSection] = [],
     lexicon: HardLineLexicon, request: (RoutedCall) -> ModelRequest
@@ -165,9 +151,6 @@ extension ChapterCallRoute {
     return ChapterTextResult(text: response.text, callIDs: call.callIDs)
   }
 
-  /// Prose this call drafts takes the route's generator and isolation. Prose revised from `previous` stays isolated if that was, and a standard revision keeps
-  /// the generator it had.
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:132,158-159; generation/generation.service.ts:401
   func contained(_ content: DraftContent, revising previous: DraftContent? = nil) -> DraftContent {
     var contained = content
     if let previous, previous.isolated || containment == nil {

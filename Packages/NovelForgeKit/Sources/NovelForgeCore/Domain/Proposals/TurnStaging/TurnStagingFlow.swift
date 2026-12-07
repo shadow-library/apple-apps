@@ -2,10 +2,8 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-// apps/novel-forge-server/src/classes/app-error-code.ts:168 (RFN_003), the refusal the reference's automatic apply throws on a baseline conflict
 let turnApplyConflictNote = "Refinement proposal conflicts with the current artifact state — the artifact changed since the proposal was made"
 
-/// What a chat turn's change set became (turn-proposals.ts:70 with chat-turn-staging.service.ts:55's `replyNote`), as the reply records it.
 struct TurnStagingResult: Sendable, Equatable {
   /// The ops that applied in the turn — the author's words and, under Edit freely, the model's ideas — undone by reverting this proposal.
   var appliedProposal: UUID?
@@ -37,9 +35,7 @@ struct TurnStagingResult: Sendable, Equatable {
 /// How the direct side of a split ended: staged and applied automatically as one step, or left with nothing written.
 enum TurnDirectOutcome: Sendable, Equatable {
   case applied(proposal: UUID, changes: [ProposalChangeOutcome])
-  /// turn-proposals.ts:146: staged on its own, the direct side raised warnings of its own.
   case warned
-  /// turn-proposals.ts:122: why it could not stage or apply, in words the author may read.
   case failed(note: String)
 }
 
@@ -50,8 +46,6 @@ struct TurnCardStaging: Sendable, Equatable {
   let replyNotes: [String]
 }
 
-/// The two steps a turn's split is staged by (turn-proposals.ts:39), each one write transaction, which records the notes the reply takes when no later step
-/// commits.
 protocol TurnStagingSteps {
   /// `cardsFollow` says whether the split holds cards staged after it, which the applied side records for a turn stopped in between.
   func applyDirect(_ ops: [ChangeOp], sources: [OpSource], entityMaterialization: Bool, cardsFollow: Bool, notes: TurnStagingNotes) async -> TurnDirectOutcome
@@ -61,9 +55,6 @@ protocol TurnStagingSteps {
 }
 
 enum TurnStagingFlow {
-  /// turn-proposals.ts:127: at most two proposals, the applied side first so the cards' baseline includes its records; anything that stops the applied
-  /// side turns the whole change set into cards. The direct card is applied or rolled back inside its own step, so no step leaves it pending beside the
-  /// cards. A hold note is dropped with a card whose every op was left out. `finish` adds the caller's notes, to the result and to what each step records.
   static func stage(
     _ split: ChangeSetSplit, warnings: [String], steps: some TurnStagingSteps, finish: @escaping @Sendable (TurnStagingResult) -> TurnStagingResult = { $0 }
   ) async throws(TurnStagingError) -> TurnStagingResult {
@@ -105,7 +96,6 @@ enum TurnStagingFlow {
     }
   }
 
-  // turn-proposals.ts:131: staging re-runs its own checks over the whole change set, so a warning the direct side raised comes back on the cards
   private static func allAsCards(
     _ split: ChangeSetSplit, warnings: [String], steps: some TurnStagingSteps, note: String, held: TurnHoldReason?,
     finish: @escaping @Sendable (TurnStagingResult) -> TurnStagingResult
@@ -122,7 +112,6 @@ enum TurnStagingFlow {
     return TurnStagingResult(cardProposal: cards.proposal, applyNote: note?.note, held: note?.reason, replyNote: replyNote(cards.replyNotes))
   }
 
-  // chat-turn-staging.service.ts:66
   static func replyNote(_ notes: [String?]) -> String? {
     let kept = notes.compactMap { $0 }.filter { !$0.isEmpty }
     return kept.isEmpty ? nil : kept.joined(separator: "\n\n")
@@ -134,7 +123,6 @@ enum TurnStagingFlow {
     return result
   }
 
-  // turn-proposals.ts:122: a refusal's own words, and never the text of a failure of the store
   static func failureNote(_ error: ProposalStagingError) -> String {
     switch error {
     case .store, .unstorable: applyFailedNote
@@ -170,7 +158,6 @@ enum TurnStagingFlow {
 enum TurnStagingError: ShadowError, Equatable {
   /// The turn's change set does not validate for the hub (RFN_004).
   case changeSet(ChangeSetError)
-  /// turn-proposals.ts:133: a split carries one source per applied op.
   case misalignedSources
   case staging(ProposalStagingError)
   case store(StoreError)

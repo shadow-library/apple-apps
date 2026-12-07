@@ -29,8 +29,8 @@ enum RegexCatalog {
   }
 
   static let files = [
-    "writer-disclosure-policy.ts", "reveal-term.ts", "term-text.ts", "hard-line.ts", "mechanical-check.ts", "deterministic-metrics.ts", "chapter-prose.ts",
-    "write-policy.ts", "negation-echo.ts", "idea-id.ts", "prose-paragraphs.ts", "passage-anchor.ts", "passage-context.ts",
+    "writer-disclosure-policy", "reveal-term", "term-text", "hard-line", "mechanical-check", "deterministic-metrics", "chapter-prose",
+    "write-policy", "negation-echo", "idea-id", "prose-paragraphs", "passage-anchor", "passage-context",
   ]
 
   static let hardLineTerms = [
@@ -61,16 +61,16 @@ enum RegexCatalog {
   ]
 
   private static let siteTemplates: [String: String] = [
-    "writer-disclosure-policy.ts:55": "", "writer-disclosure-policy.ts:56": "", "writer-disclosure-policy.ts:57": "", "term-text.ts:2": "\\$&",
-    "hard-line.ts:134": " ", "mechanical-check.ts:70": " ", "mechanical-check.ts:122": " ", "deterministic-metrics.ts:219": " ", "deterministic-metrics.ts:316": "",
-    "deterministic-metrics.ts:336": " ", "deterministic-metrics.ts:343": "", "deterministic-metrics.ts:346": "", "deterministic-metrics.ts:389": "",
-    "deterministic-metrics.ts:516": "['’]", "write-policy.ts:173": " ", "write-policy.ts:187": "'", "write-policy.ts:188": "\"", "write-policy.ts:189": "-",
-    "write-policy.ts:190": " ", "write-policy.ts:195": "", "write-policy.ts:215": "", "negation-echo.ts:140": "", "negation-echo.ts:162": "'", "negation-echo.ts:165": "",
-    "idea-id.ts:41": " ", "passage-context.ts:108": "\n   ",
+    "writer-disclosure-policy:55": "", "writer-disclosure-policy:56": "", "writer-disclosure-policy:57": "", "term-text:2": "\\$&",
+    "hard-line:134": " ", "mechanical-check:70": " ", "mechanical-check:122": " ", "deterministic-metrics:219": " ", "deterministic-metrics:316": "",
+    "deterministic-metrics:336": " ", "deterministic-metrics:343": "", "deterministic-metrics:346": "", "deterministic-metrics:389": "",
+    "deterministic-metrics:516": "['’]", "write-policy:173": " ", "write-policy:187": "'", "write-policy:188": "\"", "write-policy:189": "-",
+    "write-policy:190": " ", "write-policy:195": "", "write-policy:215": "", "negation-echo:140": "", "negation-echo:162": "'", "negation-echo:165": "",
+    "idea-id:41": " ", "passage-context:108": "\n   ",
   ]
 
   static func entries() throws -> [Entry] {
-    try ReferenceFixture.decode(Collected.self, from: "text/reference-regexes.json").regexes
+    try FixtureFile.decode(Collected.self, from: "text/regexes.json").regexes
   }
 
   static func cases() throws -> [RegexCase] {
@@ -91,33 +91,33 @@ enum RegexCatalog {
     if entry.kind == "literal", let source = entry.source { return [make(source, entry.flags ?? "")] }
     if let resolved = entry.resolved, !resolved.contains("${") { return [make(resolved, entry.flags ?? "")] }
     switch location {
-    case "writer-disclosure-policy.ts:89":
+    case "writer-disclosure-policy:89":
       return try (0..<6).map { _ in
         let passage = seededPassage(using: &generator)
         return make(try PassagePattern.source(for: passage), "giu", passage.split(separator: " ").map(String.init))
       }
-    case "writer-disclosure-policy.ts:100":
+    case "writer-disclosure-policy:100":
       return ["fact:heir_secret", "fact:a.b*c", "the_[x]_key", "fact:Ödön_ß", "fact:$1(2)|3", "fact:k_ſ"].map {
         make("(?<![\\p{L}\\p{N}_])\(JSRegex.escape($0))(?![\\p{L}\\p{N}_])", "giu", [$0])
       }
-    case "reveal-term.ts:15":
+    case "reveal-term:15":
       let terms = ["Will", "the heir", "kelvin", "a+b?", "Ægir", "naïve.", "中文名", "(secret)", "x|y", "ſtar", "strasse"]
       return try terms.enumerated().map { offset, term in
         let flags = (offset.isMultiple(of: 2) ? "g" : "") + (try JSRegex("\\p{Lu}", flags: "u").test(term) ? "u" : "iu")
         return make("(?<![\\p{L}\\p{N}_])\(JSRegex.escape(term))(?![\\p{L}\\p{N}_])", flags, [term])
       }
-    case "hard-line.ts:45":
+    case "hard-line:45":
       return generator.shuffled(hardLineTerms).prefix(12).map { make("\\b(?:\($0))\\b", "i") }
-    case "deterministic-metrics.ts:477":
+    case "deterministic-metrics:477":
       let verbs = dialogueTagVerbs.joined(separator: "|")
       return [make("[\"”]\\s*,?\\s*(?:[A-Z][a-z]+(?:\\s[A-Z][a-z]+)?\\s)?(\(verbs))\\b", "gi", ["Mary Ann", "Tom"])]
-    case "deterministic-metrics.ts:516":
+    case "deterministic-metrics:516":
       return try generator.shuffled(contractionPairs).prefix(10).map { pair in
         make("\\b\(pair.0.jsReplace(try JSRegex("'", flags: "g"), "['’]"))\\b", "gi", [pair.0, pair.1, pair.0.replacing("'", with: "’")])
       }
-    case "deterministic-metrics.ts:517":
+    case "deterministic-metrics:517":
       return generator.shuffled(contractionPairs).prefix(10).map { make("\\b\($0.1)\\b", "gi", [$0.0, $0.1]) }
-    case "chapter-prose.ts:14", "prose-paragraphs.ts:81":
+    case "chapter-prose:14", "prose-paragraphs:81":
       return ["```", "````", "~~~", "~~~~~~", "`````````"].map { marker in
         make("^ {0,3}\(marker.hasPrefix("`") ? "`" : "~"){\(marker.jsLength),}[ \\t]*$", "", [marker, "```", "~~~~"])
       }

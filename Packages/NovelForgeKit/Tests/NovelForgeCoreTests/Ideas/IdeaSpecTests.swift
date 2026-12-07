@@ -26,16 +26,16 @@ struct IdeaSpecTests {
   }
 
   @Test func shouldPortEveryReferenceRegexVerbatim() throws {
-    let catalog = try ReferenceFixture.decode(Catalog.self, from: "text/reference-regexes.json")
+    let catalog = try FixtureFile.decode(Catalog.self, from: "text/regexes.json")
     let detector = try #require(NegationEchoDetector.shared)
-    let echo = catalog.regexes.filter { $0.location.hasPrefix("apps/novel-forge-server/src/modules/refinement/negation-echo.ts:") }
+    let echo = catalog.regexes.filter { $0.location.hasPrefix("negation-echo:") }
     let ported = [detector.clauseBreak, detector.word, detector.possessive, detector.curlyApostrophe, detector.capitalLetter, detector.bullet, detector.statementRequest]
     #expect(ported.count == echo.count)
     for (regex, entry) in zip(ported, echo) {
       #expect(regex.source == entry.source, "\(entry.location)")
       #expect(regex.flags == entry.flags, "\(entry.location)")
     }
-    let label = try #require(catalog.regexes.first { $0.location.hasPrefix("apps/novel-forge-server/src/modules/refinement/idea-id.ts:") })
+    let label = try #require(catalog.regexes.first { $0.location.hasPrefix("idea-id:") })
     #expect(ProseRegex.whitespaceRunGlobal.source == label.source)
     #expect(ProseRegex.whitespaceRunGlobal.flags == label.flags)
   }

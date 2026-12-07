@@ -16,7 +16,6 @@ nonisolated struct ReceiptShown: Sendable, Equatable {
   }
 }
 
-/// memoir-web `ReceiptViewer`: the receipt's image, from this device's copy or fetched through sync, with what stands in the way when it can't be shown.
 @MainActor
 @Observable
 final class ReceiptViewerModel {

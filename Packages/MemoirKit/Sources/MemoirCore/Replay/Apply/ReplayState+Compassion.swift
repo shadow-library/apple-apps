@@ -1,7 +1,6 @@
 import Foundation
 import ShadowCore
 
-/// `compassion-commands.service.ts` and `progression-commands.service.ts`. The compassion commands act on the account's open day alone.
 extension ReplayState {
   /// Pending only: the reward goes through the ledger, then the day re-arms Comeback via the Recovery, lifting its fire allowance.
   mutating func completeRecovery(_ completion: RecoveryCompletion, in context: ApplyContext) throws(ReplayRefusal) -> ReplayOutcome {
@@ -72,9 +71,6 @@ extension ReplayState {
     return .applied
   }
 
-  /// A command issued on a day the open day has passed is late, as the reference's `requireToday` refuses it (`CMD_002`), unless a backward zone change
-  /// explains the gap: one that took effect after the issuing day and no later than the open day, which leaves the open day at most two days ahead of the
-  /// new zone's date (offsets span 26 hours).
   private func requireAccountDay(in context: ApplyContext) throws(ReplayRefusal) {
     guard let openDay, context.issuedOn < openDay else { return }
     let explained =

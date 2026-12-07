@@ -87,7 +87,6 @@ enum RetrievalSearch {
     }
   }
 
-  /// An empty `kinds` filters nothing, as in the reference; any other list is bound value by value, so an unknown kind only matches nothing.
   static func lore(
     novel: UUID, query: RetrievalQuery, k: Int, kinds: [String]?, vector: RetrievalQueryVector? = nil, in transaction: ReadTransaction
   ) throws(StoreError) -> [RetrievalHit] {
@@ -146,8 +145,6 @@ enum RetrievalSearch {
   }
 }
 
-/// apps/novel-forge-server/src/common/isolated-chapters.ts:8-13, read from the records as they stand now: a chapter whose final canon or live draft head is
-/// isolated, or either of which this version cannot read, is left out of prose results.
 private struct ChapterIsolation {
   let novel: UUID
   private var known: [Int: Bool] = [:]

@@ -5,7 +5,6 @@ import ShadowStore
 extension CharacterKnowledgeField: FieldName {}
 extension ManualRevealMember: FieldName {}
 
-// apps/novel-forge-server/src/modules/bible/fact/fact.service.ts:119
 public struct ManualReveal: Sendable, Equatable {
   public var chapter: Int
   public var note: String?
@@ -37,7 +36,6 @@ extension ManualReveal: JSONRepresentable {
   }
 }
 
-// apps/novel-forge-server/src/database/schemas/knowledge.ts:180; only the author's manual reveals live here, and a removal is a retraction
 public struct CharacterKnowledgeRecord: RemovableRecord {
   public static let kind = NovelForgeKind.characterKnowledge
 

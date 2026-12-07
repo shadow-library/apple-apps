@@ -4,8 +4,6 @@ import ShadowAppShell
 import ShadowCore
 import ShadowStore
 
-/// A failed write in the owner's words: the reference's copy for its error code where the reference refuses the same thing (`command-errors.ts`), the
-/// shell's store headline when the store failed, and the code underneath. A cancelled write is nothing to show.
 enum WritingErrors {
   static func presented(_ error: any Error) -> PresentedError? {
     presented(error, savings: nil)

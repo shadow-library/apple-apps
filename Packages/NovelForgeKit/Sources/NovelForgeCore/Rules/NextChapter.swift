@@ -13,12 +13,10 @@ enum NextChapterError: ShadowError, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/common/next-chapter.ts:11
 func nextWritableChapter(draftChapters: [Int], finalizedChapters: [Int]) -> Int {
   firstUnwrittenChapter(started: Set(draftChapters), finalized: Set(finalizedChapters))
 }
 
-// apps/novel-forge-server/src/common/next-chapter.ts:18
 func assertStartsNextChapter(_ chapter: Int, draftChapters: [Int], finalizedChapters: [Int]) throws(NextChapterError) {
   let next = nextWritableChapter(draftChapters: draftChapters, finalizedChapters: finalizedChapters)
   if chapter != next { throw .notNextChapter(chapter: chapter, next: next) }

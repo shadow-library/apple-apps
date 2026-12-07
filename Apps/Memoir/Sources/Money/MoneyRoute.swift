@@ -5,7 +5,6 @@ import SwiftUI
 enum MoneyRoute: Hashable {
   case expense(UUID)
   case newExpense
-  /// Every expense of a scope; a category in it is memoir-web's `?category=` filter.
   case expenses(ExpenseListScope)
   case subscriptions
   case subscription(UUID)

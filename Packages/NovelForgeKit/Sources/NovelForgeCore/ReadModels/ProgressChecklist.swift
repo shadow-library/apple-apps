@@ -11,7 +11,6 @@ public struct ChecklistItem: Sendable, Equatable {
   public let overrideEntry: UUID?
 }
 
-// platform/apps/novel-forge-web/src/features/chat/chat-view.ts:379
 public struct Checklist: Sendable, Equatable {
   public let items: [ChecklistItem]
 
@@ -38,7 +37,6 @@ public enum ChecklistReading: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/new-novel/new-novel.service.ts:64; a missing or removed novel is PRJ_001 there
 public struct ProgressChecklist: ReadModel {
   public let checklist: Derived<ChecklistReading>
   public let faults: [ReadFault]
@@ -77,18 +75,15 @@ public struct ProgressChecklist: ReadModel {
         items: items.map { ChecklistItem(key: $0.key, label: $0.label, why: $0.why, status: $0.status, overrideEntry: $0.overrideEntryId) }))
   }
 
-  // new-novel.service.ts:68 nextWritableChapter (next-chapter.ts:11): the first chapter with neither a draft nor a final text
   private static func nextWritableChapter(of novel: UUID, in transaction: ReadTransaction) throws(StoreError) -> Int {
     let entries = try transaction.query { database in try ChapterLifecycleEntry.filter(Column("novel") == novel).fetchAll(database) }
     return ChapterSequence.nextWritable(draftChapters: entries.filter { $0.draft != nil }.map(\.chapter), finalizedChapters: entries.filter(\.isFinal).map(\.chapter))
   }
 
-  // plan-state.ts:94: only a reveal violation marks a brief stale, so a plan this version cannot judge counts as planned
   private static func brief(_ plan: PlanRevealEntry) -> ProgressNextChapter.Brief {
     ProgressNextChapter.Brief(staleReason: plan.status == .violated ? revealStalePrefix + (plan.reason ?? "") : nil)
   }
 
-  // new-novel.service.ts:70 lists the active entries under progress.* oldest first
   private static func activeProgressEntries(of novel: UUID, in transaction: ReadTransaction) throws(StoreError) -> [NotebookEntryRecord] {
     let active = try transaction.query { database in
       try NotebookEntryStateRow.filter(Column("novel") == novel && Column("status") == LedgerEntryStatus.active.rawValue).fetchAll(database)

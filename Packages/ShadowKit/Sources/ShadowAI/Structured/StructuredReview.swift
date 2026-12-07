@@ -1,7 +1,5 @@
 import Foundation
 
-/// The rules a JSON schema cannot express, run on a candidate only after it fits the schema, as the reference's prompt modules do
-/// (novel-forge-server/src/modules/ai/prompts/types.ts:53-58).
 public struct StructuredReview: Sendable {
   struct Judgement {
     let blocking: [JSONSchemaIssue]

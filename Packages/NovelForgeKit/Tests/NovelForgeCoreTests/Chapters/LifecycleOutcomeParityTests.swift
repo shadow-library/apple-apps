@@ -29,9 +29,8 @@ struct LifecycleOutcomeParityTests {
     }
   }
 
-  private static let fixture = Result { try ReferenceFixture.decode(HoldsFixture.self, from: "chapter-lifecycle/generation-holds.json") }
+  private static let fixture = Result { try FixtureFile.decode(HoldsFixture.self, from: "chapter-lifecycle/generation-holds.json") }
 
-  // Fixtures/chapter-lifecycle/generate.ts: routeAfterJudge on the judge node's findings with repair off or spent, against the pass as the pipeline stores it.
   @Test func shouldHoldExactlyThePassesTheReferenceRoutedToReviewAsThePipelineStoresThem() throws {
     let cases = try Self.fixture.get().cases
     #expect(cases.count == 600)
@@ -40,7 +39,6 @@ struct LifecycleOutcomeParityTests {
     }
   }
 
-  // review-findings.ts:206-224 categorises by text prefix and stores nothing for a non-compliant block without issues, so only some passes keep their route.
   @Test func shouldHoldTheReferenceStoredPassesWhoseFindingsStillTellTheRoute() throws {
     let cases = try Self.fixture.get().cases
     for (index, entry) in cases.enumerated() where !entry.lossy {

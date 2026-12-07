@@ -38,8 +38,6 @@ public struct InsightDraft: Sendable, Equatable {
     self.limitationNote = limitationNote
   }
 
-  /// `parseDraft`: only `answer` is required; other members of the wrong type are dropped, never repaired.
-  // apps/memoir-server/src/modules/ai-worker/prompt-contract.ts:33-44
   public init(parsing raw: OrderedJSON) throws(InsightError) {
     guard case .object(let draft) = raw, case .string(let answer)? = draft["answer"] else { throw .unusableAnswer }
     let patterns = draft["patterns"]?.arrayValue?.compactMap(\.stringValue) ?? []
@@ -55,8 +53,6 @@ public struct InsightDraft: Sendable, Equatable {
       ]))
   }
 
-  /// `draftText`: every text the owner would read, one per line.
-  // apps/memoir-server/src/modules/ai-worker/guardrails.ts:111-113
   var text: String {
     ([answer] + patterns + suggestions.map(\.textOrEmpty) + [limitationNote ?? ""]).joined(separator: "\n")
   }

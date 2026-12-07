@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/database/schemas/ledger.ts:33
 enum RejectionAnchor: Sendable, Equatable {
   case volume(String?)
   case states([(ref: String, state: ArtifactState)])
@@ -41,7 +40,6 @@ enum RejectionAnchor: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/idea-rejections.ts:8
 struct IdeaRejectionEntry: Sendable, Equatable {
   let ideaId: String?
   let rejectionScope: LedgerRejectionScope?
@@ -49,7 +47,6 @@ struct IdeaRejectionEntry: Sendable, Equatable {
   var superseded = false
 }
 
-// apps/novel-forge-server/src/modules/refinement/idea-rejections.ts:10
 struct RejectionContext: Sendable {
   let activeVolumeKey: String?
   let states: [JSString: ArtifactState]
@@ -66,12 +63,10 @@ struct RejectionVolume: Sendable, Equatable {
   let state: VolumeState
 }
 
-// apps/novel-forge-server/src/modules/refinement/idea-rejections.ts:22
 private func sameState(_ recorded: ArtifactState, _ current: ArtifactState?) -> Bool {
   recorded == (current ?? .missing)
 }
 
-// apps/novel-forge-server/src/modules/refinement/idea-rejections.ts:27
 func rejectionInScope(_ entry: IdeaRejectionEntry, _ context: RejectionContext) -> Bool {
   guard entry.ideaId != nil, !entry.superseded, let scope = entry.rejectionScope else { return false }
   switch scope {
@@ -86,7 +81,6 @@ func rejectionInScope(_ entry: IdeaRejectionEntry, _ context: RejectionContext) 
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/idea-rejections.ts:42
 func rejectionAnchor(_ scope: LedgerRejectionScope, _ context: RejectionContext, refs: [String]) -> RejectionAnchor? {
   switch scope {
   case .never: nil
@@ -95,7 +89,6 @@ func rejectionAnchor(_ scope: LedgerRejectionScope, _ context: RejectionContext,
   }
 }
 
-// replaces loadActiveVolumeKey (idea-rejections.ts:48)
 func activeVolumeKey(in volumes: [RejectionVolume]) -> String? {
   var first: RejectionVolume?
   for volume in volumes where volume.state == .active {
@@ -108,7 +101,6 @@ func activeVolumeKey(in volumes: [RejectionVolume]) -> String? {
   return first?.volumeKey
 }
 
-// replaces the ref gathering in loadRejectionContext (idea-rejections.ts:56)
 func rejectionStateRefs(for entries: [IdeaRejectionEntry], refs: [String] = []) -> [String] {
   let anchored = entries.flatMap { entry in
     entry.rejectionScope == .notThisVersion && !entry.superseded ? (entry.rejectionAnchor?.anchoredStates ?? []).map(\.ref) : []
@@ -116,13 +108,11 @@ func rejectionStateRefs(for entries: [IdeaRejectionEntry], refs: [String] = []) 
   return (anchored + refs).jsUnique()
 }
 
-// replaces loadRejectionContext (idea-rejections.ts:56) and loadArtifactStates (artifact-state.ts)
 func rejectionContext(for entries: [IdeaRejectionEntry], refs: [String] = [], volumes: [RejectionVolume], artifactStates: [JSString: ArtifactState]) -> RejectionContext {
   let states = rejectionStateRefs(for: entries, refs: refs).map { (ref: JSString($0), state: artifactStates[JSString($0)] ?? .missing) }
   return RejectionContext(activeVolumeKey: activeVolumeKey(in: volumes), states: Dictionary(states.map { ($0.ref, $0.state) }) { first, _ in first })
 }
 
-// replaces loadRejectedIdeas (idea-rejections.ts:67)
 func activeRejectedIdeas(_ ideaIds: [String], entries: [IdeaRejectionEntry], volumes: [RejectionVolume], artifactStates: [JSString: ArtifactState]) -> Set<JSString> {
   if ideaIds.isEmpty { return [] }
   let wanted = Set(ideaIds.map { JSString($0) })
@@ -132,7 +122,6 @@ func activeRejectedIdeas(_ ideaIds: [String], entries: [IdeaRejectionEntry], vol
   return Set(matching.compactMap { entry in entry.ideaId.flatMap { rejectionInScope(entry, context) ? JSString($0) : nil } })
 }
 
-// replaces withoutLapsedRejections (idea-rejections.ts:76)
 func withoutLapsedRejections<Entry>(
   _ entries: [Entry], rejection: (Entry) -> IdeaRejectionEntry, volumes: [RejectionVolume], artifactStates: [JSString: ArtifactState]
 ) -> [Entry] {

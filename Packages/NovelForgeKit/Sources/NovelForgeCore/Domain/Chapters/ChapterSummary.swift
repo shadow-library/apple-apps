@@ -21,7 +21,6 @@ public enum ChapterSummaryError: ShadowError, Equatable {
     }
   }
 
-  // apps/novel-forge-server/src/classes/app-error-code.ts:19,71-74
   public var errorDescription: String? {
     switch self {
     case .noProse: "Draft has no prose yet — import or generate the chapter before summarizing it"
@@ -47,7 +46,6 @@ public struct ChapterSummaryResult: Sendable, Equatable {
   public let revision: String?
 }
 
-/// Summarizing a chapter's prose (apps/novel-forge-server/src/modules/generation/generation.service.ts:768-799), hand-written or AI, final or not.
 enum ChapterSummary {
   struct Source: Equatable, Sendable {
     let body: String
@@ -70,7 +68,6 @@ enum ChapterSummary {
     return source
   }
 
-  /// draft-save.ts:96-126: saved only over the prose that was summarized; a working copy over the head is committed with it, so no typed text is lost.
   static func save(_ summary: String, novel: UUID, chapter: Int, over read: Source, in transaction: inout WriteTransaction) throws(ChapterSummaryError) -> String? {
     let current = try self.read(novel: novel, chapter: chapter, in: transaction)
     guard current.final == read.final, current.body.jsEquals(read.body), sameUnits(current.revision, read.revision) else {

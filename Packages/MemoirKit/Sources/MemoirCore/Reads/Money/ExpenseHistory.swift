@@ -1,7 +1,6 @@
 import Foundation
 import ShadowStore
 
-/// memoir-web `ExpenseAuditAction` (`lib/data/finance.types.ts:118`), read from the commands that name the expense.
 public enum ExpenseHistoryAction: Sendable, Hashable {
   case created(source: ExpenseSource)
   /// The fields the edit moved, or `nil` when the edit was made without its change record (an app before registry v4).
@@ -23,9 +22,6 @@ public struct ExpenseHistoryEntry: Sendable, Hashable {
 
 public struct ExpenseHistory: Sendable, Equatable {
   public let expense: MemoirReading<MemoirEntry<ExpenseRecord>>
-  /// Newest first by the instant the command was issued, then by command id, as memoir-web's `sortAuditNewestFirst` (`finance.rules.ts:343-351`).
-  /// The history starts again at the latest `expense.create` of the id (or the first confirmation of the cycle that wrote it), as the reference clears an
-  /// expense's audit when it is created.
   public let entries: [ExpenseHistoryEntry]
   /// Commands this version cannot read; one of them may name the expense.
   public let unreadableCommands: Int

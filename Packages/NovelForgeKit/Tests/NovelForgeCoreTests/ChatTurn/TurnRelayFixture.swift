@@ -9,7 +9,7 @@ struct TurnRelayFixture: Decodable {
   let sentenceEnds: [SentenceRow]
 
   static func load() throws -> TurnRelayFixture {
-    try ReferenceFixture.decode(TurnRelayFixture.self, from: "turn-relay/cases.json")
+    try FixtureFile.decode(TurnRelayFixture.self, from: "turn-relay/cases.json")
   }
 
   struct Scenario: Decodable {
@@ -57,7 +57,6 @@ struct TurnRelayFixture: Decodable {
     }
   }
 
-  /// One step of the reference, as `[name, ...values]` arrays: `["delta", text]`, `["change", index, json]` or `["change", index, op, label, group]`, `["reset"]`.
   struct Step: Decodable {
     let index: Int
     let relay: [[Value]]
@@ -120,7 +119,6 @@ struct TurnRelayFixture: Decodable {
   }
 }
 
-/// The reference fixture's refusal: any text holding the marker, matched by code unit as `String.prototype.includes` does.
 let fixtureVeto: @Sendable (String) -> Bool = { $0.jsIndexOf("VETO") >= 0 }
 
 /// Events as the fixture writes them, so a mismatch prints both sides alike.

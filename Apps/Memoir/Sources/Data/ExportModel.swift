@@ -15,8 +15,6 @@ nonisolated struct ExportArchiveFile: Transferable {
   }
 }
 
-/// `features/settings/export-screen.tsx`: prepare, then save or share, or clear. The archive is built on this device and nothing leaves it until the
-/// owner saves or shares it.
 @MainActor
 @Observable
 final class ExportModel {

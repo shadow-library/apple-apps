@@ -7,8 +7,6 @@ import ShadowDesignSystem
 import ShadowStore
 import SwiftUI
 
-/// The Ask screen's words, ported from memoir-web's coach copy (`synced-reflect-provider.ts:42-66`, `features/ai/index.tsx`) where the native flow keeps
-/// its meaning; quota and plan copy has no counterpart here, since the owner pays their own provider.
 enum AskCopy {
   static func label(_ status: InsightRequestStatus) -> Text {
     switch status {

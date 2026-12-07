@@ -1,5 +1,4 @@
 extension OpType {
-  // apps/novel-forge-server/src/modules/refinement/change-set/op-vocabulary.ts:7
   var purpose: String? {
     switch self {
     case .actionGenerateChapter:

@@ -73,7 +73,7 @@ struct MoneyModelTests {
     #expect(model.overview.state == .loaded(nil))
     let options = try await MoneyFixture.options(context)
     #expect(options.home == nil)
-    #expect(options.currencies(including: nil).first == MoneyFixture.euro, "memoir-web's list still offers its currencies")
+    #expect(options.currencies(including: nil).first == MoneyFixture.euro, "the list still offers its currencies")
   }
 
   @Test("should leave an expense waiting for a rate out of the totals, count it, and show its rate as pending")

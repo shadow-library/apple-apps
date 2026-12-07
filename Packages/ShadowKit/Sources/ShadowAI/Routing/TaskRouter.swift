@@ -194,8 +194,6 @@ public struct TaskRouter: Sendable {
       maxOutputTokens: cap, supportsNativeSchema: false)
   }
 
-  /// OpenRouter routes carry no effort, so Think deeper takes the Meticulous model and cap, as the reference sends the performant tier for that turn
-  /// (novel-forge-web/src/lib/chat-model.ts:42,53); without a Meticulous model it keeps the pace's own.
   private func openRouterRoute(task: ModelTask, pace: Pace, thinksDeeper: Bool) throws(TaskRouterError) -> ModelRoute {
     let own = assignedRoute(task: task, pace: pace)
     let deeper = thinksDeeper ? assignedRoute(task: task, pace: .meticulous) : nil

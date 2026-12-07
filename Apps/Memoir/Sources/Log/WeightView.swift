@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// `features/quick-logs/weight-screen.tsx`: today's weight, the 7-day average and 90-day change, the trend and the entries.
 struct WeightView: View {
   @State private var model: WeightModel
 

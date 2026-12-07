@@ -33,8 +33,6 @@ public struct ProposalHistoryRow: Hashable, Sendable, FetchableRecord, Persistab
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/proposal.service.ts:258-306 lists applied and reverted proposals, newest apply first; a revert here is each
-// change reverted while the decision stays applied, so every applied proposal has a row, a card this version cannot read included.
 public struct ProposalHistoryDerivation: Derivation {
   public static let version = 1
   public static let definition = """

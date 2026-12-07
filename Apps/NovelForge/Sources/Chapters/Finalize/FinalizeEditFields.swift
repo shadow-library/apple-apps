@@ -3,8 +3,6 @@ import NovelForgeCore
 import ShadowCore
 import ShadowText
 
-/// apps/novel-forge-web/src/lib/finalize-review.ts:84-110, 209-282: the fields `editedChange` accepts per proposed record, never those naming the record, and
-/// the patch an edit sends.
 enum FinalizeEditFields {
   struct Field: Equatable {
     enum Kind: Equatable {
@@ -31,7 +29,6 @@ enum FinalizeEditFields {
     case problem(String)
   }
 
-  // finalize-review.ts:209-226
   static func record(of change: [String: JSONValue]) -> (name: String, fields: [String: JSONValue]) {
     switch change["category"]?.stringValue {
     case "entity": ("entity", change["entity"]?.objectValue ?? [:])
@@ -83,7 +80,6 @@ enum FinalizeEditFields {
     item.category != nil && !fields(of: item.proposed).isEmpty
   }
 
-  // finalize-review.ts:240-244
   static func value(_ field: Field, _ raw: JSONValue?) -> Value {
     switch field.kind {
     case .flag: .flag(raw?.boolValue == true)
@@ -92,14 +88,12 @@ enum FinalizeEditFields {
     }
   }
 
-  /// finalize-review.ts:246-251: the form starts from what finalize would apply, the author's earlier edit when there is one.
   static func values(_ item: FinalizeReviewScreen.Item) -> [String: Value] {
     let source = item.decision == .edited ? item.edited ?? item.proposed : item.proposed
     let fields = record(of: source).fields
     return Dictionary(uniqueKeysWithValues: Self.fields(of: item.proposed).map { ($0.key, value($0, fields[$0.key])) })
   }
 
-  // finalize-review.ts:253-265
   static func patchValue(_ field: Field, _ value: Value) -> JSONValue {
     if case .flag(let on) = value { return .bool(on) }
     guard case .text(let raw) = value else { return .null }
@@ -114,7 +108,6 @@ enum FinalizeEditFields {
     }
   }
 
-  /// finalize-review.ts:267-282: every field that differs from the proposal, as the core lays the patch over `proposed`, so a second edit carries the first's.
   static func patch(_ item: FinalizeReviewScreen.Item, values: [String: Value]) -> Patch {
     let proposed = record(of: item.proposed).fields
     var patch = [String: JSONValue]()

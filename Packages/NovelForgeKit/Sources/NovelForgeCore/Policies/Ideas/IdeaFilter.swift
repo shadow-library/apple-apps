@@ -7,7 +7,6 @@ struct IdeaFilterResult: Sendable, Equatable {
   let dropped: [String]
 }
 
-// apps/novel-forge-server/src/modules/refinement/idea-filter.ts:21
 private func isFilterable(_ split: ChangeSetSplit, _ index: Int) -> Bool {
   guard split.dispositions.indices.contains(index), split.ops.indices.contains(index), !isActionOp(split.ops[index]) else { return false }
   let disposition = split.dispositions[index]
@@ -17,7 +16,6 @@ private func isFilterable(_ split: ChangeSetSplit, _ index: Int) -> Bool {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/idea-filter.ts:31
 private func requiredEntityTypes(_ op: ChangeOp) -> [EntityType] {
   guard case .bibleDocumentUpsert(let page) = op.operation, let body = page.body, !body.jsTrim().isEmpty else { return [] }
   return requiredEntityTypesForSlug(section: page.section.rawValue, slug: page.slug)
@@ -32,7 +30,6 @@ extension OpDisposition {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/idea-filter.ts:36
 struct OpGraph: Sendable {
   private let ops: [ChangeOp]
   private let current: WritePolicyState
@@ -42,14 +39,12 @@ struct OpGraph: Sendable {
     self.current = current
   }
 
-  // apps/novel-forge-server/src/modules/refinement/idea-filter.ts:44
   func leansOn(_ from: Int, _ to: Int) -> Bool {
     let created = Set(created([to]).map { JSString($0) })
     let type = entityTypes([to]).first
     return names(from).contains { created.contains(JSString($0)) } || (type.map { requiredEntityTypes(ops[from]).contains($0) } ?? false)
   }
 
-  // apps/novel-forge-server/src/modules/refinement/idea-filter.ts:50
   func stranded(_ index: Int, dropped: [Int], kept: [Int]) -> Bool {
     let supplied = Set(created(kept).map { JSString($0) })
     let lost = Set(created(dropped).map { JSString($0) }).subtracting(supplied)
@@ -61,17 +56,14 @@ struct OpGraph: Sendable {
     return !required.contains(where: keptTypes.contains) && required.contains(where: droppedTypes.contains)
   }
 
-  // apps/novel-forge-server/src/modules/refinement/idea-filter.ts:63
   private func created(_ indexes: [Int]) -> [String] {
     changeSetRefs(indexes.map { ops[$0] }).filter { !current.has($0) }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/idea-filter.ts:67
   private func names(_ index: Int) -> [String] {
     changeSetRefs([ops[index]]) + opReferences(ops[index])
   }
 
-  // apps/novel-forge-server/src/modules/refinement/idea-filter.ts:71
   private func entityTypes(_ indexes: [Int]) -> [EntityType] {
     indexes.compactMap { index in
       guard case .entityUpsert(let entity) = ops[index].operation else { return nil }
@@ -89,12 +81,10 @@ extension IdeaIdentity {
     identity?.dropRejectedIdeas(split, rejected: rejected, current: current) ?? IdeaFilterResult(split: split, dropped: [])
   }
 
-  // apps/novel-forge-server/src/modules/refinement/idea-filter.ts:29
   func filterableIdeaIds(_ split: ChangeSetSplit) -> [String] {
     split.ops.indices.compactMap { index in isFilterable(split, index) ? ideaId(of: split.ops[index]) : nil }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/idea-filter.ts:79
   func dropRejectedIdeas(_ split: ChangeSetSplit, rejected: Set<JSString>, current: WritePolicyState) -> IdeaFilterResult {
     let indexes = Array(split.ops.indices)
     let rejectedIndexes = indexes.filter { isFilterable(split, $0) && rejected.contains(JSString(ideaId(of: split.ops[$0]))) }

@@ -1,9 +1,7 @@
 import Foundation
 import ShadowCore
 
-/// `quest-commands.service.ts`: quest CRUD, the occurrence actions and the log edits.
 extension ReplayState {
-  /// Command-layer policy rather than a versioned reward number, so these stay outside `Ruleset`, as in the reference.
   static let rescheduleCapPerWindow = 2
   static let rescheduleWindowDays = 7
   static let editWindowMillis: Int64 = 7 * ApplyContext.millisPerDay
@@ -143,7 +141,6 @@ extension ReplayState {
     return .applied
   }
 
-  /// Sets both the tag and the note, so attaching one clears the other, as the reference's repository writes both.
   mutating func attachReason(_ reason: QuestReason, in context: ApplyContext) throws(ReplayRefusal) -> ReplayOutcome {
     var log = try editableLog(reason.occurrence, in: context)
     log.reasonTag = reason.reasonTag

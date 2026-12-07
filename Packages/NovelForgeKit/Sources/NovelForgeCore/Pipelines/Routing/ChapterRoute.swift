@@ -13,7 +13,6 @@ enum ChapterRole: String, CaseIterable, Sendable {
 }
 
 extension ChapterRole {
-  // apps/novel-forge-server/src/modules/ai/chapter-route.ts:17
   var aiRole: String {
     switch self {
     case .draft: "generation"
@@ -27,7 +26,6 @@ extension ChapterRole {
     }
   }
 
-  // apps/novel-forge-server/src/modules/ai/defaults.ts:40
   var modelTask: ModelTask {
     switch self {
     case .draft, .repair, .revise: .writing
@@ -50,7 +48,6 @@ struct ChapterModeSource: Equatable, Sendable {
   }
 }
 
-// apps/novel-forge-server/src/modules/ai/chapter-route.ts:37
 func chapterContentMode(_ source: ChapterModeSource) -> ModelContentMode {
   if source.isolated { return .unrestricted }
   return source.planMode ?? .standard
@@ -60,7 +57,6 @@ enum ChapterContainment: Equatable, Sendable {
   case isolatedUnrestricted
 }
 
-// apps/novel-forge-server/src/modules/ai/chapter-route.ts:47
 func chapterContainment(mode: ModelContentMode, raised: Bool) -> ChapterContainment? {
   mode == .unrestricted || raised ? .isolatedUnrestricted : nil
 }

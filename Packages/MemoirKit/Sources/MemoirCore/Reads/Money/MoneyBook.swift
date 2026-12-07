@@ -4,7 +4,6 @@ import ShadowStore
 
 /// The money records of the main store, read in one transaction: what every Money read model is computed from.
 public struct MoneyBook: Sendable, Equatable {
-  /// memoir-web `BUILT_IN_CATEGORIES` (`lib/data/finance.types.ts:64-74`) in its order; the app names them.
   public static let builtInCategories: [CategoryKey] = ["food", "groceries", "transport", "bills", "health", "shopping", "home", "subs", "uncat"].compactMap(
     CategoryKey.init)
   public static let uncategorised = CategoryKey("uncat")
@@ -78,7 +77,6 @@ public struct MoneyBook: Sendable, Equatable {
 
   var converter: HomeConverter? { settings.map { HomeConverter(home: $0.defaultCurrency, rates: rates) } }
 
-  /// memoir-web `categoryById` (`finance.rules.ts:162`): an expense filed under a category nobody knows counts as uncategorised.
   func category(of expense: ExpenseRecord) -> CategoryKey {
     guard let uncategorised = Self.uncategorised, !categoryKeys.contains(expense.category) else { return expense.category }
     return uncategorised
@@ -159,7 +157,6 @@ public struct CategorySlice: Sendable, Hashable {
   public let count: Int
   public let totalMinor: Int64
   public let pending: PendingConversions
-  /// memoir-web `categoryBreakdown` (`finance.rules.ts:166-181`): the total against the largest category's, as a whole percentage, halves up.
   public let percentOfLargest: Int
 }
 
@@ -172,8 +169,6 @@ public struct CurrencyTotal: Sendable, Hashable {
 }
 
 extension MoneyBook {
-  /// memoir-web `categoryBreakdown`: every category in order with its count and home total, sorted by total, largest first; equal totals keep the
-  /// category order.
   func breakdown(_ expenses: [ExpenseRecord], converter: HomeConverter) throws(FinanceError) -> [CategorySlice] {
     let grouped = Dictionary(grouping: expenses, by: category(of:))
     var totals = [(key: CategoryKey, count: Int, total: HomeTotal)]()

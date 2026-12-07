@@ -2,14 +2,12 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-// apps/novel-forge-server/src/database/schemas/projects.ts:44
 public enum CostTier: String, CaseIterable, Codable, Sendable {
   case economy
   case balanced
   case performant
 }
 
-// apps/novel-forge-server/src/database/schemas/projects.ts:26
 public struct WordTarget: Sendable, Equatable {
   public var min: Int
   public var max: Int

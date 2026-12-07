@@ -2,14 +2,10 @@ import Foundation
 import ShadowText
 
 enum ProseMarkdownRegex {
-  // apps/novel-forge-server/src/common/sanitize-content.ts:3
   static let dangerousScheme = ProseRegex.literal(#"^(?:javascript|vbscript|data):"#)
-  // sanitize-content.ts:10
   static let entity = ProseRegex.literal(#"&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);?"#, "g")
 }
 
-/// The reference's markdown sanitizer (apps/novel-forge-server/src/common/sanitize-content.ts:71) for native rendering: links and images with a script-capable
-/// destination collapse to their text (sanitize-content.ts:42) and raw HTML is shown as text (sanitize-content.ts:40), so nothing the reader draws can run or load.
 public enum ProseMarkdown {
   private static let namedEntities: [String: String] = [
     "colon": ":", "tab": "\t", "newline": "\n", "sol": "/", "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": " ",
@@ -20,13 +16,11 @@ public enum ProseMarkdown {
     return neutralize(Array(droppingDangerousDefinitions(normalizeLineEndings(content))))
   }
 
-  // sanitize-content.ts:20
   public static func isDangerousURL(_ url: String) -> Bool {
     let stripped = String(String.UnicodeScalarView(decodeEntities(url).unicodeScalars.filter { $0.value > 0x20 }))
     return ProseMarkdownRegex.dangerousScheme.test(stripped.jsToLowerCase())
   }
 
-  // sanitize-content.ts:9
   static func decodeEntities(_ input: String) -> String {
     input.jsReplace(ProseMarkdownRegex.entity) { match in
       guard let body = match.groups[0] else { return match.text }

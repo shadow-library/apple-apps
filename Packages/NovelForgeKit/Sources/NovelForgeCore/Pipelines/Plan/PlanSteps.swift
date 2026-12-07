@@ -5,7 +5,6 @@ import ShadowJobs
 import ShadowStore
 import ShadowText
 
-/// The plan job (plan-job.service.ts:141-168): one structured call whose vetted plan is checkpointed, then the card staged in the commit that ends the attempt.
 enum PlanPipeline {
   static let version = 1
 
@@ -20,8 +19,6 @@ enum PlanPipeline {
       course: PipelineCourse([Step.plan.rawValue, Step.stage.rawValue], tasks: [Step.plan.rawValue: .planning])))
 }
 
-/// The card a plan job stages has an id derived from the job (orchestrator decision 11), so every attempt and every replica stages the same card at most once;
-/// the reference finds an earlier attempt's card by its run instead (action-jobs.ts:40-72).
 enum PlanCards {
   static func id(of job: EntityRef) -> UUID {
     derivedID("com.shadow.library.novelforgekit.plan-card", job.key.rawValue)
@@ -33,7 +30,6 @@ enum PlanCards {
     return true
   }
 
-  // plan-job.service.ts:163-167; proposal.service.ts:138
   static func stage(_ op: JSONValue, card: UUID, job: EntityRef, novel: UUID, chapter: Int, in transaction: inout WriteTransaction) throws {
     guard try !isStaged(card, in: transaction) else { return }
     try PlanRequests.requireStillNext(novel: novel, chapter: chapter, in: transaction)

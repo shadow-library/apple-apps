@@ -41,10 +41,8 @@ public enum ChatRecordError: ShadowError, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/database/schemas/refinement.ts:166
 let maxChatTitleCharacters = 500
 
-// apps/novel-forge-server/src/modules/refinement/chat.dto.ts:471-476
 let maxChatTurnCharacters = 200_000
 
 func validatedChatTitle(_ text: String) throws(ChatRecordError) -> String {

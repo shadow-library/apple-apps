@@ -25,8 +25,8 @@ struct WritePolicySpecTests {
 
   @Test func shouldPortEveryReferenceRegexVerbatim() throws {
     let rule = try #require(QuoteRule.shared)
-    let catalog = try ReferenceFixture.decode(Catalog.self, from: "text/reference-regexes.json")
-    let expected = catalog.regexes.filter { $0.location.hasPrefix("apps/novel-forge-server/src/modules/refinement/write-policy.ts:") }
+    let catalog = try FixtureFile.decode(Catalog.self, from: "text/regexes.json")
+    let expected = catalog.regexes.filter { $0.location.hasPrefix("write-policy:") }
     let ported = [
       rule.hedgeCue, rule.negationCue, rule.rejectionCue, rule.clauseBreak, rule.trailingClosers, rule.sentenceBreak, rule.spacelessScript, rule.singleQuotes, rule.doubleQuotes,
       rule.dashes, rule.whitespaceRun, rule.quoteMarks, rule.word, rule.possessive,

@@ -5,9 +5,6 @@ import ShadowAppShell
 import ShadowCore
 import ShadowStore
 
-/// The author's writes for one chapter's approval and finalize review (apps/novel-forge-web/src/features/chapter-workspace/FinalizeReviewDialog.tsx:81-197 and
-/// use-draft-approval.tsx): every answer waits for the one before it, so two answers never race on the same review, and each refusal is kept by the item it
-/// concerns.
 @MainActor
 @Observable
 final class FinalizeModel {
@@ -16,7 +13,6 @@ final class FinalizeModel {
     case skip
   }
 
-  /// An approval this model made and how many blocking findings it recorded as overridden (chapter-checks.ts:274-278).
   struct Approved: Equatable {
     let overridden: Int
   }
@@ -55,9 +51,6 @@ final class FinalizeModel {
     problems[item] = nil
   }
 
-  /// Approves `revision`, the text the author read, as written when it is out of date (ChapterWorkspace.tsx:156-172); the approval asks for the read of its
-  /// Story Bible updates in its own write, and this device's job runtime starts it from its backlog. The core refuses to override more open blocking findings
-  /// than the author confirmed, which asks them again with the new count.
   @discardableResult
   func approve(revision: String, stale: StaleCause?, overriding: FinalizeOffer.Confirmation = .none) async -> Bool {
     guard !approving else { return false }
@@ -86,7 +79,6 @@ final class FinalizeModel {
     }
   }
 
-  // FinalizeReviewDialog.tsx:124-141
   @discardableResult
   func answer(_ item: FinalizeReviewScreen.Item, _ answer: Answer) async -> Bool {
     guard !deciding else { return false }
@@ -108,7 +100,6 @@ final class FinalizeModel {
     }
   }
 
-  // FinalizeReviewDialog.tsx:143-154
   @discardableResult
   func keepRoutine() async -> PresentedError? {
     guard !deciding else { return nil }
@@ -122,7 +113,6 @@ final class FinalizeModel {
     }
   }
 
-  // FinalizeReviewDialog.tsx:156-162
   @discardableResult
   func setAutoKeep(_ category: FinalizeCategory, on: Bool, current: [FinalizeCategory]) async -> PresentedError? {
     do throws(DomainError) {
@@ -133,7 +123,6 @@ final class FinalizeModel {
     }
   }
 
-  // FinalizeReviewDialog.tsx:169-182: the dialog stays open on the applied state instead of closing.
   @discardableResult
   func finalize() async -> Bool {
     guard !finalizing else { return false }

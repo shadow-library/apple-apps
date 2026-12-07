@@ -49,7 +49,6 @@ private func takesMarkerText(_ run: [UInt16], opensBody: Bool, closesBody: Bool)
 }
 
 extension WithholdingReach {
-  /// Nil when `pattern` is not `body` between one of the reference's lookaround pairs.
   init?(pattern: JSRegex, body: [BodyAtom]) {
     let source = body.map(\.source).joined()
     guard lookarounds.contains(where: { pattern.source.jsEquals($0.0 + source + $0.1) }) else { return nil }

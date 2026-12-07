@@ -5,8 +5,6 @@ import ShadowStore
 extension FinalizeDecisionField: FieldName {}
 extension FinalizeDecisionMember: FieldName {}
 
-/// The author's answer to one item, apps/novel-forge-server/src/database/schemas/finalize-review.ts:101-107: `proposalDigest` names the proposed change it answered,
-/// `edit` keeps the shape `ProposedChange` reads, and `auto` marks a keep the pipeline made on the author's standing choice.
 public struct StoredFinalizeAnswer: Sendable, Equatable {
   public var decision: StoredEnum<FinalizeDecision>
   public var proposalDigest: String

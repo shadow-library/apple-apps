@@ -42,7 +42,7 @@ private struct InvariantCase: Decodable {
 @Suite("Eval parity", TestTimeLimit.standard)
 struct EvalParityTests {
   @Test func shouldMatchTheReferenceMetricsReportForEveryCase() throws {
-    let cases = try ReferenceFixture.decode([MetricsCase].self, from: "eval/metrics.json")
+    let cases = try FixtureFile.decode([MetricsCase].self, from: "eval/metrics.json")
     #expect(cases.count == 5)
     for entry in cases {
       let chapters = entry.chapters.map {
@@ -54,7 +54,7 @@ struct EvalParityTests {
   }
 
   @Test func shouldMatchTheReferenceInvariantReportsForEveryCase() throws {
-    let cases = try ReferenceFixture.decode([InvariantCase].self, from: "eval/invariants.json")
+    let cases = try FixtureFile.decode([InvariantCase].self, from: "eval/invariants.json")
     #expect(cases.count == 5)
     for entry in cases {
       let drafts = entry.drafts.map { DraftJudgeRow(chapter: $0.chapter, judge: $0.judge, reviewStatus: $0.reviewStatus, status: $0.status) }

@@ -1,7 +1,6 @@
 import ShadowCore
 import ShadowText
 
-// apps/novel-forge-server/src/classes/app-error-code.ts:296-309
 enum FinalizeReviewError: ShadowError, Equatable {
   case preparing
   case readingFailed
@@ -34,7 +33,6 @@ enum FinalizeReviewError: ShadowError, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-gate.ts:13
 struct ReviewedRevision: Sendable {
   var revision: String
   var body: String
@@ -53,12 +51,10 @@ struct StrandedReveal: Equatable, Sendable {
   var facts: [String]
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-gate.ts:25
 func isReviewCurrent(_ review: FinalizeReviewSnapshot, _ draft: ReviewedRevision) -> Bool {
   review.draftRevision.jsEquals(draft.revision) && review.sourceHash == hashReviewedBody(draft.body)
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-gate.ts:32
 func unreachedClaims(_ items: [FinalizeReviewItem]) -> [FinalizeReviewItem] {
   items.filter { item in
     guard item.category == .milestone, item.flag != .unclaimedMilestone else { return false }
@@ -68,16 +64,11 @@ func unreachedClaims(_ items: [FinalizeReviewItem]) -> [FinalizeReviewItem] {
   }
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-gate.ts:41
 func strandedReveals(_ items: [FinalizeReviewItem]) -> StrandedReveal? {
   guard let stranded = unreachedClaims(items).first(where: { !($0.dependents ?? []).isEmpty }) else { return nil }
   return StrandedReveal(milestone: stranded.subjectKey, facts: stranded.dependents ?? [])
 }
 
-/// Decision 2: a finalize review is mandatory, so a revision with no read refuses as still preparing where the reference finalizes on the direct path (no
-/// reviews) or asks for a new approval (only other revisions' reviews). Pass one snapshot per revision, the read `resolveReviewChain` treats as latest; the
-/// commit checks that the draft head is the approval's revision before asking, since a missing review here never reads as moved prose.
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-gate.ts:47
 func reviewRefusal(_ reviews: [FinalizeReviewSnapshot], _ draft: ReviewedRevision) -> FinalizeReviewError? {
   guard let review = reviews.first(where: { $0.draftRevision.jsEquals(draft.revision) }) else { return .preparing }
   if !isReviewCurrent(review, draft) { return .proseChanged }

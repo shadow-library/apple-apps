@@ -7,7 +7,6 @@ import Testing
 
 @testable import NovelForgeCore
 
-// apps/novel-forge-server/tests/refinement/passage-rewrite.spec.ts:24-34
 enum StagingText {
   static let body = [
     "The salle smelled of chalk. Again, the light came in bars.", "Corin flexed his right hand until the knuckles stopped aching.", "“Again,” Mara said.",
@@ -60,7 +59,6 @@ enum StagingWorld {
     return book
   }
 
-  /// Chapters 1 and 2 final, so the story cursor stands at 2; chapter 3 holds `StagingText.body` as a draft (passage-rewrite.spec.ts:57-69).
   static func workspace() async throws -> ChapterBook {
     let book = try await book()
     try await book.finalized(through: 2)

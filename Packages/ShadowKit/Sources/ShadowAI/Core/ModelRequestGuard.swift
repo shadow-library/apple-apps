@@ -6,10 +6,7 @@ public enum ModelRequestScreening: Sendable {
   case refuse(any ShadowError & Equatable)
 }
 
-/// A route's screen of every request it sends, repair re-asks and fallbacks included, before the provider or the ledger sees it. A refused request costs
-/// nothing and writes no ledger row; the reference's telemetry writes a `refused` row instead (novel-forge-server/src/modules/ai/telemetry.handler.ts:131).
 public struct ModelRequestGuard: Sendable {
-  /// Sent as the first system segment of every allowed request, after the screen (synapse-request.ts:75-79).
   public let systemLine: String?
   public let screen: @Sendable (ModelRequest) -> ModelRequestScreening
 

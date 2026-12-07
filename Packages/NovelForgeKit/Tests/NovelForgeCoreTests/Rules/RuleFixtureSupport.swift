@@ -9,7 +9,7 @@ struct FixtureShapeError: Error, CustomStringConvertible {
 
 enum RuleFixture {
   static func load(_ name: String) throws -> JSONValue {
-    try ReferenceFixture.decode(JSONValue.self, from: "rules/\(name).json")
+    try FixtureFile.decode(JSONValue.self, from: "rules/\(name).json")
   }
 
   static func section(_ name: String, _ key: String) throws -> [JSONValue] {

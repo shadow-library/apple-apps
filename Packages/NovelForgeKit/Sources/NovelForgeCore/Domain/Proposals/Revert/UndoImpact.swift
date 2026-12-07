@@ -2,7 +2,6 @@ import Foundation
 import ShadowCore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/undo-impact.ts:8
 public enum UndoDependentKind: String, CaseIterable, Sendable {
   case plan
   case draft
@@ -10,7 +9,6 @@ public enum UndoDependentKind: String, CaseIterable, Sendable {
   case suggestion
 }
 
-// undo-impact.ts:10-19
 public struct UndoDependent: Sendable, Equatable {
   public let kind: UndoDependentKind
   /// `chapter:<n>`, `draft:<n>`, `knowledge:<entityKey>/<factKey>` or `proposal:<id>`.
@@ -22,7 +20,6 @@ public struct UndoDependent: Sendable, Equatable {
   public let final: Bool
 }
 
-// undo-impact.ts:21-25
 public struct UndoImpact: Sendable, Equatable {
   public let dependents: [UndoDependent]
   /// Finalized plans and drafts that only relied on an updated record: counted, not listed, since the undo leaves them exactly as they are.
@@ -31,7 +28,6 @@ public struct UndoImpact: Sendable, Equatable {
   public internal(set) var unreadable = 0
 }
 
-// undo-impact.ts:28-31
 struct UndoneChange: Sendable, Equatable {
   let created: [String]
   let updated: [String]
@@ -39,7 +35,6 @@ struct UndoneChange: Sendable, Equatable {
 
 struct ImpactPlan: Sendable, Equatable {
   let chapter: Int
-  /// undo-impact.ts:80-92: the records the plan names, as a `brief.update` carrying its fields would.
   let references: [String]
 }
 
@@ -57,11 +52,9 @@ struct ImpactKnowledge: Sendable, Equatable {
 
 struct ImpactSuggestion: Sendable, Equatable {
   let id: UUID
-  /// undo-impact.ts:94-97: the refs of its baseline, then the records its ops name.
   let references: [String]
 }
 
-// undo-impact.ts:61-66
 struct ImpactRows: Sendable, Equatable {
   var plans: [ImpactPlan] = []
   var drafts: [ImpactDraft] = []
@@ -72,14 +65,11 @@ struct ImpactRows: Sendable, Equatable {
 enum UndoImpacts {
   private static let kindOrder = UndoDependentKind.allCases
 
-  /// undo-impact.ts:75: a record whose change inverts to its removal was created; every other ref the change touched was updated.
   static func undoneChange(_ refs: [String], removed: [String]) -> UndoneChange {
     let created = Set(removed.map { JSString($0) })
     return UndoneChange(created: refs.filter { created.contains(JSString($0)) }, updated: refs.filter { !created.contains(JSString($0)) })
   }
 
-  /// undo-impact.ts:138-159: a created record vanishes, so everything naming it is listed; an updated one only reverts, so finalized plans and drafts are
-  /// counted, not listed.
   static func impact(_ change: UndoneChange, rows: ImpactRows) -> UndoImpact {
     let created = Set(change.created.map { JSString($0) })
     var kept = [UndoDependent]()
@@ -105,7 +95,6 @@ enum UndoImpacts {
     return UndoImpact(dependents: dependents, finalUnaffected: finalUnaffected.subtracting(keys).count)
   }
 
-  // undo-impact.ts:99-132; `changed` keeps the reference's Set order, created refs first
   private static func candidates(_ refs: [String], rows: ImpactRows) -> [(dependent: UndoDependent, root: String)] {
     let changed = refs.jsUnique()
     let isChanged = Set(changed.map { JSString($0) })

@@ -8,10 +8,6 @@ public enum RefundAmount: Sendable, Hashable {
   case partial(Int64)
 }
 
-/// The owner's expense writes, each in the caller's main-store write with its command, as the reference's `finance-commands.service.ts` handles
-/// `expense.create`, `expense.update` and `expense.delete`. An edit also appends the `ExpenseChangeRecord` of what moved, so the history shows the change
-/// on every device; a creation or a deletion purges the expense's change records, which hold its old notes and merchants
-/// (`ExpenseAuditRepository.removeForExpense`).
 public enum ExpenseEdits {
   /// Creates the expense with its rate captured, refusing an amount of zero or past `AmountLimits` (an id held as a deleted expense comes back as it was, zero
   /// included), a typed rate past them, and a part paid from savings or a goal `SavingsWithdrawals` does not admit. An id already held as a
@@ -56,11 +52,6 @@ public enum ExpenseEdits {
     return (try issuer.issue(.expenseCreate(ExpenseCreation(id: expense.id, source: source, occurredOn: occurredOn)), in: &transaction), written)
   }
 
-  /// `nil`, writing nothing, when the edit moves no field the owner sees. A new or larger part paid from savings, or a goal named afresh, is checked as
-  /// `SavingsWithdrawals` says; one that stays or falls is not. Moving the currency, rate, receipt, logging time or cycle seed is refused
-  /// (`expenseFieldFixed`, the reference's `FIN_006` for the currency) before anything is written, and so is moving the expense, by its date or its
-  /// budget, into another budget period that has settled (`periodClosed`, D1), whose close no longer counts it. Only the fields it moves are written, so a cycle's
-  /// expense keeps following its seed in every other field.
   @discardableResult
   public static func update(
     _ id: UUID, issuer: CommandIssuer, in transaction: inout WriteTransaction, _ change: (inout ExpenseRecord) throws(MemoirRecordError) -> Void
@@ -115,10 +106,6 @@ public enum ExpenseEdits {
     return command
   }
 
-  /// Clears the note and merchant, marks the expense removed, issues `expense.delete` and purges its change records, so no replica keeps the owner's words
-  /// of an expense the reference would have deleted outright (`expense.repository.ts:53-59`). The entity itself is never purged: a purge wins every merge
-  /// and would block creating the id again, and with it a confirmed cycle's expense under its derived id. Its receipt record is purged, as the reference
-  /// cascades the receipt (`finance-commands.service.ts:244-250`), so nothing names the image's blob any more and the sync kernel releases it.
   @discardableResult
   public static func delete(_ id: UUID, issuer: CommandIssuer, in transaction: inout WriteTransaction) throws(CommandIssueError) -> MemoirCommand {
     let receipt = try present(id, in: transaction).receipt

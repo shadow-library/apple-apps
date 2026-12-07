@@ -95,7 +95,6 @@ extension Dictionary where Key == JSString {
   }
 }
 
-// apps/novel-forge-server/src/common/promise.ts:32
 func resolvePromiseDueStanding(
   _ payoff: PromisePayoff,
   chapter: Int,
@@ -115,7 +114,6 @@ private func promiseLabel(_ text: String?, fallback: String) -> String {
   return trimmed
 }
 
-// apps/novel-forge-server/src/common/promise.ts:78
 func threadPromiseItem(
   _ thread: ThreadRow,
   chapter: Int,
@@ -139,7 +137,6 @@ func threadPromiseItem(
   )
 }
 
-// apps/novel-forge-server/src/common/promise.ts:104
 func mysteryPromiseItem(
   _ mystery: MysteryRow,
   chapter: Int,

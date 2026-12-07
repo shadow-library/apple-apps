@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/bible/fact/knowledge-view.ts:32
 struct PovMember: Equatable, Sendable {
   let entityKey: String
   let name: String
@@ -11,7 +10,6 @@ struct LearnedChapter: Equatable, Sendable {
   let chapter: Int
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/knowledge-view.ts:38
 struct KnowledgeView: Equatable, Sendable {
   var known: [DisclosureFact]
   var reveals: [DisclosureFact]
@@ -28,7 +26,6 @@ struct KnowledgePartition: Equatable, Sendable {
   var hidden: [DisclosureFact]
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/knowledge-view.ts:84
 func splitKnowledgeView(_ facts: [DisclosureFact], knownKeys: Set<JSString>, learnKeys: Set<JSString>) -> KnowledgePartition {
   var partition = KnowledgePartition(known: [], reveals: [], hidden: [])
   for fact in facts {
@@ -44,13 +41,11 @@ func splitKnowledgeView(_ facts: [DisclosureFact], knownKeys: Set<JSString>, lea
   return partition
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/knowledge-view.ts:188
 func mustNotResolveKeys(_ endingContract: OrderedJSON?) -> Set<JSString> {
   guard let entries = endingContract?.objectValue?["mustNotResolve"]?.arrayValue else { return [] }
   return Set(entries.compactMap(\.stringValue).map { JSString(($0.jsStartsWith("fact:") ? $0.jsSlice(5) : $0).jsTrim()) })
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/knowledge-view.ts:101 (loadKnowledgeView, which read the facts, the POV entities, the ledger and the plans)
 func knowledgeView(in world: DisclosureWorld, chapter: Int, contract: KnowledgeContract, readerKnows: Bool? = nil, overlay: DisclosurePlan? = nil) -> KnowledgeView {
   let povKeys = contract.pov.jsUnique()
   let povSet = Set(povKeys.map { JSString($0) })
@@ -95,7 +90,6 @@ func knowledgeView(in world: DisclosureWorld, chapter: Int, contract: KnowledgeC
     learnedIn: ledgered)
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/knowledge-view.ts:212 (writerVisibleFactKeys, which read the ledger and the plans)
 func writerVisibleFactKeys(in world: DisclosureWorld, chapter: Int, facts: [DisclosureFact], contract: KnowledgeContract?, overlay: DisclosurePlan? = nil) -> Set<JSString> {
   if let contract {
     let view = knowledgeView(in: world, chapter: chapter, contract: contract, overlay: overlay)
@@ -113,7 +107,6 @@ func writerVisibleFactKeys(in world: DisclosureWorld, chapter: Int, facts: [Disc
   return Set(visible.map { JSString($0.factKey) })
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/knowledge-view.ts:200 (loadWriterHiddenFactKeys, which read the chapter's plan)
 func writerHiddenFactKeys(in world: DisclosureWorld, chapter: Int, facts: [DisclosureFact], overlay: DisclosurePlan? = nil) -> Set<JSString> {
   let plan = overlay ?? world.storedPlan(for: chapter)
   let forbidden = mustNotResolveKeys(plan?.endingContract)
@@ -121,12 +114,10 @@ func writerHiddenFactKeys(in world: DisclosureWorld, chapter: Int, facts: [Discl
   return Set(facts.map { JSString($0.factKey) }.filter { forbidden.contains($0) || !visible.contains($0) })
 }
 
-/// Code point order, which is PostgreSQL's `C` collation; the reference sorts by the database's collation.
 func factKeyPrecedes(_ left: DisclosureFact, _ right: DisclosureFact) -> Bool {
   left.factKey.unicodeScalars.lexicographicallyPrecedes(right.factKey.unicodeScalars)
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/knowledge-view.ts:253 (loadWriterForbiddenFacts, which read the facts ordered by key)
 func writerForbiddenFacts(in world: DisclosureWorld, chapter: Int, overlay: DisclosurePlan? = nil) -> [DisclosureFact] {
   let facts = world.facts.jsStableSorted(by: factKeyPrecedes)
   if facts.isEmpty { return [] }
@@ -139,7 +130,6 @@ struct FactWriterNote: Equatable, Sendable {
   let writerNote: String?
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/knowledge-view.ts:261 (loadFactWriterNotes, which read the facts)
 func factWriterNotes(endingContract: OrderedJSON?, facts: [DisclosureFact]) -> [FactWriterNote] {
   guard let entries = endingContract?.objectValue?["mustNotResolve"]?.arrayValue, !entries.isEmpty else { return [] }
   return facts.jsMapValues(byKey: \.factKey).map { FactWriterNote(factKey: $0.factKey, writerNote: $0.writerNote) }

@@ -2,33 +2,6 @@ import Foundation
 import ShadowCore
 import ShadowText
 
-/// The fingerprints a chapter's revisions and approvals record, and how the chapter lifecycle compares them with the current state. Every digest is the lowercase
-/// sha256 hex of the UTF-8 of an RFC 8785 canonical JSON value; keys are NFC; a set is deduplicated and sorted by UTF-16 code units, as JavaScript's `sort` does.
-///
-/// 1. Plan terms (`approval.plan_terms_digest`, apps/novel-forge-server/src/common/draft-staleness.ts:19-38). The learns digest hashes `[[entity, fact], …]`, the
-///    pairs sorted by entity then fact and counted only when the contract names a POV (knowledge-contract.ts:16); the milestones digest hashes `[key, …]` of the
-///    claimed milestones. The terms digest is `<learns digest>:<milestones digest>`. A chapter without a plan, or whose plan is removed, has empty terms; an
-///    unreadable plan head has none.
-/// 2. Draft upstream (the `upstream` member of every draft revision body). For chapter N, with F the latest final chapter below N (0 when none), one entry per
-///    chapter M from max(F, 1) to N - 1: a final M records `{"chapter", "canon"}` with its canon digest (`FinalChapterRecord.digest` of the stored canon);
-///    any other M records `{"chapter", "draft", "taught"}`: the revision M rests on (its draft head, null without a live draft) and what M teaches (below).
-///    A final chapter's resting revision is its canon's `draft_revision`; what it teaches is the learns digest of its canon's contract. What an unfinalized
-///    chapter teaches is the learns digest of its plan head while its draft has no stale mark and an approval of its draft head carries the same learns
-///    digest; otherwise nothing (null). Chapters before F are history and are not recorded.
-/// 3. Comparison. A canon entry differs when M's canon digest is no longer the recorded one. A draft entry's prose differs when M rests on another revision
-///    than recorded; its knowledge differs when it recorded what M taught and M now teaches something else or nothing, so a chapter approved after the draft
-///    was written never makes it stale; it names a lost approval only while M's plan still teaches what was recorded (plan-state.ts:142), else a change of
-///    what M's cast learns (draft-staleness.ts:46). A head whose upstream is missing, unreadable or not of rule 2's exact shape has the single difference `unrecorded`,
-///    which carries the upstream rule 2 would record now from the lifecycle, so accepting it binds to the ancestors as they stand. The differences, in cause
-///    order, are digested as `[{"chapter", "canon" | "draft" | "taught": current value}, …]` or `[{"unrecorded": true, "upstream": <rule 2 document>}]`.
-/// 4. Acceptance (`approval.upstream_digest`, written only on an `as_written` approval): the digest of the differences the author accepted. While the head's
-///    differences digest to the value some `as_written` approval of that head recorded, they are accepted.
-/// 5. Stale marks. A draft of an unfinalized chapter shows the lowest of its causes in this fixed order: `unrecorded`; then for each ancestor M ascending, its
-///    canon or prose before its knowledge; then the chapter's own plan failing the reveal rule (D20's verdict, never accepted, DRF_017). Accepted differences
-///    are no cause. A plan's only cause is the reveal rule (plan-state.ts:111), so plans record no fingerprint.
-/// 6. Approval in force: of an unfinalized chapter whose draft has no stale mark, the latest approval (clock, then id) of a known kind whose draft revision is the
-///    draft head and whose plan terms digest is the plan head's.
-/// 7. Review status: `final` when the canon exists, `approved` with an approval in force, `needs_review` for any other live draft.
 public enum ChapterFingerprint {
   public static let separator: Character = ":"
 

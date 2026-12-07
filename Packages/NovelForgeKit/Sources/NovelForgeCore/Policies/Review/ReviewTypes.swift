@@ -1,4 +1,3 @@
-// apps/novel-forge-server/src/modules/review/review-findings.ts:13
 struct DraftFinding: Equatable, Sendable {
   var severity: ReviewFindingSeverity
   var category: ReviewFindingCategory
@@ -18,7 +17,6 @@ struct ReviewCompliance: Equatable, Sendable {
   var issues: [String]
 }
 
-// apps/novel-forge-server/src/modules/review/review-findings.ts:20
 struct ReviewOutcome: Equatable, Sendable {
   var disposition = ChapterReviewDisposition.clear
   var verdict: String?
@@ -32,7 +30,6 @@ struct ReviewOutcome: Equatable, Sendable {
   var metrics: [String: Double]?
 }
 
-// apps/novel-forge-server/src/modules/review/review-findings.ts:33
 struct ReviewedText: Equatable, Sendable {
   var draftRevision: String?
   var bodyHash: String
@@ -47,7 +44,6 @@ struct ReviewedText: Equatable, Sendable {
   }
 }
 
-// apps/novel-forge-server/src/modules/ai/schemas/judge.schema.ts:10
 enum JudgeSeverity: String, Sendable {
   case hard
   case soft
@@ -58,7 +54,6 @@ struct JudgeOutputFinding: Equatable, Sendable {
   var text: String
 }
 
-// apps/novel-forge-server/src/modules/ai/schemas/judge.schema.ts:60
 struct JudgeOutput: Equatable, Sendable {
   var verdict: String
   var findings: [JudgeOutputFinding]
@@ -80,7 +75,6 @@ struct JudgeOutput: Equatable, Sendable {
   }
 }
 
-// apps/novel-forge-server/src/modules/review/review-findings.ts:38
 struct JudgeEvidence: Sendable {
   var output: JudgeOutput?
   var hasBrief: Bool
@@ -90,13 +84,11 @@ struct JudgeEvidence: Sendable {
   var leaks: [KnowledgeLeakIssue]
 }
 
-// apps/novel-forge-server/src/modules/ai/schemas/enums.ts:9
 enum ReviewOutputDisposition: String, Sendable {
   case approve
   case revisionRequested = "revision_requested"
 }
 
-// apps/novel-forge-server/src/modules/ai/schemas/enums.ts:8
 enum EditorialSeverity: String, Sendable {
   case blocking
   case suggestion
@@ -108,7 +100,6 @@ struct EditorialFinding: Equatable, Sendable {
   var evidence: String?
 }
 
-// apps/novel-forge-server/src/modules/ai/schemas/enums.ts:10
 enum ProofreadKind: String, CaseIterable, Sendable {
   case grammar
   case spelling
@@ -126,7 +117,6 @@ struct ProofreadSlip: Equatable, Sendable {
   var reason: String?
 }
 
-// apps/novel-forge-server/src/modules/ai/schemas/review.schema.ts:33
 struct ReviewOutput: Equatable, Sendable {
   var disposition: ReviewOutputDisposition
   var note: String?

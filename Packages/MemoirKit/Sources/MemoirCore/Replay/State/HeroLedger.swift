@@ -1,6 +1,5 @@
 import Foundation
 
-/// The reference's `hero_event_type`.
 public enum HeroEventType: String, RuleKey, Codable {
   case questComplete = "quest_complete"
   case questPartial = "quest_partial"
@@ -28,7 +27,6 @@ public enum HeroEventType: String, RuleKey, Codable {
   case goalBought = "goal_bought"
 }
 
-/// One entry of the append-only hero trail; `key` is the reference's dedupe key, so the same action reached twice grants once.
 public struct HeroEvent: Sendable, Hashable, Codable {
   public let key: String
   public let type: HeroEventType
@@ -77,7 +75,6 @@ enum GrantOutcome: Sendable, Hashable {
   }
 }
 
-/// XP, level, coins and stats, moved only through `grant`, as the reference's `HeroLedger` is the single gate for every total.
 public struct HeroLedger: Sendable, Hashable {
   public static let empty = HeroLedger()
 
@@ -92,8 +89,6 @@ public struct HeroLedger: Sendable, Hashable {
     eventIndex[key].map { events[$0] }
   }
 
-  /// Applies each intent in turn, each seeing the totals the one before left, and appends a level-up event for every level an applied intent crosses.
-  /// A spend beyond the balance refuses the whole grant (`HRO_001`) before anything changes, as the reference rolls back.
   mutating func grant(_ intents: [GrantIntent], ruleset: Ruleset) throws(ReplayRefusal) -> [GrantOutcome] {
     var balance = coins
     var keys = Set<String>()

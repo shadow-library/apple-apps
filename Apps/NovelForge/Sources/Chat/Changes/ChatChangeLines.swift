@@ -13,7 +13,6 @@ nonisolated struct ChatChangeLine: Equatable, Identifiable, Sendable {
   var id: Int { index }
 }
 
-/// What the history shows of an applied change (chat.tsx:104-127, with each change's own state as progress-panel-view.ts:272-296 reads it).
 nonisolated enum ChatChangeLines {
   struct Entry: Equatable, Sendable {
     let index: Int
@@ -36,7 +35,6 @@ nonisolated enum ChatChangeLines {
     }
   }
 
-  /// chat.tsx:113: the card's summary, else the records it touched, else what is left: the actions it ran.
   static func summary(of change: ChatChange) -> String {
     guard let record = change.record else { return String(localized: "A change this version cannot read", table: "ChatChanges") }
     let summary = record.card.summary?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

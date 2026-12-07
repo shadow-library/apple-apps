@@ -28,12 +28,9 @@ public struct PageSummary: Sendable, Equatable {
   public let plannerOnly: Bool
 }
 
-// apps/novel-forge-server/src/modules/bible/document/bible-document.service.ts and refinement/apply/bible-document.handler.ts; the chapter revalidation flag is derived from the page heads, not written
 public enum Pages {
-  // bible-document.service.ts:15
   private static let listExcerptChars = 140
 
-  // bible-document.service.ts:55: the document is created, or gets a new revision when its content differs; a title is folded into the frontmatter
   @discardableResult
   public static func save(
     novel: UUID, section: BiblePageSection, slug: String, frontmatter: [String: JSONValue]? = nil, body: String? = nil, in transaction: inout WriteTransaction
@@ -103,7 +100,6 @@ public enum Pages {
     return try revise(existing, restored, in: &transaction)
   }
 
-  // bible-document.handler.ts:55: the reference deletes the row; the record is marked removed and keeps its versions
   public static func remove(novel: UUID, section: BiblePageSection, slug: String, in transaction: inout WriteTransaction) throws(DomainError) {
     let ref = PageRecord.ref(novel: novel, section: section, slug: slug)
     guard case .live = try transaction.presence(ref, as: PageRecord.self) else { throw .documentNotFound(section: section.rawValue, slug: slug) }
@@ -118,7 +114,6 @@ public enum Pages {
     }
   }
 
-  // bible-document.service.ts:47
   public static func get<Transaction: StateReading & ~Copyable>(novel: UUID, section: BiblePageSection, slug: String, in transaction: borrowing Transaction) throws(DomainError)
     -> PageRecord?
   {
@@ -133,7 +128,6 @@ public enum Pages {
     return found.record
   }
 
-  // bible-document.service.ts:26: by section in the stored order, then slug; pages of a section this version does not know are skipped
   public static func list<Transaction: StateReading & ~Copyable>(novel: UUID, section: BiblePageSection? = nil, in transaction: borrowing Transaction) throws(DomainError)
     -> [PageSummary]
   {
@@ -165,7 +159,6 @@ public enum Pages {
     requiredEntityTypesForSlug(section: section.rawValue, slug: slug)
   }
 
-  // bible-document.service.ts:40: an empty page, or one whose excerpt is blank, has none
   private static func summary(of page: PageRecord) -> PageSummary {
     let access = bibleDocAccess(BibleDocAddress(section: page.section.rawValue, slug: page.slug))
     let body = page.content.body ?? ""

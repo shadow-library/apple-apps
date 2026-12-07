@@ -21,8 +21,6 @@ struct HeroFailure: Equatable {
   let error: PresentedError
 }
 
-/// A cosmetic as the Cosmetics tab offers it: the deck's state, with the Bronze badge shown as the starter crest until it is owned
-/// (`synced-hero-provider.ts:139-153`), so it is never offered for coins.
 enum CosmeticOffer: Equatable {
   case equipped
   case owned
@@ -62,8 +60,6 @@ extension CosmeticState {
   }
 }
 
-/// The Hero screen's deck and its writes. A change the deck already shows as impossible is refused here with the reference's code, as memoir-web
-/// refuses it before sending (`synced-hero-provider.ts:105-133`); one that replay later withdraws comes back as a notice on the deck.
 @MainActor
 @Observable
 final class HeroModel {

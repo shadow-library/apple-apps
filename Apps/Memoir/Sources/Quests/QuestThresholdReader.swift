@@ -5,7 +5,6 @@ import ShadowSyncRuntime
 
 /// A quest's health threshold as its page and builder show it. It lives in the store of its metric's class, never in the quest's command.
 nonisolated struct QuestThresholdSummary: Sendable, Hashable {
-  /// The builder's one threshold (`quest-builder-screen.tsx:45`): steps at least 8,000.
   static let standardValue = DecimalText("8000")
 
   let metric: MetricReference

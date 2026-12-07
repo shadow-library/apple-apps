@@ -12,7 +12,7 @@ struct ReviewFindingsFixture {
   let bodies: [String]
 
   static func load() throws -> ReviewFindingsFixture {
-    let root = try OrderedJSON(parsing: String(decoding: try ReferenceFixture.data("review-findings/review-findings.json"), as: UTF8.self))
+    let root = try OrderedJSON(parsing: String(decoding: try FixtureFile.data("review-findings/review-findings.json"), as: UTF8.self))
     return ReviewFindingsFixture(root: root, bodies: try root.field("bodies").items.map { try $0.stringValue.orFail("body") })
   }
 

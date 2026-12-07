@@ -1,7 +1,6 @@
 import Foundation
 import MemoirCore
 
-/// memoir-web's finance copy (`lib/data/finance.types.ts`, `finance.rules.ts`, `finance.provider.ts`), localized in `Money.xcstrings`.
 nonisolated enum MoneyLabels {
   static func categoryName(_ key: CategoryKey, label: String? = nil) -> String {
     switch key.key {
@@ -47,7 +46,6 @@ nonisolated enum MoneyLabels {
     }
   }
 
-  /// The label a category record is created with, memoir-web's built-in name, which the record keeps as data; the app names built-ins itself.
   static func storedLabel(_ key: CategoryKey) -> String {
     switch key.key {
     case "food": "Food"
@@ -87,7 +85,6 @@ nonisolated enum MoneyLabels {
     }
   }
 
-  /// memoir-web `spendComparison` (`features/finance/expenses-screen.tsx`).
   static func comparison(_ spend: RangeSpend) -> String {
     guard let delta = spend.delta else { return String(localized: "Nothing earlier to compare with yet", table: "Money") }
     let percent = MoneyText.percent(delta)
@@ -125,7 +122,6 @@ nonisolated enum MoneyLabels {
     }
   }
 
-  /// memoir-web `DUE_STATE_LABELS`.
   static func dueState(_ state: SubscriptionDueState) -> String? {
     switch state {
     case .none: nil

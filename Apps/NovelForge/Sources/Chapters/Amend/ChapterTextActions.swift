@@ -2,7 +2,6 @@ import NovelForgeCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chapters/ChapterWorkspace.tsx:312-345,504-506: Summary for any chapter with prose, Amend for a final one.
 struct ChapterTextActions: ViewModifier {
   let context: NovelContext
   let chapter: Int

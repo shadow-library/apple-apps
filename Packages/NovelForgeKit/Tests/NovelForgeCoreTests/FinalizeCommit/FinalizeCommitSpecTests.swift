@@ -7,8 +7,7 @@ import Testing
 
 @testable import NovelForgeCore
 
-/// apps/novel-forge-server/tests/ai/commit-final-prose.spec.ts over chapter-finalization.graph.ts:127-207, with the review gate of finalize-review-gate.ts:143-155.
-@Suite("Finalize commit (commit-final-prose.spec.ts)", TestTimeLimit.standard)
+@Suite("Finalize commit", TestTimeLimit.standard)
 struct FinalizeCommitSpecTests {
   private func approvedWithRead(_ book: ChapterBook, learns: [KnowledgeReveal] = [reveal("mara", "heir")]) async throws -> (head: String, approval: UUID) {
     try await book.plan(1, learns: learns)
@@ -18,7 +17,6 @@ struct FinalizeCommitSpecTests {
     return (head, approval)
   }
 
-  // commit-final-prose.spec.ts:29 and :41-56: the canon binds the approved head finalize read, with that head's own summary
   @Test func shouldMarkFinalOnlyTheApprovedHeadAtTheRevisionFinalizeRead() async throws {
     let book = try await ChapterBook.make()
     let (head, approval) = try await approvedWithRead(book)
@@ -29,7 +27,6 @@ struct FinalizeCommitSpecTests {
     #expect(canon.review?.id == (try await book.reads(1).first?.id))
   }
 
-  // commit-final-prose.spec.ts:58 (chapter-finalization.graph.ts:175): the knowledge the approval ledgered at the finalized revision is committed and frozen
   @Test func shouldCommitTheProvisionalKnowledgeBoundToTheFinalizedRevision() async throws {
     let book = try await ChapterBook.make()
     #expect(try await ChapterTables.knowledge(book.novel, in: book.store).isEmpty)
@@ -40,7 +37,6 @@ struct FinalizeCommitSpecTests {
     #expect(try await ChapterTables.knowledge(book.novel, in: book.store) == [LedgerView("heir", "mara", 1, .brief, .committed)])
   }
 
-  // commit-final-prose.spec.ts:73 and :106: the commit landed once; finalizing again finds the chapter final and writes nothing more
   @Test func shouldCommitOnceAndRefuseASecondCommitOfTheFinalChapter() async throws {
     let book = try await ChapterBook.make()
     _ = try await approvedWithRead(book)
@@ -52,7 +48,6 @@ struct FinalizeCommitSpecTests {
     #expect(try await ChapterTables.knowledge(book.novel, in: book.store) == [LedgerView("heir", "mara", 1, .brief, .committed)])
   }
 
-  // commit-final-prose.spec.ts:81 and :91: a revision written after the approval is not what was approved, so nothing is committed
   @Test func shouldCommitNothingWhenTheDraftMovedPastTheApprovedRevision() async throws {
     let book = try await ChapterBook.make()
     _ = try await approvedWithRead(book)
@@ -63,7 +58,6 @@ struct FinalizeCommitSpecTests {
     #expect(try await ChapterTables.knowledge(book.novel, in: book.store).isEmpty)
   }
 
-  // commit-final-prose.spec.ts:99: the approval no longer in force at the same revision (here, the plan's terms changed) rolls the commit back
   @Test func shouldCommitNothingWhenTheApprovalWasResetAtTheSameRevision() async throws {
     let book = try await ChapterBook.make()
     let (head, _) = try await approvedWithRead(book)
@@ -74,8 +68,7 @@ struct FinalizeCommitSpecTests {
   }
 }
 
-/// apps/novel-forge-server/tests/generation/finalize-gate.spec.ts (common/finalize-gate.ts:21-24), as the commit refuses (finalize-refusals.ts:40-41).
-@Suite("Finalize gate (finalize-gate.spec.ts)", TestTimeLimit.standard)
+@Suite("Finalize gate", TestTimeLimit.standard)
 struct FinalizeGateSpecTests {
   struct Case: Sendable, CustomTestStringConvertible {
     let name: String
@@ -99,7 +92,7 @@ struct FinalizeGateSpecTests {
     Case(name: "spec :30 an isolated draft missing both", isolated: true, summary: nil, state: nil, refusal: .isolatedWithoutSummary(1)),
     Case(name: "spec :34 a standard draft is never gated on its state", isolated: false, summary: "Ash fled the tower.", state: nil, refusal: nil),
     Case(name: "spec :35 a standard draft with an empty state", isolated: false, summary: "Ash fled the tower.", state: [:], refusal: nil),
-    Case(name: "finalize-refusals.ts:41 a standard draft without a summary", isolated: false, summary: "", state: nil, refusal: .summaryMissing(1)),
+    Case(name: "a standard draft without a summary", isolated: false, summary: "", state: nil, refusal: .summaryMissing(1)),
   ]
 
   @Test(arguments: cases)
@@ -117,8 +110,6 @@ struct FinalizeGateSpecTests {
   }
 }
 
-/// The commit's guards in order: the head is the approval's revision first (G06), then finalizeRefusals' order (finalize-refusals.ts:35-46) with the review
-/// gate's own (finalize-review-gate.ts:47-59); each case carries every later refusal too, so the first is the one that surfaces.
 @Suite("Finalize commit guards", TestTimeLimit.standard)
 struct FinalizeCommitGuardTests {
   /// Chapter 2 drafted without a summary after chapter 1, which is not final, approved, its read not yet stored.

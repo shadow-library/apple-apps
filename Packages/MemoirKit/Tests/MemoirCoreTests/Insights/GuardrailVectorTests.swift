@@ -123,7 +123,6 @@ enum InsightFixture {
     }
   }
 
-  /// The reference's outcome shape, in its key order (guardrails.ts:13-17).
   static func json(of outcome: GuardrailOutcome) -> OrderedJSON {
     let violations = { (list: [GuardrailViolation]) in OrderedJSON.array(list.map { .string($0.rawValue) }) }
     let pairs: [(key: String, value: OrderedJSON)]

@@ -12,14 +12,12 @@ public struct ChatReplyCalls: Sendable, Equatable {
   }
 }
 
-/// A reply's model spend (apps/novel-forge-server/src/modules/ai/usage/call-usage.ts:37-46). The ledger keeps no latency, so none is summed.
 public struct ChatReplyCost: Sendable, Equatable {
   /// Ledger entries read: the reply's calls and every attempt they abandoned.
   public let calls: Int
   public let usage: TokenUsage
   /// What the priced entries cost.
   public let cost: Cost
-  /// The share of `cost` computed from catalog prices rather than reported by the provider (call-usage.ts:43, `estimatedCostUsd`).
   public let estimated: Cost
   /// Entries whose price is not known yet, such as an OpenRouter call before its cost is reconciled.
   public let pendingCalls: Int
@@ -61,8 +59,6 @@ public struct ChatReplyCost: Sendable, Equatable {
   }
 }
 
-/// apps/novel-forge-server/src/modules/refinement/turn-cost.service.ts:17-55: each reply's cost from the calls it made. A reply stores its own call ids
-/// (orchestrator decision 9) in place of the reference's run and child runs; each call's abandoned attempts are its ledger children.
 public struct ChatReplyCosts: ReadModel {
   public let costs: [UUID: ChatReplyCost]
 
@@ -83,7 +79,6 @@ public struct ChatReplyCosts: ReadModel {
 }
 
 extension ChatTranscriptPage {
-  /// The page's replies that name their model calls; an author message never carries a figure (turn-cost.service.ts:17-19).
   public var replyCalls: [ChatReplyCalls] {
     messages.compactMap { message in
       guard let record = message.record, record.role == .known(.assistant), let calls = record.modelCalls else { return nil }

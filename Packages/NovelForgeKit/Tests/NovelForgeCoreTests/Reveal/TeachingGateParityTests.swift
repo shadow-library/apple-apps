@@ -90,7 +90,7 @@ private struct TeachingFixture: Decodable {
 
 struct TeachingGateParityTests {
   private static func load() throws -> TeachingFixture {
-    try ReferenceFixture.decode(TeachingFixture.self, from: "reveal/teaching.json")
+    try FixtureFile.decode(TeachingFixture.self, from: "reveal/teaching.json")
   }
 
   @Test func shouldCarryAtLeastThreeHundredCasesPerFunction() throws {

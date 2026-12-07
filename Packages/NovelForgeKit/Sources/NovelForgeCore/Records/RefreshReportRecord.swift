@@ -5,9 +5,6 @@ import ShadowStore
 
 extension RefreshReportMember: FieldName {}
 
-/// A chapter's canon refresh as apps/novel-forge-server/src/modules/audit/chapter-canon-refresh.service.ts:129-142 stores it: `findings` and `checked` keep the
-/// shapes of database/schemas/jobs.ts:18-29 and :33-47, `copy` is the summary line renderReportSummary makes (:107; `checked` keeps its own `copy`), and
-/// `proposal` is the staged bible_audit card.
 public struct RefreshReportRecord: ChapterAppendedRecord {
   public static let kind = NovelForgeKind.refreshReport
   public static let novelMember = RefreshReportMember.novel

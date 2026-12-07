@@ -1,7 +1,6 @@
 import Foundation
 import ShadowStore
 
-/// memoir-web's five review steps (`features/review/index.tsx:11-17`).
 public enum ReviewStep: String, Sendable, CaseIterable {
   case kept
   case money
@@ -10,7 +9,6 @@ public enum ReviewStep: String, Sendable, CaseIterable {
   case done
 }
 
-/// A quest's day in the review week (`reflect.derive.ts:752-757`): a moved occurrence counts nowhere, a partial is its own outcome.
 public enum ReviewDayOutcome: String, Sendable, Hashable {
   case none
   case kept
@@ -24,12 +22,10 @@ public struct ReviewQuestRow: Sendable, Hashable {
   /// Monday to Sunday.
   public let days: [ReviewDayOutcome]
 
-  /// Kept and partial days, each counted whole, as memoir-web's review row reads "held of occurrences" (`reflect.derive.ts:773-776`).
   public var held: Int { days.count { $0 == .kept || $0 == .partial } }
   public var occurrences: Int { days.count { $0 != .none } }
 }
 
-/// The review's first step (`reflect.derive.ts:880-895`). Unlike Insights, a partial counts as kept here, as the web counts it.
 public struct ReviewKept: Sendable, Hashable {
   public let occurrences: Int
   public let held: Int
@@ -41,9 +37,7 @@ public struct ReviewKept: Sendable, Hashable {
   public let topReason: ReasonCount?
 }
 
-/// memoir-web `moneyFacts` (`reflect.derive.ts:781-838`).
 public struct ReviewMoney: Sendable, Equatable {
-  /// memoir-web `AVERAGE_WEEKS` (`reflect.derive.ts:779`).
   public static let averageWeeks = 8
 
   public let spent: HomeTotal
@@ -57,14 +51,12 @@ public struct ReviewMoney: Sendable, Equatable {
   public let renewed: [UUID]
 }
 
-/// memoir-web `bodyFacts` (`reflect.derive.ts:840-889`): weight with two entries or more, a metric with three or more; the rest is too thin to read.
 public struct ReviewBody: Sendable, Hashable {
   public static let minimumWeights = 2
   public static let minimumMetricDays = 3
 
   public let classes: Set<SyncClass>
   public let series: [BodySeries]
-  /// In memoir-web's order, weight first; the first is the one the review names.
   public let thin: [BodySeries.Subject]
 }
 
@@ -81,8 +73,6 @@ public struct ReviewGlance: Sendable, Hashable {
   public let meals: Int
 }
 
-/// memoir-web `deriveReview` (`reflect.derive.ts:861-931`) as data, over last week (`reviewWeekStart`, `:857-859`): the Monday-to-Sunday week before the
-/// one holding today.
 public struct WeeklyReview: Sendable, Equatable {
   public let week: DateSpan
   public let isoWeek: IsoWeek
@@ -98,7 +88,6 @@ public struct WeeklyReview: Sendable, Equatable {
     return DateSpan.mondayWeek(of: start)
   }
 
-  /// ISO 8601: a week belongs to the year holding its Thursday and is numbered from that year's first Thursday (`isoWeekOf`, `reflect.derive.ts:743-750`).
   public static func isoWeek(of date: LocalDate) -> IsoWeek? {
     guard let monday = date.startOfMondayWeek, let thursday = monday.adding(days: 3), let january = LocalDate(year: thursday.year, month: 1, day: 1) else {
       return nil

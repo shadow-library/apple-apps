@@ -1,7 +1,5 @@
-// apps/novel-forge-server/src/modules/ai/prompts/revision.prompt.ts:19
 let chapterRevisionVersion = "1.9.1"
 
-// apps/novel-forge-server/src/modules/ai/prompts/revision.prompt.ts:7
 let chapterRevisionSystem =
   #"""
   \#(authoringStyleRepair)
@@ -19,7 +17,6 @@ let chapterRevisionSystem =
   \#(systemPanels)
   """#
 
-// apps/novel-forge-server/src/modules/ai/prompts/revision.prompt.ts:23
 func chapterRevisionRequest(contextPack: String, chapterBrief: String, draftBody: String, feedback: String) -> ChapterPromptRequest {
   let messages = [
     PromptMessage(.system, chapterRevisionSystem), PromptMessage(.user, contextPack),

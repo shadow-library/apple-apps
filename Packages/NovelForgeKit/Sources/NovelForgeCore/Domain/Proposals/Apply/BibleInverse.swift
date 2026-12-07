@@ -2,7 +2,6 @@ import Foundation
 import ShadowCore
 import ShadowText
 
-/// A page as an inverse writes it back (bible-document.handler.ts:17): frontmatter and body exactly as they stood, an empty one `null`.
 struct DocumentRestore: Sendable, Equatable {
   let section: BiblePageSection
   let slug: String
@@ -29,13 +28,11 @@ struct DocumentRestore: Sendable, Equatable {
       [("section", .string(section.rawValue)), ("slug", .string(slug)), ("frontmatter", frontmatter.map { OrderedJSON(.object($0)) } ?? .null), ("body", inverseText(body))])
   }
 
-  // bible-document.handler.ts:16
   static func removal(section: BiblePageSection, slug: String) -> OrderedJSONObject {
     inverseOp(.bibleDocumentRemove, [("section", .string(section.rawValue)), ("slug", .string(slug))])
   }
 }
 
-/// An entity's authored fields as an inverse writes them back (entity.handler.ts:15): every one explicit, an empty one `null`.
 struct EntityRestore: Sendable, Equatable {
   let entity: String
   let type: StoredEnum<EntityType>
@@ -74,7 +71,6 @@ struct EntityRestore: Sendable, Equatable {
       ])
   }
 
-  // entity.handler.ts:14
   static func removal(_ key: String) -> OrderedJSONObject {
     inverseOp(.entityRemove, [("entityKey", .string(key))])
   }

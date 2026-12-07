@@ -7,13 +7,11 @@ public enum DayRelation: String, Sendable, Hashable {
   case future
 }
 
-/// `features/quests/quest-presenters.ts:145-147`: a streak counts days only for a quest that runs every day.
 public enum StreakUnit: String, Sendable, Hashable {
   case days
   case occurrences
 }
 
-/// `lib/data/fixture-provider.ts:361-364`.
 public enum StreakStanding: Sendable, Hashable {
   case running(days: Int)
   case ended(longestDays: Int)
@@ -79,7 +77,6 @@ public struct OccurrenceLog: Sendable, Hashable {
   public let postponedTo: LocalDate?
   public let performedAtMillis: Int64?
   public let createdAtMillis: Int64
-  /// A reason or reflection can be attached until this instant (`quest-commands.service.ts:67`); deletion has no window.
   public let editableUntilMillis: Int64
   public let shielded: Bool
   public let intensityModeAtLog: IntensityMode
@@ -106,7 +103,6 @@ public struct OccurrenceLog: Sendable, Hashable {
   public var isYielding: Bool { QuestLogEntry.yieldingStates.contains(state) }
 }
 
-/// The reschedule cap of one occurrence: reschedules of the quest dated in the seven days ending on it (`quest-commands.service.ts:65-66`).
 public struct RescheduleBudget: Sendable, Hashable {
   public static let cap = ReplayState.rescheduleCapPerWindow
   public static let windowDays = ReplayState.rescheduleWindowDays
@@ -137,8 +133,6 @@ public struct RescheduleBudget: Sendable, Hashable {
   }
 }
 
-/// What a break (a skip or a postpone, or the miss of an open occurrence) would cost: the HP the day's close charges (`rules/hp.ts`, with the
-/// `streakDaysBefore: 0` the rollover passes) and what happens to the streak (`rules/streak.ts`). `quest-presenters.ts:186-205`.
 public struct BreakCost: Sendable, Hashable {
   public let hp: Int
   public let streak: StreakBreak
@@ -168,7 +162,6 @@ public enum ActionAvailability: Sendable, Hashable {
 }
 
 public enum ActionConfirmation: Sendable, Hashable {
-  /// Past the cap a reschedule the owner accepts is recorded as a postpone (`quest-commands.service.ts`, `acceptBeyondCap`).
   case rescheduleBecomesPostpone(RescheduleBudget)
   /// A postpone of a quest in today's active lock breaks the lock, and its bonus stops for every quest in it.
   case breaksPlanLock
@@ -179,7 +172,6 @@ public enum ActionBlock: Sendable, Hashable {
   case questInactive
   case notScheduled
   case notYetBegun
-  /// The day has closed; only the log's edits still apply (`quest-presenters.ts:73`, `quest-actions.tsx:259,266`).
   case dayPassed
   case notAccountDay
   case alreadyRecorded(QuestLogState)
@@ -190,7 +182,6 @@ public enum ActionBlock: Sendable, Hashable {
   case nothingToLock
   case notLocked
   case recoveryClosed(RecoveryQuestState)
-  /// The quest is in today's active lock, so its schedule stays as planned (`quest-builder-screen.tsx:259-266`).
   case lockedInTodaysPlan
   /// The day's money logging is already covered, by an expense dated that day or an earlier "No spend".
   case alreadyCovered(MoneyLogSource)
@@ -217,11 +208,9 @@ public struct BoardOccurrence: Sendable, Hashable, Identifiable {
   public let isScheduled: Bool
   public let status: OccurrenceStatus
   public let log: OccurrenceLog?
-  /// `fixture-provider.ts:519-521`: an occurrence still open, or only moved, once its day has passed reads as missed on a board.
   public let effectiveState: QuestLogState?
   public let locked: Bool
   public let intensityMode: IntensityMode
-  /// The minute a completion turns late (`rules/timing.ts`): the start plus the grace for a strict-time quest, plus the duration for a time window.
   public let onTimeUntilMinute: Int?
   public let breakCost: BreakCost
   public let reschedule: RescheduleBudget
@@ -236,7 +225,6 @@ public struct BoardOccurrence: Sendable, Hashable, Identifiable {
   }
 }
 
-/// `lib/data/quest.rules.ts:7`: completed, late and recovery count as kept; a partial is reported on its own.
 public struct DayTally: Sendable, Hashable {
   public static let keptStates: Set<QuestLogState> = [.completed, .late, .recovery]
 

@@ -32,7 +32,6 @@ struct LegacyChapterSlug: Equatable, Sendable {
   var stage: BibleStage
 }
 
-// apps/novel-forge-server/src/modules/bible/bible-manifest.ts:27
 let bibleStageOrder: [BibleStage] = [.foundation, .world, .power, .factionsAndLocations, .characters, .plot, .volumes]
 
 private let foundationChapter = BibleChapterSpec(
@@ -128,12 +127,10 @@ private let volumesChapter = BibleChapterSpec(
   role: BibleChapterRole(label: "Volume plan", sections: [.storyState, .plot], keywords: ["volume", "book", "season", "roadmap"])
 )
 
-// apps/novel-forge-server/src/modules/bible/bible-manifest.ts:29
 let bibleManifest: [BibleChapterSpec] = [
   foundationChapter, worldChapter, powerChapter, factionsAndLocationsChapter, charactersChapter, plotChapter, volumesChapter,
 ]
 
-// apps/novel-forge-server/src/modules/bible/bible-manifest.ts:133
 let legacyChapterSlugs: [LegacyChapterSlug] = [
   LegacyChapterSlug(section: .project, slug: "foundation", stage: .foundation),
   LegacyChapterSlug(section: .world, slug: "world-power", stage: .world),
@@ -143,7 +140,6 @@ let legacyChapterSlugs: [LegacyChapterSlug] = [
   LegacyChapterSlug(section: .storyState, slug: "volumes", stage: .volumes),
 ]
 
-// apps/novel-forge-server/src/modules/bible/bible-manifest.ts:145
 func chapterForStage(_ stage: BibleStage) -> BibleChapterSpec {
   switch stage {
   case .foundation: foundationChapter
@@ -156,23 +152,19 @@ func chapterForStage(_ stage: BibleStage) -> BibleChapterSpec {
   }
 }
 
-// apps/novel-forge-server/src/modules/bible/bible-manifest.ts:151
 func chapterAt(section: String, slug: String) -> BibleChapterSpec? {
   bibleManifest.first { $0.section.rawValue.jsEquals(section) && $0.slug.jsEquals(slug) }
 }
 
-// apps/novel-forge-server/src/modules/bible/bible-manifest.ts:155
 func entityTypesForSection(_ section: String) -> [EntityType] {
   var seen = Set<EntityType>()
   return bibleManifest.filter { $0.section.rawValue.jsEquals(section) }.flatMap(\.materializes).filter { seen.insert($0).inserted }
 }
 
-// apps/novel-forge-server/src/modules/bible/bible-manifest.ts:160
 func isEntityBearingSection(_ section: String) -> Bool {
   !entityTypesForSection(section).isEmpty
 }
 
-// apps/novel-forge-server/src/modules/bible/bible-manifest.ts:170
 func requiredEntityTypesForSlug(section: String, slug: String) -> [EntityType] {
   if let chapter = chapterAt(section: section, slug: slug) { return chapter.materializes }
   let siblings = bibleManifest.filter { $0.section.rawValue.jsEquals(section) }
@@ -180,7 +172,6 @@ func requiredEntityTypesForSlug(section: String, slug: String) -> [EntityType] {
   return entityTypesForSection(section)
 }
 
-// apps/novel-forge-server/src/modules/bible/bible-manifest.ts:179
 func renderManifest() -> String {
   bibleManifest.map { chapter in
     let entities =

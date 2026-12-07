@@ -105,11 +105,11 @@ private struct TextFixture: Decodable {
 
 struct PassageAnchorParityTests {
   private static func anchors() throws -> AnchorFixture {
-    try ReferenceFixture.decode(AnchorFixture.self, from: "prose/anchor.json")
+    try FixtureFile.decode(AnchorFixture.self, from: "prose/anchor.json")
   }
 
   private static func texts() throws -> TextFixture {
-    try ReferenceFixture.decode(TextFixture.self, from: "prose/anchor-text.json")
+    try FixtureFile.decode(TextFixture.self, from: "prose/anchor-text.json")
   }
 
   @Test func shouldCoverEveryFreshnessInTheFixture() throws {

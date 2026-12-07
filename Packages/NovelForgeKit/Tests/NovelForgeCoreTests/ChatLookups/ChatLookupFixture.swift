@@ -210,7 +210,7 @@ struct ChatLookupFixture: Decodable {
   let plannerGuard: [Guard]
 
   static func load() throws -> ChatLookupFixture {
-    try ReferenceFixture.decode(from: "chat-lookups/chat-lookups.json")
+    try FixtureFile.decode(from: "chat-lookups/chat-lookups.json")
   }
 }
 

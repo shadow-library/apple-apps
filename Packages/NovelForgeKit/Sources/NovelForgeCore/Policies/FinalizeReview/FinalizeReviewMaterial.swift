@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/schemas/continuity.schema.ts:206, only the parts a finalize review reads; missing lists are empty.
 struct FinalizeExtraction: Sendable {
   enum Confidence: String, Sendable {
     case high
@@ -34,7 +33,6 @@ struct FinalizeExtraction: Sendable {
   var milestones: [Milestone] = []
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:40 without `bridgeOnly`: phase 7 reads no isolation bridges.
 struct FinalizeReviewMaterial: Sendable {
   struct Milestone: Sendable {
     var milestoneKey: String

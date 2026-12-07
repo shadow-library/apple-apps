@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set-refs.ts:5
 func actionDecisionKeys(_ ops: [ChangeOp]) -> [String] {
   let keys = ops.filter(isActionOp).map { op -> String in
     let name = op.type.rawValue
@@ -19,7 +18,6 @@ func actionDecisionKeys(_ ops: [ChangeOp]) -> [String] {
   return keys.jsUnique()
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set-refs.ts:16
 func changeSetRefs(_ ops: [ChangeOp]) -> [String] {
   let refs = ops.flatMap { op -> [String] in
     switch op.operation {

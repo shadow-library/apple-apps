@@ -20,10 +20,8 @@ private func volumes(_ book: ChapterBook) async throws {
   try await book.volume("volume_2", ordinal: 2)
 }
 
-// apps/novel-forge-server/src/modules/refinement/proposal-apply.service.ts:220-290 and the executors of hub-action.registrar.ts, volume-action.registrar.ts
 @Suite("Proposal actions", TestTimeLimit.standard)
 struct ProposalActionTests {
-  // proposal-draft-ops.spec.ts:254: the approval binds exactly the revision the card was staged against
   @Test func shouldApproveExactlyTheRevisionTheCardWasStagedAgainst() async throws {
     let book = try await StagingWorld.workspace()
     let head = try #require(try await book.head(3))
@@ -37,7 +35,6 @@ struct ProposalActionTests {
     #expect(change.result?.result == ["summary": "approved chapter 3's draft"])
   }
 
-  // generation.service.ts:463 (DRF_013): unsaved edits over the staged head are not what the author would approve, so neither is approved and the copy stays
   @Test func shouldRefuseAnApprovalOverUnsavedEdits() async throws {
     let book = try await StagingWorld.workspace()
     let head = try #require(try await book.head(3))
@@ -75,7 +72,6 @@ struct ProposalActionTests {
     #expect(try await book.workingCopy(3)?.content.body.hasPrefix("Mine.") == true)
   }
 
-  // proposal-draft-ops.spec.ts:270-281 (DRF_013): a head that moved since staging is never approved in its place
   @Test func shouldRefuseAnApprovalOfAHeadThatMovedSinceStaging() async throws {
     let book = try await StagingWorld.workspace()
     let id = try await book.stage(World.approve3).proposal.id
@@ -101,7 +97,6 @@ struct ProposalActionTests {
     #expect(try await book.workingCopy(3)?.content.body.hasPrefix("Mine.") == true)
   }
 
-  // proposal-draft-ops.spec.ts:262 and proposal-apply.service.ts:58: an approval beside the card's own edit approves the revision that edit wrote
   @Test func shouldApproveTheRevisionTheCardsOwnEditWrote() async throws {
     let book = try await StagingWorld.workspace()
     let staged = try await book.head(3)
@@ -113,7 +108,6 @@ struct ProposalActionTests {
     #expect(try await book.approvals(3).map(\.draftRevision) == [head])
   }
 
-  // proposal-draft-ops.spec.ts:284: a card staged for a chapter without a draft reports the missing draft
   @Test func shouldReportAnApprovalForAChapterWithoutADraftAsAMissingDraft() async throws {
     let book = try await StagingWorld.workspace()
     let id = try await book.stage(#"{"op":"action.approve_draft","chapter":4}"#).proposal.id
@@ -121,7 +115,6 @@ struct ProposalActionTests {
     #expect(outcome.failure == ProposalChangeFailure(.domain(.draftNotFound(4))))
   }
 
-  // hub-action.registrar.ts:72: a card that names no revision never approves whatever the draft now holds
   @Test func shouldRefuseAnApprovalStagedWithoutAStamp() async throws {
     let book = try await StagingWorld.workspace()
     let card = try await book.stage(World.approve3).proposal.card
@@ -138,7 +131,6 @@ struct ProposalActionTests {
     #expect(try await book.approvals(3).isEmpty)
   }
 
-  // hub-action.registrar.ts:96-100
   @Test func shouldFinalizeTheApprovedChapter() async throws {
     let book = try await StagingWorld.workspace()
     try await book.approve(3)
@@ -150,7 +142,6 @@ struct ProposalActionTests {
     #expect(try await book.final(3) != nil)
   }
 
-  // proposal-apply.service.ts:249-282: actions run in index order, one failure skips the rest, and the content stays applied
   @Test func shouldSkipTheActionsAfterOneThatFailedAndKeepTheContent() async throws {
     let book = try await StagingWorld.workspace()
     try await volumes(book)
@@ -165,7 +156,6 @@ struct ProposalActionTests {
     #expect(try await book.final(3) == nil)
   }
 
-  // volume-action.registrar.ts:17-24
   @Test func shouldCompleteTheActiveVolumeAndStartTheNext() async throws {
     let book = try await StagingWorld.workspace()
     try await volumes(book)
@@ -240,7 +230,6 @@ struct ProposalActionTests {
     #expect(try await book.approvals(3).isEmpty)
   }
 
-  // proposal-apply.service.ts:263-266: a resume after an action settled as failed skips the rest
   @Test func shouldSkipThePendingActionsAfterOneSettledAsFailedOnResume() async throws {
     let book = try await StagingWorld.workspace()
     let novel = book.novel

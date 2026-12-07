@@ -50,19 +50,15 @@ extension OrderedJSON {
 }
 
 extension WriterRender {
-  // pack-render.ts:282
   private static func scrubbedTail(_ prose: String, disclosure: inout WriterDisclosurePolicy) throws(DisclosureError) -> String {
     try disclosure.scrub(truncateAtParagraphTail(prose, maxTokens: ChatPack.previousEndingTail * 2).text, .prose)
   }
 
-  // pack-render.ts:286
   private static func renderCarriedState(_ state: OrderedJSON, disclosure: inout WriterDisclosurePolicy) throws(DisclosureError) -> String {
     if case .string(let text) = state { return try disclosure.scrub(text, .state) }
     return try disclosure.scrubState(state, establishedFactsMax: establishedFactsMax).jsonText
   }
 
-  /// Shortened a whole entry at a time so it stays valid JSON: the largest entry goes first, and a list loses its last item rather than all of them.
-  // pack-render.ts:296
   private static func fittedState(_ state: OrderedJSON, disclosure: inout WriterDisclosurePolicy, maxTokens: Int) throws(DisclosureError) -> String {
     if case .string = state { return try renderCarriedState(state, disclosure: &disclosure) }
     let scrubbed = try disclosure.scrubState(state, establishedFactsMax: establishedFactsMax)
@@ -89,7 +85,6 @@ extension WriterRender {
     }
   }
 
-  // pack-render.ts:317
   private static func renderIsolatedEnding(_ summary: String?, state: OrderedJSON?, disclosure: inout WriterDisclosurePolicy, maxTokens: Int) throws(DisclosureError) -> String {
     let scrubbed = try disclosure.scrub(summary ?? "", .summary)
     let half = Int((Double(maxTokens) / 2).rounded(.down))
@@ -98,8 +93,6 @@ extension WriterRender {
     return head + (try fittedState(state, disclosure: &disclosure, maxTokens: maxTokens - countTokens(head)))
   }
 
-  /// An isolated chapter has no approved bridge here (isolation bridges are out of phase 7), so only the unrestricted writer reads its summary and state.
-  // pack-render.ts:348
   static func previousEnding(
     chapter: Int, row: WriterEndingRow?, draft: WriterEndingDraft?, rawIsolated: Bool, disclosure: inout WriterDisclosurePolicy, caps: WriterEndingCaps = .writer
   ) throws(DisclosureError) -> WriterPreviousEnding {

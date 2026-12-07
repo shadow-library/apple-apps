@@ -6,7 +6,6 @@ import ShadowSync
 public enum NovelForgeSchema {
   public static let version = 7
 
-  // apps/novel-forge-server/src/common/draft-history.ts:10
   static let revisionLimit = 50
 
   public static let entities: [EntitySchema] = [

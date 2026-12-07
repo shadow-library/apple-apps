@@ -351,10 +351,10 @@ Open behaviour that these checks may run into; none blocks these checks.
   a release-build measurement are pending.
 - The money reads and an expense's history decode the whole command log on each change they follow.
 - `quest.deleteLog` names no expected log and replay never reverts the hero trail, so a synced Undo can delete another device's newer log and a
-  re-completion grants XP twice (the reference has the same flaw).
+  re-completion grants XP twice.
 - Replay accepts a `quest.update` schedule change on a locked day; a device that has not seen the lock can change today's plan.
 - The home currency is first-writer only in the app; the settings record lets a later write replace it until a new registry version fixes it.
-- Inactive quests cannot be reactivated from the app, though the reference promises it.
+- Inactive quests cannot be reactivated from the app.
 - Tapping a reminder opens the app without taking it to the quest or subscription.
 - A delivered reminder stays when its quest's reminder was turned off before completion, when its subscription is deleted or paused, and for a missed
   occurrence; an overdue cycle left unconfirmed is never reminded again.
@@ -376,8 +376,7 @@ Open behaviour that these checks may run into; none blocks these checks.
 - With sync files unavailable (no runtime at all), sync never counts as settled, so the restore is not offered.
 - A version 1 export kept no clocks, so restoring one replays its commands in key order and gives its journal revisions new ids; where devices'
   commands interleaved, the hero can differ from the original. Version 2 keeps both.
-- Subscription writes and category archiving live in the app rather than in `MemoirCore`; a deleted subscription is removed, not deleted outright as
-  the reference does.
+- Subscription writes and category archiving live in the app rather than in `MemoirCore`; a deleted subscription is marked removed, never deleted outright.
 
 ## Needs a decision
 
@@ -387,7 +386,7 @@ These need the owner before release; the build works without them.
 - Purpose strings: the HealthKit and camera wording in `Apps/Memoir/Project.swift` is a draft.
 - A privacy policy URL, which Health requires for distribution.
 - Health background delivery: off now, so Health is read only when the app opens.
-- The monthly entry-cap note (100 a month, shown from 80%), kept from the reference's plan tiers that Memoir does not have.
+- The monthly entry-cap note (100 a month, shown from 80%), a leftover of plan tiers Memoir does not have.
 - Onboarding stands in front of an empty vault; the plan opened on Today. Keep the gate, or make it a dismissable sheet.
 - Deleting the vault removes it only from this device; deleting it at the provider needs a sync-kernel rule for deleting a whole vault. Also confirm
   that the AI settings, sync records and ring keys stay.

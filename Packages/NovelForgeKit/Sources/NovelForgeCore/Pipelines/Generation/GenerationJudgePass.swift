@@ -8,8 +8,6 @@ enum GenerationJudgePass {
   static let endingPrefix = "ending contract: "
   static let briefPrefix = "brief: "
 
-  /// The judge node's findings and flags from its parsed report, or from none when the judge could not be read twice.
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:669-697
   static func compose(
     _ report: JudgeReport?, prose: String, hasContract: Bool, forbidden: [DisclosureFact], mechanical: [SourcedFinding]
   ) throws(DisclosureError) -> GenerationJobState.JudgePass {
@@ -47,7 +45,6 @@ enum GenerationJudgePass {
       briefCompliant: briefCompliant, readabilityCompliant: readabilityIssues.isEmpty)
   }
 
-  /// graphJudgeOutcome (review-findings.ts:226-244) categorised by source, with a line for a silent block, so it keeps its route (`outcomeHolds`).
   static func outcome(body: String, pass: GenerationJobState.JudgePass) -> ReviewOutcome {
     let drafts = pass.findings.map(draft) + pass.silent.map(silentLine)
     func compliance(_ category: ReviewFindingCategory) -> ReviewCompliance {
@@ -83,7 +80,6 @@ enum GenerationJudgePass {
     }
   }
 
-  // review-findings.ts:216-223, applied to the finding's source
   private static func draft(_ finding: SourcedFinding) -> DraftFinding {
     let prefix = prefix(of: finding.source)
     let text = !prefix.isEmpty && finding.text.jsStartsWith(prefix) ? finding.text.jsSlice(prefix.jsLength) : finding.text

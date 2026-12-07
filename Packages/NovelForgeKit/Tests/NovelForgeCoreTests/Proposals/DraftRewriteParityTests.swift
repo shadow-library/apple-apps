@@ -4,12 +4,10 @@ import Testing
 
 @testable import NovelForgeCore
 
-// Fixtures/draft-handlers/rewrites.json: rewrittenBody (apps/novel-forge-server/src/modules/refinement/passage-rewrite.ts:190) over anchors the
-// reference stamped, then moved, edited, duplicated, stripped or replaced
 @Suite("Passage rewrite parity")
 struct DraftRewriteParityTests {
   @Test func shouldWriteEveryBodyAndRefuseEveryRewriteAsTheReferenceDoes() throws {
-    let text = String(decoding: try ReferenceFixture.data("draft-handlers/rewrites.json"), as: UTF8.self)
+    let text = String(decoding: try FixtureFile.data("draft-handlers/rewrites.json"), as: UTF8.self)
     let cases = try #require(try OrderedJSON(parsing: text).arrayValue)
     #expect(cases.count == 260)
     for (index, entry) in cases.enumerated() {

@@ -53,6 +53,6 @@ struct RecordingScrubber: WriterTextScrubbing {
 
 enum GenerationFixtures {
   static func load<Value: Decodable>(_ name: String) throws -> Value {
-    try ReferenceFixture.decode(Value.self, from: "generation-policies/\(name).json")
+    try FixtureFile.decode(Value.self, from: "generation-policies/\(name).json")
   }
 }

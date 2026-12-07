@@ -4,7 +4,6 @@ import ShadowStore
 
 extension NotebookWithdrawalMember: FieldName {}
 
-// apps/novel-forge-server/src/modules/ledger/ledger.service.ts:146 withdraws an entry with the author's reason
 public struct NotebookWithdrawalRecord: AppendedRecord {
   public static let kind = NovelForgeKind.notebookWithdrawal
   public static let novelMember = NotebookWithdrawalMember.novel

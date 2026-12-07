@@ -5,7 +5,6 @@ import ShadowJobs
 import ShadowStore
 import ShadowText
 
-/// Why a refresh reads nothing (chapter-canon-refresh.service.ts:23, :69-78): `superseded` is a canon another device finalized first, which its own job refreshes.
 enum RefreshSettled: String, Sendable {
   case notFinal = "not_final"
   case isolated
@@ -27,8 +26,6 @@ enum RefreshReading: Sendable {
 }
 
 enum RefreshRead {
-  /// chapter-canon-refresh.service.ts:68-78 and :170-218: one read for the material and the baseline, so an edit landing between them conflicts at apply instead
-  /// of being overwritten by a fix written from older text. A part of the Story Bible this device cannot read refuses the refresh.
   static func read(_ store: VaultStore, novel: UUID, chapter: Int, canonDigest: String) async throws -> RefreshReading {
     do {
       return try await store.read { transaction in try reading(novel: novel, chapter: chapter, canonDigest: canonDigest, in: transaction) }
@@ -83,8 +80,6 @@ enum RefreshRead {
     return .subject(RefreshSubject(novel: entry.record, mode: mode, rows: rows, baseline: baseline))
   }
 
-  /// chapter-canon-refresh.service.ts:199-210: the answered items of the review the canon applied, its summary left out, in position order; the answers come
-  /// along the chain that ends at that review, as the gate read them. A canon that applied no review answered nothing.
   private static func reviewItems(of canon: Canon, novel: UUID, chapter: Int, in transaction: ReadTransaction) throws -> [RefreshReviewItem] {
     guard let bound = canon.review?.id else { return [] }
     guard case .readable(let review) = try FinalizeReviewRecord.read(id: bound, in: transaction) else { throw CanonRefreshError.reviewUnreadable(chapter: chapter) }
@@ -101,10 +96,6 @@ enum RefreshRead {
 }
 
 enum RefreshCall {
-  /// chapter-canon-refresh.service.ts:87-107: the reference's audit role groups with review (defaults.ts:53), as continuity does, and its plugin policy is the
-  /// novel's own class with no plugins natively (plugin-policy.service.ts:69-71), so an unrestricted novel's refresh is routed unrestricted (model-router.service.ts:375-378)
-  /// and screened for the hard line by `context.call`. A chapter with no title, summary or prose is not sent: no update can stand without a verified quote of it
-  /// (bible-audit-report.ts:258). Nil when nothing was found.
   static func report(_ subject: RefreshSubject, in context: JobStepContext) async throws -> RefreshCheckpoint? {
     let (novel, chapter) = (context.target.novel, context.target.chapter)
     let material = RefreshMaterialRender.render(subject.rows)
@@ -141,12 +132,10 @@ enum RefreshCall {
     }
     let refs = changeSetRefs(built.changeSet)
     let baseline = ArtifactStates(Dictionary(refs.map { (JSString($0), subject.baseline[$0] ?? .missing) }) { first, _ in first })
-    // chapter-canon-refresh.service.ts:107; the report's `copy` is this summary in full, and the card's summary its first 300 code units (:120).
     let copy = "Chapter \(chapter): \(renderRefreshSummary(built.findings, checkedCopy: material.checked.copy))"
     return RefreshCheckpoint(findings: built.findings.map(\.json), checked: material.checked.json, copy: copy, changeSet: changeSet, baseline: baseline)
   }
 
-  // chapter-canon-refresh.service.ts:96-104
   static func build(_ updates: [RefreshUpdate], chapterRef: String, material: RefreshMaterial, rows: RefreshRows, rule: QuoteRule) throws -> BuiltRefreshReport {
     var current = [JSString: [String: OrderedJSON]]()
     for document in rows.documents { current[JSString(document.label)] = ["body": document.body.map(OrderedJSON.string) ?? .null] }

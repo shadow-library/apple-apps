@@ -11,7 +11,7 @@ struct JSRegexDifferentialTests {
   static let operations = ["matchAll", "test", "exec", "search", "replace(call site)", "replace(template)", "replace(function)", "split", "split(limit 2)"]
 
   /// Where the system JavaScriptCore misreads `[\p{L}\p{N}_]` (astral members in lookbehind, folds under `iu`); `JSRegexBunFixtureTests` covers these.
-  static let excluded = ["writer-disclosure-policy.ts:89", "writer-disclosure-policy.ts:100", "reveal-term.ts:15"]
+  static let excluded = ["writer-disclosure-policy:89", "writer-disclosure-policy:100", "reveal-term:15"]
 
   static let evaluate = """
     (source, flags, inputs, siteTemplate, genericTemplate) => {
@@ -47,7 +47,7 @@ struct JSRegexDifferentialTests {
   }
 
   static func isExcluded(_ location: String) -> Bool {
-    excluded.contains { location.hasSuffix("/" + $0) }
+    excluded.contains(location)
   }
 
   static func cases(inChunk chunk: Int) throws -> [RegexCase] {
@@ -77,7 +77,7 @@ struct JSRegexDifferentialTests {
           caseDifferences += 1
           if caseDifferences <= 3 { differences.append("\(regexCase) \(operation) on \(describe(text)): Swift \(mine) but JavaScript \(theirs)") }
         }
-        if case .array(let matches) = results.first, !matches.isEmpty || regexCase.location.hasSuffix("passage-context.ts:36") {
+        if case .array(let matches) = results.first, !matches.isEmpty || regexCase.location.hasSuffix("passage-context:36") {
           matchedInputs[regexCase.location, default: (0, 0)].matched += 1
         }
         matchedInputs[regexCase.location, default: (0, 0)].total += 1
@@ -103,7 +103,7 @@ struct JSRegexDifferentialTests {
       let count = cases.filter { $0.entry == index }.count
       #expect(count * Self.inputsPerCase >= 200, "\(entry.location) has \(count) cases")
     }
-    #expect(Set(cases.map(\.file)).allSatisfy { file in RegexCatalog.files.contains { file.hasSuffix("/" + $0) } })
+    #expect(Set(cases.map(\.file)).allSatisfy { file in RegexCatalog.files.contains(file) })
   }
 
   @Test func shouldBuildPassagePatternsExactlyAsTheReferenceDoes() throws {

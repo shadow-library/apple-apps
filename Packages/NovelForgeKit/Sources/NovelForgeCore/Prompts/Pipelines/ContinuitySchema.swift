@@ -58,7 +58,6 @@ private let continuityKnowledgeChange = pipelineShape(
     ("how", pipelineText(minLength: 1, description: "short description of how the character learned it")),
   ], required: ["entityKey", "factKey", "how"])
 
-// apps/novel-forge-server/src/modules/ai/schemas/continuity.schema.ts:179
 let continuitySchema: OrderedJSON = pipelineShape(
   [
     (

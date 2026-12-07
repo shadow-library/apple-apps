@@ -2,9 +2,7 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-// The server-stamped members of a staged change set: apps/novel-forge-server/src/modules/refinement/proposal.service.ts:96-123
 enum ProposalStamps {
-  /// proposal.service.ts:97 at staging: `startedEmpty` is server-only, so it is dropped from whatever arrives.
   static func withoutStartedEmpty(_ ops: [ChangeOp]) -> [ChangeOp] {
     ops.map { op in
       var metadata = op.metadata
@@ -13,8 +11,6 @@ enum ProposalStamps {
     }
   }
 
-  /// proposal.service.ts:106 with `keepSupplied` false: an approval binds to the draft as it stands at staging, whatever revision a model sent; a chapter with
-  /// no draft this device can read leaves the approval unstamped, which the apply refuses (hub-action.registrar.ts:72, DRF_013).
   static func approvalRevisions(_ ops: [ChangeOp], stamps: [Int: ApprovalStamp]) -> [ChangeOp] {
     ops.map { op in
       guard case .actionApproveDraft(var approval) = op.operation else { return op }
@@ -72,8 +68,6 @@ enum ProposalStamps {
     }
   }
 
-  /// passage-rewrite.ts:146: the live drafts rewrites are anchored to, read through this device's working copies, with whether each is canon; a draft this
-  /// device cannot read refuses the staging.
   static func rewriteDrafts(_ chapters: [Int], novel: UUID, in transaction: borrowing WriteTransaction) throws(ProposalStagingError) -> [Int: AnchorDraft] {
     var drafts = [Int: AnchorDraft]()
     for chapter in Set(chapters).sorted() where chapter >= 1 {
@@ -115,9 +109,6 @@ enum ProposalStamps {
   }
 }
 
-/// What an approval op is stamped with: `draftId` names the draft's life (`DraftIdentity`) and its exact head revision as `<identity>/<revision id>`, so the
-/// apply binds that revision and nothing else; `revision` carries the head's generation and `saveSeq` 0 only because the reference's executor requires both
-/// (hub-action.registrar.ts:72).
 struct ApprovalStamp: Sendable, Equatable {
   let draftId: String
   let generation: Int

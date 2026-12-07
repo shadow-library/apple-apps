@@ -4,7 +4,6 @@ import ShadowDesignSystem
 import ShadowStore
 import SwiftUI
 
-/// `features/review/index.tsx`: a restrained look back at last week in five short steps, every prompt optional and its answers kept on this device.
 struct WeeklyReviewView: View {
   @State private var model: WeeklyReviewModel
 

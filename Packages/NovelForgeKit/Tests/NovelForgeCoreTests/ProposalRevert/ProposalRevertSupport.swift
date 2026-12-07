@@ -5,7 +5,6 @@ import Testing
 
 @testable import NovelForgeCore
 
-// apps/novel-forge-server/tests/refinement/proposal-apply-op-undo.spec.ts:19-25 with this novel's keys: `kael` is created, `mara` already stands
 enum RevertWorld {
   static let kael = #"{"op":"entity.upsert","entityKey":"kael","type":"character","name":"Kael"}"#
   static let kaelEscapes = #"{"op":"milestone.upsert","milestoneKey":"kael-escapes","label":"Kael escapes the ledger house","subjectEntityKey":"kael"}"#

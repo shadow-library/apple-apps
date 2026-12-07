@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// `features/settings/settings-screen.tsx`: the displayed title, the day and money, the ways to Sync, AI and Reminders, the owner's data and the app.
 struct SettingsView: View {
   let context: MemoirScreenContext
   @State private var model: SettingsModel
@@ -69,7 +68,6 @@ private struct SettingsDemoSection: View {
   }
 }
 
-/// "Profile in Memoir" without the platform account the reference shows: Memoir has no account, only the hero's displayed title.
 private struct SettingsProfileSection: View {
   let model: SettingsModel
   let snapshot: SettingsSnapshot

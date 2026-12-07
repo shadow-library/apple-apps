@@ -1,7 +1,6 @@
 import ShadowCore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/schemas/generation.schema.ts:13
 let chapterContinuationStateSchema: OrderedJSON = shapeSchema(
   [
     ("openConflict", textSchema(description: #"the unresolved conflict/tension active at chapter end, if any"#)),
@@ -28,7 +27,6 @@ let chapterContinuationStateSchema: OrderedJSON = shapeSchema(
     ),
   ], required: [])
 
-// apps/novel-forge-server/src/modules/ai/schemas/generation.schema.ts:37
 let chapterGenerationSchemaName = "generation"
 
 let chapterGenerationSchema: OrderedJSON = shapeSchema(
@@ -39,7 +37,6 @@ let chapterGenerationSchema: OrderedJSON = shapeSchema(
     ("state", chapterContinuationStateSchema),
   ], required: ["title", "body", "summary"])
 
-// apps/novel-forge-server/src/modules/ai/schemas/chapter-expand.schema.ts:4
 let chapterExpandSchemaName = "chapter-expand"
 
 let chapterExpandSchema: OrderedJSON = shapeSchema(
@@ -50,7 +47,6 @@ let chapterExpandSchema: OrderedJSON = shapeSchema(
     )
   ], required: ["body"])
 
-// apps/novel-forge-server/src/modules/ai/schemas/title.schema.ts:4
 let chapterTitleSchemaName = "title"
 
 let chapterTitleSchema: OrderedJSON = shapeSchema(
@@ -59,7 +55,6 @@ let chapterTitleSchema: OrderedJSON = shapeSchema(
     ("alternatives", listSchema(textSchema(), #"2-3 alternatives if uncertain"#)),
   ], required: ["title"])
 
-// apps/novel-forge-server/src/modules/ai/schemas/fix.schema.ts:20
 let chapterFixSchemaName = "fix"
 
 let chapterFixSchema: OrderedJSON = withConditional(
@@ -80,7 +75,6 @@ let chapterFixSchema: OrderedJSON = withConditional(
   then: jsonObject([("properties", jsonObject([("patches", jsonObject([("type", .string(#"array"#)), ("minItems", .int(1))]))])), ("required", .array([.string(#"patches"#)]))]),
   else: jsonObject([("properties", jsonObject([("body", jsonObject([("type", .string(#"string"#)), ("minLength", .int(1))]))])), ("required", .array([.string(#"body"#)]))]))
 
-// apps/novel-forge-server/src/modules/ai/schemas/judge.schema.ts:61, as sent for response_format (model-router.service.ts:140, schemas/validate.ts toConstrainedSchema)
 let chapterJudgeResponseSchema: OrderedJSON =
   shapeSchema(
     [
@@ -155,7 +149,6 @@ let chapterJudgeSchema: OrderedJSON = withConditional(
     ), ("required", .array([.string(#"findings"#)])),
   ]))
 
-// apps/novel-forge-server/src/modules/ai/schemas/ending-contract.schema.ts:6
 let chapterEndingContractSchema: OrderedJSON = shapeSchema(
   [
     ("hookType", choiceSchema(["cliffhanger", "revelation", "quiet_dread", "promise", "turn", "closure_with_momentum", "earned_rest"])),

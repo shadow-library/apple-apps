@@ -64,8 +64,6 @@ public struct EvaluationChapters: Sendable, Equatable {
 public enum NovelEvaluation {
   public static let defaultPriorWindow = 10
 
-  /// tests/eval/deterministic-metrics.ts:70-131 reads `chapters.content` (`final`) or `drafts.body` (`draft`); here a final chapter reads its canon and any other its draft head.
-  /// An empty body is dropped as `if (row.content)` drops it (:85, :93); a body this version cannot read is skipped and counted.
   public static func chapters(novel: UUID, in store: VaultStore) async throws(NovelEvaluationError) -> EvaluationChapters {
     let loaded: EvaluationRows
     do throws(StoreError) {
@@ -108,7 +106,6 @@ public enum NovelEvaluation {
     }
   }
 
-  /// tests/eval/deterministic-metrics.ts:120-127: each chapter is compared with the `priorWindow` chapters before it; 0 takes all, as `slice(-0)` does.
   public static func proseMetrics(_ chapters: [EvaluationChapter], priorWindow: Int = defaultPriorWindow, wordTarget: WordTarget? = nil) -> String {
     let ordered = chapters.sorted { $0.chapter < $1.chapter }
     let inputs = ordered.map { ChapterMetricsInput(chapter: $0.chapter, body: $0.body, hookType: $0.hookType) }

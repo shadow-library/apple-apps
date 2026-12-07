@@ -25,7 +25,6 @@ private func contract(pov: String, learns: [String] = []) -> KnowledgeContract {
 
 @Suite("Knowledge view and writer sources")
 struct KnowledgeViewSpecTests {
-  // Transcribed from apps/novel-forge-server/tests/bible/art-disclosure-policy.spec.ts.
   @Test("should withhold the ending from art drawn at the ending chapter while its writer may read it")
   func shouldWithholdEndingFromArt() throws {
     let world = DisclosureWorld(ending: ending, endingQuestion: endingQuestion, plans: [plan(9, isEnding: true)])

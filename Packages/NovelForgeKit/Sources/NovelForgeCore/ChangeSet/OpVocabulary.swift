@@ -35,7 +35,6 @@ private func renderLine(_ op: OpType, options: OpVocabularyOptions, purposeSuffi
   return "- {\"op\": \"\(op.rawValue)\"\(fields)}\(tail)"
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/op-vocabulary.ts:35
 func renderOpVocabulary(_ ops: [OpType], _ options: OpVocabularyOptions = OpVocabularyOptions()) -> String {
   let lines = ops.map { renderLine($0, options: options, purposeSuffix: false) }
   let hasBrief = ops.contains(.briefUpdate)
@@ -48,7 +47,6 @@ func renderOpVocabulary(_ ops: [OpType], _ options: OpVocabularyOptions = OpVoca
   return "\(vocabularyHeader)\n\(lines.joined(separator: "\n"))\n\(rationaleNote)" + sections.joined()
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/op-vocabulary.ts:59
 func renderActionVocabulary(_ actions: [OpType]) -> String {
   let lines = actions.map { renderLine($0, options: OpVocabularyOptions(), purposeSuffix: true) }
   return "\(actionHeader)\n\(lines.joined(separator: "\n"))"

@@ -57,9 +57,6 @@ struct PromiseObservation: Equatable {
   var truthFact: String?
 }
 
-/// apps/novel-forge-server/src/modules/ai/graphs/apply-continuity.ts:124-222 as a fold: a dropped promise is never reopened or closed, one that exists keeps its
-/// dormant-on-purpose flag, a summary or truth is only ever replaced, and the first observation of a promise the author never recorded creates it. Pipelines
-/// never write the record (phase 5 schema conventions), so a register the author wrote after a canon outranks what that canon observed.
 enum PromiseFold {
   static func fold(_ kind: PromiseKind, authored: AuthoredPromise?, observations: [PromiseObservation]) -> PromiseState? {
     let closing = kind == .thread ? ThreadStatus.closed.rawValue : MysteryStatus.resolved.rawValue
@@ -199,8 +196,6 @@ public struct PromiseStateDerivation: Derivation {
       }
     }
 
-    // promise.handler.ts:196-197 deletes the row with its history and apply-continuity.ts:153-168 creates it again, so an observation counts only after the
-    // record's latest create, restore or removal.
     return Set(authored.keys).union(observed.keys).subtracting(hidden).sorted().compactMap { slot in
       let observations = (observed[slot] ?? []).filter { observation in since[slot].map { observation.clock > $0 } ?? true }
       return PromiseFold.fold(slot.kind, authored: authored[slot], observations: observations).map { state in

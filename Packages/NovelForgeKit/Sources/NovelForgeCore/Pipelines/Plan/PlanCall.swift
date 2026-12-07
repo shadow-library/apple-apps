@@ -72,8 +72,6 @@ private struct PlanSubject: Sendable {
   let refs: WriterPackWorld?
 }
 
-/// The plugin policy's writer class (plugin-policy.service.ts:69-71, 189): with no plugins natively it is the novel's own mode, so an unrestricted novel's
-/// planner reads isolated chapters raw (context-assembler.service.ts:644) and is routed unrestricted (model-router.service.ts:375-378).
 struct PlanPolicy: Sendable, Equatable {
   let permissive: Bool
 
@@ -85,9 +83,6 @@ struct PlanPolicy: Sendable, Equatable {
 enum PlanCall {
   static let logger = Logger(category: "plan.call")
 
-  /// apps/novel-forge-server/src/modules/actions/chapter-plan.service.ts:66-125 and plan-job.service.ts:160-162: re-checks that the chapter is still next,
-  /// assembles the outline pack (screened for the hard line when the planner reads isolated chapters raw), makes one structured call through the engine and
-  /// keeps the plan within the reveal rule.
   static func plan(_ input: PlanJobInput, in context: JobStepContext) async throws -> PlanCardOp {
     let (store, novel, chapter) = (context.store, context.target.novel, context.target.chapter)
     let now = LeaseInstant(date: context.services.now(), source: .device)
@@ -100,7 +95,6 @@ enum PlanCall {
     let plan = try await planContext(store, novel: novel, chapter: chapter, policy: policy, retrieval: .index(context.services.retrieval))
     let route: ChapterCallRoute
     do {
-      // A plan takes the novel's mode when it is made (chapter-route.ts:34), so the planner is routed by it, as routeModel routes the outline call.
       route = try ChapterCallRouter.route(
         ChapterCallSource(novel: novel, chapter: chapter, role: .extraction, plan: ChapterPlanContent(body: "", contentMode: .known(subject.mode)), isolated: false),
         unrestrictedAvailable: context.unrestrictedAvailable)
@@ -128,7 +122,6 @@ enum PlanCall {
     return try card(output, requiredContext: requiredContext, plan: plan, existing: subject.existing, refs: refs, input: input)
   }
 
-  // chapter-plan.service.ts:116-124
   private static func card(
     _ output: PlannedChapter, requiredContext: [String], plan: ChapterPlanContext, existing: ExistingPlan?, refs: WriterPackWorld, input: PlanJobInput
   ) throws -> PlanCardOp {
@@ -150,8 +143,6 @@ enum PlanCall {
     return chapterPlanOp(PlanOpInput(chapter: plan.chapter, steer: input.steer, rationale: rationale), existing: existing, vetted: vetted, contextRefs: kept)
   }
 
-  /// context-ref-resolver.ts:195-202: every `fact:` ref is dropped, since the planner reads hidden facts in full, and so is a ref the planner's resolver cannot
-  /// resolve; a planner-only page never resolves.
   private static func outlinedRefs(_ refs: [String], chapter: Int, in world: WriterPackWorld) throws -> (kept: [String], dropped: [String]) {
     let candidates = refs.filter { !$0.jsStartsWith("fact:") }
     var disclosure = WriterDisclosurePolicy.planner
@@ -166,8 +157,6 @@ enum PlanCall {
     return (kept, refs.filter { !keptSet.contains(JSString($0)) })
   }
 
-  /// The prompt's inputs under the reference's names, so an unrestricted call screens each at its scope (hard-line.ts:234).
-  // chapter-plan.service.ts:103-112
   private static func screened(_ plan: ChapterPlanContext, length: ChapterPlanLength, input: PlanJobInput) -> OrderedJSONObject {
     let filled = plan.input(length: length, authorIntent: input.intent, chosenDirection: input.direction)
     let texts: [(String, String)] = [
@@ -212,7 +201,6 @@ enum PlanCall {
     return PlanSubject(novel: entry.record, mode: mode, existing: existing, refs: load.world)
   }
 
-  // chapter-plan.service.ts:71, the plan the card replaces
   private static func existingPlan(novel: UUID, chapter: Int, in transaction: ReadTransaction) throws(StoreError) -> ExistingPlanReading {
     guard let ref = try? ChapterPlanRecord.ref(novel: novel, chapter: chapter) else { return .none }
     switch try ChapterPlanRecord.readHead(ref, in: transaction) {

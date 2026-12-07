@@ -36,7 +36,6 @@ struct ChatTurnBasis: Equatable, Sendable {
   let exchange: ChatExchangePlan?
   /// The ledger ids of the compaction that ran before the turn.
   let compactionCalls: [UUID]
-  /// The author's message opens the session on this device, so the turn names the session beside its run, and again when it resumes (chat.service.ts:331).
   let namesSession: Bool
 
   var reply: UUID { turn }

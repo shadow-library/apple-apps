@@ -99,7 +99,6 @@ public enum AttemptStepMember: String, CaseIterable, Sendable {
   case index
 }
 
-// apps/novel-forge-server/src/modules/jobs/job.executor.ts:198-200 ranks a cancel over its abort error, as a stand-down is here; unlike :196, outputs outrank a cancel.
 public enum AttemptOutcome: String, CaseIterable, Sendable {
   case running
   case failed

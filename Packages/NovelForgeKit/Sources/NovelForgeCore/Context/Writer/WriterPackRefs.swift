@@ -1,7 +1,6 @@
 import ShadowCore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/context/context-ref-resolver.ts:15
 struct WriterRefResolution: Equatable, Sendable {
   var resolved: [ChatPackSection] = []
   var unresolved: [String] = []
@@ -13,7 +12,6 @@ struct WriterRefResolution: Equatable, Sendable {
   var constraints: [String] = []
 }
 
-// apps/novel-forge-server/src/modules/ai/context/pack-render.ts:144-147, the named groups numbered
 private let headingLine = ProseRegex.literal(#"^(#{1,6}\s+(.+)|\*\*([^*\n]+)\*\*:?|__([^_\n]+)__:?)\s*$"#)
 private let inlineLabel = ProseRegex.literal(#"^(?:\*\*|__)?([^*_:\n]{1,40}?)(?:\*\*|__)?:"#)
 private let guidanceWords = ProseRegex.literal(#"\b(drafter|drafting|cautions?|prohibit\w*|avoid|warnings?|guidance|off[- ]limits)\b"#, "i")
@@ -23,11 +21,8 @@ private let headingMarks = ProseRegex.literal(#"^#+\s*"#)
 private let decimalPrefix = ProseRegex.literal(#"^[+-]?\d+"#)
 
 enum WriterPackRender {
-  // context-ref-resolver.ts:34
   static let entityCardBudget = 800
-  // context-ref-resolver.ts:250
   static let biblePageBudget = 8_000
-  // context-ref-resolver.ts:217
   static let worldFactValueBudget = 150
 
   struct Card: Equatable {
@@ -41,20 +36,16 @@ enum WriterPackRender {
     var heading: Bool
   }
 
-  // pack-render.ts:155
   private static func headingText(_ paragraph: String) -> String? {
     guard let match = headingLine.exec(paragraph.jsSplit("\n", limit: 1).first ?? "") else { return nil }
     return match.groups[1] ?? match.groups[2] ?? match.groups[3] ?? ""
   }
 
-  // pack-render.ts:160
   private static func isGuidanceParagraph(_ paragraph: String) -> Bool {
     if let label = inlineLabel.exec(paragraph)?.groups.first ?? nil, guidanceWords.test(label) { return true }
     return prohibitionOpener.test(paragraph.jsTrimStart())
   }
 
-  /// Authored cards tend to end on the drafter guidance and the prohibitions, which a tail cut removes first, so an over-budget card leads with those blocks.
-  // pack-render.ts:167
   private static func guidanceFirst(_ body: String) -> String {
     var blocks: [CardBlock] = []
     for paragraph in body.jsSplit(paragraphBreak) {
@@ -70,7 +61,6 @@ enum WriterPackRender {
     return (blocks.filter(\.guidance) + blocks.filter { !$0.guidance }).flatMap(\.paragraphs).joined(separator: "\n\n")
   }
 
-  // pack-render.ts:180
   static func entityCard(_ entity: WriterPackEntity, maxTokens: Int) -> Card {
     let aliasLine = entity.aliases.isEmpty ? "" : "\nAliases: \(entity.aliases.joined(separator: ", "))"
     let statusLine = entity.status.map { "\nStatus: \($0)" } ?? ""
@@ -79,36 +69,29 @@ enum WriterPackRender {
     return Card(text: "**\(entity.name)** (\(entity.type), \(entity.status ?? "active"))\n\(cut.text)\(aliasLine)\(statusLine)", truncated: cut.truncated)
   }
 
-  // pack-render.ts:189
   static func entityLabel(_ entity: WriterPackEntity, pov: Bool = false) -> String {
     "\(pov ? "POV " : "")\(entity.type.uppercased().jsSplit("_").joined(separator: " ")): \(entity.name)"
   }
 
-  // pack-render.ts:214
   static func entityCardTier(_ status: String?) -> ChatPackTier {
     status == "planned" ? .approvedIntent : .canonical
   }
 
-  // pack-render.ts:209 with sections.ts:102 (renderLabeledSection)
   static func refSection(_ ref: String, label: String, content: String, tier: ChatPackTier, truncated: Bool = false) -> ChatPackSection {
     let rendered = "## \(label)\n\n\(content)"
     return ChatPackSection(key: "ref:\(ref)", tier: tier, segment: .volatile, tokens: countTokens(rendered), truncated: truncated, sourceRefs: [ref], rendered: rendered)
   }
 
-  // pack-render.ts:112
   static func sectionSubject(_ section: ChatPackSection) -> String {
     let heading = (section.rendered.jsSplit("\n", limit: 1).first ?? "").jsReplace(headingMarks, "")
     let colon = heading.jsIndexOf(":")
     return colon == -1 ? heading : heading.jsSlice(colon + 1).jsTrim()
   }
 
-  /// An isolated chapter as a standard call reads it: with no approved bridge (isolation bridges are out of phase 7), its title withheld and its summary walled off.
-  // pack-render.ts:254 with finalize-review/isolation-bridge.ts:189 (bridgedSummary) and no bridge
   static func walledOff(title: String?, summary: String?, isolated: Bool) -> (title: String?, summary: String?) {
     isolated ? (nil, ChatPack.noBridgeSummary) : (title, summary)
   }
 
-  // The catalog lists world facts as `category: key | key`; category wins, `category/key` pins one fact. pack-render.ts:199
   static func matchWorldFacts(_ rows: [WriterPackWorldFact], _ value: String) -> (facts: [WriterPackWorldFact], byKey: Bool)? {
     let byCategory = rows.filter { $0.category.jsEquals(value) }
     if !byCategory.isEmpty { return (byCategory, false) }
@@ -150,8 +133,6 @@ extension WriterPackWorld {
     var hiddenFactKeys: Set<JSString> = []
   }
 
-  /// `refs` resolved for the writer of `chapter`: each one the policy may show becomes a writer-safe section, in the order given.
-  // apps/novel-forge-server/src/modules/ai/context/context-ref-resolver.ts:66 (resolveRefsFor), with no isolation bridge
   func resolveRefs(_ refs: [String], chapter: Int, disclosure: inout WriterDisclosurePolicy) throws(DisclosureError) -> WriterRefResolution {
     let refused = refs.filter { !disclosure.canResolve($0) }
     let unique = refs.jsUnique().filter { disclosure.canResolve($0) }
@@ -184,7 +165,6 @@ extension WriterPackWorld {
     return resolution
   }
 
-  // context-ref-resolver.ts:85-162
   private func refRows(_ refs: [String], chapter: Int) -> RefRows {
     var keys: [String: Set<JSString>] = [:]
     var chapterNumbers = Set<Int>()
@@ -216,7 +196,6 @@ extension WriterPackWorld {
     return rows
   }
 
-  // context-ref-resolver.ts:204
   private func resolveRef(_ ref: String, _ parts: RefParts, _ rows: RefRows, disclosure: inout WriterDisclosurePolicy) throws(DisclosureError) -> ChatPackSection? {
     let value = JSString(parts.value)
     switch parts.prefix {

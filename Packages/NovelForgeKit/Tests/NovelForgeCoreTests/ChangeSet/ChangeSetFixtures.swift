@@ -52,7 +52,7 @@ struct ChangeSetValidationFixture: Decodable {
   }
 
   static func load() throws -> ChangeSetValidationFixture {
-    try ReferenceFixture.decode(ChangeSetValidationFixture.self, from: "change-set/validation.json")
+    try FixtureFile.decode(ChangeSetValidationFixture.self, from: "change-set/validation.json")
   }
 }
 
@@ -108,7 +108,7 @@ struct ChangeSetVocabularyFixture: Decodable {
   }
 
   static func load() throws -> ChangeSetVocabularyFixture {
-    try ReferenceFixture.decode(ChangeSetVocabularyFixture.self, from: "change-set/vocabulary.json")
+    try FixtureFile.decode(ChangeSetVocabularyFixture.self, from: "change-set/vocabulary.json")
   }
 }
 
@@ -177,7 +177,7 @@ struct ChangeSetSpecFixture: Decodable {
   let perOp: [ChangeSetSpecEntry]
 
   static func load() throws -> ChangeSetSpecFixture {
-    try ReferenceFixture.decode(ChangeSetSpecFixture.self, from: "change-set/specs.json")
+    try FixtureFile.decode(ChangeSetSpecFixture.self, from: "change-set/specs.json")
   }
 }
 

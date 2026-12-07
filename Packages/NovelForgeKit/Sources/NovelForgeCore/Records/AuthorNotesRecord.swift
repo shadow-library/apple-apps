@@ -6,7 +6,6 @@ enum AuthorNotesContentMember: String, CaseIterable, FieldName {
   case text
 }
 
-// apps/novel-forge-server/src/modules/notes/organise-context.ts:41 reads the author's own words
 public struct AuthorNotesContent: RevisionBody, Sendable {
   public var text: String
   public private(set) var unrecognised: [String: JSONValue]

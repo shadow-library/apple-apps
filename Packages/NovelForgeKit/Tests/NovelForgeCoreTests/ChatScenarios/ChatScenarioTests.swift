@@ -4,7 +4,6 @@ import Testing
 
 @testable import NovelForgeCore
 
-// Fixtures/chat-turns/generate.ts
 @Suite("Chat scenarios against the reference", TestTimeLimit.standard)
 struct ChatScenarioTests {
   @Test func shouldHoldEveryScenarioWithAnOutcomePerStep() throws {

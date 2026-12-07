@@ -169,7 +169,7 @@ struct OutlinePackFixture: Decodable {
   let scenarios: [Scenario]
   let budget, timelineCap: Int
 
-  static let shared = Result { try ReferenceFixture.decode(OutlinePackFixture.self, from: "outline-pack/outline-pack.json") }
+  static let shared = Result { try FixtureFile.decode(OutlinePackFixture.self, from: "outline-pack/outline-pack.json") }
 }
 
 /// Answers every search with the scenario's hits, or fails, as the generator's stub service does, and records what it was asked.

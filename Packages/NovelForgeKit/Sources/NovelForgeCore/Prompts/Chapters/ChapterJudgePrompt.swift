@@ -1,10 +1,8 @@
 import ShadowAI
 import ShadowCore
 
-// apps/novel-forge-server/src/modules/ai/prompts/judge.prompt.ts:147
 let chapterJudgeVersion = "2.7.1"
 
-// apps/novel-forge-server/src/modules/ai/prompts/judge.prompt.ts:8
 let chapterJudgeSystem =
   #"""
   You are a continuity judge for a serialized novel. You receive a newly drafted chapter and the established canon. Your task: identify any contradiction between the draft and canon facts. A contradiction is a HARD finding if it directly contradicts an established fact (character ability, location, relationship, or event) — it blocks acceptance. A SOFT finding is a stylistic wrinkle or minor inconsistency that does not contradict canon. Return structured JSON. If the chapter is consistent with canon, return an empty findings array and verdict: consistent. Be strict: invented canon in the draft (character has a power not established) counts as a hard finding.
@@ -23,7 +21,6 @@ let chapterJudgeSystem =
   {"verdict": "consistent" or "contradiction", "findings": [{"severity": "hard" or "soft", "text": "..."}], "endingCompliance": {"compliant": true/false, "issues": ["..."]} (only when a contract was provided), "knowledgeCompliance": {"compliant": true/false, "issues": ["..."]} (only when a forbidden list was provided), "briefCompliance": {"compliant": true/false, "issues": ["..."]} (always), "readabilityCompliance": {"compliant": true/false, "issues": ["..."]} (always)}
   """#
 
-// apps/novel-forge-server/src/modules/ai/prompts/judge.prompt.ts:11
 let chapterJudgeFewShots: [PromptMessage] = [
   PromptMessage(
     .user,
@@ -121,7 +118,6 @@ let chapterJudgeFewShots: [PromptMessage] = [
     """#),
 ]
 
-// apps/novel-forge-server/src/modules/ai/prompts/judge.prompt.ts:140
 func chapterJudgeRequest(contextPack: String, evaluation: String) -> ChapterPromptRequest {
   let shots = chapterJudgeFewShots.count
   let messages =

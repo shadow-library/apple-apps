@@ -77,20 +77,17 @@ struct SupersedingEntry: Equatable, Sendable {
   var idea: LedgerIdeaRejection?
 }
 
-// apps/novel-forge-server/src/modules/ledger/ledger.service.ts:22
 private func clearable(_ value: String?, inherited: String?) -> String? {
   guard let value else { return inherited }
   let trimmed = value.jsTrim()
   return trimmed.isEmpty ? nil : trimmed
 }
 
-// apps/novel-forge-server/src/modules/ledger/ledger.service.ts:47
 private func inheritedIdea(_ previous: SupersededLedgerEntry) -> LedgerIdeaRejection? {
   guard let ideaId = previous.ideaId, let scope = previous.rejectionScope else { return nil }
   return LedgerIdeaRejection(ideaId: ideaId, scope: scope, anchor: previous.rejectionAnchor)
 }
 
-// apps/novel-forge-server/src/modules/ledger/ledger.service.ts:53
 func authorSuccessor(_ previous: SupersededLedgerEntry, _ input: AuthorSupersession) throws(LedgerRuleError) -> SupersedingEntry {
   let kind = input.kind?.entryKind ?? (previous.kind == .system ? .decision : previous.kind)
   if kind == .decision, previous.kind != .decision, previous.kind != .system { throw .onlyDecisionOrSystemDetailBecomesDecision }
@@ -111,7 +108,6 @@ func authorSuccessor(_ previous: SupersededLedgerEntry, _ input: AuthorSupersess
   )
 }
 
-// apps/novel-forge-server/src/modules/ledger/ledger.service.ts:72
 func ledgerEntryStatus(supersededAt: Date?, withdrawnReason: String?) -> LedgerEntryStatus {
   guard supersededAt != nil else { return .active }
   return withdrawnReason == nil ? .superseded : .withdrawn

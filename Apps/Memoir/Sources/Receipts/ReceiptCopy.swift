@@ -2,8 +2,6 @@ import Foundation
 import ShadowAppShell
 import ShadowSync
 
-/// The receipt screens' words for what went wrong, with memoir-web's copy where it has some (`lib/apis/receipt-upload.ts`, `receipt-download.ts`,
-/// `lib/data/command-errors.ts`).
 enum ReceiptCopy {
   static func photoIssue(_ error: ReceiptPhotoError) -> String {
     switch error {

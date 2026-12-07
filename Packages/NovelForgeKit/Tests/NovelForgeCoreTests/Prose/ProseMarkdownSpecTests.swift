@@ -135,7 +135,7 @@ private struct MarkdownURLFixture: Decodable {
 
 struct ProseMarkdownParityTests {
   @Test func shouldCollapseExactlyTheDestinationsTheReferenceCollapses() throws {
-    let cases = try ReferenceFixture.decode(MarkdownURLFixture.self, from: "prose/markdown-urls.json").cases
+    let cases = try FixtureFile.decode(MarkdownURLFixture.self, from: "prose/markdown-urls.json").cases
     #expect(cases.count >= 900)
     #expect(cases.contains { $0.dangerous } && cases.contains { !$0.dangerous })
     let mismatches = cases.filter { reference in

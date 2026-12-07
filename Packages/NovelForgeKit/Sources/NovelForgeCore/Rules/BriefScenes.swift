@@ -83,7 +83,6 @@ private func wordsErrors(_ record: OrderedJSONObject, at: String) -> [String] {
   return ["\(at).estimatedWords must be an integer >= 1"]
 }
 
-// apps/novel-forge-server/src/common/brief-scenes.ts:15
 func validateBriefScenes(_ value: OrderedJSON) -> [String] {
   guard case .array(let scenes) = value else { return ["scenes must be an array"] }
   return scenes.enumerated().flatMap { index, scene -> [String] in
@@ -96,7 +95,6 @@ func validateBriefScenes(_ value: OrderedJSON) -> [String] {
   }
 }
 
-// apps/novel-forge-server/src/common/brief-scenes.ts:32
 func normalizeStringList(_ values: [String]) -> [String] {
   values.map { $0.jsTrim() }.filter { !$0.isEmpty }.jsUnique()
 }
@@ -106,7 +104,6 @@ private func nonBlank(_ text: String?) -> String? {
   return trimmed
 }
 
-// apps/novel-forge-server/src/common/brief-scenes.ts:39
 func normalizeBriefScenes(_ scenes: [BriefScene]) -> [BriefScene] {
   scenes.map { scene in
     let beats = scene.beats?.map { $0.jsTrim() }.filter { !$0.isEmpty }

@@ -3,8 +3,6 @@ import GRDB
 import ShadowCore
 import ShadowStore
 
-/// One readable chapter review, so a per-novel pass finds a chapter's latest judge review without decoding every review of the novel. `kind` is the stored raw
-/// value, known or not; `draft` is nil for a review of finalized text (apps/novel-forge-server/src/database/schemas/review.ts:48).
 struct ChapterReviewEntry: Hashable, Sendable, FetchableRecord, PersistableRecord {
   static let databaseTableName = "nf_derived_chapter_review"
 
@@ -45,7 +43,6 @@ struct ChapterReviewEntry: Hashable, Sendable, FetchableRecord, PersistableRecor
     container["clock"] = clock.description
   }
 
-  /// review-records.ts:154 orders by creation, then id; here by clock, then ref, so the latest is the last on every device.
   static func precedes(_ first: ChapterReviewEntry, _ second: ChapterReviewEntry) -> Bool {
     guard first.clock == second.clock else { return first.clock < second.clock }
     return first.ref < second.ref

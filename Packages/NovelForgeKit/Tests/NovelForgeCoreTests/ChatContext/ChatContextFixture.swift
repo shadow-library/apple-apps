@@ -206,7 +206,7 @@ struct ChatContextFixture: Decodable {
   let packs: [Pack]
   let constants: Constants
 
-  static let shared = Result { try ReferenceFixture.decode(ChatContextFixture.self, from: "chat-context/chat-context.json") }
+  static let shared = Result { try FixtureFile.decode(ChatContextFixture.self, from: "chat-context/chat-context.json") }
 }
 
 func expectSame(_ actual: String?, _ expected: String?, _ label: @autoclosure () -> String, sourceLocation: SourceLocation = #_sourceLocation) {

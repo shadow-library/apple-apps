@@ -3,7 +3,6 @@ import ShadowText
 
 private let wordCharacters = #"[\p{L}\p{N}_]"#
 
-// Native-only: the reference lexicon is fixed and has no per-novel terms.
 enum MinorAge {
   static let adulthood = 18
 

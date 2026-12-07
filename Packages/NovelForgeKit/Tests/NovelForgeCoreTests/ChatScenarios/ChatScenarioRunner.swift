@@ -242,7 +242,6 @@ final class ChatScenarioRunner {
     return ["transcript": .array(roles), "proposals": .object(proposals), "decisions": .object(decisions), "records": .object(all)]
   }
 
-  // proposal-apply.service.ts:232-238
   private func results(of id: UUID) async throws -> JSONValue {
     let proposal = try await book.proposal(id)
     let changes = try await store.read { try ProposalChangeRecord.changes(of: proposal, in: $0) }
@@ -261,7 +260,6 @@ final class ChatScenarioRunner {
       })
   }
 
-  // generate.ts normalisedOp
   private func normalised(_ op: JSONValue) -> JSONValue {
     guard case .object(var fields) = op else { return op }
     if case .object(var anchor)? = fields["anchor"] {

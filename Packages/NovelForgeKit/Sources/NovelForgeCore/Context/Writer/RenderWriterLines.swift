@@ -3,7 +3,6 @@ import ShadowText
 private let writerLinesBudget = 1_200
 
 extension WriterRender {
-  // apps/novel-forge-server/src/modules/ledger/ledger-sections.ts:79
   private static func selectWithinBudget(_ lines: [String], budgetTokens: Int) -> [String] {
     var kept: [String] = []
     var used = 0
@@ -16,8 +15,6 @@ extension WriterRender {
     return kept.reversed()
   }
 
-  /// The author's decided lines, newest first within the budget, scrubbed for the writer.
-  // ledger-sections.ts:116
   static func writerLines(_ entries: [ChatPackLedgerEntry], disclosure: inout WriterDisclosurePolicy) throws(DisclosureError) -> WriterRendered {
     var rendered = WriterRendered()
     let withLines = entries.filter { ($0.kind == .decision || $0.kind == .system) && ChatPack.present($0.writerLine) != nil }

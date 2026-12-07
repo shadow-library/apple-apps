@@ -81,7 +81,7 @@ private struct StalenessFixture: Decodable {
 }
 
 private func fixture() throws -> StalenessFixture {
-  try ReferenceFixture.decode(StalenessFixture.self, from: "chapters/staleness.json")
+  try FixtureFile.decode(StalenessFixture.self, from: "chapters/staleness.json")
 }
 
 private func write(_ fixture: StalenessFixture.LedgerCase, novel: UUID, in transaction: inout WriteTransaction) throws {

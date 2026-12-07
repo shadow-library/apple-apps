@@ -21,10 +21,10 @@ struct HeroReadTests {
 
     #expect(deck.level.totalXP == state.hero.totalXP && deck.coins == state.hero.coins && deck.level.level == 1)
     #expect(deck.level.xpIntoLevel == state.hero.totalXP && deck.level.xpForNextLevel == Ruleset.v1.level.xpToAdvance(fromLevel: 1) && !deck.level.isHighestLevel)
-    #expect(deck.stats.map(\.stat) == [.body, .mind, .wealth, .discipline], "synced-hero-provider.ts:52")
-    #expect(deck.stats.map(\.value) == [2, 1, 0, 0] && deck.stats.map(\.percentOfBest) == [100, 50, 0, 0], "synced-hero-provider.ts:170-180")
+    #expect(deck.stats.map(\.stat) == [.body, .mind, .wealth, .discipline])
+    #expect(deck.stats.map(\.value) == [2, 1, 0, 0] && deck.stats.map(\.percentOfBest) == [100, 50, 0, 0])
     #expect(deck.progression.count <= HeroDeckQuery.defaultEventLimit && !deck.progression.isEmpty)
-    #expect(deck.progression.allSatisfy { $0.event.type != .crownInit }, "synced-hero-provider.ts:61")
+    #expect(deck.progression.allSatisfy { $0.event.type != .crownInit })
     #expect(zip(deck.progression, deck.progression.dropFirst()).allSatisfy { $0.ordinal > $1.ordinal }, "latest first")
     let kept = try #require(deck.progression.first { $0.event.type == .questComplete && $0.event.quest == Device.routine })
     #expect(kept.questName == "Run" && kept.isRewarded)
@@ -33,12 +33,11 @@ struct HeroReadTests {
     #expect(deck.achievements.map(\.id) == AchievementID.allCases && deck.achievements.first { $0.id == .firstQuestCompleted }?.earnedOn == Device.day(0))
     #expect(deck.achievements.first { $0.id == .firstGoldStreak }?.unlocks == .badgeGoldStreak && deck.achievementsEarned == state.progression.achievements.count)
     #expect(deck.name == .untitled && deck.titles.allSatisfy { $0.earnedOn == nil && !$0.isDisplayed })
-    #expect(deck.shields == ShieldStanding(available: 0, cap: 3 * Ruleset.v1.shields.capPerQuest), "hero-standing.service.ts:55-59: Optional keeps no streak")
+    #expect(deck.shields == ShieldStanding(available: 0, cap: 3 * Ruleset.v1.shields.capPerQuest), "Optional keeps no streak")
     #expect(deck.momentum == .measured(try #require(state.days[Device.day(2)]?.momentum)) && deck.activeDays == 2 && deck.questsCompleted == 3)
     #expect(deck.crown?.periodStart == Device.day(2) && deck.hp == state.days[Device.day(2)]?.hp)
   }
 
-  /// `synced-hero-provider.ts:141-153`.
   @Test func shouldSayWhichCosmeticsAreEquippedOwnedAffordableShortOrAnAchievementsOnly() async throws {
     let device = try Device()
     try await device.createStandardQuests()
@@ -92,11 +91,10 @@ struct HeroReadTests {
     let back = try await device.load(ComingBack.self, ComingBackQuery())
     #expect(back.reason == .returner && back.choices == [.keepOneQuestToday, .reviewWeek])
     #expect(back.returner == ReturnerStanding(lastActiveDate: Device.day(0), daysAbsent: 8, shieldTarget: Device.routine, shieldTargetName: "Run", shieldPending: false))
-    #expect(back.shields.available == 1 && back.recentlyMissed.first?.misses.count == RecentMisses.windowDays, "lib/sync/projection.ts:983-1001")
+    #expect(back.shields.available == 1 && back.recentlyMissed.first?.misses.count == RecentMisses.windowDays)
     #expect(try await device.load(HeroDeck.self, HeroDeckQuery()).comingBack == .returner)
   }
 
-  /// `synced-hero-provider.ts:110-138,161-165`.
   @Test func shouldOfferTheChoicesForEachReason() {
     #expect(ComingBack.choices(for: nil, claimed: false) == [])
     #expect(ComingBack.choices(for: .comeback, claimed: false) == [.keepComebackQuest, .reviewWeek])

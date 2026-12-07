@@ -4,7 +4,6 @@ import Observation
 import ShadowAppShell
 import ShadowStore
 
-/// TurnProposalCard.tsx:55-108: suggested changes reviewed one by one, re-read on every commit so a synced decision or a conflict shows at once.
 @MainActor
 @Observable
 final class ChatProposalCardModel {
@@ -83,10 +82,8 @@ final class ChatProposalCardModel {
     if expanded.contains(index) { expanded.remove(index) } else { expanded.insert(index) }
   }
 
-  /// A passage rewrite opens on its diff (TurnProposalCard.tsx:127).
   func isExpanded(_ op: ChatOp) -> Bool { op.isPassageRewrite != expanded.contains(op.index) }
 
-  /// TurnProposalCard.tsx:87-107: the selected indexes, named explicitly, so a one-way door the author selected is reachable at all.
   func apply() async {
     guard canApply else { return }
     let indexes = selected
@@ -111,7 +108,6 @@ final class ChatProposalCardModel {
     revert.open(.proposals([proposal]))
   }
 
-  // TurnProposalCard.tsx:181
   var applyTitle: String {
     guard declinedCount > 0 else { return String(localized: "Apply", table: "ChatCards") }
     return String(localized: "Apply \(selected.count) selected", table: "ChatCards")

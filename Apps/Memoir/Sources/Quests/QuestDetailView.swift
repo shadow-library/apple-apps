@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// `features/quests/quest-detail-screen.tsx`: a quest's standing, history, rules and load, with edit, duplicate and delete.
 struct QuestDetailView: View {
   @State private var model: QuestDetailModel
   @Environment(\.dismiss) private var dismiss
@@ -247,7 +246,6 @@ struct QuestDetailView: View {
     }
   }
 
-  /// `loadSummary` and `loadShare` (`fixture-provider.ts:603-616`).
   private func loadCard(_ load: QuestLoad, quest: QuestSnapshot) -> some View {
     ShadowCard {
       VStack(alignment: .leading, spacing: Spacing.space3) {
@@ -283,7 +281,6 @@ struct QuestDetailView: View {
     }
   }
 
-  /// `outcomeTone` (`quest-presenters.ts:62-67`).
   private func intent(of state: QuestLogState?) -> ShadowBadgeIntent {
     switch state {
     case .completed: .success

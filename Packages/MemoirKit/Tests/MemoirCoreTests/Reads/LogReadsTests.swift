@@ -11,7 +11,6 @@ struct LogReadsTests {
   private static let today = MoneyReadsFixture.date("2026-11-21")
   private static let quest = MoneyReadsFixture.id(900)
 
-  /// `journalWordCount` and `journalExcerpt` (`lib/data/quick-logs.rules.ts:115-134`).
   @Test func shouldCountJournalWordsAndCutExcerptsAsTheWeb() {
     #expect(JournalText.wordCount("**Bold** move _today_\n- item one\n> a quote\n## Heading here") == 9)
     #expect(JournalText.wordCount("   \n ") == 0)
@@ -45,7 +44,6 @@ struct LogReadsTests {
     #expect(journal.onThisDay == OnThisDay(year: 2025, entry: MoneyReadsFixture.id(4), excerpt: "Last year, same day"))
   }
 
-  /// `meals` (`lib/sync/synced-quick-log-provider.ts:223-253`): blank days are not zero, and presets by use.
   @Test func shouldReadMealsWithAFourteenDayAverageOverLoggedDaysOnly() async throws {
     let stores = try MemoirStores.openInMemory()
     let soup = MealPresetRecord(id: MoneyReadsFixture.id(20), name: "Soup", calories: 300, mealType: .known(.cooked))
@@ -132,7 +130,6 @@ struct LogReadsTests {
     #expect(weight.sevenDayAverage == nil && weight.ninetyDayChange == nil)
   }
 
-  /// `SIDE_QUEST_DAILY_REWARD_LIMIT` and `nextSideQuestReward` (`quick-logs.rules.ts:102,192-197`), as replay's `logSideQuest` grants them.
   @Test func shouldCapSideQuestRewardsAtThreeADay() async throws {
     let horizon = MoneyReadsFixture.stamp(Self.today, hour: 20)
     let stores = try MemoirStores.openInMemory(projection: try MemoirReconciler(appVersion: "1", horizon: { horizon }))
@@ -154,7 +151,6 @@ struct LogReadsTests {
     #expect(sideQuests.loggedThisMonth == 5)
   }
 
-  /// `deriveCapAdvisory` (`lib/data/entry-caps.ts:16-33`).
   @Test func shouldAdviseAtEightyPercentAndAtTheLimitWithoutBlocking() async throws {
     #expect(EntryCapAdvisory(module: .meals, used: 79).level == .clear)
     #expect(EntryCapAdvisory(module: .meals, used: 80).level == .approaching)

@@ -9,16 +9,10 @@ import ShadowJobs
 import ShadowStore
 import SwiftUI
 
-/// "Plan next chapter" (apps/novel-forge-web/src/features/plan-card/PlanStart.tsx:34-124, opened from the "Plan chapter N" chip of
-/// features/chat/ChatColumn.tsx:556-559, 732-751, 997-1010), then the plan job's progress and the plan cards it stages. The reference sends the author's
-/// line to the chat; natively it asks `JobEngine.requestPlan` for the job, which the runtime's backlog runs, and the card it stages has no chat, so its
-/// only place in a thread is here, where its Waiting on you line scrolls (`reveal`). Not ported: the chat's suggested directions (ChatColumn passes none),
-/// "Write it myself" (an empty chapter in the editor), and "Write the plan myself", whose empty card can't be filled in until a staged card can be edited.
 struct PlanStart: View {
   let context: NovelContext
   /// Changes each time Waiting on you asks for the plan cards.
   let reveal: Int
-  /// chat-view.ts:631: the chip waits while a turn runs or Forge's question waits for an answer.
   let isBusy: Bool
   @Environment(JobRuntimes.self) private var runtimes
   @Environment(AIServices.self) private var services
@@ -137,7 +131,6 @@ struct PlanStart: View {
     }
   }
 
-  // ChatColumn.tsx:558, chat-view.ts:537
   private func chip(_ next: Int) -> some View {
     Button {
       failure = nil
@@ -153,7 +146,6 @@ struct PlanStart: View {
     .accessibilityIdentifier(ChatAccessibilityID.planStartChip)
   }
 
-  // PlanStart.tsx:39-65 and :113-116, with ChatColumn.tsx:997-1001 ("Not now")
   private func panel(_ next: Int, runtime: JobRuntime?) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
       Text("What happens in chapter \(next)", tableName: "PlanCard").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
@@ -264,7 +256,6 @@ struct PlanStart: View {
     }
   }
 
-  /// chat-view.ts:625-629: Forge's newest reply asked a question the author has not written after.
   static func awaitsAnswer(_ messages: [ChatTranscriptMessage]) -> Bool {
     awaitsAnswer(
       marks: messages.compactMap { message in
@@ -366,12 +357,10 @@ nonisolated struct PlanStartSnapshot: Equatable, Sendable {
       changesAt: changes.min(), cards: cards, cardsUnavailable: waiting.isUnavailable)
   }
 
-  /// ChatColumn.tsx:322-325 with chat-view.ts:631: the chip waits while the chat is busy and while the next chapter is being planned.
   func offersChip(isBusy: Bool) -> Bool { next != nil && !isBusy && !isPlanning }
 
   private static func isOpen(_ job: ChapterJob) -> Bool { [.queued, .running].contains(job.status.phase) }
 
-  /// apps/novel-forge-server/src/common/next-chapter.ts:11 over the chapters with a draft and the final ones, as PlanRequests reads it.
   static func nextWritable(_ rows: [ChapterRow]) -> Int {
     ChapterSequence.nextWritable(draftChapters: rows.filter { $0.stage != .planned }.map(\.chapter), finalizedChapters: rows.filter { $0.stage == .final }.map(\.chapter))
   }
@@ -395,7 +384,6 @@ final class PlanStartModel {
   private(set) var isRequesting = false
   var needsProvider = false
   private(set) var refusal: PresentedError?
-  /// PlanCard.tsx:91: every plan card listed here since the panel appeared, so a saved or discarded one stays with its status, as in the reference's thread.
   private(set) var cards: [UUID] = []
   private let observer = ReadObserver<PlanStartSnapshot>()
 
@@ -427,7 +415,6 @@ final class PlanStartModel {
     refusal = nil
   }
 
-  /// PlanStart.tsx:45-48: the chapter shown as next, with the author's line, if any, as their own intent. A refusal keeps the panel and the line open.
   @discardableResult
   func plan(using requester: Requester?, providerReady: Bool = true) async -> Bool {
     guard !isRequesting, let chapter = state.value?.next else { return false }

@@ -19,7 +19,6 @@ public enum ChapterPlanError: ShadowError {
   case engine(JobEngineError)
   case store(StoreError)
 
-  // apps/novel-forge-server/src/classes/app-error-code.ts:40-43
   public var code: String {
     switch self {
     case .notNextChapter: "PLN_006"
@@ -51,7 +50,6 @@ public enum ChapterPlanError: ShadowError {
   }
 }
 
-/// The card a plan was asked for from: the reference's action context (action-jobs.ts:27-30).
 public struct ChapterPlanOrigin: Sendable, Equatable {
   public var session: UUID
   public var message: UUID?
@@ -74,7 +72,6 @@ public enum ChapterPlanSteer: Sendable, Equatable {
   case none
   /// Words the author wrote for this plan themselves, read as their intent unless they hedge it.
   case author(String)
-  /// What a chat card asked for: its intent holds only where the author's own messages in that chat state it (plan-job.service.ts:96).
   case card(intent: String?, direction: String?, origin: ChapterPlanOrigin)
 }
 
@@ -103,7 +100,6 @@ public struct ChapterPlanReceipt: Sendable, Equatable {
   public let droppedIntent: String?
 }
 
-/// What a plan job plans: the payload holds this alone, the origin rides beside it (plan-job.service.ts:117-123).
 struct PlanJobInput: Sendable, Equatable {
   var chapter: Int
   var intent: String?
@@ -167,9 +163,6 @@ struct PlanAssessment: Sendable {
 }
 
 extension JobEngine {
-  /// apps/novel-forge-server/src/modules/actions/action-job.service.ts:87-101: only the next writable chapter (PLN_006), one plan at a time (PLN_009), an empty
-  /// plan only where none is (PLN_007), the steer checked against the author's words. The same plan asked again while it runs answers that job; once it settled,
-  /// its next run. The job is only requested: the caller runs it.
   @concurrent
   public func requestPlan(_ request: ChapterPlanJobRequest) async throws(ChapterPlanError) -> ChapterPlanReceipt {
     let now = clock.now()
@@ -224,7 +217,6 @@ enum PlanRequests {
     return inner
   }
 
-  // apps/novel-forge-server/src/common/next-chapter.ts:11, from the lifecycle as reconciled
   static func nextWritableChapter(novel: UUID, in transaction: ReadTransaction) throws(ChapterPlanError) -> Int {
     let table = ChapterLifecycleEntry.databaseTableName
     let entries: Derived<[ChapterLifecycleEntry]>
@@ -240,7 +232,6 @@ enum PlanRequests {
     return ChapterSequence.nextWritable(draftChapters: entries.filter { $0.draft != nil }.map(\.chapter), finalizedChapters: entries.filter(\.isFinal).map(\.chapter))
   }
 
-  /// plan-job.service.ts:30-33, read where the card is staged: a draft written while the plan was made moves the story past the chapter it planned.
   static func requireStillNext(novel: UUID, chapter: Int, in transaction: borrowing WriteTransaction) throws(ChapterPlanError) {
     let next: Int
     do {
@@ -252,7 +243,6 @@ enum PlanRequests {
     guard next == chapter else { throw .outOfDate(chapter: chapter, next: next) }
   }
 
-  // apps/novel-forge-server/src/modules/actions/chapter-plan.service.ts:46-49
   static func planExists(novel: UUID, chapter: Int, in transaction: ReadTransaction) throws(ChapterPlanError) -> Bool {
     guard let ref = try? ChapterPlanRecord.ref(novel: novel, chapter: chapter) else { return false }
     let reading: RecordReading<ChapterPlanRecord>
@@ -292,7 +282,6 @@ enum PlanRequests {
     }
   }
 
-  // apps/novel-forge-server/src/modules/actions/plan-job.service.ts:106-114; a job of the same plan was answered before this as the one already running.
   private static func requireNoOtherPlan(novel: UUID, chapter: Int, at now: LeaseInstant, in transaction: ReadTransaction) throws(ChapterPlanError) {
     let activity: JobActivity
     do {
@@ -305,8 +294,6 @@ enum PlanRequests {
     throw .anotherPlanRunning(chapter: running.chapter ?? chapter)
   }
 
-  /// The reference's authoring claim (job.service.ts:144, authoring-claim.ts:28) refuses a plan while any authoring job of the novel holds it; natively only a
-  /// generate job open for the chapter being planned refuses it.
   static func requireNoGeneration(novel: UUID, chapter: Int, at now: LeaseInstant, in transaction: ReadTransaction) throws(ChapterPlanError) {
     let activity: JobActivity
     do {
@@ -318,7 +305,6 @@ enum PlanRequests {
     if generating.contains(chapter) { throw .chapterBeingWritten(chapter: chapter) }
   }
 
-  // apps/novel-forge-server/src/modules/actions/action-job.service.ts:91
   private static func steering(_ steer: ChapterPlanSteer, in transaction: ReadTransaction) throws(ChapterPlanError) -> PlanSteer {
     guard let rule = QuoteRule.shared else { throw .steeringUnavailable }
     switch steer {
@@ -332,8 +318,6 @@ enum PlanRequests {
     }
   }
 
-  /// plan-job.service.ts:43-72 over the chat of the message the card answered. Messages take their transcript position and cards the order they were staged in
-  /// (the first-writer-wins card clock, then the id), the append order every replica agrees on, for the reference's serial ids.
   static func authorMessages(for origin: ChapterPlanOrigin, in transaction: ReadTransaction) throws(ChapterPlanError) -> [String] {
     guard let message = origin.message else { return [] }
     do {

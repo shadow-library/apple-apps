@@ -5,7 +5,6 @@ import ShadowStore
 extension ThreadField: FieldName {}
 extension PromiseStatusMember: FieldName {}
 
-// apps/novel-forge-server/src/database/schemas/story.ts:25,27
 public struct ThreadProgress: Sendable, Equatable {
   public var state: StoredEnum<ThreadStatus>
   public var chapter: Int?

@@ -1,6 +1,5 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/prompts/generation.prompt.ts:42
 let chapterGenerationVersion = "2.12.0"
 
 struct ChapterGenerationInput: Equatable, Sendable {
@@ -11,7 +10,6 @@ struct ChapterGenerationInput: Equatable, Sendable {
   var guidance: String
 }
 
-// apps/novel-forge-server/src/modules/ai/prompts/generation.prompt.ts:20
 func chapterGenerationSystem(_ target: ResolvedWordTarget) -> String {
   let wordTargetMin = target.min.enUSGrouped
   let wordTargetAim = target.aim.enUSGrouped
@@ -36,7 +34,6 @@ func chapterGenerationSystem(_ target: ResolvedWordTarget) -> String {
     """#
 }
 
-// apps/novel-forge-server/src/modules/ai/prompts/generation.prompt.ts:46
 func chapterGenerationRequest(_ input: ChapterGenerationInput, target: ResolvedWordTarget) -> ChapterPromptRequest {
   let messages = [
     PromptMessage(.system, chapterGenerationSystem(target)),

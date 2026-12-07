@@ -5,7 +5,6 @@ import ShadowStore
 extension SecretField: FieldName {}
 extension CluesAndTermsMember: FieldName {}
 
-// apps/novel-forge-server/src/database/schemas/knowledge.ts:162,170 judges the clues against the terms
 public struct CluesAndTerms: Sendable, Equatable {
   public var clues: [String]?
   public var terms: [String]?
@@ -37,7 +36,6 @@ extension CluesAndTerms: JSONRepresentable {
   }
 }
 
-// apps/novel-forge-server/src/database/schemas/knowledge.ts:150
 public struct SecretRecord: RemovableRecord {
   public static let kind = NovelForgeKind.secret
 

@@ -7,8 +7,6 @@ import ShadowJobs
 import ShadowStore
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chapter-workspace/WorkspaceStrip.tsx:14-24 with the status pill of chapters/ChapterWorkspace.tsx:288-298: the chapter's
-/// status chip, then a line per job of the chapter in flight or failed, with its actions.
 struct ChapterWorkspaceStrip: View {
   let context: NovelContext
   let chapter: Int

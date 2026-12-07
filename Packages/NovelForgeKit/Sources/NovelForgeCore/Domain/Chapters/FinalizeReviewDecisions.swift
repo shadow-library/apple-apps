@@ -4,7 +4,6 @@ import ShadowJobs
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/classes/app-error-code.ts:295-308
 public enum FinalizeAnswerError: ShadowError, Equatable {
   case noReview
   case preparing
@@ -64,10 +63,7 @@ extension FinalizeReviewChain {
   }
 }
 
-/// The author's answers to a finalize review (apps/novel-forge-server/src/modules/finalize-review/finalize-review.service.ts:346-394). Each answer is a decision
-/// record keyed by the head revision and the item, naming the change it answered by digest; an automatic keep is never written as one (decision 4).
 enum FinalizeReviewDecisions {
-  // finalize-review.service.ts:346
   static func decide(
     novel: UUID, chapter: Int, item key: String, decision: FinalizeDecision, edit: OrderedJSONObject? = nil, reason: String? = nil,
     in transaction: inout WriteTransaction
@@ -92,7 +88,6 @@ enum FinalizeReviewDecisions {
     return answer
   }
 
-  /// finalize-review.service.ts:368: every routine item still open is kept, each as the author's own answer.
   static func keepRoutine(novel: UUID, chapter: Int, in transaction: inout WriteTransaction) throws(FinalizeAnswerError) -> Int {
     let (head, review) = try openReview(novel: novel, chapter: chapter, in: transaction)
     let open = review.items.filter { $0.item.map { $0.triage == .routine && $0.decision == nil } ?? false }
@@ -103,7 +98,6 @@ enum FinalizeReviewDecisions {
     return open.count
   }
 
-  /// finalize-review.service.ts:382, each category once in the order given; the reviews already read keep what they kept.
   static func setAutoKeep(novel: UUID, categories: [FinalizeCategory], in transaction: inout WriteTransaction) throws(DomainError) -> [FinalizeCategory] {
     try transaction.requireNovel(novel)
     var seen = Set<FinalizeCategory>()
@@ -114,8 +108,6 @@ enum FinalizeReviewDecisions {
     return autoKeep
   }
 
-  /// finalize-review.service.ts:564-578 over stored reads: the head's review in force, refused once the chapter is final, while its read is still to come or
-  /// failed, and when only other revisions were read.
   static func openReview(novel: UUID, chapter: Int, in transaction: borrowing WriteTransaction) throws(FinalizeAnswerError) -> (head: String, review: FinalizeReviewChain.Resolved)
   {
     let head = try domain { () throws(DomainError) in

@@ -9,7 +9,7 @@ enum ChatFixtureError: Error {
 
 enum ChatFixture {
   static func load(_ name: String) throws -> OrderedJSON {
-    let text = String(decoding: try ReferenceFixture.data("chat-policies/\(name)"), as: UTF8.self)
+    let text = String(decoding: try FixtureFile.data("chat-policies/\(name)"), as: UTF8.self)
     return try OrderedJSON(parsing: text)
   }
 }
@@ -134,7 +134,7 @@ struct PassageFixture: Decodable {
   let render: [RenderCase]
 
   static func load() throws -> PassageFixture {
-    try ReferenceFixture.decode(PassageFixture.self, from: "chat-policies/passage.json")
+    try FixtureFile.decode(PassageFixture.self, from: "chat-policies/passage.json")
   }
 }
 

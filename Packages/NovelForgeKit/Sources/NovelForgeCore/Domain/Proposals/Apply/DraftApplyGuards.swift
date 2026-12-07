@@ -17,8 +17,6 @@ extension DraftHandlers {
     try reading(chapter) { () throws(DomainError) in try transaction.draft(novel: novel, chapter: chapter) }
   }
 
-  /// draft.handler.ts:40, :44, :120, :124: a final chapter, or one at or behind the story cursor, is canon (RFN_010). The cursor is the latest final chapter
-  /// as the lifecycle reconciled it, as a plan write's (PLN_005); the chapter's own canon is read from its record. Returns the lifecycle it read.
   @discardableResult
   static func requireAheadOfCanon(novel: UUID, chapter: Int, in transaction: borrowing WriteTransaction) throws(ApplyError) -> [ChapterLifecycleEntry] {
     let (entries, locked) = try reading(chapter) { () throws(DomainError) -> ([ChapterLifecycleEntry], Bool) in
@@ -31,8 +29,6 @@ extension DraftHandlers {
     return entries
   }
 
-  /// apps/novel-forge-server/src/common/next-chapter.ts:18 over the drafts as this transaction leaves them: `entries` is the lifecycle reconciled at its
-  /// start, so a draft an earlier change of the same apply created or removed is read from its record.
   static func requireStartsNext(novel: UUID, chapter: Int, entries: [ChapterLifecycleEntry], in transaction: borrowing WriteTransaction) throws(ApplyError) {
     try reading(chapter) { () throws(DomainError) in
       var drafts = Set(entries.filter { $0.draft != nil }.map(\.chapter))

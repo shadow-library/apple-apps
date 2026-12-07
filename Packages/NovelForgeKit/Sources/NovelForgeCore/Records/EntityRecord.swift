@@ -4,26 +4,22 @@ import ShadowStore
 
 extension EntityField: FieldName {}
 
-// apps/novel-forge-server/src/database/schemas/knowledge.ts:39
 public enum EntitySignificance: String, CaseIterable, Sendable {
   case major
   case minor
 }
 
-// apps/novel-forge-server/src/database/schemas/knowledge.ts:40
 public enum EntityOrigin: String, CaseIterable, Sendable {
   case extracted
   case seeded
   case generated
 }
 
-// apps/novel-forge-server/src/database/schemas/knowledge.ts:53
 public enum EntityWikiVisibility: String, CaseIterable, Sendable {
   case `default`
   case hidden
 }
 
-// apps/novel-forge-server/src/database/schemas/knowledge.ts:55
 public struct EntityRecord: RemovableRecord {
   public static let kind = NovelForgeKind.entity
 

@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// The currencies the vault uses (`enabledCurrencies`, `account.service.ts:164-165`): the home currency always, and the others the owner spends in.
 struct EnabledCurrenciesView: View {
   @State private var model: SettingsModel
 

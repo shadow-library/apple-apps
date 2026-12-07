@@ -5,7 +5,6 @@ struct KnowledgeComplianceMerge: Equatable, Sendable {
 }
 
 enum KnowledgeCompliance {
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:288
   static func merge(_ compliance: JudgeCompliance?, prescan: [KnowledgeLeakIssue], forbidden: [DisclosureFact] = []) -> KnowledgeComplianceMerge {
     let judgeIssues = compliance.flatMap { $0.compliant ? nil : $0.issues } ?? []
     let issues = prescan.map { "\"\($0.term)\" exposes [\($0.factKey)] — \($0.excerpt)" } + judgeIssues
@@ -16,7 +15,6 @@ enum KnowledgeCompliance {
     )
   }
 
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:302
   static func writerSafeFindings(prescan: [KnowledgeLeakIssue], judgeIssues: [String], forbidden: [DisclosureFact]) -> [GenerationFinding] {
     writerSafeLeakLines(prescan: prescan.map { PrescanLeak(factKey: $0.factKey, term: $0.term) }, judgeIssues: judgeIssues, forbidden: forbidden)
       .map { GenerationFinding(severity: .soft, text: $0) }

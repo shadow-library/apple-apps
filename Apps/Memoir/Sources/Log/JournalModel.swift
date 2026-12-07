@@ -3,7 +3,6 @@ import MemoirCore
 import Observation
 import ShadowAppShell
 
-/// `features/quick-logs/journal-screen.tsx`: today's entry with an optional mood, the entries with search, and the writing rail.
 @MainActor
 @Observable
 final class JournalModel {

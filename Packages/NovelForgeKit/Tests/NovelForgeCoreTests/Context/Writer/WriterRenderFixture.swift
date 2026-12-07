@@ -285,5 +285,5 @@ struct WriterRenderFixture: Decodable {
   var brief: [BriefCase]
   var writingStyle: [StyleCase]
 
-  static let shared = Result { try ReferenceFixture.decode(WriterRenderFixture.self, from: "writer-pack-render/writer-pack-render.json") }
+  static let shared = Result { try FixtureFile.decode(WriterRenderFixture.self, from: "writer-pack-render/writer-pack-render.json") }
 }

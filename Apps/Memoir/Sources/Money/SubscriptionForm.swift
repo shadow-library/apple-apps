@@ -5,8 +5,6 @@ import ShadowAppShell
 import ShadowCore
 import ShadowStore
 
-/// memoir-web `SubscriptionEntryPanel`: name, amount, currency, frequency, next due date, category and the reminder; editing and deleting are native, as
-/// is the budget every cycle's expense counts in.
 @MainActor
 @Observable
 final class SubscriptionForm {
@@ -103,7 +101,6 @@ final class SubscriptionForm {
 
   var categories: [CategoryEntry] { options.categories(including: category) }
 
-  /// memoir-web lets a new subscription start today at the earliest; an edited one's next due date stays after its latest confirmed cycle.
   var earliestDue: LocalDate? {
     guard isEditing else { return options.today }
     return lastConfirmed?.adding(days: 1)
@@ -124,7 +121,6 @@ final class SubscriptionForm {
 
   var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  /// memoir-web: "Enter a name" once something only blank is typed.
   var nameIssue: String? {
     guard !name.isEmpty, trimmedName.isEmpty else { return nil }
     return String(localized: "Enter a name", table: "Money")
@@ -214,7 +210,6 @@ final class SubscriptionForm {
     let reminderLead: SubscriptionReminderLead
     let budget: UUID?
 
-    /// memoir-web takes the billing day from the next due date (`finance.provider.ts:284`).
     func record(id: UUID) -> SubscriptionRecord {
       SubscriptionRecord(
         id: id, name: name, amountMinor: amountMinor, currency: currency, frequency: .known(frequency), customIntervalDays: customIntervalDays,

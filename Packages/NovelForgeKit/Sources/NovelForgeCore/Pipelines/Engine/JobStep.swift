@@ -39,8 +39,6 @@ typealias WriterPackBuilder =
     pack: WriterPack, disclosure: WriterDisclosurePolicy, sources: WriterDisclosureSources
   )
 
-/// `VaultStore.writerPack`, keeping the sources of the policy the pack was scrubbed by.
-// apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:193-226
 func vaultWriterPack(_ store: VaultStore) -> WriterPackBuilder {
   { novel, chapter, options throws(WriterPackError) in
     let load: WriterPackLoad

@@ -78,7 +78,6 @@ private func lockedReveals(_ reveals: [ScheduledReveal], chapter: Int) -> [Sched
   reveals.filter { isRevealLocked($0, chapter: chapter) }
 }
 
-// apps/novel-forge-server/src/modules/ai/context/canon-guard.ts:344
 func sanitiseBriefReveals(_ brief: PlannedChapter, chapter: Int, reveals: [ScheduledReveal]) throws(DisclosureError) -> (brief: PlannedChapter, sanitised: [RevealViolation]) {
   var state = Sanitiser(subject: "chapter \(chapter)", reveals: lockedReveals(reveals, chapter: chapter))
   guard let firstReveal = state.reveals.first else { return (brief, []) }

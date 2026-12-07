@@ -40,7 +40,6 @@ struct ProseScanner: Sendable {
     unescapedPipe = try JSRegex(#"(?<!\\)\|"#)
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:150
   func paragraphs(in text: String) -> [ProseParagraph] {
     let lines = linesOf(text)
     var paragraphs: [ProseParagraph] = []
@@ -61,7 +60,6 @@ struct ProseScanner: Sendable {
     return paragraphs
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:25
   private func linesOf(_ text: String) -> [Line] {
     let units = text.jsCodeUnits
     var lines: [Line] = []
@@ -74,7 +72,6 @@ struct ProseScanner: Sendable {
     return lines
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:36
   private func indentOf(_ text: String) -> Int {
     var width = 0
     for scalar in text.unicodeScalars {
@@ -89,18 +86,15 @@ struct ProseScanner: Sendable {
     return width
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:46
   private func isBlank(_ line: Line?) -> Bool {
     guard let line else { return true }
     return blank.test(line.text)
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:50
   private func startsBlock(_ text: String) -> Bool {
     sceneBreak.test(text) || heading.test(text) || fence.test(text) || quote.test(text)
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:54
   private func tableCells(_ row: String) -> [String] {
     var text = row.jsTrim()
     if text.jsStartsWith("|") { text = text.jsSlice(1) }
@@ -108,7 +102,6 @@ struct ProseScanner: Sendable {
     return text.jsSplit(unescapedPipe)
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:61
   private func startsTable(_ lines: [Line], at index: Int) -> Bool {
     let header = lines.line(at: index)?.text ?? ""
     let delimiter = lines.line(at: index + 1)?.text ?? ""
@@ -117,7 +110,6 @@ struct ProseScanner: Sendable {
     return delimiterCells.allSatisfy { delimiterCell.test($0) } && delimiterCells.count == tableCells(header).count
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:68
   private func tableEnd(_ lines: [Line], from: Int) -> Int {
     var last = from + 1
     while !isBlank(lines.line(at: last + 1)), let next = lines.line(at: last + 1) {
@@ -127,7 +119,6 @@ struct ProseScanner: Sendable {
     return last
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:79
   private func fenceEnd(_ lines: [Line], from: Int, marker: String) -> Int {
     let character = marker.jsCharAt(0) == "`" ? "`" : "~"
     guard let closing = try? JSRegex("^ {0,3}\(character){\(marker.jsLength),}[ \\t]*$") else { return lines.count - 1 }
@@ -135,7 +126,6 @@ struct ProseScanner: Sendable {
     return lines.count - 1
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:85
   private func indentedCodeEnd(_ lines: [Line], from: Int) -> Int {
     var last = from
     for index in (from + 1)..<max(lines.count, from + 1) {
@@ -147,7 +137,6 @@ struct ProseScanner: Sendable {
     return last
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:96
   private func quoteEnd(_ lines: [Line], from: Int) -> Int {
     var last = from
     while !isBlank(lines.line(at: last + 1)), let next = lines.line(at: last + 1) {
@@ -157,7 +146,6 @@ struct ProseScanner: Sendable {
     return last
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:106
   private func listEnd(_ lines: [Line], from: Int) -> Int {
     var last = from
     for index in (from + 1)..<max(lines.count, from + 1) {
@@ -172,7 +160,6 @@ struct ProseScanner: Sendable {
     return last
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:119
   private func paragraphEnd(_ lines: [Line], from: Int) -> Int {
     var last = from
     while !isBlank(lines.line(at: last + 1)), let next = lines.line(at: last + 1) {
@@ -183,7 +170,6 @@ struct ProseScanner: Sendable {
     return last
   }
 
-  // packages/sdk/src/prose-paragraphs.ts:130
   private func blockEnd(_ lines: [Line], from: Int) -> Int {
     let text = lines[from].text
     if let marker = fence.exec(text)?.groups.first.flatMap({ $0 }), !marker.isEmpty { return fenceEnd(lines, from: from, marker: marker) }

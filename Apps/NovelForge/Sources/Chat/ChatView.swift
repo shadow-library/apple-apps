@@ -127,7 +127,6 @@ private struct ChatSessionMenu: View {
   }
 }
 
-/// Rename, archive or unarchive, and delete (apps/novel-forge-web/src/routes/novels/$novelId/chat.tsx:310-320).
 struct ChatSessionActions: View {
   let model: ChatNovelModel
   let session: UUID
@@ -231,7 +230,6 @@ private struct ChatSessionDialogs: ViewModifier {
   }
 }
 
-/// The centred state before a chat exists (apps/novel-forge-web/src/features/chat/ChatColumn.tsx:1022-1027): its first message creates the chat.
 struct ChatStartScreen: View {
   @Bindable var model: ChatNovelModel
 
@@ -264,7 +262,6 @@ struct ChatStartScreen: View {
   }
 }
 
-/// apps/novel-forge-web/src/features/chat/chat-view.ts:635-638
 struct ChatHero: View {
   let novelTitle: String?
   let mode: ChatSessionMode

@@ -3,7 +3,6 @@ import ShadowText
 
 private let recentChapterCount = 3
 
-// apps/novel-forge-server/src/modules/ai/context/sections.ts:29 (AssembledPack) as an outline call reads it
 struct OutlinePack: Equatable, Sendable {
   let chapter: Int
   let volumeKey: String?
@@ -15,17 +14,11 @@ struct OutlinePack: Equatable, Sendable {
   let renderedVolatile: String
   let rendered: String
 
-  // context-assembler.service.ts:129
   static let budget = 32_000
-  // context-assembler.service.ts:132
   static let timelineCap = 2_500
 }
 
 extension OutlinePack {
-  /// What the planner reads before it plans `request.chapter`: the volume goal, the last summaries, how the previous chapter ended, the decision ledger, the author's
-  /// plans for later, the whole catalog and, when `recalled` is given, the prose and lore retrieval found for the volume goal. Every section but the retrieved
-  /// two is required, so only those are evicted to fit the budget; the catalog is cut to what the other required sections leave.
-  // apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:587 (forOutline)
   static func assemble(_ world: OutlineWorld, _ request: OutlineRequest, recalled: RetrievalResults? = nil) throws(OutlineLoadError) -> OutlinePack {
     let chapter = request.chapter
     let previous = chapter - 1
@@ -84,7 +77,6 @@ extension OutlinePack {
       rendered: joinSections(budgeted.fitting.filter { $0.segment == .stable } + budgeted.fitting.filter { $0.segment != .stable }))
   }
 
-  /// context-assembler.service.ts:660: the first line of the current volume's objective, or nil when that line is empty and nothing is searched for.
   static func retrievalQuery(_ world: OutlineWorld, _ request: OutlineRequest) -> String? {
     guard let objective = volume(world, request).current?.objective, let line = objective.jsSplit("\n").first, !line.isEmpty else { return nil }
     return line
@@ -99,7 +91,6 @@ extension OutlinePack {
     return (key, key.flatMap { key in world.volumes.first { $0.volumeKey.jsEquals(key) } })
   }
 
-  // context-assembler.service.ts:667,671
   private static func recalledLines(_ hits: [RetrievalHit]) -> String {
     hits.enumerated().map { index, hit in "\(index + 1). [\(hit.outlineLabel)] \(hit.text)" }.joined(separator: "\n\n")
   }

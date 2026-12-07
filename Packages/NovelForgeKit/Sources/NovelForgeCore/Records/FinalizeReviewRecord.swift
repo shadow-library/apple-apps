@@ -6,9 +6,6 @@ import ShadowStore
 extension FinalizeReviewMember: FieldName {}
 extension FinalizeReviewItemMember: FieldName {}
 
-/// apps/novel-forge-server/src/database/schemas/finalize-review.ts:84-113 without the answer; `proposed` keeps the shape `ProposedChange` reads
-/// (modules/finalize-review/finalize-review-items.ts:14), and `autoDecision` is the keep buildReviewItems made on its own. The key is kept precomposed, as the
-/// decision key that answers it is. An automatic keep lives only here, never as a decision record: a whole-value answer from a stale device would override a skip.
 public struct StoredFinalizeItem: Sendable, Equatable {
   public var key: String
   public var position: Int
@@ -78,9 +75,6 @@ extension StoredFinalizeItem: JSONRepresentable {
   }
 }
 
-/// apps/novel-forge-server/src/database/schemas/finalize-review.ts:50-82, appended only once an attempt has read it out, so it is always ready; its id is its
-/// attempt's, which makes one per attempt. The author's answers are finalize decision records, keyed by revision and item key so they outlive a re-read.
-/// Appending an id that exists throws, so a resumed attempt appends in its checkpoint transaction or reads `read(id:)` first.
 public struct FinalizeReviewRecord: ChapterAppendedRecord {
   public static let kind = NovelForgeKind.finalizeReview
   public static let novelMember = FinalizeReviewMember.novel

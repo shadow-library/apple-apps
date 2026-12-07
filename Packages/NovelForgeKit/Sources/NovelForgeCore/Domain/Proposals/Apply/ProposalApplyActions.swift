@@ -19,9 +19,6 @@ struct ProposalActionResult: Sendable, Equatable {
 }
 
 extension ProposalApply {
-  /// proposal-apply.service.ts:261-281 for one selected action, in a transaction of its own after the content committed, so its guards read the lifecycle
-  /// the content left. A thrown `.action` abandons the transaction; the caller then settles the change as failed in another. The action's effect and its
-  /// settled change commit together, so a change read as settled is an action that took effect and never runs again.
   static func runAction(
     proposal id: UUID, index: Int, novel: UUID, caller: ProposalActionCaller, in transaction: inout WriteTransaction
   ) throws(ProposalApplyError) -> ProposalActionStep {
@@ -46,7 +43,6 @@ extension ProposalApply {
     }
   }
 
-  /// proposal-apply.service.ts:263-266, :276-279: settles a pending action as failed; returns the outcome the change holds afterwards.
   static func failAction(proposal id: UUID, index: Int, novel: UUID, failure: ProposalChangeFailure, in transaction: inout WriteTransaction) throws(ProposalApplyError)
     -> StoredEnum<ProposalChangeStatus>
   {
@@ -126,9 +122,6 @@ extension ProposalApply {
 }
 
 extension VaultStore {
-  /// proposal-apply.service.ts:109-230: the content of the selection, its change records and the decision commit together; the selected actions then run
-  /// in index order, each in its own transaction, and once one fails the rest are settled as skipped while the content stays applied. The actions write
-  /// unrestricted only as far as `context` allows, and their job requests read other devices' leases at `leases`, the job engine's clock.
   public func applyProposal(_ id: UUID, selection: ApplySelection, context: ProposalApplyContext, leases: LeaseClock) async throws(ProposalApplyError)
     -> ProposalApplyOutcome
   {

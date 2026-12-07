@@ -2,7 +2,6 @@ import MemoirCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// Titles are earned, never chosen: unearned ones are not listed at all, so there is nothing to aim at (`titles-panel.tsx`).
 struct HeroTitlesSection: View {
   let deck: HeroDeck
   let model: HeroModel

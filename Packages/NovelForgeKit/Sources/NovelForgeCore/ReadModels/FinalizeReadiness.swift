@@ -14,7 +14,6 @@ public struct FinalizeReadinessQuery: Sendable, Hashable {
   }
 }
 
-/// One reason finalize refuses the chapter, in finalizeRefusals' order (apps/novel-forge-server/src/modules/generation/finalize-refusals.ts:35-46).
 public enum FinalizeBlocker: Hashable, Sendable {
   case draftNotFound
   case draftUnreadable(EntityRef)
@@ -38,7 +37,6 @@ public enum FinalizeBlocker: Hashable, Sendable {
   }
 
   public var message: String {
-    // apps/novel-forge-server/src/classes/app-error-code.ts:81-84
     if case .openBlockingFindings(let chapter, _) = self {
       return "Chapter \(chapter) has a blocking review finding still open — change the text, dismiss the finding or approve over it before finalizing"
     }
@@ -64,10 +62,6 @@ public enum FinalizeBlocker: Hashable, Sendable {
   }
 }
 
-/// What finalize would answer for the chapter now (generation.service.ts:635-640), from the lifecycle, the final set and the chapter's finalize reviews; a
-/// fault that could change the answer makes it unavailable, which is not ready. The reference's authoring claim (JOB_002) has no counterpart: no device holds
-/// a novel, and a chapter whose generate job is open is not approved. FIN_002 and FIN_003 need validation reports, which are not ported. A finalize review
-/// record whose index row is faulted on its own is not seen, which can only show an older read of the same revision or none.
 public struct FinalizeReadiness: ReadModel {
   public let blockers: Derived<[FinalizeBlocker]>
   public let faults: [ReadFault]
@@ -106,7 +100,6 @@ public struct FinalizeReadiness: ReadModel {
       blockers.append(refusal)
     }
     let summaryBlank = content.summary?.jsTrim().isEmpty ?? true
-    // common/finalize-gate.ts:21-24: an isolated chapter needs its summary and a non-empty continuation state.
     if content.isolated, summaryBlank || (content.state ?? [:]).isEmpty { blockers.append(.notFinalizable(chapter: chapter)) }
     if !content.isolated, summaryBlank { blockers.append(.summaryMissing(chapter: chapter)) }
     if case .reveal(let violations)? = entry.planStale { blockers.append(.planReveals(chapter: chapter, violations: violations)) }
@@ -133,16 +126,12 @@ public struct FinalizeReadiness: ReadModel {
   }
 }
 
-/// The finalize review gate over stored reads (finalize-review-gate.ts:47-59): each revision's latest read, the head's last, answers carried along the chain.
 enum FinalizeReviewChain {
   static func precedes(_ first: AppendedEntry<FinalizeReviewRecord>, _ second: AppendedEntry<FinalizeReviewRecord>) -> Bool {
     guard first.clock == second.clock else { return first.clock < second.clock }
     return first.record.ref < second.record.ref
   }
 
-  /// One read per revision, its latest, oldest first and ending with the head's: a read stored after the head's last one never flows into it, as the reference
-  /// carries answers only from the reviews before the one it stores (finalize-review.service.ts:518-561). Empty when the head has no read. A job keeps its first
-  /// read of its revision (the pipeline appends no second), so a duplicate another device's attempt appended later never replaces the review the author answered.
   static func chain(_ reads: [AppendedEntry<FinalizeReviewRecord>], head: String) -> [AppendedEntry<FinalizeReviewRecord>] {
     var kept = Set<[String]>()
     var latest = [String: AppendedEntry<FinalizeReviewRecord>]()

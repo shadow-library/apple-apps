@@ -31,8 +31,6 @@ private func doNotPropose(_ entries: [ChatPackLedgerEntry]) -> [String] {
 }
 
 extension ChatPack {
-  /// Rejected ideas and the alternatives a decision passed over reach the model only as things never to offer again.
-  // apps/novel-forge-server/src/modules/ledger/ledger-sections.ts:60 (renderLedger)
   static func renderLedger(_ all: [ChatPackLedgerEntry]) -> String {
     let entries = all.filter { NotebookTopics.isVisibleInNotebook($0.topic) }
     let blocks = [
@@ -44,8 +42,6 @@ extension ChatPack {
     return blocks.isEmpty ? emptyLedger : blocks.joined(separator: "\n\n")
   }
 
-  /// The active ledger carries the author's decisions and do-not-propose list, so it is required and never evicted to fit a budget.
-  // apps/novel-forge-server/src/modules/ledger/ledger-sections.ts:101 (ledgerSection)
   static func ledgerSection(_ all: [ChatPackLedgerEntry], segment: ChatPackSegment = .stable) -> ChatPackSection {
     let rendered = renderSection("ledger", renderLedger(all))
     let refs = all.filter { NotebookTopics.isVisibleInNotebook($0.topic) }.map { "ledger:\($0.topic)" }.jsUnique()

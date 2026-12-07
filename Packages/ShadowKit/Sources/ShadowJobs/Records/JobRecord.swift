@@ -95,7 +95,6 @@ public enum JobRecords {
     return .requested(JobRecord(request: request, cancel: cancel ?? .none))
   }
 
-  /// A succeeded job keeps its outputs (apps/novel-forge-server/src/modules/jobs/job.service.ts:351-355).
   public static func cancel(_ ref: EntityRef, in transaction: inout WriteTransaction) throws(JobRecordError) -> JobCancelOutcome {
     guard let snapshot = try JobSnapshot.load(ref, in: transaction) else { throw .jobNotFound(ref) }
     if snapshot.attempts.contains(where: { $0.outcome == .succeeded }) { return .alreadySucceeded }

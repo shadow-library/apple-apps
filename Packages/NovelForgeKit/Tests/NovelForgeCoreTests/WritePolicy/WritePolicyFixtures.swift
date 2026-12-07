@@ -57,7 +57,7 @@ struct QuoteTextFixture: Decodable {
   let quotes: [QuoteCase]
 
   static func load() throws -> QuoteTextFixture {
-    try ReferenceFixture.decode(QuoteTextFixture.self, from: "write-policy/text.json")
+    try FixtureFile.decode(QuoteTextFixture.self, from: "write-policy/text.json")
   }
 }
 
@@ -167,7 +167,7 @@ struct WritePolicyFixture: Decodable {
   let cases: [WritePolicyCase]
 
   static func load() throws -> WritePolicyFixture {
-    try ReferenceFixture.decode(WritePolicyFixture.self, from: "write-policy/policy.json")
+    try FixtureFile.decode(WritePolicyFixture.self, from: "write-policy/policy.json")
   }
 }
 

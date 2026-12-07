@@ -76,10 +76,8 @@ struct ProgressNextChapter: Equatable, Sendable {
   var brief: Brief?
 }
 
-// apps/novel-forge-server/src/common/progress.ts:1
 let progressTopicPrefix = "progress."
 
-// apps/novel-forge-server/src/common/progress.ts:3
 func progressKeyFromTopic(_ topic: String) -> String? {
   topic.jsStartsWith(progressTopicPrefix) ? topic.jsSlice(progressTopicPrefix.jsLength) : nil
 }
@@ -89,7 +87,6 @@ private func overrideKind(_ payload: JSONValue?) -> ProgressOverrideKind? {
   return ProgressOverrideKind.allCases.first { $0.rawValue.jsEquals(status) }
 }
 
-// apps/novel-forge-server/src/common/progress.ts:30
 func progressOverridesFrom<ID>(_ entries: [ProgressOverrideEntry<ID>]) -> [JSString: ProgressOverride<ID>] {
   var overrides: [JSString: ProgressOverride<ID>] = [:]
   for entry in entries {
@@ -126,7 +123,6 @@ private struct ProgressCheck {
   }
 }
 
-// apps/novel-forge-server/src/common/progress.ts:73
 private let progressChecks: [ProgressCheck] = [
   ProgressCheck(.premise, "Premise", "The one- or two-line idea the chat and every later decision build on.") { filled($0.premise) },
   ProgressCheck(.protagonist, "Protagonist", "Who the reader follows; scenes and knowledge are written from their point of view.") { filled($0.protagonistKey) },
@@ -146,10 +142,8 @@ private let progressChecks: [ProgressCheck] = [
   ),
 ]
 
-// apps/novel-forge-server/src/common/progress.ts:95
 let progressItemKeys: [ProgressItemKey] = progressChecks.map(\.key)
 
-// apps/novel-forge-server/src/common/progress.ts:101
 func computeProgress<ID>(_ fields: ProgressFields, overrides: [JSString: ProgressOverride<ID>]) -> [ProgressItem<ID>] {
   progressChecks.filter { $0.appliesWhile(fields) }.map { check in
     if let override = overrides[JSString(check.key.rawValue)] {
@@ -168,7 +162,6 @@ extension ProgressOverrideKind {
   }
 }
 
-// apps/novel-forge-server/src/common/progress.ts:125
 func progressFieldsFrom(_ project: ProgressProjectFields, volumeObjectives: [String?], next: ProgressNextChapter) -> ProgressFields {
   ProgressFields(
     premise: project.premise,

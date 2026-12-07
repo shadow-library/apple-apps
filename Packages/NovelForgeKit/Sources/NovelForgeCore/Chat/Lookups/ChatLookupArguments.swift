@@ -17,7 +17,6 @@ struct ChatLookupIssue: Equatable, Sendable {
 struct ChatLookupArgumentError: Error, Equatable, Sendable {
   let issues: [ChatLookupIssue]
 
-  // chat-lookup.service.ts:83
   var text: String { "error: \(issues.map(\.text).joined(separator: "; "))" }
 }
 
@@ -42,7 +41,6 @@ enum ChatLookupRequest: Equatable, Sendable {
     }
   }
 
-  // planner-only-guard.ts:13 reads the parsed arguments
   var plannerGuardArguments: OrderedJSON? {
     guard case .bibleDocument(let section, let slug) = self else { return nil }
     return .object(OrderedJSONObject([(key: "section", value: .string(section.rawValue)), (key: "slug", value: .string(slug))]))
@@ -50,7 +48,6 @@ enum ChatLookupRequest: Equatable, Sendable {
 }
 
 extension ChatLookupName {
-  // the zod schemas in apps/novel-forge-server/src/modules/ai/tools/tools/*.tool.ts: unknown keys are stripped, every issue is collected, then the refinement runs
   func parse(_ arguments: OrderedJSONObject) throws(ChatLookupArgumentError) -> ChatLookupRequest {
     var reader = ArgumentReader(fields: arguments)
     let request: ChatLookupRequest?
@@ -200,7 +197,6 @@ private struct ArgumentReader {
   }
 }
 
-// tools/search-lore.tool.ts:9: /^[a-z0-9_]{1,64}$/i, where `$` ends the string and a case-insensitive ASCII class takes no other letter
 private func loreKindPattern(_ text: String) -> Bool {
   guard (1...64).contains(text.jsLength) else { return false }
   return text.utf8.allSatisfy { ($0 >= 0x30 && $0 <= 0x39) || ($0 >= 0x41 && $0 <= 0x5a) || ($0 >= 0x61 && $0 <= 0x7a) || $0 == 0x5f }

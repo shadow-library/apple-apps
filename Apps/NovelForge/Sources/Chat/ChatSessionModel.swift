@@ -47,7 +47,6 @@ final class ChatSessionModel {
   var consentRequest: AIConsentRequest?
   var needsProvider = false
   var notice: ChatNotice?
-  /// What a message with no recorded mode follows: the novel's, standard unless known unrestricted (chat-selection.ts:22).
   var novelMode = ContentMode.standard
   /// The novel's offer, read when it is shown or a message is sent, so a change of AI settings or of the age confirmation holds at once.
   @ObservationIgnored var offering: () -> ChatReplyOffer = { .none }
@@ -116,7 +115,6 @@ final class ChatSessionModel {
     }
   }
 
-  /// ChatColumn.tsx:455-456: text, or comments alone, and never a comment on a passage that changed or while the mode is being saved.
   var canSendDraft: Bool {
     let hasWords = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !composer.chips.isEmpty
     return !isBusy && !isTurnActive && hasWords && !composer.hasStaleChips && composer.switching == nil
@@ -160,7 +158,6 @@ final class ChatSessionModel {
     generation += 1
   }
 
-  /// chat-session.service.ts:116-129 reads the latest page before a position; the window grows instead, so earlier messages stay live.
   func loadEarlier() {
     window += ChatTranscript.pageSize
     generation += 1
@@ -266,7 +263,6 @@ final class ChatSessionModel {
     return false
   }
 
-  /// ChatColumn.tsx:399-406, :449: a refusal names one chapter at most, so the sent passages are anchored again to tell which changed.
   private func refused(_ error: ChatTurnError, passages: [ChatTurnPassage]) async {
     composer.refused(error)
     guard case .passage(let code, _) = error, code == "CHT_009" else { return }

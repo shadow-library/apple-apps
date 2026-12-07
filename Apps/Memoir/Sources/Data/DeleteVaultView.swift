@@ -3,8 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// "Delete Your Data" (`features/settings/delete-screen.tsx`): what would be erased and what stays, two statements, the typed word, then the last
-/// question.
 struct DeleteVaultView: View {
   @Environment(MemoirVaultDeletion.self) private var deletion: MemoirVaultDeletion?
   @State private var model: DeleteVaultModel

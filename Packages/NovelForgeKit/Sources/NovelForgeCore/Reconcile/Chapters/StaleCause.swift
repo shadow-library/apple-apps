@@ -1,6 +1,5 @@
 import Foundation
 
-// apps/novel-forge-server/src/common/draft-staleness.ts:9
 let revealStalePrefix = "a reveal in this plan no longer holds: "
 
 /// How an ancestor's prose differs from what a draft rests on; `rewritten` carries the new head's stored source.
@@ -26,7 +25,6 @@ public enum StaleCause: Sendable, Hashable {
     }
   }
 
-  /// The reference's wording where it has one (draft-staleness.ts:46, plan-state.ts:94 and 142, draft-save.ts:16, generation.service.ts:441 and 758).
   public var reason: String {
     switch self {
     case .unrecorded: "the draft does not record what it was written against"

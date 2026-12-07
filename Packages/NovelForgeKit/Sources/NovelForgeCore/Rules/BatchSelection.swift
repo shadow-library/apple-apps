@@ -20,14 +20,12 @@ struct GenerationBatch: Equatable, Sendable {
   }
 }
 
-// apps/novel-forge-server/src/common/batch-selection.ts:19
 func firstUnwrittenChapter(started: Set<Int>, finalized: Set<Int>) -> Int {
   var chapter = 1
   while chapter < Int.max, started.contains(chapter) || finalized.contains(chapter) { chapter += 1 }
   return chapter
 }
 
-// apps/novel-forge-server/src/common/batch-selection.ts:31
 func selectGenerationBatch(_ briefs: [BatchBrief], started: Set<Int>, finalized: Set<Int>, limit: Int) -> GenerationBatch {
   func written(_ chapter: Int) -> Bool { started.contains(chapter) || finalized.contains(chapter) }
   var frontier = 0

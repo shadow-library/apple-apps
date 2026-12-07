@@ -14,7 +14,6 @@ private func lastUser(_ request: ModelRequest) -> String {
   request.messages.last?.text ?? ""
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat.service.ts:268-411 over the store, against a scripted model
 @Suite("Chat turn engine", TestTimeLimit.standard)
 struct ChatTurnEngineTests {
   @Test func shouldRunATurnWithALookupRoundAndStageItsChangesInOneReply() async throws {
@@ -77,7 +76,6 @@ struct ChatTurnEngineTests {
     #expect(try await engine.activity(session: World.session) == .idle)
   }
 
-  // chat.service.ts:375-394
   @Test func shouldRewriteANegationOnceAndStageTheRevisedChangeSet() async throws {
     let book = try await World.book()
     let novel = book.novel
@@ -121,7 +119,6 @@ struct ChatTurnEngineTests {
     #expect(reply.modelCalls?.count == 2)
   }
 
-  // chat.service.ts:285-290: refused before it is saved
   @Test func shouldRefuseAnUnrestrictedMessageTheHardLineHoldsBeforeSavingIt() async throws {
     let book = try await World.book()
     let provider = ScriptedModelProvider()
@@ -138,7 +135,6 @@ struct ChatTurnEngineTests {
     #expect(provider.requests.isEmpty)
   }
 
-  // model-router.service.ts:761-781 and :307: the refused sentence is never shown and the turn fails
   @Test func shouldFailAnUnrestrictedTurnWhoseReplyTheHardLineRefuses() async throws {
     let book = try await World.book()
     let provider = ScriptedModelProvider(calls: [World.reply(("reply", World.text("She waited. The schoolgirl looked sexy in the doorway.")))])
@@ -169,7 +165,6 @@ struct ChatTurnEngineTests {
     #expect(try await engine.activity(session: World.session) == .ended(local))
   }
 
-  // chat.dto.ts:473
   @Test func shouldRefuseAMessageOverTwoHundredThousandCharactersAndAnEmptyOne() async throws {
     let book = try await World.book()
     let engine = try await World.engine(book.store, provider: ScriptedModelProvider())
@@ -204,7 +199,6 @@ struct ChatTurnEngineTests {
     #expect(await handle.outcome() == .failed(TurnFailure(code: ChatTurnFailures.requestTooLargeCode, message: ChatTurnFailures.requestTooLarge)))
   }
 
-  // passage-context.ts:92 and chat.dto.ts:234-264
   @Test func shouldAnchorPassageCommentsAndRefuseOnesThatNoLongerMatch() async throws {
     let book = try await World.book(workspace: true)
     let novel = book.novel
@@ -250,7 +244,6 @@ struct ChatTurnEngineTests {
     #expect(!lastUser(provider.requests[1]).contains(StagingText.fear))
   }
 
-  // chat-compaction.service.ts:118-178 before the turn routes; the fold's ids join the reply
   @Test func shouldFoldTheWindowBeforeTheTurnAndCarryTheFoldsCallIDs() async throws {
     let book = try await World.book()
     let turns = try CompactionWorld.turns(13)

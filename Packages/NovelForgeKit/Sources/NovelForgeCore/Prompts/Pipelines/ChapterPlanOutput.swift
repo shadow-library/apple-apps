@@ -30,7 +30,6 @@ extension BriefScene {
   }
 }
 
-// apps/novel-forge-server/src/modules/ai/schemas/chapter-plan.schema.ts:81
 func chapterPlanIssues(_ plan: PlannedChapter) -> [String] {
   var issues = plan.readerValue.filter { value in !chapterPlanReaderValueChanges.contains { $0.jsEquals(value) } }.map {
     "readerValue '\($0)' is not one of: \(chapterPlanReaderValueChanges.joined(separator: ", "))"
@@ -41,7 +40,6 @@ func chapterPlanIssues(_ plan: PlannedChapter) -> [String] {
   return issues
 }
 
-// apps/novel-forge-server/src/modules/ai/schemas/knowledge-contract.schema.ts:3; JSON Schema reports it as the path and the pattern.
 func chapterPlanKeyIssues(_ plan: PlannedChapter) -> [String] {
   let learns = plan.knowledgeContract?.learns ?? []
   return learns.enumerated().flatMap { index, reveal in
@@ -55,7 +53,6 @@ private func isPlanKey(_ key: String) -> Bool {
   !key.isEmpty && key.unicodeScalars.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "_" }
 }
 
-// apps/novel-forge-server/src/modules/ai/prompts/chapter-plan.prompt.ts:57; `advise` is where the plan's reveal rules run (planAdvice).
 func chapterPlanReview(advise: @escaping @Sendable (PlannedChapter) -> [String] = { _ in [] }) -> StructuredReview {
   StructuredReview(
     postValidate: { data in

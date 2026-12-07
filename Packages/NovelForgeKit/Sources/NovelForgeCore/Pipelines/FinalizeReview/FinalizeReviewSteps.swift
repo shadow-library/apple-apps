@@ -25,9 +25,6 @@ enum FinalizeReviewPipelineError: ShadowError {
   }
 }
 
-/// The finalize_review job (apps/novel-forge-server/src/modules/finalize-review/finalize-review.service.ts:424-467): the continuity call reads the approved
-/// revision, the review it yields is appended once ready, and a standard chapter with nothing left to ask is finalized through `finalize`, whose refusals leave
-/// the review waiting and never fail the job.
 enum FinalizeReviewPipeline {
   static let version = 1
 
@@ -60,7 +57,6 @@ enum FinalizeReviewPipeline {
     try storeCall { () throws(StoreError) in try FinalizeReviewRecord.listing(novel: novel, chapter: chapter, in: transaction) }.records.first { $0.job == job }
   }
 
-  /// The head the input was approved at, or nil once the prose moved past it or the chapter is final (finalize-review.service.ts:430).
   static func approvedHead(_ input: FinalizeReviewJobInput, novel: UUID, chapter: Int, in transaction: borrowing WriteTransaction) throws(DomainError) -> DraftHead? {
     guard try !transaction.isFinal(novel: novel, chapter: chapter), case .live(let head) = try transaction.draft(novel: novel, chapter: chapter),
       input.reads(head.revision, body: head.content.body)
@@ -80,7 +76,6 @@ enum FinalizeReviewPipeline {
   }
 }
 
-/// finalize-review.service.ts:485-492: one continuity call over the approved prose, routed by the chapter's isolation alone.
 struct ExtractStep: JobStep {
   private enum Reading: Sendable {
     case moved
@@ -126,8 +121,6 @@ struct ExtractStep: JobStep {
   }
 }
 
-/// finalize-review.service.ts:494-512, 518-561: the items are built against the novel as the commit reads it and appended, with the attempt's id, in the
-/// checkpoint's transaction, unless this job already appended a review; answers carry over at read time (`FinalizeReviewChain`), never by rewriting a read.
 struct StoreStep: JobStep {
   func run(_ state: JSONValue, in context: JobStepContext) async throws -> AttemptStepOutput {
     let input = try FinalizeReviewPipeline.input(state, step: .store)
@@ -158,9 +151,6 @@ struct StoreStep: JobStep {
   }
 }
 
-/// finalize-review.service.ts:452-467: approving answered everything kept on its own, so a standard chapter whose review in force asks nothing more is finalized;
-/// an isolated one is finalized only by its author (decision 12). Anything that refuses leaves the review waiting, and a resume after the commit finds the
-/// chapter final.
 struct SettleStep: JobStep {
   private enum Settled: Sendable {
     case moved

@@ -105,7 +105,6 @@ private func opWireSchema(_ op: OpType, _ options: OpVocabularyOptions) -> WireS
   return wireObject(properties, required: ["op"] + spec.required.map(\.name))
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/op-wire-schema.ts:95
 struct ChangeSetItemSchema: Sendable, Equatable {
   let ops: [OpType]
   let options: OpVocabularyOptions
@@ -120,5 +119,4 @@ struct ChangeSetItemSchema: Sendable, Equatable {
   var text: String { json.jsonText }
 }
 
-// apps/novel-forge-server/src/modules/notes/organise-plan.ts:63
 let organiseChangeOps: [OpType] = [.bibleDocumentUpsert, .bibleDocumentRemove, .entityUpsert, .entityRemove, .organiseRule]

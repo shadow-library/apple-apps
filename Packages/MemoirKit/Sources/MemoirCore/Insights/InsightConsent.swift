@@ -1,8 +1,6 @@
 import ShadowAI
 import ShadowStore
 
-/// The reference's consent classes (ai-consent.service.ts:16): journal entries, reflections and reason notes, and health-class data. Activity-class metrics
-/// ride the health class, as the reference flags steps and the other Health metrics `is_health` (metric.repository.ts:30-36).
 public enum InsightDataClass: String, CaseIterable, Sendable {
   case journalReflectionReason = "journal_reflection_reason"
   case health
@@ -20,7 +18,6 @@ public enum InsightConsent {
     }
   }
 
-  /// Granting again after a withdrawal is the same write; a withdrawal excludes the class from later reads only (ai.dto.ts:61-65).
   public static func decide(
     _ state: AIConsentState, _ dataClass: InsightDataClass, provider host: String, atMillis: Int64, in transaction: inout WriteTransaction
   ) throws(StoreError) {

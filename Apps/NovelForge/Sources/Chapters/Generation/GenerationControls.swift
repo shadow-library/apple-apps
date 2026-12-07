@@ -5,8 +5,6 @@ import ShadowJobs
 import ShadowStore
 import SwiftUI
 
-/// apps/novel-forge-web/src/components/nf/RegenerateChapter.tsx:20-54 and chapters/ChapterWorkspace.tsx:288-296 (the writing status and its Stop): generate or regenerate
-/// the chapter, follow the run's steps and stop it.
 struct GenerationControls: View {
   let context: NovelContext
   let chapter: Int

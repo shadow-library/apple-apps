@@ -16,7 +16,6 @@ struct EntryCapNote: View {
   }
 }
 
-/// What a save said: the failure in the reference's words, or a short confirmation.
 struct LogSaveFeedback: View {
   let failureTitle: Text
   let failure: PresentedError?

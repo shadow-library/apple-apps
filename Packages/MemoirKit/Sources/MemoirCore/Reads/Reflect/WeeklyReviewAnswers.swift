@@ -2,7 +2,6 @@ import Foundation
 import GRDB
 import ShadowStore
 
-/// memoir-web `REVIEW_PROMPTS` (`lib/data/reflect.derive.ts:101-105`); the app words them.
 public enum ReviewPrompt: String, Sendable, CaseIterable {
   case better
   case change
@@ -23,10 +22,6 @@ public struct ReviewAnswers: Sendable, Hashable {
   public var isComplete: Bool { completedAtMillis != nil }
 }
 
-/// The weekly review's answers and its completion: this device's own, never synced, as memoir-web keeps them in store metadata
-/// (`lib/sync/synced-reflect-provider.ts:116-121,278-288`). `mm_local_review_answer` and `mm_local_review_completion` are created by the first write,
-/// read only after a `tableExists` check, and hold one week, the week under review: a write for a week clears every other week's rows, as the web
-/// replaces a review left over from an earlier week. `clear(in:)` removes them when the vault is deleted.
 public enum WeeklyReviewAnswers {
   static let answerTable = "mm_local_review_answer"
   static let completionTable = "mm_local_review_completion"

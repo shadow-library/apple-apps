@@ -32,8 +32,6 @@ private final class RecordingStarter: Sendable {
   }
 }
 
-/// apps/novel-forge-server/tests/finalize-review/finalize-review.service.spec.ts:12-28: the prose and what its continuity read returns, one unsure update and
-/// two routine ones.
 nonisolated private enum FinalizeScript {
   static let prose = "Mira climbs the tower and the lamp burns cold."
 

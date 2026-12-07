@@ -70,7 +70,6 @@ final class ChatTurnStream: Sendable {
     deliver()
   }
 
-  /// A relay's events, as the trace observes them before the emitter decides what reaches the stream (chat.service.ts:315).
   func relay(_ events: [ReplyStreamEvent]) {
     guard !events.isEmpty else { return }
     let at = now()
@@ -83,7 +82,6 @@ final class ChatTurnStream: Sendable {
     deliver()
   }
 
-  // chat.service.ts:316
   func supersede() {
     state.withLock { state in
       state.emitter.supersedeOnNextDelta()

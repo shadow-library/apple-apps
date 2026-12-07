@@ -32,7 +32,6 @@ enum ChatQuestionAnswerMember: String, CaseIterable, FieldName {
 
 private let passageKind = "passage"
 
-// apps/novel-forge-server/src/database/schemas/refinement.ts:134
 extension ChatPassageContext: JSONRepresentable {
   init?(json: JSONValue) {
     guard let reader = FieldReader<ChatPassageContextMember>(object: json) else { return nil }
@@ -66,7 +65,6 @@ extension ChatPassageContext: JSONRepresentable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat.dto.ts:119
 extension ChatQuestionAnswer {
   init?(stored: JSONValue) {
     guard let reader = FieldReader<ChatQuestionAnswerMember>(object: stored) else { return nil }
@@ -88,7 +86,6 @@ extension ChatQuestionAnswer {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat.dto.ts:138-151
 extension ChatQuestion {
   init?(stored: JSONValue) {
     guard let reader = FieldReader<ChatQuestionMember>(object: stored) else { return nil }
@@ -111,7 +108,6 @@ extension ChatQuestion {
     return fields.json
   }
 
-  // apps/novel-forge-server/src/modules/refinement/chat-question.ts:19-20 and :54
   var isCard: Bool {
     !question.jsTrim().isEmpty && (2...4).contains(answers.count) && answers.allSatisfy { !$0.title.jsTrim().isEmpty }
   }

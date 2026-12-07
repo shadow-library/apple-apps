@@ -1,17 +1,13 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts
 extension ChatPack {
-  // novel-chat-context.ts:378
   private static let plannerOnlyPageNote =
     "(planner-only: says what happens later in the book — look it up to read it; a change drawn from it to anything the chapter writer or readers can see waits for the author’s review)"
 
-  // novel-chat-context.ts:370
   private static func inventoryPart(_ header: String, _ lines: [String], maxTokens: Int, leftOut: String) -> String? {
     lines.isEmpty ? nil : "\(header)\n\(fitLines(lines, maxTokens: maxTokens, leftOut: leftOut))"
   }
 
-  // novel-chat-context.ts:381
   static func renderInventory(
     entities: [ChatPackEntity], pages: [ChatPackPage], facts: [ChatPackFact], milestones: [ChatPackMilestone]
   ) -> String {

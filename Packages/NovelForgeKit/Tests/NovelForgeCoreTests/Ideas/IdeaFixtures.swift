@@ -39,7 +39,7 @@ struct IdeaIdCase: Decodable {
   }
 
   static func load() throws -> [IdeaIdCase] {
-    try ReferenceFixture.decode([IdeaIdCase].self, from: "ideas/ids.json")
+    try FixtureFile.decode([IdeaIdCase].self, from: "ideas/ids.json")
   }
 }
 
@@ -86,7 +86,7 @@ struct IdeaFilterCase: Decodable {
   }
 
   static func load() throws -> [IdeaFilterCase] {
-    try ReferenceFixture.decode([IdeaFilterCase].self, from: "ideas/filter.json")
+    try FixtureFile.decode([IdeaFilterCase].self, from: "ideas/filter.json")
   }
 
   var state: WritePolicyState {
@@ -208,7 +208,7 @@ struct RejectionFixture: Decodable {
   let ledger: [RejectionLedgerCase]
 
   static func load() throws -> RejectionFixture {
-    try ReferenceFixture.decode(RejectionFixture.self, from: "ideas/rejections.json")
+    try FixtureFile.decode(RejectionFixture.self, from: "ideas/rejections.json")
   }
 }
 
@@ -270,7 +270,7 @@ struct NegationFixture: Decodable {
   let requests: [NegationRequestCase]
 
   static func load() throws -> NegationFixture {
-    try ReferenceFixture.decode(NegationFixture.self, from: "ideas/negation.json")
+    try FixtureFile.decode(NegationFixture.self, from: "ideas/negation.json")
   }
 }
 

@@ -1,7 +1,6 @@
 import Foundation
 import MemoirCore
 
-/// The reference's words for onboarding (`features/onboarding/onboarding-screen.tsx`).
 enum OnboardingCopy {
   static func title(_ step: OnboardingStep) -> String {
     switch step {
@@ -16,7 +15,6 @@ enum OnboardingCopy {
     }
   }
 
-  /// `subtitle` (`onboarding-screen.tsx:170-176`), with the steps memoir-web does not have.
   static func subtitle(_ step: OnboardingStep, startsOn: LocalDate.Weekday?, startsToday: Bool, hasQuest: Bool) -> String {
     switch step {
     case .purpose: String(localized: "Only what you choose shows, and Settings can change it later.", table: "Onboarding")
@@ -58,7 +56,6 @@ enum OnboardingCopy {
     }
   }
 
-  /// `defaultFootNote` and `footNote` (`onboarding-screen.tsx:279-287`): the steps with a field show their problem by it instead.
   static func footNote(_ step: OnboardingStep, problem: OnboardingProblem?, in draft: OnboardingDraft) -> String {
     if step == .quest || step == .strictness, let problem { return self.problem(problem, in: draft) }
     return switch step {
@@ -119,7 +116,6 @@ enum OnboardingCopy {
     ("bed-early", String(localized: "Bed by 22:30", table: "Onboarding")),
   ]
 
-  /// `STATS` (`onboarding-screen.tsx:64-69`).
   static func statDescription(_ stat: StatAffinity) -> String {
     switch stat {
     case .body: String(localized: "Movement, sleep, food, strength", table: "Onboarding")
@@ -129,7 +125,6 @@ enum OnboardingCopy {
     }
   }
 
-  /// `STRICTNESS_COSTS` (`onboarding-screen.tsx:73-78`).
   static func cost(_ strictness: Strictness) -> String {
     switch strictness {
     case .optional: String(localized: "no cost, ever", table: "Onboarding")

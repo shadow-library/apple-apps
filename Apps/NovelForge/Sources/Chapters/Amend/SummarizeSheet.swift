@@ -4,8 +4,6 @@ import ShadowDesignSystem
 import ShadowJobs
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chapters/SummarizeDialog.tsx:18-142. An isolated draft's continuation state can be reviewed here but not saved: the core has
-/// no write for it, so only the summary is applied (SummarizeDialog.tsx:66-67 applies both).
 struct SummarizeSheet: View {
   let context: NovelContext
   let autoRun: Bool

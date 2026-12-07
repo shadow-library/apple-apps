@@ -3,7 +3,6 @@ import GRDB
 import ShadowCore
 import ShadowStore
 
-/// One of a day's Comeback events, as the reference's `comeback_events` keys it by date and kind.
 public struct ComebackRow: Hashable, Sendable, FetchableRecord, PersistableRecord {
   public static let databaseTableName = "mm_derived_comeback"
   static let definition = """
@@ -40,7 +39,6 @@ public struct ComebackRow: Hashable, Sendable, FetchableRecord, PersistableRecor
   }
 }
 
-/// An occurrence whose break a streak shield bridged; it stays when the occurrence's log is deleted, as the reference's `shield_consumptions` does.
 public struct ShieldConsumptionRow: Hashable, Sendable, FetchableRecord, PersistableRecord {
   public static let databaseTableName = "mm_derived_shield_consumption"
   static let definition = """

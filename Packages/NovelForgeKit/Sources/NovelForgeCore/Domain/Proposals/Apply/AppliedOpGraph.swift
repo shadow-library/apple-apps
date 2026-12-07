@@ -1,9 +1,6 @@
 import ShadowCore
 import ShadowText
 
-/// apps/novel-forge-server/src/modules/refinement/op-undo.ts:13-67: a change depends on another when it cannot stand without it (names a record only the other
-/// created, or is a page owing its entity type) or wrote a record after it; undo and redo keep each record's changes a stack. An index whose stored op does
-/// not validate never ran, so it is neither a dependent nor a prerequisite.
 struct AppliedOpGraph: Sendable {
   private let ops: [ChangeOp?]
   private let graph: OpGraph
@@ -19,12 +16,10 @@ struct AppliedOpGraph: Sendable {
     position = Dictionary(order.enumerated().map { ($1, $0) }) { first, _ in first }
   }
 
-  /// proposal-revert.service.ts:224: a ref the baseline records as existing, readable or not, was not created by the apply.
   init(ops: [ChangeOp?], baseline: ArtifactStates, order: [Int]) {
     self.init(ops: ops, existing: Set(changeSetRefs(ops.compactMap { $0 }).filter { baseline[$0]?.exists == true }), order: order)
   }
 
-  // op-undo.ts:32
   func dependents(_ index: Int, applied: [Int]) -> [Int] {
     var found = [Int]()
     var grew = true
@@ -40,7 +35,6 @@ struct AppliedOpGraph: Sendable {
     return byPosition(found).reversed()
   }
 
-  // op-undo.ts:48
   func prerequisites(_ index: Int, undone: [Int], applied: [Int]) -> [Int] {
     let kept = applied.filter { $0 != index } + [index]
     return byPosition(undone.filter { $0 != index && (stranded(index, dropped: [$0], kept: kept) || follows(index, $0)) })
@@ -51,7 +45,6 @@ struct AppliedOpGraph: Sendable {
     return graph.stranded(at, dropped: dropped.compactMap { compact[$0] }, kept: kept.compactMap { compact[$0] })
   }
 
-  // op-undo.ts:54
   private func follows(_ later: Int, _ earlier: Int) -> Bool {
     let refs = Set(self.refs(earlier).map { JSString($0) })
     return self.refs(later).contains { refs.contains(JSString($0)) } && at(later) > at(earlier)

@@ -35,7 +35,6 @@ nonisolated enum MoneyText {
     return "\(padded.dropLast(exponent))\(format.decimalSeparator)\(padded.suffix(exponent))"
   }
 
-  /// The amount the empty-amount hint shows, 18.40 in the currency's places, as memoir-web's "for example 18.40".
   static func example(_ currency: CurrencyCode, format: AmountFormat) -> String {
     let exponent = exponent(of: currency) ?? 2
     guard exponent > 0 else { return "18" }

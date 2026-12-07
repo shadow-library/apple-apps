@@ -2,7 +2,6 @@ import NovelForgeCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chapter-workspace/ChecksPanel.tsx:276-414.
 struct FindingCard: View {
   let finding: ReviewFinding
   let remedy: ReviewRemedy?

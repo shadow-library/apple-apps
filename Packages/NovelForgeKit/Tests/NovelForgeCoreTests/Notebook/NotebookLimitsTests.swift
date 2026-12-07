@@ -4,7 +4,6 @@ import Testing
 
 @testable import NovelForgeCore
 
-// apps/novel-forge-server/src/modules/ledger/ledger.dto.ts:68-106
 @Suite("Notebook limits")
 struct NotebookLimitsTests {
   private let novel = NotebookFixture.novel

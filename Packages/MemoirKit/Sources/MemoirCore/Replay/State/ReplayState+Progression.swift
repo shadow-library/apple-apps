@@ -1,6 +1,5 @@
 import Foundation
 
-/// The reference's `ProgressionService` triggers: each folds one event into the counters, then checks both catalogues against the merged snapshot.
 extension ReplayState {
   static let rescheduleReasonWindowDays = 90
 

@@ -10,8 +10,6 @@ import Testing
 @testable import NovelForgeCore
 @testable import ShadowJobs
 
-/// apps/novel-forge-server/tests/finalize-review/finalize-review.service.spec.ts:12-28: the prose, the extraction its continuity call returns, and the one with
-/// nothing to ask.
 enum FinalizeReviewScript {
   static let prose = "Mira climbs the tower and the lamp burns cold."
 

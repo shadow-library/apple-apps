@@ -67,7 +67,7 @@ private struct CompactionFixture: Decodable {
 
 @Suite("Chat compaction parity", TestTimeLimit.standard)
 struct ChatCompactionParityTests {
-  private static let fixture: CompactionFixture? = try? ReferenceFixture.decode(from: "chat-compaction/chat-compaction.json")
+  private static let fixture: CompactionFixture? = try? FixtureFile.decode(from: "chat-compaction/chat-compaction.json")
 
   @Test func shouldReadTheReferenceHistoryBudget() throws {
     let fixture = try #require(Self.fixture)

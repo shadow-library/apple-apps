@@ -4,7 +4,6 @@ import ShadowCore
 import ShadowStore
 
 extension PlanHandlers {
-  /// apps/novel-forge-server/src/modules/refinement/staged-plan.ts:15: the plan as applying `update` would leave it, merged in memory; nothing is written.
   static func stagedPlan(_ update: BriefUpdate, novel: UUID, in transaction: borrowing WriteTransaction) throws(ApplyError) -> ChapterPlanContent {
     let chapter = update.chapter
     let ref = try handlerDomain { () throws(DomainError) in try ChapterRefs.plan(novel: novel, chapter: chapter) }
@@ -18,13 +17,10 @@ extension PlanHandlers {
     return PlanBriefMerge.merged(existing, update, defaults: PlanDefaults(volume: volume, contentMode: nil))
   }
 
-  /// apps/novel-forge-server/src/common/brief-volume.ts:9 over the plan world reconciled at the transaction's start with the plans it has written since. A
-  /// plan this device cannot read is refused only when, with a volume of its own, it would be the nearest.
   static func nearestVolume(to chapter: Int, novel: UUID, in transaction: borrowing WriteTransaction) throws(ApplyError) -> String? {
     let world = try handlerDomain { () throws(DomainError) in try transaction.planWorld(novel: novel, chapter: chapter) }
     var volumes = [Int: String?]()
     for planned in world.chapters { volumes.updateValue(planned.volume, forKey: planned.chapter) }
-    // a final chapter whose canon cannot be read leaves the world without its volume, though the reference reads that chapter's plan
     var unreadable = Set(world.plans + world.unreadablePlans).subtracting(volumes.keys)
     for (written, reading) in try plansWritten(novel: novel, in: transaction) {
       switch reading {

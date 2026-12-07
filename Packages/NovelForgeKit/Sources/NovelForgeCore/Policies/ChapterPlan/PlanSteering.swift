@@ -37,12 +37,10 @@ private func steerText(_ text: String?) -> String? {
 }
 
 extension QuoteRule {
-  // apps/novel-forge-server/src/modules/actions/plan-job.service.ts:74
   fileprivate func bare(_ text: String) -> String {
     normaliseForQuote(text).jsReplace(bareEdges, "")
   }
 
-  // apps/novel-forge-server/src/modules/actions/plan-job.service.ts:79
   func intentStatedIn(_ intent: String, message: String) -> Bool {
     let needle = bare(intent)
     if needle.isEmpty { return false }
@@ -51,7 +49,6 @@ extension QuoteRule {
     return (whole || contained) && !quoteIsTentative(needle, message)
   }
 
-  // apps/novel-forge-server/src/modules/actions/plan-job.service.ts:96
   func planSteer(intent: String?, direction: String?, authorMessages: [String]) -> PlanSteer {
     let said = steerText(intent)
     let chosen = steerText(direction)
@@ -61,8 +58,6 @@ extension QuoteRule {
   }
 }
 
-// apps/novel-forge-server/src/modules/actions/plan-job.service.ts:43
-// Int ids must be an ordinal following append order, consistent across replicas.
 func authorMessagesFor(_ origin: PlanCardOrigin, messages: [PlanChatMessage], proposals: [PriorProposal]) -> [String] {
   guard let sessionId = origin.sessionId, !sessionId.isEmpty, let messageId = origin.messageId else { return [] }
   guard let answered = messages.first(where: { $0.id == messageId }) else { return [] }

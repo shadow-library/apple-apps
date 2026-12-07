@@ -50,7 +50,6 @@ struct TodayBoardTests {
     #expect(refused.map { outcomes[$0.id] } == [.refused(.rescheduleUnavailable), .refused(.postponeUnavailable), .superseded], "replay agrees with each block")
   }
 
-  /// `quest-presenters.ts:73`, `quest-actions.tsx:259,266`: a closed day keeps only the log's edits, though replay would still take a late completion.
   @Test func shouldOfferOnlyTheLogEditsOnAClosedDay() async throws {
     let device = try Device()
     try await device.createStandardQuests()
@@ -88,8 +87,6 @@ struct TodayBoardTests {
     #expect(outcomes[complete.id] == .refused(.notStarted(Device.day(2))) && outcomes[move.id] == .applied)
   }
 
-  /// `quest-commands.service.ts:65-66`: two reschedules of a quest dated in the seven days ending on the occurrence; past the cap an accepted one is a
-  /// postpone and an unaccepted one is handed back.
   @Test func shouldHoldTheRescheduleCapOverTheSevenDaysEndingOnTheOccurrence() async throws {
     let device = try Device()
     try await device.createStandardQuests()
@@ -161,7 +158,7 @@ struct TodayBoardTests {
     try await device.walk(to: Device.day(1))
     let board = try await device.board(Device.day(1))
     #expect(board.occurrences.isEmpty && board.lock.lock == .unavailable(.nothingToLock) && board.lock.unlock == .unavailable(.notLocked))
-    #expect(board.nextScheduled == NextOccurrence(quest: Device.routine, name: "Weekly review", date: Device.day(7)), "fixture-provider.ts:331-337")
+    #expect(board.nextScheduled == NextOccurrence(quest: Device.routine, name: "Weekly review", date: Device.day(7)))
   }
 
   @Test func shouldSayAShieldBridgesTheBreakAndThatAGentleDayCostsNoHP() async throws {
@@ -191,7 +188,6 @@ struct TodayBoardTests {
     #expect(after.recovery?.complete == .unavailable(.recoveryClosed(.completed)) && after.comingBack == .comeback)
   }
 
-  /// `hero-standing.service.ts:64-77`: the share of the Crown's granted XP its breaks left standing.
   @Test func shouldReportTheCrownKeptSoFarAsTheRemainderOfTheGrant() async throws {
     let device = try Device()
     try await device.createStandardQuests()

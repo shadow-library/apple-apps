@@ -13,7 +13,6 @@ enum ProposalDiagnosticMember: String, CaseIterable, FieldName {
   case data
 }
 
-// apps/novel-forge-server/src/database/schemas/refinement.ts:154
 public enum ProposalKind: String, CaseIterable, Sendable {
   case chat
   case hub
@@ -25,7 +24,6 @@ public enum ProposalKind: String, CaseIterable, Sendable {
   case organise
 }
 
-// apps/novel-forge-server/src/database/schemas/refinement.ts:7
 public enum ProposalDiagnosticKind: String, CaseIterable, Sendable {
   case pooling
   case giveAway = "give_away"
@@ -169,7 +167,6 @@ extension ProposalDiagnostic: JSONRepresentable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/proposal.service.ts:160-175, written once when the proposal is staged
 public struct ProposalCard: Sendable, Equatable {
   public let novel: UUID
   public let session: UUID?
@@ -258,9 +255,6 @@ extension ProposalCard: JSONRepresentable {
   }
 }
 
-/// apps/novel-forge-server/src/modules/refinement/proposal-apply.service.ts:186-197; the first applier's provenance, never a guard for undo. `selected` lists the
-/// indexes that apply recorded changes for, so an index whose record has not arrived yet is never mistaken for a declined one. The per-op `sources` live only
-/// here, in the first applier's object: a concurrent applier's sources are not kept.
 public struct ProposalApplication: Sendable, Equatable {
   public let selected: [Int]
   let postState: ArtifactStates
@@ -396,8 +390,6 @@ extension ProposalRecord {
     return .raised(try transaction.set(ref, [ProposalField.decision.rawValue: StoredEnum.known(dismissal.decision).json]))
   }
 
-  /// apps/novel-forge-server/src/modules/refinement/proposal-apply.service.ts:119 (RFN_002): only a pending proposal is applied. The change records are written
-  /// before the decision, so any prefix of this device's log that holds the decision holds every change it selected.
   static func recordApply(
     _ ref: EntityRef, changes: [ProposalChangeRecord], postState: ArtifactStates, sources: [StoredEnum<OpSource>]? = nil, automatic: Bool,
     in transaction: inout WriteTransaction

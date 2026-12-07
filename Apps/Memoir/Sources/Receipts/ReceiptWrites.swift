@@ -17,7 +17,6 @@ nonisolated struct ReceiptAttachment: Sendable, Equatable {
   let scanned: Bool
 }
 
-/// memoir-web attaches a receipt only while an expense is first saved (`expense-entry-panel.tsx:316`), as the core keeps a saved expense's receipt fixed.
 nonisolated enum ReceiptWrites {
   /// Puts the image first, so the record that names it can never point at nothing, then writes the receipt record, the expense naming it and, when the
   /// owner used the scan, `receipt.scan` in one main-store write. The blob's name goes into the record verbatim, within moments of the put. A budget the

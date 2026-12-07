@@ -18,9 +18,6 @@ public struct QuestListQuery: Sendable, Hashable {
   }
 }
 
-/// `adherenceOf` over the 30 days ending on the open day (`lib/data/reflect.derive.ts:131-170`, `lib/sync/projection.ts:225-245`): a partial holds
-/// half an occurrence, and a postponed or rescheduled one is counted where it moved to, not where it was planned. Fewer than three counted
-/// occurrences give no ratio.
 public struct QuestListAdherence: Sendable, Hashable {
   public static let windowDays = 30
   public static let minimumOccurrences = 3
@@ -142,8 +139,6 @@ public struct QuestTotals: Sendable, Hashable {
   }
 }
 
-/// The quest's share of the week (`fixture-provider.ts:603-633`): days a week it runs (every `n` days runs ⌈7 / n⌉ times, a weekly quest on its days
-/// whatever its interval, a monthly one 12/52 and, where the reference has none, a yearly one 1/52) times its usual length, against every active quest's.
 public struct QuestLoad: Sendable, Hashable {
   public let daysPerWeek: Fraction
   public let weeklyMinutes: Fraction

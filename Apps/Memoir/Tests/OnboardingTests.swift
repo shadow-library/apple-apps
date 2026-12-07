@@ -24,7 +24,7 @@ struct OnboardingDraftTests {
     #expect(draft.orderedScheduledDays == [.tuesday, .saturday])
     draft.recurrence = .count
     draft.timesPerWeek = 3
-    #expect(draft.orderedScheduledDays == [.monday, .wednesday, .friday], "SPREAD_DAYS, onboarding-screen.tsx:75-83")
+    #expect(draft.orderedScheduledDays == [.monday, .wednesday, .friday])
     draft.timesPerWeek = 2
     #expect(draft.orderedScheduledDays == [.tuesday, .friday])
   }

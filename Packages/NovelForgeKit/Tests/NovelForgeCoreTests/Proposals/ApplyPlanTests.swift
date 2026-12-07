@@ -44,7 +44,6 @@ struct ApplyPlanTests {
     "volume:a": present("va"), "milestone:m": present("mm"), "entity:x": .missing, "volume:b": present("vb"), "fact:f": present("ff"), "milestone:n": present("mn"),
   ])
 
-  // apps/novel-forge-server/src/modules/refinement/apply/apply-rules.ts:13-16, proposal-apply.service.ts:173
   @Test func shouldRunRemovalsLastVolumesThenMilestonesThenActions() throws {
     let ops = try stored(Self.mixed)
     let plan = try ApplyPlanner.plan(ops, baseline: Self.mixedStates, current: Self.mixedStates, selection: .whole)
@@ -65,7 +64,6 @@ struct ApplyPlanTests {
     #expect(try ApplyPlanner.refs(of: ops, selection: .indexes([3, 7])) == [])
   }
 
-  // proposal-apply.service.ts:241-247
   @Test func shouldRefuseAnEmptyOrOutOfRangeSelection() throws {
     let ops = try stored(Self.mixed)
     for selection in [ApplySelection.indexes([]), .indexes([8]), .indexes([-1]), .indexes([0, 8])] {
@@ -73,7 +71,6 @@ struct ApplyPlanTests {
     }
   }
 
-  // proposal-apply.service.ts:148-160, 302-321; the F11a rules: a missing, undecodable or unreadable entry conflicts the whole apply
   @Test func shouldConflictTheWholeApplyOnAnyMismatch() throws {
     let ops = try stored(Self.mixed)
     let cases: [(baseline: ArtifactState?, current: ArtifactState?)] = [
@@ -130,7 +127,6 @@ struct ApplyPlanTests {
     #expect(results.first { $0.index == 0 }?.source == .quoted)
   }
 
-  // proposal-apply.service.ts:73-80, 172-177, 305-317
   @Test func shouldLandAChaptersRewritesAsOneCallAndCompareOnlyTheirDraftsExistence() throws {
     let ops = try stored(
       """
@@ -197,7 +193,6 @@ struct ApplyPlanTests {
         == .conflicted([BaselineMismatch(ref: "entity:am\u{e9}lie", expected: .unreadable, actual: present("a"), indexes: [0])]))
   }
 
-  // content-op-handlers.ts:15-26
   @Test func shouldSendEveryContentOpToItsHandlerFile() {
     let expected: [OpType: ContentHandlerFile] = [
       .premiseUpdate: .story, .volumeUpsert: .story, .volumeRemove: .story, .factUpsert: .story, .factRemove: .story, .milestoneUpsert: .story, .milestoneRemove: .story,

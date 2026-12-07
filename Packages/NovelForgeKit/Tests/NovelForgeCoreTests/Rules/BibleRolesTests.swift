@@ -12,7 +12,6 @@ struct BibleRolesTests {
     return try #require(Pages.summaries(of: [PageRecord(novel: novel, section: section, slug: slug, content: content)]).first)
   }
 
-  // platform/apps/novel-forge-web/src/lib/bible-topics.ts:249 lists the stages in the manifest's order (bible-manifest.ts:27)
   @Test func shouldFileADocumentCoveringSeveralRolesUnderTheEarliestStage() throws {
     let pages = [
       try page(.world, "the-guilds", "The Guilds"), try page(.lore, "history-of-cities", "History"), try page(.project, "premise", "Premise", body: "  "),
@@ -25,7 +24,6 @@ struct BibleRolesTests {
   }
 }
 
-// apps/novel-forge-server/src/modules/bible/document/bible-document.service.ts:40
 struct PageExcerptTests {
   private let novel = UUID()
 

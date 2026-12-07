@@ -3,7 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-/// The closed set a suggestion may propose, each a field the owner can already edit on a quest (guardrails.ts:23).
 public enum InsightSuggestionKind: String, CaseIterable, Hashable, Sendable {
   case shiftTime = "shift_time"
   case adjustDuration = "adjust_duration"
@@ -52,9 +51,6 @@ public struct InsightSuggestion: Sendable, Hashable, StoredValue {
   }
 }
 
-/// One answered insight, kept in the store of the highest class its context held. Its id derives from the job, so a step that ran again after storing it
-/// finds it instead of asking the model twice; every field is first writer wins, and the owner can only dismiss it. It records no guardrail status, so a
-/// crisis handoff leaves no mark in the owner's data (guardrails.ts:152-157).
 public struct InsightRecord<Class: MetricClass>: IdentifiedRecord, RemovableMemoirRecord {
   public static var kind: MemoirKind { MemoirKind.insight(Class.syncClass) }
   public static var idDomain: String { "com.shadow.library.memoircore.insight" }
@@ -115,8 +111,6 @@ public struct InsightRecord<Class: MetricClass>: IdentifiedRecord, RemovableMemo
   }
 }
 
-/// The owner's one standing question, asked every night at `minuteOfDay` in the account's zone (ai_scheduled_queries; bootstrap.ts:124-125). It keeps the
-/// local date and minute it was set at, so no night whose minute had already passed then is ever run for it.
 public struct InsightScheduleRecord: NaturalKeyRecord {
   public static let kind = MemoirKind.insightSchedule
   public static let defaultMinuteOfDay = 120

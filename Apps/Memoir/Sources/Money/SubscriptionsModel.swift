@@ -4,8 +4,6 @@ import Observation
 import ShadowAppShell
 import ShadowStore
 
-/// A subscription's record writes with their commands, in the caller's main-store write: the record carries the owner's words and terms, the command
-/// names it by id (`subscription.create`, `.update`, `.delete`), and the reference's checks on the terms and `AmountLimits` run before either is written.
 nonisolated enum SubscriptionWrites {
   static func create(_ subscription: SubscriptionRecord, issuer: CommandIssuer, in transaction: inout WriteTransaction) throws {
     try AmountLimits.check(subscription.amountMinor, currency: subscription.currency, requiresPositive: true)
@@ -35,7 +33,6 @@ nonisolated enum SubscriptionWrites {
     try issuer.issue(.subscriptionDelete(RecordReference(id: id)), in: &transaction)
   }
 
-  /// memoir-web `FIN_004` when the subscription is gone.
   private static func present(_ id: UUID, in transaction: borrowing WriteTransaction) throws -> SubscriptionRecord {
     switch try SubscriptionRecord.read(id: id, in: transaction) {
     case .readable(let entry) where !entry.isRemoved: return entry.record
@@ -45,8 +42,6 @@ nonisolated enum SubscriptionWrites {
   }
 }
 
-/// memoir-web `SubscriptionsScreen`: every subscription by next due date with its due state and monthly cost, the coming month's charges and the days
-/// two renew together; a due cycle is confirmed by hand and a subscription paused or resumed.
 @MainActor
 @Observable
 final class SubscriptionsModel {

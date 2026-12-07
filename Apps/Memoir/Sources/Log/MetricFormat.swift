@@ -1,8 +1,6 @@
 import Foundation
 import MemoirCore
 
-/// How a metric's values are shown and typed (`metricDisplay`, `metricInputValue`, `readMetricEntry` in `quick-logs.rules.ts`). Water is kept in
-/// millilitres and shown and typed in litres; a duration is kept in whole minutes and typed in hours, except workout minutes, typed in minutes.
 nonisolated enum MetricFormat {
   static func isTypedInMinutes(_ metric: MetricDescriptor) -> Bool { metric.builtin == .workoutMinutes }
 

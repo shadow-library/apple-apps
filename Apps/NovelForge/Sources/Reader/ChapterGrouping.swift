@@ -21,7 +21,6 @@ nonisolated struct ChapterGroup: Equatable {
 nonisolated enum ChapterGrouping {
   static let ungroupedKey = "all"
 
-  // platform/apps/novel-forge-web/src/lib/chapter-list.ts:groupChaptersByVolume
   static func group(volumes: [VolumeSummary], chapters: [Int]) -> [ChapterGroup] {
     let sorted = chapters.sorted()
     var groups = volumes.sorted { $0.ordinal < $1.ordinal }.enumerated().map { ChapterGroup(key: $1.key, number: $0 + 1, volume: $1, chapters: []) }

@@ -28,14 +28,12 @@ enum TodayFormat {
     midnight(of: date).formatted(Date.FormatStyle(timeZone: utc).weekday(wide ? .wide : .abbreviated))
   }
 
-  /// `relativeDayLabel` (`fixture-provider.ts:143-148`).
   static func relativeDay(_ date: LocalDate, from today: LocalDate) -> String {
     if date == today { return String(localized: "Today", table: "Today") }
     if date == today.adding(days: 1) { return String(localized: "Tomorrow", table: "Today") }
     return weekday(date, wide: false)
   }
 
-  /// `nextDayLabel` (`features/today/index.tsx:30-34`).
   static func nextDay(_ date: LocalDate, from today: LocalDate) -> String {
     if date == today.adding(days: 1) { return String(localized: "Tomorrow", table: "Today") }
     if date.days(since: today) <= weekdayNameWithinDays { return weekday(date, wide: true) }

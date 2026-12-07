@@ -4,9 +4,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// What the chapter offers (apps/novel-forge-web/src/lib/chapter-workspace.ts:25-40, chapter-checks.ts:216-219, 264-272 and use-override-confirm.tsx:13-36):
-/// approve while it is neither being written nor approved, as written while it is out of date, after confirming an override of the blocking findings still
-/// open; finalize once approved, always through the review of its Story Bible updates.
 struct FinalizeOffer: Equatable {
   enum Approve: Equatable {
     case none
@@ -118,9 +115,6 @@ struct FinalizeAcknowledgements {
   private static func entry(_ sets: FinalizePresentation.TwoSets, novel: UUID, chapter: Int) -> String { prefix(novel: novel, chapter: chapter) + sets.id }
 }
 
-/// apps/novel-forge-web/src/features/chapter-workspace/FinalizeButton.tsx:15-46 with the header's Approve (chapters/ChapterWorkspace.tsx:150-172, 348-355):
-/// Approve, or Finalize with readiness' blockers in order; finalize always opens the review. A final chapter keeps its updates reachable only when two
-/// devices finalized it with different ones.
 struct ChapterFinalizeBar: View {
   let context: NovelContext
   let chapter: Int
@@ -195,7 +189,6 @@ struct ChapterFinalizeBar: View {
         Text("Cancel", tableName: "Finalize")
       }
     } message: { confirmation in
-      // chapter-checks.ts:269-272
       switch confirmation {
       case .overriding(let count):
         Text("Approving records \(count) blocking findings as overridden, including any you marked “I’ll fix it myself”.", tableName: "Finalize")
@@ -209,7 +202,6 @@ struct ChapterFinalizeBar: View {
     Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } })
   }
 
-  // use-override-confirm.tsx:26
   private var confirmTitle: Text {
     guard case .overriding(let count) = confirming else { return Text("Approve over the blocking findings still open?", tableName: "Finalize") }
     return Text("Approve over \(count) blocking findings?", tableName: "Finalize")
@@ -266,7 +258,6 @@ struct ChapterFinalizeBar: View {
     }
   }
 
-  // chapter-checks.ts:274-278
   private func approvedNotice(_ approved: FinalizeModel.Approved) -> some View {
     Group {
       if approved.overridden == 0 {

@@ -6,9 +6,6 @@ import ShadowDesignSystem
 import ShadowStore
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/plan-card/PlanCard.tsx:112-571, read only: the `brief.update` a chapter_plan card proposes, saved with the card's own
-/// apply and discard. Not ported: editing the card before it is saved (the card is first-writer-wins; proposal.service.ts:317 has no native counterpart),
-/// the content-mode choice, the pooling actions, and planCardDiagnostics (plan-diagnostics.ts), which G23 stages without.
 struct ChatPlanCard: View {
   let model: ChatProposalCardModel
   let presenter: ChatCardsPresenter
@@ -76,7 +73,6 @@ struct ChatPlanCard: View {
     }
   }
 
-  // PlanCard.tsx:89-96, 220-224
   @ViewBuilder
   private func status(_ plan: PlanCardContent) -> some View {
     switch model.status {
@@ -91,7 +87,6 @@ struct ChatPlanCard: View {
     }
   }
 
-  // PlanCard.tsx:289-294
   @ViewBuilder
   private func recap(_ plan: PlanCardContent) -> some View {
     if plan.direction != nil || plan.rationale != nil {
@@ -107,7 +102,6 @@ struct ChatPlanCard: View {
     }
   }
 
-  // PlanCard.tsx:310-336, 632-697
   private func scenes(_ plan: PlanCardContent, labels: PlanCardLabels) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       label(Text("Scenes · who tells each one", tableName: "PlanCard"))
@@ -120,7 +114,6 @@ struct ChatPlanCard: View {
     }
   }
 
-  // PlanCard.tsx:388-441
   @ViewBuilder
   private func ending(_ ending: PlanCardContent.Ending) -> some View {
     field(Text("Ends on", tableName: "PlanCard"), ending.handoff)
@@ -129,7 +122,6 @@ struct ChatPlanCard: View {
     field(Text("The question it leaves open", tableName: "PlanCard"), ending.question)
   }
 
-  // PlanCard.tsx:443-468
   private func milestones(_ plan: PlanCardContent, labels: PlanCardLabels) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       label(Text("This chapter reaches", tableName: "PlanCard"))
@@ -168,7 +160,6 @@ struct ChatPlanCard: View {
     }
   }
 
-  // PlanCard.tsx:493-524, ChatPlanCard.tsx:60
   private func writer(_ plan: PlanCardContent, labels: PlanCardLabels) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
@@ -193,7 +184,6 @@ struct ChatPlanCard: View {
     }
   }
 
-  // PlanCard.tsx:361-367
   @ViewBuilder
   private var warnings: some View {
     let warnings = model.snapshot?.card?.warnings ?? []
@@ -213,7 +203,6 @@ struct ChatPlanCard: View {
     }
   }
 
-  // PlanCard.tsx:527-568
   @ViewBuilder
   private func actions(_ plan: PlanCardContent) -> some View {
     if model.canDiscard {
@@ -262,7 +251,6 @@ struct ChatPlanCard: View {
   }
 }
 
-/// PlanCard.tsx:632-697: a scene's summary and who tells it, with its goal, obstacle, turn, beats and length behind a disclosure.
 private struct PlanSceneRow: View {
   let number: Int
   let scene: PlanCardContent.Scene
@@ -311,7 +299,6 @@ private struct PlanSceneRow: View {
   }
 }
 
-/// The plan a card proposes, read from its first `brief.update` that names a chapter (apps/novel-forge-web/src/lib/plan-card.ts:100-165).
 nonisolated struct PlanCardContent: Equatable, Sendable {
   struct Scene: Equatable, Sendable {
     let summary: String
@@ -322,7 +309,6 @@ nonisolated struct PlanCardContent: Equatable, Sendable {
     let beats: [String]
     let words: Int?
 
-    // PlanCard.tsx:633
     var detailCount: Int { [goal, obstacle, turn].count { $0 != nil } + (beats.isEmpty ? 0 : 1) }
   }
 
@@ -375,26 +361,21 @@ nonisolated struct PlanCardContent: Equatable, Sendable {
     isEnding = fields["isEnding"]?.boolValue == true
   }
 
-  /// plan-card.ts:260-264: the scenes' estimated lengths summed, only when every scene that says what happens has one.
   var words: Int? {
     let saved = scenes.filter { !$0.summary.isEmpty }
     guard !saved.isEmpty, saved.allSatisfy({ $0.words != nil }) else { return nil }
     return saved.reduce(0) { $0 + ($1.words ?? 0) }
   }
 
-  /// PlanCard.tsx:235: the length offered, to the nearest hundred.
   var roundedWords: Int? { words.map { ($0 + 50) / 100 * 100 } }
 
-  /// plan-card.ts:391-393
   var isBlank: Bool { title == nil || !scenes.contains { !$0.summary.isEmpty } }
 
-  /// PlanCard.tsx:533: a plan saves only once it has a title and a scene that says what happens.
   static func canSave(_ plan: PlanCardContent?, canApply: Bool) -> Bool {
     guard let plan else { return false }
     return canApply && !plan.isBlank
   }
 
-  /// plan-card.ts:395-397 with ChatPlanCard.tsx:60: the ending stays kept back unless the card or the chapter's current plan is the ending.
   func keptBack(chapterIsEnding: Bool) -> [String] {
     let ending = isEnding || chapterIsEnding ? [] : [String(localized: "how the book ends", table: "PlanCard")]
     return ending + [
@@ -403,12 +384,10 @@ nonisolated struct PlanCardContent: Equatable, Sendable {
     ]
   }
 
-  // plan-card.ts:78-79
   static let alwaysSent = Text(
     "Always: this plan, how the last chapter ended, the characters on stage and what their points of view know, the book’s rules, the volume’s goal and your style. If it can’t all fit, you’ll be told what was cut.",
     tableName: "PlanCard")
 
-  // PlanCard.tsx:105-108
   static let unrestrictedNote = Text(
     "Every step for this chapter — writing, repairs, revisions, its summary and checks — uses a model that allows dark content. The chapter is then walled off: not searched, quoted or read by the chat. The next chapter sees only a short summary and what changed (where people are, injuries, who learned what), which you check and edit before moving on.",
     tableName: "PlanCard")
@@ -420,7 +399,6 @@ nonisolated struct PlanCardContent: Equatable, Sendable {
   static let unrestrictedModelAndAgeNote = Text(
     "This chapter can be written on this device once a model is chosen for unrestricted writing and you confirm your age in Settings.", tableName: "PlanCard")
 
-  // apps/novel-forge-web/src/lib/chapter-brief.ts:140-148, 160-162: a hook this version does not know reads as none
   static func hookLabel(_ hook: String) -> String? {
     switch hook {
     case "cliffhanger": String(localized: "cliffhanger", table: "PlanCard")
@@ -434,7 +412,6 @@ nonisolated struct PlanCardContent: Equatable, Sendable {
     }
   }
 
-  // plan-card.ts:116-128
   private static func scene(_ value: JSONValue) -> Scene? {
     guard value.objectValue != nil else { return nil }
     let words = value["estimatedWords"]?.intValue.flatMap { $0 > 0 ? Int($0) : nil }
@@ -457,20 +434,15 @@ nonisolated struct PlanCardContent: Equatable, Sendable {
     return trimmed.isEmpty ? nil : trimmed
   }
 
-  // plan-card.ts:92-94
   private static func strings(_ value: JSONValue?) -> [String] {
     (value?.arrayValue ?? []).compactMap { text($0) }
   }
 }
 
-/// What the card's keys read as: characters by name, Story Bible pages and entities by name, milestones by label (ChatPlanCard.tsx:44-58); a key this
-/// device cannot name falls back to a label read from the key itself, as the reference's does. While the names cannot be read on this device every label
-/// reads Unavailable, never a raw key.
 nonisolated struct PlanCardLabels: Equatable, Sendable {
   var names: [String: String] = [:]
   var pages: [String: String] = [:]
   var milestones: [String: String] = [:]
-  /// The chapter's current plan is the book's ending (ChatPlanCard.tsx:60).
   var chapterIsEnding = false
   var isUnavailable = false
 
@@ -495,19 +467,16 @@ nonisolated struct PlanCardLabels: Equatable, Sendable {
     return labels
   }
 
-  /// PlanCard.tsx:144, 350: a point of view that names no character reads as its key.
   func name(_ key: String) -> String {
     if isUnavailable { return Self.unavailable }
     return names[key] ?? key
   }
 
-  // plan-card.ts:429-431
   func milestone(_ key: String) -> String {
     if isUnavailable { return Self.unavailable }
     return milestones[key] ?? Self.title(key)
   }
 
-  // plan-card.ts:401-413
   func ref(_ ref: String) -> String {
     if isUnavailable { return Self.unavailable }
     if let page = pages[ref] { return page }
@@ -527,7 +496,6 @@ nonisolated struct PlanCardLabels: Equatable, Sendable {
 
   static var unavailable: String { String(localized: "Unavailable", table: "PlanCard") }
 
-  /// apps/novel-forge-web/src/lib/bible-secrets.ts:41-47: separators and whitespace runs read as one space, the first letter raised.
   static func title(_ key: String) -> String {
     let spaced = String(key.map { "_-.".contains($0) ? " " : $0 })
     let words = spaced.split(whereSeparator: \.isWhitespace).joined(separator: " ")

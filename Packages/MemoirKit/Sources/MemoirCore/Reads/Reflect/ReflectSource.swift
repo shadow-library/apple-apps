@@ -68,8 +68,6 @@ struct ReflectBodySource: Sendable, Equatable {
   }
 }
 
-/// memoir-web `HOLD_WEIGHT` and `CARRIED_STATES` (`lib/data/reflect.derive.ts:125-140`): a partial holds half an occurrence, and a postponed or rescheduled
-/// one resolves where it moved to, so it is not counted where it was planned.
 public struct Adherence: Sendable, Hashable {
   public static let empty = Adherence(heldHalves: 0, occurrences: 0)
 
@@ -112,7 +110,6 @@ public struct ReasonCount: Sendable, Hashable {
   public let reason: ReasonTag
   public let count: Int
 
-  /// memoir-web `reasonBars` (`reflect.derive.ts:640-651`): the reasons given, most frequent first, ties in the order first given, at most six.
   static func ranked(_ logs: [QuestLogRow], limit: Int = 6) -> [ReasonCount] {
     var order = [ReasonTag]()
     var counts = [ReasonTag: Int]()

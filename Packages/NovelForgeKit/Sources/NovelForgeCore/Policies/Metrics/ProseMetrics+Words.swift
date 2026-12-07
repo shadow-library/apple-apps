@@ -23,7 +23,6 @@ struct ChapterBody: Sendable {
 }
 
 enum ProseMetrics {
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:167
   static func countWords(_ text: String) -> Int {
     let trimmed = text.jsTrim()
     if trimmed.isEmpty { return 0 }
@@ -34,7 +33,6 @@ enum ProseMetrics {
     countWords(ChapterProse.proseOnly(markdown))
   }
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:194
   static func computeWordCountDistribution(_ chapters: [ChapterBody], target: ResolvedWordTarget = .resolve()) -> WordCountSummary {
     let reports = chapters.map { chapter in
       let words = countProseWords(chapter.body)

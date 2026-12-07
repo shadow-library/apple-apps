@@ -31,14 +31,12 @@ private func milestones(_ store: VaultStore) async throws -> [String: MilestoneS
 
 @Suite("Canon milestones", TestTimeLimit.standard)
 struct CanonMilestoneTests {
-  // chapter-finalization.graph.ts:177: a chapter finalized without a review reaches what its plan claims
   @Test func shouldReachWhatAnUnreviewedCanonClaims() async throws {
     let store = try await milestoneStore()
     try await write(store) { transaction in try CanonWrites.finalize(novel: novel, chapter: 1, review: nil, contract: contract(claims: ["rise"]), in: &transaction) }
     #expect(try await milestones(store)["rise"] == MilestoneSnapshot("reached", planned: 1, reached: 1))
   }
 
-  // finalize-review-gate.ts:161-166 and review-event-apply.ts:216-222
   @Test func shouldReachOnlyTheClaimsTheReviewKeptAndAKeptUnclaimedMilestone() async throws {
     let store = try await milestoneStore()
     try await write(store) { transaction in
@@ -51,7 +49,6 @@ struct CanonMilestoneTests {
     try await expectRebuilt(store)
   }
 
-  // review-event-apply.ts:217-221: a kept answer of "not reached" reaches nothing, and an earlier reach stands
   @Test func shouldKeepTheEarliestReachAndIgnoreAKeptUnreachedItem() async throws {
     let store = try await milestoneStore()
     try await write(store) { transaction in
@@ -161,7 +158,6 @@ struct CanonKnowledgeTests {
     #expect(try await knowledge(store) == [LedgerView("heir", "mara", 5, .manual, .committed)])
   }
 
-  // review-event-apply.ts:203-214: a kept knowledge item lands at its chapter as generated, after the chapter's own learns and never over a row the pair holds
   @Test func shouldCommitAKeptKnowledgeItemAsGeneratedWithoutDisplacingARow() async throws {
     let store = try await knowledgeStore()
     try await finalize(
@@ -176,7 +172,6 @@ struct CanonKnowledgeTests {
     try await expectRebuilt(store)
   }
 
-  // review-event-apply.ts:209: the fact and the learner must exist when the canon is written
   @Test func shouldSkipAKeptKnowledgeItemWhoseLearnerWasCreatedAfterTheCanon() async throws {
     let store = try await knowledgeStore()
     try await finalize(store, knowledge: [], kept: [Kept.knowledge("elias", "tide")])

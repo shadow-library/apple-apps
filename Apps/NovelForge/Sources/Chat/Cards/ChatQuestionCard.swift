@@ -4,11 +4,9 @@ import ShadowDesignSystem
 import SwiftUI
 
 extension ChatQuestion {
-  /// chat-view.ts:426-452: a progress key the checklist does not know is dropped.
   var progressItem: ProgressItemKey? { progressKey.flatMap(ProgressItemKey.init(rawValue:)) }
 }
 
-/// QuestionCard.tsx: an option's title is sent as the author's next message, and a later message settles the question.
 struct ChatQuestionCard: View {
   let question: ChatQuestion
   let isSettled: Bool
@@ -90,7 +88,6 @@ struct ChatQuestionCard: View {
     }
   }
 
-  /// QuestionCard.tsx:48-50: never disabled, since typing waits for nothing.
   private var ownWordsButton: some View {
     Button(action: ownWords) {
       Text("Answer in My Own Words", tableName: "ChatCards")

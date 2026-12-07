@@ -20,7 +20,6 @@ private let proofreadSlip = pipelineShape(
     ),
   ], required: ["kind", "quote", "fix"])
 
-// apps/novel-forge-server/src/modules/ai/schemas/review.schema.ts:32
 let editorialReviewSchema: OrderedJSON = pipelineShape(
   [
     ("disposition", pipelineChoice(["approve", "revision_requested"])), ("note", pipelineText(description: "overall note to the author")),

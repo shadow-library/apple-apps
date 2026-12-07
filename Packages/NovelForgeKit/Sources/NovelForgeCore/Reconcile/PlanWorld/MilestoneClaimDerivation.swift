@@ -22,8 +22,6 @@ public struct MilestoneClaimEntry: Codable, Hashable, Sendable, FetchableRecord,
   public let holder: Int?
 }
 
-// The reference refuses a second claim when the plan is written (apps/novel-forge-server/src/common/reveal-rule.ts:125); two devices can still both claim, so the
-// earliest claim holds, a final chapter's before any plan's, and every other claim is flagged on its chapter.
 public struct MilestoneClaimDerivation: Derivation {
   public static let version = 1
   public static let definition = """

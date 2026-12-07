@@ -6,7 +6,7 @@ import Testing
 
 enum MetricsFixtures {
   static func load(_ name: String) throws -> [OrderedJSON] {
-    let text = String(decoding: try ReferenceFixture.data("metrics/\(name)"), as: UTF8.self)
+    let text = String(decoding: try FixtureFile.data("metrics/\(name)"), as: UTF8.self)
     return try #require(try OrderedJSON(parsing: text).arrayValue)
   }
 

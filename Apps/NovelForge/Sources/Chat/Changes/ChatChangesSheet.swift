@@ -4,7 +4,6 @@ import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// apps/novel-forge-web/src/routes/novels/$novelId/chat.tsx:57-152, from the toolbar as ChatColumn.tsx:838-840 reaches it from the chat header.
 struct ChatChangesSheet: View {
   let chats: ChatNovelModel
   @State private var model: ChatChangesModel
@@ -92,7 +91,6 @@ private struct ChatChangesList: View {
     }
   }
 
-  // chat.tsx:84-85
   private func reportView(_ report: ChatChangesReport) -> some View {
     ShadowCallout(Text(verbatim: ChatChangesText.report(report)), intent: report.isStopped ? .warning : .success) {
       Button {

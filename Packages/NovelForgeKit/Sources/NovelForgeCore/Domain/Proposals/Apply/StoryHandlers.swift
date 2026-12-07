@@ -3,9 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/apply/{premise,volume,milestone,fact,promise}.handler.ts. Each handler reads what it needs and refuses before
-// its first write; the inverse is captured from the record as it stands right before the write. A redo is an apply, and the intent changes nothing here:
-// apply.types.ts:32 concerns a plan's content mode only.
 enum StoryHandlers: ContentOpHandler {
   static func apply(_ operation: ChangeOperation, context: ApplyContext, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let novel = context.novel
@@ -25,8 +22,6 @@ enum StoryHandlers: ContentOpHandler {
     }
   }
 
-  /// Writes back what an inverse captured (proposal-revert.service.ts:148 applies it as an op): the content verbatim, with none of the trimming or
-  /// normalising an op's own write does, so the records land on the content hash they had before the change.
   static func undo(_ inverse: OrderedJSONObject, context: ApplyContext, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let restore: StoryRestore
     do throws(ApplyRefusal) {
@@ -49,8 +44,6 @@ enum StoryHandlers: ContentOpHandler {
     }
   }
 
-  // premise.handler.ts:25: premise, brief and themes as given, the instructions as the novel's writing style (its additions to the defaults), the story fields
-  // trimmed with blank as none
   private static func updatePremise(_ update: PremiseUpdate, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let record = try liveNovel(novel, in: transaction)
     var edit = NovelEdit()
@@ -84,7 +77,6 @@ enum StoryHandlers: ContentOpHandler {
     return HandlerOutcome(inverse: inverse.json)
   }
 
-  // premise.handler.ts:14
   private static func liveNovel(_ novel: UUID, in transaction: borrowing WriteTransaction) throws(ApplyError) -> NovelRecord {
     guard
       case .live(let record) = try handlerDomain(
@@ -97,7 +89,6 @@ enum StoryHandlers: ContentOpHandler {
 }
 
 extension PremiseUpdate {
-  // premise.handler.ts:16-21: the fields the op names, in the order the reference captures them
   var named: [PremiseField] {
     PremiseField.allCases.filter { field in
       switch field {

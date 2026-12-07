@@ -1,4 +1,3 @@
-/// A recurrence as a sentence describes it, as data: `features/quests/quest-presenters.ts:100-140`. An interval below 1 reads as 1, as replay reads it.
 public enum RecurrenceSummary: Sendable, Hashable {
   case daily(interval: Int)
   case weekly(interval: Int, days: WeekdaySpan)
@@ -18,7 +17,6 @@ public enum RecurrenceSummary: Sendable, Hashable {
   }
 }
 
-/// `weekdaySpan` (`quest-presenters.ts:100-118`): every day, or the chosen days Monday first, where three or more in a row read as a range.
 public enum WeekdaySpan: Sendable, Hashable {
   public static let rangeMinimum = 3
 
@@ -52,7 +50,6 @@ public enum WeekdayRun: Sendable, Hashable {
 }
 
 extension RecurrenceRule {
-  /// `streakUnit` (`quest-presenters.ts:145-147`).
   public var streakUnit: StreakUnit {
     if case .daily = frequency, interval <= 1 { return .days }
     return .occurrences

@@ -4,8 +4,6 @@ import ShadowDesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// "Data Export" (`features/settings/export-screen.tsx`): one archive with every record on this device, health data included, saved or shared by the
-/// owner.
 struct ExportView: View {
   @State private var model: ExportModel
 

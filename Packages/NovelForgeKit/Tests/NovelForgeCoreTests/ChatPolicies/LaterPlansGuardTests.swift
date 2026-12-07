@@ -119,7 +119,6 @@ private func page(_ base: String, _ section: String? = nil, _ slug: String? = ni
   return OrderedJSONObject(fields)
 }
 
-// apps/novel-forge-server/tests/refinement/later-plans-guard.spec.ts:21
 struct LaterPlansGuardSpecTests {
   @Test func shouldRecogniseTheNewNovelOpenerAndTheOpenerChipInEitherSpelling() {
     #expect(isNotesOrganiseRequest(notesOpener))

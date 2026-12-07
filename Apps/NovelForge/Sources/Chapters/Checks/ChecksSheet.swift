@@ -8,9 +8,6 @@ import ShadowJobs
 import ShadowStore
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chapter-workspace/ChecksDrawer.tsx:1-100 with use-review-jobs.ts:9-34: the drawer over the chapter, the reviews read from the
-/// store and the review jobs read from the chapter's jobs. The reference's "Repair with AI" and "Regenerate chapter" held actions (ChecksDrawer.tsx:103-169)
-/// belong to the generation and revise screens and are not offered here.
 struct ChecksSheet: View {
   let context: NovelContext
   let chapter: Int

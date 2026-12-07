@@ -21,7 +21,6 @@ enum ChecksErrors {
     }
   }
 
-  // apps/novel-forge-server/src/classes/app-error-code.ts:251-257
   static func headline(code: String) -> String? {
     switch code {
     case "REV_001": String(localized: "This review is no longer there.", table: "Checks")

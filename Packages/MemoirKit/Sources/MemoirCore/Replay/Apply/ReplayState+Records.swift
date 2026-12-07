@@ -1,8 +1,6 @@
 import Foundation
 import ShadowCore
 
-/// Metrics, finance and settings. Only a confirmed subscription cycle and, under money rules, an expense's day move hero state; the rest is judged
-/// against what earlier commands named, so a refusal reads as the reference's code. A metric's value never reaches replay.
 extension ReplayState {
   /// A built-in metric exists on every device from the start (`BuiltinMetric`), so a create naming one finds it there.
   mutating func createMetric(_ metric: MetricReference) -> ReplayOutcome {
@@ -16,7 +14,6 @@ extension ReplayState {
     return .applied
   }
 
-  /// No quest declares a metric as a consequence natively, so the reference's `MET_004` (delete without `detach`) never arises.
   mutating func deleteMetric(_ deletion: MetricDeletion) throws(ReplayRefusal) -> ReplayOutcome {
     try requireCustomMetric(deletion.metric.id)
     records.metrics[deletion.metric.id]?.isActive = false
@@ -36,7 +33,6 @@ extension ReplayState {
     return .applied
   }
 
-  /// A saved expense's currency is a first-writer field of `ExpenseRecord`, so the reference's `FIN_006` is refused by the record write itself.
   mutating func updateExpense(_ reference: RecordReference) throws(ReplayRefusal) -> ReplayOutcome {
     guard records.expenses.contains(reference.id) else { throw .expenseNotFound }
     return .applied
@@ -76,7 +72,6 @@ extension ReplayState {
     return .applied
   }
 
-  /// A later staged change replaces an earlier one still waiting, as the reference's `PATCH /account` overwrites `pending_timezone`.
   mutating func setTimeZone(_ change: TimeZoneChange, in context: ApplyContext) -> ReplayOutcome {
     if MemoirCommandKind.accountSetTimeZone.settingTiming?.isStaged(replacingValueInForce: !settings.timeZones.isEmpty) == true {
       settings.pendingTimeZone = context.pendingSetting(change.identifier)
@@ -96,7 +91,6 @@ extension ReplayState {
     return .applied
   }
 
-  /// A built-in keeps its definition and is never deleted (`MET_003`), as the reference's `builtin` metrics.
   private func requireCustomMetric(_ id: UUID) throws(ReplayRefusal) {
     if BuiltinMetric(id: id) != nil { throw .builtinMetric }
     guard records.metrics[id] != nil else { throw .metricNotFound }

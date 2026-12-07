@@ -74,7 +74,6 @@ extension ContractLearn: JSONRepresentable {
   }
 }
 
-// What finalize copies into the canon whole: apps/novel-forge-server/src/common/knowledge-contract.ts:7 and database/schemas/generation.ts:120-121
 public struct ChapterContract: Sendable, Equatable {
   public var pov: [String]
   public var learns: [ContractLearn]
@@ -90,7 +89,6 @@ public struct ChapterContract: Sendable, Equatable {
     unrecognised = [:]
   }
 
-  // apps/novel-forge-server/src/common/knowledge-contract.ts:16 turns the feature off unless a POV entity is named
   public var knowledge: KnowledgeContract? {
     let named = pov.filter { !$0.isEmpty }
     guard !named.isEmpty else { return nil }
@@ -123,7 +121,6 @@ extension ChapterContract: JSONRepresentable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/op-vocabulary.ts:46
 public struct ChapterEndingContract: Sendable, Equatable {
   public var hookType: StoredEnum<HookType>
   public var emotionalBeat: String
@@ -166,7 +163,6 @@ extension ChapterEndingContract: JSONRepresentable {
   }
 }
 
-// apps/novel-forge-server/src/database/schemas/generation.ts:10
 public struct PlanScene: Sendable, Equatable {
   public var scene: BriefScene
   public private(set) var unrecognised: [String: JSONValue]
@@ -204,7 +200,6 @@ extension PlanScene: JSONRepresentable {
   }
 }
 
-// apps/novel-forge-server/src/database/schemas/generation.ts:95; revision, content hash and stale reason are derived, never stored
 public struct ChapterPlanContent: RevisionBody, Sendable {
   public var title: String?
   public var body: String

@@ -21,7 +21,6 @@ private func keptClaims(_ output: PlannedChapter, _ plan: PlanClaims, _ world: P
   return (kept, proposed.filter { key in !kept.contains { $0.jsEquals(key) } })
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:196
 func renderPlanMilestones(_ milestones: [PlanMilestone], facts: [PlanFact], plan: PlanClaims, world: PlanWorld) -> String {
   let lines =
     milestones
@@ -37,7 +36,6 @@ func renderPlanMilestones(_ milestones: [PlanMilestone], facts: [PlanFact], plan
   return lines.isEmpty ? "(none open)" : lines.joined(separator: "\n")
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:221
 func planAdvice(_ output: PlannedChapter, plan: PlanClaims, facts: [PlanFact], world: PlanWorld) throws(DisclosureError) -> [String] {
   let (kept, dropped) = keptClaims(output, plan, world)
   let claims = dropped.map { "claimedMilestones names \($0), which this chapter cannot claim — claim only a milestone from the MILESTONES list" }
@@ -47,7 +45,6 @@ func planAdvice(_ output: PlannedChapter, plan: PlanClaims, facts: [PlanFact], w
   return claims + violations.map(renderRevealViolation)
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:232
 func vetPlan(_ output: PlannedChapter, plan: PlanClaims, facts: [PlanFact], world: PlanWorld) throws(DisclosureError) -> VettedPlan {
   let (kept, dropped) = keptClaims(output, plan, world)
   var claims = plan
@@ -64,7 +61,6 @@ func vetPlan(_ output: PlannedChapter, plan: PlanClaims, facts: [PlanFact], worl
   return VettedPlan(chapter: plan.chapter, plan: safe, moves: moves, claimedMilestones: kept, droppedClaims: dropped, sanitised: sanitised)
 }
 
-// apps/novel-forge-server/src/modules/actions/chapter-plan.ts:248
 func resolveScenePovs(_ plan: PlannedChapter, characterKeys: Set<JSString>) -> PlannedChapter {
   var resolved = plan
   resolved.scenes = plan.scenes.map { scene in

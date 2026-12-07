@@ -16,7 +16,6 @@ enum TitlePromptInputs {
   static let existingTitlesMax = 10
   static let noTitlesYet = "(none yet)"
 
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:311
   static func make<Scrubber: WriterTextScrubbing>(
     chapter: Int, summary: String, chapters: [TitleReferenceChapter], scrubber: inout Scrubber
   ) throws(DisclosureError) -> TitlePromptInput {

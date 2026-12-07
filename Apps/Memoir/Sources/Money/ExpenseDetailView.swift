@@ -4,7 +4,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// memoir-web `ExpenseDetailScreen` (`features/finance/expense-detail-screen.tsx`).
 struct ExpenseDetailView: View {
   @State private var model: ExpenseDetailModel
   @State private var isEditing = false
@@ -253,7 +252,6 @@ struct ExpenseDetailView: View {
     }
   }
 
-  /// memoir-web `rateLine`.
   private func rateLine(_ expense: ExpenseRecord, typed: String) -> String {
     guard let home = model.home, expense.currency != home else { return String(localized: "Entered in your base currency.", table: "Money") }
     guard let rate = model.rate, model.inHome?.minor != nil else {
@@ -277,7 +275,6 @@ struct ExpenseDetailView: View {
     }
   }
 
-  /// memoir-web `deleteDescription`.
   private func deleteDescription(_ expense: ExpenseRecord) -> String {
     let amount = MoneyText.formatted(expense.amountMinor, expense.currency, locale: locale)
     let day = MoneyDates.text(expense.occurredOn, locale: locale)

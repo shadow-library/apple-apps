@@ -8,7 +8,6 @@ public struct SecretRevealViolation: Sendable, Equatable {
   public let missing: [String]
 }
 
-// apps/novel-forge-server/src/common/plan-state.ts:91: each plan's verdict and the secrets its knowledge contract reveals too early
 public struct PlanRevealReport: ReadModel {
   public let plans: Derived<[PlanRevealEntry]>
   public let faults: [ReadFault]

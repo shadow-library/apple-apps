@@ -1,7 +1,6 @@
 import Foundation
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/turn-stream.types.ts:2
 public enum TurnStreamEventName: String, Sendable, CaseIterable {
   case user
   case lookup
@@ -11,12 +10,9 @@ public enum TurnStreamEventName: String, Sendable, CaseIterable {
   case done
   case error
 
-  // turn-stream.types.ts:22
   public var isTerminal: Bool { self == .done || self == .error }
 }
 
-/// What a turn shows while it runs. `delta` and `change` belong to the reply being written and `reset` voids both; all are provisional, and `done` alone says
-/// what the turn applied and carded (turn-stream.types.ts:1).
 public enum TurnStreamEvent: Sendable, Equatable {
   /// The author's message, saved before the model is called.
   case user(message: UUID)
@@ -42,14 +38,12 @@ public enum TurnStreamEvent: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat-turn-emitter.ts:10
 public enum TurnLookupStatus: String, Sendable {
   case running
   case ok
   case error
 }
 
-// chat-turn-emitter.ts:6
 public struct TurnLookupEvent: Sendable, Equatable {
   public let round: Int
   public let tool: String
@@ -67,7 +61,6 @@ public struct TurnLookupEvent: Sendable, Equatable {
   public var argumentsJSON: String { OrderedJSON.object(args).jsonText }
 }
 
-/// Where a change sits in the Story Bible progress list: people are characters and factions, threads are promises (chat-turn-emitter.ts:13).
 public enum TurnChangeGroup: String, Sendable, CaseIterable {
   case premise
   case pages
@@ -78,8 +71,6 @@ public enum TurnChangeGroup: String, Sendable, CaseIterable {
   case other
 }
 
-/// One change of the reply being written, display-only and provisional: `done` decides what applied or carded, `reset` voids earlier changes and restarts
-/// `index` at 0 (chat-turn-emitter.ts:16).
 public struct TurnChangeEvent: Sendable, Equatable {
   public let index: Int
   public let op: String
@@ -94,7 +85,6 @@ public struct TurnChangeEvent: Sendable, Equatable {
   }
 }
 
-/// Why a turn ended without a reply; the reference sends the application error's code and message (turn-stream.service.ts:96).
 public struct TurnFailure: Sendable, Equatable {
   public let code: String
   public let message: String

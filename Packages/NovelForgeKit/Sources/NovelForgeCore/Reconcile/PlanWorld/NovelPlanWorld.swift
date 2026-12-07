@@ -32,7 +32,6 @@ struct WorldChapter: Codable, Equatable, Sendable {
 
   var plan: DisclosurePlan { plan(learning: learns) }
 
-  // The contract in the shape apps/novel-forge-server/src/common/knowledge-contract.ts:13 parses
   func plan(learning learns: [WorldLearn]) -> DisclosurePlan {
     let learned = learns.map { learn in
       OrderedJSON.object(OrderedJSONObject([(key: "entityKey", value: .string(learn.entity)), (key: "factKey", value: .string(learn.fact))]))
@@ -79,7 +78,6 @@ struct ClaimTally {
   var reachedChapter: Int? { canon.min() }
   var holder: Int? { canon.min() ?? plan.min() }
 
-  // apps/novel-forge-server/src/common/plan-state.ts:168 reaches a final chapter's claims; reveal-rule.ts:142 plans the rest at the earliest claim
   var state: MilestoneState {
     if !canon.isEmpty { return .reached }
     return plan.isEmpty ? .open : .planned
@@ -88,7 +86,6 @@ struct ClaimTally {
 
 private let unreadableSecretRequirement = "a readable secret"
 
-// apps/novel-forge-server/src/common/plan-world.ts:39 (loadPlanState) for one novel, loaded once per change by PlanWorldDerivation and stored for the derivations after it
 struct NovelPlanWorld: Codable, Equatable, Sendable {
   private(set) var frontier = 0
   private(set) var chapters: [WorldChapter] = []
@@ -116,7 +113,6 @@ struct NovelPlanWorld: Codable, Equatable, Sendable {
       case .plan: heads[reading.entry.chapter] = reading
       }
     }
-    // plan-world.ts:29 (planFrontier): the story cursor never passes the latest final chapter
     world.frontier = finals.keys.max() ?? 0
     world.plans = heads.keys.sorted()
     world.unreadablePlans = heads.values.filter { !$0.entry.readable }.map(\.entry.chapter).sorted()
@@ -203,7 +199,6 @@ struct NovelPlanWorld: Codable, Equatable, Sendable {
     return PlanWorld(plans: Self.keepingLatestEnding(chapters.map(\.plan)).map(\.row), milestones: rows, volumeOrdinals: ordinals)
   }
 
-  // apps/novel-forge-server/src/common/reveal-rule.ts:108 (findPlanRevealViolations); an unreadable secret or unlock never holds, where an unknown key is skipped
   var revealJudge: (PlanRow, UnlockContext) -> [PlanRevealViolation] {
     let factByKey = facts.map(\.disclosureFact).jsLastByKey(\.factKey)
     let unreadable = Set(unreadableSecrets.map { JSString($0) })

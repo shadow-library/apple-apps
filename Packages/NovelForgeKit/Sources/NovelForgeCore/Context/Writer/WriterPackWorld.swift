@@ -1,7 +1,6 @@
 import ShadowCore
 import ShadowText
 
-/// A chapter's plan as the writer pack reads the reference's `briefs` row; a final chapter's claims and contract come from its canon.
 struct WriterPackPlan: Equatable, Sendable {
   var chapter: Int
   var volume: String?
@@ -22,7 +21,6 @@ struct WriterPackPlan: Equatable, Sendable {
     return DisclosurePlan(normalizing: claims, knowledgeContract: knowledge, endingContract: endingContract.map(Self.referenceShape) ?? .null)
   }
 
-  /// The ending contract as the reference stores it: the record's members are snake_case, the loaders read camelCase.
   private static func referenceShape(_ contract: ChapterEndingContract) -> OrderedJSON {
     var members: [(key: String, value: OrderedJSON)] = [
       ("hookType", .string(contract.hookType.rawValue)), ("emotionalBeat", .string(contract.emotionalBeat)), ("openQuestion", .string(contract.openQuestion)),
@@ -33,7 +31,6 @@ struct WriterPackPlan: Equatable, Sendable {
   }
 }
 
-/// A final chapter: the reference's `chapters` row, whose status is always `done` here. `volume` is the volume it was imported into.
 struct WriterPackFinal: Equatable, Sendable {
   var chapter: Int
   var title: String?
@@ -111,9 +108,6 @@ struct WriterPackMystery: Equatable, Sendable {
   var question: String
 }
 
-/// Everything `forChapter` reads of one novel, as the reference's tables hold it. Facts are in key order (the reference reads them ordered by key where order
-/// matters), entities in key order, world facts in category then key order. The vault keeps no aliases or world facts yet, so a world loaded from it has none.
-// apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:196-222 and the queries of the helpers it calls
 struct WriterPackWorld: Equatable, Sendable {
   var writingStyle: String?
   var ending: String?

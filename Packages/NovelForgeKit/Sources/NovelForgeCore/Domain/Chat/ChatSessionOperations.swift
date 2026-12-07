@@ -2,11 +2,7 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-/// apps/novel-forge-server/src/modules/refinement/chat-session.service.ts. Across devices each operation writes one field of the session record, so a rename,
-/// a mode switch and an archive made on two devices all stand, the later clock wins within one field, and a deletion is a `removed` flag no other operation
-/// writes back. A change that leaves its field as it is writes nothing, so a stale device repeating it cannot reorder the list or undo a newer change.
 enum ChatSessionOperations {
-  // chat-session.service.ts:52-61: a chat starts untitled, in `auto` mode unless the author picks one
   static func create(novel: UUID, mode: ChatSessionMode = .auto, id: UUID = UUID(), in transaction: inout WriteTransaction) throws(ChatSessionError)
     -> ChatSessionRecord
   {
@@ -26,7 +22,6 @@ enum ChatSessionOperations {
     return record
   }
 
-  // chat-session.service.ts:63-71 (title); a nil title clears the author's name, leaving the automatic one
   static func rename(_ session: UUID, novel: UUID, title: String?, in transaction: inout WriteTransaction) throws(ChatSessionError) {
     let record = try live(session, novel: novel, in: transaction)
     var edit = ChatSessionEdit()
@@ -39,7 +34,6 @@ enum ChatSessionOperations {
     try write(edit, to: session, in: &transaction)
   }
 
-  // chat-session.service.ts:63-71 (mode)
   static func setMode(_ session: UUID, novel: UUID, mode: ChatSessionMode, in transaction: inout WriteTransaction) throws(ChatSessionError) {
     let record = try live(session, novel: novel, in: transaction)
     guard record.mode != .known(mode) else { return }
@@ -48,7 +42,6 @@ enum ChatSessionOperations {
     try write(edit, to: session, in: &transaction)
   }
 
-  // chat-session.service.ts:102-107, chat.controller.ts:116-128
   static func setStatus(_ session: UUID, novel: UUID, status: ChatSessionStatus, in transaction: inout WriteTransaction) throws(ChatSessionError) {
     let record = try live(session, novel: novel, in: transaction)
     guard record.status != .known(status) else { return }
@@ -57,9 +50,6 @@ enum ChatSessionOperations {
     try write(edit, to: session, in: &transaction)
   }
 
-  /// chat-session.service.ts:109-114 deletes the row and cascades its messages. Here the session is removed, never purged: its items stay, so a lock the
-  /// unrestricted text placed holds (ChatUnrestrictedLock), its cards stay in the change history, and the transcript is hidden by the removal alone. This
-  /// device's turns and replayed exchanges of the session go in the same transaction. A chat this version cannot read can still be deleted.
   static func delete(_ session: UUID, novel: UUID, in transaction: inout WriteTransaction) throws(ChatSessionError) {
     _ = try lookup(session, novel: novel, in: transaction)
     try stored { () throws(StoreError) in
@@ -68,7 +58,6 @@ enum ChatSessionOperations {
     }
   }
 
-  /// The session as the reference's `getSession` (chat-session.service.ts:96-100) finds it: of this novel and not deleted, or CHT_001.
   static func live<Transaction: StateReading & ~Copyable>(_ session: UUID, novel: UUID, in transaction: borrowing Transaction) throws(ChatSessionError)
     -> ChatSessionRecord
   {

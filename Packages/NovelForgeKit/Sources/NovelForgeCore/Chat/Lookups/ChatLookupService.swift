@@ -35,7 +35,6 @@ struct ChatLookupOutcome: Equatable, Sendable {
 struct ChatLookupRound: Equatable, Sendable {
   let outcomes: [ChatLookupOutcome]
 
-  // chat-lookup.service.ts:117
   var text: String { outcomes.map { "### \($0.trace.tool)\n\($0.result)" }.joined(separator: "\n\n") }
   var readsPlannerOnly: Bool { outcomes.contains(where: \.readsPlannerOnly) }
 }
@@ -72,7 +71,6 @@ struct ChatLookupService: Sendable {
     self.embedders = embedders
   }
 
-  // chat-lookup.service.ts:51
   func execute(_ calls: [ChatLookupCall], counts: inout ChatLookupCounts) async throws(CancellationError) -> ChatLookupRound {
     let plans = calls.map { plan($0, counts: &counts) }
     let answers = try await answers(for: plans)

@@ -2,9 +2,7 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-// apps/novel-forge-server/src/modules/refinement/apply/promise.handler.ts over Domain/Story/Promises
 enum StoryPromises {
-  // promise.handler.ts:112: any record under the key, dropped or not, is refused; the opening chapter defaults to the next writable one
   static func create(_ create: PromiseCreate, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let promise = ref(create.kind, create.key)
     if case .live = try presence(of: promise, novel: novel, in: transaction) { throw .domain(.promiseExists(promise)) }
@@ -15,8 +13,6 @@ enum StoryPromises {
     return HandlerOutcome(inverse: StoryRestore.promiseDeletion(promise).json)
   }
 
-  // promise.handler.ts:124. The chapter a promise last advanced in has no native field (a pipeline observation), so naming it refuses the op; one ahead of
-  // the latest chapter is refused as the reference refuses it
   static func update(_ update: PromiseUpdate, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let promise = ref(update.kind, update.key)
     let existing = try live(promise, novel: novel, in: transaction)
@@ -34,7 +30,6 @@ enum StoryPromises {
     chapter > latest ? .lastAdvancedAhead(chapter: chapter, latest: latest) : .lastAdvancedUntracked
   }
 
-  // promise.handler.ts:167: someday clears every target; otherwise each target the op names, null included, replaces the promise's
   static func setPayoff(_ payoff: PromiseSetPayoff, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let promise = ref(payoff.kind, payoff.key)
     let existing = try live(promise, novel: novel, in: transaction)
@@ -46,7 +41,6 @@ enum StoryPromises {
     return HandlerOutcome(inverse: existing.payoff.json)
   }
 
-  // promise.handler.ts:192: a drop keeps the record and its chapter
   static func drop(_ drop: PromiseDrop, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let promise = ref(drop.kind, drop.key)
     let existing = try live(promise, novel: novel, in: transaction)
@@ -54,7 +48,6 @@ enum StoryPromises {
     return HandlerOutcome(inverse: existing.restore.json)
   }
 
-  // promise.handler.ts:133-145 for a captured restore: the label, status and chapter exactly as they were, with no trimming or fallback
   static func restore(_ restore: PromiseRestore, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let promise = restore.promise
     let existing = try live(promise, novel: novel, in: transaction)
@@ -81,7 +74,6 @@ enum StoryPromises {
     return HandlerOutcome(inverse: existing.payoff.json)
   }
 
-  // promise.handler.ts:195: the inverse of a create removes the promise it made
   static func delete(_ promise: PromiseRef, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     _ = try live(promise, novel: novel, in: transaction)
     try handlerDomain { () throws(DomainError) in try Promises.remove(novel: novel, promise, in: &transaction) }
@@ -152,13 +144,11 @@ enum StoryPromises {
     }
   }
 
-  // next-chapter.ts:11 and promise.handler.ts:71 read every draft and final chapter of the novel
   private static func requireChaptersReadable(novel: UUID, in transaction: borrowing WriteTransaction) throws(ApplyError) {
     try requireStoryReadable(DraftRecord.self, novel: novel, in: transaction)
     try requireStoryReadable(FinalChapterRecord.self, novel: novel, in: transaction)
   }
 
-  // promise.handler.ts:71
   private static func latestChapter(novel: UUID, in transaction: borrowing WriteTransaction) throws(ApplyError) -> Int {
     let drafted = try handlerDomain { () throws(DomainError) in try transaction.listing(DraftRecord.self, novel: novel).map(\.chapter) }
     let finalized = try handlerDomain { () throws(DomainError) in try transaction.listing(FinalChapterRecord.self, novel: novel).map(\.chapter) }

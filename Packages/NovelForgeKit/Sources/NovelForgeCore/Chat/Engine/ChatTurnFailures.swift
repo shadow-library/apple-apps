@@ -3,8 +3,6 @@ import ShadowAI
 import ShadowCore
 import ShadowStore
 
-/// How a turn that saved the author's message but no reply says why, in the words the transcript shows (turn-stream.service.ts:96 sends the error's code and
-/// message).
 enum ChatTurnFailures {
   static let requestTooLargeCode = "chat_turn.request_too_large"
   static let requestTooLarge =

@@ -1,8 +1,6 @@
 import Foundation
 import MemoirCore
 
-/// The Log screens' words (`lib/data/quick-logs.types.ts`, `quick-logs.rules.ts`, `entry-caps.ts`) with dates, numbers and units in the owner's locale. A
-/// `LocalDate` has no zone, so it is placed at UTC midnight and formatted there.
 nonisolated enum LogFormat {
   static let utc = TimeZone(identifier: "UTC") ?? .gmt
   private static let posix = Locale(identifier: "en_US_POSIX")
@@ -93,7 +91,6 @@ nonisolated enum LogFormat {
     }
   }
 
-  /// `moodNote` (`synced-quick-log-provider.ts:71-76`): the rounded mean of the days with a mood, halves up.
   static func moodNote(_ moods: [DayValue<Int>]) -> String {
     let logged = moods.compactMap(\.value)
     guard !logged.isEmpty else { return String(localized: "No mood logged in the last 28 days.", table: "Log") }
@@ -118,7 +115,6 @@ nonisolated enum LogFormat {
     }
   }
 
-  /// `deriveCapAdvisory`'s message (`entry-caps.ts:35-40`) without the subscription that lifts the count, which native Memoir does not sell.
   static func capNote(_ advisory: EntryCapAdvisory?) -> String? {
     guard let advisory else { return nil }
     let noun = capNoun(advisory.module)

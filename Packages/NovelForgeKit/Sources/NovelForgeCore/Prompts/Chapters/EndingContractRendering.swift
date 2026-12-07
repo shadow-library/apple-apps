@@ -3,7 +3,6 @@ import ShadowText
 private let hiddenThreadPlaceholder = "keep the hidden thread unresolved"
 private let factPrefix = "fact:"
 
-// apps/novel-forge-server/src/modules/ai/schemas/ending-contract.schema.ts:36
 func renderEndingContract(_ contract: ChapterEndingContract?, factWriterNotes: [JSString: String?]? = nil) -> String {
   guard let contract else { return "" }
   var lines = [
@@ -16,14 +15,12 @@ func renderEndingContract(_ contract: ChapterEndingContract?, factWriterNotes: [
   return lines.joined(separator: "\n")
 }
 
-// apps/novel-forge-server/src/modules/ai/schemas/ending-contract.schema.ts:26
 private func mustNotResolveFactKey(_ entry: String, _ factKeys: Set<JSString>) -> String? {
   if entry.jsStartsWith(factPrefix) { return entry.jsSlice(factPrefix.jsLength).jsTrim() }
   let trimmed = entry.jsTrim()
   return factKeys.contains(JSString(trimmed)) ? trimmed : nil
 }
 
-// apps/novel-forge-server/src/modules/ai/schemas/ending-contract.schema.ts:46
 private func writerSafeEntries(_ entries: [String], _ notes: [JSString: String?]) -> [String] {
   let factKeys = Set(notes.keys)
   return entries.map { entry in

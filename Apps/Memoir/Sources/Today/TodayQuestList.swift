@@ -2,7 +2,6 @@ import MemoirCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// `outcomeTone` (`quest-presenters.ts:62-67`) over the row's effective state.
 enum TodayTone: Equatable {
   case kept
   case partial
@@ -92,7 +91,6 @@ struct TodayQuestList: View {
   }
 }
 
-/// `features/quests/quest-row.tsx`: the check completes, the name opens the quest, and the menu holds every other action.
 struct TodayQuestRow: View {
   let occurrence: BoardOccurrence
   let isUnsaved: Bool
@@ -185,7 +183,6 @@ struct TodayQuestRow: View {
     }
   }
 
-  /// `occurrenceCheckLabel` (`quest-presenters.ts:91-96`).
   private var checkLabel: String {
     switch occurrence.effectiveState {
     case .completed?: String(localized: "Completed: \(name)", table: "Today")
@@ -195,7 +192,6 @@ struct TodayQuestRow: View {
     }
   }
 
-  /// `occurrenceMeta` (`quest-presenters.ts:76-89`).
   static func meta(_ occurrence: BoardOccurrence) -> String { metaSegments(occurrence).joined(separator: " · ") }
 
   static func metaSegments(_ occurrence: BoardOccurrence) -> [String] {

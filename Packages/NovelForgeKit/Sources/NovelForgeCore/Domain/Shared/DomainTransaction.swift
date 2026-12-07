@@ -24,7 +24,6 @@ func requireKey(_ key: String, field: String) throws(DomainError) {
   guard !key.isEmpty else { throw .invalidKey(field: field) }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/op-specs.ts:16 pins keys to /^\S+$/
 func requireSpacelessKey(_ key: String, field: String) throws(DomainError) {
   guard !key.isEmpty, !key.unicodeScalars.contains(where: JSText.isWhitespace) else { throw .invalidKey(field: field) }
 }

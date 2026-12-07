@@ -71,7 +71,6 @@ public enum StructuredExtraction {
     return bodies
   }
 
-  /// Quotes outside a value are ignored, as the reference does: prose quotes are not reliably balanced, quotes inside a value are.
   private static func balancedValues(in bytes: [UInt8]) -> [StructuredJSONValue?] {
     var values: [StructuredJSONValue?] = []
     var state = ScanState.idle

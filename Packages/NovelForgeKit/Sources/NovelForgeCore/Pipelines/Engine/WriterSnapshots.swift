@@ -3,7 +3,6 @@ import GRDB
 import ShadowCore
 import ShadowStore
 
-// apps/novel-forge-server/src/database/schemas/ai.ts:98
 public enum WriterAttemptRole: String, CaseIterable, Codable, Sendable {
   case draft
   case repair
@@ -32,8 +31,6 @@ public struct WriterSnapshotRoute: Codable, Equatable, Sendable {
   }
 }
 
-/// One writer attempt as it was sent (writer-snapshot.service.ts:21-35): `revision` is the draft revision the attempt's output was saved as, and `attempt`
-/// numbers the writer attempts of one run. `keptBack` counts what the disclosure policy withheld and what the pack cut, never the withheld text.
 struct WriterSnapshotCapture: Codable, Equatable, Sendable {
   let novel: UUID
   let chapter: Int
@@ -103,9 +100,7 @@ public struct WriterSnapshotView: Equatable, Sendable {
 /// revision and the two before it, in the order revisions were first captured here.
 enum WriterSnapshots {
   static let table = "nf_local_writer_snapshot"
-  // writer-snapshot.service.ts:19
   static let retainedPriorRevisions = 2
-  // writer-snapshot.service.ts:14-16
   static let walledOff = [
     WriterSnapshotMessage(role: "system", content: "Prose: walled off. This is an unrestricted chapter, so the messages it sent are not available here.")
   ]
@@ -119,8 +114,6 @@ enum WriterSnapshots {
     "CREATE INDEX IF NOT EXISTS nf_local_writer_snapshot_chapter ON nf_local_writer_snapshot (novel, chapter, revision_order)",
   ]
 
-  /// Never fails the run it captures (writer-snapshot.service.ts:89-101): the caller logs a failed capture and goes on.
-  // writer-snapshot.service.ts:103-139
   static func record(_ capture: WriterSnapshotCapture, id: UUID, at now: Date, in database: Database) throws(StoreError) {
     do {
       for definition in definitions { try database.execute(sql: definition) }
@@ -139,13 +132,10 @@ enum WriterSnapshots {
     }
   }
 
-  // writer-snapshot.service.ts:141-160
   static func list(novel: UUID, chapter: Int, in database: Database) throws(StoreError) -> [WriterSnapshotSummary] {
     try rows(sql: "WHERE novel = ? AND chapter = ? ORDER BY revision_order DESC, attempt DESC, recorded_at DESC, id", [novel, chapter], in: database).map(\.summary)
   }
 
-  /// Nil for an id this device has no attempt under (WSN_001); `currentlyIsolated` is the chapter's isolation now, which walls off an older attempt too.
-  // writer-snapshot.service.ts:163-186
   static func view(_ id: UUID, novel: UUID, currentlyIsolated: Bool, in database: Database) throws(StoreError) -> WriterSnapshotView? {
     guard let row = try rows(sql: "WHERE id = ? AND novel = ?", [id, novel], in: database).first else { return nil }
     let walled = row.capture.isolated || currentlyIsolated
@@ -219,7 +209,6 @@ extension VaultStore {
     }
   }
 
-  /// review-records.ts:125-136: the draft's flag while a draft exists, else the final chapter's; one this device cannot read counts as isolated.
   private func currentIsolation(novel: UUID, chapter: Int, in transaction: ReadTransaction) throws(StoreError) -> Bool {
     guard let draft = try? DraftRecord.ref(novel: novel, chapter: chapter), let final = try? FinalChapterRecord.ref(novel: novel, chapter: chapter) else { return true }
     switch try DraftRecord.readHead(draft, in: transaction) {

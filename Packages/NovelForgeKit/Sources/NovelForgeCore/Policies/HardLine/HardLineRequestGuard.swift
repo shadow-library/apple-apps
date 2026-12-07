@@ -1,8 +1,6 @@
 import ShadowAI
 
 extension RequestGuard {
-  /// A standard model holds the line itself, so only an unrestricted route is screened, and on the wire only explicit terms refuse.
-  // apps/novel-forge-server/src/modules/ai/model-router.service.ts:710-719
   static func hardLine(for route: ModelRoute, lexicon: HardLineLexicon = .standard) -> RequestGuard? {
     guard route.contentMode == .unrestricted else { return nil }
     return RequestGuard(

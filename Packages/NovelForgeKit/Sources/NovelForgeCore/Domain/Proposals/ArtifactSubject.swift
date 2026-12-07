@@ -31,7 +31,6 @@ private func classify<Record: Sendable & Equatable>(_ reading: RecordReading<Rec
 }
 
 extension ArtifactSubject {
-  // An absent or removed record is a missing row, as the reference treats a row it cannot find; one this device cannot read is never missing
   static func read<Transaction: StateReading & ~Copyable>(_ ref: ArtifactRef, novel: UUID, in transaction: borrowing Transaction) throws(StoreError) -> ArtifactReading {
     switch ref {
     case .premise:

@@ -43,7 +43,6 @@ private func owedNamings(in store: VaultStore) async throws -> [ChatSessionNamin
   return try await store.read { try LocalSessionNamings.owed(replica: replica, in: $0.database) }
 }
 
-// chat.service.ts:331: the opening message names its session beside the turn, and a crash on either side of the naming leaves the session named once
 @Suite("Chat turns killed around the session's naming", .serialized, TestTimeLimit.standard)
 struct ChatTurnTitleCrashTests {
   @Test func shouldNeitherNameAgainNorAskAgainWhenKilledAfterTheTitleWasWritten() async throws {
@@ -99,7 +98,6 @@ struct ChatTurnTitleCrashTests {
     try await Crash.expectOneReplyPerMessage(launched.store)
   }
 
-  // A resumed turn answering a message another device sent never names the session: that device does (chat.service.ts:331)
   @Test func shouldNotNameTheSessionWhenResumingAnAnswerToAMessageSentElsewhere() async throws {
     let vault = try await CrashVault.make()
     defer { vault.remove() }

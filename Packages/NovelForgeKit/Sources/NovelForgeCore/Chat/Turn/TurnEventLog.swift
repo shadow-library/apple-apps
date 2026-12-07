@@ -1,6 +1,3 @@
-/// The writing half of a turn's stream, port of the reference's `TurnEventLog` (apps/novel-forge-server/src/modules/refinement/turn-event-log.ts:66): it numbers
-/// the frames and hands them over in order, consecutive deltas merged into one frame. When to take a batch is the caller's: the reference gathers frames for
-/// 100 ms and writes a terminal frame at once, which `mustFlush` reports.
 struct TurnEventLog: Sendable {
   private enum Pending {
     case delta(sequence: Int, text: String)
@@ -16,7 +13,6 @@ struct TurnEventLog: Sendable {
     self.lastSequence = lastSequence
   }
 
-  /// Everything after `done` or `error` is dropped (turn-event-log.ts:94-115).
   mutating func record(_ event: TurnStreamEvent) {
     guard !isClosed else { return }
     if case .delta(let text) = event {
@@ -38,12 +34,10 @@ struct TurnEventLog: Sendable {
     for event in events { record(event) }
   }
 
-  /// A batch holding `done` or `error` is written at once (turn-event-log.ts:110).
   var mustFlush: Bool { isClosed && !pending.isEmpty }
 
   var hasPending: Bool { !pending.isEmpty }
 
-  // turn-event-log.ts:117
   mutating func takeFrames() -> [TurnFrame] {
     let frames = pending.map { entry in
       switch entry {

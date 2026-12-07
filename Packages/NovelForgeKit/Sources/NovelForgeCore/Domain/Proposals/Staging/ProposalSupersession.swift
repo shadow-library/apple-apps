@@ -4,13 +4,9 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/proposal.service.ts:80-88, :214-234
 enum ProposalSupersession {
-  // proposal.service.ts:81: what a chat stages itself; a card brought into the chat from elsewhere is not the chat's own work to replace
   static let chatStagedKinds: [ProposalKind] = [.chat, .hub, .chapterPlan, .organise]
 
-  /// proposal.service.ts:224-229: an older card is replaced when it shares an action decision with the newer one, or a ref the two do not both rewrite passage
-  /// by passage at standing, separate places. Only operations this version reads take part, so a card it cannot fully read is kept rather than replaced.
   static func overlaps(older: [ChangeOp], newer: [ChangeOp], drafts: [Int: AnchorDraft]) -> Bool {
     let decisions = Set(actionDecisionKeys(newer).map { JSString($0) })
     if actionDecisionKeys(older).contains(where: { decisions.contains(JSString($0)) }) { return true }
@@ -19,8 +15,6 @@ enum ProposalSupersession {
     return !shared.isEmpty && !PassageAnchoring.rewritesApart(older: older, newer: newer, shared: shared, drafts: drafts)
   }
 
-  /// proposal.service.ts:84, :216: the session's own pending cards, judged by the decision each one holds in this transaction, which is the source of truth;
-  /// a card this device cannot read is left to the apply-time baseline check, as another session's are.
   static func pendingCards(novel: UUID, session: UUID, in transaction: borrowing WriteTransaction) throws(StoreError) -> [ProposalRecord] {
     var cards = [ProposalRecord]()
     for ref in try candidates(novel: novel, session: session, in: transaction) {

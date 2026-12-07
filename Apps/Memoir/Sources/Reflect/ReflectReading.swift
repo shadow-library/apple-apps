@@ -64,8 +64,6 @@ nonisolated struct LongestStreak: Sendable, Equatable {
   let days: Int
 }
 
-/// The names the Reflect reads leave as keys: category labels the owner gave, subscription names, and with `streaks` the longest run any quest has
-/// reached, as the reference's Insights reads it from every quest's best run (`reflect.derive.ts:511-541`).
 nonisolated struct ReflectLookups: ReplayReadModel {
   let categoryLabels: [CategoryKey: String]
   let subscriptionNames: [UUID: String]
@@ -80,7 +78,6 @@ nonisolated struct ReflectLookups: ReplayReadModel {
       subscriptionNames: Dictionary(subscriptions.map { ($0.id, $0.name) }) { first, _ in first }, longestStreak: streak)
   }
 
-  /// The first quest with the longest best run, as the reference's stable sort keeps it.
   private static func longest(_ list: QuestList) -> LongestStreak? {
     var best: QuestSummary?
     for entry in list.entries where entry.streak.longestDays > (best?.streak.longestDays ?? 0) {

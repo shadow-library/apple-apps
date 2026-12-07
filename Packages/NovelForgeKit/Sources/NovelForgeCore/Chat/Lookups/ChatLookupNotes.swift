@@ -26,7 +26,6 @@ private struct NotesPart {
 
 private let wordRun = ProseRegex.literal(#"\s*\S+"#, "g")
 
-// tools/get-notes.tool.ts:40
 private func byteBoundedPieces(_ run: String, maxBytes: Int) -> [SizedText] {
   var pieces: [SizedText] = []
   var text = ""
@@ -45,7 +44,6 @@ private func byteBoundedPieces(_ run: String, maxBytes: Int) -> [SizedText] {
   return pieces
 }
 
-// tools/get-notes.tool.ts:64
 private func sizedRuns(_ text: String, maxTokens: Int, counted: inout [JSString: Int]) -> [SizedText] {
   let matches = text.jsMatchAll(wordRun).map(\.text)
   return (matches.isEmpty ? [text] : matches).flatMap { run -> [SizedText] in
@@ -56,7 +54,6 @@ private func sizedRuns(_ text: String, maxTokens: Int, counted: inout [JSString:
   }
 }
 
-// tools/get-notes.tool.ts:71
 private func sizedParts(_ text: String, maxTokens: Int, counted: inout [JSString: Int]) -> [SizedText] {
   var parts: [SizedText] = []
   var current = SizedText(text: "", tokens: 0)
@@ -71,7 +68,6 @@ private func sizedParts(_ text: String, maxTokens: Int, counted: inout [JSString
   return parts
 }
 
-// tools/get-notes.tool.ts:89
 private func notesParts(_ paragraphs: [String], wanted: Set<Int>) -> [NotesPart] {
   var counted: [JSString: Int] = [:]
   return paragraphs.enumerated().flatMap { index, paragraph -> [NotesPart] in
@@ -82,7 +78,6 @@ private func notesParts(_ paragraphs: [String], wanted: Set<Int>) -> [NotesPart]
 }
 
 extension ChatLookupReader {
-  // tools/get-notes.tool.ts:110
   func notes(from: Double?, part: Double?, query: String?) throws(ChatLookupFailure) -> String {
     let reading = try self.query { () throws(StoreError) in try NovelNotes.load(novel, in: transaction) }.notes
     guard case .text(let notes) = reading else { throw ChatLookupFailure() }

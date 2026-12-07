@@ -1,5 +1,3 @@
-/// The reference's checks on the content a command names, which lives in records here; a caller runs them before writing the record and issuing the
-/// command. Fields are named as the reference's `ValidationError` names them.
 public protocol CommandContent {
   func validate() throws(CommandRefusal)
 }
@@ -73,8 +71,6 @@ extension MetricRecord: CommandContent {
   }
 }
 
-/// Finance's `BillingTerms` decide the cycle: a billing day outside 1 to 31, which the reference leaves to its database check, and a custom interval of
-/// zero or less, which the reference accepts and then never advances, are refused.
 extension SubscriptionRecord: CommandContent {
   public func validate() throws(CommandRefusal) {
     try ContentRules.name(name)

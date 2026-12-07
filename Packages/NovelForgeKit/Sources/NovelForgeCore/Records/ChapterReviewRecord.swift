@@ -30,7 +30,6 @@ func firstRepeated(_ names: [String]) -> String? {
   return names.first { !seen.insert($0).inserted }
 }
 
-// apps/novel-forge-server/src/database/schemas/review.ts:11-21
 public struct ReviewFinding: Sendable, Equatable {
   public var id: String
   public var severity: StoredEnum<ReviewFindingSeverity>
@@ -77,7 +76,6 @@ extension ReviewFinding: JSONRepresentable {
   }
 }
 
-/// apps/novel-forge-server/src/database/schemas/review.ts:40-73, one item per review run; a remedy of one of its findings is a review remedy record.
 public struct ChapterReviewRecord: ChapterAppendedRecord {
   public static let kind = NovelForgeKind.chapterReview
   public static let novelMember = ChapterReviewMember.novel
@@ -87,7 +85,6 @@ public struct ChapterReviewRecord: ChapterAppendedRecord {
   public let novel: UUID
   public let chapter: Int
   public let reviewKind: StoredEnum<ChapterReviewKind>
-  /// Nil when the chapter had no draft revision to review (review.ts:48).
   public let draftRevision: String?
   public let bodyHash: String
   public let disposition: StoredEnum<ChapterReviewDisposition>

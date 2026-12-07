@@ -26,7 +26,6 @@ public struct QuestDraft: Sendable, Hashable {
   }
 }
 
-/// `blockedReason` (`features/quests/quest-builder-screen.tsx:159-166`) and `QST_003`.
 public enum DraftIssue: Sendable, Hashable {
   case nameRequired
   case intervalOutOfRange(Int)
@@ -55,8 +54,6 @@ public struct DraftPreviewDay: Sendable, Hashable, Identifiable {
   public var id: LocalDate { date }
 }
 
-/// "Effect on your week" (`fixture-provider.ts:608-631`): the seven days from the later of today and the draft's start, each day's minutes with the draft
-/// in place, how often it runs, and the heaviest day when it goes over the soft capacity. Computed from the projection; nothing is written.
 public struct DraftPreview: ReplayReadModel {
   public static let windowDays = 7
   public static let intervalRange = 1...30
@@ -64,11 +61,9 @@ public struct DraftPreview: ReplayReadModel {
 
   public let issues: [DraftIssue]
   public let days: [DraftPreviewDay]
-  /// Occurrences in the window, for an every-`n`-days draft (`fixture-provider.ts:131-134`); nil for another frequency.
   public let dailyCadence: Int?
   /// Set only when the heaviest day is over the soft capacity: a note, not a limit.
   public let overload: DraftPreviewDay?
-  /// An edited quest in today's active lock keeps its schedule; only its words may change (`quest-builder-screen.tsx:259-266`).
   public let scheduleEdit: ActionAvailability
   public let changesOn: LocalDate?
 
@@ -94,7 +89,6 @@ public struct DraftPreview: ReplayReadModel {
       scheduleEdit: draft.editing.map(context.isLockedToday) == true ? .unavailable(.lockedInTodaysPlan) : .available, changesOn: context.changesOn)
   }
 
-  /// The week effect clamps the length into range, as the builder shows it while the field is still being typed (`quest-builder-screen.tsx:487`).
   private static func clamped(_ minutes: Int) -> Int {
     min(durationRange.upperBound, max(durationRange.lowerBound, minutes))
   }

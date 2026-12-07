@@ -51,7 +51,7 @@ private struct UnlockFixture: Decodable {
 
 struct UnlockParityTests {
   private static func load() throws -> UnlockFixture {
-    try ReferenceFixture.decode(UnlockFixture.self, from: "reveal/unlock.json")
+    try FixtureFile.decode(UnlockFixture.self, from: "reveal/unlock.json")
   }
 
   @Test func shouldCarryAtLeastThreeHundredCasesPerFunction() throws {

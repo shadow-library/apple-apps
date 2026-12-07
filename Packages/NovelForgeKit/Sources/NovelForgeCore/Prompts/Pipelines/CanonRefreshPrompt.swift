@@ -1,10 +1,7 @@
-// apps/novel-forge-server/src/modules/ai/prompts/chapter-canon-refresh.prompt.ts:27
 let canonRefreshVersion = "1.0.0"
 
-// apps/novel-forge-server/src/modules/ai/prompts/chapter-canon-refresh.prompt.ts:9
 let canonRefreshOps: [OpType] = [.bibleDocumentUpsert, .entityUpsert]
 
-// apps/novel-forge-server/src/modules/ai/prompts/chapter-canon-refresh.prompt.ts:11
 let canonRefreshSystem = "\(canonRefreshSystemHead)\n\n\(editByDeletion)\n\n\(canonRefreshSystemMiddle)\n\n\(renderOpVocabulary(canonRefreshOps))\n\n\(canonRefreshSystemTail)"
 
 private let canonRefreshSystemHead =
@@ -31,7 +28,6 @@ private let canonRefreshSystemTail =
   Return {"updates": []} when the Story Bible already reflects the chapter.
   """#
 
-// apps/novel-forge-server/src/modules/audit/chapter-canon-refresh.service.ts:94
 func canonRefreshRequest(material: String, chapterProse: String) -> ChapterPromptRequest {
   ChapterPromptRequest(
     [

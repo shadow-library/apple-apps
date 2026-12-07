@@ -17,13 +17,10 @@ public struct MilestoneChanges: Sendable, Equatable {
   var isEmpty: Bool { label == nil && subject == .keep && kind == nil }
 }
 
-// apps/novel-forge-server/src/modules/bible/milestone/milestone.dto.ts:28,31 and database/schemas/knowledge.ts:211
 private let milestoneKeyLimit = 200
 private let milestoneLabelLimit = 500
 
-// apps/novel-forge-server/src/modules/bible/milestone/milestone.service.ts; the state of a milestone is derived from plans and chapters, never set here
 public enum Milestones {
-  // milestone.service.ts:27
   public static func create(
     novel: UUID, milestone: String, label: String, subject: String? = nil, kind: StoredEnum<MilestoneKind> = .known(.custom), in transaction: inout WriteTransaction
   ) throws(DomainError) {
@@ -40,7 +37,6 @@ public enum Milestones {
     try transaction.create(record)
   }
 
-  // milestone.service.ts:42
   public static func edit(novel: UUID, milestone: String, _ changes: MilestoneChanges, in transaction: inout WriteTransaction) throws(DomainError) {
     try requireSpacelessKey(milestone, field: "milestoneKey")
     guard !changes.isEmpty else { throw .noChanges }
@@ -62,7 +58,6 @@ public enum Milestones {
     try transaction.edit(MilestoneRecord.self, ref, edit.fields)
   }
 
-  // milestone.service.ts:57
   public static func remove(novel: UUID, milestone: String, in transaction: inout WriteTransaction) throws(DomainError) {
     let ref = MilestoneRecord.ref(novel: novel, milestone: milestone)
     let key = milestone.precomposedStringWithCanonicalMapping
@@ -80,7 +75,6 @@ public enum Milestones {
     }
   }
 
-  // apps/novel-forge-server/src/common/plan-state.ts:152
   static func references(to milestone: String, novel: UUID, in transaction: borrowing WriteTransaction) throws(DomainError) -> [String] {
     let claiming = try transaction.listing(ChapterPlanRecord.self, novel: novel)
       .filter { $0.content.contract.claimedMilestones.contains { $0.jsEquals(milestone) } }
@@ -105,7 +99,6 @@ public enum Milestones {
     throw .unknownKind(raw)
   }
 
-  // plan-state.ts:146
   private static func requireSubject(novel: UUID, _ subject: String, in transaction: borrowing WriteTransaction) throws(DomainError) {
     guard case .live = try transaction.presence(EntityRecord.ref(novel: novel, entity: subject), as: EntityRecord.self) else { throw .milestoneSubjectUnknown(subject) }
   }

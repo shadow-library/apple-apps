@@ -4,15 +4,10 @@ import ShadowCore
 import ShadowJobs
 import ShadowStore
 
-/// Approving a draft (apps/novel-forge-server/src/modules/generation/generation.service.ts:457). The approval is an appended item naming the revision the author
-/// read and the plan terms it was approved under; whether it is in force, across devices, is the lifecycle's derivation (`ChapterFingerprint` rule 6).
 public enum ChapterApprovals {
   /// The plan revision of an approval of a chapter without a live plan: revision ids are content hashes, never empty, so it names no plan head.
   public static let planlessRevision = ""
 
-  /// generation.service.ts:457 with its guards in order (DRF_002, DRF_007, DRF_017, DRF_013, PLN_004, then DRF_013 while the lifecycle reads it generating, :482); in the
-  /// same transaction it answers the open blocking findings (:505) and requests the revision's finalize review (:504). The app calls `VaultStore.approveChapter`.
-  /// `confirmed` is how many open blocking findings the author agreed to override; nil overrides whatever is open.
   @discardableResult
   static func approve(
     novel: UUID, chapter: Int, revision: String, as intent: ApprovalIntent = .standard, id: UUID = UUID(), confirmed: Int? = nil, requester: ReplicaID,
@@ -51,9 +46,6 @@ public enum ChapterApprovals {
     return ChapterApproval(id: id, overridden: overridden)
   }
 
-  /// apps/novel-forge-server/src/modules/review/review-records.ts:163: approving answers every blocking finding still open on the chapter's latest judge review,
-  /// when that review read the head as it stands. Approve overrides the review the lifecycle gates on: its latest readable judge row, by clock then id; a remedy
-  /// this version cannot read is left as it is.
   private static func overrideOpenBlocking(
     novel: UUID, chapter: Int, head: DraftHead, confirmed: Int?, in transaction: inout WriteTransaction
   ) throws(DomainError) -> Int {
@@ -93,14 +85,11 @@ public enum ChapterApprovals {
   }
 }
 
-/// An approval in force and how many open blocking findings it recorded as overridden (chapter-checks.ts:274-278).
 public struct ChapterApproval: Sendable, Equatable {
   public let id: UUID
   public let overridden: Int
 }
 
-/// What a finalize review reads, bound to the revision approved (apps/novel-forge-server/src/modules/finalize-review/finalize-review-stage.ts:30-38): its job's
-/// fingerprint is the revision, the hash of its prose and the plan head's revision, which is a content hash as the reference's brief hash is (decision 8).
 struct FinalizeReviewJobInput: Sendable, Equatable {
   let revision: String
   let sourceHash: String
@@ -142,8 +131,6 @@ struct FinalizeReviewJobInput: Sendable, Equatable {
   }
 }
 
-/// The finalize_review jobs of a chapter (apps/novel-forge-server/src/modules/generation/generation.service.ts:515-523), requested as `JobEngine.request` does:
-/// the same input is one job, and a cancelled or failed one is asked for again as its next run.
 enum FinalizeReviewJobs {
   static func key(_ input: FinalizeReviewJobInput, novel: UUID, chapter: Int, run: Int) throws(DomainError) -> JobKey {
     do throws(JobKeyError) {
@@ -155,8 +142,6 @@ enum FinalizeReviewJobs {
     }
   }
 
-  /// The run the input's review is read by: the highest one, unless it was cancelled or its read failed, which approving again prepares anew
-  /// (finalize-review-stage.ts:55-60).
   static func current(_ input: FinalizeReviewJobInput, novel: UUID, chapter: Int, in transaction: borrowing WriteTransaction) throws(DomainError) -> JobSnapshot? {
     let highest = try highestRun(input, novel: novel, chapter: chapter, in: transaction)
     guard highest > 0 else { return nil }

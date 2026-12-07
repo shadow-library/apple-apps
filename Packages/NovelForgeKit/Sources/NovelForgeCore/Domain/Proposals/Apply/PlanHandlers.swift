@@ -3,7 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/apply/brief.handler.ts: each write returns its plan as written for the plan rules (apply-rules.ts:46)
 enum PlanHandlers: ContentOpHandler {
   static func apply(_ operation: ChangeOperation, context: ApplyContext, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     switch operation {
@@ -13,8 +12,6 @@ enum PlanHandlers: ContentOpHandler {
     }
   }
 
-  /// Writes back what an inverse captured, verbatim (proposal-revert.service.ts:148 applies it as an op): an undo is never refused for its content mode
-  /// (apply.types.ts:32), and is refused at or behind the cursor like any plan write.
   static func undo(_ inverse: OrderedJSONObject, context: ApplyContext, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let decoded: PlanRestore
     do throws(ApplyRefusal) {
@@ -28,7 +25,6 @@ enum PlanHandlers: ContentOpHandler {
     }
   }
 
-  // brief.handler.ts:52: a missing plan is creatable only with a body, and raised to unrestricted only when the caller allows it
   private static func write(_ update: BriefUpdate, context: ApplyContext, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let chapter = update.chapter
     let (ref, owner) = try open(chapter, novel: context.novel, in: transaction)
@@ -66,7 +62,6 @@ enum PlanHandlers: ContentOpHandler {
     return HandlerOutcome(inverse: inverse, planEdits: [.plan(chapter: chapter, ref: ref, content: content)])
   }
 
-  // brief.handler.ts:83: a plan that is not there is RFN_004; the record is marked removed and keeps its revisions
   private static func remove(chapter: Int, novel: UUID, in transaction: inout WriteTransaction) throws(ApplyError) -> HandlerOutcome {
     let (ref, _) = try open(chapter, novel: novel, in: transaction)
     guard case .live(let plan) = try planPresence(ref, chapter: chapter, in: transaction) else { throw .refused(.notAllowed) }
@@ -74,7 +69,6 @@ enum PlanHandlers: ContentOpHandler {
     return HandlerOutcome(inverse: BriefRestore(plan.content, chapter: chapter).json, planEdits: [.planRemoved(chapter: chapter)])
   }
 
-  // brief.handler.ts:46 (assertPlanOpen): the novel must exist, and a plan at or behind the latest final chapter, or of a final chapter, is canon's history
   private static func open(_ chapter: Int, novel: UUID, in transaction: borrowing WriteTransaction) throws(ApplyError) -> (EntityRef, NovelRecord) {
     let artifact = "chapter:\(chapter)"
     let ref = try handlerDomain(artifact, nil) { () throws(DomainError) in try ChapterRefs.plan(novel: novel, chapter: chapter) }

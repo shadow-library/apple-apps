@@ -6,7 +6,6 @@ import ShadowCore
 extension ReplayState {
   static let recoveryQuestDomain = "com.shadow.library.memoircore.recovery-quest"
   static let momentumRecentDays = 3
-  /// Longer than any streak the milestone tiers name, as the reference's Returner looks back for the run before the absence.
   static let preAbsenceLookbackDays = 400
 
   mutating func prepareDay(_ date: LocalDate, driver: WalkDriver) {

@@ -14,7 +14,6 @@ enum ChatContextExchangeLog {
     ) STRICT, WITHOUT ROWID
     """
 
-  /// Written in the transaction that appends the reply (apps/novel-forge-server/src/modules/refinement/chat.service.ts:398-405).
   static func record(_ exchange: ChatExchange, reply: UUID, session: UUID, in database: Database) throws(StoreError) {
     do {
       try database.execute(sql: definition)
@@ -43,7 +42,6 @@ enum ChatContextExchangeLog {
     }
   }
 
-  /// A compaction ends every segment the session opened before it, so none of its exchanges is replayed again (chat-compaction.service.ts:169-173).
   static func forget(session: UUID, in database: Database) throws(StoreError) {
     do {
       guard try database.tableExists(table) else { return }

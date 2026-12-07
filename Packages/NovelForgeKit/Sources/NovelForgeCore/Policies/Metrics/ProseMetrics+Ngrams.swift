@@ -17,12 +17,10 @@ extension ProseMetrics {
 
   private static let nonTokenCharacters = ProseRegex.literal(#"[^a-z0-9']+"#, "g")
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:385
   static func tokenizeWords(_ text: String) -> [String] {
     text.jsToLowerCase().jsSplit(ProseRegex.whitespaceRun).map { $0.jsReplace(nonTokenCharacters, "") }.filter { !$0.isEmpty }
   }
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:395
   static func ngrams(_ tokens: [String], _ n: Int) -> [String] {
     guard n >= 1, tokens.count >= n else { return [] }
     return (0...(tokens.count - n)).map { tokens[$0..<($0 + n)].joined(separator: " ") }
@@ -43,7 +41,6 @@ extension ProseMetrics {
     )
   }
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:415
   static func computeWithinChapterRepeatedNgrams(_ body: String, sizes: [Int] = ngramSizes) -> NgramReport {
     let tokens = tokenizeWords(body)
     return report(
@@ -55,7 +52,6 @@ extension ProseMetrics {
       })
   }
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:430
   static func computeCrossChapterRepeatedNgrams(_ body: String, priorBodies: [String], sizes: [Int] = ngramSizes) -> NgramReport {
     let tokens = tokenizeWords(body)
     let priorTokens = priorBodies.map(tokenizeWords)

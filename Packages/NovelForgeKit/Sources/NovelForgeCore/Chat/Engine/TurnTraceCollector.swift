@@ -1,7 +1,6 @@
 import ShadowCore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/chat-turn-trace.ts:48-49
 private let toolLimit = 64
 private let maxSources = 64
 
@@ -11,7 +10,6 @@ struct TurnTraceSource: Equatable, Sendable {
   let args: ChatTraceArgs
   let status: ChatTraceStatus
 
-  // chat-turn-trace.ts:117; keyed by the arguments in key order, since a carried source comes back from a JSON object that keeps none
   fileprivate var key: String {
     "\(tool)\u{0}\(args.entries.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "\u{0}"))"
   }
@@ -48,8 +46,6 @@ struct TurnTraceSource: Equatable, Sendable {
   }
 }
 
-/// Port of the reference's `TurnTraceCollector` (chat-turn-trace.ts:74-163): which sources a turn read, at most 64 and each once, and how long it read, thought,
-/// wrote and saved, replaying the web turn reducer's clock. `now` is in milliseconds; a resumed turn carries the sources of the rounds it skips.
 struct TurnTraceCollector: Sendable {
   private var sources: [TurnTraceSource] = []
   private let startedAt: Double
@@ -70,7 +66,6 @@ struct TurnTraceCollector: Sendable {
 
   var recorded: [TurnTraceSource] { sources }
 
-  // chat-turn-trace.ts:91
   mutating func observe(_ event: ReplyStreamEvent, at now: Double) {
     switch event {
     case .delta: wrote(reply: true, at: now)
@@ -79,13 +74,11 @@ struct TurnTraceCollector: Sendable {
     }
   }
 
-  // chat-turn-trace.ts:108
   mutating func lookupStarted(at now: Double) {
     running += 1
     paused(at: now)
   }
 
-  // chat-turn-trace.ts:113
   mutating func lookupSettled(tool: String, args: ChatTraceArgs, status: ChatTraceStatus, at now: Double) {
     running = max(0, running - 1)
     paused(at: now)
@@ -99,12 +92,10 @@ struct TurnTraceCollector: Sendable {
     sources.append(source)
   }
 
-  // chat-turn-trace.ts:123
   mutating func supersedeOnNextWrite() {
     supersede = written
   }
 
-  // chat-turn-trace.ts:127
   func finish(at end: Double) -> JSONValue {
     let thinkMs = thoughtMs + (waitingSince.map { max(0, end - $0) } ?? 0)
     let firstWrite = [replyAt, changeAt].compactMap { $0 }.min() ?? end
@@ -116,18 +107,15 @@ struct TurnTraceCollector: Sendable {
     return .object(["sources": .array(sources.map(\.json)), "timing": .object(timing)])
   }
 
-  // chat-turn-trace.ts:71
   private static func elapsed(_ milliseconds: Double) -> JSONValue {
     .int(Int64(exactly: max(0, milliseconds).rounded()) ?? 0)
   }
 
-  // chat-turn-trace.ts:138
   private mutating func paused(at now: Double) {
     writingSince = nil
     waitingSince = running > 0 ? nil : (waitingSince ?? now)
   }
 
-  // chat-turn-trace.ts:143
   private mutating func wrote(reply: Bool, at now: Double) {
     if supersede { reset(at: now) }
     written = true
@@ -142,7 +130,6 @@ struct TurnTraceCollector: Sendable {
     writingSince = now
   }
 
-  // chat-turn-trace.ts:155
   private mutating func reset(at now: Double) {
     supersede = false
     guard written else { return }

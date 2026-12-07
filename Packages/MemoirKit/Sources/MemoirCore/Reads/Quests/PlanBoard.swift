@@ -14,7 +14,6 @@ public struct PlanBoardQuery: Sendable, Hashable {
   }
 }
 
-/// A day's planned minutes against the soft capacity: a note, never a limit (`fixture-provider.ts:63,523-535`).
 public struct DayLoad: Sendable, Hashable {
   public static let softCapacityMinutes = 150
 
@@ -24,7 +23,6 @@ public struct DayLoad: Sendable, Hashable {
   public var isOverCapacity: Bool { minutes > Self.softCapacityMinutes }
 }
 
-/// `lockNote` (`fixture-provider.ts:552-556`).
 public enum PlanLockNote: String, Sendable, Hashable {
   case wasLocked
   case locked
@@ -41,7 +39,6 @@ public struct PlanDay: Sendable, Hashable, Identifiable {
   public var id: LocalDate { date }
 }
 
-/// A cell of the month grid: whole weeks from the week holding the 1st, a trailing week wholly outside the month dropped (`fixture-provider.ts:558-573`).
 public struct PlanMonthCell: Sendable, Hashable, Identifiable {
   public let date: LocalDate
   public let isInMonth: Bool
@@ -53,24 +50,20 @@ public struct PlanMonthCell: Sendable, Hashable, Identifiable {
   public var id: LocalDate { date }
 }
 
-/// `carryOver` (`fixture-provider.ts:446-466`): yesterday's genuine misses of quests that hold a commitment (an optional quest is reward only), the quest missed most in the week before named first, then the longest run.
 public struct CarryOver: Sendable, Hashable {
   public let missed: Int
   public let quest: UUID
   public let name: String?
   public let longestDays: Int
-  /// Whether its streak ended with the miss (`fixture-provider.ts:478-483`): it keeps one, had one, has none now and no shield covered yesterday.
   public let streakEnded: Bool
 }
 
-/// The quest with the most reschedules counted for the open day (`fixture-provider.ts:484-490`); nil when none has used any.
 public struct BusiestReschedule: Sendable, Hashable {
   public let quest: UUID
   public let name: String?
   public let budget: RescheduleBudget
 }
 
-/// `glance` (`fixture-provider.ts:493-505`); only completed occurrences count as kept here.
 public struct PlanGlance: Sendable, Hashable {
   public let scheduled: Int
   public let completed: Int

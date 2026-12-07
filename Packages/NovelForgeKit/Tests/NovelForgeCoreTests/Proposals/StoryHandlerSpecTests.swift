@@ -24,8 +24,7 @@ extension StoryWorld {
   }
 }
 
-// apps/novel-forge-server/tests/refinement/proposal-apply-promises.spec.ts
-@Suite("Story handlers: promises (proposal-apply-promises.spec.ts)")
+@Suite("Story handlers: promises")
 struct StoryHandlerPromiseSpecTests {
   // :73
   @Test func shouldCreateAThreadPromiseAndRemoveItOnRevert() async throws {
@@ -77,8 +76,6 @@ struct StoryHandlerPromiseSpecTests {
     #expect(ApplyRefusal.lastAdvancedAhead(chapter: 9, latest: 3).code == "PMS_003")
   }
 
-  // :125. Deviation: the chapter a promise last advanced in has no native field, so a lastAdvancedChapter the reference would store is refused instead; the
-  // exact null-label revert is shown through a status change
   @Test func shouldRefuseALastAdvancedChapterItCannotStoreAndRevertANullLabelExactly() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(ThreadRecord(novel: world.novel, thread: "the-ledger", summary: nil), try world.final(chapter: 5))
@@ -149,7 +146,6 @@ struct StoryHandlerPromiseSpecTests {
     #expect(live(try await world.mystery("who-took-it"))?.status == resolved)
   }
 
-  // promise.handler.ts:171: someday clears the targets and takes the dormancy the op gives
   @Test func shouldKeepTheDormancyASomedayPayoffSets() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(ThreadRecord(novel: world.novel, thread: "the-ledger", summary: "Who has the ledger.", payoffWindow: 4))
@@ -177,10 +173,8 @@ struct StoryHandlerPromiseSpecTests {
   }
 }
 
-// apps/novel-forge-server/tests/refinement/proposal-apply-story-fields.spec.ts, proposal-apply-tx.spec.ts:55
-@Suite("Story handlers: the premise (proposal-apply-story-fields.spec.ts)")
+@Suite("Story handlers: the premise")
 struct StoryHandlerPremiseSpecTests {
-  // story-fields.spec.ts:33
   @Test func shouldWriteEachStoryFieldTheOpNamesTrimmedAndLeaveTheRestAlone() async throws {
     let world = try await StoryWorld.make()
     let novel = world.novel
@@ -196,7 +190,6 @@ struct StoryHandlerPremiseSpecTests {
     #expect(record.premise == "Two strangers wake up after the Ascend." && record.ending == "They hold.")
   }
 
-  // proposal-apply-tx.spec.ts:55; premise.handler.ts:30: the instructions become the novel's additions to the default writing instructions
   @Test func shouldWriteThePremiseAsGivenAndTheInstructionsAsTheWritingStyle() async throws {
     let world = try await StoryWorld.make()
     _ = try await world.apply(#"{"op":"premise.update","premise":" A ferryman carries the dead. ","instructions":"  Keep it terse.\n\n","theme":"   "}"#).get()
@@ -215,14 +208,12 @@ struct StoryHandlerPremiseSpecTests {
   }
 }
 
-// apps/novel-forge-server/tests/refinement/proposal-apply-fact-reveal.spec.ts, proposal-apply-tx.spec.ts:106
-@Suite("Story handlers: facts (proposal-apply-fact-reveal.spec.ts)")
+@Suite("Story handlers: facts")
 struct StoryHandlerFactSpecTests {
   private func dated(_ world: StoryWorld, revealChapter: Int?) -> SecretRecord {
     SecretRecord(novel: world.novel, secret: "f1", text: "the vault is empty", revealChapter: revealChapter)
   }
 
-  // fact-reveal.spec.ts:33
   @Test func shouldKeepTheExistingRevealDateWhenTheOpOmitsIt() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(dated(world, revealChapter: 12))
@@ -231,7 +222,6 @@ struct StoryHandlerFactSpecTests {
     #expect(live(try await world.secret("f1"))?.text == "edited")
   }
 
-  // fact-reveal.spec.ts:42, :53
   @Test func shouldDateAnUndatedFactAndCaptureAnExplicitNullToRestore() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(dated(world, revealChapter: nil))
@@ -240,7 +230,6 @@ struct StoryHandlerFactSpecTests {
     #expect(step.inverse?["revealChapter"] == .null)
   }
 
-  // tx.spec.ts:107
   @Test func shouldClearARevealDateAndCaptureAnInverseThatRestoresIt() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(dated(world, revealChapter: 12))
@@ -249,7 +238,6 @@ struct StoryHandlerFactSpecTests {
     #expect(step.inverse?["revealChapter"] == .int(12))
   }
 
-  // fact.handler.ts:35
   @Test func shouldRefuseANewFactWithoutABody() async throws {
     let world = try await StoryWorld.make()
     try await world.refuses(#"{"op":"fact.upsert","factKey":"f1","revealChapter":3}"#, with: ApplyError.refused(.notAllowed))
@@ -258,7 +246,6 @@ struct StoryHandlerFactSpecTests {
     try await world.refuses(#"{"op":"fact.upsert","factKey":"f1","revealChapter":3}"#, with: ApplyError.refused(.notAllowed))
   }
 
-  // fact.handler.ts:41-48: a blank writer note clears it, clues are normalised, and changed clues may not name a give-away term
   @Test func shouldMergeTheFactAsTheServiceDoesAndRefuseAClueNamingAGiveaway() async throws {
     let world = try await StoryWorld.make()
     _ = try await world.apply(#"{"op":"fact.upsert","factKey":"f1","body":"Mara is the heir.","writerNote":"   ","terms":["heir"],"allowedClues":[" ring ","ring","seal"]}"#).get()
@@ -270,7 +257,6 @@ struct StoryHandlerFactSpecTests {
     #expect(DomainError.clueNamesTerm("r").code == "FCT_006")
   }
 
-  // proposal-revert.service.ts:148 runs the inverse through applyFactUpsert, so restored clues that name a term are refused as an apply's would be
   @Test func shouldRefuseAnUndoWhoseRestoredCluesNameATerm() async throws {
     let world = try await StoryWorld.make()
     let named = SecretRecord(novel: world.novel, secret: "f1", text: "Mara is the heir.", cluesAndTerms: CluesAndTerms(clues: ["the heir's ring"], terms: ["heir"]))
@@ -283,7 +269,6 @@ struct StoryHandlerFactSpecTests {
     #expect(try await world.writeCount() == before)
   }
 
-  // fact.handler.ts:47: the undo of a removal finds no row, so every clue it brings back is judged
   @Test func shouldRefuseUndoingARemovalWhoseCluesNameATerm() async throws {
     let world = try await StoryWorld.make(reconciled: true)
     let named = SecretRecord(novel: world.novel, secret: "f1", text: "Mara is the heir.", cluesAndTerms: CluesAndTerms(clues: ["the heir's ring"], terms: ["heir"]))
@@ -297,13 +282,11 @@ struct StoryHandlerFactSpecTests {
     #expect(isRemoved(try await world.secret("f1")))
   }
 
-  // fact.handler.ts:64
   @Test func shouldRefuseRemovingAFactThatDoesNotExist() async throws {
     let world = try await StoryWorld.make()
     try await world.refuses(#"{"op":"fact.remove","factKey":"f1"}"#, with: .domain(.secretNotFound("f1")))
   }
 
-  // fact.handler.ts:66 (FCT_003): the inverse would restore the fact without what characters knew of it
   @Test func shouldRefuseRemovingAFactWithAManualReveal() async throws {
     let world = try await StoryWorld.make(reconciled: true)
     let reveal = CharacterKnowledgeRecord(novel: world.novel, fact: "f1", entity: "mara", reveal: ManualReveal(chapter: 2, note: nil))
@@ -374,8 +357,7 @@ struct StoryHandlerFactSpecTests {
   }
 }
 
-// apps/novel-forge-server/tests/refinement/proposal-apply-volumes.spec.ts, proposal-apply-tx.spec.ts:66-93
-@Suite("Story handlers: volumes (proposal-apply-volumes.spec.ts)")
+@Suite("Story handlers: volumes")
 struct StoryHandlerVolumeSpecTests {
   private func states(_ world: StoryWorld) async throws -> [String: VolumeState] {
     let novel = world.novel
@@ -383,7 +365,6 @@ struct StoryHandlerVolumeSpecTests {
     return Dictionary(uniqueKeysWithValues: volumeStandings(of: volumes).map { ($0.volume, $0.state) })
   }
 
-  // tx.spec.ts:66
   @Test func shouldRefuseToRemoveAVolumeAChapterPlanStillBelongsTo() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(VolumeRecord(novel: world.novel, volume: "volume_4", ordinal: 4), try world.plan(chapter: 3, volume: "volume_4"))
@@ -391,7 +372,6 @@ struct StoryHandlerVolumeSpecTests {
     try await world.refuses(#"{"op":"volume.remove","volumeKey":"volume_9"}"#, with: .domain(.volumeNotFound("volume_9")))
   }
 
-  // tx.spec.ts:85
   @Test func shouldWriteOnlyTheGoalFieldsTheOpNames() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(VolumeRecord(novel: world.novel, volume: "volume_4", ordinal: 4, title: "The Flood", objective: "Reach the far bank.", goalMet: true))
@@ -401,9 +381,6 @@ struct StoryHandlerVolumeSpecTests {
         == VolumeRecord(novel: world.novel, volume: "volume_4", ordinal: 4, title: "The Flood", objective: "Burn the ferry.", goalMet: true))
   }
 
-  // volume.handler.ts:24: a new volume without an ordinal is placed at 0
-  // volume.handler.ts:24 stores a new volume without an ordinal at 0 and leaves the active one in place; here the order decides activation, so the volume goes
-  // after the others and the active volume stays as the reference leaves it
   @Test func shouldPlaceANewVolumeWithoutAnOrdinalAfterTheOthersAndKeepTheActiveOne() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(VolumeRecord(novel: world.novel, volume: "v1", ordinal: 1, title: "One"), VolumeRecord(novel: world.novel, volume: "v2", ordinal: 3))
@@ -443,14 +420,12 @@ struct StoryHandlerVolumeSpecTests {
     #expect(live(try await world.volume("v1")) == VolumeRecord(novel: world.novel, volume: "v1", ordinal: 2, title: long, goalMet: true))
   }
 
-  // volumes.spec.ts:169
   @Test func shouldActivateANovelsFirstVolumeOnInsert() async throws {
     let world = try await StoryWorld.make()
     _ = try await world.apply(#"{"op":"volume.upsert","volumeKey":"volume_1","ordinal":1,"title":"The Crossing"}"#).get()
     #expect(try await states(world) == ["volume_1": .active])
   }
 
-  // volumes.spec.ts:177
   @Test func shouldLeaveASecondInsertNotStartedWhileAVolumeIsActive() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(VolumeRecord(novel: world.novel, volume: "volume_1", ordinal: 1, title: "The Crossing"))
@@ -458,7 +433,6 @@ struct StoryHandlerVolumeSpecTests {
     #expect(try await states(world) == ["volume_1": .active, "volume_2": .notStarted])
   }
 
-  // volumes.spec.ts:190
   @Test func shouldActivateTheNewVolumeOnceEveryEarlierOneIsGoalMet() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(VolumeRecord(novel: world.novel, volume: "volume_1", ordinal: 1, goalMet: true))
@@ -466,7 +440,6 @@ struct StoryHandlerVolumeSpecTests {
     #expect(try await states(world)["volume_2"] == .active)
   }
 
-  // volumes.spec.ts:200
   @Test func shouldNotActivateAnInsertBelowAGoalMetVolumesOrdinal() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(VolumeRecord(novel: world.novel, volume: "volume_2", ordinal: 2, goalMet: true))
@@ -475,8 +448,7 @@ struct StoryHandlerVolumeSpecTests {
   }
 }
 
-// apps/novel-forge-server/tests/refinement/proposal-apply-plan-rules.spec.ts:109-163
-@Suite("Story handlers: milestones (proposal-apply-plan-rules.spec.ts)")
+@Suite("Story handlers: milestones")
 struct StoryHandlerMilestoneSpecTests {
   private func rankFour(_ world: StoryWorld, subject: String? = nil) -> MilestoneRecord {
     MilestoneRecord(novel: world.novel, milestone: "lamp_rank_4", label: "Mira reaches the fourth rank", subject: subject, kind: .known(.rank))
@@ -489,7 +461,6 @@ struct StoryHandlerMilestoneSpecTests {
     try await world.refuses(#"{"op":"milestone.upsert","milestoneKey":"lamp_rank_4","subjectEntityKey":"nobody"}"#, with: .domain(.milestoneSubjectUnknown("nobody")))
   }
 
-  // milestone.handler.ts:40: a subject the milestone already names is not checked again
   @Test func shouldKeepASubjectItAlreadyNamesEvenOnceItsEntityIsGone() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(rankFour(world, subject: "mira"))
@@ -531,7 +502,6 @@ struct StoryHandlerMilestoneSpecTests {
     #expect(live(try await world.milestone("lamp_rank_4")) == rankFour(world, subject: "mira"))
   }
 
-  // milestone.handler.ts:39: a restore puts back a subject whose entity has since gone, unchecked
   @Test func shouldRestoreASubjectWhoseEntityIsGoneWithoutCheckingIt() async throws {
     let world = try await StoryWorld.make()
     let mira = world.entity("mira")
@@ -558,7 +528,6 @@ struct StoryHandlerMilestoneSpecTests {
     #expect(live(try await world.milestone("lamp_rank_5")) == MilestoneRecord(novel: world.novel, milestone: "lamp_rank_5", label: "Fifth", kind: .known(.rank)))
   }
 
-  // milestone.handler.ts:44: a blank label keeps the one the milestone has; the change-set grammar refuses one, so the op is built directly
   @Test func shouldKeepTheLabelWhenAnEditCarriesABlankOne() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(rankFour(world))

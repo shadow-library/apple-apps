@@ -14,18 +14,13 @@ struct WriterOpenCanon: Equatable, Sendable {
 }
 
 private let recentSummaryMax = 400
-// context-assembler.service.ts:149: the "earlier volumes not shown" line the summary may add after it is sized
 private let completedVolumesNoteMargin = 20
 
 extension WriterPackRender {
-  // pack-render.ts:13
   static let recentSummaryCount = 3
-  // context-assembler.service.ts:128
   static let fullCastMax = 5
-  // context-assembler.service.ts:147: room for the card's own heading, name, alias and status lines inside the POV card's limit
   static let povCardBodyMax = WriterRender.Cap.povCard - 200
 
-  // pack-render.ts:230
   static func characterState(name: String, _ state: WriterPackCharacterState) -> String? {
     var lines: [String] = []
     if let location = ChatPack.present(state.location) { lines.append("Location: \(location)") }
@@ -36,8 +31,6 @@ extension WriterPackRender {
     return (["**\(name)** (as of ch \(state.lastUpdatedChapter))"] + lines).joined(separator: "\n")
   }
 
-  /// The highest-chapter observation of each pair and kind, the later one winning a tie.
-  // pack-render.ts:386
   static func latestRelationships(_ rows: [WriterPackRelationship]) -> [WriterPackRelationship] {
     var order: [JSString] = []
     var latest: [JSString: WriterPackRelationship] = [:]
@@ -54,8 +47,6 @@ extension WriterPackRender {
     return order.compactMap { latest[$0] }
   }
 
-  /// A batch drafts chapter N before N-1 is finalized, so a chapter without a final row speaks through its draft's summary.
-  // pack-render.ts:260
   static func recentSummaries(finals: [(chapter: Int, summary: String?)], drafts: [(chapter: Int, summary: String?, stale: Bool)]) -> [WriterRecentSummary] {
     var order: [Int] = []
     var byChapter: [Int: WriterRecentSummary] = [:]
@@ -73,7 +64,6 @@ extension WriterPackRender {
     return Array(order.compactMap { byChapter[$0] }.jsStableSorted { $0.chapter < $1.chapter }.suffix(recentSummaryCount))
   }
 
-  // pack-render.ts:272
   static func recentSummaryLine(_ entry: WriterRecentSummary, index: Int) -> String {
     let labels = (entry.draft ? "[DRAFT — not yet canon] " : "") + (entry.stale ? "\(ChatPack.staleLabel) " : "")
     return "\(index + 1). \(labels)Ch \(entry.chapter): \(entry.summary)"
@@ -81,8 +71,6 @@ extension WriterPackRender {
 }
 
 extension WriterPackWorld {
-  /// The POV card pays only its own, far larger limit: the drafter writes from inside this head, so a truncated card is a truncated narrator.
-  // apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:528
   func povSection(_ pov: String, disclosure: inout WriterDisclosurePolicy) throws(DisclosureError) -> ChatPackSection? {
     guard let entity = entity(pov) else { return nil }
     let label = try disclosure.scrub(WriterPackRender.entityLabel(entity, pov: true), .heading)
@@ -91,8 +79,6 @@ extension WriterPackWorld {
       "entity:\(pov)", label: label, content: try disclosure.scrub(card.text, .entity), tier: WriterPackRender.entityCardTier(entity.status), truncated: card.truncated)
   }
 
-  /// Per-chapter dynamic state, scoped to the cast the plan names plus its POV, so a large cast pays only for the characters on stage.
-  // context-assembler.service.ts:538
   func dynamicCastSections(_ entityCards: [ChatPackSection], pov: String?, disclosure: inout WriterDisclosurePolicy) throws(DisclosureError) -> [ChatPackSection] {
     var castKeys = Set(entityCards.map { JSString($0.key.jsSlice("ref:entity:".jsLength)) })
     if let pov, !pov.isEmpty { castKeys.insert(JSString(pov)) }
@@ -123,8 +109,6 @@ extension WriterPackWorld {
     return sections
   }
 
-  /// Every rule the whole book obeys, those about the chapter's cast surviving a cut first, rendered by key so the stable section holds whatever the chapter.
-  // context-assembler.service.ts:432
   func openCanon(chapterCast: Set<JSString>, disclosure: inout WriterDisclosurePolicy) throws(DisclosureError) -> WriterOpenCanon? {
     let locked = Set(disclosure.lockedFacts.map { JSString($0.factKey) })
     let open = facts.filter { isOpenCanon($0.revealChapter) && !$0.hasUnlock && !locked.contains(JSString($0.factKey)) }
@@ -138,9 +122,6 @@ extension WriterPackWorld {
     return WriterOpenCanon(section: section, omitted: fitted.omitted)
   }
 
-  /// The volumes behind the chapter's own: every earlier one when its volume is known, otherwise every one whose goal is met. A chapter belongs to the volume
-  /// its plan names, or else the one it was imported into; an isolated chapter has no approved bridge here, so it adds nothing.
-  // context-assembler.service.ts:461
   func completedVolumes(chapter: Int, current: WriterPackVolume?, disclosure: inout WriterDisclosurePolicy) throws(DisclosureError) -> ChatPackSection? {
     let completed = volumesByOrdinal.filter { volume in
       if let current, volume.volume.jsEquals(current.volume) { return false }
@@ -172,8 +153,6 @@ extension WriterPackWorld {
     return ChatPack.makeSection("completed_volumes", rendered, tier: .canonical, sourceRefs: refs).asStable
   }
 
-  /// The recent summaries as a standard writer reads them: an isolated chapter's summary is walled off unless the route is permissive.
-  // context-assembler.service.ts:385-396
   func recentSummaries(chapter: Int, rawIsolated: Bool) -> [WriterRecentSummary] {
     let recentFinals = finals.filter { $0.chapter < chapter }.jsStableSorted { $0.chapter > $1.chapter }.prefix(WriterPackRender.recentSummaryCount)
     let window = (chapter - WriterPackRender.recentSummaryCount)...(chapter - 1)

@@ -4,10 +4,6 @@ public enum OccurrenceUse: Sendable, Hashable {
   case none
 }
 
-/// When a settings command takes effect. The reference stages a time-zone or intensity change and promotes it when its rollover walk next prepares a day,
-/// after every elapsed day has closed under the settings it was lived under (`account.service.ts:137-139`, `rollover.service.ts:369,427-436`); its
-/// returner threshold applies at once, and so does the first time zone, which onboarding sets outright (`account.service.ts:159-176`) because no day can be
-/// lived without one. Replay's day walk does the same, so the days an absence leaves close under the old setting.
 public enum SettingTiming: Sendable, Hashable {
   case immediate
   /// Held until the day walk next prepares a day, which is then the first day lived under it.
@@ -19,9 +15,6 @@ public enum SettingTiming: Sendable, Hashable {
   }
 }
 
-/// Every command type the reference registers (`quest-commands.service.ts:103-113`, `compassion-commands.service.ts:42-43`,
-/// `metrics-commands.service.ts:60-63`, `finance-commands.service.ts:129-136`, `progression-commands.service.ts:42-44`,
-/// `quick-logs-commands.service.ts:114-121`), the account settings that feed replay, the receipt scan, and money in the game (ruleset v2).
 public enum MemoirCommandKind: String, CaseIterable, Sendable, Hashable {
   case questCreate = "quest.create"
   case questUpdate = "quest.update"

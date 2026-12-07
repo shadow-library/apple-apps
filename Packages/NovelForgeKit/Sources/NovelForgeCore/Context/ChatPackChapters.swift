@@ -1,9 +1,6 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/context/novel-chat-context.ts
 extension ChatPackChapter {
-  /// An isolated chapter as a standard call reads it, with no approved bridge: its title withheld and its summary a walled-off note.
-  // apps/novel-forge-server/src/modules/ai/context/pack-render.ts:254
   var walledOff: ChatPackChapter {
     guard isolated else { return self }
     var walled = self
@@ -14,7 +11,6 @@ extension ChatPackChapter {
 }
 
 extension ChatPackDraft {
-  // apps/novel-forge-server/src/modules/ai/context/pack-render.ts:254
   var walledOff: ChatPackDraft {
     guard isolated else { return self }
     var walled = self
@@ -41,7 +37,6 @@ extension ChatPack {
     var summary: String?
   }
 
-  // novel-chat-context.ts:414
   private static func standing(of review: DraftReviewState) -> Standing {
     switch review {
     case .generating: .beingWritten
@@ -52,7 +47,6 @@ extension ChatPack {
     }
   }
 
-  // novel-chat-context.ts:430
   private static func indexChapters(_ chapters: [ChatPackChapter], _ drafts: [ChatPackDraft]) -> [IndexedChapter] {
     var byNumber: [Int: IndexedChapter] = [:]
     for draft in drafts {
@@ -68,13 +62,10 @@ extension ChatPack {
     return byNumber.values.sorted { $0.number < $1.number }
   }
 
-  /// A final import counts as written.
-  // novel-chat-context.ts:450
   static func nextChapterNumber(chapters: [ChatPackChapter], drafts: [ChatPackDraft]) -> Int {
     nextWritableChapter(draftChapters: drafts.map(\.chapter), finalizedChapters: chapters.map(\.number))
   }
 
-  // novel-chat-context.ts:455
   static func renderChapterIndex(chapters: [ChatPackChapter], drafts: [ChatPackDraft], plannedChapters: [Int]) -> String? {
     let indexed = indexChapters(chapters, drafts)
     if indexed.isEmpty && plannedChapters.isEmpty { return nil }
@@ -90,7 +81,6 @@ extension ChatPack {
     return ([counts] + leftOut + lines).joined(separator: "\n")
   }
 
-  // novel-chat-context.ts:469
   private static func renderEndingContract(_ contract: ChatPackEndingContract?) -> String? {
     guard let contract else { return nil }
     let parts = [
@@ -103,13 +93,11 @@ extension ChatPack {
     return parts.isEmpty ? nil : parts.joined(separator: "; ")
   }
 
-  // novel-chat-context.ts:481
   private static func planLine(_ label: String, _ value: String?) -> String? {
     guard let text = value?.jsTrim(), !text.isEmpty else { return nil }
     return "\(label): \(text)"
   }
 
-  // novel-chat-context.ts:486
   private static func renderPlan(_ brief: ChatPackBrief) -> String {
     let scenes = brief.scenes.enumerated().map { "  \($0.offset + 1). \($0.element.summary)\(present($0.element.pov).map { " (POV \($0))" } ?? "")" }
     return [
@@ -129,14 +117,12 @@ extension ChatPack {
     .joined(separator: "\n")
   }
 
-  // novel-chat-context.ts:506
   private static func nextStatus(_ next: Int, _ brief: ChatPackBrief?) -> String {
     guard let brief else { return "Next chapter: \(next) — no plan yet." }
     if let reason = present(brief.staleReason) { return "Next chapter: \(next) — its plan is stale (\(reason)); replan or confirm it before writing." }
     return "Next chapter: \(next) — planned, not written yet."
   }
 
-  // novel-chat-context.ts:512
   static func renderHandoff(chapters: [ChatPackChapter], drafts: [ChatPackDraft], briefs: [ChatPackBrief]) -> String {
     let next = nextChapterNumber(chapters: chapters, drafts: drafts)
     let latest = indexChapters(chapters, drafts).last { $0.number < next }
@@ -153,7 +139,6 @@ extension ChatPack {
     return (latestLines + [nextStatus(next, nextBrief), nextBrief.map(renderPlan)]).compactMap(present).joined(separator: "\n")
   }
 
-  // novel-chat-context.ts:539
   static func renderAwaitingAuthor(_ awaiting: ChatPackAwaitingAuthor) -> String? {
     let continuity = awaiting.continuity.sorted()
     let parts: [String?] =
@@ -170,8 +155,6 @@ extension ChatPack {
     return waiting.isEmpty ? nil : "Waiting on the author: \(waiting.joined(separator: "; "))"
   }
 
-  /// Jobs are left out: the vault has none.
-  // context-assembler.service.ts:868
   static func renderPipelineStatus(_ pipeline: ChatPackPipeline) -> String {
     var lines = ["Story cursor (last finalized chapter): \(pipeline.storyCurrentChapter)"]
     if pipeline.drafts.isEmpty {
@@ -191,7 +174,6 @@ extension ChatPack {
     return lines.joined(separator: "\n")
   }
 
-  // context-assembler.service.ts:924
   static func changedSinceLines(_ changes: ChatPackChanges) -> [String] {
     changes.volumes.map { volume in volume.revision.map { "volume:\(volume.volumeKey) is now at revision \($0)" } ?? "volume:\(volume.volumeKey) has changed" }
       + changes.briefs.map { "chapter:\($0.chapter) brief is now at revision \($0.revision)" }

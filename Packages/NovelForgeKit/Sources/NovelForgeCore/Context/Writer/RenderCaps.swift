@@ -1,4 +1,3 @@
-// apps/novel-forge-server/src/modules/ai/context/writer-context.ts:12
 enum WriterRender {
   enum Cap {
     static let chapterPlan = 6_000
@@ -20,7 +19,6 @@ enum WriterRender {
     static let pluginSection = 2_000
   }
 
-  // writer-context.ts:36
   enum Priority {
     static let citedPage = 1
     static let castState = 2
@@ -31,7 +29,6 @@ enum WriterRender {
   }
 }
 
-// writer-context.ts:46
 struct WriterReservation: Equatable, Sendable {
   var name: String
   var tokens: Int
@@ -45,7 +42,6 @@ struct WriterRendered: Equatable, Sendable {
   var reservations: [WriterReservation] = []
   var omitted: [ChatPackOmission] = []
 
-  // context-assembler.service.ts:243
   mutating func reserve(_ section: ChatPackSection, name: String, cap: Int, fromPlan: Bool = false) {
     var required = section
     required.required = true
@@ -53,7 +49,6 @@ struct WriterRendered: Equatable, Sendable {
     reservations.append(WriterReservation(name: name, tokens: section.tokens, cap: cap, fromPlan: fromPlan))
   }
 
-  // context-assembler.service.ts:247
   mutating func reserveDerived(_ section: ChatPackSection, name: String, cap: Int, fromPlan: Bool = false) {
     reserve(ChatPack.fitToCap(section, cap: cap), name: name, cap: cap, fromPlan: fromPlan)
   }

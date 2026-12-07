@@ -16,7 +16,6 @@ struct WritePolicy: Sendable {
 
   let quoteRule: QuoteRule
 
-  /// The reference has no policy that failed to build; this one applies nothing then, holding the whole turn for review.
   static func split(_ input: WritePolicyInput, with policy: WritePolicy? = shared) -> ChangeSetSplit {
     if let policy { return policy.splitChangeSet(input) }
     return ChangeSetSplit(
@@ -29,24 +28,20 @@ struct WritePolicy: Sendable {
     )
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:302
   func launders(_ op: ChangeOp, _ current: WritePolicyRecordFields?, _ vocabulary: String) -> Bool {
     launders(op, current, words: quoteRule.authorWords(vocabulary))
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:308
   func exceedsNoveltyBudget(_ op: ChangeOp, _ current: WritePolicyRecordFields?, _ vocabulary: String) -> Bool {
     exceedsNoveltyBudget(op, current, words: quoteRule.authorWords(vocabulary))
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:315
   func exceedsRemovalBudget(_ op: ChangeOp, _ current: WritePolicyRecordFields?) -> Bool {
     fieldTokens(op, current).contains { field in
       Double(field.before.subtracting(field.written).count) > max(WritePolicyTables.removalFloor, Double(field.before.count) * WritePolicyTables.budgetShare)
     }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:488
   func splitChangeSet(_ input: WritePolicyInput) -> ChangeSetSplit {
     let override = overrideReason(input)
     let hold = override == nil ? input.hold : .none
@@ -84,7 +79,6 @@ struct WritePolicy: Sendable {
     return Double(novelTokens(tokens, words).count) > max(WritePolicyTables.noveltyFloor, Double(written.count) * WritePolicyTables.budgetShare)
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:252
   private static func quoteText(of value: OrderedJSON?) -> String {
     switch value {
     case .string(let text): text
@@ -94,7 +88,6 @@ struct WritePolicy: Sendable {
     }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:283
   private func fieldTokens(_ op: ChangeOp, _ current: WritePolicyRecordFields?) -> [FieldTokens] {
     let fields = opFields(op)
     let displayed = WritePolicyTables.displayKeyFields.flatMap { field in quoteRule.contentTokens(Self.quoteText(of: fields[field] ?? current?[field])) }
@@ -108,12 +101,10 @@ struct WritePolicy: Sendable {
     }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:297
   private func novelTokens(_ tokens: [FieldTokens], _ words: AuthorWords) -> Set<QuoteToken> {
     Set(tokens.flatMap { field in field.written.filter { !words.stated.contains($0) && !field.before.contains($0) } })
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:404
   private func quoteVerdict(_ op: ChangeOp, _ current: WritePolicyRecordFields?, _ input: WritePolicyInput, _ words: AuthorWords) -> CardReason? {
     guard op.type.isDirectKind else { return .notAllowlisted }
     guard let quote = op.metadata.quote, !quote.jsTrim().isEmpty else { return .noQuote }
@@ -124,7 +115,6 @@ struct WritePolicy: Sendable {
     return nil
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:429
   private func intrinsicDisposition(_ op: ChangeOp, _ index: Int, _ input: WritePolicyInput, _ words: AuthorWords, appliesIdeas: Bool) -> Judged {
     if let rule = alwaysCardRule(op, input.state) { return Judged(op: op, disposition: .card(index: index, reason: .alwaysCard, rule: rule)) }
     let current = input.state.fields(of: changeSetRefs([op]).first)
@@ -135,7 +125,6 @@ struct WritePolicy: Sendable {
     return Judged(op: op, disposition: .direct(index: index, source: .idea), verdict: verdict)
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:444
   private func awaitsCardEntities(_ op: ChangeOp, _ directTypes: Set<EntityType>, _ cardTypes: Set<EntityType>) -> Bool {
     guard case .bibleDocumentUpsert(let page) = op.operation, let body = page.body, !body.jsTrim().isEmpty else { return false }
     let required = requiredEntityTypesForSlug(section: page.section.rawValue, slug: page.slug)
@@ -151,7 +140,6 @@ struct WritePolicy: Sendable {
     )
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:451
   private func moveDependentsToCards(_ judged: inout [Judged], _ state: WritePolicyState) {
     func created(_ op: ChangeOp) -> [String] { changeSetRefs([op]).filter { !state.has($0) } }
     var createdByCards = Set(judged.filter { $0.disposition.side == .card }.flatMap { created($0.op) }.map { JSString($0) })
@@ -170,7 +158,6 @@ struct WritePolicy: Sendable {
     }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:474
   private func judge(_ input: WritePolicyInput, _ words: AuthorWords, appliesIdeas: Bool, hold: WriteHold) -> [Judged] {
     var judged = input.ops.enumerated().map { (index: Int, op: ChangeOp) -> Judged in
       let held = hold == .turn || (hold == .writerRead && !isPlannerSide(op)) || input.state.touchesUnreadable(op)
@@ -181,7 +168,6 @@ struct WritePolicy: Sendable {
     return judged
   }
 
-  // apps/novel-forge-server/src/modules/refinement/write-policy.ts:511
   private func overrideReason(_ input: WritePolicyInput) -> CardReason? {
     if input.justDiscussing { return .justDiscussing }
     return input.mode == .auto ? nil : .manualMode

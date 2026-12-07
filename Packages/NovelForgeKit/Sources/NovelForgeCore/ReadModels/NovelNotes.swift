@@ -6,7 +6,6 @@ public enum NotesReading: Sendable, Equatable {
   case unreadable
 }
 
-// apps/novel-forge-server/src/modules/notes/notes-store.service.ts:75: notes never written read as empty
 public struct NovelNotes: ReadModel {
   public let notes: NotesReading
 

@@ -4,7 +4,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// Today first (`features/today/index.tsx`): the hero, what needs saying, the day's quests and their actions, and on a wide screen the rail beside them.
 struct TodayView: View {
   @State private var model: TodayViewModel
   @State private var game: MoneyGameModel
@@ -139,7 +138,6 @@ private struct TodayScreen: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  /// `wakeWindowNote` (`fixture-provider.ts:279-283`).
   private static func wakeNote(_ minutes: Int) -> String {
     guard minutes > 0 else { return String(localized: "the wake window has closed", table: "Today") }
     return String(localized: "about \(TodayFormat.duration(minutes: minutes)) of wake window left", table: "Today")
@@ -162,7 +160,6 @@ private struct TodayScreen: View {
   }
 }
 
-/// The reference's toasts after an action (`command-feedback.ts`), with Undo after a bare skip or postpone.
 @MainActor
 enum TodayToasts {
   static func report(_ outcome: QuestActionOutcome, of request: QuestActionRequest, before: BoardOccurrence, model: TodayViewModel, toasts: ShadowToastCenter) {

@@ -4,9 +4,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-/// What a finalize review reads of the novel (apps/novel-forge-server/src/modules/finalize-review/finalize-review.service.ts:469-512): the continuity roster and
-/// milestones its call is shown, and what `buildReviewItems` weighs the extraction against. Threads and mysteries are read as the author's records and the
-/// winning canons leave them; a fact this device cannot read, or whose unlock it cannot, counts as still locked.
 struct FinalizeReviewNovel: Sendable {
   let chapter: Int
   let entities: [EntityRecord]
@@ -45,7 +42,6 @@ struct FinalizeReviewNovel: Sendable {
 
   var claimed: [String] { contract?.claimedMilestones ?? [] }
 
-  // finalize-review.service.ts:480-483
   var contextPack: String {
     let roster = continuityRoster(
       entities: entities.map { ContinuityRosterEntity(entityKey: $0.entity, name: $0.name, type: $0.type.rawValue) },
@@ -55,7 +51,6 @@ struct FinalizeReviewNovel: Sendable {
     return continuityContextPack(roster: roster, milestones: rows, claimed: claimed)
   }
 
-  // finalize-review.service.ts:494-511; the knowledge contract counts only with a POV named (knowledge-contract.ts:16).
   func material(_ extraction: FinalizeExtraction, isolated: Bool) -> FinalizeReviewMaterial {
     let learns = contract?.knowledge?.learns ?? []
     let unlock =
@@ -71,8 +66,6 @@ struct FinalizeReviewNovel: Sendable {
   }
 }
 
-/// apps/novel-forge-server/src/modules/ai/isolation-read-policy.ts:63: what the unrestricted extractor read out of an isolated chapter, every excerpt withheld, so
-/// what a standard reader is shown and what may become canon quote nothing of it.
 func standardReadableExtraction(_ extraction: FinalizeExtraction) -> FinalizeExtraction {
   var readable = extraction
   let withheld = FinalizeReviewItem.withheldEvidence

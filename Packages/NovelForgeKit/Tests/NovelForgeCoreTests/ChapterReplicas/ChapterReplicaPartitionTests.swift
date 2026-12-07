@@ -88,9 +88,6 @@ struct ChapterReplicaPartitionTests {
     #expect(latest.first { $0.review.reviewKind == .known(.judge) }?.review.attempt == ran.second)
   }
 
-  /// One finalize review per attempt; the first to become ready is the one the job keeps, and a chapter both devices finalized on approval holds one canon,
-  /// the first commit's, bound to the review it read. Each commit asked for the refresh of its own canon, and the one whose canon lost stages nothing
-  /// (chapter-canon-refresh.service.ts:108-111, natively by canon).
   @Test(arguments: SyncOrder.allCases)
   func shouldFinalizeOnceOnTheFirstReadWhenBothDevicesReadTheApprovedChapter(order: SyncOrder) async throws {
     let pair = try await ChapterReplicas.make(seed: Self.seed(.finalizeReview, order))

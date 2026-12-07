@@ -3,8 +3,6 @@ import MemoirCore
 import ShadowAppShell
 import ShadowCore
 
-/// The reference's words for export and deletion (`features/settings/export-screen.tsx`, `delete-screen.tsx`, `lib/data/account.provider.ts`), told for
-/// a vault kept on the owner's devices rather than on a server.
 enum DataCopy {
   static let typedConfirmation = "DELETE"
 

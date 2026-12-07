@@ -19,8 +19,6 @@ struct SettingsFailure: Equatable {
   let error: PresentedError
 }
 
-/// A wake and sleep pair on screen that is not saved yet: one that breaks the window stays here until the next valid pair saves both, since the field that
-/// broke it may not be the one that fixes it (`settings-screen.tsx:345-366`).
 nonisolated struct ScheduleDraft: Hashable, Sendable {
   var wake: Int
   var sleep: Int
@@ -34,10 +32,6 @@ nonisolated enum SettingsRefusal: Error {
   case homeCurrencyFixed
 }
 
-/// Settings' reads and writes (`features/settings/settings-screen.tsx`). The time zone, intensity and displayed title feed replay, so they are commands, and
-/// replay stages the zone and intensity for the next day; the day window, week start and currencies are fields of the settings record. The home currency
-/// is set once, when the record is created, and never changed here: memoir-web locks it at onboarding so history stays comparable. Home's limit is a
-/// budget, edited in Money's Budgets.
 @MainActor
 @Observable
 final class SettingsModel {
@@ -157,7 +151,6 @@ final class SettingsModel {
     await issue(.intensity, .accountSetIntensityMode(IntensityModeChange(mode: mode)))
   }
 
-  /// Nil shows no title. A title not yet earned is refused here with the reference's code, as memoir-web refuses it before sending.
   func displayTitle(_ title: TitleID?) async {
     guard let value = snapshot.state.value, title != value.displayedTitle else { return }
     if let title, value.titles.first(where: { $0.id == title })?.earnedOn == nil {

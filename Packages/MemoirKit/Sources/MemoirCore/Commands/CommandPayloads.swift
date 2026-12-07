@@ -19,8 +19,6 @@ public struct RecoveryCompletion: Sendable, Hashable {
   }
 }
 
-/// `plan.setLock`. The reference reads `locked !== true` as an unlock and ignores the quest ids then; it refuses a repeated id as an unknown quest
-/// (`LCK_001`), since its lookup returns each quest once.
 public enum PlanLock: Sendable, Hashable {
   case unlocked
   case locked([UUID])
@@ -103,7 +101,6 @@ public enum MetricEntrySource: String, RuleKey {
   case food
 }
 
-/// The value is the metric's day record in the store of its class, keyed by metric and date; the reference's `questLogId` is the command's occurrence.
 public struct MetricRegistration: Sendable, Hashable {
   public let metric: MetricReference
   public let date: LocalDate
@@ -178,8 +175,6 @@ public struct ExpenseCreation: Sendable, Hashable {
   }
 }
 
-/// Finance's `CycleConfirmation`, under the reference's keys: `id` is the subscription. The cycle's expense id is derived from the subscription and the
-/// billing date (`SubscriptionCycles.expenseID`), so the payload carries none.
 extension CycleConfirmation {
   init(reading reader: inout PayloadReader) throws(CommandRefusal) {
     let subscription = try reader.uuid("id")
@@ -192,8 +187,6 @@ extension CycleConfirmation {
   }
 }
 
-/// `category.setArchived` over the reference's nine built-in categories, the only ones it has (`expense-category.repository.ts`); another key is not found
-/// (`FIN_005`), and the uncategorised and subscriptions categories stay (`FIN_007`).
 public struct CategoryArchival: Sendable, Hashable {
   public static let builtInCategories: Set<String> = ["food", "groceries", "transport", "bills", "health", "shopping", "home", "subs", "uncat"]
   public static let permanentCategories: Set<String> = ["uncat", "subs"]
@@ -247,8 +240,6 @@ public struct TitleDisplay: Sendable, Hashable {
   }
 }
 
-/// The reference's cosmetic catalogue (`progression/cosmetic.catalogue.ts`), without its display names: an item is bought with coins or unlocked by an
-/// achievement, never both.
 public enum CosmeticID: String, RuleKey {
   case badgeBronze = "badge_bronze"
   case badgeSilver = "badge_silver"
@@ -331,7 +322,6 @@ public struct QuickLogEntry: Sendable, Hashable {
   }
 }
 
-/// The reference's `requireObject(payload, 'draft')` names the draft's own fields without a prefix.
 enum QuickLogDraft {
   static func reader(_ reader: inout PayloadReader) throws(CommandRefusal) -> PayloadReader {
     guard let value = reader.value("draft"), let members = value.objectValue else { throw .invalidField(field: "draft", problem: .required) }
@@ -476,7 +466,6 @@ public struct IntensityModeChange: Sendable, Hashable {
   }
 }
 
-/// `returnerThresholdDays` between 1 and 90, as the reference's account patch schema declares it.
 public struct ReturnerThresholdChange: Sendable, Hashable {
   public static let days = 1...90
 

@@ -62,7 +62,6 @@ struct NegationEchoDetector: Sendable {
   let bullet: JSRegex
   let statementRequest: JSRegex
 
-  // apps/novel-forge-server/src/modules/refinement/negation-echo.ts:122
   init() throws(JSRegexError) {
     clauseBreak = try JSRegex(#"[.!?;:\n]+"#)
     word = try JSRegex(#"[\p{L}\p{N}]+(?:['’][\p{L}]+)*"#, flags: "gu")
@@ -87,25 +86,21 @@ struct NegationEchoDetector: Sendable {
     token.jsEndsWith("n't")
   }
 
-  // apps/novel-forge-server/src/modules/refinement/negation-echo.ts:130
   private func isCue(_ token: String) -> Bool {
     let key = JSString(token)
     return nounCues.contains(key) || verbalCues.contains(key) || isContractedNegation(token)
   }
 
-  // apps/novel-forge-server/src/modules/refinement/negation-echo.ts:134
   private func normaliseTerm(_ token: String) -> String {
     let bare = token.jsReplace(possessive, "")
     if bare.jsLength > minTermLength && bare.jsEndsWith("s") && !bare.jsEndsWith("ss") { return bare.jsSlice(0, -1) }
     return bare
   }
 
-  // apps/novel-forge-server/src/modules/refinement/negation-echo.ts:140
   private func isSalient(_ term: String) -> Bool {
     term.jsLength >= minTermLength && !stopwords.contains(JSString(term)) && !isCue(term)
   }
 
-  // apps/novel-forge-server/src/modules/refinement/negation-echo.ts:144
   private func markWindow(_ negated: inout [Bool], from: Int, to: Int, skip: (Int) -> Bool = { _ in false }) {
     let first = max(0, from)
     let last = min(negated.count - 1, to)
@@ -113,12 +108,10 @@ struct NegationEchoDetector: Sendable {
     for index in first...last where !skip(index) { negated[index] = true }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/negation-echo.ts:149
   private func markCopulaSubject(_ negated: inout [Bool], _ capitalised: [Bool], copulaIndex: Int) {
     markWindow(&negated, from: copulaIndex - backwardWindow, to: copulaIndex - 1) { capitalised.indices.contains($0) && capitalised[$0] }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/negation-echo.ts:153
   private func parseClauses(_ text: String) -> [Clause] {
     text.jsSplit(clauseBreak).flatMap { raw -> [Clause] in
       let words = raw.jsMatchAll(word).map(\.text)
@@ -151,7 +144,6 @@ struct NegationEchoDetector: Sendable {
     }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/negation-echo.ts:177
   private func plainTerms(_ clauses: [Clause]) -> Set<JSString> {
     var terms = Set<JSString>()
     for clause in clauses {
@@ -160,12 +152,10 @@ struct NegationEchoDetector: Sendable {
     return terms
   }
 
-  // apps/novel-forge-server/src/modules/refinement/negation-echo.ts:183
   private func excerpt(_ text: String) -> String {
     text.jsLength <= excerptLength ? text : text.jsSlice(0, excerptLength - 1).jsTrimEnd() + "…"
   }
 
-  // apps/novel-forge-server/src/modules/refinement/negation-echo.ts:191
   func requestedNegations(_ message: String) -> [String] {
     guard statementRequest.test(message) else { return [] }
     var terms: [String] = []
@@ -175,7 +165,6 @@ struct NegationEchoDetector: Sendable {
     return terms.jsUnique()
   }
 
-  // apps/novel-forge-server/src/modules/refinement/negation-echo.ts:199
   func findNegationEchoes(before: String, after: String, options: NegationEchoOptions = NegationEchoOptions()) -> [NegationEcho] {
     let beforePlain = plainTerms(parseClauses(before))
     let afterClauses = parseClauses(after)

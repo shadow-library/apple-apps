@@ -57,7 +57,6 @@ struct OutlinePackRetrievalTests {
     #expect(!pack.sections.contains { $0.key.hasSuffix("_retrieved") })
   }
 
-  // isolated-chapters.ts: the planner reads an isolated chapter only through its bridge, never as retrieved prose, even when it reads isolated chapters raw
   @Test func shouldNeverRecallTheProseOfAChapterIsolatedNow() async throws {
     let store = try await Self.world()
     try await ReadWorld.write(store) { transaction in

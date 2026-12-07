@@ -176,7 +176,7 @@ private struct RevealFixture: Decodable {
 
 struct RevealRuleParityTests {
   private static func load() throws -> RevealFixture {
-    try ReferenceFixture.decode(RevealFixture.self, from: "reveal/reveal.json")
+    try FixtureFile.decode(RevealFixture.self, from: "reveal/reveal.json")
   }
 
   private static func failures<Element>(_ elements: [Element], where isMismatch: (Element) -> Bool) -> [Int] {

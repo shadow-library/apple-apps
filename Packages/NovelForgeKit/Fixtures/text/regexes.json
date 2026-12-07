@@ -1,38 +1,38 @@
 {
   "files": [
-    "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts",
-    "apps/novel-forge-server/src/modules/bible/fact/knowledge-view.ts",
-    "apps/novel-forge-server/src/common/reveal-rule.ts",
-    "apps/novel-forge-server/src/common/unlock-condition.ts",
-    "apps/novel-forge-server/src/common/reveal-term.ts",
-    "apps/novel-forge-server/src/common/term-text.ts",
-    "apps/novel-forge-server/src/modules/ai/hard-line.ts",
-    "apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts",
-    "apps/novel-forge-server/src/modules/ai/graphs/readability-check.ts",
-    "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts",
-    "apps/novel-forge-server/src/modules/eval/chapter-prose.ts",
-    "apps/novel-forge-server/src/modules/refinement/write-policy.ts",
-    "apps/novel-forge-server/src/modules/refinement/negation-echo.ts",
-    "apps/novel-forge-server/src/modules/refinement/idea-id.ts",
-    "apps/novel-forge-server/src/modules/refinement/idea-filter.ts",
-    "apps/novel-forge-server/src/modules/refinement/idea-rejections.ts",
-    "packages/sdk/src/prose-paragraphs.ts",
-    "apps/novel-forge-server/src/modules/generation/passage-anchor.ts",
-    "apps/novel-forge-server/src/modules/refinement/passage-context.ts",
-    "apps/novel-forge-server/src/common/content-hash.ts",
-    "apps/novel-forge-server/src/common/draft-staleness.ts",
-    "apps/novel-forge-server/src/common/plan-state.ts",
-    "apps/novel-forge-server/src/common/provisional-knowledge.ts",
-    "apps/novel-forge-server/src/common/batch-selection.ts",
-    "apps/novel-forge-server/src/common/teaching-gate.ts",
-    "apps/novel-forge-server/src/common/volume-stats.ts",
-    "apps/novel-forge-server/src/common/promise.ts",
-    "apps/novel-forge-server/src/common/progress.ts"
+    "writer-disclosure-policy",
+    "knowledge-view",
+    "reveal-rule",
+    "unlock-condition",
+    "reveal-term",
+    "term-text",
+    "hard-line",
+    "mechanical-check",
+    "readability-check",
+    "deterministic-metrics",
+    "chapter-prose",
+    "write-policy",
+    "negation-echo",
+    "idea-id",
+    "idea-filter",
+    "idea-rejections",
+    "prose-paragraphs",
+    "passage-anchor",
+    "passage-context",
+    "content-hash",
+    "draft-staleness",
+    "plan-state",
+    "provisional-knowledge",
+    "batch-selection",
+    "teaching-gate",
+    "volume-stats",
+    "promise",
+    "progress"
   ],
   "count": 127,
   "regexes": [
     {
-      "location": "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:51",
+      "location": "writer-disclosure-policy:51",
       "kind": "literal",
       "source": "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Thai}]",
       "flags": "u",
@@ -42,7 +42,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:53",
+      "location": "writer-disclosure-policy:53",
       "kind": "literal",
       "source": "^\"(.+?)\" exposes \\[([^\\]]+)\\]",
       "flags": "",
@@ -52,7 +52,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:54",
+      "location": "writer-disclosure-policy:54",
       "kind": "literal",
       "source": "(?<=[.!?。！？])\\s+|\\n+",
       "flags": "u",
@@ -63,7 +63,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:55",
+      "location": "writer-disclosure-policy:55",
       "kind": "literal",
       "source": "^\\s*(?:[-*+>]|\\d+[.)]|#{1,6})\\s+",
       "flags": "",
@@ -72,7 +72,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:56",
+      "location": "writer-disclosure-policy:56",
       "kind": "literal",
       "source": "[\\s.!?;:,…。！？]+$",
       "flags": "u",
@@ -83,7 +83,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:57",
+      "location": "writer-disclosure-policy:57",
       "kind": "literal",
       "source": "\\*+|_{2,}|`",
       "flags": "g",
@@ -92,7 +92,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:63",
+      "location": "writer-disclosure-policy:63",
       "kind": "literal",
       "source": "[\"“”„«»]",
       "flags": "u",
@@ -102,7 +102,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:64",
+      "location": "writer-disclosure-policy:64",
       "kind": "literal",
       "source": "['’‘`]",
       "flags": "u",
@@ -112,7 +112,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:65",
+      "location": "writer-disclosure-policy:65",
       "kind": "literal",
       "source": "[-‐‑–—]",
       "flags": "u",
@@ -122,21 +122,21 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:75",
+      "location": "writer-disclosure-policy:75",
       "kind": "literal",
       "source": "\\s+",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:86",
+      "location": "writer-disclosure-policy:86",
       "kind": "literal",
       "source": "\\s+",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:89",
+      "location": "writer-disclosure-policy:89",
       "kind": "constructor",
       "source": null,
       "flags": "giu",
@@ -154,7 +154,7 @@
       "note": "built at run time: `resolved` inlines the file-level string constants and keeps every other part as ${expression}"
     },
     {
-      "location": "apps/novel-forge-server/src/modules/bible/fact/writer-disclosure-policy.ts:100",
+      "location": "writer-disclosure-policy:100",
       "kind": "constructor",
       "source": null,
       "flags": "giu",
@@ -172,7 +172,7 @@
       "note": "built at run time: `resolved` inlines the file-level string constants and keeps every other part as ${expression}"
     },
     {
-      "location": "apps/novel-forge-server/src/common/reveal-term.ts:14",
+      "location": "reveal-term:14",
       "kind": "literal",
       "source": "\\p{Lu}",
       "flags": "u",
@@ -182,7 +182,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/common/reveal-term.ts:15",
+      "location": "reveal-term:15",
       "kind": "constructor",
       "source": null,
       "flags": null,
@@ -197,7 +197,7 @@
       "note": "built at run time: `resolved` inlines the file-level string constants and keeps every other part as ${expression}"
     },
     {
-      "location": "apps/novel-forge-server/src/common/term-text.ts:2",
+      "location": "term-text:2",
       "kind": "literal",
       "source": "[.*+?^${}()|[\\]\\\\]",
       "flags": "g",
@@ -208,7 +208,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/hard-line.ts:45",
+      "location": "hard-line:45",
       "kind": "constructor",
       "source": null,
       "flags": "i",
@@ -222,7 +222,7 @@
       "note": "built at run time: `resolved` inlines the file-level string constants and keeps every other part as ${expression}"
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/hard-line.ts:55",
+      "location": "hard-line:55",
       "kind": "constructor",
       "source": null,
       "flags": "i",
@@ -235,7 +235,7 @@
       "note": "built at run time: `resolved` inlines the file-level string constants and keeps every other part as ${expression}"
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/hard-line.ts:56",
+      "location": "hard-line:56",
       "kind": "constructor",
       "source": null,
       "flags": "i",
@@ -248,7 +248,7 @@
       "note": "built at run time: `resolved` inlines the file-level string constants and keeps every other part as ${expression}"
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/hard-line.ts:57",
+      "location": "hard-line:57",
       "kind": "literal",
       "source": "\\b(?:[1-9]|1[0-7])\\s?yo\\b",
       "flags": "i",
@@ -258,14 +258,14 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/hard-line.ts:83",
+      "location": "hard-line:83",
       "kind": "literal",
       "source": "[.!?;\\n]+|\"\\s*,\\s*\"",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/hard-line.ts:134",
+      "location": "hard-line:134",
       "kind": "literal",
       "source": "_",
       "flags": "g",
@@ -274,7 +274,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:63",
+      "location": "mechanical-check:63",
       "kind": "literal",
       "source": "(?<!\\b(?:i|you|we|they|would|do|does|did|to|might|may|could|should|will|\\w+n['’]t)\\s)(?<!['’]d\\s)\\blike an?\\b",
       "flags": "gi",
@@ -287,7 +287,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:64",
+      "location": "mechanical-check:64",
       "kind": "literal",
       "source": "\\blike (?:he|she|they|it)(?:['’]d)? (?:was|were|had|could|would|might)\\b",
       "flags": "gi",
@@ -299,7 +299,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:65",
+      "location": "mechanical-check:65",
       "kind": "literal",
       "source": "(?<!\\b(?:on|by)\\s)\\bthe way (?:a|an|one|someone|somebody|people|you)\\b",
       "flags": "gi",
@@ -311,7 +311,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:66",
+      "location": "mechanical-check:66",
       "kind": "literal",
       "source": "\\bthe (?:kind|sort) of\\b",
       "flags": "gi",
@@ -322,7 +322,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:70",
+      "location": "mechanical-check:70",
       "kind": "literal",
       "source": "“[^”]*”|\"[^\"]*\"|(?<=^|\\s)‘.*?’(?!\\p{L})",
       "flags": "gu",
@@ -338,7 +338,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:71",
+      "location": "mechanical-check:71",
       "kind": "literal",
       "source": "[“\"]|(?<=^|\\s)‘",
       "flags": "u",
@@ -350,21 +350,21 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:90",
+      "location": "mechanical-check:90",
       "kind": "literal",
       "source": "\\n\\s*\\n",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:121",
+      "location": "mechanical-check:121",
       "kind": "literal",
       "source": "\\n\\s*\\n",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/ai/graphs/mechanical-check.ts:122",
+      "location": "mechanical-check:122",
       "kind": "literal",
       "source": "\\s+",
       "flags": "g",
@@ -373,7 +373,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:74",
+      "location": "deterministic-metrics:74",
       "kind": "literal",
       "source": "\\b(?:eyes narrowed|narrowed (?:his|her|their) eyes)\\b",
       "flags": "gi",
@@ -384,7 +384,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:75",
+      "location": "deterministic-metrics:75",
       "kind": "literal",
       "source": "\\b(?:jaw tightened|tightened (?:his|her|their) jaw)\\b",
       "flags": "gi",
@@ -395,7 +395,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:76",
+      "location": "deterministic-metrics:76",
       "kind": "literal",
       "source": "\\bbreath hitched\\b",
       "flags": "gi",
@@ -406,7 +406,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:77",
+      "location": "deterministic-metrics:77",
       "kind": "literal",
       "source": "\\ba mixture of \\w+ and \\w+\\b",
       "flags": "gi",
@@ -417,7 +417,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:78",
+      "location": "deterministic-metrics:78",
       "kind": "literal",
       "source": "\\bheart (?:pounded|was pounding|pounding)\\b",
       "flags": "gi",
@@ -428,7 +428,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:79",
+      "location": "deterministic-metrics:79",
       "kind": "literal",
       "source": "\\blet out (?:a|the) breath (?:he|she|they) (?:didn't|did not) (?:know|realize)",
       "flags": "gi",
@@ -439,7 +439,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:80",
+      "location": "deterministic-metrics:80",
       "kind": "literal",
       "source": "\\beyes widened\\b",
       "flags": "gi",
@@ -450,7 +450,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:81",
+      "location": "deterministic-metrics:81",
       "kind": "literal",
       "source": "\\bvoice(?:,)? barely (?:above|more than) a whisper\\b",
       "flags": "gi",
@@ -461,7 +461,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:82",
+      "location": "deterministic-metrics:82",
       "kind": "literal",
       "source": "\\bshiver(?:s)? (?:ran |went )?down (?:his|her|their) spine\\b",
       "flags": "gi",
@@ -472,7 +472,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:83",
+      "location": "deterministic-metrics:83",
       "kind": "literal",
       "source": "\\bclenched (?:his|her|their) fist",
       "flags": "gi",
@@ -483,7 +483,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:84",
+      "location": "deterministic-metrics:84",
       "kind": "literal",
       "source": "\\bstomach dropped\\b",
       "flags": "gi",
@@ -494,7 +494,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:85",
+      "location": "deterministic-metrics:85",
       "kind": "literal",
       "source": "\\bblood ran cold\\b",
       "flags": "gi",
@@ -505,7 +505,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:86",
+      "location": "deterministic-metrics:86",
       "kind": "literal",
       "source": "\\btime seemed to (?:slow|stop|stand still)\\b",
       "flags": "gi",
@@ -516,7 +516,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:87",
+      "location": "deterministic-metrics:87",
       "kind": "literal",
       "source": "\\b(?:world|everything) seemed to (?:stop|freeze)\\b",
       "flags": "gi",
@@ -527,7 +527,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:88",
+      "location": "deterministic-metrics:88",
       "kind": "literal",
       "source": "\\bcouldn't help but\\b",
       "flags": "gi",
@@ -538,7 +538,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:89",
+      "location": "deterministic-metrics:89",
       "kind": "literal",
       "source": "\\b(?:a ghost of a smile|ghost of a smile)\\b",
       "flags": "gi",
@@ -549,7 +549,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:90",
+      "location": "deterministic-metrics:90",
       "kind": "literal",
       "source": "\\blet out a (?:heavy |long |quiet )?sigh\\b",
       "flags": "gi",
@@ -560,7 +560,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:91",
+      "location": "deterministic-metrics:91",
       "kind": "literal",
       "source": "\\beyes flickered\\b",
       "flags": "gi",
@@ -571,7 +571,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:92",
+      "location": "deterministic-metrics:92",
       "kind": "literal",
       "source": "\\bswallowed (?:hard|the lump in (?:his|her|their) throat)\\b",
       "flags": "gi",
@@ -582,7 +582,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:93",
+      "location": "deterministic-metrics:93",
       "kind": "literal",
       "source": "\\braised an eyebrow\\b",
       "flags": "gi",
@@ -593,7 +593,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:94",
+      "location": "deterministic-metrics:94",
       "kind": "literal",
       "source": "\\breleased (?:a|the) breath (?:she|he|they) (?:didn't|did not) (?:know|realize) (?:she|he|they) (?:was|were) holding\\b",
       "flags": "gi",
@@ -604,14 +604,14 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:170",
+      "location": "deterministic-metrics:170",
       "kind": "literal",
       "source": "\\s+",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:219",
+      "location": "deterministic-metrics:219",
       "kind": "literal",
       "source": "\\s+",
       "flags": "g",
@@ -620,7 +620,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:221",
+      "location": "deterministic-metrics:221",
       "kind": "literal",
       "source": "[^.!?]+[.!?]+(?=\\s|$)|[^.!?]+$",
       "flags": "g",
@@ -631,7 +631,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:274",
+      "location": "deterministic-metrics:274",
       "kind": "literal",
       "source": "\\bthe\\s+(?:architecture|choreography|cartography|topography)\\s+of\\s+(?:his|her|their|my|our|your)\\s+(?:grief|fear|anger|love|hope|guilt|shame|doubt|memory|memories|thoughts|mind|moods?|longing|regret|patience|temper|loneliness|desire|sorrow|joy|pride|silence)\\b",
       "flags": "i",
@@ -641,7 +641,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:276",
+      "location": "deterministic-metrics:276",
       "kind": "literal",
       "source": "\\bthe\\s+way\\s+one\\s+(?!of\\b)\\w+s\\b",
       "flags": "i",
@@ -652,7 +652,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:277",
+      "location": "deterministic-metrics:277",
       "kind": "literal",
       "source": "\\b(?:the\\s+universe|fate)['’]s\\s+idea\\s+of\\s+a\\s+joke\\b",
       "flags": "i",
@@ -663,7 +663,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:278",
+      "location": "deterministic-metrics:278",
       "kind": "literal",
       "source": "\\bvoice\\s+like\\s+(?:a|an)\\s+\\w+",
       "flags": "i",
@@ -673,7 +673,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:279",
+      "location": "deterministic-metrics:279",
       "kind": "literal",
       "source": "\\b(?:silence|stillness)\\s+(?:had|held|carried)\\s+(?:a|an)\\s+(?:weight|texture|shape|taste|colou?r|temperature)\\b",
       "flags": "i",
@@ -683,7 +683,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:280",
+      "location": "deterministic-metrics:280",
       "kind": "literal",
       "source": "\\bthe\\s+(?:room|office|hall|house|kitchen)\\s+held\\s+its\\s+breath\\b",
       "flags": "i",
@@ -693,7 +693,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:313",
+      "location": "deterministic-metrics:313",
       "kind": "literal",
       "source": "[.!?]+[\"'”’)\\]]*(?=\\s|$)",
       "flags": "g",
@@ -705,14 +705,14 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:316",
+      "location": "deterministic-metrics:316",
       "kind": "literal",
       "source": "\\s+",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:316",
+      "location": "deterministic-metrics:316",
       "kind": "literal",
       "source": "^[\"'“‘(]+",
       "flags": "",
@@ -722,7 +722,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:317",
+      "location": "deterministic-metrics:317",
       "kind": "literal",
       "source": "^[A-Z]$",
       "flags": "",
@@ -731,21 +731,21 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:330",
+      "location": "deterministic-metrics:330",
       "kind": "literal",
       "source": "[A-Za-z0-9]",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:335",
+      "location": "deterministic-metrics:335",
       "kind": "literal",
       "source": "\\n+",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:336",
+      "location": "deterministic-metrics:336",
       "kind": "literal",
       "source": "\\s+",
       "flags": "g",
@@ -754,7 +754,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:343",
+      "location": "deterministic-metrics:343",
       "kind": "literal",
       "source": "[^a-z]",
       "flags": "g",
@@ -764,7 +764,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:346",
+      "location": "deterministic-metrics:346",
       "kind": "literal",
       "source": "(?:[^laeiouy]es|ed|[^laeiouy]e)$",
       "flags": "",
@@ -773,7 +773,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:346",
+      "location": "deterministic-metrics:346",
       "kind": "literal",
       "source": "^y",
       "flags": "",
@@ -782,7 +782,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:347",
+      "location": "deterministic-metrics:347",
       "kind": "literal",
       "source": "[aeiouy]{1,2}",
       "flags": "g",
@@ -791,28 +791,28 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:360",
+      "location": "deterministic-metrics:360",
       "kind": "literal",
       "source": "\\s+",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:360",
+      "location": "deterministic-metrics:360",
       "kind": "literal",
       "source": "[A-Za-z]",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:386",
+      "location": "deterministic-metrics:386",
       "kind": "literal",
       "source": "\\s+",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:389",
+      "location": "deterministic-metrics:389",
       "kind": "literal",
       "source": "[^a-z0-9']+",
       "flags": "g",
@@ -822,7 +822,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:477",
+      "location": "deterministic-metrics:477",
       "kind": "constructor",
       "source": null,
       "flags": "gi",
@@ -838,7 +838,7 @@
       "note": "built at run time: `resolved` inlines the file-level string constants and keeps every other part as ${expression}"
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:507",
+      "location": "deterministic-metrics:507",
       "kind": "literal",
       "source": "[\"“]([^\"”]*)[\"”]",
       "flags": "g",
@@ -849,7 +849,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:516",
+      "location": "deterministic-metrics:516",
       "kind": "constructor",
       "source": null,
       "flags": "gi",
@@ -865,7 +865,7 @@
       "note": "built at run time: `resolved` inlines the file-level string constants and keeps every other part as ${expression}"
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:516",
+      "location": "deterministic-metrics:516",
       "kind": "literal",
       "source": "'",
       "flags": "g",
@@ -874,7 +874,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:517",
+      "location": "deterministic-metrics:517",
       "kind": "constructor",
       "source": null,
       "flags": "gi",
@@ -889,7 +889,7 @@
       "note": "built at run time: `resolved` inlines the file-level string constants and keeps every other part as ${expression}"
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/chapter-prose.ts:1",
+      "location": "chapter-prose:1",
       "kind": "literal",
       "source": "^ {0,3}(`{3,}(?=[^`]*$)|~{3,})(.*)$",
       "flags": "",
@@ -899,7 +899,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/chapter-prose.ts:2",
+      "location": "chapter-prose:2",
       "kind": "literal",
       "source": "^system(?:\\s|$)",
       "flags": "i",
@@ -909,7 +909,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/chapter-prose.ts:3",
+      "location": "chapter-prose:3",
       "kind": "literal",
       "source": "^ {0,3}(?:#{1,6}(?:[ \\t]|$)|>|`{3,}|~{3,})",
       "flags": "",
@@ -918,7 +918,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/chapter-prose.ts:4",
+      "location": "chapter-prose:4",
       "kind": "literal",
       "source": "^ {0,3}(?:(?:\\*[ \\t]*){3,}|(?:-[ \\t]*){3,}|(?:_[ \\t]*){3,})$|^ {0,3}(?:[-+*]|1[.)])[ \\t]+\\S|^(?: {4,}|\\t)",
       "flags": "",
@@ -927,7 +927,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/chapter-prose.ts:5",
+      "location": "chapter-prose:5",
       "kind": "literal",
       "source": "^\\s*:?-+:?\\s*$",
       "flags": "",
@@ -936,7 +936,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/chapter-prose.ts:14",
+      "location": "chapter-prose:14",
       "kind": "constructor",
       "source": null,
       "flags": "",
@@ -948,7 +948,7 @@
       "note": "built at run time: `resolved` inlines the file-level string constants and keeps every other part as ${expression}"
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/chapter-prose.ts:23",
+      "location": "chapter-prose:23",
       "kind": "literal",
       "source": "(?<!\\\\)\\|",
       "flags": "",
@@ -957,14 +957,14 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/eval/chapter-prose.ts:41",
+      "location": "chapter-prose:41",
       "kind": "literal",
       "source": "\\r\\n|\\r|\\n",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:166",
+      "location": "write-policy:166",
       "kind": "literal",
       "source": "\\b(if|maybe|perhaps|might|could|probably|possibly|wonder|whether|suppose|imagine|not sure|or should)\\b|也许|或许|可能|大概|如果|要是|もし|かもしれ|たぶん|多分|아마|만약",
       "flags": "",
@@ -974,7 +974,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:167",
+      "location": "write-policy:167",
       "kind": "literal",
       "source": "\\b(not|no|never|without|nor|cannot)\\b|n't\\b|不是|没有|沒有|并非|ではない|じゃない|아니",
       "flags": "",
@@ -984,7 +984,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:168",
+      "location": "write-policy:168",
       "kind": "literal",
       "source": "\\b(bad idea|terrible idea|no way|scrap|drop that|instead)\\b",
       "flags": "",
@@ -993,7 +993,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:169",
+      "location": "write-policy:169",
       "kind": "literal",
       "source": "[,;:()、]|\\s-\\s",
       "flags": "",
@@ -1002,7 +1002,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:170",
+      "location": "write-policy:170",
       "kind": "literal",
       "source": "[\"'”’)\\]」』\\s]+$",
       "flags": "",
@@ -1012,7 +1012,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:172",
+      "location": "write-policy:172",
       "kind": "literal",
       "source": "(?<=[.!?][\"'”’)\\]]*)\\s+|(?<=[。！？][」』\"'”’)]*)(?![」』\"'”’)])|\\n+",
       "flags": "",
@@ -1023,7 +1023,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:173",
+      "location": "write-policy:173",
       "kind": "literal",
       "source": "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}ー]+",
       "flags": "gu",
@@ -1035,7 +1035,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:187",
+      "location": "write-policy:187",
       "kind": "literal",
       "source": "[‘’‛ʼ]",
       "flags": "g",
@@ -1045,7 +1045,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:188",
+      "location": "write-policy:188",
       "kind": "literal",
       "source": "[“”‟]",
       "flags": "g",
@@ -1055,7 +1055,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:189",
+      "location": "write-policy:189",
       "kind": "literal",
       "source": "[–—]",
       "flags": "g",
@@ -1065,7 +1065,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:190",
+      "location": "write-policy:190",
       "kind": "literal",
       "source": "\\s+",
       "flags": "g",
@@ -1074,7 +1074,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:195",
+      "location": "write-policy:195",
       "kind": "literal",
       "source": "^[\"'\\s]+|[\"'\\s]+$",
       "flags": "g",
@@ -1084,7 +1084,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:213",
+      "location": "write-policy:213",
       "kind": "literal",
       "source": "[\\p{L}\\p{N}]+(?:'[\\p{L}]+)?",
       "flags": "gu",
@@ -1095,7 +1095,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/write-policy.ts:215",
+      "location": "write-policy:215",
       "kind": "literal",
       "source": "'s$",
       "flags": "",
@@ -1104,14 +1104,14 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/negation-echo.ts:122",
+      "location": "negation-echo:122",
       "kind": "literal",
       "source": "[.!?;:\\n]+",
       "flags": "",
       "features": []
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/negation-echo.ts:123",
+      "location": "negation-echo:123",
       "kind": "literal",
       "source": "[\\p{L}\\p{N}]+(?:['’][\\p{L}]+)*",
       "flags": "gu",
@@ -1123,7 +1123,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/negation-echo.ts:140",
+      "location": "negation-echo:140",
       "kind": "literal",
       "source": "'s$",
       "flags": "",
@@ -1132,7 +1132,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/negation-echo.ts:162",
+      "location": "negation-echo:162",
       "kind": "literal",
       "source": "’",
       "flags": "g",
@@ -1142,7 +1142,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/negation-echo.ts:163",
+      "location": "negation-echo:163",
       "kind": "literal",
       "source": "^\\p{Lu}",
       "flags": "u",
@@ -1153,7 +1153,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/negation-echo.ts:165",
+      "location": "negation-echo:165",
       "kind": "literal",
       "source": "^[-*•]\\s*",
       "flags": "",
@@ -1163,7 +1163,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/negation-echo.ts:191",
+      "location": "negation-echo:191",
       "kind": "literal",
       "source": "\\b(?:say|says|saying|state|states|stating|rule|spell out|make (?:it )?clear|write that|note that|add a line)\\b",
       "flags": "i",
@@ -1173,7 +1173,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/idea-id.ts:41",
+      "location": "idea-id:41",
       "kind": "literal",
       "source": "\\s+",
       "flags": "g",
@@ -1182,7 +1182,7 @@
       ]
     },
     {
-      "location": "packages/sdk/src/prose-paragraphs.ts:15",
+      "location": "prose-paragraphs:15",
       "kind": "literal",
       "source": "^[ \\t]*$",
       "flags": "",
@@ -1191,7 +1191,7 @@
       ]
     },
     {
-      "location": "packages/sdk/src/prose-paragraphs.ts:16",
+      "location": "prose-paragraphs:16",
       "kind": "literal",
       "source": "^ {0,3}(?:(?:\\*[ \\t]*){3,}|(?:-[ \\t]*){3,}|(?:_[ \\t]*){3,})$",
       "flags": "",
@@ -1200,7 +1200,7 @@
       ]
     },
     {
-      "location": "packages/sdk/src/prose-paragraphs.ts:17",
+      "location": "prose-paragraphs:17",
       "kind": "literal",
       "source": "^ {0,3}(?:=+|-+)[ \\t]*$",
       "flags": "",
@@ -1209,7 +1209,7 @@
       ]
     },
     {
-      "location": "packages/sdk/src/prose-paragraphs.ts:18",
+      "location": "prose-paragraphs:18",
       "kind": "literal",
       "source": "^ {0,3}#{1,6}(?:[ \\t]|$)",
       "flags": "",
@@ -1218,7 +1218,7 @@
       ]
     },
     {
-      "location": "packages/sdk/src/prose-paragraphs.ts:19",
+      "location": "prose-paragraphs:19",
       "kind": "literal",
       "source": "^ {0,3}(`{3,}(?=[^`]*$)|~{3,})",
       "flags": "",
@@ -1228,7 +1228,7 @@
       ]
     },
     {
-      "location": "packages/sdk/src/prose-paragraphs.ts:20",
+      "location": "prose-paragraphs:20",
       "kind": "literal",
       "source": "^ {0,3}>",
       "flags": "",
@@ -1237,7 +1237,7 @@
       ]
     },
     {
-      "location": "packages/sdk/src/prose-paragraphs.ts:21",
+      "location": "prose-paragraphs:21",
       "kind": "literal",
       "source": "^ {0,3}(?:[-+*]|\\d{1,9}[.)])(?:[ \\t]|$)",
       "flags": "",
@@ -1246,7 +1246,7 @@
       ]
     },
     {
-      "location": "packages/sdk/src/prose-paragraphs.ts:22",
+      "location": "prose-paragraphs:22",
       "kind": "literal",
       "source": "^ {0,3}(?:[-+*]|1[.)])[ \\t]+\\S",
       "flags": "",
@@ -1255,7 +1255,7 @@
       ]
     },
     {
-      "location": "packages/sdk/src/prose-paragraphs.ts:23",
+      "location": "prose-paragraphs:23",
       "kind": "literal",
       "source": "^[ \\t]*:?-+:?[ \\t]*$",
       "flags": "",
@@ -1264,7 +1264,7 @@
       ]
     },
     {
-      "location": "packages/sdk/src/prose-paragraphs.ts:27",
+      "location": "prose-paragraphs:27",
       "kind": "literal",
       "source": "\\r\\n|\\r|\\n",
       "flags": "g",
@@ -1273,7 +1273,7 @@
       ]
     },
     {
-      "location": "packages/sdk/src/prose-paragraphs.ts:59",
+      "location": "prose-paragraphs:59",
       "kind": "literal",
       "source": "(?<!\\\\)\\|",
       "flags": "",
@@ -1282,7 +1282,7 @@
       ]
     },
     {
-      "location": "packages/sdk/src/prose-paragraphs.ts:81",
+      "location": "prose-paragraphs:81",
       "kind": "constructor",
       "source": null,
       "flags": "",
@@ -1294,7 +1294,7 @@
       "note": "built at run time: `resolved` inlines the file-level string constants and keeps every other part as ${expression}"
     },
     {
-      "location": "apps/novel-forge-server/src/modules/generation/passage-anchor.ts:51",
+      "location": "passage-anchor:51",
       "kind": "literal",
       "source": "^\\s*",
       "flags": "",
@@ -1303,7 +1303,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/generation/passage-anchor.ts:52",
+      "location": "passage-anchor:52",
       "kind": "literal",
       "source": "\\s*$",
       "flags": "",
@@ -1312,7 +1312,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/passage-context.ts:36",
+      "location": "passage-context:36",
       "kind": "literal",
       "source": "[\\uD800-\\uDBFF](?![\\uDC00-\\uDFFF])|(?<![\\uD800-\\uDBFF])[\\uDC00-\\uDFFF]",
       "flags": "",
@@ -1322,7 +1322,7 @@
       ]
     },
     {
-      "location": "apps/novel-forge-server/src/modules/refinement/passage-context.ts:108",
+      "location": "passage-context:108",
       "kind": "literal",
       "source": "\\n",
       "flags": "g",

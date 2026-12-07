@@ -48,8 +48,6 @@ nonisolated struct QuestBuilderSource: Sendable, Equatable {
   }
 }
 
-/// New, edit and duplicate (`quest-builder-screen.tsx`). The live week preview and its issues come from `DraftPreview`, read again before saving so a
-/// stale preview never lets an invalid draft through; a create is the record and `quest.create` in one write, an edit the record and `quest.update` in one.
 @MainActor
 @Observable
 final class QuestBuilderModel {

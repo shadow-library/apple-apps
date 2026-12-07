@@ -22,12 +22,10 @@ struct ValidatedChangeSet: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set-validation.ts:208
 func parseChangeSet(_ raw: OrderedJSON, allowedOps: [OpType]? = nil, options: ChangeSetValidationOptions = ChangeSetValidationOptions()) throws(ChangeSetError) -> [ChangeOp] {
   try ValidatedChangeSet(raw, allowedOps: allowedOps, options: options).ops
 }
 
-// apps/novel-forge-server/src/modules/refinement/change-set/change-set-validation.ts:214
 func parseOptionalChangeSet(_ raw: OrderedJSON?, allowedOps: [OpType]? = nil, options: ChangeSetValidationOptions = ChangeSetValidationOptions()) throws(ChangeSetError)
   -> [ChangeOp]
 {

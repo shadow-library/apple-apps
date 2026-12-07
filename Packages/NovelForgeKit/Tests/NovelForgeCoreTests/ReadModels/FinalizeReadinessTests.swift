@@ -94,7 +94,6 @@ private enum ReadinessWorld {
 
 @Suite("Finalize readiness read model", TestTimeLimit.standard)
 struct FinalizeReadinessTests {
-  // generation.service.ts:635 reads the draft first (DRF_001) and finalize-refusals.ts:13 answers a final chapter with DRF_002 alone.
   @Test func shouldRefuseAChapterWithoutADraftAndAFinalOneAlone() async throws {
     let store = try await ReadinessWorld.store()
     #expect(try await ReadinessWorld.blockers(store, chapter: 2) == [.draftNotFound])
@@ -105,7 +104,6 @@ struct FinalizeReadinessTests {
     #expect(try await ReadinessWorld.codes(store) == ["DRF_002"])
   }
 
-  // finalize-refusals.ts:36, 41: an unapproved draft with no summary.
   @Test func shouldListAnUnapprovedDraftWithoutASummary() async throws {
     let store = try await ReadinessWorld.store()
     try await ReadinessWorld.draft(store, summary: "  ")
@@ -138,7 +136,6 @@ struct FinalizeReadinessTests {
     #expect(readiness.isReady)
   }
 
-  // finalize-review-gate.ts:25, 51: a read of other text than the head's no longer applies.
   @Test func shouldRefuseAReadWhoseSourceIsNotTheHeadsText() async throws {
     let store = try await ReadinessWorld.store()
     let head = try await ReadinessWorld.approvedDraft(store)
@@ -147,7 +144,6 @@ struct FinalizeReadinessTests {
     #expect(try await ReadinessWorld.codes(store) == ["FRV_004"])
   }
 
-  // finalize-review-gate.ts:32-45: a kept milestone left unreached strands the reveals that need it.
   @Test func shouldRefuseAStrandedReveal() async throws {
     let store = try await ReadinessWorld.store()
     let head = try await ReadinessWorld.approvedDraft(store)
@@ -170,7 +166,6 @@ struct FinalizeReadinessTests {
     #expect(try await ReadinessWorld.blockers(store) == [])
   }
 
-  // finalize-review.service.ts:523-554 at read time: a skip on an earlier revision's read carries to the head's.
   @Test func shouldCarryASkipFromAnEarlierRevisionsRead() async throws {
     let store = try await ReadinessWorld.store()
     let first = try await ReadinessWorld.draft(store)
@@ -181,7 +176,6 @@ struct FinalizeReadinessTests {
     #expect(try await ReadinessWorld.blockers(store) == [])
   }
 
-  // finalize-refusals.ts:38: an open blocking finding on the latest judge review of the head, which also holds the draft as a contradiction.
   @Test func shouldListAnOpenBlockingFinding() async throws {
     let store = try await ReadinessWorld.store()
     try await ReadinessWorld.draft(store)
@@ -208,7 +202,6 @@ struct FinalizeReadinessTests {
     }
   }
 
-  // common/finalize-gate.ts:21-24: an isolated chapter needs its summary and a continuation state.
   @Test func shouldRefuseAnIsolatedChapterWithoutContinuationState() async throws {
     let store = try await ReadinessWorld.store()
     try await ReadinessWorld.draft(store, isolated: true)
@@ -217,7 +210,6 @@ struct FinalizeReadinessTests {
     #expect(try await ReadinessWorld.codes(store) == ["DRF_004"])
   }
 
-  // plan-state.ts:57-62: a plan that teaches a fact before it is revealed.
   @Test func shouldListAPlanThatBreaksTheRevealRule() async throws {
     let store = try await ReadinessWorld.store()
     try await ReadinessWorld.write(store) { transaction in

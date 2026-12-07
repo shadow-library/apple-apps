@@ -17,7 +17,6 @@ public struct NotebookEntryState: Hashable, Sendable {
   }
 }
 
-// ledger.ts:71-88; the latest of several concurrent supersedes succeeds the target and each earlier sibling, and a withdrawal labels over a successor
 public enum NotebookResolution {
   public static func resolve(entries: [AppendedEntry<NotebookEntryRecord>], withdrawals: [AppendedEntry<NotebookWithdrawalRecord>]) -> [UUID: NotebookEntryState] {
     let byId = Dictionary(entries.map { ($0.record.id, $0) }) { first, _ in first }

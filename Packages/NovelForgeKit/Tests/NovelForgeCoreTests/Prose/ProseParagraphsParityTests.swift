@@ -21,7 +21,7 @@ private struct ParagraphFixture: Decodable {
 
 struct ProseParagraphsParityTests {
   private static func load() throws -> [ParagraphCase] {
-    try ReferenceFixture.decode(ParagraphFixture.self, from: "prose/paragraphs.json").cases
+    try FixtureFile.decode(ParagraphFixture.self, from: "prose/paragraphs.json").cases
   }
 
   @Test func shouldCarryAtLeastAThousandCases() throws {

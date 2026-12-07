@@ -64,9 +64,6 @@ enum CanonRefreshError: ShadowError {
   }
 }
 
-/// The canon refresh job (apps/novel-forge-server/src/modules/audit/chapter-canon-refresh.service.ts:68-161): one structured call over the Story Bible and the
-/// finalized chapter whose report is checkpointed, then the report and its one bible_audit card written in the commit that ends the attempt. It never applies
-/// anything, and a report already stored for the canon answers every later run.
 enum RefreshPipeline {
   static let version = 1
 
@@ -93,7 +90,6 @@ enum RefreshRecords {
     derivedID("com.shadow.library.novelforgekit.\(purpose)", job.key.rawValue)
   }
 
-  /// chapter-canon-refresh.service.ts:69-70 and :110-111, by canon: a report of the canon from any run or device, or one this version cannot read, which may be.
   static func refreshed<Transaction: StateReading & ~Copyable>(
     novel: UUID, chapter: Int, canonDigest: String, in transaction: borrowing Transaction
   ) throws(StoreError) -> Bool {
@@ -188,8 +184,6 @@ struct RefreshStageStep: JobStep {
 }
 
 enum RefreshStage {
-  /// chapter-canon-refresh.service.ts:108-146: nothing when the canon was refreshed meanwhile or no longer stands; else the card (when the change-set holds an op)
-  /// and the report that names it.
   static func write(
     _ checkpoint: RefreshCheckpoint, canonDigest: String, job: EntityRef, novel: UUID, chapter: Int, attempt: AttemptID, in transaction: inout WriteTransaction
   ) throws {
@@ -206,7 +200,6 @@ enum RefreshStage {
     _ = try report.append(in: &transaction)
   }
 
-  // chapter-canon-refresh.service.ts:112-128
   private static func stageCard(_ checkpoint: RefreshCheckpoint, id: UUID, job: EntityRef, novel: UUID, in transaction: inout WriteTransaction) throws {
     let changeSet: ValidatedChangeSet
     do {

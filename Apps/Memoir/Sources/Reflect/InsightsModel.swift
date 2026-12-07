@@ -10,7 +10,6 @@ struct InsightsReadKey: Hashable {
   let readsBody: Bool
 }
 
-/// `features/insights/index.tsx`: the owner's history against itself over 30 days, 90 days (the reference's default) or a year.
 @MainActor
 @Observable
 final class InsightsModel {
@@ -61,8 +60,6 @@ final class InsightsModel {
   }
 }
 
-/// A bar of a meter list or a column chart (`Bar`, `reflect.types.ts`): its label, the value it is drawn to, the caption beside it and what VoiceOver
-/// reads.
 struct InsightBar: Identifiable, Equatable {
   let id: String
   let label: String
@@ -91,7 +88,6 @@ struct InsightKPI: Identifiable, Equatable {
   var id: Kind { kind }
 }
 
-/// `deriveInsights`' copy (`reflect.derive.ts:494-735`) over the core's statistics.
 enum InsightsPresentation {
   static func periodNote(_ period: InsightPeriod) -> String {
     switch period {
@@ -138,7 +134,6 @@ enum InsightsPresentation {
     keptCaption(current: statistics.kept.ratio, previous: statistics.previousKept?.ratio, whole: whole, days: days)
   }
 
-  /// `keptCaption` (`reflect.derive.ts:494-500`): the point difference, since a relative change of a percentage misleads.
   static func keptCaption(current: Fraction?, previous: Fraction?, whole: Bool, days: Int) -> String {
     guard let current else { return String(localized: "No occurrences logged yet.", table: "Reflect") }
     if whole { return String(localized: "Over the last year.", table: "Reflect") }
@@ -150,7 +145,6 @@ enum InsightsPresentation {
       : String(localized: "\(abs(points)) points lower than the \(days) days before.", table: "Reflect")
   }
 
-  /// The difference in percentage points, exactly, with halves rounded up as the core rounds them and as the reference's `Math.round` does.
   static func keptPoints(current: Fraction, previous: Fraction) -> Int {
     let numerator = 100 * (current.numerator * previous.denominator - previous.numerator * current.denominator)
     return Fraction(numerator: numerator, denominator: current.denominator * previous.denominator)?.roundedHalfUp ?? 0
@@ -195,7 +189,6 @@ enum InsightsPresentation {
     return String(localized: "\(ReflectFormat.weekday(weakest, wide: true)) is your weakest weekday over this period.", table: "Reflect")
   }
 
-  /// `xpByMonth` (`reflect.derive.ts:615-638`): a month's year shows where the year turns, and on the first month when the period spans two years.
   static func byMonth(_ statistics: InsightStatistics) -> [InsightBar] {
     let months = statistics.xpByMonth
     let spansYears = months.first?.year != months.last?.year
@@ -246,7 +239,6 @@ enum InsightsPresentation {
     return String(localized: "\(top.label) is your largest category at \(top.caption).", table: "Reflect")
   }
 
-  /// `trendSeries` (`reflect.derive.ts:666-699`): weight with its latest value and move, a metric with its average.
   static func trendValue(_ series: BodySeries) -> String {
     switch series.subject {
     case .weight:

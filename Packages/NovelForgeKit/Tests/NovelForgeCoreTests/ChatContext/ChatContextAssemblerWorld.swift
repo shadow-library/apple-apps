@@ -144,7 +144,7 @@ struct ChatAssemblyFixture: Decodable {
   let updates: [Update]
   let historyAllowance: Int
 
-  static let shared = Result { try ReferenceFixture.decode(ChatAssemblyFixture.self, from: "chat-assembly/chat-assembly.json") }
+  static let shared = Result { try FixtureFile.decode(ChatAssemblyFixture.self, from: "chat-assembly/chat-assembly.json") }
 }
 
 /// A scenario's vault, written through the typed records; what the spec marks as edited after is written once the session has opened.

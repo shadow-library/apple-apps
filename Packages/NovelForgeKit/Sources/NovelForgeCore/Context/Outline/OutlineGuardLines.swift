@@ -10,7 +10,6 @@ struct OutlineGuardLines: Equatable, Sendable {
   var omitted: Int
 }
 
-// apps/novel-forge-server/src/modules/ai/context/canon-guard.ts:134
 private func fitLines<Item>(_ items: [Item], budget: Int, render: (Item) -> String) -> (kept: [Item], lines: [String]) {
   var kept: [Item] = []
   var lines: [String] = []
@@ -42,15 +41,12 @@ private func scheduleLine(_ reveal: ScheduledReveal, span: ChapterSpan) -> Strin
 }
 
 extension OutlineGuardLines {
-  // apps/novel-forge-server/src/modules/ai/context/canon-guard.ts:172 (renderRevealSchedule)
   static func revealSchedule(_ reveals: [ScheduledReveal], span: ChapterSpan) -> OutlineGuardLines {
     let candidates = reveals.filter { isRevealLocked($0, chapter: span.start) }
     let fitted = fitLines(candidates, budget: revealScheduleBudget) { scheduleLine($0, span: span) }
     return OutlineGuardLines(lines: fitted.lines, omitted: candidates.count - fitted.lines.count)
   }
 
-  /// The power rules in key order; native has no world-fact records, so the world facts the reference adds are never present.
-  // apps/novel-forge-server/src/modules/ai/context/canon-guard.ts:196 (renderHardLimits)
   static func hardLimits(_ entities: [OutlineEntity]) -> OutlineGuardLines {
     let all =
       entities
@@ -70,7 +66,6 @@ private func nonEmpty(_ text: String?) -> String? {
 }
 
 extension UnlockCondition {
-  // apps/novel-forge-server/src/common/unlock-condition.ts:74
   func shiftingChapters(after chapter: Int, by delta: Int = 1) -> UnlockCondition {
     UnlockCondition(
       all: all.map { term in
@@ -81,8 +76,6 @@ extension UnlockCondition {
 }
 
 extension OutlineFact {
-  /// Moves a reveal after `chapter` one chapter later, as a chapter insert will once it commits.
-  // apps/novel-forge-server/src/modules/ai/context/canon-guard.ts:127 (shiftRevealsForInsert)
   func shiftingReveal(forInsertAfter chapter: Int) -> OutlineFact {
     guard let reveal = revealChapter, reveal > chapter else { return self }
     var shifted = self

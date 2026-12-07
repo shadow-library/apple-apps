@@ -21,7 +21,6 @@ public enum NovelField: String, CaseIterable {
   case opposition
   case writingStyle = "writing_style"
   case archived
-  // apps/novel-forge-server/src/database/schemas/projects.ts:9-11; null until the author chooses (finalize-review-items.ts:71).
   case autoKeep = "auto_keep"
 }
 
@@ -42,7 +41,6 @@ public enum MilestoneField: String, CaseIterable {
 public enum ThreadField: String, CaseIterable {
   case summary
   case openedChapter = "opened_chapter"
-  // Only the author's own operations write it; what a pipeline observes about a promise gets its own records (apps/novel-forge-server/src/modules/ai/graphs/apply-continuity.ts:137-146 does not hold across devices).
   case status
   case payoffWindow = "payoff_window"
   case payoffMilestone = "payoff_milestone"
@@ -53,7 +51,6 @@ public enum ThreadField: String, CaseIterable {
 public enum MysteryField: String, CaseIterable {
   case question
   case openedChapter = "opened_chapter"
-  // Only the author's own operations write it; what a pipeline observes about a promise gets its own records (apps/novel-forge-server/src/modules/ai/graphs/apply-continuity.ts:137-146 does not hold across devices).
   case status
   case truthFact = "truth_fact"
   case payoffWindow = "payoff_window"
@@ -85,7 +82,6 @@ public enum EntityField: String, CaseIterable {
   case body
   case appearance
   case wikiVisibility = "wiki_visibility"
-  // Not in the reference: the hard-line rule reads a character's structured age.
   case age
 }
 
@@ -117,25 +113,21 @@ public enum ChapterPlanMark: String, CaseIterable, Sendable {
   case finalized
 }
 
-// apps/novel-forge-server/src/database/schemas/projects.ts:90 sets min and max together
 enum WordTargetMember: String, CaseIterable {
   case min
   case max
 }
 
-// apps/novel-forge-server/src/modules/refinement/apply/promise.handler.ts:137 stamps the paid-off chapter with the status
 enum PromiseStatusMember: String, CaseIterable {
   case state
   case chapter
 }
 
-// apps/novel-forge-server/src/common/reveal-term.ts:39 judges the clues against the terms
 enum CluesAndTermsMember: String, CaseIterable {
   case clues
   case terms
 }
 
-// apps/novel-forge-server/src/modules/bible/fact/fact.service.ts:128 writes these together; common/provisional-knowledge.ts:44 never overrides a manual reveal
 enum ManualRevealMember: String, CaseIterable {
   case chapter
   case note
@@ -168,7 +160,6 @@ enum CanonReviewMember: String, CaseIterable {
   case unreached
 }
 
-// The finalized plan revision's apps/novel-forge-server/src/common/knowledge-contract.ts:7 contract, database/schemas/generation.ts:120 claimed milestones and :121 ending flag.
 enum CanonContractMember: String, CaseIterable {
   case pov
   case learns
@@ -207,7 +198,6 @@ public enum NotebookEntryMember: String, CaseIterable, Sendable {
   case decidedBy = "decided_by"
   case stepKey = "step_key"
   case payload
-  // Links added after an entry exists need their own appended kind: apps/novel-forge-server/src/modules/ledger/ledger.service.ts:161 grows them in place.
   case links
   case supersedes
   case idea
@@ -221,35 +211,29 @@ public enum NotebookWithdrawalMember: String, CaseIterable, Sendable {
   case reason
 }
 
-// apps/novel-forge-server/src/database/schemas/refinement.ts:157-187
 public enum ChatSessionField: String, CaseIterable, Sendable {
   case novel
   case title
-  // apps/novel-forge-server/src/modules/refinement/chat-session.service.ts:164 titles only a session still untitled, so a generated title never replaces the author's.
   case autoTitle = "auto_title"
   case mode
   case status
 }
 
-// apps/novel-forge-server/src/database/schemas/refinement.ts:153
 public enum ChatSessionMode: String, CaseIterable, Sendable {
   case manual
   case auto
 }
 
-// apps/novel-forge-server/src/database/schemas/refinement.ts:151; deleting is `removed`, which an archive never writes.
 public enum ChatSessionStatus: String, CaseIterable, Sendable {
   case active
   case archived
 }
 
-// apps/novel-forge-server/src/database/schemas/refinement.ts:152
 public enum ChatRole: String, CaseIterable, Sendable {
   case user
   case assistant
 }
 
-// apps/novel-forge-server/src/database/schemas/refinement.ts:189-226, plus the turn's choices that modules/refinement/chat.dto.ts:486-511 never stores.
 public enum ChatMessageMember: String, CaseIterable, Sendable {
   case novel
   case session
@@ -258,7 +242,6 @@ public enum ChatMessageMember: String, CaseIterable, Sendable {
   case contexts
   // The reply whose question card this message answers.
   case answers
-  // The newest message of the session the writing device held; it replaces the reference's ordinal (refinement.ts:199).
   case seen
   case pace
   case deeper
@@ -275,7 +258,6 @@ public enum ChatMessageMember: String, CaseIterable, Sendable {
   case held
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat-compaction.service.ts:142 and :168
 public enum ChatSummaryMember: String, CaseIterable, Sendable {
   case novel
   case session
@@ -290,7 +272,6 @@ public enum ProposalField: String, CaseIterable, Sendable {
   case applied
 }
 
-// apps/novel-forge-server/src/database/schemas/refinement.ts:155, ranked so concurrent decisions settle on the one with the most consequence.
 public enum ProposalDecision: String, CaseIterable, Sendable {
   case pending
   case superseded
@@ -298,7 +279,6 @@ public enum ProposalDecision: String, CaseIterable, Sendable {
   case applied
 }
 
-// Written in one set when the proposal is staged: apps/novel-forge-server/src/modules/refinement/proposal.service.ts:160-175.
 public enum ProposalCardMember: String, CaseIterable, Sendable {
   case novel
   case session
@@ -313,7 +293,6 @@ public enum ProposalCardMember: String, CaseIterable, Sendable {
   case run
 }
 
-// Written in one set by the first apply: apps/novel-forge-server/src/database/schemas/refinement.ts:246 and :253, modules/refinement/apply/apply.types.ts:20.
 public enum ProposalAppliedMember: String, CaseIterable, Sendable {
   case selected
   case postState = "post_state"
@@ -331,7 +310,6 @@ public enum ProposalChangeField: String, CaseIterable, Sendable {
   case result
 }
 
-// apps/novel-forge-server/src/modules/refinement/apply/apply.types.ts:18; `declined` is never stored, it is the absence of a record.
 public enum ProposalChangeStatus: String, CaseIterable, Sendable {
   case applied
   case pending
@@ -339,21 +317,18 @@ public enum ProposalChangeStatus: String, CaseIterable, Sendable {
   case reverted
 }
 
-// apps/novel-forge-server/src/modules/refinement/op-undo.ts:5-8; the post state is the change's share of refinement.ts:253, so each change guards its own undo.
 public enum ProposalChangeUndoMember: String, CaseIterable, Sendable {
   case inverse
   case priorState = "prior_state"
   case postState = "post_state"
 }
 
-// apps/novel-forge-server/src/modules/refinement/apply/apply.types.ts:21-24
 public enum ProposalChangeResultMember: String, CaseIterable, Sendable {
   case error
   case note
   case result
 }
 
-// apps/novel-forge-server/src/database/schemas/review.ts:40-73
 public enum ChapterReviewMember: String, CaseIterable, Sendable {
   case novel
   case chapter
@@ -363,19 +338,15 @@ public enum ChapterReviewMember: String, CaseIterable, Sendable {
   case disposition
   case verdict
   case findings
-  // The draft was isolated or the review ran unrestricted: apps/novel-forge-server/src/database/schemas/review.ts:50-51, modules/review/review-records.ts:62.
   case isolated
-  // apps/novel-forge-server/src/database/schemas/review.ts:57 and :59
   case note
   case checked
-  // The judge pass a generation run recorded as its review (apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:884-914).
   case generationPass = "generation_pass"
   case job
   case attempt
   case calls
 }
 
-// apps/novel-forge-server/src/database/schemas/review.ts:36
 public enum ChapterReviewKind: String, CaseIterable, Sendable {
   case judge
   case editorial
@@ -383,7 +354,6 @@ public enum ChapterReviewKind: String, CaseIterable, Sendable {
   case readability
 }
 
-// apps/novel-forge-server/src/database/schemas/review.ts:37
 public enum ChapterReviewDisposition: String, CaseIterable, Sendable {
   case clear
   case issues
@@ -391,14 +361,12 @@ public enum ChapterReviewDisposition: String, CaseIterable, Sendable {
   case failed
 }
 
-// apps/novel-forge-server/src/database/schemas/review.ts:8
 public enum ReviewFindingSeverity: String, CaseIterable, Sendable {
   case blocking
   case warning
   case note
 }
 
-// apps/novel-forge-server/src/database/schemas/review.ts:9
 public enum ReviewFindingCategory: String, CaseIterable, Sendable {
   case continuity
   case brief
@@ -410,7 +378,6 @@ public enum ReviewFindingCategory: String, CaseIterable, Sendable {
   case proofreading
 }
 
-// apps/novel-forge-server/src/database/schemas/review.ts:11-21
 public enum ReviewFindingMember: String, CaseIterable, Sendable {
   case id
   case severity
@@ -424,21 +391,18 @@ public enum ReviewRemedyField: String, CaseIterable, Sendable {
   case remedy
 }
 
-// apps/novel-forge-server/src/database/schemas/review.ts:82-85
 public enum ReviewRemedyMember: String, CaseIterable, Sendable {
   case action
   case fingerprint
   case reason
 }
 
-// apps/novel-forge-server/src/database/schemas/review.ts:38
 public enum ReviewRemedyAction: String, CaseIterable, Sendable {
   case dismissed
   case fixingMyself = "fixing_myself"
   case overridden
 }
 
-// apps/novel-forge-server/src/database/schemas/finalize-review.ts:34-42
 public enum FinalizeCategory: String, CaseIterable, Sendable {
   case entity
   case appearance
@@ -450,26 +414,22 @@ public enum FinalizeCategory: String, CaseIterable, Sendable {
   case summary
 }
 
-// apps/novel-forge-server/src/database/schemas/finalize-review.ts:44
 public enum FinalizeTriage: String, CaseIterable, Sendable {
   case consequential
   case routine
 }
 
-// apps/novel-forge-server/src/database/schemas/finalize-review.ts:45
 public enum FinalizeBasis: String, CaseIterable, Sendable {
   case observed
   case inferred
 }
 
-// apps/novel-forge-server/src/database/schemas/finalize-review.ts:46
 public enum FinalizeDecision: String, CaseIterable, Sendable {
   case kept
   case edited
   case skipped
 }
 
-// apps/novel-forge-server/src/database/schemas/finalize-review.ts:47
 public enum FinalizeFlag: String, CaseIterable, Sendable {
   case missedMilestone = "missed_milestone"
   case unclaimedMilestone = "unclaimed_milestone"
@@ -478,7 +438,6 @@ public enum FinalizeFlag: String, CaseIterable, Sendable {
   case reopenedPromise = "reopened_promise"
 }
 
-// apps/novel-forge-server/src/database/schemas/finalize-review.ts:50-82; one appended per attempt, only once it is ready.
 public enum FinalizeReviewMember: String, CaseIterable, Sendable {
   case novel
   case chapter
@@ -491,7 +450,6 @@ public enum FinalizeReviewMember: String, CaseIterable, Sendable {
   case items
 }
 
-// apps/novel-forge-server/src/database/schemas/finalize-review.ts:84-113, without the author's answer, which is a finalize decision.
 public enum FinalizeReviewItemMember: String, CaseIterable, Sendable {
   case key
   case position
@@ -511,7 +469,6 @@ public enum FinalizeDecisionField: String, CaseIterable, Sendable {
   case decision
 }
 
-// apps/novel-forge-server/src/database/schemas/finalize-review.ts:101-107; answers are keyed by the item key, so a re-prepared review keeps them.
 public enum FinalizeDecisionMember: String, CaseIterable, Sendable {
   case decision
   case proposalDigest = "proposal_digest"
@@ -528,7 +485,6 @@ public enum NovelJobOriginMember: String, CaseIterable, Sendable {
   case opIndex = "op_index"
 }
 
-// apps/novel-forge-server/src/database/schemas/jobs.ts:115-139, a chapter's canon refresh only.
 public enum RefreshReportMember: String, CaseIterable, Sendable {
   case novel
   case chapter

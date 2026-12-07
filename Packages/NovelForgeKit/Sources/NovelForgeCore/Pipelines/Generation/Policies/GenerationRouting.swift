@@ -29,7 +29,6 @@ struct JudgeRoutingState: Equatable, Sendable {
 enum GenerationRouting {
   static let defaultMaxFixes = 3
 
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:251
   static func afterJudge(_ state: JudgeRoutingState) -> JudgeRoute {
     if state.verdict == .evaluationFailed { return .awaitReview }
     let otherwiseCompliant = state.verdict == .consistent && state.endingCompliant && state.knowledgeCompliant && state.mechanicallyCompliant && state.briefCompliant
@@ -44,7 +43,6 @@ enum GenerationRouting {
     return budgetSpent ? .acceptAsIs : .repairPatch
   }
 
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:283
   static func afterPatch(patchApplied: Bool) -> PatchRoute {
     patchApplied ? .persistDraft : .repairRewrite
   }

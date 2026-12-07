@@ -8,7 +8,6 @@ public struct ChatChangeHistoryQuery: Sendable, Equatable {
   public let offset: Int
   public let limit: Int
 
-  // apps/novel-forge-server/src/modules/refinement/proposal.service.ts:262 pages 30 at a time
   public init(novel: UUID, offset: Int = 0, limit: Int = 30) {
     self.novel = novel
     self.offset = offset
@@ -64,13 +63,10 @@ public struct ChatChange: Sendable, Equatable {
     }
   }
 
-  /// changeSetRefs over the ops this version reads (proposal.service.ts:296).
   public var refs: [String] { changeSetRefs(record?.card.changeSet.compactMap(\.op) ?? []) }
 
-  /// proposal.service.ts:297 (status applied with inverse ops): a content change stands applied and holds its undo.
   public var isRevertible: Bool { entries.contains { !$0.isAction && $0.state == .applied && $0.hasUndo } }
 
-  /// The reference's `reverted` status: every content change was reverted and none stands applied, awaiting, unknown or uncertain.
   public var isReverted: Bool {
     let content = entries.filter { !$0.isAction }
     return content.contains { $0.state == .reverted } && !content.contains { [.applied, .awaiting, .unreadable, .unrecognised, .uncertain].contains($0.state) }
@@ -82,7 +78,6 @@ public struct ChatChangePage: Sendable, Equatable {
   public let total: Int
 }
 
-/// proposal.service.ts:258-306: the novel's applied proposals, newest apply first, whatever chat they came from, a deleted one included.
 public struct ChatChangeHistory: ReadModel {
   public let page: Derived<ChatChangePage>
   public let faults: [ReadFault]

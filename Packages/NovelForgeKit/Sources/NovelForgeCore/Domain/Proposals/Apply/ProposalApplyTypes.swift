@@ -11,7 +11,6 @@ public enum UnrestrictedWriting {
   #endif
 }
 
-// apps/novel-forge-server/src/modules/refinement/proposal-apply.service.ts:36-44
 public struct ProposalApplyContext: Sendable {
   let novel: UUID
   var now: Date
@@ -19,7 +18,6 @@ public struct ProposalApplyContext: Sendable {
   var automatic = false
   /// The write policy's source for each op of the change set, indexed like it; kept only in the first applier's `applied` object.
   var sources: [OpSource]?
-  /// apply/unrestricted-raise.ts:18: whether unrestricted writing is available to this caller, asked only when a selected op raises a plan to it.
   var unrestrictedAvailable = UnrestrictedWriting.isAvailable
 
   /// The author's own apply: never automatic, and unrestricted only as far as this build allows and `ageGate` lets it on this device.
@@ -50,7 +48,6 @@ public struct ProposalChangeFailure: Sendable, Equatable {
     self.init(code: error.code, message: error.errorDescription ?? error.code)
   }
 
-  // proposal-apply.service.ts:265
   static let previousActionFailed = ProposalChangeFailure(code: "refinement.action_skipped", message: "skipped — a previous action failed")
 
   var stored: ProposalChangeResult {
@@ -58,18 +55,15 @@ public struct ProposalChangeFailure: Sendable, Equatable {
   }
 }
 
-/// What one selected index amounted to (apply.types.ts:15); an action is `pending` until it runs after the content commits.
 public struct ProposalChangeOutcome: Sendable, Equatable {
   public let index: Int
   public internal(set) var status: ProposalChangeStatus
   let source: OpSource?
   public internal(set) var failure: ProposalChangeFailure?
-  /// What a settled action reported (action-registry.ts:6).
   var summary: String?
 }
 
 public enum ProposalApplyOutcome: Sendable, Equatable {
-  /// proposal-apply.service.ts:148-160 (RFN_003): nothing was applied and no change was recorded; `conflicted` is derived, never stored.
   case conflicted([BaselineMismatch])
   /// One outcome per selected index, in index order.
   case applied([ProposalChangeOutcome])
@@ -98,7 +92,6 @@ public enum ProposalApplyError: ShadowError, Equatable {
     case .notFound: "RFN_001"
     case .notPending: "RFN_002"
     case .unreadable: "refinement.unreadable_record"
-    // proposal-apply.service.ts:65-71
     case .oneWayDoor(let type):
       switch type {
       case .actionFinalize: "RFN_009"

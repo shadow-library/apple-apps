@@ -48,7 +48,6 @@ extension ChapterBook {
     }
   }
 
-  /// One call through the frame with a raise to unrestricted allowed, as a caller that found it available passes (apply.types.ts:33).
   func perform(_ call: ContentCall, raising: Bool) async throws -> DraftApplyResult {
     var context = applyContext()
     context.unrestrictedRaise = raising
@@ -78,7 +77,6 @@ private func plainBrief() -> ChapterPlanContent {
   ChapterPlanContent(body: "Ada hides the slip.")
 }
 
-/// proposal-apply-plan-fields.spec.ts:89
 private func plannedBrief() -> ChapterPlanContent {
   var content = plainBrief()
   content.direction = "Ada chooses the ledger over her brother."
@@ -105,10 +103,8 @@ private struct PlanFields: Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/apply/brief.handler.ts, brief-merge.ts and the plan cases of tests/refinement/proposal-apply-plan-*.spec.ts
 @Suite("Plan handlers", TestTimeLimit.standard)
 struct PlanHandlerTests {
-  // brief-merge.spec.ts:8
   @Test func shouldGiveAPlanItCreatesTheDefaultsItDoesNotName() throws {
     let merged = PlanBriefMerge.merged(
       nil, try briefUpdate(#"{"op":"brief.update","chapter":4,"body":"Mara leaves."}"#), defaults: PlanDefaults(volume: "v1", contentMode: .known(.standard)))
@@ -120,7 +116,6 @@ struct PlanHandlerTests {
     #expect(merged.handEdited)
   }
 
-  // brief-merge.spec.ts:14
   @Test func shouldKeepAStoredPlansOwnVolumeEvenNoneRatherThanTheDefaults() throws {
     let existing = PlanBriefMerge.merged(
       nil, try briefUpdate(#"{"op":"brief.update","chapter":4,"body":"Mara leaves."}"#), defaults: PlanDefaults(volume: nil, contentMode: .known(.unrestricted)))
@@ -131,7 +126,6 @@ struct PlanHandlerTests {
     #expect(merged.contract.isEnding)
   }
 
-  // brief-merge.spec.ts:24
   @Test func shouldNormaliseClaimsClearWhatTheOpNullsAndTrimABlankPointOfViewToNone() throws {
     let defaults = PlanDefaults(volume: "v1", contentMode: .known(.standard))
     let existing = PlanBriefMerge.merged(
@@ -143,7 +137,6 @@ struct PlanHandlerTests {
     #expect(merged.contract.claimedMilestones == ["rank_3"])
   }
 
-  // brief.handler.ts:59
   @Test func shouldCreateAPlanOnlyWithABody() async throws {
     let book = try await ChapterBook.make()
     #expect(applyRefusal(try await book.perform(try draftCall(#"{"op":"brief.update","chapter":3,"title":"The Slip"}"#))) == .notAllowed)
@@ -153,14 +146,11 @@ struct PlanHandlerTests {
     #expect(step.inverse == (try inverseObject(#"{"op":"brief.remove","chapter":3}"#)))
   }
 
-  // brief.handler.ts:90
   @Test func shouldRefuseRemovingAPlanThatIsNotThereAsRFN004() async throws {
     let book = try await ChapterBook.make()
     #expect(applyRefusal(try await book.perform(try draftCall(#"{"op":"brief.remove","chapter":3}"#))) == .notAllowed)
   }
 
-  // proposal-apply-plan-rules.spec.ts:98 and brief.handler.ts:46: the reference also refuses behind its story cursor, which here never passes the latest
-  // final chapter
   @Test func shouldRefuseEveryPlanWriteAtOrBehindTheLatestFinalChapterIncludingAnUndo() async throws {
     let book = try await ChapterBook.make()
     try await book.finalized(through: 2)
@@ -176,7 +166,6 @@ struct PlanHandlerTests {
     #expect(try await book.livePlan(2) == before)
   }
 
-  // proposal-apply-plan-fields.spec.ts:140, :147: a raise the caller did not allow is refused (unrestricted-raise.ts:25)
   @Test func shouldRefuseRaisingAPlanToUnrestrictedButLetAnUnrestrictedOneKeepItsMode() async throws {
     let book = try await ChapterBook.make()
     try await book.putPlan(3, plainBrief())
@@ -192,7 +181,6 @@ struct PlanHandlerTests {
     #expect(try await book.livePlan(3)?.contentMode == .known(.unrestricted))
   }
 
-  // proposal-apply-plan-fields.spec.ts:147, :158: an undo puts an unrestricted mode back; a redo of a raise is refused like the apply
   @Test func shouldLetAnUndoRestoreUnrestrictedAndRefuseARedoThatRaisesIt() async throws {
     let book = try await ChapterBook.make()
     try await book.putPlan(3, plannedBrief())
@@ -208,7 +196,6 @@ struct PlanHandlerTests {
     #expect(try await book.livePlan(3)?.contentMode == nil)
   }
 
-  // proposal-apply-volumes.spec.ts:141, :154
   @Test func shouldPutANewPlanIntoTheVolumeOfTheNearestEarlierPlanAndKeepAStoredPlansNone() async throws {
     let book = try await ChapterBook.make()
     try await book.putPlan(2, ChapterPlanContent(body: "Ada meets the clerk.", volume: "volume_1"))
@@ -223,7 +210,6 @@ struct PlanHandlerTests {
     #expect(try await book.livePlan(1)?.volume == "volume_1")
   }
 
-  // brief-volume.ts:12 reads the plans the same transaction already wrote
   @Test func shouldTakeTheVolumeOfAPlanAnEarlierChangeOfTheSameApplyWrote() async throws {
     let book = try await ChapterBook.make()
     let calls = [try draftCall(#"{"op":"brief.update","chapter":4,"body":"x","volumeKey":"volume_2"}"#), try draftCall(#"{"op":"brief.update","chapter":5,"body":"y"}"#)]
@@ -249,7 +235,6 @@ struct PlanHandlerTests {
     #expect(try await book.livePlan(6)?.volume == "volume_3")
   }
 
-  // brief-volume.ts:10 reads the briefs that stand: a removed plan, whether an earlier apply or this one removed it, lends no volume
   @Test(arguments: [false, true])
   func shouldSkipARemovedPlanWhenChoosingTheVolumeOfANewOne(_ removedInTheSameApply: Bool) async throws {
     let book = try await ChapterBook.make()
@@ -280,7 +265,6 @@ struct PlanHandlerTests {
     #expect(try await book.livePlan(5)?.volume == "volume_1")
   }
 
-  // brief-volume.ts:12 reads chapter 3's plan; the plan world holds its unreadable canon instead, so the volume the plan names is unknown here
   @Test func shouldRefuseANewPlanWithoutAVolumeWhenAFinalChapterNearerThanTheRestHasAnUnreadableCanon() async throws {
     let book = try await ChapterBook.make()
     let novel = book.novel
@@ -309,7 +293,6 @@ struct PlanHandlerTests {
     #expect(((try? named.get()) != nil) == onAPlanKey)
   }
 
-  // brief.handler.ts:65 (defaultChapterMode): a new plan takes the novel's mode unless the op names one, null included
   @Test func shouldStartANewPlanInTheNovelsContentMode() async throws {
     let book = try await ChapterBook.make()
     let novel = book.novel
@@ -324,7 +307,6 @@ struct PlanHandlerTests {
     #expect(try await book.livePlan(4)?.contentMode == nil)
   }
 
-  // proposal-apply-plan-fields.spec.ts:105
   @Test func shouldSetEveryPlanFieldAndRestoreTheUnsetValuesOnUndo() async throws {
     let book = try await ChapterBook.make()
     try await book.putPlan(3, plainBrief())
@@ -347,7 +329,6 @@ struct PlanHandlerTests {
     #expect(PlanFields(try await book.livePlan(3)) == PlanFields(plainBrief()))
   }
 
-  // proposal-apply-plan-fields.spec.ts:169
   @Test func shouldKeepEveryPlanFieldAnOpLeavesOut() async throws {
     let book = try await ChapterBook.make()
     try await book.putPlan(3, plannedBrief())
@@ -355,7 +336,6 @@ struct PlanHandlerTests {
     #expect(PlanFields(try await book.livePlan(3)) == PlanFields(plannedBrief()))
   }
 
-  // proposal-apply-plan-fields.spec.ts:177
   @Test func shouldClearThePlanFieldsAnOpSetsToNullAndPutThemBackOnUndo() async throws {
     let book = try await ChapterBook.make()
     try await book.putPlan(3, plannedBrief())
@@ -366,7 +346,6 @@ struct PlanHandlerTests {
     #expect(PlanFields(try await book.livePlan(3)) == PlanFields(plannedBrief()))
   }
 
-  // proposal-apply-plan-card.spec.ts:40
   @Test func shouldRenderThePlanBodyFromTheScenesTheWriteCarries() async throws {
     let book = try await ChapterBook.make()
     let json = #"""
@@ -380,7 +359,6 @@ struct PlanHandlerTests {
     #expect(try await book.livePlan(3)?.body == expected)
   }
 
-  // proposal-apply-plan-card.spec.ts:62, :73
   @Test func shouldStripTheScenesWhenTheListIsEmptiedAndKeepAHandWrittenBodyWithoutScenes() async throws {
     let book = try await ChapterBook.make()
     let json = #"{"op":"brief.update","chapter":3,"body":"Mara tests the lamp.","scenes":[{"summary":"Ren waits below","pov":"ren"}]}"#
@@ -392,7 +370,6 @@ struct PlanHandlerTests {
     #expect(try await book.livePlan(4)?.body == "Written by hand.\n\nScene 1 is mine.")
   }
 
-  // proposal-apply-plan-card.spec.ts:82
   @Test func shouldClearAReplacedPlansPointOfViewWriteThePlannersRisksAndBringBothBackOnUndo() async throws {
     let book = try await ChapterBook.make()
     try await book.putPlan(3, ChapterPlanContent(body: "Old plan.", pov: "mara", repetitionRisks: ["old"], densityRisk: "old risk"))
@@ -405,7 +382,6 @@ struct PlanHandlerTests {
     #expect(restored.pov == "mara" && restored.repetitionRisks == ["old"] && restored.densityRisk == "old risk")
   }
 
-  // proposal-apply-volumes.spec.ts:73, :91, :107 (the plan halves; the volume ops are the story handlers')
   @Test func shouldTakeAMovedPlanBackOutOfItsVolumeAndRemoveACreatedOneOnUndo() async throws {
     let book = try await ChapterBook.make()
     try await book.putPlan(3, ChapterPlanContent(body: "Ada hides the slip."))
@@ -434,7 +410,6 @@ struct PlanHandlerTests {
     #expect(restored.planEdits == [.plan(chapter: 3, ref: ref, content: try #require(try await book.livePlan(3)))])
   }
 
-  // brief.handler.ts:71 always writes; here an unchanged plan gets no revision, yet the plan rules still judge it
   @Test func shouldWriteNoRevisionForAnUnchangedPlanButStillReturnIt() async throws {
     let book = try await ChapterBook.make()
     let call = try draftCall(#"{"op":"brief.update","chapter":3,"body":"x","title":"T"}"#)
@@ -445,7 +420,6 @@ struct PlanHandlerTests {
     #expect(again.planEdits.count == 1)
   }
 
-  // proposal-revert.service.ts:148 writes the captured fields back; here they are written verbatim, so nothing the merge would trim or render moves
   @Test func shouldUndoToThePlanExactlyAsItWasWithNoneOfTheMergesNormalising() async throws {
     let book = try await ChapterBook.make()
     var seed = ChapterPlanContent(body: "Scene 1. Edited by hand.", pov: " mara ", guidance: "Slow down.", direction: " Up. ", scenes: [PlanScene(BriefScene(summary: " x "))])
@@ -499,7 +473,6 @@ struct PlanHandlerTests {
     #expect(try await book.livePlan(3) != nil)
   }
 
-  // staged-plan.ts:15: merged in memory, a content mode left out stays unset, nothing written
   @Test func shouldStageAPlanWithoutWritingIt() async throws {
     let book = try await ChapterBook.make()
     let novel = book.novel
@@ -514,10 +487,8 @@ struct PlanHandlerTests {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/apply/apply-rules.ts:46 over the plan edits the handlers return, and tests/refinement/proposal-apply-plan-rules.spec.ts
 @Suite("Plan handlers: the plan rules over the written plans", TestTimeLimit.standard)
 struct PlanHandlerRuleTests {
-  // proposal-apply-plan-rules.spec.ts:33
   @Test func shouldRefuseAPlanThatRevealsALockedFactAsPLN001() async throws {
     let book = try await ChapterBook.make()
     try await book.putPlan(2, ChapterPlanContent(body: "Mira climbs."))
@@ -532,7 +503,6 @@ struct PlanHandlerRuleTests {
     #expect(try await book.livePlan(2)?.contract.learns.isEmpty == true)
   }
 
-  // proposal-apply-plan-rules.spec.ts:89
   @Test func shouldRefuseASecondEndingPlanAsPLN002() async throws {
     let book = try await ChapterBook.make()
     var ending = ChapterPlanContent(body: "The last light.")
@@ -567,7 +537,6 @@ struct PlanHandlerRuleTests {
     #expect(code == "PLN_003")
   }
 
-  // proposal-apply-plan-rules.spec.ts:57: the milestone op is the story handlers'; its overlay edit stands in for it here
   @Test func shouldAcceptAPlanThatClaimsAMilestoneTheChangeSetCreatesAndRevealsTheFactItUnlocks() async throws {
     let book = try await ChapterBook.make()
     let novel = book.novel
@@ -592,7 +561,6 @@ struct PlanHandlerRuleTests {
     #expect(try await book.livePlan(5)?.contract.claimedMilestones == ["lamp_rank_4"])
   }
 
-  // proposal-apply-plan-rules.spec.ts:70: an undo's plan is judged as the world stands, so one whose reveal no longer holds is refused
   @Test func shouldRefuseAnUndoBackToAPlanWhoseRevealNoLongerHolds() async throws {
     let book = try await ChapterBook.make()
     let novel = book.novel

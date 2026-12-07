@@ -29,7 +29,7 @@ public enum StructuredSchema {
     for keyword in ["maxItems", "uniqueItems", "contains", "minContains", "maxContains"] {
       reasons[keyword] = "is enforced only in the app: native output supports no array constraint beyond minItems of 0 or 1"
     }
-    for keyword in ["default", "$schema", "$id"] { reasons[keyword] = "is not sent, as in the reference; it constrains nothing" }
+    for keyword in ["default", "$schema", "$id"] { reasons[keyword] = "is not sent; it constrains nothing" }
     return reasons
   }()
 

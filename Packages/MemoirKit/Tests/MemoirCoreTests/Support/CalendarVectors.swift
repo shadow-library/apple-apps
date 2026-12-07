@@ -38,7 +38,6 @@ enum CalendarVectors {
     return cases
   }
 
-  /// Every vector must agree with the reference exactly, except a zone case listed in `zone-exclusions.json`, which is skipped and must exist.
   static func check(
     _ file: String, _ function: String, sourceLocation: SourceLocation = #_sourceLocation, evaluate: (FixtureValue) throws -> FixtureValue
   ) throws {

@@ -4,7 +4,6 @@ import ShadowStore
 
 extension MysteryField: FieldName {}
 
-// apps/novel-forge-server/src/database/schemas/story.ts:75,77
 public struct MysteryProgress: Sendable, Equatable {
   public var state: StoredEnum<MysteryStatus>
   public var chapter: Int?

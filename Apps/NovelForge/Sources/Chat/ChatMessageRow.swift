@@ -3,7 +3,6 @@ import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// One transcript message (apps/novel-forge-web/src/features/chat/ChatColumn.tsx:870-898): the author's on the right, the reply as prose with its tag line.
 struct ChatMessageRow: View {
   let message: ChatTranscriptMessage
   let cost: ChatReplyCost?

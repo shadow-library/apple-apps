@@ -4,7 +4,6 @@ import ShadowStore
 
 extension ChatSummaryMember: FieldName {}
 
-// apps/novel-forge-server/src/modules/refinement/chat-compaction.service.ts:142-168 folds the oldest turns into a summary; here each fold is an item, so the newest one covering the most is derived
 public struct ChatSummaryRecord: AppendedRecord {
   public static let kind = NovelForgeKind.chatSummary
   public static let novelMember = ChatSummaryMember.novel
@@ -17,7 +16,6 @@ public struct ChatSummaryRecord: AppendedRecord {
   public let contentMode: StoredEnum<ContentMode>
   public private(set) var unrecognised: [String: JSONValue]
 
-  // chat-compaction.service.ts:155 skips a fold that produced no summary
   public init(id: UUID = UUID(), novel: UUID, session: UUID, covered: [UUID], text: String, contentMode: ContentMode) throws(ChatRecordError) {
     guard !covered.isEmpty else { throw .noCoveredMessages }
     guard !text.isEmpty else { throw .blankSummary }

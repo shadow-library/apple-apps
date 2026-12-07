@@ -3,7 +3,6 @@ public enum BillingFrequency: Sendable, Hashable {
   case monthly
   case quarterly
   case yearly
-  /// Without an interval the cycle is 30 days. Like the reference, an interval of zero or less does not move the due date forward.
   case custom(intervalDays: Int?)
 }
 

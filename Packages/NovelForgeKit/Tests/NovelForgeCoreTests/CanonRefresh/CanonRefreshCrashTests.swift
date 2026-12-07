@@ -50,7 +50,6 @@ struct CanonRefreshCrashTests {
     #expect(try await world.engineWorld.status(key.ref) == .succeeded(handle.attempt))
   }
 
-  // chapter-canon-refresh.service.ts:110-111: a report of the canon that arrived while the refresh ran answers the stage, which writes nothing
   @Test func shouldWriteNothingWhenAReportArrivedBeforeTheStageStep() async throws {
     let world = try await RefreshWorld(replies: [RefreshWorld.reply([RefreshWorld.crowning])])
     let engine = try world.engine(.once(at: .afterCommit(step: 0)))
@@ -67,7 +66,6 @@ struct CanonRefreshCrashTests {
     #expect(writes.card == 0 && writes.report == 0 && reports.map(\.copy) == ["elsewhere"] && proposals.isEmpty)
   }
 
-  // chapter-canon-refresh.service.ts:170: the card's baseline is what the refresh read, so an edit made before the card is staged conflicts at apply
   @Test func shouldStageTheCardAgainstWhatTheRefreshRead() async throws {
     let world = try await RefreshWorld(replies: [RefreshWorld.reply([RefreshWorld.crowning])])
     let engine = try world.engine(.once(at: .afterCommit(step: 0)))
@@ -99,7 +97,6 @@ struct CanonRefreshCrashTests {
     try await replicas.settle()
   }
 
-  // chapter-canon-refresh.service.ts:108-111, natively by canon: a canon that lost the first-writer race before the stage writes no report and no card
   @Test func shouldStageNothingWhenAnotherDevicesEarlierCanonArrivesBeforeTheStage() async throws {
     let replicas = try await Self.replicas(seed: 0x28E)
     let (here, there) = (await replicas.store(0), await replicas.store(1))

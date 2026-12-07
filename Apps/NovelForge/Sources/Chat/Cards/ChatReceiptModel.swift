@@ -9,7 +9,6 @@ enum ChatChangeDirection: Equatable {
   case redo
 }
 
-/// A refusal naming other changes of the reply, put to the author before anything else moves (apps/novel-forge-web/src/features/chat/progress-panel-view.ts:587-592).
 struct ChatChangePrompt: Equatable {
   enum Kind: Equatable {
     /// RFN_015 / RFN_016: `before` moves first, the chosen change last.
@@ -27,7 +26,6 @@ struct ChatChangePrompt: Equatable {
   var steps: [Int] { before + [index] }
 }
 
-/// TurnReceipt.tsx:83-98 with the panel's AppliedChanges (ProgressPanel.tsx:258-300): each applied change with undo and redo, and Undo all.
 @MainActor
 @Observable
 final class ChatReceiptModel {
@@ -58,7 +56,6 @@ final class ChatReceiptModel {
 
   var snapshot: ChatCardSnapshot? { state.value }
 
-  /// progress-panel-view.ts:272-296: the content changes, never the actions, which hold no undo.
   var changes: [ChatOp] { (snapshot?.ops ?? []).filter { !$0.isAction && snapshot?.state(of: $0.index) != nil } }
 
   var isLocked: Bool { busy != nil || revert.isRunning }
@@ -84,7 +81,6 @@ final class ChatReceiptModel {
 
   var canUndoAll: Bool { snapshot?.isRevertible == true && !isLocked }
 
-  /// progress-panel-view.ts:415-445
   var title: String {
     let live = changes.filter { state(of: $0) == .applied }.count
     let undone = changes.filter { state(of: $0) == .reverted }.count
@@ -158,7 +154,6 @@ final class ChatReceiptModel {
     await run(.undo, steps: [index])
   }
 
-  /// runOpSequence (progress-panel-view.ts:600-616): `steps` in order, the chosen change last.
   private func run(_ direction: ChatChangeDirection, steps: [Int]) async {
     guard let target = steps.last else { return }
     busy = target
@@ -191,7 +186,6 @@ final class ChatReceiptModel {
     guard let target = steps.last else { return }
     let step = steps[position]
     let blocking = direction == .undo ? "RFN_015" : "RFN_016"
-    // progress-panel-view.ts:609-611
     let pending = Array(steps[position..<(steps.count - 1)])
     if refusal.code == blocking, !refusal.indexes.isEmpty {
       let before = Self.unique(refusal.indexes + pending).filter { $0 != target && !moved.contains($0) }
@@ -235,7 +229,6 @@ final class ChatReceiptModel {
   }
 }
 
-/// progress-panel-view.ts:578-621
 enum ChatChangeCopy {
   static func dependencies(_ direction: ChatChangeDirection, labels: [String], moved: [String]) -> String {
     let others = quoted(labels)

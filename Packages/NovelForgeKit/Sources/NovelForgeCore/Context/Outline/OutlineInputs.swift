@@ -10,7 +10,6 @@ enum OutlineVolumeSelection: Equatable, Sendable {
   case key(String?)
 }
 
-// apps/novel-forge-server/src/modules/ai/context/context-assembler.service.ts:65 (OutlinePackOptions)
 struct OutlineRequest: Equatable, Sendable {
   var chapter: Int
   var budgetTokens = OutlinePack.budget
@@ -117,7 +116,6 @@ struct OutlinePlanSlot: Equatable, Sendable {
   var isEnding: Bool
 }
 
-// The rows context-assembler.service.ts:587-679 and catalog.service.ts:182-265 read, as the vault holds them.
 struct OutlineWorld: Equatable, Sendable {
   var chapters: [OutlineChapter]
   var previous: WriterEndingRow?

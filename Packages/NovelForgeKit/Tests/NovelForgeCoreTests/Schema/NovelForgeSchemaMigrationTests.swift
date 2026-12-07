@@ -15,7 +15,7 @@ struct NovelForgeSchemaMigrationTests {
   private static let novelID = JSONValue.string(SchemaFixture.novel.uuidString.lowercased())
 
   private static func versionOne() throws -> SchemaRegistry {
-    try SchemaRegistry(canonicalDescription: try ReferenceFixture.data("schema/registry-v1.json"))
+    try SchemaRegistry(canonicalDescription: try FixtureFile.data("schema/registry-v1.json"))
   }
 
   private static func openAtVersionOne(_ url: URL) throws -> VaultStore {
@@ -25,25 +25,25 @@ struct NovelForgeSchemaMigrationTests {
   }
 
   private static func openAtVersionTwo(_ url: URL) throws -> VaultStore {
-    let registry = try SchemaRegistry(canonicalDescription: try ReferenceFixture.data("schema/registry-v2.json"))
+    let registry = try SchemaRegistry(canonicalDescription: try FixtureFile.data("schema/registry-v2.json"))
     let reconciler = try NovelForgeReconciler(registry: registry)
     return try VaultStore.open(.file(url), registry: registry, migrations: reconciler.migrations, reconciler: reconciler)
   }
 
   private static func openAtVersionThree(_ url: URL) throws -> VaultStore {
-    let registry = try SchemaRegistry(canonicalDescription: try ReferenceFixture.data("schema/registry-v3.json"))
+    let registry = try SchemaRegistry(canonicalDescription: try FixtureFile.data("schema/registry-v3.json"))
     let reconciler = try NovelForgeReconciler(registry: registry)
     return try VaultStore.open(.file(url), registry: registry, migrations: reconciler.migrations, reconciler: reconciler)
   }
 
   private static func openAtVersionFour(_ url: URL) throws -> VaultStore {
-    let registry = try SchemaRegistry(canonicalDescription: try ReferenceFixture.data("schema/registry-v4.json"))
+    let registry = try SchemaRegistry(canonicalDescription: try FixtureFile.data("schema/registry-v4.json"))
     let reconciler = try NovelForgeReconciler(registry: registry)
     return try VaultStore.open(.file(url), registry: registry, migrations: reconciler.migrations, reconciler: reconciler)
   }
 
   private static func openAtVersionFive(_ url: URL) throws -> VaultStore {
-    let registry = try SchemaRegistry(canonicalDescription: try ReferenceFixture.data("schema/registry-v5.json"))
+    let registry = try SchemaRegistry(canonicalDescription: try FixtureFile.data("schema/registry-v5.json"))
     let reconciler = try NovelForgeReconciler(registry: registry)
     return try VaultStore.open(.file(url), registry: registry, migrations: reconciler.migrations + SyncEngine.migrations, reconciler: reconciler)
   }

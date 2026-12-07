@@ -51,7 +51,7 @@ private func decodeHex(_ text: String) -> [UInt16] {
 
 struct ReplyScannerParityTests {
   private static func loadDocuments() throws -> [ReferenceDocument] {
-    try ReferenceFixture.decode([ReferenceDocument].self, from: "reply-scanner/cases.json")
+    try FixtureFile.decode([ReferenceDocument].self, from: "reply-scanner/cases.json")
   }
 
   private static func loadCases() throws -> [ReferenceCase] {

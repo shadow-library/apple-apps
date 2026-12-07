@@ -11,7 +11,6 @@ private struct Draft {
   var dependents: [String]?
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:65
 private let ruleEntityTypes: Set<EntityType> = [.powerRule, .concept]
 
 private let subjectBoundCategories: Set<FinalizeCategory> = [.appearance, .characterState, .relationship, .knowledge]
@@ -21,7 +20,6 @@ private func nonEmpty(_ text: String?) -> String? {
   return text
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:75
 private func basisOf(_ confidence: FinalizeExtraction.Confidence?) -> FinalizeBasis {
   confidence == .low ? .inferred : .observed
 }
@@ -32,7 +30,6 @@ private func typeLabel(_ type: EntityType) -> String {
   return label
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:127
 private func entityItems(_ extraction: FinalizeExtraction, _ entityNames: [JSString: String]) -> [Draft] {
   let reported = extraction.newEntities
   let existing = reported.filter { entityNames[JSString($0.entityKey)]?.jsEquals($0.name) == true }.map(\.entityKey).jsUnique()
@@ -54,7 +51,6 @@ private func entityItems(_ extraction: FinalizeExtraction, _ entityNames: [JSStr
   return created + appeared
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:163
 private func characterItems(_ extraction: FinalizeExtraction, isolated: Bool) -> [Draft] {
   let states = extraction.characterStates.map { reported -> Draft in
     let state = reported.value
@@ -77,7 +73,6 @@ private func characterItems(_ extraction: FinalizeExtraction, isolated: Bool) ->
   return states + relationships
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:197
 private func promiseItems(_ extraction: FinalizeExtraction, closedThreads: Set<JSString>, resolvedMysteries: Set<JSString>) -> [Draft] {
   let threads = extraction.threads.map { reported -> Draft in
     let thread = reported.value
@@ -100,7 +95,6 @@ private func promiseItems(_ extraction: FinalizeExtraction, closedThreads: Set<J
   return threads + mysteries
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:229
 private func knowledgeItems(_ material: FinalizeReviewMaterial) -> [Draft] {
   let facts = material.facts.jsLastByKey { $0.factKey }
   let planned = Set(material.plannedLearns.map { JSString("\($0.entityKey):\($0.factKey)") })
@@ -112,7 +106,6 @@ private func knowledgeItems(_ material: FinalizeReviewMaterial) -> [Draft] {
   }
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:250
 private func revealsDepending(on milestoneKey: String, _ material: FinalizeReviewMaterial) -> [String]? {
   var without = material.unlock
   without.reachedMilestones.remove(JSString(milestoneKey))
@@ -123,7 +116,6 @@ private func revealsDepending(on milestoneKey: String, _ material: FinalizeRevie
   return dependents.isEmpty ? nil : dependents.map(\.factKey)
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:260
 private func milestoneItems(_ material: FinalizeReviewMaterial) -> [Draft] {
   let reported = material.extraction.milestones.jsLastByKey { $0.milestoneKey }
   let known = material.milestones.jsLastByKey { $0.milestoneKey }
@@ -151,7 +143,6 @@ private func milestoneItems(_ material: FinalizeReviewMaterial) -> [Draft] {
   return claims + unclaimed
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:312
 private func summaryItems(_ material: FinalizeReviewMaterial) -> [Draft] {
   guard material.isolated, let text = nonEmpty(material.extraction.chapterSummary?.jsTrim()) else { return [] }
   return [
@@ -161,8 +152,6 @@ private func summaryItems(_ material: FinalizeReviewMaterial) -> [Draft] {
   ]
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review-items.ts:334
-/// An isolated chapter's extraction must already be redacted for standard readers (finalize-review.service.ts:499, standardReadableExtraction).
 func buildReviewItems(_ material: FinalizeReviewMaterial) -> [FinalizeReviewItem] {
   let known = Set(material.entityNames.keys).union(material.extraction.newEntities.map { JSString($0.entityKey) })
   let drafts =

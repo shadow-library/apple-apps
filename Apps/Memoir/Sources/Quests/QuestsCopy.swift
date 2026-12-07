@@ -1,7 +1,6 @@
 import Foundation
 import MemoirCore
 
-/// The reference's words for quests (`lib/data/labels.ts`, `features/quests/quest-presenters.ts`), with dates, times and lengths in the locale's formats.
 enum QuestsCopy {
   static func name(_ name: String?) -> String {
     guard let name, !name.isEmpty else { return String(localized: "Unnamed quest", table: "Quests") }
@@ -111,7 +110,6 @@ enum QuestsCopy {
     return symbols[QuestCalendar.symbolIndex(weekday)]
   }
 
-  /// `recurrenceSummary` (`quest-presenters.ts:120-140`).
   static func recurrence(_ summary: RecurrenceSummary) -> String {
     switch summary {
     case .daily(let interval):
@@ -130,7 +128,6 @@ enum QuestsCopy {
     }
   }
 
-  /// `weekdaySpan` (`quest-presenters.ts:100-118`).
   static func weekdays(_ span: WeekdaySpan) -> String {
     switch span {
     case .everyDay: String(localized: "Every day", table: "Quests")
@@ -144,7 +141,6 @@ enum QuestsCopy {
     }
   }
 
-  /// `scheduleSummary` (`quest-presenters.ts:142-144`).
   static func schedule(_ quest: QuestSnapshot) -> String {
     let time = time(quest.startMinute) ?? String(localized: "all day", table: "Quests")
     return String(localized: "\(recurrence(quest.recurrenceSummary)) · \(time)", table: "Quests")
@@ -175,7 +171,6 @@ enum QuestsCopy {
     String(localized: "\(count) shields", table: "Quests")
   }
 
-  /// `questMeta` (`quest-presenters.ts:154-166`).
   static func meta(_ summary: QuestSummary) -> String { metaSegments(summary).joined(separator: " · ") }
 
   static func metaSegments(_ summary: QuestSummary) -> [String] {
@@ -192,7 +187,6 @@ enum QuestsCopy {
     ].compactMap(\.self)
   }
 
-  /// `rescheduleSummary` (`quest-presenters.ts:210-219`).
   static func reschedules(_ budget: RescheduleBudget) -> String {
     let ahead = budget.bookedAhead > 0 ? String(localized: " · \(budget.bookedAhead) more booked ahead", table: "Quests") : ""
     guard budget.isCapReached, let freesOn = budget.freesOn else {
@@ -201,7 +195,6 @@ enum QuestsCopy {
     return String(localized: "Cap reached — frees up for occurrences from \(shortDate(freesOn))\(ahead)", table: "Quests")
   }
 
-  /// Why an action the core withholds is not offered, in the reference's words where it has them.
   static func block(_ block: ActionBlock) -> String? {
     switch block {
     case .lockedInTodaysPlan: String(localized: "Locked with today’s plan.", table: "Quests")
@@ -214,7 +207,6 @@ enum QuestsCopy {
     }
   }
 
-  /// `questThresholdLabel` (`quest-presenters.ts:51-54`): "Steps ≥ 8,000".
   static func threshold(_ threshold: QuestThresholdSummary) -> String {
     let name = threshold.builtin.map(metric) ?? threshold.customName ?? String(localized: "A metric", table: "Quests")
     let value = Decimal(string: threshold.value.text, locale: Locale(identifier: "en_US_POSIX")).map { $0.formatted(.number) } ?? threshold.value.text

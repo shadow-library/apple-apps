@@ -1,7 +1,6 @@
 import Foundation
 import ShadowCore
 
-// apps/novel-forge-server/src/modules/ledger/ledger.types.ts:15
 public struct NotebookIdeaRejection: Sendable, Equatable {
   public var ideaId: String
   public var scope: LedgerRejectionScope
@@ -14,7 +13,6 @@ public struct NotebookIdeaRejection: Sendable, Equatable {
   }
 }
 
-// ledger.types.ts:22
 public struct NewNotebookEntry: Sendable, Equatable {
   public var kind: LedgerEntryKind
   public var topic: String
@@ -46,7 +44,6 @@ public struct NewNotebookEntry: Sendable, Equatable {
   }
 }
 
-// ledger.types.ts:38 and ledger.dto.ts:63
 public struct AuthorNotebookEntry: Sendable, Equatable {
   public var kind: LedgerEntryKind
   public var topic: String
@@ -63,7 +60,6 @@ public struct AuthorNotebookEntry: Sendable, Equatable {
   }
 }
 
-// ledger.types.ts:23 `SupersedingEntry`: a successor keeps the topic of the entry it replaces
 public struct NotebookSuccessor: Sendable, Equatable {
   public var kind: LedgerEntryKind
   public var decidedBy: LedgerDecidedBy
@@ -93,7 +89,6 @@ public struct NotebookSuccessor: Sendable, Equatable {
   }
 }
 
-// ledger.types.ts:46 and ledger.dto.ts:80: an omitted field carries over when the kind is kept, an empty string clears
 public struct NotebookRewrite: Sendable, Equatable {
   public var kind: LedgerEntryKind?
   public var statement: String

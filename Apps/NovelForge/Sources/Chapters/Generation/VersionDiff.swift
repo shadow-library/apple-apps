@@ -22,7 +22,6 @@ nonisolated enum DiffRow: Sendable, Equatable {
   case unchanged(Int)
 }
 
-/// apps/novel-forge-web/src/lib/draft-versions.ts:72-135 over a diff made here: paragraphs first, then words inside the paragraphs that changed.
 nonisolated struct VersionDiff: Sendable, Equatable {
   let rows: [DiffRow]
   let wordsAdded: Int

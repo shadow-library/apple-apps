@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// `features/quick-logs/side-quests-screen.tsx`: log what you did, find it again, and see the month's XP from it.
 struct SideQuestsView: View {
   @State private var model: SideQuestsModel
 

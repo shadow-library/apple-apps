@@ -1,9 +1,7 @@
 import ShadowText
 
-// apps/novel-forge-server/src/modules/ai/prompts/continuity.prompt.ts:17
 let continuityVersion = "1.4.0"
 
-// apps/novel-forge-server/src/modules/ai/prompts/continuity.prompt.ts:6
 let continuitySystem =
   #"""
   You are analyzing a chapter written outside the standard generation pipeline (written by a human author or imported from a source novel) to extract continuity data for the bible. You receive the chapter prose and the current knowledge base. Extract: which entities appeared, any new entities introduced, plot thread updates, mystery updates, timeline events, relationship updates, power progression changes, character states, and knowledge changes. Also write a chapter summary. This data will be staged for human review before applying to the bible.
@@ -21,14 +19,12 @@ let continuitySystem =
   Extract only what the prose establishes, with an evidence excerpt; empty arrays are correct. Do not speculate or infer state beyond what's textually supported — every characterStates and relationships entry must include the evidence excerpt that justifies it.
   """#
 
-// apps/novel-forge-server/src/modules/ai/isolation-read-policy.ts:44
 let continuityIsolatedNote =
   #"""
   ## HOW TO DESCRIBE THIS CHAPTER
   This chapter is walled off from the rest of the book. Describe every entry plainly and non-graphically: record what happened, who knows what and where things stand, never how an intimate or violent scene read. Quote nothing from the prose.
   """#
 
-// apps/novel-forge-server/src/modules/ai/isolation-read-policy.ts:51
 func continuityIsolatedContext(_ contextPack: String) -> String {
   "\(continuityIsolatedNote)\n\n\(contextPack)"
 }
@@ -57,7 +53,6 @@ struct ContinuityMilestoneRow: Equatable, Sendable {
   var state: String
 }
 
-// apps/novel-forge-server/src/modules/ai/graphs/chapter-finalization.graph.ts:209; a mystery stored without a question reads "null", as the reference interpolates it.
 func continuityRoster(entities: [ContinuityRosterEntity], threads: [ContinuityRosterThread], mysteries: [ContinuityRosterMystery]) -> String {
   let entityRoster = entities.map { "\($0.entityKey) (\($0.type)): \($0.name)" }.joined(separator: "\n")
   let threadRoster = threads.map { "\($0.threadKey) (\($0.status)): \($0.summary ?? "")" }.joined(separator: "\n")
@@ -69,7 +64,6 @@ func continuityRoster(entities: [ContinuityRosterEntity], threads: [ContinuityRo
   .joined(separator: "\n\n")
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review.service.ts:480
 func continuityContextPack(roster: String, milestones: [ContinuityMilestoneRow], claimed: [String]) -> String {
   let lines = milestones.map { row in
     let marker = claimed.contains { $0.jsEquals(row.milestoneKey) } ? ", claimed by this chapter" : ""
@@ -78,7 +72,6 @@ func continuityContextPack(roster: String, milestones: [ContinuityMilestoneRow],
   return "\(roster)\n\n## MILESTONES\n\(lines.isEmpty ? "none" : lines)"
 }
 
-// apps/novel-forge-server/src/modules/finalize-review/finalize-review.service.ts:489
 func continuityRequest(contextPack: String, chapter: Int, prose: String, isolated: Bool = false) -> ChapterPromptRequest {
   ChapterPromptRequest(
     [

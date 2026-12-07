@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// `features/quick-logs/journal-screen.tsx`: write today's entry, find an earlier one, and see the writing streak and mood beside them.
 struct JournalView: View {
   @State private var model: JournalModel
   @State private var selection: TextSelection?

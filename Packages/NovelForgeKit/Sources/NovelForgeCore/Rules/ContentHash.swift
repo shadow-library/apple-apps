@@ -14,12 +14,10 @@ private func canonicalized(_ value: OrderedJSON) -> OrderedJSON {
   }
 }
 
-// packages/sdk/src/publishing/content-hash.ts:20
 func computeContentHash(_ content: OrderedJSONObject) -> String {
   sha256Hex(canonicalized(.object(content)).jsonText)
 }
 
-// apps/novel-forge-server/src/common/content-hash.ts:9
 func computeBibleDocHash(frontmatter: OrderedJSON?, body: OrderedJSON?) -> String {
   sha256Hex("{\"frontmatter\":\((frontmatter ?? .null).jsonText),\"body\":\((body ?? .null).jsonText)}")
 }
@@ -47,7 +45,6 @@ private func present(_ record: OrderedJSONObject, _ field: String) -> OrderedJSO
   return value
 }
 
-// apps/novel-forge-server/src/common/content-hash.ts:38
 private func pickAndHash(_ record: OrderedJSONObject, fields: [String], defaulted: [(key: String, fallback: OrderedJSON)]) -> String {
   var picked = fields.map { (key: $0, value: present(record, $0) ?? .null) }
   for (field, fallback) in defaulted {
@@ -57,12 +54,10 @@ private func pickAndHash(_ record: OrderedJSONObject, fields: [String], defaulte
   return computeContentHash(OrderedJSONObject(picked))
 }
 
-// apps/novel-forge-server/src/common/content-hash.ts:47
 func volumeContentHash(_ volume: OrderedJSONObject) -> String {
   pickAndHash(volume, fields: volumeHashFields, defaulted: volumeDefaultedHashFields)
 }
 
-// apps/novel-forge-server/src/common/content-hash.ts:51
 func briefContentHash(_ brief: OrderedJSONObject) -> String {
   pickAndHash(brief, fields: briefHashFields, defaulted: briefDefaultedHashFields)
 }

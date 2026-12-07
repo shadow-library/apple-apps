@@ -79,15 +79,6 @@ public struct DatedPair: Hashable, Sendable {
   }
 }
 
-/// Fills the rates of foreign expenses for their own date, as the reference's reconciliation sweep does: each rate is recorded once per pair and day
-/// as an `mm_fx_rate` (first writer wins), and each expense still without a rate locks it. Two devices filling the same pair and day converge on the
-/// record written first, and ``HomeConverter`` converts through that record, so an expense locked from the losing record still converts at the winner.
-/// Expenses dated after `today` wait for their day; one in a currency outside ``ISO4217`` is never asked about, and neither is the currency of one the
-/// owner gave a rate. An expense counted in a budget whose currency is neither home nor its own also asks for that budget's currency against home on
-/// its date, which ``BudgetConverter`` inverts, even when the owner gave the expense a rate, since that rate reaches only home.
-/// An active subscription in a currency with no recorded rate in the week up to `today` asks for yesterday's, the latest day likely to have a final
-/// daily rate, as the reference warms its rate cache; it is not asked when an expense in its currency, or a budget in it, already asks for a date up
-/// to `today`.
 public struct RateFiller: Sendable {
   public static let defaultMaximumDates = 30
   public static let subscriptionRateDays = 7

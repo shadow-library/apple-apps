@@ -6,7 +6,6 @@ import ShadowJobs
 import ShadowStore
 import ShadowText
 
-/// chapter-generation.graph.ts:920-946 as one job, each step checkpointed with its writes; ported from the platform working copy (user decision 2026-11-18).
 enum GenerationPipeline {
   static let version = 1
   static let definition = NovelPipelineDefinition.ready(
@@ -118,7 +117,6 @@ extension VaultStore {
   }
 }
 
-/// A step's calls: the run's settled mode raised over isolated prose (chapter-generation.graph.ts:91-92, 122-127), the fitting sections, no rendered deltas.
 struct GenerationCalls {
   let context: JobStepContext
   let state: GenerationJobState
@@ -157,7 +155,6 @@ struct GenerationCalls {
     return (try? CanonicalJSON.decode(result.json), sent)
   }
 
-  /// writer-snapshot-capture.ts:6-16 and the snapshot meta of chapter-generation.graph.ts:498-512, 755-769, 838-852.
   func snapshot(
     _ role: WriterAttemptRole, attempt: Int, prompt: ChapterPromptRequest, disclosure: WriterDisclosurePolicy, omitted: [ChatPackOmission]?, bible: String,
     promptKey: String, promptVersion: String, sent: WriterSnapshotRoute?, isolated: Bool
@@ -181,7 +178,6 @@ struct GenerationCalls {
   var isStopping: Bool { context.attempt.isStopping || Task.isCancelled }
 }
 
-/// assembleContext (chapter-generation.graph.ts:456-469): mode, pinned pack, scrubbed guidance and what later steps read, so none reads the live store for it.
 struct GenerationPinStep: JobStep {
   func run(_ state: JSONValue, in context: JobStepContext) async throws -> AttemptStepOutput {
     let payload = try GenerationJobPayload(json: context.payload)
@@ -236,7 +232,6 @@ struct GenerationPinStep: JobStep {
   }
 }
 
-/// draftChapter's generation call (chapter-generation.graph.ts:471-521); the prose drafts afresh, so it routes as prose that is not isolated.
 struct GenerationDraftStep: JobStep {
   func run(_ input: JSONValue, in context: JobStepContext) async throws -> AttemptStepOutput {
     var state = try GenerationJobState(json: input)
@@ -270,7 +265,6 @@ extension GenerationJobState {
   }
 }
 
-/// One pass of expandShortDraft (draft-expansion.ts:35-68): a failed, shrinking or runaway pass keeps the body it had and ends the loop.
 struct GenerationExpandStep: JobStep {
   private static let logger = Logger(category: "chapter.generation")
 
@@ -305,7 +299,6 @@ struct GenerationExpandStep: JobStep {
   }
 }
 
-/// The title call the drafter's empty title asks for (chapter-generation.graph.ts:523-539).
 struct GenerationTitleStep: JobStep {
   func run(_ input: JSONValue, in context: JobStepContext) async throws -> AttemptStepOutput {
     var state = try GenerationJobState(json: input)
@@ -327,7 +320,6 @@ struct GenerationTitleStep: JobStep {
   }
 }
 
-/// persistDraft (chapter-generation.graph.ts:128-218, 561-567), with the upstream pinned at start, the run, the job and the writer attempts behind it.
 struct GenerationSaveStep: JobStep {
   func run(_ input: JSONValue, in context: JobStepContext) async throws -> AttemptStepOutput {
     var state = try GenerationJobState(json: input)
@@ -350,7 +342,6 @@ struct GenerationSaveStep: JobStep {
   }
 }
 
-/// mechanicalCheck (chapter-generation.graph.ts:569-597) against the last ten earlier final chapters that are not isolated.
 struct GenerationChecksStep: JobStep {
   static let priorWindow = 10
 
@@ -376,7 +367,6 @@ struct GenerationChecksStep: JobStep {
   }
 }
 
-/// judge (chapter-generation.graph.ts:599-731), tool-free (tool-loop.ts:45-48), asked once more with the same messages (:662-666).
 struct GenerationJudgeStep: JobStep {
   private static let logger = Logger(category: "chapter.generation")
 
@@ -423,7 +413,6 @@ struct GenerationJudgeStep: JobStep {
   }
 }
 
-/// repairPatch (chapter-generation.graph.ts:733-806); a fix's rewrite body is dropped, as routeAfterPatch sends it to repairRewrite (:774-776, 283-285).
 struct GenerationRepairStep: JobStep {
   func run(_ input: JSONValue, in context: JobStepContext) async throws -> AttemptStepOutput {
     var state = try GenerationJobState(json: input)
@@ -466,7 +455,6 @@ struct GenerationRepairStep: JobStep {
   }
 }
 
-/// repairRewrite (chapter-generation.graph.ts:808-882): a fresh draft told to avoid the findings, expanded as a first draft is.
 struct GenerationRewriteStep: JobStep {
   func run(_ input: JSONValue, in context: JobStepContext) async throws -> AttemptStepOutput {
     var state = try GenerationJobState(json: input)
@@ -508,7 +496,6 @@ struct GenerationRewriteStep: JobStep {
   }
 }
 
-/// accept, acceptAsIs or awaitReview, then finish (chapter-generation.graph.ts:884-914), in the transaction that ends the attempt.
 struct GenerationFinishStep: JobStep {
   private static let logger = Logger(category: "chapter.generation")
 

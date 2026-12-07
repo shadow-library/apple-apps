@@ -17,7 +17,6 @@ struct RevealViolation: Equatable, Sendable {
   var revealChapter: Int?
 }
 
-// apps/novel-forge-server/src/modules/ai/context/canon-guard.ts:82
 func isRevealLocked(_ reveal: ScheduledReveal, chapter: Int) -> Bool {
   reveal.revealChapter.map { $0 > chapter } ?? true
 }
@@ -31,7 +30,6 @@ private func byRevealChapter(_ left: ScheduledReveal, _ right: ScheduledReveal) 
   }
 }
 
-// apps/novel-forge-server/src/modules/ai/context/canon-guard.ts:98
 func scheduledReveals(_ facts: [PlanFact], unlockHolds: (UnlockCondition) -> Bool = { _ in false }) -> [ScheduledReveal] {
   let reveals = facts.compactMap { fact -> ScheduledReveal? in
     if fact.source == .seed && fact.unlock == nil { return nil }
@@ -49,7 +47,6 @@ func mentionsTerm(_ text: String, _ term: String) throws(DisclosureError) -> Boo
   try revealTermPattern(term)?.test(text, whenExhausted: true) ?? false
 }
 
-// apps/novel-forge-server/src/modules/ai/context/canon-guard.ts:221
 func renderRevealViolation(_ violation: RevealViolation) -> String {
   let (subject, field, factKey) = (violation.subject, violation.field, violation.factKey)
   guard let chapter = violation.revealChapter else {
@@ -86,7 +83,6 @@ private func firstMentioningField(_ fields: [(String, String?)], _ reveal: Sched
   return nil
 }
 
-// apps/novel-forge-server/src/modules/ai/context/canon-guard.ts:244
 func findBriefRevealViolations(_ brief: PlannedChapter, chapter: Int, reveals: [ScheduledReveal]) throws(DisclosureError) -> [RevealViolation] {
   let subject = "chapter \(chapter)"
   let learned = Set((brief.knowledgeContract?.learns ?? []).map { JSString($0.factKey) })

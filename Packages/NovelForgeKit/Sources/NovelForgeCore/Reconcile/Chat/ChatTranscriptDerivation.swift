@@ -36,9 +36,6 @@ public struct ChatTranscriptRow: Hashable, Sendable, FetchableRecord, Persistabl
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat-session.service.ts:116-129 pages by a dense ordinal and chat-compaction.service.ts:198-203 reads the
-// window after the summary's watermark; here the order is the clock then the ref, and the window is every message the standing summary does not list,
-// whenever it arrives.
 public struct ChatTranscriptDerivation: Derivation {
   public static let version = 1
   public static let definition = """

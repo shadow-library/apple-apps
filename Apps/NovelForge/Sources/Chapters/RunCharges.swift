@@ -6,7 +6,6 @@ import ShadowDesignSystem
 import ShadowJobs
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/usage/RunCharges.tsx:95-139 and UsageParts.tsx:128-137; the reference lists a novel's runs and has no chapter total.
 enum RunChargesDisplay {
   nonisolated enum State: Equatable, Sendable {
     case unavailable

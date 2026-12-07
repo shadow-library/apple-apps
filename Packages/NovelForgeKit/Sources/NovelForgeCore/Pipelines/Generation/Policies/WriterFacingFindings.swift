@@ -8,7 +8,6 @@ protocol WriterTextScrubbing {
 extension WriterDisclosurePolicy: WriterTextScrubbing {}
 
 enum WriterFacingFindings {
-  // apps/novel-forge-server/src/modules/ai/graphs/chapter-generation.graph.ts:332
   static func render<Scrubber: WriterTextScrubbing>(
     findings: [GenerationFinding], knowledgeWriterFindings: [GenerationFinding], scrubber: inout Scrubber
   ) throws(DisclosureError) -> String {

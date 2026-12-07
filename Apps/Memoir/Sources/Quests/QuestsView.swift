@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// `features/quests/quest-list-screen.tsx`: every quest, filtered to active, inactive or all and searched by name.
 struct QuestsView: View {
   @State private var model: QuestListModel
 
@@ -112,7 +111,6 @@ struct QuestsView: View {
     }
   }
 
-  /// `filterNote` (`quest-list-screen.tsx:30-36`).
   private func filterNote(_ listing: QuestListing) -> Text {
     let total = listing.inFilter
     if listing.isSearching {
@@ -161,7 +159,6 @@ extension View {
   }
 }
 
-/// `QuestListRow` (`quest-list-screen.tsx:146-182`).
 private struct QuestListRow: View {
   let summary: QuestSummary
 

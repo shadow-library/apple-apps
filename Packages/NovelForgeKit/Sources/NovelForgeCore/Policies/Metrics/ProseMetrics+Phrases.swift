@@ -59,7 +59,6 @@ struct ContractionMatchers: Sendable {
 }
 
 extension ProseMetrics {
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:73
   static let stockPhrases: [StockPhrase] = [
     ("narrowed eyes", #"\b(?:eyes narrowed|narrowed (?:his|her|their) eyes)\b"#),
     ("tightened jaw", #"\b(?:jaw tightened|tightened (?:his|her|their) jaw)\b"#),
@@ -100,7 +99,6 @@ extension ProseMetrics {
   )
   private static let quotedSpan = ProseRegex.literal(#"["“]([^"”]*)["”]"#, "g")
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:129
   static let contractionPairs: [ContractionPair] = [
     ("don't", "do not"), ("doesn't", "does not"), ("didn't", "did not"), ("can't", "cannot"), ("couldn't", "could not"), ("won't", "will not"),
     ("wouldn't", "would not"), ("shouldn't", "should not"), ("isn't", "is not"), ("aren't", "are not"), ("wasn't", "was not"), ("weren't", "were not"),
@@ -114,11 +112,10 @@ extension ProseMetrics {
     do {
       return try ContractionMatchers(pairs: contractionPairs)
     } catch {
-      preconditionFailure("the reference contraction patterns do not compile: \(error)")
+      preconditionFailure("the contraction patterns do not compile: \(error)")
     }
   }()
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:461
   static func computeStockPhraseCounts(_ body: String, phrases: [StockPhrase] = stockPhrases) -> StockPhraseReport {
     let hits = phrases.map { phrase in
       let matches = body.jsMatchAll(phrase.pattern)
@@ -128,7 +125,6 @@ extension ProseMetrics {
     return StockPhraseReport(hits: hits, total: hits.reduce(0) { $0 + $1.count })
   }
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:479
   static func computeDialogueTagMetrics(_ body: String) -> DialogueTagMetrics {
     let alternatives = Set(saidAlternativeVerbs.map { JSString($0.jsToLowerCase()) })
     let matches = body.jsMatchAll(dialogueTagPattern)
@@ -148,7 +144,6 @@ extension ProseMetrics {
     body.jsMatchAll(quotedSpan).map(\.text).joined(separator: " ")
   }
 
-  // apps/novel-forge-server/src/modules/eval/deterministic-metrics.ts:511
   static func computeDialogueContractionRate(_ body: String, matchers: ContractionMatchers = standardContractionMatchers) -> ContractionRateReport {
     let (contracted, expanded) = matchers.count(in: extractQuotedSpans(body))
     return ContractionRateReport(contracted: contracted, expanded: expanded, rate: contracted + expanded == 0 ? 0 : Double(contracted) / Double(contracted + expanded))

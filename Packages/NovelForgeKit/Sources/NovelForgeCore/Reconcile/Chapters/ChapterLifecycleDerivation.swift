@@ -3,10 +3,6 @@ import GRDB
 import ShadowCore
 import ShadowStore
 
-/// One chapter of a novel that has a canon, a draft that is not removed, or a plan that is not removed. `resting`, `canonDigest` and `taught` are what a later
-/// chapter's draft records about this one (`taught` only for an unfinalized chapter; a final one teaches its canon's learns); `differences` is the digest an
-/// `as_written` approval of the head records to accept them. `judge` is the latest judge review of the chapter while it read the head as it stands, and
-/// `openBlocking` how many of its blocking findings no remedy settled (FIN_004, finalize-refusals.ts:38).
 public struct ChapterLifecycleEntry: Hashable, Sendable, FetchableRecord, PersistableRecord {
   public static let databaseTableName = "nf_derived_chapter_lifecycle"
 
@@ -225,8 +221,6 @@ public struct ChapterLifecycleDerivation: Derivation {
     }
   }
 
-  /// The review when it read the head as it stands (review-records.ts:151); a review or head this version cannot read is not judged, so an unreadable newer
-  /// review leaves an older readable one to gate.
   private static func reviewOfHead(_ entry: ChapterReviewEntry, _ text: ReviewedText, in context: DerivationContext) throws(StoreError)
     -> AppendedEntry<ChapterReviewRecord>?
   {
@@ -256,9 +250,6 @@ public struct ChapterLifecycleDerivation: Derivation {
     return HeadJudgement(review: review.id, clock: reading.clock, openBlocking: open.count, outcome: outcome)
   }
 
-  /// Whether recording the review held the draft (chapter-review.service.ts:498-520): a blocking finding open on the remedies written up to the review's own
-  /// clock, so a remedy carried onto it before its append counts. A generation pass is recorded without the gate and over no approval (review-records.ts:47-72,
-  /// chapter-generation.graph.ts:226).
   private static func heldWhenRecorded(_ reading: AppendedEntry<ChapterReviewRecord>, _ text: ReviewedText, novel: UUID, in context: DerivationContext)
     throws(StoreError) -> Bool
   {

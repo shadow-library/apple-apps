@@ -1,9 +1,6 @@
 import ShadowDesignSystem
 import SwiftUI
 
-/// The reference finalizes on one server, so it has no counterpart: the native plan's duplicate table (shadow-native-apps-plan.md, "Finalize commit") lets two
-/// devices finalize the same chapter apart. The first canon stands; when another device's finalize kept other updates, both sets are listed for the author.
-/// New entities the losing finalize created stay in the Story Bible (Reconcile/Canon, G27).
 struct FinalizeTwoSetsNotice: View {
   let chapter: Int
   let sets: FinalizePresentation.TwoSets

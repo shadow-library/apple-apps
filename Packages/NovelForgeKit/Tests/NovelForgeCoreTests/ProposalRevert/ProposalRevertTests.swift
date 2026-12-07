@@ -20,10 +20,8 @@ extension ChapterBook {
   }
 }
 
-// apps/novel-forge-server/tests/refinement/proposal-apply-op-undo.spec.ts over proposal-revert.service.ts and proposal-op-undo.service.ts
 @Suite("Proposal revert", TestTimeLimit.standard)
 struct ProposalRevertTests {
-  // proposal-apply-op-undo.spec.ts:105
   @Test func shouldUndoOneChangeAndLeaveTheRestOfTheTurnApplied() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -40,7 +38,6 @@ struct ProposalRevertTests {
     #expect(change.undoneState == ArtifactStates(try await book.states(["entity:mara"])))
   }
 
-  // proposal-apply-op-undo.spec.ts:120
   @Test func shouldRedoAnUndoneChange() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -52,7 +49,6 @@ struct ProposalRevertTests {
     #expect(try await book.statuses(id) == [.applied, .applied, .applied])
   }
 
-  // proposal-apply-op-undo.spec.ts:132 (RFN_015)
   @Test func shouldRefuseToUndoAChangeAnotherAppliedChangeReliesOnAndWriteNothing() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -65,7 +61,6 @@ struct ProposalRevertTests {
     #expect(try await book.statuses(id) == [.applied, .applied, .applied])
   }
 
-  // proposal-apply-op-undo.spec.ts:144 (RFN_016)
   @Test func shouldUndoADependentFirstAndRedoOnlyInTheOppositeOrder() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -86,7 +81,6 @@ struct ProposalRevertTests {
     #expect(milestone?.subject == "kael")
   }
 
-  // proposal-apply-op-undo.spec.ts:159
   @Test func shouldTreatARepeatedUndoOrRedoAsDoneWritingNothing() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -101,7 +95,6 @@ struct ProposalRevertTests {
     #expect(try await book.store.pendingChanges(limit: .max).count == redone)
   }
 
-  // proposal-apply-op-undo.spec.ts:171-184: the rest of the turn reverts as a whole; a redo afterwards stays possible (F02: RFN_017 is not reached)
   @Test func shouldRevertTheRestOfTheTurnAsAWholeAfterOneChangeWasUndoneOnItsOwn() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -120,7 +113,6 @@ struct ProposalRevertTests {
     #expect(try await book.entity("mara")?.notes == "Mara keeps the slip in her boot.")
   }
 
-  // proposal-apply-op-undo.spec.ts:186
   @Test func shouldEmptyAFieldTheTurnFilledWhenTheWholeTurnIsReverted() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -132,7 +124,6 @@ struct ProposalRevertTests {
     #expect(mara.notes == "Mara hides the slip." && mara.motivation == nil)
   }
 
-  // proposal-apply-op-undo.spec.ts:217-236: the Notebook write runs only when the change moved
   @Test func shouldTurnAnUndoneIdeaDownAndWithdrawItOnRedoOnlyWhenTheChangeMoved() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -148,7 +139,6 @@ struct ProposalRevertTests {
     #expect(try await book.redoChange(id, 1).withdrawals.isEmpty)
   }
 
-  // proposal-apply-op-undo.spec.ts:228: an undo after the whole turn was reverted is done, with no Notebook write
   @Test func shouldTreatAnUndoAfterAWholeRevertAsDoneWithNoRejection() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -159,7 +149,6 @@ struct ProposalRevertTests {
     #expect(toggle.changed == false && toggle.source == .idea && toggle.rejection == nil)
   }
 
-  // proposal-apply-op-undo.spec.ts:238 (RFN_003)
   @Test func shouldRefuseToRedoAChangeWhoseRecordMovedOnSinceItWasUndone() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -175,7 +164,6 @@ struct ProposalRevertTests {
     #expect(mara.notes == "The author rewrote this by hand." && mara.motivation == nil)
   }
 
-  // proposal-apply-op-undo.spec.ts:248 (RFN_006)
   @Test func shouldRefuseToUndoAChangeWhoseRecordMovedOnSinceTheTurnAppliedIt() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -188,7 +176,6 @@ struct ProposalRevertTests {
     #expect(try await book.statuses(id) == [.applied, .applied, .applied])
   }
 
-  // proposal-apply-op-undo.spec.ts:257 and :264 (RFN_014)
   @Test func shouldRefuseAPerChangeUndoOfACardTheAuthorAppliedOrOfAnotherKind() async throws {
     let (book, id) = try await World.turn()
     _ = try await book.applied(id)
@@ -201,7 +188,6 @@ struct ProposalRevertTests {
     #expect(try await extract.revertCard(other).reverted == [2, 0, 1])
   }
 
-  // proposal-apply-op-undo.spec.ts:271 (RFN_001) and :278 (RFN_011)
   @Test func shouldNotFindAnotherNovelsTurnAndRefuseAnIndexOutsideTheChangeSet() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -216,7 +202,6 @@ struct ProposalRevertTests {
     #expect(await book.undoRefusal(UUID(), 0)?.code == "RFN_001")
   }
 
-  // proposal-revert.service.ts:94, :137 (RFN_007) and :171 (RFN_017): nothing is undone or redone on a card that is not applied
   @Test func shouldRefuseAToggleOrRevertOfACardThatIsNotApplied() async throws {
     let (book, id) = try await World.turn()
     #expect(await book.undoRefusal(id, 0) == .notRevertible)
@@ -224,7 +209,6 @@ struct ProposalRevertTests {
     #expect(await book.revertRefusal(id) == .notRevertible)
   }
 
-  // proposal-revert.service.ts:150-154 (RFN_018): the undo is refused when the inverse does not land on the state the apply found
   @Test func shouldRefuseAnUndoThatCannotPutTheRecordsBackExactly() async throws {
     let (book, id) = try await World.turn()
     let novel = book.novel
@@ -301,7 +285,6 @@ struct ProposalRevertTests {
     #expect(try await book.statuses(id) == [.applied, .applied, .applied])
   }
 
-  // proposal-revert.service.ts:100-107: a whole revert's conflict lists every record that moved, not only the first
   @Test func shouldListEveryMovedRecordWhenAWholeRevertConflicts() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -314,7 +297,6 @@ struct ProposalRevertTests {
     #expect(Set(mismatches.flatMap(\.indexes)) == [0, 2])
   }
 
-  // proposal-op-undo.service.ts:23: an undone idea is turned down `not_now` unless the author chose a scope
   @Test func shouldTurnAnUndoneIdeaDownForNowByDefault() async throws {
     let (book, id) = try await World.turn()
     try await book.applyTurn(id)
@@ -324,8 +306,6 @@ struct ProposalRevertTests {
     #expect(rejection.rejectionScope == .known(.notNow) && rejection.why == nil)
   }
 
-  // proposal-revert.service.ts:183-185 deviation: a redo that would land elsewhere than the apply did (an ordinal-less volume placed after one created since)
-  // is refused, since the change could not be undone again
   @Test func shouldRefuseARedoThatLandsOnAnotherOrdinal() async throws {
     let book = try await StagingWorld.workspace()
     let novel = book.novel
@@ -409,7 +389,6 @@ struct ProposalRevertTests {
     #expect(try await book.draftContent(3)?.body.contains(StagingText.fearRewrite) == true)
   }
 
-  // apply-rules.ts:46-51 through a whole revert: restoring a plan's claim on a milestone a later plan now claims breaks the plan rule (PLN_003)
   @Test func shouldRefuseAWholeRevertThatBreaksAPlanRule() async throws {
     let (book, turn) = try await RevertWorld.turn()
     try await book.applyTurn(turn)
@@ -425,7 +404,6 @@ struct ProposalRevertTests {
     #expect(refusal?.code == "PLN_003")
   }
 
-  // proposal-revert.service.ts:111: two changes to one record revert latest first, each over the state the other left
   @Test func shouldRevertTwoChangesOnOneRecordLatestFirst() async throws {
     let (book, _) = try await RevertWorld.turn()
     let id = try await book.stage(RevertWorld.maraNotes, ApplyWorld.maraMotive, session: nil).proposal.id
@@ -463,7 +441,6 @@ struct ProposalRevertTests {
     #expect(try await book.entity("mara")?.motivation == "She wants the ledger back.")
   }
 
-  // proposal-apply.service.ts:65-71: an action is a one-way door; a whole revert leaves it and undoes the content
   @Test func shouldLeaveAnAppliedActionStandingWhenTheCardIsReverted() async throws {
     let book = try await StagingWorld.workspace()
     let id = try await book.stage(ApplyWorld.premise, ApplyWorld.approve3).proposal.id
@@ -492,8 +469,6 @@ struct ProposalRevertTests {
     #expect(try await book.undoChange(id, 1).changed)
   }
 
-  // proposal-revert.service.ts:271-311: later applies revert newest first, one transaction each; an action-only apply is skipped, a reverted one (a declined
-  // index beside it) is not listed, and the first refusal stops it
   @Test func shouldRollBackLaterAppliesNewestFirstAndStopAtTheFirstConflict() async throws {
     let book = try await StagingWorld.workspace()
     let anchor = try await book.stage(ApplyWorld.premise, session: nil).proposal.id
@@ -548,8 +523,6 @@ struct ProposalRevertTests {
     #expect(try await book.states(refs) == before)
   }
 
-  // proposal-apply.service.ts:173-176: a chapter's rewrites land as one revision whose undo is stored under the first, so the whole revert restores the draft
-  // through that one change and leaves the carried rewrite, which holds no undo, to it
   @Test func shouldRestoreADraftsRewrittenRevisionThroughItsFirstRewrite() async throws {
     let book = try await StagingWorld.workspace()
     let wrist = StagingText.rewrite(StagingText.wrist, StagingText.wristRewrite)

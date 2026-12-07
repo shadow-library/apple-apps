@@ -54,7 +54,6 @@ public struct QuickLogWriter: Sendable {
     self.issuer = issuer
   }
 
-  /// Replacing a day's weight needs `confirmedReplacement`, as `weight.save` asks the reference for it.
   public func saveWeight(_ kilograms: DecimalText, on date: LocalDate, confirmedReplacement: Bool = false) async throws(QuickLogError) -> WeightSave {
     let body = MemoirCommandBody.weightSave(WeightEntry(date: date, confirmedReplacement: confirmedReplacement))
     let source = issuer

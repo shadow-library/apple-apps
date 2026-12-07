@@ -5,12 +5,10 @@ import Testing
 
 @testable import NovelForgeCore
 
-/// Fixtures/canon-refresh/generate.ts runs the reference's renderRefreshMaterial (bible-audit-material.ts:273-337), buildCanonRefreshReport and
-/// renderReportSummary (bible-audit-report.ts:245-276) over generated rows and replies, with the inputs chapter-canon-refresh.service.ts:96-107 gives them.
 @Suite("Canon refresh parity", TestTimeLimit.standard)
 struct CanonRefreshParityTests {
   private static func cases(_ file: String) throws -> [OrderedJSON] {
-    let json = try OrderedJSON(parsing: String(decoding: try ReferenceFixture.data("canon-refresh/\(file)"), as: UTF8.self))
+    let json = try OrderedJSON(parsing: String(decoding: try FixtureFile.data("canon-refresh/\(file)"), as: UTF8.self))
     return json.objectValue?["cases"]?.arrayValue ?? []
   }
 

@@ -3,7 +3,6 @@ import GRDB
 import ShadowCore
 import ShadowStore
 
-/// The naming a turn that opens its session owes it (chat.service.ts:331), as that turn would ask for it.
 struct ChatSessionNaming: Equatable, Sendable {
   let session: UUID
   let novel: UUID

@@ -16,7 +16,6 @@ extension ChapterProse {
   private static let lineBreak = ProseRegex.literal(#"\r\n|\r|\n"#)
   private static let cellSeparator = ProseRegex.literal(#"(?<!\\)\|"#)
 
-  // apps/novel-forge-server/src/modules/eval/chapter-prose.ts:40
   static func split(_ markdown: String) -> ChapterProse {
     let lines = markdown.jsSplit(lineBreak)
     var kept: [String] = []
@@ -48,7 +47,6 @@ extension ChapterProse {
     return ChapterProse(prose: kept.joined(separator: "\n"), unclosedFence: unclosedFence)
   }
 
-  // apps/novel-forge-server/src/modules/eval/chapter-prose.ts:66
   static func proseOnly(_ markdown: String) -> String {
     split(markdown).prose
   }

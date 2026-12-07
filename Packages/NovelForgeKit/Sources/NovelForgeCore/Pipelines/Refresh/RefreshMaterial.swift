@@ -1,7 +1,6 @@
 import ShadowCore
 import ShadowText
 
-// apps/novel-forge-server/src/modules/audit/bible-audit-material.ts:7-9
 struct RefreshDocumentRow: Sendable, Equatable {
   let section: String
   let slug: String
@@ -32,11 +31,9 @@ struct RefreshFactRow: Sendable, Equatable {
   let disclosedInChapter: Int?
   let source: FactSource?
 
-  /// bible-audit-material.ts:62: not disclosed by a finalized chapter, not open from the start, not a seed promise.
   var isSecret: Bool { disclosedInChapter == nil && !isOpenCanon(revealChapter) && source != .seed }
 }
 
-// bible-audit-material.ts:236-252
 struct RefreshChapterRow: Sendable, Equatable {
   let number: Int
   let title: String?
@@ -50,7 +47,6 @@ struct RefreshReviewItem: Sendable, Equatable {
 }
 
 struct RefreshRows: Sendable, Equatable {
-  /// Ordered by section, then slug; entities by type, then key; facts by key, each in code-unit order where the reference sorts in the database's collation.
   let documents: [RefreshDocumentRow]
   let entities: [RefreshEntityRow]
   let facts: [RefreshFactRow]
@@ -69,7 +65,6 @@ struct RefreshMaterial: Sendable, Equatable {
   let checked: RefreshChecked
 }
 
-// apps/novel-forge-server/src/database/schemas/jobs.ts:33-47, as a chapter's refresh fills it
 struct RefreshChecked: Sendable, Equatable {
   struct Documents: Sendable, Equatable {
     let count: Int
@@ -131,22 +126,17 @@ enum RefreshMaterialRender {
     let omitted: Int
   }
 
-  // bible-audit-material.ts:45-50
   private static let documentBudget = Budget(total: 120_000, item: 8_000)
   private static let entityBudget = Budget(total: 40_000, item: 1_500)
   private static let factBudget = Budget(total: 30_000, item: 1_500)
 
-  // bible-audit-material.ts:263
   static let chapterProseBudget = 60_000
 
-  // bible-audit-material.ts:52-59
   private static let entityLabels: [(type: String, one: String, many: String)] = [
     ("character", "character", "characters"), ("faction", "faction", "factions"), ("location", "place", "places"), ("power_rule", "power rule", "power rules"),
     ("item", "item", "items"), ("concept", "concept", "concepts"),
   ]
 
-  /// bible-audit-material.ts:269-337: the pages the chapter writer reads (plan pages stay out), the records and facts within the audit's budgets, then the chapter
-  /// itself and the author's answers from its finalize review. Evidence may cite only what made it in.
   static func render(_ rows: RefreshRows) -> RefreshMaterial {
     let pages = rows.documents.filter { !($0.body?.jsTrim().isEmpty ?? true) && !isWriterExcludedBibleDoc(BibleDocAddress(section: $0.section, slug: $0.slug)) }
     let documents = fitted(pages, documentBudget) { Entry(label: $0.label, text: $0.body?.jsTrim() ?? "") }
@@ -196,7 +186,6 @@ enum RefreshMaterialRender {
         copy: (["Checked against chapter \(chapter.number): \(parts.joined(separator: ", "))."] + caveats).joined(separator: " ")))
   }
 
-  // bible-audit-material.ts:102-112
   static func entityText(_ entity: RefreshEntityRow) -> String {
     let fields: [(String, String?)] = [
       ("name", entity.name), ("type", entity.type), ("status", entity.status), ("motivation", entity.motivation), ("notes", entity.notes), ("body", entity.body),
@@ -207,7 +196,6 @@ enum RefreshMaterialRender {
     }.joined(separator: "\n")
   }
 
-  // bible-audit-material.ts:114-119
   private static func factText(_ fact: RefreshFactRow) -> String {
     var lines = ["\(fact.isSecret ? "SECRET — the reader has not been told. " : "")\(fact.text)"]
     if let note = fact.writerNote?.jsTrim(), !note.isEmpty { lines.append("writerNote: \(note)") }
@@ -215,7 +203,6 @@ enum RefreshMaterialRender {
     return lines.joined(separator: "\n")
   }
 
-  // bible-audit-material.ts:83-100
   private static func fitted<Item>(_ items: [Item], _ budget: Budget, _ render: (Item) -> Entry) -> Fitted {
     var entries = [Entry]()
     var used = 0
@@ -235,22 +222,18 @@ enum RefreshMaterialRender {
     entries.filter { !$0.text.jsEquals(sources[JSString($0.label)] ?? "") }.map { JSString($0.label) }
   }
 
-  // bible-audit-material.ts:287-288
   private static func block(_ heading: String, _ entries: [Entry]) -> String {
     "## \(heading)\n\n\(entries.isEmpty ? "(none)" : entries.map { "[\($0.label)]\n\($0.text)" }.joined(separator: "\n\n"))"
   }
 
-  // bible-audit-material.ts:265-267
   private static func bulleted(_ heading: String, _ lines: [String]) -> String {
     "## \(heading)\n\n\(lines.isEmpty ? "(none)" : lines.map { "- \($0)" }.joined(separator: "\n"))"
   }
 
-  // bible-audit-material.ts:79-81
   private static func plural(_ count: Int, one: String, many: String) -> String {
     "\(count) \(count == 1 ? one : many)"
   }
 
-  // bible-audit-material.ts:179-182
   private static func entityCounts(_ byType: [String: Int]) -> String {
     let parts = entityLabels.compactMap { label in byType[label.type].flatMap { $0 > 0 ? plural($0, one: label.one, many: label.many) : nil } }
     return parts.isEmpty ? "no entity records" : parts.joined(separator: ", ")

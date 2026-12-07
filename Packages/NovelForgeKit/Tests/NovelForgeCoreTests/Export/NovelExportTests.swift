@@ -67,7 +67,7 @@ private struct ExportFixture: Decodable {
 
 @Suite("Novel export", TestTimeLimit.standard)
 struct NovelExportTests {
-  private let cases = (try? ReferenceFixture.decode(ExportFixture.self, from: "export/export.json").cases) ?? []
+  private let cases = (try? FixtureFile.decode(ExportFixture.self, from: "export/export.json").cases) ?? []
 
   @Test func shouldLoadTheReferenceCases() {
     #expect(cases.count == 6)

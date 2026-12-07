@@ -27,11 +27,9 @@ public struct ChatSessionState: Hashable, Sendable, FetchableRecord, Persistable
   public let messages: Int
   /// Messages that cannot be shown: unreadable ones, and those naming this session under another novel, which the transcript leaves out.
   public let unreadableMessages: Int
-  /// apps/novel-forge-server/src/modules/refinement/chat-session.service.ts:80 (`started`): it holds a readable author message.
   public let isStarted: Bool
   public let latest: EntityKey?
   public let latestClock: HLCTimestamp?
-  /// The newest clock among the session record's fields and its items, which orders the session list as the reference's `updatedAt` does.
   public let updated: HLCTimestamp?
   /// The summary that stands: the readable one of this novel covering the most messages, then the newest.
   public let summary: EntityKey?
@@ -95,8 +93,6 @@ public struct ChatSessionState: Hashable, Sendable, FetchableRecord, Persistable
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/chat-compaction.service.ts:114-142 raises every later fold of a session to unrestricted once it holds
-// unrestricted text, and a standard turn then reads placeholders; here the lock is the earliest such item.
 public struct ChatSessionStateDerivation: Derivation {
   public static let version = 1
   public static let definition = """

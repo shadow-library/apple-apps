@@ -5,7 +5,6 @@ import ShadowJobs
 import SwiftUI
 
 enum JobDisplay {
-  // apps/novel-forge-web/src/features/chapters/chapter-status.ts:11-22; Finalizing and the step on Generating are deviations (ChapterStatus)
   static func chip(_ status: ChapterStatus) -> (label: String, intent: ShadowBadgeIntent, systemImage: String) {
     switch status {
     case .drafting: (String(localized: "Draft", table: "Jobs"), .neutral, "pencil.line")

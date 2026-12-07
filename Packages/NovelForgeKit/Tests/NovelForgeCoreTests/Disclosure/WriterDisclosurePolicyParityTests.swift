@@ -13,7 +13,6 @@ private func policyInput(_ row: OrderedJSON) -> WriterDisclosureInput {
     volumeOrdinals: ordinals, currentVolumeOrdinal: row.at(5).intValue)
 }
 
-/// Expects the reference's text, or the reference's throw (its call stack ending a leak-finding cycle) as `.leakFindingCycle`.
 private func expectOutcome(_ expected: OrderedJSON, _ context: String, _ run: () throws(DisclosureError) -> OrderedJSON) -> Bool {
   do {
     let actual = try run()

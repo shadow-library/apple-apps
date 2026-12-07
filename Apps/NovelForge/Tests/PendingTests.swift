@@ -19,7 +19,6 @@ private struct PendingCredentials: ModelCredentialSource {
   }
 }
 
-/// What the finalize review's continuity read answers: one unsure update and two routine ones (finalize-review.service.spec.ts:12-28).
 nonisolated private enum PendingScript {
   static let prose = "Mira climbs the tower and the lamp burns cold."
 

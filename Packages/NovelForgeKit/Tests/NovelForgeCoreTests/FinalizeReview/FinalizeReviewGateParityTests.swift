@@ -13,7 +13,6 @@ struct FinalizeReviewGateParityTests {
       status: try FinalizeReviewStatus(rawValue: try json.frText("status")).orThrow("status"), items: try json.frField("items").frList.map(fixtureReviewItem))
   }
 
-  /// The reference refuses or not as recorded, except that a revision without a review refuses as still preparing (decision 2) where it returns null or FRV_004.
   private func expectSameRefusal(_ entry: OrderedJSON, _ label: String) throws -> String? {
     let draftJSON = try entry.frField("draft")
     let draft = ReviewedRevision(revision: String(try draftJSON.frInt("revision")), body: try draftJSON.frText("body"))

@@ -160,7 +160,6 @@ struct StoryHandlerRoundTripTests {
 
 @Suite("Story handlers: inverses")
 struct StoryInverseTests {
-  // proposal-apply-tx.spec.ts:73
   @Test func shouldCaptureARemovedVolumeWithEveryGoalField() async throws {
     let world = try await StoryWorld.make()
     try await world.seed(VolumeRecord(novel: world.novel, volume: "volume_4", ordinal: 4, title: "The Flood", objective: "Reach the far bank."))
@@ -202,7 +201,6 @@ struct StoryInverseTests {
     }
   }
 
-  // proposal-apply-story-fields.spec.ts:42
   @Test func shouldUndoAFieldItFilledBackToEmptyAndOneItReplacedBackToWhatItHeld() async throws {
     let world = try await StoryWorld.make()
     let novel = world.novel

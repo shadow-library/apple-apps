@@ -72,13 +72,6 @@ public enum AmountInputRefusal: ShadowError, Equatable {
   }
 }
 
-/// Reads what the owner typed into minor units, exactly. memoir-web's `parseAmountToMinor` (`lib/data/finance.rules.ts:61`) guesses the decimal
-/// separator (the last separator, unless a lone one is followed by three digits) and rounds through a binary float; here the separator comes from the
-/// owner's locale and nothing is guessed or rounded:
-/// - the locale's grouping separator may only fall between digits before the decimal separator, with three digits after the last one and two or three
-///   between earlier ones (so `1,00,000` is read but `1,5` in English is refused rather than read as 15);
-/// - digits past the currency's ISO 4217 exponent must be zeros (`12.50` JPY is refused, `12.00` JPY is 12);
-/// - a minus sign is refused, and anything other than digits, the two separators and surrounding spaces is refused.
 public enum AmountInput {
   /// The most whole currency units a typed amount may hold, in every currency: far past any expense, budget or goal, and low enough that no sum or
   /// conversion nears `Int64`.

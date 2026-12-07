@@ -280,7 +280,7 @@ struct StructuredSchemaTests {
       [("$.properties.field.format", "is not sent: native output does not support this string format")]),
     RelaxCase("a supported format", ["type": "string", "format": "date-time"], ["type": "string", "format": "date-time"], []),
     RelaxCase(
-      "a default", ["type": "boolean", "default": false], ["type": "boolean"], [("$.properties.field.default", "is not sent, as in the reference; it constrains nothing")]),
+      "a default", ["type": "boolean", "default": false], ["type": "boolean"], [("$.properties.field.default", "is not sent; it constrains nothing")]),
     RelaxCase(
       "inside anyOf and items", ["type": "array", "items": ["anyOf": [["type": "integer", "minimum": 1], ["type": "null"]]]],
       ["type": "array", "items": ["anyOf": [["type": "integer"], ["type": "null"]]]], [("$.properties.field.items.anyOf[0].minimum", numeric)]),

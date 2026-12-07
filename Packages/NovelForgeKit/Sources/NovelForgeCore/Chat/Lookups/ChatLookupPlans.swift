@@ -6,7 +6,6 @@ private let walledOffProse = "Prose: walled off. This is an unrestricted chapter
 private let walledOffEditHint = "To change the text, propose action.revise_draft rather than draft.update."
 
 extension ChatLookupReader {
-  // tools/get-brief.tool.ts:14
   func brief(chapter: Double) throws(ChatLookupFailure) -> String {
     let notFound = "Brief not found for chapter \(chapter.jsString)"
     guard let number = Self.chapterNumber(chapter), let ref = try? ChapterPlanRecord.ref(novel: novel, chapter: number) else { return notFound }
@@ -25,7 +24,6 @@ extension ChatLookupReader {
     return lines.joined(separator: "\n")
   }
 
-  // tools/get-draft.tool.ts:19
   func draft(chapter: Double) throws(ChatLookupFailure) -> String {
     let notFound = "Draft not found for chapter \(chapter.jsString)"
     guard let number = Self.chapterNumber(chapter), let ref = try? DraftRecord.ref(novel: novel, chapter: number) else { return notFound }
@@ -48,7 +46,6 @@ extension ChatLookupReader {
     return lines.joined(separator: "\n")
   }
 
-  // tools/get-chapter-summaries.tool.ts:21; an isolated chapter reads through no approved bridge, as the vault records none
   func chapterSummaries(from: Double, to: Double) throws(ChatLookupFailure) -> String {
     guard let first = Self.chapterNumber(from), let last = Self.chapterNumber(to), first <= last else { return "No chapters in range." }
     var lines: [String] = []
@@ -71,7 +68,6 @@ extension ChatLookupReader {
     return lines.isEmpty ? "No chapters in range." : lines.joined(separator: "\n")
   }
 
-  // The reference's jsonb keeps these in length order
   private static func endingJSON(_ ending: ChapterEndingContract) -> OrderedJSON {
     var pairs: [(key: String, value: OrderedJSON)] = [
       (key: "hookType", value: .string(ending.hookType.rawValue)), (key: "emotionalBeat", value: .string(ending.emotionalBeat)),

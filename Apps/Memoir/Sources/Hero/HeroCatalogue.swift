@@ -1,8 +1,6 @@
 import Foundation
 import MemoirCore
 
-/// The words and symbols for the core's catalogues (`hero.provider.ts:83-271`), which hold only ids and rules; `HeroCopyTests` checks each id's words
-/// are in `Hero.xcstrings`.
 nonisolated enum HeroCatalogue {
   static func name(of achievement: AchievementID) -> String {
     switch achievement {
@@ -48,7 +46,6 @@ nonisolated enum HeroCatalogue {
     }
   }
 
-  /// The reference's words, except Comeback's, which there describes a three-day run the rule (`Rules/Progress.swift`) does not ask for.
   static func description(of achievement: AchievementID) -> String {
     switch achievement {
     case .firstQuestCompleted: String(localized: "The first quest you completed.", table: "Hero")

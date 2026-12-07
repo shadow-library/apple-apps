@@ -2,22 +2,18 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-/// What replay did with one command. A refusal leaves the state as it was, as the reference's rolled-back transaction does.
 public enum ReplayOutcome: Sendable, Hashable, Codable {
   case applied
-  /// A racing action got there first; the reference answers `superseded` and changes nothing.
   case superseded
   case rejected(ReplayRejection)
   case refused(ReplayRefusal)
 }
 
-/// The reference's `status: 'rejected'` answers: nothing changes and the device is asked to decide.
 public enum ReplayRejection: String, Sendable, Hashable, Codable {
   case rescheduleCap = "reschedule-cap"
   case weightNeedsConfirmation = "needs-confirmation"
 }
 
-/// A command the state no longer admits, named by the reference's `AppErrorCode` where the reference refuses it too.
 public enum ReplayRefusal: ShadowError, Hashable, Codable {
   case alreadyRescheduled
   case questNotFound

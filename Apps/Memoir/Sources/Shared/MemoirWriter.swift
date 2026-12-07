@@ -69,8 +69,6 @@ nonisolated struct MemoirWriter: Sendable {
     try await write { issuer, transaction in try issuer.issue(body, text: text, in: &transaction) }
   }
 
-  /// Creates the record the command names and issues the command after the reference's checks on it, in one write. Only a general-class record lives in
-  /// the main store; the others go through `quickLogs` and `metrics`.
   @discardableResult
   func issue<Record: MemoirRecord & CommandContent>(_ body: MemoirCommandBody, text: String? = nil, creating record: Record) async throws(MemoirWriteError)
     -> MemoirCommand

@@ -39,7 +39,6 @@ enum ChatErrors {
     }
   }
 
-  // apps/novel-forge-web/src/components/nf/TurnStatus.tsx:27-39: a code without copy gets the generic words, so a new code reads as vague rather than wrong
   static func copy(for failure: TurnFailure) -> ChatFailureCopy {
     let code = failure.code
     switch code {

@@ -11,7 +11,6 @@ public struct NotebookEntry: Sendable, Equatable {
   public var status: LedgerEntryStatus { state.status }
 }
 
-// apps/novel-forge-server/src/modules/ledger/ledger.types.ts:42
 public struct NotebookFilter: Sendable, Equatable {
   public var kinds: [LedgerEntryKind]
   public var topics: [String]
@@ -22,7 +21,6 @@ public struct NotebookFilter: Sendable, Equatable {
   }
 }
 
-// apps/novel-forge-server/src/modules/ledger/ledger-sections.ts:44
 public struct NotebookSections: Sendable, Equatable {
   public struct PassedOver: Sendable, Equatable {
     public let alternative: String
@@ -69,18 +67,15 @@ public struct NotebookLedger: Sendable, Equatable {
 
   public func entry(_ id: UUID) -> NotebookEntry? { entries.first { $0.id == id } }
 
-  // ledger.service.ts:93, ledger-entries.ts:28
   public func active(matching filter: NotebookFilter = NotebookFilter()) -> [NotebookEntry] {
     entries.filter { $0.status == .active && Self.matches($0.record, filter) }
   }
 
-  // ledger.controller.ts:24: an explicit topics filter opts back into the reserved topics
   public func notebook(matching filter: NotebookFilter = NotebookFilter()) -> [NotebookEntry] {
     let matching = active(matching: filter)
     return filter.topics.isEmpty ? matching.filter { NotebookTopics.isVisibleInNotebook($0.record.topic) } : matching
   }
 
-  // ledger.service.ts:97
   public func history(topic: String) -> [NotebookEntry] {
     entries.filter { $0.record.topic.utf8.elementsEqual(topic.utf8) }
   }

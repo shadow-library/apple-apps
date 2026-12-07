@@ -10,7 +10,7 @@ private struct TurnFixture {
   let root: OrderedJSONObject
 
   static func load() throws -> TurnFixture {
-    let text = String(decoding: try ReferenceFixture.data("turn-staging/turn-staging.json"), as: UTF8.self)
+    let text = String(decoding: try FixtureFile.data("turn-staging/turn-staging.json"), as: UTF8.self)
     return TurnFixture(root: try #require(try OrderedJSON(parsing: text).objectValue))
   }
 
@@ -55,7 +55,6 @@ private func storable(_ ops: [ChangeOp]) -> [JSONValue?] {
   ops.map { OrderedJSON.object($0.fields).storable }
 }
 
-/// The scripted port of turn-proposals.spec.ts:41-74, with each step as this version takes it: the direct card staged and applied as one step.
 private final class ScriptedSteps: TurnStagingSteps {
   struct DirectCall {
     let ops: [ChangeOp]
@@ -120,10 +119,8 @@ private func disposition(_ disposition: OpDisposition) -> String {
   }
 }
 
-// Fixtures/turn-staging/turn-staging.json, from apps/novel-forge-server/src/modules/refinement/turn-proposals.ts and passage-rewrite.ts
 @Suite("Turn staging parity")
 struct TurnStagingParityTests {
-  // turn-proposals.ts:96
   @Test func shouldHoldATurnByItsWarningsAsTheReferenceDoes() throws {
     let cases = try TurnFixture.load().section("holds")
     #expect(cases.count == 9)
@@ -132,7 +129,6 @@ struct TurnStagingParityTests {
     }
   }
 
-  // turn-proposals.ts:102
   @Test func shouldSplitATurnAndDropItsTurnedDownIdeasAsTheReferenceDoes() throws {
     let cases = try TurnFixture.load().section("splits")
     #expect(cases.count == 165)
@@ -171,7 +167,6 @@ struct TurnStagingParityTests {
     #expect(dropping > 20)
   }
 
-  // turn-proposals.ts:127
   @Test func shouldStageASplitAsTheReferenceDoesOverAScriptedPort() async throws {
     let fixture = try TurnFixture.load()
     let pool = try ops(fixture.root["pool"])
@@ -230,7 +225,6 @@ struct TurnStagingParityTests {
     }
   }
 
-  // passage-rewrite.ts:139, :233
   @Test func shouldAnchorATurnsRewritesAndNameTheOnesItLeftOutAsTheReferenceDoes() throws {
     let cases = try TurnFixture.load().section("anchors")
     #expect(cases.count == 75)

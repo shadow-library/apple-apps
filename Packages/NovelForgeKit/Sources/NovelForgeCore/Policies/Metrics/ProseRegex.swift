@@ -5,7 +5,7 @@ enum ProseRegex {
     do {
       return try JSRegex(source, flags: flags)
     } catch {
-      preconditionFailure("the reference pattern /\(source)/\(flags) does not compile: \(error)")
+      preconditionFailure("the pattern /\(source)/\(flags) does not compile: \(error)")
     }
   }
 

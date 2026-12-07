@@ -5,7 +5,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// use-revert-flow.tsx and UndoImpactDialog.tsx: what relies on a change, shown before whole proposals, one change or a rollback is undone.
 @MainActor
 @Observable
 final class ChatRevertFlow {
@@ -214,7 +213,6 @@ final class ChatRevertFlow {
   private static let impactUnavailable = "refinement.impact_unavailable"
 }
 
-/// apps/novel-forge-web/src/features/chat/chat-view.ts:177-197
 nonisolated struct ChatUndoImpactText: Equatable {
   let counts: [String]
   let rows: [Row]
@@ -252,7 +250,6 @@ nonisolated struct ChatUndoImpactText: Equatable {
     }
   }
 
-  // chat-view.ts:186-192
   private static func label(_ ref: String, chapter: Int?) -> String {
     let parts = ref.split(separator: ":", maxSplits: 1).map(String.init)
     let rest = parts.count > 1 ? parts[1] : ""
@@ -378,7 +375,6 @@ struct ChatRevertSheet: View {
     }
   }
 
-  // chat-view.ts:290-294: an undone idea is turned down in the Notebook, for now unless the author says otherwise
   private var ideaChoice: some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       Text("Should it be suggested again?", tableName: "ChatCards").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)

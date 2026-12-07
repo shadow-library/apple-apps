@@ -3,8 +3,6 @@ import ShadowCore
 import ShadowStore
 import ShadowText
 
-/// What the plan prompt is filled from for one chapter: the outline pack with the plans either side, the obligations and the open milestones, and what vetting reads afterwards.
-// apps/novel-forge-server/src/modules/actions/chapter-plan.service.ts:73-139
 struct ChapterPlanContext: Equatable, Sendable {
   let chapter: Int
   let pack: OutlinePack
@@ -25,8 +23,6 @@ struct ChapterPlanContext: Equatable, Sendable {
 }
 
 extension ChapterPlanContext {
-  /// Threads and mysteries reach the obligations in key order: the urgency sort is intransitive, so replicas must agree on the order it starts from.
-  // apps/novel-forge-server/src/modules/actions/chapter-plan.service.ts:73-139
   static func assemble(
     _ world: OutlineWorld, chapter: Int, budgetTokens: Int = OutlinePack.budget, readsIsolatedRaw: Bool = false, recalled: RetrievalResults? = nil
   ) throws(OutlineLoadError) -> ChapterPlanContext {
@@ -52,7 +48,6 @@ extension ChapterPlanContext {
       characters: Set(world.characters.map { JSString($0) }))
   }
 
-  // chapter-plan.service.ts:130: the pack of the chapter's own span, under the volume its plan names or the nearest one
   static func request(_ world: OutlineWorld, chapter: Int, budgetTokens: Int = OutlinePack.budget, readsIsolatedRaw: Bool = false) -> OutlineRequest {
     OutlineRequest(chapter: chapter, budgetTokens: budgetTokens, volume: .key(volumeKey(world, chapter: chapter)), readsIsolatedRaw: readsIsolatedRaw)
   }
@@ -74,8 +69,6 @@ extension VaultStore {
     return load.world
   }
 
-  /// With `retrieval`, the pack carries what it finds for the volume goal; without it the pack has no retrieved sections, as the reference's without a
-  /// retrieval service.
   func outlinePack(novel: UUID, request: OutlineRequest, retrieval: OutlineRetrieval? = nil) async throws(OutlineLoadError) -> OutlinePack {
     let world = try await outlineWorld(novel: novel, chapter: request.chapter)
     let recalled = await recall(novel: novel, query: OutlinePack.retrievalQuery(world, request), from: retrieval)

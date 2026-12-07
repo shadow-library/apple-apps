@@ -19,9 +19,7 @@ nonisolated enum ReceiptTotal: Sendable, Equatable {
   }
 }
 
-/// What the model read from a receipt's text, checked as the reference checks it; nothing here is saved until the owner confirms the expense form.
 nonisolated struct ReceiptReading: Sendable, Equatable {
-  /// memoir-server `ocr.service.ts` only marks a reading for review; below this the screen asks the owner to check every value.
   static let reviewBelow = 0.6
 
   let total: ReceiptTotal
@@ -42,17 +40,12 @@ nonisolated enum ReceiptReadFailure: Error {
   case recognition
   case routing(TaskRouterError)
   case model(ModelError)
-  /// memoir-server `OCR_002`: the reply was off contract or held nothing the form can use, so nothing is offered rather than a guess.
   case unusable
 }
 
-/// memoir-server `SynapseOcrStructuringClient` (`modules/ocr/synapse-structuring.client.ts`): only the text read on this device is sent, never the image.
-/// Unlike the reference it asks for the currency and for one of the built-in category keys, and leaves out line items, which an expense does not keep.
 nonisolated enum ReceiptStructuring {
   static let consent = AIConsentRequirement(dataClass: "memoir.receipt_text", disclosure: "memoir-receipt-text/v1")
-  /// memoir-server `OcrParseDto.extractedText` `maxLength`, in UTF-16 units as JavaScript counts them.
   static let maximumTextLength = 8000
-  /// memoir-server `expenses.merchant` is `varchar(200)`, counted in code points as PostgreSQL counts characters.
   static let maximumMerchantLength = 200
   static let schemaName = "memoir_receipt"
   /// The most decimals any ISO 4217 currency has; the form then holds a total to its own currency's places.
@@ -86,7 +79,6 @@ nonisolated enum ReceiptStructuring {
     "Receipt text:\n\(text)"
   }
 
-  /// The text cut to the reference's limit on a character boundary.
   static func bounded(_ text: String) -> String {
     prefix(text, limit: maximumTextLength) { $0.utf16.count }
   }

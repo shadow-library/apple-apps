@@ -5,7 +5,6 @@ import ShadowText
 public struct ExpenseQuery: Sendable, Hashable {
   /// The days to list; `nil` lists every day.
   public var span: DateSpan?
-  /// Matched against the note and the merchant only, case-insensitively, as memoir-web's `matchesSearch` (`lib/data/finance.provider.ts:413-417`).
   public var search: String
   public var category: CategoryKey?
   public var page: PageRequest
@@ -67,7 +66,6 @@ public struct ExpenseListing: Sendable, Equatable {
   public let rows: ReadPage<ExpenseRow>
   public let unreadable: Int
 
-  /// memoir-web `financeExpensePage` (`finance.provider.ts:508-516`): newest first by date, then by when it was logged; the id breaks the last tie.
   public static func make(_ book: MoneyBook, query: ExpenseQuery) throws(FinanceError) -> ExpenseListing {
     let needle = query.search.jsTrim().jsToLowerCase()
     let matched = book.expenses.filter { expense in

@@ -1,13 +1,11 @@
 import Foundation
 import ShadowText
 
-// apps/novel-forge-server/src/modules/refinement/artifact-state.ts:8
 struct ArtifactState: Sendable, Equatable {
   let exists: Bool
   let revision: Int?
   let contentHash: String?
 
-  // apps/novel-forge-server/src/modules/refinement/artifact-state.ts:31
   static let missing = ArtifactState(exists: false, revision: nil, contentHash: nil)
   static let unreadable = ArtifactState(exists: true, revision: nil, contentHash: nil)
 
@@ -58,7 +56,6 @@ func sameText(_ left: String?, _ right: String?) -> Bool {
   }
 }
 
-// artifact-state.ts:28
 enum ArtifactRef: Sendable, Equatable {
   case premise
   case doc(section: String, slug: String)
@@ -103,7 +100,6 @@ enum ArtifactRef: Sendable, Equatable {
     }
   }
 
-  // The reference reports a chapter row under its canonical `chapter:<n>`, so a spelling that is not the canonical decimal finds nothing
   private static func chapterNumber(_ text: String) -> Int? {
     guard text.utf8.count <= 9, text.utf8.allSatisfy({ $0 >= 0x30 && $0 <= 0x39 }), let chapter = Int(text), chapter >= 1, String(chapter) == text else { return nil }
     return chapter

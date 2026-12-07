@@ -95,8 +95,6 @@ struct CanonRefreshReview: Sendable, Equatable {
   }
 }
 
-/// The canon_refresh jobs of a chapter (generation.service.ts:583-602 queues one after a finalize), requested as `JobEngine.request` does: the same canon is one
-/// job, and a cancelled one is asked for again as its next run.
 enum CanonRefreshJobs {
   static func key(_ input: CanonRefreshJobInput, novel: UUID, chapter: Int, run: Int) throws(DomainError) -> JobKey {
     do throws(JobKeyError) {

@@ -55,7 +55,6 @@ private func teaches(_ knowledgeContract: OrderedJSON) -> Bool {
   !(parseKnowledgeContract(knowledgeContract)?.learns.isEmpty ?? true)
 }
 
-// platform/apps/novel-forge-server/src/common/teaching-gate.ts:14
 func unsettledTeacher(briefs: [TeachingBrief], drafts: [TeachingDraft], chapters: [TeachingChapter], before chapter: Int) -> Int? {
   let finalized = chapters.filter { $0.status == .done && $0.number < chapter }.map(\.number)
   let approved = drafts.filter { $0.chapter < chapter && ($0.status == .final || $0.reviewStatus == .approved) }.map(\.chapter)
@@ -63,13 +62,11 @@ func unsettledTeacher(briefs: [TeachingBrief], drafts: [TeachingDraft], chapters
   return briefs.filter { $0.chapter < chapter && teaches($0.knowledgeContract) && !settled.contains($0.chapter) }.map(\.chapter).min()
 }
 
-// platform/apps/novel-forge-server/src/common/teaching-gate.ts:36
 func untilFirstTeacher(_ chapters: [Int], plans: [Int: OrderedJSON]) -> [Int] {
   guard let teacher = chapters.firstIndex(where: { chapter in plans[chapter].map(teaches) ?? false }) else { return chapters }
   return Array(chapters[...teacher])
 }
 
-// platform/apps/novel-forge-server/src/common/teaching-gate.ts:42
 func assertTeacherSettled(briefs: [TeachingBrief], drafts: [TeachingDraft], chapters: [TeachingChapter], before chapter: Int) throws(TeachingGateError) {
   guard let teacher = unsettledTeacher(briefs: briefs, drafts: drafts, chapters: chapters, before: chapter) else { return }
   throw .teacherUnsettled(chapter: chapter, teacher: teacher)

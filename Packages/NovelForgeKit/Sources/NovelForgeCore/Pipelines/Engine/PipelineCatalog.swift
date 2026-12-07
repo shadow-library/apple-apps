@@ -1,5 +1,3 @@
-/// The pipeline each job kind runs (apps/novel-forge-server/src/modules/jobs/job.executor.ts:135-139 dispatches by kind the same way); each kind's file
-/// replaces its own definition.
 enum PipelineCatalog {
   static func definition(for kind: NovelJobKind) -> NovelPipelineDefinition {
     switch kind {

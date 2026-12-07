@@ -69,7 +69,7 @@ private struct Fixture: Decodable {
   let truncation: [Text]
   let budgets: [Budget]
 
-  static let shared = Result { try ReferenceFixture.decode(Fixture.self, from: "token-budget/token-budget.json") }
+  static let shared = Result { try FixtureFile.decode(Fixture.self, from: "token-budget/token-budget.json") }
 }
 
 struct TokenBudgetEstimatorTests {

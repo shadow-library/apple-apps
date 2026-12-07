@@ -7,7 +7,6 @@ struct IdeaIdentity: Sendable {
 
   let quoteRule: QuoteRule
 
-  // apps/novel-forge-server/src/modules/refinement/idea-id.ts:11
   private func canonical(_ value: OrderedJSON) -> OrderedJSON {
     switch value {
     case .string(let text): .string(quoteRule.normaliseForQuote(text))
@@ -17,7 +16,6 @@ struct IdeaIdentity: Sendable {
     }
   }
 
-  // apps/novel-forge-server/src/modules/refinement/idea-id.ts:28
   func ideaId(of op: ChangeOp) -> String {
     let fields = opFields(op)
     let content = declaredOpFields(op.type).compactMap { field in fields[field].map { (key: field, value: $0) } }
@@ -25,7 +23,6 @@ struct IdeaIdentity: Sendable {
     return String(sha256Hex(canonical(.object(identity)).jsonText).prefix(24))
   }
 
-  // apps/novel-forge-server/src/modules/refinement/idea-id.ts:37
   func stampIdeaIds(_ ops: [ChangeOp]) -> [ChangeOp] {
     ops.map { op in
       var metadata = op.metadata
@@ -35,19 +32,16 @@ struct IdeaIdentity: Sendable {
   }
 }
 
-// apps/novel-forge-server/src/modules/refinement/idea-id.ts:40
 private func clip(_ text: String) -> String {
   let flat = text.jsReplace(ProseRegex.whitespaceRunGlobal, " ").jsTrim()
   return flat.jsLength > labelMaxChars ? flat.jsSlice(0, labelMaxChars - 1) + "…" : flat
 }
 
-// apps/novel-forge-server/src/modules/refinement/idea-id.ts:45
 private func withText(_ head: String, _ texts: String?...) -> String {
   guard let text = texts.compactMap({ $0 }).first(where: { !$0.jsTrim().isEmpty }) else { return head }
   return "\(head): \(clip(text))"
 }
 
-// apps/novel-forge-server/src/modules/refinement/idea-id.ts:51
 func ideaLabel(_ op: ChangeOp) -> String? {
   switch op.operation {
   case .premiseUpdate(let premise):

@@ -69,10 +69,8 @@ private func chatRefineSchema(_ properties: [(String, OrderedJSON)]) -> OrderedJ
 
 let chatRefineSchemaName = "chat-refine"
 
-// apps/novel-forge-server/src/modules/ai/schemas/chat-refine.schema.ts:14
 let chatRefineSchema: OrderedJSON = chatRefineSchema(chatRefineProperties)
 
-// apps/novel-forge-server/src/modules/ai/prompts/chat-refine.prompt.ts:86
 let chatRefineConstrainedSchema: OrderedJSON = chatRefineSchema(
   chatRefineProperties.map { name, schema in
     switch name {

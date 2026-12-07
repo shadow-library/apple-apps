@@ -5,7 +5,6 @@ import Testing
 
 @testable import NovelForgeCore
 
-/// A deliberate deviation at one value of one step's outcome; the reference value must still be the fixture's.
 struct ChatScenarioDifference: Sendable {
   let step: Int
   let path: [JSONValue]
@@ -58,7 +57,7 @@ enum ChatScenarioFixture {
   static let path = "chat-turns/chat-turns.json"
 
   static func load() throws -> (world: ChatScenarioWorld, scenarios: [ChatScenario]) {
-    let root = try ReferenceFixture.decode(JSONValue.self, from: path)
+    let root = try FixtureFile.decode(JSONValue.self, from: path)
     let world = try required(root["world"])
     let scenarios = try (root["scenarios"]?.arrayValue ?? []).map(scenario)
     return (
@@ -83,7 +82,6 @@ enum ChatScenarioFixture {
   }
 }
 
-/// Strings compare by UTF-16 code units, as the reference compares them.
 enum ChatScenarioJSON {
   static func same(_ left: JSONValue, _ right: JSONValue) -> Bool {
     var lines = [String]()

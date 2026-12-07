@@ -4,8 +4,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chapter-workspace/ChecksPanel.tsx:1-274: the four kinds with their status, then the selected kind's latest review.
-/// The reference's compliance and metric blocks are not shown: the native review records store neither.
 struct ChecksPanel: View {
   let model: ChecksModel
   let phases: [ChapterReviewKind: ReviewJobPhase]

@@ -3,8 +3,6 @@ import NovelForgeCore
 import ShadowCore
 import ShadowJobs
 
-/// Where the finalize review stands (apps/novel-forge-web/src/lib/finalize-review.ts:116-153): the read first, then the answers, then what else readiness
-/// refuses. Native finalize always goes through a read (decision 2), so a chapter with none has no Finalize, only Approve.
 struct FinalizePresentation: Equatable {
   enum Phase: Equatable {
     case noDraft
@@ -44,7 +42,6 @@ struct FinalizePresentation: Equatable {
     let others: [OtherSet]
   }
 
-  // FinalizeReviewDialog.tsx:49
   static let stuckAfter = Duration.seconds(60)
 
   let phase: Phase
@@ -52,7 +49,6 @@ struct FinalizePresentation: Equatable {
   let consequential: [FinalizeReviewScreen.Item]
   let routine: [FinalizeReviewScreen.Item]
   let autoKeep: [FinalizeCategory]
-  /// Readiness' refusals in its order, minus the open-answers count the dialog shows item by item (finalize-review.ts:150-153).
   let blockers: [String]
   let readinessUnavailable: Bool
   let isolated: Bool
@@ -105,7 +101,6 @@ struct FinalizePresentation: Equatable {
   var openRoutine: Int { routine.filter { $0.decision == nil }.count }
   var reopened: Int { (review?.items ?? []).filter(\.reopened).count }
 
-  // finalize-review.ts:284-286
   var kept: Int { (review?.items ?? []).filter { $0.decision == .kept || $0.decision == .edited }.count }
 
   var isReviewing: Bool {
@@ -115,16 +110,13 @@ struct FinalizePresentation: Equatable {
     }
   }
 
-  /// finalize-review.ts:142-147: offered while the read is answered or being answered, enabled only once nothing blocks.
   var offersFinalize: Bool { isReviewing }
   var canFinalize: Bool { phase == .finalizable }
 
-  /// The dialog's Finalize also waits for an answer in flight and for an open form (FinalizeReviewDialog.tsx:484).
   func finalizeEnabled(deciding: Bool, finalizing: Bool, formOpen: Bool) -> Bool {
     canFinalize && !deciding && !finalizing && !formOpen
   }
 
-  /// FinalizeReviewDialog.tsx:258-277: a failed read is read again at once, a read still preparing once it seems stuck.
   func offersReadAgain(stuck: Bool) -> Bool {
     switch phase {
     case .failed: true

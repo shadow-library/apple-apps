@@ -22,8 +22,6 @@ nonisolated struct WeightUnitPreference: Sendable {
   }
 }
 
-/// `features/quick-logs/weight-screen.tsx`: one value a day, the 7-day average, the 90-day change and trend, and "Replace today’s weight?". Weight is
-/// health class: it is read from and written to the restricted store only.
 @MainActor
 @Observable
 final class WeightModel {
@@ -75,7 +73,6 @@ final class WeightModel {
 
   var advisory: EntryCapAdvisory? { caps.state.value?.advisory(.weight) }
 
-  /// `weightError` (`quick-logs.rules.ts:60-64`), in the unit the owner types.
   func kilograms() -> Result<DecimalText, WeightInputProblem> {
     let parsed: DecimalText
     switch DecimalInput.parse(input, locale: locale) {

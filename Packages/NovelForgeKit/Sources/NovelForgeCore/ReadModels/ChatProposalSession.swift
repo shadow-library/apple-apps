@@ -2,7 +2,6 @@ import Foundation
 import GRDB
 import ShadowStore
 
-/// The chat a card was staged in, as this device can tell: a deleted chat's cards stay, detached, as the reference's do (chat-session.service.ts:109).
 public enum ChatProposalSession: Sendable, Equatable {
   case none
   case live(UUID)

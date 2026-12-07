@@ -19,7 +19,6 @@ private func text(_ pack: WriterPack, _ key: String) -> String {
   pack.sections.first { $0.key == key }?.rendered ?? ""
 }
 
-// apps/novel-forge-server/tests/ai/chapter-pack.spec.ts, over the same novel with every query honoured
 struct WriterPackChapterSpecTests {
   @Test func shouldRenderThePovCardWholeAndInAuthoredOrder() throws {
     let pack = try assembled("chapter pack").pack
@@ -179,7 +178,6 @@ private func field(_ name: String, _ key: String, copies: Bool = false, payload:
   WriterField(name: name, read: { pack, _ in text(pack, key) }, copies: copies, payload: payload, vault: vault)
 }
 
-// apps/novel-forge-server/tests/ai/writer-disclosure-pack.spec.ts:56-80, less the plugin section
 private let writerFields: [WriterField] = [
   field("previous prose ending", "prev_ending"),
   field("continuation state", "continuation_state"),

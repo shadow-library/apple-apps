@@ -6,7 +6,6 @@ import ShadowStore
 /// live budgets with each subscription's override, which the budget chip assigns from, savings, which an expense may draw on, and the budget periods
 /// that have settled, which a saved expense never moves into.
 nonisolated struct MoneyOptions: Sendable, Equatable {
-  /// memoir-web `CURRENCIES` (`lib/data/finance.types.ts:16-36`), offered after the account's enabled currencies.
   static let referenceCurrencies: [CurrencyCode] = [
     "EUR", "USD", "GBP", "NOK", "SEK", "DKK", "CHF", "JPY", "INR", "AED", "AUD", "CAD", "NZD", "SGD", "HKD", "PLN", "CZK", "ZAR", "BRL",
   ].compactMap(CurrencyCode.init)
@@ -46,7 +45,6 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
     try await stores.main.read { transaction in try Budgets.live(in: transaction) }
   }
 
-  /// The home currency first, then the other enabled ones, then memoir-web's list; `current` leads when it is in none of them.
   func currencies(including current: CurrencyCode?) -> [CurrencyCode] {
     var ordered = [CurrencyCode]()
     for code in [home].compactMap(\.self) + enabled + Self.referenceCurrencies where !ordered.contains(code) && MoneyText.exponent(of: code) != nil {
@@ -56,7 +54,6 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
     return [current] + ordered
   }
 
-  /// memoir-web `availableCategories`: the categories not archived, and the one already chosen even when it is.
   func categories(including selected: CategoryKey?) -> [CategoryEntry] {
     categories.filter { !$0.isArchived || $0.key == selected }
   }

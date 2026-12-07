@@ -3,7 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// apps/novel-forge-web/src/features/chapters/AmendDialog.tsx:21-76. The content-rating picker (AmendDialog.tsx:62) has no field in `ChapterAmendment`, so it is left out.
 struct AmendSheet: View {
   @State private var model: AmendModel
   @State private var dismissGuard = ShadowDismissGuard()

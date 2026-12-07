@@ -13,7 +13,6 @@ private typealias World = StagingWorld
 
 private let maraEdit = #"{"op":"entity.upsert","entityKey":"mara","type":"character","name":"Mara","notes":"Left-handed."}"#
 
-// apps/novel-forge-server/src/modules/refinement/proposal.service.ts:214-234; apps/novel-forge-server/tests/refinement/passage-rewrite.spec.ts:347-386
 @Suite("Proposal supersession", TestTimeLimit.standard)
 struct ProposalSupersessionTests {
   @Test func shouldKeepAnEarlierCardThatRewritesAnotherPassageOfTheSameChapter() async throws {
@@ -53,7 +52,6 @@ struct ProposalSupersessionTests {
     #expect(try await book.decision(wholeCard.proposal.id) == .known(.superseded))
   }
 
-  // proposal.service.ts:226: one action decision supersedes another of the same key
   @Test func shouldReplaceAnEarlierCardThatTakesTheSameActionDecision() async throws {
     let book = try await World.workspace()
     let first = try await book.stage(#"{"op":"action.approve_draft","chapter":3}"#)
@@ -63,7 +61,6 @@ struct ProposalSupersessionTests {
     #expect(try await book.decision(other.proposal.id) == .known(.pending))
   }
 
-  // proposal.service.ts:81-88: only the session's own chat-staged cards are replaced
   @Test func shouldLeaveOtherSessionsCardsBroughtInCardsAndSessionlessCardsStanding() async throws {
     let book = try await World.book()
     let otherSession = try await book.stage(maraEdit, session: World.otherSession)
@@ -138,7 +135,6 @@ struct ProposalSupersessionTests {
   }
 }
 
-// proposal.service.ts:72, :398-409; apps/novel-forge-server/tests/refinement/proposal-discard.spec.ts
 @Suite("Proposal discard", TestTimeLimit.standard)
 struct ProposalDiscardTests {
   @Test func shouldDiscardAPendingCard() async throws {

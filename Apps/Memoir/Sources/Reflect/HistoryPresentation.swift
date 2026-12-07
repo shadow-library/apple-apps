@@ -2,7 +2,6 @@ import Foundation
 import MemoirCore
 import ShadowStore
 
-/// Where a history record opens: the screen that owns it, named as the reference names its section.
 struct HistoryLink: Hashable {
   let route: MemoirRoute
   let section: String
@@ -13,7 +12,6 @@ struct HistoryField: Hashable {
   let value: String
 }
 
-/// One record as the stream row and the detail show it (`questRecord` … `grantRecord`, `reflect.derive.ts:197-357`).
 struct HistoryPresentation: Equatable {
   let id: String
   let kind: HistoryKind
@@ -147,14 +145,12 @@ struct HistoryPresentation: Equatable {
     }
   }
 
-  /// `deriveRecord`'s `when` (`reflect.derive.ts:472`).
   func when(today: LocalDate?) -> String {
     let day = date == today ? String(localized: "Today", table: "Reflect") : ReflectFormat.dayName(date)
     return time.map { String(localized: "\(day) \($0)", table: "Reflect") } ?? day
   }
 }
 
-/// A day's rows under its heading (`deriveHistory`, `reflect.derive.ts:427-433`).
 struct HistoryGroup: Identifiable, Equatable {
   let date: LocalDate
   let label: String
@@ -177,7 +173,6 @@ struct HistoryGroup: Identifiable, Equatable {
   }
 }
 
-/// `historyTotals` (`reflect.derive.ts:386-402`), over the records the filter and search keep.
 enum HistoryTotalsCopy {
   static func lines(_ totals: HistoryTotals, modules: ModuleSelection = .all) -> [String] {
     var lines = [String]()
