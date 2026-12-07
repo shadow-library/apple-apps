@@ -395,7 +395,7 @@ struct OnboardingModelTests {
     #expect(model.step == .purpose && !model.isWelcoming && !model.offersDemo)
     model.choose(.spending)
     model.advance()
-    #expect(model.step == .day && !model.offersDemo)
+    #expect(model.step == .currency && !model.offersDemo, "spending alone has no day to set")
     walk(model)
     #expect(!model.offersDemo)
     while model.previous != nil { model.back() }
@@ -422,7 +422,7 @@ struct OnboardingModelTests {
     model.setModule(.quests, enabled: false)
     #expect(model.shownProblem == nil)
     model.advance()
-    #expect(model.step == .day)
+    #expect(model.step == .currency, "without Quests and Hero there is no day to set")
     #expect(await model.finish() == false)
     #expect(try await world.record() == nil)
   }
@@ -432,7 +432,6 @@ struct OnboardingModelTests {
     let world = try await SettingsWorld(zone: nil, currency: nil)
     defer { world.stop() }
     let model = model(world, .spending)
-    model.advance()
     model.advance()
     model.advance()
     #expect(model.step == .budget)

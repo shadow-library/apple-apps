@@ -66,20 +66,20 @@ struct ExpenseFormTests {
 
   @Test("should date a new expense by the day where this device is, and keep that zone with it")
   func datesByTheDevicesZone() async throws {
-    let context = try await MoneyFixture.context(deviceZone: try #require(TimeZone(identifier: "Pacific/Kiritimati")))
+    let context = try await MoneyFixture.context(deviceZone: try #require(TimeZone(identifier: "Pacific/Pago_Pago")), minute: 60)
     try await context.writer.issue(try TestQuests.zone("UTC"))
     let options = try await MoneyFixture.options(context)
     #expect(options.today == TestClock.day0, "the account's day stays in the account's zone")
 
     let form = ExpenseForm(mode: .create, options: options, context: context, locale: MoneyFixture.english)
-    #expect(form.occurredOn == TestClock.day(1), "noon in UTC is two in the morning of the next day at UTC+14")
-    #expect(form.latestDate == TestClock.day(1))
+    #expect(form.occurredOn == TestClock.day(-1), "one in the morning in UTC is two in the afternoon of the day before at UTC−11")
+    #expect(form.latestDate == TestClock.day0)
     form.amountText = "12"
     let id = try #require(await form.save())
 
     let expense = try #require(try await MoneyFixture.expenseEntries(context).first { $0.record.id == id }?.record)
-    #expect(expense.occurredOn == TestClock.day(1))
-    #expect(expense.loggedZone == "Pacific/Kiritimati")
+    #expect(expense.occurredOn == TestClock.day(-1))
+    #expect(expense.loggedZone == "Pacific/Pago_Pago")
   }
 
   @Test("should name the zone an expense was logged in only while this device is in another")
