@@ -117,9 +117,10 @@ what the apps do:
   contact address. Set them in App Store Connect and in each app's `AppIdentity` (`privacyPolicyURL`, `supportURL`, `contactAddress` in
   `NovelForgeIdentity.swift` and `MemoirIdentity.swift`); About shows a row only for a value that is set. The policy must agree with the About
   screen's "What leaves this device" and with the App Privacy labels.
-- [ ] Icons: `mise run icons` draws every app's set from `Scripts/generate-app-icons.swift` (Novel Forge a quill with an ember, Memoir a summit
-  with a flag, Reader a shelf of books, Catalog design tiles). Check each on a device in light, dark and tinted. The iOS light icon is opaque;
-  the dark and tinted ones and the Mac sizes have transparency.
+- [x] Icons, approved 2026-12-07: `mise run icons` draws every app's set from `Scripts/generate-app-icons.swift` on one indigo (Novel Forge a
+  quill with an ember, Memoir a summit with a flag, Reader a shelf of books, Catalog design tiles). The iOS light icon is opaque; the dark and
+  tinted ones and the Mac sizes have transparency.
+- [ ] Icons on hardware: each app's icon on an iPhone home screen in light, dark and tinted, and in the Mac's Dock and Finder.
 - [ ] Categories: the App Store primary and secondary category in App Store Connect, and the Mac's `LSApplicationCategoryType` through
   `Project.app(category:)` (now Novel Forge Productivity, Memoir Lifestyle, both provisional).
 - [ ] Purpose strings: the camera wording of both apps and Memoir's Health wording in their `Project.swift` are drafts.
@@ -200,7 +201,7 @@ and no Health, and none of its screens has been run by automation yet, so its ha
   `VaultObject` record type deployed to Production in its container too (section 2's CloudKit schema step, once per container).
 - [ ] App Store Connect record "Shadow Reader" (`Project.app(displayName:)` in `Apps/Reader/Project.swift`), both platforms, primary category
   Books (`public.app-category.books` is already the Mac's `LSApplicationCategoryType`).
-- [ ] Icon: the shelf of books from `mise run icons`; check it on the home screen in light, dark and tinted.
+- [x] Icon: the shelf of books from `mise run icons`, approved 2026-12-07 (on hardware: section 1's icon check).
 - [ ] `.novel` files: Reader declares `com.shadow.apps.novelforge.novel` as an imported type and Novel Forge exports it. Check on a device with
   only Reader installed and on one with both that a `.novel` file shows Reader's icon and "Open with Shadow Reader" (hardware checklist §2).
 
