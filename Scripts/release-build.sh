@@ -7,11 +7,12 @@ readonly WORKSPACE="$REPO_ROOT/ShadowLibrary.xcworkspace"
 readonly OUTPUT_ROOT="$REPO_ROOT/release-builds"
 readonly ARCHIVES_ROOT="$HOME/Library/Developer/Xcode/Archives"
 readonly SHIPPING_APPS="Reader Memoir NovelForge"
+readonly DEFAULT_TEAM=FT4G63DT7K
 readonly TEAM_PATTERN='^[A-Z0-9]{10}$'
 readonly VERSION_PATTERN='^[0-9]+(\.[0-9]+){0,2}$'
 
 app=""
-team="${TUIST_DEVELOPMENT_TEAM:-}"
+team="$DEFAULT_TEAM"
 marketing_version="${TUIST_MARKETING_VERSION:-1.0.0}"
 build_number="${TUIST_BUILD_NUMBER:-}"
 encryption="${TUIST_USES_NON_EXEMPT_ENCRYPTION:-}"
@@ -24,7 +25,7 @@ usage() {
   cat <<EOF
 Archive an app's Release build for iPhone and iPad and export it signed for App Store Connect, ready for TestFlight.
 
-Usage: mise run release:ios -- --app <App> --team <TEAM_ID> [options]
+Usage: mise run release:ios -- --app <App> [options]
 
 The workspace is generated with the store-build variables (README, Store builds) for this one archive and generated again afterwards with the
 environment you started with, so the development build comes back. The archive goes to Xcode's Archives folder, where Organizer lists it; the
@@ -32,8 +33,8 @@ exported .ipa goes to release-builds/<App>/<version>-<build>/.
 
 Options:
   --app <App>                  Reader, Memoir or NovelForge
-  --team <TEAM_ID>             The paid team's ten-character id (default: TUIST_DEVELOPMENT_TEAM). Find it under Membership details at
-                               developer.apple.com/account
+  --team <TEAM_ID>             The team that signs the build (default: $DEFAULT_TEAM; TUIST_DEVELOPMENT_TEAM is not read, so a team
+                               exported for development builds never signs a store build)
   --version <x.y.z>            Marketing version App Store Connect shows (default: TUIST_MARKETING_VERSION, else 1.0.0)
   --build <n[.n[.n]]>          Build number, higher than every earlier upload of the version (default: TUIST_BUILD_NUMBER, else the UTC
                                date and minute of the day as YYYYMMDD.M, which only grows and has no leading zeros)
@@ -88,7 +89,6 @@ parse() {
 validate() {
   [[ -n "$app" ]] || fail "--app is required: one of $SHIPPING_APPS"
   [[ " $SHIPPING_APPS " == *" $app "* ]] || fail "--app must be one of $SHIPPING_APPS, not '$app'"
-  [[ -n "$team" ]] || fail "--team is required (or TUIST_DEVELOPMENT_TEAM): the paid team's id from developer.apple.com/account"
   [[ "$team" =~ $TEAM_PATTERN ]] || fail "--team must be ten capital letters and digits, not '$team'"
   [[ -n "$build_number" ]] || build_number="$(date -u +%Y%m%d).$((10#$(date -u +%H) * 60 + 10#$(date -u +%M)))"
   [[ "$marketing_version" =~ $VERSION_PATTERN ]] || fail "--version must be one to three period-separated integers, not '$marketing_version'"

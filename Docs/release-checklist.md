@@ -33,7 +33,7 @@ apps, and a variable left out on the next generation goes back to its developmen
   mise run lint
   ```
 
-- [ ] For iPhone and iPad, `mise run release:ios -- --app <App> --team <TEAM_ID> --version 1.0.0 --encryption <true|false> [--upload]` does the
+- [ ] For iPhone and iPad, `mise run release:ios -- --app <App> --version 1.0.0 --encryption <true|false> [--upload]` (team `FT4G63DT7K` unless `--team`) does the
   generation, archive, export and checks below in one step (see `--help`); the Mac is archived by hand.
 - [ ] Archive each app for each platform it ships on. In Xcode: pick the scheme, the destination "Any iOS Device" or "Any Mac", then Product >
   Archive, and Organizer's Distribute App > App Store Connect. From the command line, with the team's account signed in to Xcode (signing is
