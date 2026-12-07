@@ -349,6 +349,36 @@ struct SyncSettingsTests {
     await device.shutDown()
   }
 
+  @Test func shouldCloseAnIdleConnectPassOnceSyncTurnsOnWithoutIt() async throws {
+    let device = try await SettingsDevice.launch(try SyncWorld())
+    device.model.startConnect()
+    #expect(device.model.connect?.step == .choosing)
+
+    #expect(try await device.runtime.attach(device.world.settings, choice: .create).canSync)
+    await device.model.refresh()
+
+    #expect(device.model.connect == nil)
+    guard case .attached = device.model.overview else {
+      Issue.record("sync turned on but the page did not show it: \(device.model.overview)")
+      return
+    }
+    await device.shutDown()
+  }
+
+  @Test func shouldKeepAConnectPassWithTypedKeysWhenSyncTurnsOnWithoutIt() async throws {
+    let device = try await SettingsDevice.launch(try SyncWorld())
+    device.model.startConnect()
+    let connect = try #require(device.model.connect)
+    await connect.choose(.s3)
+    #expect(connect.step == .s3Form)
+
+    #expect(try await device.runtime.attach(device.world.settings, choice: .create).canSync)
+    await device.model.refresh()
+
+    #expect(device.model.connect === connect)
+    await device.shutDown()
+  }
+
   @Test func shouldCreateAVaultInAnEmptyFolderOnlyAfterTheExplicitChoice() async throws {
     let device = try await SettingsDevice.launch(try SyncWorld())
     #expect(device.model.overview == .off(nil))

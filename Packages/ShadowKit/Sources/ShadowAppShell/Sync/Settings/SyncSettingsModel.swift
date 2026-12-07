@@ -88,7 +88,19 @@ final class SyncSettingsModel {
         return
       }
       overview = .attached(location, phase)
+      closeOvertakenConnect()
     }
+  }
+
+  /// iCloud attaches on its own on first use, which can land while a connect pass still waits on a choice that could only be refused as already attached.
+  private func closeOvertakenConnect() {
+    guard let connect, connect.purpose == .connect else { return }
+    switch connect.step {
+    case .choosing, .discovered: break
+    case .s3Form, .confirmingMove, .working, .finished: return
+    }
+    connect.cancel()
+    self.connect = nil
   }
 
   func startConnect() {
