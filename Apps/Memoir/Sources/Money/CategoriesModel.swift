@@ -11,6 +11,8 @@ final class CategoriesModel {
   nonisolated struct Snapshot: Sendable, Equatable {
     let home: CurrencyCode?
     let overview: CategoriesOverview
+    /// The month `overview.thisMonth` totals.
+    let month: DateSpan?
   }
 
   let overview = MoneyFeed<Snapshot>()
@@ -34,7 +36,7 @@ final class CategoriesModel {
         overview.follow {
           stores.main.observeReads { transaction in
             let book = try MoneyBook.load(from: transaction)
-            return Snapshot(home: book.home, overview: try CategoriesOverview.make(book, today: date))
+            return Snapshot(home: book.home, overview: try CategoriesOverview.make(book, today: date), month: DateSpan.month(of: date))
           }
         }
       }

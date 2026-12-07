@@ -2644,6 +2644,17 @@
         }
       }
     },
+    "See the Week’s Expenses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the Week’s Expenses"
+          }
+        }
+      }
+    },
     "Select a record to see its details.": {
       "extractionState": "manual",
       "localizations": {

@@ -33,7 +33,7 @@ public struct ExpenseDefaults: Sendable, Equatable {
     return offered.contains(chosen) ? chosen : home
   }
 
-  private func mostUsed(through date: LocalDate) -> CurrencyCode? {
+  func mostUsed(through date: LocalDate) -> CurrencyCode? {
     guard let window = DateSpan.trailing(Self.recentDays, endingOn: date) else { return nil }
     var counts = [CurrencyCode: Int]()
     for use in uses where window.contains(use.date) { counts[use.currency, default: 0] += 1 }

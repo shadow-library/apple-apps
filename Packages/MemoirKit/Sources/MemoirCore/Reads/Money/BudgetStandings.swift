@@ -150,6 +150,9 @@ public struct BudgetPeriodStanding: Sendable, Hashable, Identifiable {
   /// What the period would end at spending as it has per day so far, halves up; nil before a trip starts. A limit reduced for trips counts only the days
   /// no trip covers, here and in `pace` and `safePerDayMinor`.
   public let projectedMinor: Int64?
+  /// What was spent per day so far, halves up, over the days `projectedMinor` counts: today included while the period runs, all of them once it has
+  /// ended; nil before a trip starts.
+  public let dailyAverageMinor: Int64?
   public let pace: BudgetPace
   /// What is left spread over the days left, today included, rounded down, so spending it never goes over: over the whole trip before it starts, nil
   /// once it has ended, over the limit or without one.
@@ -178,6 +181,7 @@ public struct BudgetPeriodStanding: Sendable, Hashable, Identifiable {
     projectedMinor = days.elapsed.flatMap { elapsed in
       elapsed > 0 ? Int64(clamping: Exact.roundHalfUp(Int128(spend.spentMinor) * Int128(days.total), Int128(elapsed))) : nil
     }
+    dailyAverageMinor = days.elapsed.flatMap { elapsed in elapsed > 0 ? Int64(clamping: Exact.roundHalfUp(Int128(spend.spentMinor), Int128(elapsed))) : nil }
     pace = BudgetPace.of(spentMinor: spend.spentMinor, limitMinor: limit?.minor, days: days)
     safePerDayMinor = Self.safePerDay(left: leftMinor, pace: pace, days: days)
     coverage = LoggingCoverage.of(period, today: today, covered: book.coveredDays)

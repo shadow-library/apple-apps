@@ -3,15 +3,14 @@ import MemoirCore
 import Observation
 import ShadowAppShell
 
-/// Which expenses a list shows: the range's period holding `anchor`, or the account's day without one, a search on note and merchant, and a category.
+/// Which expenses a list opens on: a filter and a search on note and merchant.
 nonisolated struct ExpenseListScope: Hashable, Sendable {
-  var range: FinanceRange = .month
-  var anchor: LocalDate?
+  var filter = ExpenseFilter()
   var search = ""
-  var category: CategoryKey?
 }
 
-/// The expenses of one period, searched on note and merchant and filtered to a category, newest first and paged.
+/// The expenses a filter and a search admit, in the order picked and paged; the full list also follows what its filters can offer. Filters live only as
+/// long as the list.
 @MainActor
 @Observable
 final class ExpenseListModel {
@@ -20,18 +19,18 @@ final class ExpenseListModel {
   static let searchDelay: Duration = .milliseconds(250)
 
   let listing = MoneyFeed<ExpenseListing>()
-  var range: FinanceRange {
-    didSet { if range != oldValue { restart() } }
-  }
-  var anchor: LocalDate? {
-    didSet { if anchor != oldValue { restart() } }
+  let options = MoneyFeed<ExpenseFilterOptions?>()
+  var filter: ExpenseFilter {
+    didSet { if filter != oldValue { restart() } }
   }
   var search = "" {
     didSet { if search != oldValue { restartAfterTyping() } }
   }
-  var category: CategoryKey? {
-    didSet { if category != oldValue { restart() } }
+  var sort: ExpenseSort = .newest {
+    didSet { if sort != oldValue { restart() } }
   }
+  /// The summary adds the currencies up in the home currency too.
+  var showsHomeTotal = false
   private(set) var limit: Int
   private(set) var today: LocalDate?
   @ObservationIgnored let context: MemoirScreenContext
@@ -40,25 +39,39 @@ final class ExpenseListModel {
 
   init(context: MemoirScreenContext, scope: ExpenseListScope = ExpenseListScope(), pageSize: Int = ExpenseListModel.pageSize) {
     self.context = context
-    range = scope.range
-    anchor = scope.anchor
+    filter = scope.filter
     search = scope.search
-    category = scope.category
     self.pageSize = pageSize
     limit = pageSize
   }
 
-  var scope: ExpenseListScope { ExpenseListScope(range: range, anchor: anchor, search: search, category: category) }
-
-  /// The period listed: the one holding the anchor, or today when the anchor is later.
-  var period: DateSpan? {
-    guard let today else { return nil }
-    return range.period(containing: min(anchor ?? today, today))
-  }
+  var scope: ExpenseListScope { ExpenseListScope(filter: filter, search: search) }
 
   var query: ExpenseQuery? {
-    guard let span = period, let page = try? PageRequest(offset: 0, limit: limit) else { return nil }
-    return ExpenseQuery(span: span, search: search, category: category, page: page)
+    guard let page = try? PageRequest(offset: 0, limit: limit) else { return nil }
+    return ExpenseQuery(filter: filter, search: search, sort: sort, page: page)
+  }
+
+  /// The filters as removable chips, in the order the Filters sheet lists them.
+  func chips(locale: Locale) -> [ExpenseFilterChip] {
+    guard let options = options.state.value ?? nil, let today else { return [] }
+    return ExpenseFilterChip.chips(filter, options: options, today: today, locale: locale)
+  }
+
+  func remove(_ chip: ExpenseFilterChip.Key) {
+    switch chip {
+    case .dates: filter.dates = .any
+    case .currency(let code): filter.currencies.remove(code)
+    case .budget(let id): filter.budgets.remove(id)
+    case .category(let key): filter.categories.remove(key)
+    case .amount: filter.amount = nil
+    case .kind(let kind): filter.kinds.remove(kind)
+    }
+  }
+
+  /// Keeps the dates, which say what the list is of, and clears everything else.
+  func clearFilters() {
+    filter = ExpenseFilter(dates: filter.dates)
   }
 
   func showMore() {
@@ -72,13 +85,22 @@ final class ExpenseListModel {
     restart(resettingLimit: false)
   }
 
-  /// Follows the account's day on its own, for a screen that shows only the list.
+  /// Follows the account's day on its own, for the full list, with what its filters can offer.
   func run() async {
-    defer { stop() }
+    defer {
+      stop()
+      options.stop()
+    }
     do {
-      for try await today in context.observeToday() { follow(today: today.date) }
+      for try await today in context.observeToday() where today.date != self.today {
+        follow(today: today.date)
+        let stores = context.stores
+        let date = today.date
+        options.follow { MoneyReads.observeExpenseFilterOptions(in: stores, today: date) }
+      }
     } catch {
       listing.fail(error)
+      options.fail(error)
     }
   }
 
@@ -99,22 +121,24 @@ final class ExpenseListModel {
     }
   }
 
+  /// Nothing is read before the account's day is known, so the Money screen's list never shows every expense before its period is set.
   private func restart(resettingLimit: Bool = true) {
     if resettingLimit { limit = pageSize }
-    guard let query else { return }
+    guard today != nil, let query else { return }
     let stores = context.stores
     listing.follow { MoneyReads.observeExpenses(in: stores, matching: query) }
   }
 }
 
-/// The Money screen: one period's spending and budgets, browsed back from the one holding the account's day, with the subscriptions' monthly cost and
-/// everything else as it stands now.
+/// The Money screen: one period's spending and budgets, browsed back from the one holding the account's day, with the subscriptions' monthly cost, a
+/// monthly budget's last twelve months and everything else as it stands now.
 @MainActor
 @Observable
 final class MoneyModel {
   let overview = MoneyFeed<MoneyOverview?>()
   let period = MoneyFeed<MoneyPeriod?>()
   let subscriptions = MoneyFeed<SubscriptionsOverview?>()
+  let trend = MoneyFeed<BudgetTrend?>()
   let list: ExpenseListModel
   /// The budgets rail shows every budget under way added up in the home currency instead of one by one.
   var showsConsolidated = false
@@ -122,6 +146,13 @@ final class MoneyModel {
   var showsSpentInHome = false
   /// The currency "Where it went" breaks down; nil for the period's largest.
   var breakdownCurrency: CurrencyCode?
+  /// The monthly budget the trend shows; nil for Home.
+  var trendBudget: UUID? {
+    didSet { if trendBudget != oldValue { followTrend() } }
+  }
+  private(set) var range: FinanceRange = .month
+  /// The day the browsed period holds; nil for the period holding the account's day.
+  private(set) var anchor: LocalDate?
   @ObservationIgnored let context: MemoirScreenContext
   @ObservationIgnored private var today: LocalDate?
 
@@ -130,21 +161,21 @@ final class MoneyModel {
     list = ExpenseListModel(context: context, pageSize: ExpenseListModel.overviewPageSize)
   }
 
-  var range: FinanceRange {
-    get { list.range }
-    set {
-      guard newValue != list.range else { return }
-      list.range = newValue
-      browse(to: list.anchor)
-    }
+  /// The browsed period: the one holding the anchor, or today when the anchor is later.
+  var browsedPeriod: DateSpan? {
+    guard let today else { return nil }
+    return range.period(containing: min(anchor ?? today, today))
   }
 
-  /// The day the browsed period holds; nil for the period holding the account's day.
-  var anchor: LocalDate? { list.anchor }
+  func select(_ range: FinanceRange) {
+    guard range != self.range else { return }
+    self.range = range
+    browse(to: anchor)
+  }
 
   /// The browsed period as last read, while it is the one asked for.
   var shownPeriod: MoneyPeriod? {
-    guard let value = period.state.value ?? nil, value.range == range, value.period == list.period else { return nil }
+    guard let value = period.state.value ?? nil, value.range == range, value.period == browsedPeriod else { return nil }
     return value
   }
 
@@ -161,6 +192,12 @@ final class MoneyModel {
     browse(to: next)
   }
 
+  /// Browses to the month holding `day`, a bar of the trend, under Month.
+  func show(month day: LocalDate) {
+    range = .month
+    browse(to: DateSpan.month(of: day)?.end ?? day)
+  }
+
   /// The currency "Where it went" shows: the one picked while the period still has it, else the period's largest.
   func breakdown(of spend: RangeSpend) -> CurrencyBreakdown? {
     spend.breakdowns.first { $0.currency == breakdownCurrency } ?? spend.breakdowns.first
@@ -171,6 +208,7 @@ final class MoneyModel {
       overview.stop()
       period.stop()
       subscriptions.stop()
+      trend.stop()
       list.stop()
       today = nil
     }
@@ -181,12 +219,15 @@ final class MoneyModel {
         let date = today.date
         overview.follow { MoneyReads.observeOverview(in: stores, today: date) }
         subscriptions.follow { MoneyReads.observeSubscriptions(in: stores, today: date) }
+        listPeriod()
         list.follow(today: date)
         followPeriod()
+        followTrend()
       }
     } catch {
       overview.fail(error)
       period.fail(error)
+      trend.fail(error)
     }
   }
 
@@ -197,8 +238,14 @@ final class MoneyModel {
   /// A day in a period that holds today is no anchor, so the period keeps following the account's day.
   private func browse(to anchor: LocalDate?) {
     let holdsToday = anchor.map { day in today.map { range.period(containing: day)?.contains($0) == true } ?? false } ?? true
-    list.anchor = holdsToday ? nil : anchor
+    self.anchor = holdsToday ? nil : anchor
+    listPeriod()
     followPeriod()
+  }
+
+  private func listPeriod() {
+    guard let span = browsedPeriod else { return }
+    list.filter.dates = .span(span)
   }
 
   private func followPeriod() {
@@ -207,5 +254,12 @@ final class MoneyModel {
     let range = range
     let anchor = anchor
     period.follow { MoneyReads.observePeriod(in: stores, range: range, anchor: anchor, today: today) }
+  }
+
+  private func followTrend() {
+    guard let today else { return }
+    let stores = context.stores
+    let budget = trendBudget
+    trend.follow { MoneyReads.observeTrend(of: budget, in: stores, today: today) }
   }
 }

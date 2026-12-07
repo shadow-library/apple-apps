@@ -7,6 +7,7 @@ import SwiftUI
 /// Adds a budget, or edits or deletes one, once the form's options have been read.
 struct BudgetFormScreen: View {
   let editing: UUID?
+  var plansTrip = false
   let context: MemoirScreenContext
   @State private var form: BudgetForm?
   @State private var loadFailure: PresentedError?
@@ -41,6 +42,7 @@ struct BudgetFormScreen: View {
   }
 
   private var title: Text {
+    if plansTrip { return Text("Plan a Trip", tableName: "Money") }
     guard editing != nil else { return Text("Add Budget", tableName: "Money") }
     return Text("Budget", tableName: "Money")
   }
@@ -53,7 +55,7 @@ struct BudgetFormScreen: View {
         return
       }
       guard let editing else {
-        form = BudgetForm(options: options, context: context, locale: locale)
+        form = BudgetForm(plansTrip: plansTrip, options: options, context: context, locale: locale)
         return
       }
       guard let budget = options.standings.standing(of: editing)?.budget else {
@@ -150,6 +152,9 @@ private struct BudgetFormFields: View {
         MoneyAmountField(
           text: $form.limitText, currency: form.currency, issue: form.limitIssue, identifier: MoneyAccessibilityID.budgetFormLimit,
           issueIdentifier: MoneyAccessibilityID.budgetFormLimitIssue, label: Text("Limit", tableName: "Money"))
+        if let suggestion = form.offeredSuggestion {
+          TripSuggestionHint(suggestion: suggestion) { form.useSuggestion() }
+        }
         if let note = form.limitNoteEntry {
           Text(verbatim: note.text).shadowFont(.footnote).foregroundStyle(note.kind == .refused ? ShadowColor.dangerText : ShadowColor.textSecondary)
             .accessibilityIdentifier(Self.identifier(of: note.kind))
@@ -297,6 +302,26 @@ private struct BudgetFormFields: View {
     case .applied: MoneyAccessibilityID.budgetFormLimitNoteApplied
     case .appliedDropping: MoneyAccessibilityID.budgetFormLimitNoteAppliedDropping
     case .refused: MoneyAccessibilityID.budgetFormLimitNoteRefused
+    }
+  }
+}
+
+/// The last trip's spending per day in the currency, and the limit it makes for these dates, taken with one tap.
+private struct TripSuggestionHint: View {
+  let suggestion: TripLimitSuggestion
+  let use: () -> Void
+  @Environment(\.locale) private var locale
+
+  var body: some View {
+    let daily = MoneyText.formatted(suggestion.dailyMinor, suggestion.currency, locale: locale)
+    let limit = MoneyText.formatted(suggestion.limitMinor, suggestion.currency, locale: locale)
+    VStack(alignment: .leading, spacing: Spacing.space1) {
+      Text("Last trip: \(daily) a day.", tableName: "Money").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        .accessibilityIdentifier(MoneyAccessibilityID.budgetFormSuggestion)
+      Button(action: use) {
+        Text("Use \(limit)", tableName: "Money")
+      }
+      .accessibilityIdentifier(MoneyAccessibilityID.budgetFormUseSuggestion)
     }
   }
 }

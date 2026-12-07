@@ -43,6 +43,7 @@ nonisolated enum ReflectAccessibilityID {
   static let reviewLoadFailure = "memoir.reflect.review.load-failure"
   static let reviewRetry = "memoir.reflect.review.retry"
   static let reviewMoneyFacts = "memoir.reflect.review.money-facts"
+  static let reviewMoneyExpenses = "memoir.reflect.review.money-expenses"
   static let reviewGoal = "memoir.reflect.review.goal"
   static let reviewBodyGap = "memoir.reflect.review.body-gap"
   static let reviewDoneComplete = "memoir.reflect.review.done-complete"
@@ -58,7 +59,7 @@ nonisolated enum ReflectAccessibilityID {
     insightsPeriod, insightsAsk, insightsLoadFailure, insightsRetry, insightsEmpty, insightsCardByQuest, insightsCardByWeekday, insightsCardByMonth,
     insightsCardReasons, insightsCardSpending, insightsCardBody, insightsCardYoursAlone,
     reviewBack, reviewContinue, reviewBackToReflection, reviewPlanNextWeek, reviewOpenBoard, reviewPlanning, reviewGlance, reviewFailure, reviewLoadFailure, reviewRetry,
-    reviewMoneyFacts, reviewGoal, reviewBodyGap, reviewDoneComplete, reviewDoneIncomplete, reviewSummary,
+    reviewMoneyFacts, reviewMoneyExpenses, reviewGoal, reviewBodyGap, reviewDoneComplete, reviewDoneIncomplete, reviewSummary,
     recordLoadFailure, recordMissing,
   ]
 

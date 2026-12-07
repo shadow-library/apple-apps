@@ -135,7 +135,7 @@ struct ExpenseRefundTests {
   }
 
   private static func state(of id: UUID, in stores: MemoirStores) async throws -> ExpenseRefundState? {
-    let listing = try await MoneyReads.expenses(in: stores, matching: ExpenseQuery(span: nil))
+    let listing = try await MoneyReads.expenses(in: stores, matching: ExpenseQuery())
     return try #require(listing.rows.items.first { $0.expense.id == id }).refund
   }
 
@@ -161,7 +161,7 @@ struct ExpenseRefundTests {
     let cycle = CycleConfirmation(subscription: trial.id, billingDate: anchor)
     try await MoneyReadsFixture.seed(stores.main, [MoneyReadsFixture.settings(), MoneyReadsFixture.expense(1, 0, "EUR", on: "2026-11-20"), trial])
     _ = try await stores.main.write { transaction in try SubscriptionCycles.confirm(cycle, loggedAtMillis: 1, in: &transaction) }
-    let listing = try await MoneyReads.expenses(in: stores, matching: ExpenseQuery(span: nil))
+    let listing = try await MoneyReads.expenses(in: stores, matching: ExpenseQuery())
     #expect(listing.rows.items.count == 2 && listing.rows.items.allSatisfy { $0.refund == nil && $0.expense.amountMinor == 0 })
     guard case .refused(.finance(.nothingToRefund(Self.id)))? = await Self.refusal(.full, in: stores) else {
       Issue.record("a zero-amount expense has nothing to refund")

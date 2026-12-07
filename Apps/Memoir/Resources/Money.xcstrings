@@ -45,6 +45,17 @@
         }
       }
     },
+    "%@ a day so far": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a day so far"
+          }
+        }
+      }
+    },
     "%@ a day to stay within": {
       "extractionState": "manual",
       "localizations": {
@@ -922,6 +933,29 @@
         }
       }
     },
+    "%lld expenses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld expense"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld expenses"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld expenses can’t be converted and are left out of these totals.": {
       "extractionState": "manual",
       "localizations": {
@@ -1311,6 +1345,17 @@
         }
       }
     },
+    "A month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A month"
+          }
+        }
+      }
+    },
     "A monthly pace shows once %@ have closed": {
       "extractionState": "manual",
       "localizations": {
@@ -1373,6 +1418,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "A raise waits for next month: the new limit starts on %@, and this month keeps %@."
+          }
+        }
+      }
+    },
+    "A range ends on or after the day it starts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A range ends on or after the day it starts."
           }
         }
       }
@@ -1461,6 +1517,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "A subscription"
+          }
+        }
+      }
+    },
+    "A trip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A trip"
           }
         }
       }
@@ -1741,6 +1808,28 @@
         }
       }
     },
+    "All dates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All dates"
+          }
+        }
+      }
+    },
+    "All Expenses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Expenses"
+          }
+        }
+      }
+    },
     "Already confirmed for this cycle.": {
       "extractionState": "manual",
       "localizations": {
@@ -1862,6 +1951,17 @@
         }
       }
     },
+    "An expense counts in one budget: the one you chose, a trip covering it, the monthly budget of its currency, or Home.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An expense counts in one budget: the one you chose, a trip covering it, the monthly budget of its currency, or Home."
+          }
+        }
+      }
+    },
     "An expense counts in the budget you choose for it. Otherwise it counts in a trip whose dates cover it, then in the monthly budget of its currency, and then in Home, converted.": {
       "extractionState": "manual",
       "localizations": {
@@ -1880,6 +1980,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "An expense with a receipt or from a subscription can’t be brought back."
+          }
+        }
+      }
+    },
+    "Apply": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply"
           }
         }
       }
@@ -1946,6 +2057,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archiving hides a category from new entries. Its past expenses keep it, and Insights keeps its history."
+          }
+        }
+      }
+    },
+    "At least": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least"
+          }
+        }
+      }
+    },
+    "At least %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least %@"
+          }
+        }
+      }
+    },
+    "At most": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At most"
+          }
+        }
+      }
+    },
+    "At most %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At most %@"
           }
         }
       }
@@ -2303,6 +2458,17 @@
         }
       }
     },
+    "Clear Filters": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Filters"
+          }
+        }
+      }
+    },
     "Closed over by %@": {
       "extractionState": "manual",
       "localizations": {
@@ -2343,6 +2509,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Coffee, eating out, takeaway"
+          }
+        }
+      }
+    },
+    "Compare": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare"
           }
         }
       }
@@ -2402,6 +2579,17 @@
         }
       }
     },
+    "Currencies": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currencies"
+          }
+        }
+      }
+    },
     "Currency": {
       "extractionState": "manual",
       "localizations": {
@@ -2442,6 +2630,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dates"
+          }
+        }
+      }
+    },
+    "Days I pick": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days I pick"
           }
         }
       }
@@ -3019,6 +3218,17 @@
         }
       }
     },
+    "Filters": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filters"
+          }
+        }
+      }
+    },
     "Finished over by %@": {
       "extractionState": "manual",
       "localizations": {
@@ -3349,6 +3559,17 @@
         }
       }
     },
+    "In %@, without what was paid from savings. The line is each month’s limit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@, without what was paid from savings. The line is each month’s limit."
+          }
+        }
+      }
+    },
     "In %@. Savings fill your goals in order, after paying back anything borrowed. A date shows what it needs each month to arrive on time.": {
       "extractionState": "manual",
       "localizations": {
@@ -3503,6 +3724,28 @@
         }
       }
     },
+    "Largest first": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Largest first"
+          }
+        }
+      }
+    },
+    "Last 12 months": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 12 months"
+          }
+        }
+      }
+    },
     "Last day": {
       "extractionState": "manual",
       "localizations": {
@@ -3510,6 +3753,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Last day"
+          }
+        }
+      }
+    },
+    "Last trip: %@ a day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last trip: %@ a day."
           }
         }
       }
@@ -3845,6 +4099,17 @@
         }
       }
     },
+    "Newest first": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Newest first"
+          }
+        }
+      }
+    },
     "Next 30 days": {
       "extractionState": "manual",
       "localizations": {
@@ -3874,17 +4139,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Next Period"
-          }
-        }
-      }
-    },
-    "No %@ expenses in this range": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No %@ expenses in this range"
           }
         }
       }
@@ -3940,6 +4194,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No expenses in this range"
+          }
+        }
+      }
+    },
+    "No expenses match these filters": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No expenses match these filters"
           }
         }
       }
@@ -4197,6 +4462,17 @@
         }
       }
     },
+    "Oldest first": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oldest first"
+          }
+        }
+      }
+    },
     "On pace for %@": {
       "extractionState": "manual",
       "localizations": {
@@ -4274,6 +4550,17 @@
         }
       }
     },
+    "One-time": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-time"
+          }
+        }
+      }
+    },
     "Only a one-off can be paid from savings: in %@, %@ or more.": {
       "extractionState": "manual",
       "localizations": {
@@ -4281,6 +4568,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only a one-off can be paid from savings: in %@, %@ or more."
+          }
+        }
+      }
+    },
+    "Only expenses in this currency are compared. Leave the amount empty to list every amount.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only expenses in this currency are compared. Leave the amount empty to list every amount."
           }
         }
       }
@@ -4347,6 +4645,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Over its limit by up to %@"
+          }
+        }
+      }
+    },
+    "Paid from savings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid from savings"
           }
         }
       }
@@ -4424,6 +4733,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Phone"
+          }
+        }
+      }
+    },
+    "Plan a Trip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan a Trip"
           }
         }
       }
@@ -4681,13 +5001,24 @@
         }
       }
     },
-    "Remove the category filter": {
+    "Remove a filter or two to see more.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove the category filter"
+            "value": "Remove a filter or two to see more."
+          }
+        }
+      }
+    },
+    "Remove the filter %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the filter %@"
           }
         }
       }
@@ -4924,6 +5255,17 @@
         }
       }
     },
+    "See All": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See All"
+          }
+        }
+      }
+    },
     "Set Aside": {
       "extractionState": "manual",
       "localizations": {
@@ -4968,6 +5310,17 @@
         }
       }
     },
+    "Show %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %@"
+          }
+        }
+      }
+    },
     "Show %lld Earlier": {
       "extractionState": "manual",
       "localizations": {
@@ -4975,17 +5328,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show %lld Earlier"
-          }
-        }
-      }
-    },
-    "Show All": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show All"
           }
         }
       }
@@ -5067,6 +5409,17 @@
         }
       }
     },
+    "Sort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort"
+          }
+        }
+      }
+    },
     "Spending %@ less on %@ could bring it %@ sooner, to around %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -5107,6 +5460,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spending in kroner"
+          }
+        }
+      }
+    },
+    "Spent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent"
           }
         }
       }
@@ -5229,6 +5593,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Subscription charge confirmed"
+          }
+        }
+      }
+    },
+    "Subscription charges": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription charges"
           }
         }
       }
@@ -5640,6 +6015,17 @@
         }
       }
     },
+    "This month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month"
+          }
+        }
+      }
+    },
     "This month is on pace to add %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -5850,6 +6236,17 @@
         }
       }
     },
+    "Trips": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trips"
+          }
+        }
+      }
+    },
     "Try a shorter word, or widen the range.": {
       "extractionState": "manual",
       "localizations": {
@@ -5957,6 +6354,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Update the app to change it."
+          }
+        }
+      }
+    },
+    "Use %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use %@"
           }
         }
       }
@@ -6177,6 +6585,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Whether this goal earns rewards waits for an exchange rate for Home’s limit."
+          }
+        }
+      }
+    },
+    "With a receipt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With a receipt"
           }
         }
       }

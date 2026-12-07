@@ -92,11 +92,28 @@ public enum MoneyReads {
   }
 
   public static func expenses(in stores: MemoirStores, matching query: ExpenseQuery) async throws(MemoirReadError) -> ExpenseListing {
-    try await read(stores) { book throws(FinanceError) in try ExpenseListing.make(book, query: query) }
+    try await read(stores, OverviewSource.load) { source throws(FinanceError) in try ExpenseListing.make(source.book, budgets: source.budgets, query: query) }
   }
 
   public static func observeExpenses(in stores: MemoirStores, matching query: ExpenseQuery) -> AsyncThrowingStream<ExpenseListing, any Error> {
-    observe(stores) { book throws(FinanceError) in try ExpenseListing.make(book, query: query) }
+    observe(stores, OverviewSource.load) { source throws(FinanceError) in try ExpenseListing.make(source.book, budgets: source.budgets, query: query) }
+  }
+
+  public static func expenseFilterOptions(in stores: MemoirStores, today: LocalDate) async throws(MemoirReadError) -> ExpenseFilterOptions? {
+    try await read(stores, OverviewSource.load) { source throws(FinanceError) in try ExpenseFilterOptions.make(source.book, budgets: source.budgets, today: today) }
+  }
+
+  public static func observeExpenseFilterOptions(in stores: MemoirStores, today: LocalDate) -> AsyncThrowingStream<ExpenseFilterOptions?, any Error> {
+    observe(stores, OverviewSource.load) { source throws(FinanceError) in try ExpenseFilterOptions.make(source.book, budgets: source.budgets, today: today) }
+  }
+
+  /// The last twelve months of `budget`, or of Home when it is not a live monthly budget.
+  public static func trend(of budget: UUID?, in stores: MemoirStores, today: LocalDate) async throws(MemoirReadError) -> BudgetTrend? {
+    try await read(stores, BudgetBook.load) { book throws(FinanceError) in try BudgetTrend.make(book, budget: budget, today: today) }
+  }
+
+  public static func observeTrend(of budget: UUID?, in stores: MemoirStores, today: LocalDate) -> AsyncThrowingStream<BudgetTrend?, any Error> {
+    observe(stores, BudgetBook.load) { book throws(FinanceError) in try BudgetTrend.make(book, budget: budget, today: today) }
   }
 
   public static func subscriptions(in stores: MemoirStores, today: LocalDate) async throws(MemoirReadError) -> SubscriptionsOverview? {

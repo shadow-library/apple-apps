@@ -318,6 +318,12 @@ private struct ReviewMoneyStep: View {
       if let pending = review.money.flatMap({ ReflectCopy.pending($0.spent.pending) }) {
         Text(verbatim: pending).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
+      if review.money != nil {
+        ModuleLink(MemoirRoute.money(.expenses(ExpenseListScope(filter: ExpenseFilter(dates: .span(review.week)))))) {
+          Text("See the Week’s Expenses", tableName: "Reflect")
+        }
+        .accessibilityIdentifier(ReflectAccessibilityID.reviewMoneyExpenses)
+      }
     }
     if let goal = WeeklyReviewPresentation.goal(savings, locale: locale) {
       ReviewGoalCard(goal: goal)

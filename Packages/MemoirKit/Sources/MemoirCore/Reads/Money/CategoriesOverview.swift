@@ -17,17 +17,24 @@ public struct CategoriesOverview: Sendable, Hashable {
   public let uncategorised: CategorySlice?
 
   public static func make(_ book: MoneyBook, today: LocalDate) throws(FinanceError) -> CategoriesOverview {
-    let records = Dictionary(book.categoryRecords.map { ($0.categoryKey, $0) }) { first, _ in first }
-    let essentials = book.essentials
-    let entries = book.categoryKeys.map { key in
+    let entries = book.categoryEntries
+    guard let converter = book.converter else { return CategoriesOverview(categories: entries, thisMonth: nil, uncategorised: nil) }
+    guard let month = DateSpan.month(of: today) else { throw .dateOutOfRange }
+    let slices = try book.breakdown(book.expenses.filter { month.contains($0.occurredOn) }, converter: converter)
+    return CategoriesOverview(categories: entries, thisMonth: slices, uncategorised: slices.first { $0.category == MoneyBook.uncategorised })
+  }
+}
+
+extension MoneyBook {
+  /// Every category in its order, with its record's label and state.
+  var categoryEntries: [CategoryEntry] {
+    let records = Dictionary(categoryRecords.map { ($0.categoryKey, $0) }) { first, _ in first }
+    let essentials = essentials
+    return categoryKeys.map { key in
       CategoryEntry(
         key: key, isBuiltIn: MoneyBook.builtInCategories.contains(key), isPermanent: CategoryArchival.permanentCategories.contains(key.key),
         label: records[key]?.label, isArchived: records[key]?.archived ?? false,
         essential: essentials.essential(key))
     }
-    guard let converter = book.converter else { return CategoriesOverview(categories: entries, thisMonth: nil, uncategorised: nil) }
-    guard let month = DateSpan.month(of: today) else { throw .dateOutOfRange }
-    let slices = try book.breakdown(book.expenses.filter { month.contains($0.occurredOn) }, converter: converter)
-    return CategoriesOverview(categories: entries, thisMonth: slices, uncategorised: slices.first { $0.category == MoneyBook.uncategorised })
   }
 }

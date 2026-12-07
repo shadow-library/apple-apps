@@ -141,7 +141,7 @@ struct MoneyModelTests {
     let searched = try await MoneyFixture.loaded(model.list.listing, "the search") { $0.rows.total == 1 }
     #expect(searched.rows.items.first?.expense.note == "Coffee beans")
     #expect(model.list.limit == ExpenseListModel.overviewPageSize, "a new search starts from the first page")
-    let scope = ExpenseListScope(range: .month, search: "COFFEE", category: nil)
+    let scope = ExpenseListScope(filter: ExpenseFilter(dates: .span(try #require(DateSpan.month(of: TestClock.day0)))), search: "COFFEE")
     #expect(model.list.scope == scope)
     let shown = ExpenseListModel(context: context, scope: scope)
     let running2 = Task { await shown.run() }
@@ -150,14 +150,14 @@ struct MoneyModelTests {
     #expect(all2.rows.items.first?.expense.note == "Coffee beans")
 
     model.list.search = ""
-    model.list.category = MoneyFixture.transport
+    model.list.filter.categories = [MoneyFixture.transport]
     let filtered = try await MoneyFixture.loaded(model.list.listing, "the category") { $0.rows.total == 3 }
     #expect(filtered.rows.items.allSatisfy { $0.expense.category == MoneyFixture.transport })
 
-    model.list.category = nil
-    model.range = .year
+    model.list.filter.categories = []
+    model.select(.year)
     _ = try await MoneyFixture.loaded(model.list.listing, "the year") { $0.rows.total == 11 }
-    model.range = .week
+    model.select(.week)
     _ = try await MoneyFixture.loaded(model.list.listing, "the week") { $0.rows.total == 10 }
   }
 
@@ -184,17 +184,17 @@ struct MoneyModelTests {
     #expect(!last.isCurrent)
     let listing = try await MoneyFixture.loaded(model.list.listing, "February's expenses") { $0.rows.total == 1 }
     #expect(listing.rows.items.map(\.expense.note) == ["Last month"])
-    #expect(model.list.scope.anchor == model.anchor, "Show All opens the same period")
+    #expect(model.list.scope.filter.dates == .span(try #require(DateSpan.month(of: february))), "See All opens the same period")
 
-    model.range = .week
+    model.select(.week)
     _ = try await MoneyFixture.loaded(model.period, "the week holding February 28") { $0?.period.start == LocalDate(isoString: "2026-02-23") }
     #expect(model.anchor == LocalDate(isoString: "2026-02-28"), "the day browsed to is kept across ranges")
 
-    model.range = .year
+    model.select(.year)
     _ = try await MoneyFixture.loaded(model.period, "this year") { $0?.range == .year && $0?.isCurrent == true }
     #expect(model.anchor == nil, "a period holding today follows the account's day")
 
-    model.range = .month
+    model.select(.month)
     _ = try await MoneyFixture.loaded(model.period, "this month again") { $0?.range == .month && $0?.isCurrent == true }
     model.stepBack()
     _ = try await MoneyFixture.loaded(model.period, "February again") { $0?.period.start == february }

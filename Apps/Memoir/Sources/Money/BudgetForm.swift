@@ -13,6 +13,7 @@ nonisolated struct BudgetFormOptions: Sendable, Equatable {
   let enabled: [CurrencyCode]
   let standings: BudgetStandings
   let closes: BudgetCloseState
+  let expenseDefaults: ExpenseDefaults
 
   /// Nil before the vault has settings.
   static func load(_ context: MemoirScreenContext) async throws -> BudgetFormOptions? {
@@ -23,7 +24,8 @@ nonisolated struct BudgetFormOptions: Sendable, Equatable {
       guard let settings = book.settings, let standings = try BudgetStandings.make(book, today: today) else { return nil }
       return BudgetFormOptions(
         today: today, home: settings.defaultCurrency, enabled: settings.enabledCurrencies, standings: standings,
-        closes: try BudgetCloseReads.state(book, today: today, now: now))
+        closes: try BudgetCloseReads.state(book, today: today, now: now),
+        expenseDefaults: ExpenseDefaults(home: settings.defaultCurrency, budgets: book.assignments.budgets, expenses: book.assignments.expenses))
     }
   }
 
@@ -74,7 +76,8 @@ final class BudgetForm {
   @ObservationIgnored private let opening: BudgetDraft?
   @ObservationIgnored private let context: MemoirScreenContext
 
-  init(editing budget: LiveBudget? = nil, options: BudgetFormOptions, context: MemoirScreenContext, locale: Locale) {
+  /// `plansTrip` starts a new budget as a trip from tomorrow, in a currency away from the usual one (`TripPlanning`).
+  init(editing budget: LiveBudget? = nil, plansTrip: Bool = false, options: BudgetFormOptions, context: MemoirScreenContext, locale: Locale) {
     self.options = options
     editing = budget
     self.context = context
@@ -91,6 +94,10 @@ final class BudgetForm {
       through = options.today.adding(days: 6) ?? options.today
       oneOffText = ""
       reducesForTrips = false
+      guard plansTrip, let dates = TripPlanning.defaultDates(today: options.today) else { return }
+      from = dates.start
+      through = dates.end
+      currency = TripPlanning.currency(options.expenseDefaults, today: options.today, offered: currencies)
       return
     }
     let draft = BudgetDraft(budget, on: options.today)
@@ -240,6 +247,23 @@ final class BudgetForm {
       guard other.id != editing?.id, case .trip(let otherFrom, let otherThrough) = other.record.period else { return false }
       return from <= otherThrough && otherFrom <= through
     }
+  }
+
+  /// The limit the last trip in the currency suggests for a new trip's dates; nil while editing, for a monthly budget, or without an earlier trip.
+  var suggestion: TripLimitSuggestion? {
+    guard editing == nil, kind == .trip else { return nil }
+    return TripPlanning.suggestion(options.standings, currency: currency, from: from, through: through)
+  }
+
+  /// The suggestion while the limit typed is not already it.
+  var offeredSuggestion: TripLimitSuggestion? {
+    guard let suggestion, limit != .success(suggestion.limitMinor) else { return nil }
+    return suggestion
+  }
+
+  func useSuggestion() {
+    guard let suggestion = offeredSuggestion else { return }
+    limitText = MoneyText.editable(suggestion.limitMinor, suggestion.currency, format: format)
   }
 
   /// What `BudgetEdits` would write for the draft, or its refusal; nil for a new budget, an amount that does not read, or a draft that moves nothing.

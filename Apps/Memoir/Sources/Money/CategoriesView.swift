@@ -55,7 +55,7 @@ struct CategoriesView: View {
           if let uncategorised = overview.uncategorised, uncategorised.count > 0 {
             MoneyCard(Text("Uncategorized", tableName: "Money")) {
               MoneyProse(Text(verbatim: uncategorisedText(uncategorised)))
-              NavigationLink(value: MemoirRoute.money(.expenses(ExpenseListScope(category: uncategorised.category)))) { Text("Categorize Now", tableName: "Money") }
+              NavigationLink(value: MemoirRoute.money(.expenses(uncategorisedScope(uncategorised)))) { Text("Categorize Now", tableName: "Money") }
                 .accessibilityIdentifier(MoneyAccessibilityID.categoriesCategoriseNow)
             }
           }
@@ -115,6 +115,11 @@ struct CategoriesView: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(MoneyAccessibilityID.categoryRowEssentialState(entry.key.key, CategoryCopy.essentialState(entry)))
+  }
+
+  private func uncategorisedScope(_ slice: CategorySlice) -> ExpenseListScope {
+    let month = model.overview.state.value?.month.map(ExpenseDates.span) ?? .any
+    return ExpenseListScope(filter: ExpenseFilter(dates: month, categories: [slice.category]))
   }
 
   private func uncategorisedText(_ slice: CategorySlice) -> String {

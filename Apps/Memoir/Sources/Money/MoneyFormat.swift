@@ -88,6 +88,13 @@ nonisolated enum MoneyDates {
     return instant(day).formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: utc).month(.wide).year())
   }
 
+  /// A month alone, abbreviated, as a chart's axis names it.
+  static func shortMonth(_ day: LocalDate, locale: Locale) -> String {
+    var calendar = locale.calendar
+    calendar.timeZone = utc
+    return instant(day).formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: utc).month(.abbreviated))
+  }
+
   static func year(_ day: LocalDate, locale: Locale) -> String {
     var calendar = locale.calendar
     calendar.timeZone = utc

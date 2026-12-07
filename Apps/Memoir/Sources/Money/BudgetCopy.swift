@@ -135,6 +135,9 @@ struct BudgetRowContent: Equatable, Identifiable, Sendable {
       tone = .danger
     }
     var details = [BudgetCopy.phase(standing, locale: locale)]
+    if case .trip = standing.budget.record.period, case .current = standing.phase, let average = standing.dailyAverageMinor {
+      details.append(String(localized: "\(money(average)) a day so far", table: "Money"))
+    }
     if let limit = standing.limit, let reduction = BudgetCopy.reduction(limit, currency: currency, locale: locale) { details.append(reduction) }
     if case .atRisk(.projectedOver) = standing.pace, let projected = standing.projectedMinor {
       details.append(String(localized: "On pace for \(money(projected))", table: "Money"))

@@ -17,7 +17,6 @@ nonisolated enum MoneyAccessibilityID {
   static let overviewConsolidated = "memoir.money.overview.consolidated"
   static let overviewConsolidatedApproximate = "memoir.money.overview.consolidated-approximate"
   static let overviewRange = "memoir.money.overview.range"
-  static let overviewCategoryFilter = "memoir.money.overview.category-filter"
   static let overviewCategoriesManage = "memoir.money.overview.categories-manage"
   static let overviewSubscriptionsAll = "memoir.money.overview.subscriptions-all"
   static let overviewPeriodPrevious = "memoir.money.overview.period-previous"
@@ -29,6 +28,11 @@ nonisolated enum MoneyAccessibilityID {
   static let overviewBreakdownCurrency = "memoir.money.overview.breakdown-currency"
   static let overviewBudgetsByMonth = "memoir.money.overview.budgets-by-month"
   static let overviewExpensesHeading = "memoir.money.overview.expenses-heading"
+  static let overviewExpensesSeeAll = "memoir.money.overview.expenses-see-all"
+  static let overviewPlanTrip = "memoir.money.overview.plan-trip"
+  static let overviewTrendHeading = "memoir.money.overview.trend-heading"
+  static let overviewTrendBudget = "memoir.money.overview.trend-budget"
+  static let overviewTrendChart = "memoir.money.overview.trend-chart"
 
   static let budgetsAdd = "memoir.money.budgets.add"
   static let budgetsFailure = "memoir.money.budgets.failure"
@@ -67,6 +71,8 @@ nonisolated enum MoneyAccessibilityID {
   static let budgetFormDeleteCancel = "memoir.money.budget-form.delete-cancel"
   static let budgetFormCancel = "memoir.money.budget-form.cancel"
   static let budgetFormSave = "memoir.money.budget-form.save"
+  static let budgetFormSuggestion = "memoir.money.budget-form.suggestion"
+  static let budgetFormUseSuggestion = "memoir.money.budget-form.use-suggestion"
 
   static let budgetChipPicker = "memoir.money.budget-chip.picker"
   static let budgetChipReasonTrip = "memoir.money.budget-chip.reason-trip"
@@ -76,12 +82,31 @@ nonisolated enum MoneyAccessibilityID {
   static let budgetChipReasonSubscription = "memoir.money.budget-chip.reason-subscription"
   static let budgetChipReasonNotCovering = "memoir.money.budget-chip.reason-not-covering"
 
-  static let expensesRange = "memoir.money.expenses.range"
-  static let expensesCategoryFilter = "memoir.money.expenses.category-filter"
   static let expensesAddEmpty = "memoir.money.expenses.add-empty"
-  static let expensesShowAll = "memoir.money.expenses.show-all"
   static let expensesShowMore = "memoir.money.expenses.show-more"
   static let expensesCount = "memoir.money.expenses.count"
+  static let expensesFilters = "memoir.money.expenses.filters"
+  static let expensesSort = "memoir.money.expenses.sort"
+  static let expensesSummary = "memoir.money.expenses.summary"
+  static let expensesSummaryHomeToggle = "memoir.money.expenses.summary-home-toggle"
+  static let expensesSummaryHomeTotal = "memoir.money.expenses.summary-home-total"
+  static let expensesPendingNote = "memoir.money.expenses.pending-note"
+  static let expensesClearFilters = "memoir.money.expenses.clear-filters"
+  static let expensesClearEmpty = "memoir.money.expenses.clear-empty"
+
+  static let expenseFiltersDates = "memoir.money.expense-filters.dates"
+  static let expenseFiltersMonth = "memoir.money.expense-filters.month"
+  static let expenseFiltersTrip = "memoir.money.expense-filters.trip"
+  static let expenseFiltersFrom = "memoir.money.expense-filters.from"
+  static let expenseFiltersThrough = "memoir.money.expense-filters.through"
+  static let expenseFiltersDatesIssue = "memoir.money.expense-filters.dates-issue"
+  static let expenseFiltersAmountComparison = "memoir.money.expense-filters.amount-comparison"
+  static let expenseFiltersAmountCurrency = "memoir.money.expense-filters.amount-currency"
+  static let expenseFiltersAmount = "memoir.money.expense-filters.amount"
+  static let expenseFiltersAmountIssue = "memoir.money.expense-filters.amount-issue"
+  static let expenseFiltersReset = "memoir.money.expense-filters.reset"
+  static let expenseFiltersApply = "memoir.money.expense-filters.apply"
+  static let expenseFiltersCancel = "memoir.money.expense-filters.cancel"
 
   static let expenseFormFailure = "memoir.money.expense-form.failure"
   static let expenseFormAmount = "memoir.money.expense-form.amount"
@@ -263,7 +288,6 @@ nonisolated enum MoneyAccessibilityID {
     overviewConsolidated,
     overviewConsolidatedApproximate,
     overviewRange,
-    overviewCategoryFilter,
     overviewCategoriesManage,
     overviewSubscriptionsAll,
     overviewPeriodPrevious,
@@ -275,6 +299,11 @@ nonisolated enum MoneyAccessibilityID {
     overviewBreakdownCurrency,
     overviewBudgetsByMonth,
     overviewExpensesHeading,
+    overviewExpensesSeeAll,
+    overviewPlanTrip,
+    overviewTrendHeading,
+    overviewTrendBudget,
+    overviewTrendChart,
     budgetsAdd,
     budgetsFailure,
     budgetsEndedShowAll,
@@ -311,6 +340,8 @@ nonisolated enum MoneyAccessibilityID {
     budgetFormDeleteCancel,
     budgetFormCancel,
     budgetFormSave,
+    budgetFormSuggestion,
+    budgetFormUseSuggestion,
     budgetChipPicker,
     budgetChipReasonTrip,
     budgetChipReasonCurrency,
@@ -318,12 +349,30 @@ nonisolated enum MoneyAccessibilityID {
     budgetChipReasonChosen,
     budgetChipReasonSubscription,
     budgetChipReasonNotCovering,
-    expensesRange,
-    expensesCategoryFilter,
     expensesAddEmpty,
-    expensesShowAll,
     expensesShowMore,
     expensesCount,
+    expensesFilters,
+    expensesSort,
+    expensesSummary,
+    expensesSummaryHomeToggle,
+    expensesSummaryHomeTotal,
+    expensesPendingNote,
+    expensesClearFilters,
+    expensesClearEmpty,
+    expenseFiltersDates,
+    expenseFiltersMonth,
+    expenseFiltersTrip,
+    expenseFiltersFrom,
+    expenseFiltersThrough,
+    expenseFiltersDatesIssue,
+    expenseFiltersAmountComparison,
+    expenseFiltersAmountCurrency,
+    expenseFiltersAmount,
+    expenseFiltersAmountIssue,
+    expenseFiltersReset,
+    expenseFiltersApply,
+    expenseFiltersCancel,
     expenseFormFailure,
     expenseFormAmount,
     expenseFormAmountIssue,
@@ -481,7 +530,14 @@ nonisolated enum MoneyAccessibilityID {
   static func overviewBudget(_ id: UUID) -> String { "memoir.money.overview.budget.row.\(key(id))" }
   static func overviewCategory(_ category: String) -> String { "memoir.money.overview.category.row.\(key(category))" }
   static func overviewSpentTotal(_ code: String) -> String { "memoir.money.overview.spent.row.\(key(code))" }
+  static func overviewTrendTrip(_ id: UUID) -> String { "memoir.money.overview.trend-trip.row.\(key(id))" }
   static func budgetRow(_ id: UUID) -> String { "memoir.money.budgets.row.\(key(id))" }
+  static func expensesChip(_ chip: String) -> String { "memoir.money.expenses.chip.row.\(key(chip))" }
+  static func expensesSection(_ section: String) -> String { "memoir.money.expenses.section.row.\(key(section))" }
+  static func expenseFiltersCurrency(_ code: String) -> String { "memoir.money.expense-filters.currency.row.\(key(code))" }
+  static func expenseFiltersBudget(_ id: UUID) -> String { "memoir.money.expense-filters.budget.row.\(key(id))" }
+  static func expenseFiltersCategory(_ category: String) -> String { "memoir.money.expense-filters.category.row.\(key(category))" }
+  static func expenseFiltersKind(_ kind: String) -> String { "memoir.money.expense-filters.kind.row.\(key(kind))" }
   static func budgetRowDelete(_ id: UUID) -> String { "memoir.money.budgets.row.\(key(id)).delete" }
   static func expenseRow(_ id: UUID) -> String { "memoir.money.expenses.row.\(key(id))" }
   static func expenseRowEnterRate(_ id: UUID) -> String { "memoir.money.expenses.row.\(key(id)).enter-rate" }
@@ -514,6 +570,7 @@ nonisolated enum MoneyAccessibilityID {
     [
       overviewBudget(id), budgetRow(id), budgetRowDelete(id), expenseRow(id), expenseRowEnterRate(id), expenseRowRefund(id), subscriptionRow(id),
       subscriptionRowConfirm(id), subscriptionRowPause(id), goalRow(id), goalRowFillSooner(id), goalRowFillLater(id), goalSettledRow(id), goalChip(id),
+      overviewTrendTrip(id), expenseFiltersBudget(id),
     ]
   }
 
@@ -521,7 +578,8 @@ nonisolated enum MoneyAccessibilityID {
     [
       overviewCategory(text), overviewSpentTotal(text), expenseHistoryLine(text), expenseRefundLine(text), categoryRowMenu(text), categoryRowEssential(text),
       categoryRowDefault(text), subscriptionCollision(text),
-      categoryRowArchive(text), goalFormSymbol(text), savingsMonth(text), gameNoSpendDay(text),
+      categoryRowArchive(text), goalFormSymbol(text), savingsMonth(text), gameNoSpendDay(text), expensesChip(text), expensesSection(text),
+      expenseFiltersCurrency(text), expenseFiltersCategory(text), expenseFiltersKind(text),
     ]
   }
 

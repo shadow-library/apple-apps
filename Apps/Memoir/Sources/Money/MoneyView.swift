@@ -125,6 +125,7 @@ private struct MoneyOverviewContent: View {
             SavingsCard(snapshot: savings)
           }
           BudgetsRail(model: model, budgets: period.budgets)
+          if let trend = model.trend.state.value ?? nil { BudgetTrendCard(model: model, trend: trend) }
           ExpensesCard(list: model.list)
           BreakdownCard(model: model, spend: spend)
           SubscriptionsRail(overview: overview)
@@ -160,7 +161,7 @@ private struct PeriodBar: View {
   }
 
   private var picker: some View {
-    Picker(selection: $model.range) {
+    Picker(selection: Binding(get: { model.range }, set: { model.select($0) })) {
       ForEach(FinanceRange.allCases, id: \.self) { range in Text(verbatim: MoneyLabels.rangeTitle(range)).tag(range) }
     } label: {
       Text("Range", tableName: "Money")
@@ -263,7 +264,14 @@ private struct BudgetsRail: View {
         .accessibilityIdentifier(MoneyAccessibilityID.overviewBudgetsManage)
     } content: {
       switch budgets {
-      case .current(let standings): current(standings)
+      case .current(let standings):
+        current(standings)
+        if TripPlanning.offers(standings) {
+          NavigationLink(value: MemoirRoute.money(.planTrip)) {
+            Label(title: { Text("Plan a Trip", tableName: "Money") }, icon: { Image(systemName: "airplane") })
+          }
+          .accessibilityIdentifier(MoneyAccessibilityID.overviewPlanTrip)
+        }
       case .month(let month):
         ForEach(month.monthly) { standing in link(standing.id, BudgetRowContent(standing, locale: locale)) }
         ForEach(month.trips) { standing in link(standing.id, BudgetRowContent(standing, locale: locale)) }
@@ -302,21 +310,16 @@ private struct BudgetsRail: View {
   }
 }
 
-/// The period's expenses, the first page of them, with the category filter.
+/// The period's expenses, the first page of them, with the way to all of them.
 private struct ExpensesCard: View {
   @Bindable var list: ExpenseListModel
   @Environment(\.locale) private var locale
 
   var body: some View {
     MoneyCard(Text("Expenses", tableName: "Money"), identifier: MoneyAccessibilityID.overviewExpensesHeading) {
-      if let category = list.category {
-        ShadowTag(
-          Text(verbatim: MoneyLabels.categoryName(category)), identifier: MoneyAccessibilityID.overviewCategoryFilter,
-          removeLabel: Text("Remove the category filter", tableName: "Money")
-        ) {
-          list.category = nil
-        }
-      }
+      NavigationLink(value: MemoirRoute.money(.expenses(list.scope))) { Text("See All", tableName: "Money") }
+        .accessibilityIdentifier(MoneyAccessibilityID.overviewExpensesSeeAll)
+    } content: {
       MoneyLoadState(list.listing.state) { listing in
         ExpenseRows(listing: listing, list: list, locale: locale)
       }
@@ -356,7 +359,7 @@ private struct BreakdownCard: View {
   }
 
   private func row(_ slice: CategorySlice, currency: CurrencyCode) -> some View {
-    NavigationLink(value: MemoirRoute.money(.expenses(ExpenseListScope(range: spend.range, anchor: model.anchor, category: slice.category)))) {
+    NavigationLink(value: MemoirRoute.money(.expenses(ExpenseListScope(filter: ExpenseFilter(dates: .span(spend.period), categories: [slice.category]))))) {
       VStack(alignment: .leading, spacing: Spacing.space1) {
         HStack(alignment: .firstTextBaseline) {
           Text(verbatim: "\(MoneyLabels.categoryName(slice.category)) · \(slice.count.formatted())").shadowFont(.subheadline)

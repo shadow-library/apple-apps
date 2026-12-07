@@ -85,7 +85,7 @@ nonisolated final class MemoirMoneyLayoutTests: XCTestCase {
   func testShouldStackExpenseRowsAtAccessibilitySizes() throws {
     let app = try launch("money-history", accessibilitySize: true)
     openMoney(app)
-    tap(app, MoneyAccessibilityID.expensesShowAll)
+    tap(app, MoneyAccessibilityID.overviewExpensesSeeAll)
     let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", MoneyRowPrefix.expense))
     XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
     let first = rows.element(boundBy: 0)

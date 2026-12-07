@@ -13,6 +13,7 @@ enum MoneyRoute: Hashable {
   case budgets
   case budget(UUID)
   case newBudget
+  case planTrip
   case goals
   case goal(UUID)
   case newGoal
@@ -35,6 +36,7 @@ struct MoneyRouteView: View {
     case .budgets: BudgetsView(context: context)
     case .budget(let id): BudgetFormScreen(editing: id, context: context)
     case .newBudget: BudgetFormScreen(editing: nil, context: context)
+    case .planTrip: BudgetFormScreen(editing: nil, plansTrip: true, context: context)
     case .goals: GoalsView(context: context)
     case .goal(let id): GoalView(id: id, context: context)
     case .newGoal: GoalFormScreen(editing: nil, context: context)
