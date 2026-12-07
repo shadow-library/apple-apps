@@ -152,7 +152,11 @@ generate() {
 
 signing_hint() {
   local log="$1"
-  if grep -q 'its private key is not installed in your keychain' "$log"; then
+  if grep -q 'App record with bundle identifier' "$log"; then
+    printf '%s\n' "App Store Connect has no app with this bundle identifier yet. Create it under Apps > + > New App at https://appstoreconnect.apple.com
+(platform iOS, the bundle ID $(plutil -extract CFBundleIdentifier raw -o - "$archive_path/Products/Applications/$app.app/Info.plist" 2>/dev/null || printf 'above'),
+an App Store name nobody else uses), then run this again. The archive is kept and can also be uploaded from Xcode's Organizer."
+  elif grep -q 'its private key is not installed in your keychain' "$log"; then
     printf '%s\n' "The team has an Apple Development certificate for this Mac whose private key is not in this keychain, so Xcode cannot make the
 development profile. In Xcode > Settings > Accounts, select the team, click Manage Certificates, and revoke the one marked Not in Keychain
 (or revoke it under Certificates at https://developer.apple.com/account/resources/certificates/list). Revoking a development certificate does
@@ -273,7 +277,7 @@ EOF
   xcodebuild -exportArchive -archivePath "$archive_path" -exportOptionsPlist "$options" -exportPath "$output_dir" \
     -allowProvisioningUpdates ${auth[@]+"${auth[@]}"} >"$output_dir/export.log" 2>&1 ||
     fail "the export failed; the last lines of $output_dir/export.log:
-$(grep -iE 'error' "$output_dir/export.log" | tail -n 15)
+$(grep -iE -A2 'error' "$output_dir/export.log" | grep -v 'IDEDistribution' | tail -n 15)
 $(signing_hint "$output_dir/export.log")"
 }
 
