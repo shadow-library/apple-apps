@@ -72,7 +72,8 @@ public struct StagedAmount: Hashable, Sendable, StoredValue {
 
 /// A named spending limit in its own currency. The currency and the day it was created are written once; the name, the limit, a raise staged for a
 /// later period and the owner's one-off threshold are registers. The name and the limit may be absent, so a device that only makes sure Home exists
-/// writes no register that could undo a limit another device set.
+/// writes no register that could undo a limit another device set. `reducesForTrips` (a monthly budget's limit shrinks by the share of a month's days on a
+/// trip, `BudgetLimit`) is written only while on and read as off when absent, so making sure Home exists never turns it off.
 public struct BudgetRecord: IdentifiedRecord, RemovableMemoirRecord, Hashable {
   public static let kind = MemoirKind.budget
   public static let homeIDDomain = "com.shadow.library.memoircore.home-budget"
@@ -87,10 +88,11 @@ public struct BudgetRecord: IdentifiedRecord, RemovableMemoirRecord, Hashable {
   public var oneOffFromMinor: Int64?
   public var stagedOneOff: StagedAmount?
   public var createdOn: LocalDate
+  public var reducesForTrips: Bool
 
   public init(
     id: UUID, name: String? = nil, currency: CurrencyCode, limitMinor: Int64? = nil, period: BudgetPeriodKind, stagedLimit: StagedAmount? = nil, oneOffFromMinor: Int64? = nil,
-    stagedOneOff: StagedAmount? = nil, createdOn: LocalDate
+    stagedOneOff: StagedAmount? = nil, createdOn: LocalDate, reducesForTrips: Bool = false
   ) {
     self.id = id
     self.name = name
@@ -101,13 +103,14 @@ public struct BudgetRecord: IdentifiedRecord, RemovableMemoirRecord, Hashable {
     self.oneOffFromMinor = oneOffFromMinor
     self.stagedOneOff = stagedOneOff
     self.createdOn = createdOn
+    self.reducesForTrips = reducesForTrips
   }
 
   public init(id: UUID, reading reader: MemberReader<BudgetField>) throws(MemoirUnreadable) {
     self.init(
       id: id, name: try reader.optional(.name), currency: try reader.required(.currency), limitMinor: try reader.optional(.limitMinor),
       period: try reader.required(.period), stagedLimit: try reader.optional(.stagedLimit), oneOffFromMinor: try reader.optional(.oneOffFromMinor),
-      stagedOneOff: try reader.optional(.stagedOneOff), createdOn: try reader.required(.createdOn))
+      stagedOneOff: try reader.optional(.stagedOneOff), createdOn: try reader.required(.createdOn), reducesForTrips: try reader.optional(.reducesForTrips) ?? false)
   }
 
   public var isHome: Bool { id == Self.homeID }
@@ -122,6 +125,7 @@ public struct BudgetRecord: IdentifiedRecord, RemovableMemoirRecord, Hashable {
     members.put(.oneOffFromMinor, oneOffFromMinor)
     members.put(.stagedOneOff, stagedOneOff)
     members.put(.createdOn, createdOn)
+    members.put(.reducesForTrips, reducesForTrips ? true : nil)
     return members
   }
 }

@@ -243,6 +243,28 @@
         }
       }
     },
+    "%@ hasn’t closed yet and is judged against the limit it had. Change this once it has closed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hasn’t closed yet and is judged against the limit it had. Change this once it has closed."
+          }
+        }
+      }
+    },
+    "%@ hasn’t closed yet, so the trip can’t take in or give back its days until it has.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hasn’t closed yet, so the trip can’t take in or give back its days until it has."
+          }
+        }
+      }
+    },
     "%@ held for it now; %@ already spent on it": {
       "extractionState": "manual",
       "localizations": {
@@ -3195,6 +3217,17 @@
         }
       }
     },
+    "In a month with trips, the limit shrinks by the share of days you’re away.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a month with trips, the limit shrinks by the share of days you’re away."
+          }
+        }
+      }
+    },
     "In another currency": {
       "extractionState": "manual",
       "localizations": {
@@ -4336,6 +4369,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recurring charges"
+          }
+        }
+      }
+    },
+    "Reduce for days on a trip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduce for days on a trip"
+          }
+        }
+      }
+    },
+    "Reduced from %@ for %lld days on a trip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduced from %1$@ for %#@days@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day on a trip"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg days on a trip"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

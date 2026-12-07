@@ -30,7 +30,8 @@ nonisolated struct BudgetFormOptions: Sendable, Equatable {
   var budgets: [LiveBudget] { standings.budgets.map(\.budget) }
 }
 
-/// Creates a monthly or trip budget, or edits one: its name, limit, trip dates and the owner's one-off threshold. Home keeps its name, currency and kind;
+/// Creates a monthly or trip budget, or edits one: its name, limit, trip dates, the owner's one-off threshold and, for a monthly budget, whether its limit
+/// shrinks for the days on a trip. Home keeps its name, currency and kind;
 /// a saved budget keeps its currency and kind. Writes go only through `BudgetEdits`, which stages and refuses as the plan says; the form tells the owner
 /// beforehand what a change will do.
 @MainActor
@@ -67,6 +68,7 @@ final class BudgetForm {
   var from: LocalDate
   var through: LocalDate
   var oneOffText: String
+  var reducesForTrips: Bool
   private(set) var isSaving = false
   private(set) var failure: PresentedError?
   @ObservationIgnored private let opening: BudgetDraft?
@@ -88,6 +90,7 @@ final class BudgetForm {
       from = options.today
       through = options.today.adding(days: 6) ?? options.today
       oneOffText = ""
+      reducesForTrips = false
       return
     }
     let draft = BudgetDraft(budget, on: options.today)
@@ -96,6 +99,7 @@ final class BudgetForm {
     currency = draft.currency
     limitText = draft.limitMinor.map { MoneyText.editable($0, draft.currency, format: format) } ?? ""
     oneOffText = draft.oneOffFromMinor.map { MoneyText.editable($0, draft.currency, format: format) } ?? ""
+    reducesForTrips = draft.reducesForTrips
     switch draft.period {
     case .monthly:
       kind = .monthly
@@ -177,16 +181,56 @@ final class BudgetForm {
   var datesIssue: String? {
     guard kind == .trip else { return nil }
     if through < from { return String(localized: "A trip ends on or after the day it starts.", table: "Money") }
-    if case .tripDaysClosed(let start)? = refusal {
-      guard start != from else { return String(localized: "The trip has closed, so its last day stays as it was.", table: "Money") }
-      return String(
-        localized: "\(MoneyDates.month(start, locale: locale)) has already closed, so the trip can’t take in or give back its days.", table: "Money")
-    }
+    if let issue = tripDaysIssue(datesRefusal) { return issue }
     if let other = overlappingTrip {
       return String(localized: "This trip shares a day with \(BudgetCopy.name(of: other)). Change the dates so they don’t overlap.", table: "Money")
     }
     guard let earliest = earliestStart, from < earliest, startMoved else { return nil }
     return String(localized: "A trip can start on \(MoneyDates.text(earliest, locale: locale)) at the earliest.", table: "Money")
+  }
+
+  /// Why the trip's dates cannot move as typed, as `BudgetEdits` refuses: a closed period, or a month a budget reducing for trips still waits to close.
+  var datesRefusal: FinanceError? {
+    guard kind == .trip else { return nil }
+    do throws(FinanceError) {
+      guard let editing, var moved = opening else {
+        try BudgetEdits.checkTripDays(from: nil, to: period, closes: options.closes)
+        return nil
+      }
+      guard moved.period != period else { return nil }
+      moved.period = period
+      _ = try BudgetEdits.preview(moved, of: editing, today: today, closes: options.closes)
+      return nil
+    } catch {
+      return error
+    }
+  }
+
+  /// Why the trip cannot be deleted: it would give back days of a month a budget reducing for trips has closed or still waits to close.
+  var deleteNote: String? {
+    guard let editing, case .trip = editing.record.period else { return nil }
+    do throws(FinanceError) {
+      try BudgetEdits.previewDelete(editing, closes: options.closes)
+      return nil
+    } catch {
+      return tripDaysIssue(error)
+    }
+  }
+
+  private func tripDaysIssue(_ error: FinanceError?) -> String? {
+    switch error {
+    case .tripDaysClosed(let start)?:
+      if let editing, options.closes.settled.contains(MoneyCloseKey(budget: editing.id, periodStart: start)) {
+        return String(localized: "The trip has closed, so its last day stays as it was.", table: "Money")
+      }
+      return String(
+        localized: "\(MoneyDates.month(start, locale: locale)) has already closed, so the trip can’t take in or give back its days.", table: "Money")
+    case .limitFixedUntilClosed(let start)?:
+      return String(
+        localized: "\(MoneyDates.month(start, locale: locale)) hasn’t closed yet, so the trip can’t take in or give back its days until it has.", table: "Money")
+    default:
+      return nil
+    }
   }
 
   /// The first other trip sharing a day with the dates, as `BudgetEdits` refuses on save; an edit that leaves the dates as saved is not asked again.
@@ -213,14 +257,55 @@ final class BudgetForm {
     return error
   }
 
+  /// `preview` with the reduction for trips left as saved, so the notes on the limit and the threshold speak only of them.
+  private var amountsPreview: Result<BudgetEditPreview, FinanceError>? {
+    guard let editing, var draft, let opening else { return nil }
+    draft.reducesForTrips = opening.reducesForTrips
+    do throws(FinanceError) {
+      return try BudgetEdits.preview(draft, of: editing, today: today, closes: options.closes).map { Result<BudgetEditPreview, FinanceError>.success($0) }
+    } catch {
+      return .failure(error)
+    }
+  }
+
+  private var amountsRefusal: FinanceError? {
+    guard case .failure(let error)? = amountsPreview else { return nil }
+    return error
+  }
+
   var limitChange: BudgetStagedChange? {
-    guard case .success(let preview)? = preview else { return nil }
+    guard case .success(let preview)? = amountsPreview else { return nil }
     return preview.limit
   }
 
   var thresholdChange: BudgetStagedChange? {
-    guard case .success(let preview)? = preview else { return nil }
+    guard case .success(let preview)? = amountsPreview else { return nil }
     return preview.oneOff
+  }
+
+  /// Only a monthly budget's limit shrinks for the days on a trip.
+  var offersTripReduction: Bool { kind == .monthly }
+
+  /// Why the reduction for trips cannot be turned on or off yet: an ended month with days on a trip still waits to close against the limit it had.
+  var reductionNote: String? {
+    guard let editing, let opening, offersTripReduction, reducesForTrips != opening.reducesForTrips else { return nil }
+    var toggled = opening
+    toggled.reducesForTrips = reducesForTrips
+    do throws(FinanceError) {
+      _ = try BudgetEdits.preview(toggled, of: editing, today: today, closes: options.closes)
+      return nil
+    } catch {
+      guard case .limitFixedUntilClosed(let start) = error else { return nil }
+      return String(
+        localized: "\(MoneyDates.month(start, locale: locale)) hasn’t closed yet and is judged against the limit it had. Change this once it has closed.",
+        table: "Money")
+    }
+  }
+
+  /// How this month's limit is reduced for the days on a trip, as the saved budget has it; nil while nothing reduces it.
+  var reductionCaption: String? {
+    guard let editing, let limit = options.standings.standing(of: editing.id)?.limit else { return nil }
+    return BudgetCopy.reduction(limit, currency: currency, locale: locale)
   }
 
   /// What saving the limit will do, or why it cannot be saved; nil when the limit does not move.
@@ -228,7 +313,7 @@ final class BudgetForm {
 
   var limitNoteEntry: LimitNote? {
     let money = { (minor: Int64) in MoneyText.formatted(minor, self.currency, locale: self.locale) }
-    switch refusal {
+    switch datesRefusal == nil ? amountsRefusal : nil {
     case .limitChangedThisMonth?:
       guard let opening = openingLimitMinor else {
         return LimitNote(kind: .refused, text: String(localized: "This month’s limit has already changed. Raise it again next month.", table: "Money"))
@@ -292,12 +377,14 @@ final class BudgetForm {
 
   var draft: BudgetDraft? {
     guard case .success(let limit) = limit, case .success(let oneOff) = oneOff else { return nil }
+    let reduces = offersTripReduction && reducesForTrips
     guard let opening else {
-      return BudgetDraft(name: trimmedName, currency: currency, limitMinor: limit, period: period, oneOffFromMinor: oneOff)
+      return BudgetDraft(name: trimmedName, currency: currency, limitMinor: limit, period: period, oneOffFromMinor: oneOff, reducesForTrips: reduces)
     }
     var draft = opening
     draft.limitMinor = limit
     draft.oneOffFromMinor = oneOff
+    draft.reducesForTrips = reduces
     guard !isHome else { return draft }
     draft.name = trimmedName
     draft.period = period
@@ -305,7 +392,7 @@ final class BudgetForm {
   }
 
   var hasChanges: Bool {
-    guard let opening else { return !name.isEmpty || !limitText.isEmpty || !oneOffText.isEmpty }
+    guard let opening else { return !name.isEmpty || !limitText.isEmpty || !oneOffText.isEmpty || reducesForTrips }
     return draft.map { $0 != opening } ?? true
   }
 
@@ -344,13 +431,14 @@ final class BudgetForm {
 
   /// Every budget but Home can be deleted; its expenses count by the assignment rule again.
   func delete() async -> Bool {
-    guard let editing, !editing.isHome, !isSaving else { return false }
+    guard let editing, !editing.isHome, !isSaving, deleteNote == nil else { return false }
     isSaving = true
     failure = nil
     defer { isSaving = false }
     let id = editing.id
     do {
-      try await context.writer.write { _, transaction in try BudgetEdits.delete(id, in: &transaction) }
+      let today = try await context.today().date
+      try await context.writer.write { _, transaction in try BudgetEdits.delete(id, today: today, in: &transaction) }
       return true
     } catch {
       failure = WritingErrors.presented(error)
@@ -368,6 +456,7 @@ final class BudgetForm {
     if draft.period != opening.period { current.period = draft.period }
     if draft.limitMinor != opening.limitMinor { current.limitMinor = draft.limitMinor }
     if draft.oneOffFromMinor != opening.oneOffFromMinor { current.oneOffFromMinor = draft.oneOffFromMinor }
+    if draft.reducesForTrips != opening.reducesForTrips { current.reducesForTrips = draft.reducesForTrips }
   }
 
   private var startMoved: Bool {

@@ -183,7 +183,7 @@ struct MemoirProjectionTests {
   /// Every part of the fingerprint is hashed as canonical bytes, so it is the same in every process; update the literal deliberately when a part changes.
   @Test func shouldPinTheFingerprintSoEveryLaunchKeepsItsCheckpoints() throws {
     let fingerprint = try MemoirReconciler(appVersion: "1").fingerprint
-    #expect(fingerprint == "b56107e77cb43beefcdfbe9687efb8132966ef9a13f26ce32db80b960bc50b39")
+    #expect(fingerprint == "f2324cbb788b4b6d780551f1cc0d15615dcfcd97d5f6f11c7e028cd43bc61464")
     #expect(try MemoirReconciler(appVersion: "2").fingerprint != fingerprint)
   }
 

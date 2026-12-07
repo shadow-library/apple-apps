@@ -2,26 +2,30 @@ import Foundation
 import ShadowStore
 
 /// A budget as the owner edits it: the limit and the one-off threshold are the latest values, those a staged change will bring, so setting the value in
-/// force again withdraws a pending change.
+/// force again withdraws a pending change. `reducesForTrips` is kept only for a monthly budget.
 public struct BudgetDraft: Hashable, Sendable {
   public var name: String?
   public var currency: CurrencyCode
   public var limitMinor: Int64?
   public var period: BudgetPeriodKind
   public var oneOffFromMinor: Int64?
+  public var reducesForTrips: Bool
 
-  public init(name: String? = nil, currency: CurrencyCode, limitMinor: Int64? = nil, period: BudgetPeriodKind, oneOffFromMinor: Int64? = nil) {
+  public init(
+    name: String? = nil, currency: CurrencyCode, limitMinor: Int64? = nil, period: BudgetPeriodKind, oneOffFromMinor: Int64? = nil, reducesForTrips: Bool = false
+  ) {
     self.name = name
     self.currency = currency
     self.limitMinor = limitMinor
     self.period = period
     self.oneOffFromMinor = oneOffFromMinor
+    self.reducesForTrips = reducesForTrips
   }
 
   public init(_ budget: LiveBudget, on today: LocalDate) {
     self.init(
       name: budget.record.name, currency: budget.currency, limitMinor: budget.limitStaging.latest(on: today), period: budget.record.period,
-      oneOffFromMinor: budget.oneOffStaging.latest(on: today))
+      oneOffFromMinor: budget.oneOffStaging.latest(on: today), reducesForTrips: budget.record.reducesForTrips)
   }
 }
 
@@ -48,10 +52,12 @@ public enum BudgetEdits {
     try checkDates(draft.period)
     try checkStart(draft.period, today: today)
     guard case .absent = try reading(id, in: transaction) else { throw .budgetExists(id) }
+    if case .trip = draft.period { try checkTripDays(from: nil, to: draft.period, closes: try closeState(today: today, in: transaction)) }
     try HomeBudget.ensure(on: today, in: &transaction)
     try checkConflicts(of: id, currency: draft.currency, period: draft.period, in: transaction)
     let record = BudgetRecord(
-      id: id, name: name, currency: draft.currency, limitMinor: limit, period: draft.period, oneOffFromMinor: draft.oneOffFromMinor, createdOn: today)
+      id: id, name: name, currency: draft.currency, limitMinor: limit, period: draft.period, oneOffFromMinor: draft.oneOffFromMinor, createdOn: today,
+      reducesForTrips: draft.period == .monthly && draft.reducesForTrips)
     try written { () throws(MemoirRecordError) in try record.create(in: &transaction) }
     return record
   }
@@ -67,7 +73,8 @@ public enum BudgetEdits {
     let opening = BudgetDraft(budget, on: today)
     var draft = opening
     change(&draft)
-    let closes = draft.limitMinor != opening.limitMinor || draft.period != opening.period ? try closeState(today: today, in: transaction) : .none
+    let readsCloses = draft.limitMinor != opening.limitMinor || draft.period != opening.period || draft.reducesForTrips != opening.reducesForTrips
+    let closes = readsCloses ? try closeState(today: today, in: transaction) : .none
     guard let outcome = try preview(draft, of: budget, today: today, closes: closes) else { return nil }
     if outcome.record.period != current.period { try checkConflicts(of: id, currency: current.currency, period: outcome.record.period, in: transaction) }
     let edited = outcome.record
@@ -77,8 +84,9 @@ public enum BudgetEdits {
 
   /// What `update` would write for `draft`, without reading the store: the record, and when the limit and the one-off threshold take effect. Refuses
   /// as `update` does, except for the clashes with other budgets, which only the store can tell, and with the closes as `closes` gives them
-  /// (`BudgetCloseReads.state`): a limit change that would change the limit of an ended period still to be judged (`limitFixedUntilClosed`), and a trip
-  /// end moved across a settled period (`tripDaysClosed`). Nil when the draft moves nothing.
+  /// (`BudgetCloseReads.state`): a limit change, or turning the reduction for trips on or off, that would change the limit of an ended period still to be
+  /// judged (`limitFixedUntilClosed`), a trip end moved across a settled period (`tripDaysClosed`), and trip dates moved over a month a budget reducing
+  /// for trips measures (`checkTripDays`). Nil when the draft moves nothing; a trip ignores `reducesForTrips`.
   public static func preview(_ draft: BudgetDraft, of budget: LiveBudget, today: LocalDate, closes: BudgetCloseState) throws(FinanceError) -> BudgetEditPreview? {
     let current = budget.record
     let opening = BudgetDraft(budget, on: today)
@@ -90,6 +98,7 @@ public enum BudgetEdits {
     if draft.period != opening.period {
       try checkPeriodMove(from: opening.period, to: draft.period, today: today)
       try checkTripEnd(of: budget.id, from: opening.period, to: draft.period, closes: closes)
+      try checkTripDays(from: opening.period, to: draft.period, closes: closes)
       updated.period = draft.period
     }
     var limitChange: BudgetStagedChange?
@@ -108,6 +117,12 @@ public enum BudgetEdits {
       updated.stagedLimit = staging.staged
       limitChange = BudgetStagedChange(from: budget.limitStaging, to: staging, today: today)
     }
+    if draft.reducesForTrips != opening.reducesForTrips, current.period == .monthly {
+      for period in closes.awaiting[budget.id] ?? [] where closes.awaitingTripDays[period.start, default: 0] > 0 {
+        throw .limitFixedUntilClosed(periodStart: period.start)
+      }
+      updated.reducesForTrips = draft.reducesForTrips
+    }
     var oneOffChange: BudgetStagedChange?
     if draft.oneOffFromMinor != opening.oneOffFromMinor {
       if let threshold = draft.oneOffFromMinor { try checkAmount(threshold, currency: budget.currency) }
@@ -120,11 +135,34 @@ public enum BudgetEdits {
     return BudgetEditPreview(record: updated, limit: limitChange, oneOff: oneOffChange)
   }
 
-  /// Expenses and subscriptions that named the budget count by the assignment rule again; nothing else is written.
-  public static func delete(_ id: UUID, in transaction: inout WriteTransaction) throws(FinanceError) {
+  /// Expenses and subscriptions that named the budget count by the assignment rule again; nothing else is written. Refused as `previewDelete` says.
+  public static func delete(_ id: UUID, today: LocalDate, in transaction: inout WriteTransaction) throws(FinanceError) {
     guard id != HomeBudget.id else { throw .homeBudgetFixed }
-    _ = try present(id, in: transaction)
+    let current = try present(id, in: transaction)
+    if case .trip = current.period { try checkTripDays(from: current.period, to: nil, closes: try closeState(today: today, in: transaction)) }
     try written { () throws(MemoirRecordError) in _ = try BudgetRecord.remove(BudgetRecord.ref(id), in: &transaction) }
+  }
+
+  /// Why `delete` would refuse `budget`, without reading the store: Home is never deleted, and a trip keeps its days in every month a budget reducing for
+  /// trips measures (`checkTripDays`).
+  public static func previewDelete(_ budget: LiveBudget, closes: BudgetCloseState) throws(FinanceError) {
+    guard !budget.isHome else { throw .homeBudgetFixed }
+    try checkTripDays(from: budget.record.period, to: nil, closes: closes)
+  }
+
+  /// A trip's days shrink the limit of every month a budget reducing for trips measures, so creating, moving or deleting a trip may not add or take away
+  /// a day of a month such a budget has settled (`tripDaysClosed`) or still waits to close (`limitFixedUntilClosed`, D1). `nil` is no trip.
+  public static func checkTripDays(from old: BudgetPeriodKind?, to new: BudgetPeriodKind?, closes: BudgetCloseState) throws(FinanceError) {
+    for start in closes.settledReducedMonths.union(closes.awaitingReducedMonths).sorted() {
+      guard let month = DateSpan.month(of: start) else { throw .dateOutOfRange }
+      guard tripDays(of: old, in: month) != tripDays(of: new, in: month) else { continue }
+      throw closes.settledReducedMonths.contains(start) ? .tripDaysClosed(periodStart: start) : .limitFixedUntilClosed(periodStart: start)
+    }
+  }
+
+  private static func tripDays(of period: BudgetPeriodKind?, in month: DateSpan) -> DateSpan? {
+    guard case .trip(let from, let through)? = period else { return nil }
+    return DateSpan(start: max(from, month.start), end: min(through, month.end))
   }
 
   private static func requiredName(_ name: String?) throws(FinanceError) -> String {

@@ -151,14 +151,31 @@ private struct BudgetFormFields: View {
           text: $form.limitText, currency: form.currency, issue: form.limitIssue, identifier: MoneyAccessibilityID.budgetFormLimit,
           issueIdentifier: MoneyAccessibilityID.budgetFormLimitIssue, label: Text("Limit", tableName: "Money"))
         if let note = form.limitNoteEntry {
-          let refused = form.refusal != nil
-          Text(verbatim: note.text).shadowFont(.footnote).foregroundStyle(refused ? ShadowColor.dangerText : ShadowColor.textSecondary)
+          Text(verbatim: note.text).shadowFont(.footnote).foregroundStyle(note.kind == .refused ? ShadowColor.dangerText : ShadowColor.textSecondary)
             .accessibilityIdentifier(Self.identifier(of: note.kind))
         }
       } header: {
         Text("Limit", tableName: "Money")
       } footer: {
         limitFooter
+      }
+      if form.offersTripReduction {
+        Section {
+          Toggle(isOn: $form.reducesForTrips) {
+            Text("Reduce for days on a trip", tableName: "Money")
+          }
+          .accessibilityIdentifier(MoneyAccessibilityID.budgetFormReducesForTrips)
+          if let note = form.reductionNote {
+            Text(verbatim: note).shadowFont(.footnote).foregroundStyle(ShadowColor.dangerText)
+              .accessibilityIdentifier(MoneyAccessibilityID.budgetFormReductionRefused)
+          }
+          if let caption = form.reductionCaption {
+            Text(verbatim: caption).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+              .accessibilityIdentifier(MoneyAccessibilityID.budgetFormReduction)
+          }
+        } footer: {
+          Text("In a month with trips, the limit shrinks by the share of days you’re away.", tableName: "Money")
+        }
       }
       Section {
         MoneyAmountField(
@@ -183,7 +200,12 @@ private struct BudgetFormFields: View {
           } label: {
             Text("Delete Budget", tableName: "Money")
           }
+          .disabled(form.deleteNote != nil)
           .accessibilityIdentifier(MoneyAccessibilityID.budgetFormDelete)
+          if let note = form.deleteNote {
+            Text(verbatim: note).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+              .accessibilityIdentifier(MoneyAccessibilityID.budgetFormDeleteRefused)
+          }
         }
       }
     }
@@ -236,6 +258,7 @@ private struct BudgetFormFields: View {
     .onChange(of: form.isSaving) { dismissGuard.isBusy = form.isSaving }
     .onChange(of: form.limitText) { form.edited() }
     .onChange(of: form.oneOffText) { form.edited() }
+    .onChange(of: form.reducesForTrips) { form.edited() }
   }
 
   private var namePrompt: Text {

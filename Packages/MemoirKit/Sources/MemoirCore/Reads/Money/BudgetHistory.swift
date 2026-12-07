@@ -18,9 +18,9 @@ public struct RecordedMonth: Sendable, Hashable {
   public let isClosed: Bool
   public let source: RecordedMonthSource
   public let spentMinor: Int64
-  /// The close's snapshot when there is one. Otherwise the limit as read today: a budget keeps only the limit in force and one staged change, so after a
-  /// later month's change rewrites them, a month two or more back reads the limit of a later month (`BudgetStaging.monthlyLimit`); only the month just
-  /// before the current one is kept exact.
+  /// The close's snapshot when there is one. Otherwise the limit as read today (`BudgetLimit.minor`, reduced for the days on a trip when the budget says
+  /// so): a budget keeps only the limit in force and one staged change, so after a later month's change rewrites them, a month two or more back reads the
+  /// limit of a later month (`BudgetStaging.monthlyLimit`); only the month just before the current one is kept exact.
   public let limitMinor: Int64?
   /// The median of the month's positive expenses, whole amounts in the budget's currency: the close's snapshot when there is one, else over the expenses
   /// logged before the cutoff; nil without one.
@@ -60,7 +60,7 @@ public struct BudgetHistory: Sendable, Hashable {
         months.append(
           RecordedMonth(
             period: month, isClosed: isClosed, source: .logged(cutoffMillis: logged.cutoffMillis, spend: logged.spend), spentMinor: logged.spend.spentMinor,
-            limitMinor: budget.limitMinor(for: month), medianExpenseMinor: logged.medianExpenseMinor))
+            limitMinor: book.limit(of: budget, for: month, counting: logged.expenses)?.minor, medianExpenseMinor: logged.medianExpenseMinor))
       }
       start = monthStart.adding(months: -1)
     }

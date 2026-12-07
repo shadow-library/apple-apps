@@ -162,7 +162,7 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .limitChangedThisMonth: "This month's limit has already changed; a raise waits until next month."
     case .limitFixedUntilClosed(let start): "The period from \(start) has ended but is not closed yet; its limit cannot change until it closes."
     case .periodClosed(let start): "The period from \(start) has closed; an expense cannot move into it."
-    case .tripDaysClosed(let start): "A trip's end cannot move across the period from \(start), which has closed."
+    case .tripDaysClosed(let start): "A trip cannot take in or give back days of the period from \(start), which has closed."
     case .currencyTaken(let code): "There is already a monthly budget in \(code)."
     case .settingsAbsent: "The vault has no account settings yet, so it has no home currency."
     case .goalAbsent(let id): "Savings goal \(id.lowercasedString) is not in the vault."

@@ -38,7 +38,7 @@ public enum MemoirStoreKind: String, CaseIterable, Sendable {
 }
 
 public enum MemoirSchema {
-  public static let mainVersion = 8
+  public static let mainVersion = 9
   public static let activityVersion = 3
   public static let restrictedVersion = 3
   /// The main registry version below which a build stops syncing the vault (`SyncedVault.schemaFloor`): raised on purpose, only when an older build

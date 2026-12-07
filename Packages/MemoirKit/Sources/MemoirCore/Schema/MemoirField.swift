@@ -154,6 +154,7 @@ public enum BudgetField: String, MemoirField {
   case oneOffFromMinor = "one_off_from_minor"
   case stagedOneOff = "staged_one_off"
   case createdOn = "created_on"
+  case reducesForTrips = "reduces_for_trips"
 }
 
 public enum BudgetPeriodMember: String, MemoirField {

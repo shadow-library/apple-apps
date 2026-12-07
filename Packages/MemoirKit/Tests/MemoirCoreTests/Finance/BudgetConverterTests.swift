@@ -292,7 +292,7 @@ struct BudgetRateRequestTests {
         F.date("2026-11-15"): [Self.pair(F.usd)], F.date("2026-11-16"): [Self.pair(F.gbp), Self.pair(Self.aed)],
       ], "a dirham expense asks only its own rate; the cycle follows its subscription's budget; the active pound subscription asks nothing more")
 
-    _ = try await store.write { transaction in try BudgetEdits.delete(dubai, in: &transaction) }
+    _ = try await store.write { transaction in try BudgetEdits.delete(dubai, today: Self.today, in: &transaction) }
     #expect(
       try await Self.requests(in: store).dates == [
         F.date("2026-11-12"): [Self.pair(Self.aed)], F.date("2026-11-13"): [Self.pair(F.usd)], F.date("2026-11-15"): [Self.pair(F.usd)],

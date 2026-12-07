@@ -41,6 +41,7 @@ public struct ClosablePeriod: Sendable, Hashable, Identifiable {
   public let coverage: LoggingCoverage
   /// In the budget's currency: the expenses logged before the earliest close moment (`BudgetBook.logged`), or the deposit record's snapshot.
   public let spentMinor: Int64
+  /// What the period is judged against: `BudgetLimit.minor` (reduced for the days on a trip when the budget says so), or the deposit record's snapshot.
   public let limitMinor: Int64
   public let medianExpenseMinor: Int64?
   /// The typical month the outcome compared against; nil for a trip or a calibrating budget.
@@ -86,18 +87,29 @@ public struct UnjudgedPeriod: Sendable, Hashable, Identifiable {
 }
 
 /// What the vault's closes hold for a budget edit, which `BudgetEdits.preview` cannot read for itself: each budget's ended periods still to be judged,
-/// whose limit an edit must leave as it was, and the month starts some monthly budget has settled, which a trip's end must not move across.
+/// whose limit an edit must leave as it was; the days a live trip covers in each of those that is a month (by its first day, only where a trip does),
+/// which turning a budget's reduction for trips on or off would change; the month starts some monthly budget has settled, which a trip's end must not
+/// move across; and the month starts a monthly budget that reduces for trips has settled or still waits to close, whose trip days no trip edit may move.
 public struct BudgetCloseState: Sendable, Hashable {
   public let awaiting: [UUID: [BudgetPeriod]]
+  public let awaitingTripDays: [LocalDate: Int]
   public let settled: Set<MoneyCloseKey>
   public let settledMonths: Set<LocalDate>
+  public let settledReducedMonths: Set<LocalDate>
+  public let awaitingReducedMonths: Set<LocalDate>
 
   public static let none = BudgetCloseState(awaiting: [:], settled: [], settledMonths: [])
 
-  public init(awaiting: [UUID: [BudgetPeriod]], settled: Set<MoneyCloseKey>, settledMonths: Set<LocalDate>) {
+  public init(
+    awaiting: [UUID: [BudgetPeriod]], awaitingTripDays: [LocalDate: Int] = [:], settled: Set<MoneyCloseKey>, settledMonths: Set<LocalDate>,
+    settledReducedMonths: Set<LocalDate> = [], awaitingReducedMonths: Set<LocalDate> = []
+  ) {
     self.awaiting = awaiting
+    self.awaitingTripDays = awaitingTripDays
     self.settled = settled
     self.settledMonths = settledMonths
+    self.settledReducedMonths = settledReducedMonths
+    self.awaitingReducedMonths = awaitingReducedMonths
   }
 }
 
@@ -206,8 +218,18 @@ public enum BudgetCloseReads {
         if !periods.isEmpty { awaiting[budget.id] = periods }
       }
     }
+    var tripDays = [LocalDate: Int]()
+    for (budget, periods) in awaiting where monthly.contains(budget) {
+      for period in periods {
+        let days = book.assignments.budgets.tripDays(in: period.span)
+        if days > 0 { tripDays[period.start] = days }
+      }
+    }
+    let reducing = Set(budgets.filter { $0.record.period == .monthly && $0.record.reducesForTrips }.map(\.id))
     return BudgetCloseState(
-      awaiting: awaiting, settled: settled, settledMonths: Set(settled.filter { monthly.contains($0.budget) }.map(\.periodStart)))
+      awaiting: awaiting, awaitingTripDays: tripDays, settled: settled, settledMonths: Set(settled.filter { monthly.contains($0.budget) }.map(\.periodStart)),
+      settledReducedMonths: Set(settled.filter { reducing.contains($0.budget) }.map(\.periodStart)),
+      awaitingReducedMonths: Set(awaiting.filter { reducing.contains($0.key) }.values.joined().map(\.start)))
   }
 
   /// The first day of the oldest period `awaiting` holds, where a pause no device recorded the start of is taken to begin: Hero being off is what keeps
@@ -230,7 +252,7 @@ public enum BudgetCloseReads {
       candidates(of: budget, scoredFrom: scoredFrom, today: today).compactMap { period in
         let key = MoneyCloseKey(budget: budget.id, periodStart: period.start)
         guard !book.closedPeriods.contains(key), book.deposits[key] == nil, isPaused(period, in: book, today: today) else { return nil }
-        guard let earliest = book.earliestCloseMillis(of: period), nowMillis >= earliest, budget.limitMinor(for: period) != nil else { return nil }
+        guard let earliest = book.earliestCloseMillis(of: period), nowMillis >= earliest, book.limit(of: budget, for: period) != nil else { return nil }
         guard budget.isHome || book.expenses(of: budget.id, in: period).contains(where: { $0.loggedAtMillis < earliest }) else { return nil }
         return UnjudgedPeriod(budget: budget, period: period)
       }
@@ -262,8 +284,8 @@ public enum BudgetCloseReads {
     let key = MoneyCloseKey(budget: budget.id, periodStart: period.start)
     guard !book.closedPeriods.contains(key), let earliest = book.earliestCloseMillis(of: period), nowMillis >= earliest else { return nil }
     let recorded = book.deposits[key]
-    guard let limit = recorded == nil ? budget.limitMinor(for: period) : recorded?.limitMinor else { return nil }
     let logged = book.logged(budget, in: period, converter: converter)
+    guard let limit = recorded == nil ? book.limit(of: budget, for: period, counting: logged.expenses)?.minor : recorded?.limitMinor else { return nil }
     let spent = recorded?.spentMinor ?? logged.spend.spentMinor
     let history = budget.record.period == .monthly ? BudgetHistory.make(budget: budget, before: period, today: today, book: book, converter: converter) : nil
     var typical: Int64?

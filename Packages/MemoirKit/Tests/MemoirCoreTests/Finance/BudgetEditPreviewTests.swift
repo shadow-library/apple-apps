@@ -108,4 +108,77 @@ struct BudgetEditPreviewTests {
     #expect(written == preview.record)
     #expect(try await F.record(Self.dollars, in: store) == preview.record)
   }
+  @Test func shouldTurnTheTripReductionOnAndOffOnlyForAMonthlyBudget() throws {
+    let on = try #require(try Self.preview(Self.monthly()) { $0.reducesForTrips = true })
+    #expect(on.record.reducesForTrips && on.limit == nil && on.oneOff == nil)
+
+    let trip = LiveBudget(
+      record: BudgetRecord(
+        id: Self.trip, name: "Lisbon", currency: F.eur, limitMinor: 90_000, period: .trip(from: F.date("2026-12-10"), through: F.date("2026-12-20")),
+        createdOn: Self.today),
+      settings: nil)
+    #expect(try Self.preview(trip) { $0.reducesForTrips = true } == nil, "a trip is never reduced, so turning it on moves nothing")
+  }
+
+  @Test func shouldRefuseTurningTheTripReductionWhileAMonthWithTripDaysWaitsToClose() throws {
+    let october = BudgetPeriod(span: try #require(DateSpan.month(of: F.date("2026-10-01"))))
+    let waiting = BudgetCloseState(awaiting: [Self.dollars: [october]], awaitingTripDays: [october.start: 4], settled: [], settledMonths: [])
+    var draft = BudgetDraft(Self.monthly(), on: Self.today)
+    draft.reducesForTrips = true
+    #expect(throws: FinanceError.limitFixedUntilClosed(periodStart: october.start)) {
+      try BudgetEdits.preview(draft, of: Self.monthly(), today: Self.today, closes: waiting)
+    }
+
+    let withoutTrips = BudgetCloseState(awaiting: [Self.dollars: [october]], settled: [], settledMonths: [])
+    #expect(try BudgetEdits.preview(draft, of: Self.monthly(), today: Self.today, closes: withoutTrips)?.record.reducesForTrips == true, "October's limit stays as it was")
+  }
+
+  @Test func shouldCreateAMonthlyBudgetReducingForTripsAndNeverATrip() async throws {
+    let store = try await F.store()
+    var dollars = F.monthly("Dollars", F.usd, limitMinor: 30_000)
+    dollars.reducesForTrips = true
+    var lisbon = F.trip("Lisbon", F.eur, limitMinor: 90_000, from: "2026-12-10", through: "2026-12-20")
+    lisbon.reducesForTrips = true
+    let monthly = dollars
+    let trip = lisbon
+    _ = try await store.write { transaction in
+      try BudgetEdits.create(monthly, id: Self.dollars, today: Self.today, in: &transaction)
+      try BudgetEdits.create(trip, id: Self.trip, today: Self.today, in: &transaction)
+    }
+    #expect(try await F.record(Self.dollars, in: store)?.reducesForTrips == true)
+    #expect(try await F.record(Self.trip, in: store)?.reducesForTrips == false)
+
+    let off = try await store.write { transaction in try BudgetEdits.update(Self.dollars, today: Self.today, in: &transaction) { $0.reducesForTrips = false } }
+    #expect(off?.reducesForTrips == false)
+    #expect(try await F.record(Self.dollars, in: store)?.reducesForTrips == false)
+  }
+  @Test func shouldKeepATripsDaysInAMonthABudgetReducingForTripsHasSettledOrWaitsToClose() throws {
+    let october = F.date("2026-10-01")
+    let november = F.date("2026-11-01")
+    let closes = BudgetCloseState(awaiting: [:], settled: [], settledMonths: [], settledReducedMonths: [october], awaitingReducedMonths: [november])
+    let trip = LiveBudget(
+      record: BudgetRecord(
+        id: Self.trip, name: "Goa", currency: F.eur, limitMinor: 90_000, period: .trip(from: F.date("2026-10-28"), through: F.date("2026-11-10")),
+        createdOn: F.date("2026-10-27")),
+      settings: nil)
+    let moved = { (through: String) throws(FinanceError) in
+      var draft = BudgetDraft(trip, on: Self.today)
+      draft.period = .trip(from: F.date("2026-10-28"), through: F.date(through))
+      _ = try BudgetEdits.preview(draft, of: trip, today: Self.today, closes: closes)
+    }
+
+    #expect(throws: FinanceError.limitFixedUntilClosed(periodStart: november)) { try moved("2026-11-05") }
+    #expect(throws: FinanceError.tripDaysClosed(periodStart: october)) { try BudgetEdits.previewDelete(trip, closes: closes) }
+    #expect(throws: FinanceError.limitFixedUntilClosed(periodStart: november)) {
+      try BudgetEdits.checkTripDays(from: nil, to: .trip(from: F.date("2026-11-29"), through: F.date("2026-12-04")), closes: closes)
+    }
+    try BudgetEdits.checkTripDays(from: nil, to: .trip(from: F.date("2026-12-01"), through: F.date("2026-12-04")), closes: closes)
+    try BudgetEdits.checkTripDays(
+      from: .trip(from: F.date("2026-11-20"), through: F.date("2026-12-04")), to: .trip(from: F.date("2026-11-20"), through: F.date("2026-12-10")), closes: closes)
+
+    let unreduced = BudgetCloseState(awaiting: [:], settled: [], settledMonths: [])
+    try BudgetEdits.previewDelete(trip, closes: unreduced)
+    let home = LiveBudget(record: BudgetRecord(id: HomeBudget.id, currency: F.eur, period: .monthly, createdOn: Self.today), settings: nil)
+    #expect(throws: FinanceError.homeBudgetFixed) { try BudgetEdits.previewDelete(home, closes: unreduced) }
+  }
 }

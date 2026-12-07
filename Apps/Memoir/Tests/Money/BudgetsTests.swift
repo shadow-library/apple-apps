@@ -404,6 +404,43 @@ struct BudgetFormTests {
     #expect(BudgetDraft(budget, on: TestClock.day0).oneOffFromMinor == 20_000)
   }
 
+  @Test("should reduce a monthly limit for the days on a trip once its toggle is on, and say so on the row and the form")
+  func reducesForTrips() async throws {
+    let context = try await MoneyFixture.context()
+    try await BudgetFixture.homeLimit(context, 100_000)
+    let form = try await BudgetFixture.form(context, editing: HomeBudget.id)
+    #expect(form.offersTripReduction && !form.reducesForTrips && form.reductionCaption == nil)
+    form.reducesForTrips = true
+    #expect(form.hasChanges && form.canSave && form.reductionNote == nil && form.limitNote == nil)
+    #expect(await form.save() == HomeBudget.id)
+    #expect(try await BudgetFixture.budget(context, HomeBudget.id)?.reducesForTrips == true)
+
+    let trip = try await BudgetFixture.create(context, BudgetFixture.trip("Oslo", from: 1, through: 10, currency: MoneyFixture.krone))
+    #expect(try await BudgetFixture.standings(context).homeBudget?.limitMinor == 67_742, "€1,000 × 21 ÷ 31, halves up")
+    let row = try await BudgetFixture.row(context)
+    #expect(row.amount == "€0.00 of €677.42")
+    #expect(row.details.contains("Reduced from €1,000.00 for 10 days on a trip"))
+    #expect(try await BudgetFixture.form(context, editing: HomeBudget.id).reductionCaption == "Reduced from €1,000.00 for 10 days on a trip")
+
+    try await context.writer.write { _, transaction in
+      _ = try BudgetEdits.update(trip, today: TestClock.day0, in: &transaction) { $0.period = .trip(from: TestClock.day(1), through: TestClock.day(1)) }
+    }
+    #expect(try await BudgetFixture.row(context).details.contains("Reduced from €1,000.00 for 1 day on a trip"))
+
+    let off = try await BudgetFixture.form(context, editing: HomeBudget.id)
+    off.reducesForTrips = false
+    #expect(await off.save() == HomeBudget.id)
+    #expect(try await BudgetFixture.standings(context).homeBudget?.limitMinor == 100_000)
+
+    let new = try await BudgetFixture.form(context)
+    new.limitText = "100"
+    new.reducesForTrips = true
+    #expect(new.kind == .trip && !new.offersTripReduction)
+    #expect(new.draft?.reducesForTrips == false, "a trip is never reduced")
+    new.kind = .monthly
+    #expect(new.draft?.reducesForTrips == true)
+  }
+
   @Test("should delete a budget from its form, and never offer Home's")
   func deletesFromTheForm() async throws {
     let context = try await MoneyFixture.context()
@@ -477,7 +514,7 @@ struct BudgetChipTests {
     let form = ExpenseForm(mode: .create, options: try await MoneyFixture.options(context), context: context, locale: BudgetFixture.english)
     form.amountText = "12"
     form.budget?.override = trip
-    try await context.writer.write { _, transaction in try BudgetEdits.delete(trip, in: &transaction) }
+    try await context.writer.write { _, transaction in try BudgetEdits.delete(trip, today: TestClock.day0, in: &transaction) }
 
     #expect(await form.save() == nil)
     #expect(form.failure?.headline == WritingErrors.presented(FinanceError.budgetAbsent(trip))?.headline)
@@ -496,7 +533,7 @@ struct BudgetChipTests {
       loggedAtMillis: MemoirClock.millis(context.clock.now()))
     try await context.writer.write { issuer, transaction in
       _ = try ExpenseEdits.create(expense, issuer: issuer, in: &transaction)
-      try BudgetEdits.delete(trip, in: &transaction)
+      try BudgetEdits.delete(trip, today: TestClock.day0, in: &transaction)
     }
     let form = ExpenseForm(mode: .edit(expense), options: try await MoneyFixture.options(context), context: context, locale: BudgetFixture.english)
     #expect(form.budget?.override == nil)

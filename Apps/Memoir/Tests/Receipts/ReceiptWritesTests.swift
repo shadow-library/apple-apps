@@ -89,7 +89,7 @@ struct ReceiptWritesTests {
   func refusesADeletedBudget() async throws {
     let context = try await MoneyFixture.context()
     let trip = try await BudgetFixture.create(context, BudgetFixture.trip("Lisbon", from: 0, through: 4))
-    try await context.writer.write { _, transaction in try BudgetEdits.delete(trip, in: &transaction) }
+    try await context.writer.write { _, transaction in try BudgetEdits.delete(trip, today: TestClock.day0, in: &transaction) }
     var expense = ReceiptFixture.expense(context)
     expense.budget = trip
     let blobs = FakeReceiptBlobs()
@@ -123,7 +123,7 @@ struct ReceiptWritesTests {
     await form.receipt?.take(ReceiptFixture.png(width: 60, height: 120))
     form.amountText = "12"
     form.budget?.override = trip
-    try await context.writer.write { _, transaction in try BudgetEdits.delete(trip, in: &transaction) }
+    try await context.writer.write { _, transaction in try BudgetEdits.delete(trip, today: TestClock.day0, in: &transaction) }
 
     #expect(await form.save() == nil)
     #expect(form.failure?.headline == WritingErrors.presented(FinanceError.budgetAbsent(trip))?.headline)

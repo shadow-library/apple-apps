@@ -69,7 +69,7 @@ enum WritingErrors {
       case .limitChangedThisMonth: String(localized: "This month’s limit has already changed. Raise it again next month.", table: "Writing")
       case .limitFixedUntilClosed: String(localized: "An earlier period hasn’t closed yet, so the limit can’t change until it has.", table: "Writing")
       case .periodClosed: String(localized: "That period has already closed, so the expense can’t move into it.", table: "Writing")
-      case .tripDaysClosed: String(localized: "That period has already closed, so the trip’s last day can’t move across it.", table: "Writing")
+      case .tripDaysClosed: String(localized: "That period has already closed, so the trip can’t take in or give back its days.", table: "Writing")
       case .amountNotPositive: String(localized: "An amount has to be more than zero.", table: "Writing")
       case .amountAboveMaximum: String(localized: "That amount is larger than Memoir tracks.", table: "Writing")
       case .rateAboveMaximum: String(localized: "That exchange rate is larger than Memoir accepts.", table: "Writing")

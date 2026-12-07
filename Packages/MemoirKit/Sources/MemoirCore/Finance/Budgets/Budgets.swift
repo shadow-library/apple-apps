@@ -78,6 +78,27 @@ public struct Budgets: Equatable, Sendable {
     live.first { $0.id == id }
   }
 
+  /// The days of `span` some live trip covers, whatever its currency, each counted once however many trips cover it.
+  public func tripDays(in span: DateSpan) -> Int {
+    let trips = live.compactMap { budget -> DateSpan? in
+      guard case .trip(let from, let through) = budget.record.period else { return nil }
+      return DateSpan(start: max(from, span.start), end: min(through, span.end))
+    }
+    var days = 0
+    var counted: LocalDate?
+    for trip in trips.sorted(by: { $0.start < $1.start }) {
+      var start = trip.start
+      if let counted {
+        guard let next = counted.adding(days: 1) else { break }
+        start = max(start, next)
+      }
+      guard start <= trip.end else { continue }
+      days += trip.end.days(since: start) + 1
+      counted = trip.end
+    }
+    return days
+  }
+
   /// Two devices can each create a trip or a monthly budget the other's would refuse; every device then picks the same one: Home, then the budget
   /// created first, then the lower id.
   static func precedes(_ first: LiveBudget, _ second: LiveBudget) -> Bool {
@@ -85,4 +106,32 @@ public struct Budgets: Equatable, Sendable {
     if first.record.createdOn != second.record.createdOn { return first.record.createdOn < second.record.createdOn }
     return first.id.uuidString < second.id.uuidString
   }
+}
+
+/// The limit a budget's period is measured against. A monthly budget that reduces for trips (`BudgetRecord.reducesForTrips`) keeps its subscription
+/// charges whole and shrinks the rest of its full limit by the share of the period's days a live trip covers, so a month mostly spent away is not measured
+/// against a whole month's limit while rent paid from home still fits: `fixedMinor + (fullMinor − fixedMinor) × (days − tripDays) ÷ days`, halves up.
+/// Every read that measures a period against its limit takes `minor` (`BudgetBook.limit(of:for:)`); a closed period keeps the limit its deposit record
+/// froze.
+public struct BudgetLimit: Sendable, Hashable {
+  /// The limit in force on the period's last day (`LiveBudget.limitMinor(for:)`).
+  public let fullMinor: Int64
+  /// The period's subscription charges counted in the budget, in its currency, clamped to `0...fullMinor`; zero unless trips reduce the limit.
+  public let fixedMinor: Int64
+  /// The period's days a live trip covers; zero unless the budget reduces for trips.
+  public let tripDays: Int
+  public let days: Int
+  public let minor: Int64
+
+  init(fullMinor: Int64, fixedMinor: Int64 = 0, tripDays: Int, days: Int) {
+    let reduces = tripDays > 0 && days > 0
+    let fixed = reduces ? min(max(fixedMinor, 0), fullMinor) : 0
+    self.fullMinor = fullMinor
+    self.fixedMinor = fixed
+    self.tripDays = tripDays
+    self.days = days
+    minor = reduces ? fixed + Int64(clamping: Exact.roundHalfUp(Int128(fullMinor - fixed) * Int128(days - tripDays), Int128(days))) : fullMinor
+  }
+
+  public var isReduced: Bool { tripDays > 0 }
 }

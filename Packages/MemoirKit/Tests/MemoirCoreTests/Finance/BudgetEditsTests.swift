@@ -78,7 +78,7 @@ struct BudgetEditsTests {
     }
     try await Self.create(F.trip("Before", F.usd, limitMinor: 1, from: "2026-12-01", through: "2026-12-09"), Self.other, in: store)
     try await Self.create(F.trip("After", F.usd, limitMinor: 1, from: "2026-12-21", through: "2026-12-21"), Self.dollars, in: store)
-    _ = try await store.write { transaction in try BudgetEdits.delete(Self.trip, in: &transaction) }
+    _ = try await store.write { transaction in try BudgetEdits.delete(Self.trip, today: Self.today, in: &transaction) }
     try await Self.create(F.trip("Instead", F.usd, limitMinor: 1, from: "2026-12-10", through: "2026-12-20"), F.id(9), in: store)
     #expect(try await F.budgets(in: store).live.count == 4, "a deleted trip holds no dates")
   }
@@ -92,7 +92,7 @@ struct BudgetEditsTests {
       let refused = try await F.refusal(in: store) { transaction throws(FinanceError) in _ = try BudgetEdits.update(HomeBudget.id, today: Self.today, in: &transaction, change) }
       #expect(refused == .homeBudgetFixed)
     }
-    #expect(try await F.refusal(in: store) { transaction throws(FinanceError) in try BudgetEdits.delete(HomeBudget.id, in: &transaction) } == .homeBudgetFixed)
+    #expect(try await F.refusal(in: store) { transaction throws(FinanceError) in try BudgetEdits.delete(HomeBudget.id, today: Self.today, in: &transaction) } == .homeBudgetFixed)
     #expect(
       try await F.refusal(in: store) { transaction throws(FinanceError) in _ = try BudgetEdits.update(HomeBudget.id, today: Self.today, in: &transaction) { $0.limitMinor = nil } }
         == .budgetLimitRequired)
@@ -124,8 +124,10 @@ struct BudgetEditsTests {
       try await F.refusal(in: store) { transaction throws(FinanceError) in _ = try BudgetEdits.update(Self.dollars, today: Self.today, in: &transaction) { $0.name = "X" } }
         == .budgetAbsent(Self.dollars))
     try await Self.create(F.monthly("Dollars", F.usd, limitMinor: 30_000), Self.dollars, in: store)
-    _ = try await store.write { transaction in try BudgetEdits.delete(Self.dollars, in: &transaction) }
-    #expect(try await F.refusal(in: store) { transaction throws(FinanceError) in try BudgetEdits.delete(Self.dollars, in: &transaction) } == .budgetAbsent(Self.dollars))
+    _ = try await store.write { transaction in try BudgetEdits.delete(Self.dollars, today: Self.today, in: &transaction) }
+    #expect(
+      try await F.refusal(in: store) { transaction throws(FinanceError) in try BudgetEdits.delete(Self.dollars, today: Self.today, in: &transaction) }
+        == .budgetAbsent(Self.dollars))
     #expect(
       try await F.refusal(in: store) { transaction throws(FinanceError) in _ = try BudgetEdits.update(Self.dollars, today: Self.today, in: &transaction) { $0.name = "X" } }
         == .budgetAbsent(Self.dollars))

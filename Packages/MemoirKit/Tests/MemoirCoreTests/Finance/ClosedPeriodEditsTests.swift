@@ -204,4 +204,29 @@ struct ClosedPeriodEditsTests {
     #expect(
       try await Self.refusal { try await end("2026-11-18", "2026-11-20") } == .tripDaysClosed(periodStart: Self.day("2026-10-30")), "a closed trip keeps its end")
   }
+  @Test func shouldKeepATripsDaysInAMonthHomeReducesForTripsUntilAndAfterItCloses() async throws {
+    let store = try await Self.store()
+    let january = Self.day("2026-01-01")
+    _ = try await store.write { transaction in try BudgetEdits.update(HomeBudget.id, today: Self.day("2026-01-01"), in: &transaction) { $0.reducesForTrips = true } }
+    _ = try await store.write { transaction in
+      try BudgetEdits.create(F.trip("Goa", F.usd, limitMinor: 5_000, from: "2026-01-20", through: "2026-01-31"), id: Self.trip, today: Self.day("2026-01-20"), in: &transaction)
+    }
+    let delete = { (date: String) in
+      _ = try await store.write { transaction in try BudgetEdits.delete(Self.trip, today: Self.day(date), in: &transaction) }
+    }
+    let end = { (through: String, date: String) in
+      _ = try await store.write { transaction in
+        try BudgetEdits.update(Self.trip, today: Self.day(date), in: &transaction) { $0.period = .trip(from: Self.day("2026-01-20"), through: Self.day(through)) }
+      }
+    }
+
+    #expect(try await Self.refusal { try await delete("2026-02-02") } == .limitFixedUntilClosed(periodStart: january), "January waits to close")
+    #expect(try await Self.refusal { try await end("2026-01-25", "2026-02-02") } == .limitFixedUntilClosed(periodStart: january))
+    try await end("2026-02-05", "2026-02-02")
+    #expect(try await Self.home(in: store).limitMinor(for: BudgetPeriod(span: try #require(DateSpan.month(of: january)))) == 10_000)
+
+    try await Self.close(from: "2026-01-01", on: "2026-02-05", in: store)
+    #expect(try await Self.refusal { try await delete("2026-02-06") } == .tripDaysClosed(periodStart: january), "January has closed")
+    #expect(try await Self.refusal { try await end("2026-01-31", "2026-02-06") } == nil, "February is neither closed nor waiting")
+  }
 }

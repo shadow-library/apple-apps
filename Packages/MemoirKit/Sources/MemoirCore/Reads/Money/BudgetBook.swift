@@ -101,6 +101,24 @@ public struct BudgetBook: Sendable, Equatable {
     return [LiveBudget(record: home, settings: settings)] + budgets.live
   }
 
+  /// What `period` of `budget` is measured against (`BudgetLimit`), reduced for the days on a trip when the budget says so; nil without a limit.
+  /// `budget` need not be listed, as Home stood in for before it is written.
+  public func limit(of budget: LiveBudget, for period: BudgetPeriod) -> BudgetLimit? {
+    limit(of: budget, for: period, counting: expenses(of: budget.id, in: period))
+  }
+
+  /// `limit(of:for:)` with its subscription charges taken from `expenses`, the period's expenses as the reading counts them (those logged before a
+  /// close's cutoff, for a close and its history). A charge still waiting for a rate, or one that cannot convert, keeps nothing whole.
+  func limit(of budget: LiveBudget, for period: BudgetPeriod, counting expenses: [ExpenseRecord]) -> BudgetLimit? {
+    guard let full = budget.limitMinor(for: period) else { return nil }
+    let days = period.span.dayCount
+    guard budget.record.period == .monthly, budget.record.reducesForTrips else { return BudgetLimit(fullMinor: full, tripDays: 0, days: days) }
+    let away = assignments.budgets.tripDays(in: period.span)
+    guard away > 0, let converter else { return BudgetLimit(fullMinor: full, tripDays: away, days: days) }
+    let charges = BudgetSpend.tally(expenses.filter { $0.cycle != nil }) { converter.amount(of: $0, in: budget.currency) }
+    return BudgetLimit(fullMinor: full, fixedMinor: charges.spentMinor, tripDays: away, days: days)
+  }
+
   /// The expenses a budget counts in `period`, oldest first, so the one an overflow leaves out is the same on every device.
   func expenses(of budget: UUID, in period: BudgetPeriod) -> [ExpenseRecord] {
     assignments.expenses(assignedTo: budget).filter { period.span.contains($0.occurredOn) }.sorted { first, second in
@@ -141,13 +159,14 @@ public struct BudgetBook: Sendable, Equatable {
     let cutoff = cutoffMillis(of: budget.id, period: period)
     let expenses = expenses(of: budget.id, in: period).filter { expense in cutoff.map { expense.loggedAtMillis < $0 } ?? true }
     return LoggedPeriod(
-      cutoffMillis: cutoff, spend: BudgetSpend.tally(expenses) { converter.amount(of: $0, in: budget.currency) },
+      cutoffMillis: cutoff, expenses: expenses, spend: BudgetSpend.tally(expenses) { converter.amount(of: $0, in: budget.currency) },
       medianExpenseMinor: BudgetHistory.median(expenses.compactMap { expense in converter.amount(of: expense, in: budget.currency).minor.flatMap { $0 > 0 ? $0 : nil } }))
   }
 }
 
-struct LoggedPeriod: Sendable, Hashable {
+struct LoggedPeriod: Sendable {
   let cutoffMillis: Int64?
+  let expenses: [ExpenseRecord]
   let spend: BudgetSpend
   let medianExpenseMinor: Int64?
 }

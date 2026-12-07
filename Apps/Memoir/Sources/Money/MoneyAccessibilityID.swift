@@ -49,7 +49,11 @@ nonisolated enum MoneyAccessibilityID {
   static let budgetFormOneOff = "memoir.money.budget-form.one-off"
   static let budgetFormOneOffIssue = "memoir.money.budget-form.one-off-issue"
   static let budgetFormThresholdNote = "memoir.money.budget-form.threshold-note"
+  static let budgetFormReducesForTrips = "memoir.money.budget-form.reduces-for-trips"
+  static let budgetFormReductionRefused = "memoir.money.budget-form.reduction-refused"
+  static let budgetFormReduction = "memoir.money.budget-form.reduction"
   static let budgetFormDelete = "memoir.money.budget-form.delete"
+  static let budgetFormDeleteRefused = "memoir.money.budget-form.delete-refused"
   static let budgetFormDeleteConfirm = "memoir.money.budget-form.delete-confirm"
   static let budgetFormDeleteCancel = "memoir.money.budget-form.delete-cancel"
   static let budgetFormCancel = "memoir.money.budget-form.cancel"
@@ -280,7 +284,11 @@ nonisolated enum MoneyAccessibilityID {
     budgetFormOneOff,
     budgetFormOneOffIssue,
     budgetFormThresholdNote,
+    budgetFormReducesForTrips,
+    budgetFormReductionRefused,
+    budgetFormReduction,
     budgetFormDelete,
+    budgetFormDeleteRefused,
     budgetFormDeleteConfirm,
     budgetFormDeleteCancel,
     budgetFormCancel,

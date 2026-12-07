@@ -35,20 +35,39 @@ public enum BudgetPace: Sendable, Hashable {
   case over(byMinor: Int64)
 
   /// Nothing spent against a zero limit is on track; spending over the limit is over before it is at risk.
-  static func of(spentMinor: Int64, limitMinor: Int64?, phase: BudgetPeriodPhase, days: Int) -> BudgetPace {
+  static func of(spentMinor: Int64, limitMinor: Int64?, days: MeasuredDays) -> BudgetPace {
     guard let limit = limitMinor else { return .noLimit }
     let spent = Int128(spentMinor)
     if spent > Int128(limit) { return .over(byMinor: Int64(clamping: spent - Int128(limit))) }
     if spent > 0 && spent * 1000 >= Int128(limit) * Int128(BudgetThresholds.atRiskThousandths) { return .atRisk(.mostlySpent) }
-    if let elapsed = elapsedDays(phase, days: days), elapsed > 0, spent * Int128(days) > Int128(limit) * Int128(elapsed) { return .atRisk(.projectedOver) }
+    if let elapsed = days.elapsed, elapsed > 0, spent * Int128(days.total) > Int128(limit) * Int128(elapsed) { return .atRisk(.projectedOver) }
     return .onTrack
   }
+}
 
-  static func elapsedDays(_ phase: BudgetPeriodPhase, days: Int) -> Int? {
+/// The days a period's pace is measured over: every day of it, or, for a limit reduced for trips, only the days no trip covers, since that is all the
+/// reduced limit is for. `elapsed` counts today and is nil before a trip starts; `left` counts today and is nil once the period has ended.
+struct MeasuredDays: Sendable, Hashable {
+  let total: Int
+  let elapsed: Int?
+  let left: Int?
+
+  init(_ period: BudgetPeriod, phase: BudgetPeriodPhase, today: LocalDate, limit: BudgetLimit?, budgets: Budgets) {
+    let away = { (start: LocalDate, end: LocalDate) -> Int in
+      guard limit?.isReduced == true, let span = DateSpan(start: start, end: end) else { return 0 }
+      return budgets.tripDays(in: span)
+    }
+    total = period.span.dayCount - (limit?.tripDays ?? 0)
     switch phase {
-    case .upcoming: nil
-    case .current(let elapsed, _): elapsed
-    case .ended: days
+    case .upcoming:
+      elapsed = nil
+      left = total
+    case .current(let daysElapsed, let daysLeft):
+      elapsed = daysElapsed - away(period.start, today)
+      left = daysLeft - away(today, period.end)
+    case .ended:
+      elapsed = total
+      left = nil
     }
   }
 }
@@ -118,14 +137,18 @@ public struct BudgetPeriodStanding: Sendable, Hashable, Identifiable {
   public let budget: LiveBudget
   public let period: BudgetPeriod
   public let phase: BudgetPeriodPhase
-  /// The limit in force on the period's last day (`LiveBudget.limitMinor(for:)`), Home's falling back to the account's monthly budget; nil without one.
+  /// What the period is measured against (`BudgetLimit.minor`): the limit in force on its last day (`LiveBudget.limitMinor(for:)`), Home's falling back
+  /// to the account's monthly budget, reduced for the days on a trip when the budget says so; nil without one.
   public let limitMinor: Int64?
+  /// The full limit and the days on a trip it was reduced for; nil without a limit.
+  public let limit: BudgetLimit?
   /// A limit change staged for a later day.
   public let pendingLimit: StagedAmount?
   public let spend: BudgetSpend
   /// The limit less what was spent, below zero once over; nil without a limit.
   public let leftMinor: Int64?
-  /// What the period would end at spending as it has per day so far, halves up; nil before a trip starts.
+  /// What the period would end at spending as it has per day so far, halves up; nil before a trip starts. A limit reduced for trips counts only the days
+  /// no trip covers, here and in `pace` and `safePerDayMinor`.
   public let projectedMinor: Int64?
   public let pace: BudgetPace
   /// What is left spread over the days left, today included, rounded down, so spending it never goes over: over the whole trip before it starts, nil
@@ -140,35 +163,31 @@ public struct BudgetPeriodStanding: Sendable, Hashable, Identifiable {
 
   init(budget: LiveBudget, period: BudgetPeriod, today: LocalDate, book: BudgetBook, converter: BudgetConverter) {
     let phase = BudgetPeriodPhase.of(period, today: today)
-    let limit = budget.limitMinor(for: period)
+    let limit = book.limit(of: budget, for: period)
+    let days = MeasuredDays(period, phase: phase, today: today, limit: limit, budgets: book.assignments.budgets)
     let spend = BudgetSpend.tally(book.expenses(of: budget.id, in: period)) { converter.amount(of: $0, in: budget.currency) }
     let history = BudgetHistory.make(budget: budget, before: period, today: today, book: book, converter: converter)
     self.budget = budget
     self.period = period
     self.phase = phase
-    limitMinor = limit
+    limitMinor = limit?.minor
+    self.limit = limit
     pendingLimit = budget.pendingLimit(on: today)
     self.spend = spend
-    leftMinor = limit.map { Int64(clamping: Int128($0) - Int128(spend.spentMinor)) }
-    projectedMinor = BudgetPace.elapsedDays(phase, days: period.span.dayCount).flatMap { elapsed in
-      elapsed > 0 ? Int64(clamping: Exact.roundHalfUp(Int128(spend.spentMinor) * Int128(period.span.dayCount), Int128(elapsed))) : nil
+    leftMinor = limit.map { Int64(clamping: Int128($0.minor) - Int128(spend.spentMinor)) }
+    projectedMinor = days.elapsed.flatMap { elapsed in
+      elapsed > 0 ? Int64(clamping: Exact.roundHalfUp(Int128(spend.spentMinor) * Int128(days.total), Int128(elapsed))) : nil
     }
-    pace = BudgetPace.of(spentMinor: spend.spentMinor, limitMinor: limit, phase: phase, days: period.span.dayCount)
-    safePerDayMinor = Self.safePerDay(left: leftMinor, pace: pace, phase: phase, days: period.span.dayCount)
+    pace = BudgetPace.of(spentMinor: spend.spentMinor, limitMinor: limit?.minor, days: days)
+    safePerDayMinor = Self.safePerDay(left: leftMinor, pace: pace, days: days)
     coverage = LoggingCoverage.of(period, today: today, covered: book.coveredDays)
     self.history = history
     oneOff = OneOffThreshold.resolve(budget: budget, period: period, on: today, today: today, history: history)
   }
 
-  private static func safePerDay(left: Int64?, pace: BudgetPace, phase: BudgetPeriodPhase, days: Int) -> Int64? {
-    guard let left, pace != .noLimit else { return nil }
+  private static func safePerDay(left: Int64?, pace: BudgetPace, days: MeasuredDays) -> Int64? {
+    guard let left, pace != .noLimit, let remaining = days.left else { return nil }
     if case .over = pace { return nil }
-    let remaining: Int
-    switch phase {
-    case .upcoming: remaining = days
-    case .current(_, let daysLeft): remaining = daysLeft
-    case .ended: return nil
-    }
     return remaining > 0 ? left / Int64(remaining) : nil
   }
 }

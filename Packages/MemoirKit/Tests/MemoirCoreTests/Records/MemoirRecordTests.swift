@@ -147,6 +147,26 @@ struct MemoirRecordTests {
     #expect(read.entry?.record.loggedZone == "Europe/Oslo")
   }
 
+  @Test func shouldKeepABudgetsTripReductionAndReadItAsOffWhenAbsent() async throws {
+    let store = try MemoirStore.openInMemory(.main)
+    let budget = BudgetRecord(
+      id: Self.id, name: "Dirhams", currency: try MemoirStoreFixture.currency("AED"), limitMinor: 800_000, period: .monthly,
+      createdOn: try MemoirStoreFixture.date("2026-11-01"), reducesForTrips: true)
+    try await roundTrip(budget, in: store)
+
+    var off = budget
+    off.reducesForTrips = false
+    #expect(off.members.values[BudgetField.reducesForTrips.rawValue] == nil, "written only while on, so a write that makes sure Home exists never turns it off")
+    _ = try await store.write { transaction in try BudgetRecord.edit(id: budget.id, in: &transaction) { $0.reducesForTrips = false } }
+    let read = try await store.read { transaction in try BudgetRecord.read(id: budget.id, in: transaction) }
+    #expect(read.entry?.record.reducesForTrips == false)
+
+    let home = BudgetRecord(id: HomeBudget.id, currency: try MemoirStoreFixture.currency("INR"), period: .monthly, createdOn: try MemoirStoreFixture.date("2026-11-01"))
+    try await roundTrip(home, in: store)
+    let absent = try await store.read { transaction in try BudgetRecord.read(id: HomeBudget.id, in: transaction) }
+    #expect(absent.entry?.record.reducesForTrips == false)
+  }
+
   @Test func shouldRemoveAndRestoreARecord() async throws {
     let store = try MemoirStore.openInMemory(.main)
     let meal = MealRecord(id: Self.id, date: try MemoirStoreFixture.date("2026-11-20"), name: "Soup", calories: 200, mealType: .known(.cooked), loggedAtMillis: 1)

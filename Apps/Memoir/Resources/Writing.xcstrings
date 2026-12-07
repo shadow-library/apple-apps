@@ -562,13 +562,13 @@
         }
       }
     },
-    "That period has already closed, so the trip’s last day can’t move across it.": {
+    "That period has already closed, so the trip can’t take in or give back its days.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That period has already closed, so the trip’s last day can’t move across it."
+            "value": "That period has already closed, so the trip can’t take in or give back its days."
           }
         }
       }

@@ -43,6 +43,12 @@ enum BudgetCopy {
     }
   }
 
+  /// What a limit reduced for the days on a trip was reduced from, and for how many days; nil while nothing reduces it.
+  static func reduction(_ limit: BudgetLimit, currency: CurrencyCode, locale: Locale) -> String? {
+    guard limit.isReduced else { return nil }
+    return String(localized: "Reduced from \(MoneyText.formatted(limit.fullMinor, currency, locale: locale)) for \(limit.tripDays) days on a trip", table: "Money")
+  }
+
   static func phase(_ standing: BudgetPeriodStanding, locale: Locale) -> String {
     switch standing.phase {
     case .upcoming(let days): String(localized: "Starts in \(days) days", table: "Money")
@@ -129,6 +135,7 @@ struct BudgetRowContent: Equatable, Identifiable, Sendable {
       tone = .danger
     }
     var details = [BudgetCopy.phase(standing, locale: locale)]
+    if let limit = standing.limit, let reduction = BudgetCopy.reduction(limit, currency: currency, locale: locale) { details.append(reduction) }
     if case .atRisk(.projectedOver) = standing.pace, let projected = standing.projectedMinor {
       details.append(String(localized: "On pace for \(money(projected))", table: "Money"))
     }
