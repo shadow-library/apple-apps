@@ -1,5 +1,4 @@
 import CoreGraphics
-import CoreText
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
@@ -20,34 +19,6 @@ enum IconError: Error, CustomStringConvertible {
     case .writeFailed(let path): "Could not write \(path)"
     }
   }
-}
-
-enum Mark {
-  /// The book of the web apps' icons (`platform/apps/web-novel-web/public/icons/icon.svg`), on its 512-unit grid with y pointing down. Its page
-  /// curl is redrawn as one half circle under the spine: the web path's curl crosses the cover's corner and leaves a lump at icon sizes.
-  case book
-  case letter(String)
-}
-
-struct Palette {
-  let top: String
-  let bottom: String
-  let ink: String
-  let darkTop: String
-  let darkBottom: String
-}
-
-struct AppIcon {
-  let app: String
-  let mark: Mark
-  let palette: Palette
-}
-
-enum Variant {
-  case light
-  case dark
-  case tinted
-  case mac
 }
 
 struct ColorTokens {
@@ -91,47 +62,208 @@ struct ColorTokens {
     }
   }
 
-  func color(_ name: String) throws(IconError) -> CGColor {
+  func color(_ name: String, alpha: CGFloat = 1) throws(IconError) -> CGColor {
     var current = name
     var seen: Set<String> = []
     while let value = values[current], seen.insert(current).inserted {
-      guard value.hasPrefix("{"), value.hasSuffix("}") else { return try Self.parse(value, token: name) }
+      guard value.hasPrefix("{"), value.hasSuffix("}") else { return try Self.parse(value, token: name, alpha: alpha) }
       current = String(value.dropFirst().dropLast())
     }
     throw .unknownToken(current)
   }
 
-  private static func parse(_ hex: String, token: String) throws(IconError) -> CGColor {
+  private static func parse(_ hex: String, token: String, alpha: CGFloat) throws(IconError) -> CGColor {
     guard hex.count == 7, hex.hasPrefix("#"), let rgb = UInt32(hex.dropFirst(), radix: 16) else { throw .invalidColor(hex, token: token) }
     let channel = { (shift: UInt32) in CGFloat((rgb >> shift) & 0xff) / 255 }
-    return CGColor(srgbRed: channel(16), green: channel(8), blue: channel(0), alpha: 1)
+    return CGColor(srgbRed: channel(16), green: channel(8), blue: channel(0), alpha: alpha)
   }
 }
 
-enum Geometry {
-  static let grid: CGFloat = 512
-  static let bookStroke: CGFloat = 36
-  /// The thinnest line, in pixels, a small Mac size keeps, so the book does not fade out at 16 and 32 points.
-  static let minimumStroke: CGFloat = 1.25
+enum Variant {
+  case light
+  case dark
+  case tinted
+  case mac
+}
+
+/// Which colour a shape takes; each variant resolves it (`Palette`), so one drawing serves light, dark, tinted and the Mac.
+enum Paint {
+  case ink
+  case secondary
+  case accent(light: String, dark: String, gray: CGFloat)
+  case glow(light: String, dark: String)
+}
+
+struct Shape {
+  let path: CGPath
+  let paint: Paint
+}
+
+struct Palette {
+  let backgroundTop: String
+  let backgroundBottom: String
+  let inkTop: String
+  let inkBottom: String
+  let secondary: String
+  let darkInkTop: String
+  let darkInkBottom: String
+  let darkSecondary: String
+}
+
+struct AppIcon {
+  let app: String
+  let palette: Palette
+  let shapes: [Shape]
+  /// A diagonal or open mark looks smaller than a solid one of the same box, so it is drawn larger to match its siblings.
+  var weight: CGFloat = 1
+}
+
+/// Every mark is drawn on a 1024-unit canvas with y pointing down, then fitted into `Layout.box` and centred.
+enum Draw {
+  static func roundedRect(_ rect: CGRect, radius: CGFloat) -> CGPath {
+    CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+  }
+
+  static func polygon(_ points: [CGPoint], rounding: CGFloat) -> CGPath {
+    let path = CGMutablePath()
+    path.addLines(between: points)
+    path.closeSubpath()
+    guard rounding > 0 else { return path }
+    return path.union(path.copy(strokingWithWidth: rounding * 2, lineCap: .round, lineJoin: .round, miterLimit: 10))
+  }
+
+  static func stroke(_ path: CGPath, width: CGFloat) -> CGPath {
+    path.copy(strokingWithWidth: width, lineCap: .round, lineJoin: .round, miterLimit: 10)
+  }
+
+  static func transformed(_ path: CGPath, _ transform: CGAffineTransform) -> CGPath {
+    var transform = transform
+    return path.copy(using: &transform) ?? path
+  }
+
+  static func sparkle(center: CGPoint, radius: CGFloat) -> CGPath {
+    let path = CGMutablePath()
+    let waist = radius * 0.18
+    let points = (0..<4).map { index -> (CGPoint, CGPoint) in
+      let angle = CGFloat(index) * .pi / 2 - .pi / 2
+      let tip = CGPoint(x: center.x + cos(angle) * radius, y: center.y + sin(angle) * radius)
+      let next = angle + .pi / 4
+      return (tip, CGPoint(x: center.x + cos(next) * waist, y: center.y + sin(next) * waist))
+    }
+    path.move(to: points[0].0)
+    for (index, point) in points.enumerated() {
+      let following = points[(index + 1) % 4].0
+      path.addQuadCurve(to: following, control: point.1)
+    }
+    path.closeSubpath()
+    return path
+  }
+}
+
+enum Marks {
+  /// Reader: two books standing and a third leaning on them, the reader's own shelf.
+  static func shelf() -> [Shape] {
+    let tall = CGRect(x: 300, y: 290, width: 112, height: 470)
+    let short = CGRect(x: 428, y: 362, width: 96, height: 398)
+    let lean = CGAffineTransform(translationX: 668, y: 760).rotated(by: -20 * .pi / 180)
+    let leaning = Draw.transformed(Draw.roundedRect(CGRect(x: 0, y: -432, width: 112, height: 432), radius: 20), lean)
+    let leaningBand = Draw.transformed(CGPath(rect: CGRect(x: 0, y: -380, width: 112, height: 22), transform: nil), lean)
+    return [
+      Shape(path: Draw.roundedRect(tall, radius: 20), paint: .ink),
+      Shape(path: Draw.roundedRect(short, radius: 20), paint: .ink),
+      Shape(path: leaning, paint: .ink),
+      Shape(path: CGPath(rect: CGRect(x: tall.minX, y: 344, width: tall.width, height: 40), transform: nil), paint: .accent(light: "red-500", dark: "red-400", gray: 0.55)),
+      Shape(path: CGPath(rect: CGRect(x: tall.minX, y: 680, width: tall.width, height: 18), transform: nil), paint: .secondary),
+      Shape(path: CGPath(rect: CGRect(x: short.minX, y: 412, width: short.width, height: 18), transform: nil), paint: .secondary),
+      Shape(path: CGPath(rect: CGRect(x: short.minX, y: 690, width: short.width, height: 18), transform: nil), paint: .secondary),
+      Shape(path: leaningBand, paint: .secondary),
+    ]
+  }
+
+  /// Novel Forge: a quill whose nib glows like metal on the forge.
+  static func quill() -> [Shape] {
+    let vane = CGMutablePath()
+    vane.move(to: CGPoint(x: 0, y: -150))
+    vane.addCurve(to: CGPoint(x: -64, y: -560), control1: CGPoint(x: -100, y: -270), control2: CGPoint(x: -118, y: -460))
+    vane.addCurve(to: CGPoint(x: 44, y: -660), control1: CGPoint(x: -30, y: -625), control2: CGPoint(x: 10, y: -660))
+    vane.addCurve(to: CGPoint(x: 76, y: -360), control1: CGPoint(x: 86, y: -610), control2: CGPoint(x: 108, y: -480))
+    vane.addCurve(to: CGPoint(x: 0, y: -150), control1: CGPoint(x: 56, y: -270), control2: CGPoint(x: 24, y: -190))
+    vane.closeSubpath()
+    let notches = [
+      Draw.polygon([CGPoint(x: -140, y: -300), CGPoint(x: -36, y: -352), CGPoint(x: -140, y: -330)], rounding: 0),
+      Draw.polygon([CGPoint(x: -150, y: -430), CGPoint(x: -44, y: -480), CGPoint(x: -150, y: -458)], rounding: 0),
+      Draw.polygon([CGPoint(x: 150, y: -440), CGPoint(x: 40, y: -505), CGPoint(x: 150, y: -470)], rounding: 0),
+    ]
+    let feather = notches.reduce(vane as CGPath) { $0.subtracting($1) }
+    let barrel = Draw.polygon([CGPoint(x: 0, y: 0), CGPoint(x: -20, y: -170), CGPoint(x: 20, y: -170)], rounding: 6)
+    let shaft = CGMutablePath()
+    shaft.move(to: CGPoint(x: 0, y: -160))
+    shaft.addQuadCurve(to: CGPoint(x: 30, y: -630), control: CGPoint(x: 2, y: -420))
+    let pose = CGAffineTransform(translationX: 412, y: 860).rotated(by: 34 * .pi / 180)
+    let tip = CGPoint(x: 0, y: 0).applying(pose)
+    let ember = CGRect(x: tip.x - 34, y: tip.y - 34, width: 68, height: 68)
+    return [
+      Shape(path: Draw.transformed(feather, pose), paint: .ink),
+      Shape(path: Draw.transformed(barrel, pose), paint: .ink),
+      Shape(path: Draw.transformed(Draw.stroke(shaft, width: 14), pose).intersection(Draw.transformed(feather, pose)), paint: .secondary),
+      Shape(path: CGPath(ellipseIn: ember.insetBy(dx: -90, dy: -90), transform: nil), paint: .glow(light: "amber-400", dark: "amber-300")),
+      Shape(path: CGPath(ellipseIn: ember, transform: nil), paint: .accent(light: "amber-400", dark: "amber-300", gray: 0.9)),
+      Shape(path: Draw.sparkle(center: CGPoint(x: tip.x - 96, y: tip.y - 40), radius: 46), paint: .accent(light: "amber-300", dark: "amber-200", gray: 0.9)),
+    ]
+  }
+
+  /// Memoir: a summit with a flag, the journey the owner records day by day.
+  static func summit() -> [Shape] {
+    let far = Draw.polygon([CGPoint(x: 540, y: 760), CGPoint(x: 712, y: 470), CGPoint(x: 880, y: 760)], rounding: 22)
+    let near = Draw.polygon([CGPoint(x: 190, y: 760), CGPoint(x: 498, y: 300), CGPoint(x: 806, y: 760)], rounding: 22)
+    let snow = Draw.polygon(
+      [CGPoint(x: 498, y: 300), CGPoint(x: 600, y: 452), CGPoint(x: 548, y: 428), CGPoint(x: 498, y: 470), CGPoint(x: 448, y: 428), CGPoint(x: 396, y: 452)],
+      rounding: 10)
+    let pole = Draw.roundedRect(CGRect(x: 487, y: 140, width: 22, height: 190), radius: 11)
+    let flag = Draw.polygon(
+      [CGPoint(x: 509, y: 150), CGPoint(x: 676, y: 150), CGPoint(x: 630, y: 200), CGPoint(x: 676, y: 250), CGPoint(x: 509, y: 250)], rounding: 10)
+    return [
+      Shape(path: far, paint: .secondary),
+      Shape(path: near, paint: .ink),
+      Shape(path: snow.intersection(near), paint: .accent(light: "neutral-white", dark: "neutral-white", gray: 1)),
+      Shape(path: pole, paint: .ink),
+      Shape(path: flag, paint: .accent(light: "green-500", dark: "green-400", gray: 0.85)),
+    ]
+  }
+
+  /// Catalog: four tiles of a design system.
+  static func tiles() -> [Shape] {
+    let side: CGFloat = 236
+    let gap: CGFloat = 44
+    let origin = (1024 - side * 2 - gap) / 2
+    func tile(_ column: CGFloat, _ row: CGFloat) -> CGPath {
+      Draw.roundedRect(CGRect(x: origin + column * (side + gap), y: origin + row * (side + gap), width: side, height: side), radius: 60)
+    }
+    return [
+      Shape(path: tile(0, 0), paint: .ink),
+      Shape(path: tile(1, 0), paint: .accent(light: "amber-400", dark: "amber-300", gray: 0.8)),
+      Shape(path: tile(0, 1), paint: .accent(light: "green-500", dark: "green-400", gray: 0.65)),
+      Shape(path: tile(1, 1), paint: .secondary),
+    ]
+  }
+}
+
+enum Layout {
+  static let canvas: CGFloat = 1024
+  /// The square the mark is fitted into, so every app's mark carries the same visual weight.
+  static let box: CGFloat = 600
+  /// The mark sits a little above centre, where the eye expects it.
+  static let opticalLift: CGFloat = 8
   /// Apple's macOS icon template: an 824-unit body on a 1024-unit canvas, its corners a continuous curve, with a soft shadow below.
   static let macBody: CGFloat = 824.0 / 1024
   static let macExponent: CGFloat = 5
-  static let macShadowOffset: CGFloat = 10.0 / 1024
-  static let macShadowBlur: CGFloat = 20.0 / 1024
-  static let macShadowAlpha: CGFloat = 0.3
 
-  static func book() -> CGPath {
-    let path = CGMutablePath()
-    path.move(to: CGPoint(x: 150, y: 366))
-    path.addLine(to: CGPoint(x: 150, y: 170))
-    path.addArc(tangent1End: CGPoint(x: 150, y: 118), tangent2End: CGPoint(x: 202, y: 118), radius: 52)
-    path.addLine(to: CGPoint(x: 362, y: 118))
-    path.addLine(to: CGPoint(x: 362, y: 394))
-    path.addLine(to: CGPoint(x: 178, y: 394))
-    path.addArc(tangent1End: CGPoint(x: 150, y: 394), tangent2End: CGPoint(x: 150, y: 366), radius: 28)
-    path.addArc(tangent1End: CGPoint(x: 150, y: 338), tangent2End: CGPoint(x: 178, y: 338), radius: 28)
-    path.addLine(to: CGPoint(x: 362, y: 338))
-    return path
+  static func fitted(_ shapes: [Shape], weight: CGFloat) -> [Shape] {
+    let bounds = shapes.filter { if case .glow = $0.paint { false } else { true } }.map(\.path.boundingBoxOfPath).reduce(CGRect.null) { $0.union($1) }
+    let scale = box * weight / max(bounds.width, bounds.height)
+    let transform = CGAffineTransform(translationX: canvas / 2, y: canvas / 2 - opticalLift).scaledBy(x: scale, y: scale)
+      .translatedBy(x: -bounds.midX, y: -bounds.midY)
+    return shapes.map { Shape(path: Draw.transformed($0.path, transform), paint: $0.paint) }
   }
 
   static func squircle(in rect: CGRect) -> CGPath {
@@ -164,29 +296,31 @@ struct Renderer {
     context.setShouldAntialias(true)
 
     let canvas = CGRect(x: 0, y: 0, width: size, height: size)
+    let body: CGRect
     switch variant {
     case .light:
-      try fill(canvas, clip: nil, top: icon.palette.top, bottom: icon.palette.bottom, in: context, app: icon.app)
-      try draw(icon, in: canvas, ink: .token(icon.palette.ink), context: context)
-    case .dark:
-      try draw(icon, in: canvas, ink: .gradient(icon.palette.darkTop, icon.palette.darkBottom), context: context)
-    case .tinted:
-      try draw(icon, in: canvas, ink: .white, context: context)
+      body = canvas
+      try background(of: icon, in: body, clip: nil, context: context)
+    case .dark, .tinted:
+      body = canvas
     case .mac:
-      let inset = size * (1 - Geometry.macBody) / 2
-      let body = canvas.insetBy(dx: inset, dy: inset)
-      let shape = Geometry.squircle(in: body)
+      let inset = size * (1 - Layout.macBody) / 2
+      body = canvas.insetBy(dx: inset, dy: inset)
+      let shape = Layout.squircle(in: body)
       context.saveGState()
-      context.setShadow(
-        offset: CGSize(width: 0, height: -size * Geometry.macShadowOffset), blur: size * Geometry.macShadowBlur,
-        color: CGColor(gray: 0, alpha: Geometry.macShadowAlpha))
+      context.setShadow(offset: CGSize(width: 0, height: -size * 10 / 1024), blur: size * 20 / 1024, color: CGColor(gray: 0, alpha: 0.3))
       context.addPath(shape)
-      context.setFillColor(try tokens.color(icon.palette.bottom))
+      context.setFillColor(try tokens.color(icon.palette.backgroundBottom))
       context.fillPath()
       context.restoreGState()
-      try fill(body, clip: shape, top: icon.palette.top, bottom: icon.palette.bottom, in: context, app: icon.app)
-      try draw(icon, in: body, ink: .token(icon.palette.ink), context: context)
+      try background(of: icon, in: body, clip: shape, context: context)
     }
+
+    context.saveGState()
+    context.translateBy(x: body.minX, y: body.maxY)
+    context.scaleBy(x: body.width / Layout.canvas, y: -body.width / Layout.canvas)
+    try mark(of: icon, variant: variant, unit: body.width / Layout.canvas, context: context)
+    context.restoreGState()
 
     let data = NSMutableData()
     guard let image = context.makeImage(), let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else {
@@ -197,74 +331,95 @@ struct Renderer {
     return data as Data
   }
 
-  private enum Ink {
-    case token(String)
-    case gradient(String, String)
-    case white
-  }
-
-  private func fill(_ rect: CGRect, clip: CGPath?, top: String, bottom: String, in context: CGContext, app: String) throws(IconError) {
-    guard
-      let space = CGColorSpace(name: CGColorSpace.sRGB),
-      let gradient = CGGradient(colorsSpace: space, colors: [try tokens.color(top), try tokens.color(bottom)] as CFArray, locations: [0, 1])
-    else { throw .renderFailed(app: app) }
+  private func background(of icon: AppIcon, in rect: CGRect, clip: CGPath?, context: CGContext) throws(IconError) {
     context.saveGState()
     if let clip {
       context.addPath(clip)
       context.clip()
     }
-    context.drawLinearGradient(gradient, start: CGPoint(x: rect.minX, y: rect.maxY), end: CGPoint(x: rect.maxX, y: rect.minY), options: [])
+    try linear([icon.palette.backgroundTop, icon.palette.backgroundBottom], from: CGPoint(x: rect.midX, y: rect.maxY), to: CGPoint(x: rect.midX, y: rect.minY), in: context)
+    let sheen = [CGColor(gray: 1, alpha: 0.16), CGColor(gray: 1, alpha: 0)] as CFArray
+    if let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: sheen, locations: [0, 1]) {
+      let center = CGPoint(x: rect.midX, y: rect.maxY + rect.height * 0.1)
+      context.drawRadialGradient(gradient, startCenter: center, startRadius: 0, endCenter: center, endRadius: rect.width * 0.75, options: [])
+    }
     context.restoreGState()
   }
 
-  private func draw(_ icon: AppIcon, in rect: CGRect, ink: Ink, context: CGContext) throws(IconError) {
-    let outline: CGPath
-    switch icon.mark {
-    case .book:
-      let scale = rect.width / Geometry.grid
-      let width = max(Geometry.bookStroke * scale, Geometry.minimumStroke) / scale
-      var transform = CGAffineTransform(translationX: rect.minX, y: rect.maxY).scaledBy(x: scale, y: -scale)
-      let stroked = Geometry.book().copy(strokingWithWidth: width, lineCap: .round, lineJoin: .round, miterLimit: 10)
-      guard let placed = stroked.copy(using: &transform) else { throw .renderFailed(app: icon.app) }
-      outline = placed
-    case .letter(let glyph):
-      guard let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, rect.width * 0.56, nil) else { throw .renderFailed(app: icon.app) }
-      let line = CTLineCreateWithAttributedString(NSAttributedString(string: glyph, attributes: [.init(kCTFontAttributeName as String): font]))
-      let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
-      let path = CGMutablePath()
-      for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
-        let count = CTRunGetGlyphCount(run)
-        var glyphs = [CGGlyph](repeating: 0, count: count)
-        var positions = [CGPoint](repeating: .zero, count: count)
-        CTRunGetGlyphs(run, CFRange(location: 0, length: count), &glyphs)
-        CTRunGetPositions(run, CFRange(location: 0, length: count), &positions)
-        for (glyph, position) in zip(glyphs, positions) {
-          let origin = CGAffineTransform(
-            translationX: rect.midX - bounds.width / 2 - bounds.minX + position.x, y: rect.midY - bounds.height / 2 - bounds.minY + position.y)
-          var placement = origin
-          if let shape = CTFontCreatePathForGlyph(font, glyph, &placement) { path.addPath(shape) }
+  private func mark(of icon: AppIcon, variant: Variant, unit: CGFloat, context: CGContext) throws(IconError) {
+    let shapes = Layout.fitted(icon.shapes, weight: icon.weight)
+    let solid = shapes.filter { if case .glow = $0.paint { false } else { true } }
+    if variant == .light || variant == .mac {
+      let silhouette = solid.map(\.path).reduce(CGMutablePath() as CGPath) { $0.union($1) }
+      context.saveGState()
+      context.setShadow(offset: CGSize(width: 0, height: -18 * unit), blur: 36 * unit, color: try tokens.color("indigo-950", alpha: 0.45))
+      context.addPath(silhouette)
+      context.setFillColor(try tokens.color(icon.palette.backgroundBottom))
+      context.fillPath()
+      context.restoreGState()
+    }
+    let silhouetteBounds = solid.map(\.path.boundingBoxOfPath).reduce(CGRect.null) { $0.union($1) }
+    for shape in shapes {
+      context.saveGState()
+      context.addPath(shape.path)
+      switch (shape.paint, variant) {
+      case (.ink, .tinted):
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fillPath()
+      case (.ink, .dark):
+        context.clip()
+        try linear([icon.palette.darkInkTop, icon.palette.darkInkBottom], over: silhouetteBounds, in: context)
+      case (.ink, _):
+        context.clip()
+        try linear([icon.palette.inkTop, icon.palette.inkBottom], over: silhouetteBounds, in: context)
+      case (.secondary, .tinted):
+        context.setFillColor(CGColor(gray: 0.5, alpha: 1))
+        context.fillPath()
+      case (.secondary, .dark):
+        context.setFillColor(try tokens.color(icon.palette.darkSecondary))
+        context.fillPath()
+      case (.secondary, _):
+        context.setFillColor(try tokens.color(icon.palette.secondary))
+        context.fillPath()
+      case (.accent(_, _, let gray), .tinted):
+        context.setFillColor(CGColor(gray: gray, alpha: 1))
+        context.fillPath()
+      case (.accent(_, let dark, _), .dark):
+        context.setFillColor(try tokens.color(dark))
+        context.fillPath()
+      case (.accent(let light, _, _), _):
+        context.setFillColor(try tokens.color(light))
+        context.fillPath()
+      case (.glow(let light, let dark), _):
+        context.beginPath()
+        let bounds = shape.path.boundingBoxOfPath
+        let base = variant == .tinted ? CGColor(gray: 1, alpha: 0.35) : try tokens.color(variant == .dark ? dark : light, alpha: 0.55)
+        let colors = [base, base.copy(alpha: 0) ?? base] as CFArray
+        if let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors, locations: [0, 1]) {
+          context.drawRadialGradient(
+            gradient, startCenter: CGPoint(x: bounds.midX, y: bounds.midY), startRadius: 0, endCenter: CGPoint(x: bounds.midX, y: bounds.midY),
+            endRadius: bounds.width / 2, options: [])
         }
       }
-      outline = path
+      context.restoreGState()
     }
-    context.saveGState()
-    context.addPath(outline)
-    switch ink {
-    case .token(let name):
-      context.setFillColor(try tokens.color(name))
-      context.fillPath()
-    case .white:
-      context.setFillColor(CGColor(gray: 1, alpha: 1))
-      context.fillPath()
-    case .gradient(let top, let bottom):
-      context.clip()
-      try fill(outline.boundingBoxOfPath, clip: nil, top: top, bottom: bottom, in: context, app: icon.app)
+  }
+
+  private func linear(_ names: [String], over rect: CGRect, in context: CGContext) throws(IconError) {
+    try linear(names, from: CGPoint(x: rect.midX, y: rect.minY), to: CGPoint(x: rect.midX, y: rect.maxY), in: context)
+  }
+
+  private func linear(_ names: [String], from start: CGPoint, to end: CGPoint, in context: CGContext) throws(IconError) {
+    var colors: [CGColor] = []
+    for name in names { colors.append(try tokens.color(name)) }
+    guard let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors as CFArray, locations: nil) else {
+      throw .renderFailed(app: names.joined(separator: ","))
     }
-    context.restoreGState()
+    context.drawLinearGradient(gradient, start: start, end: end, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
   }
 }
 
-enum Catalog {
+enum AssetCatalog {
   static let info = #"  "info" : {\#n    "author" : "xcode",\#n    "version" : 1\#n  }"#
 
   static let root = "{\n\(info)\n}\n"
@@ -316,14 +471,29 @@ enum Catalog {
 
 let icons = [
   AppIcon(
-    app: "NovelForge", mark: .book,
-    palette: Palette(top: "indigo-500", bottom: "indigo-700", ink: "on-accent", darkTop: "indigo-200", darkBottom: "indigo-400")),
+    app: "Reader",
+    palette: Palette(
+      backgroundTop: "indigo-700", backgroundBottom: "indigo-950", inkTop: "reader-paper-surface", inkBottom: "reader-paper-rule", secondary: "indigo-300",
+      darkInkTop: "reader-paper-surface", darkInkBottom: "reader-paper-rule", darkSecondary: "indigo-400"),
+    shapes: Marks.shelf()),
   AppIcon(
-    app: "Memoir", mark: .letter("M"),
-    palette: Palette(top: "success-solid", bottom: "green-800", ink: "success-on-solid", darkTop: "green-200", darkBottom: "green-400")),
+    app: "NovelForge",
+    palette: Palette(
+      backgroundTop: "indigo-500", backgroundBottom: "indigo-800", inkTop: "neutral-white", inkBottom: "indigo-100", secondary: "indigo-300",
+      darkInkTop: "indigo-100", darkInkBottom: "indigo-300", darkSecondary: "indigo-500"),
+    shapes: Marks.quill(), weight: 1.12),
   AppIcon(
-    app: "Reader", mark: .book,
-    palette: Palette(top: "indigo-500", bottom: "indigo-900", ink: "on-accent", darkTop: "indigo-300", darkBottom: "indigo-500")),
+    app: "Memoir",
+    palette: Palette(
+      backgroundTop: "indigo-400", backgroundBottom: "indigo-700", inkTop: "indigo-100", inkBottom: "indigo-200", secondary: "indigo-300",
+      darkInkTop: "indigo-200", darkInkBottom: "indigo-400", darkSecondary: "indigo-600"),
+    shapes: Marks.summit()),
+  AppIcon(
+    app: "Catalog",
+    palette: Palette(
+      backgroundTop: "neutral-700", backgroundBottom: "neutral-900", inkTop: "neutral-white", inkBottom: "indigo-100", secondary: "indigo-400",
+      darkInkTop: "indigo-100", darkInkBottom: "indigo-300", darkSecondary: "indigo-500"),
+    shapes: Marks.tiles()),
 ]
 
 func write(_ data: Data, to url: URL) throws(IconError) {
@@ -351,12 +521,12 @@ do {
     let catalog = root.appending(path: "Apps/\(icon.app)/Resources/Assets.xcassets")
     let set = catalog.appending(path: "AppIcon.appiconset")
     try clearImages(in: set)
-    try write(Data(Catalog.root.utf8), to: catalog.appending(path: "Contents.json"))
-    try write(Data(Catalog.appIconSet.utf8), to: set.appending(path: "Contents.json"))
+    try write(Data(AssetCatalog.root.utf8), to: catalog.appending(path: "Contents.json"))
+    try write(Data(AssetCatalog.appIconSet.utf8), to: set.appending(path: "Contents.json"))
     try write(try renderer.png(of: icon, variant: .light, side: 1024), to: set.appending(path: "AppIcon-1024.png"))
     try write(try renderer.png(of: icon, variant: .dark, side: 1024), to: set.appending(path: "AppIcon-dark-1024.png"))
     try write(try renderer.png(of: icon, variant: .tinted, side: 1024), to: set.appending(path: "AppIcon-tinted-1024.png"))
-    for side in Catalog.macPixelSizes {
+    for side in AssetCatalog.macPixelSizes {
       try write(try renderer.png(of: icon, variant: .mac, side: side), to: set.appending(path: "AppIcon-mac-\(side).png"))
     }
     print("Wrote \(set.path)")

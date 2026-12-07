@@ -23,7 +23,7 @@ description = "Regenerate the design-token Swift sources from Design/tokens.json
 run = "swift Scripts/generate-design-tokens.swift"
 
 [tasks.icons]
-description = "Redraw the app icons of Novel Forge, Memoir and Reader (iOS light, dark and tinted, and every Mac size) from Design/tokens.json"
+description = "Redraw every app's icon (iOS light, dark and tinted, and every Mac size) from Design/tokens.json"
 run = "swift Scripts/generate-app-icons.swift"
 
 [tasks."test:packages"]
