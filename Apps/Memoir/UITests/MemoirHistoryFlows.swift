@@ -22,6 +22,7 @@ nonisolated final class MemoirHistoryFlows: XCTestCase {
           let first = try XCTUnwrap(rows.first)
           try Self.expect(first.frame.minX >= window.minX, "the first row starts inside the window (minX \(first.frame.minX))")
           try Self.expect(first.frame.maxX <= window.maxX, "the first row ends inside the window (maxX \(first.frame.maxX))")
+          try Self.expect(first.frame.width >= 280, "the rows keep a readable width beside any sidebar (width \(first.frame.width))")
           let second = try XCTUnwrap(rows.dropFirst().first)
           try Self.expect(abs(second.frame.minX - first.frame.minX) < 1 && second.frame.minY > first.frame.minY, "the rows stack in one column")
           try Self.expect(context.element(ReflectAccessibilityID.historyFilterAll).frame.minX >= window.minX, "the filters start inside the window")

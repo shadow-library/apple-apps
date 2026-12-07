@@ -2,8 +2,7 @@ import ShadowDesignSystem
 import SwiftUI
 
 struct TodayColumnsLayout: Layout {
-  static let minimumMainColumn: CGFloat = 420
-  static let besideWidth = minimumMainColumn + Spacing.space5 + ShadowMetrics.inspector
+  static let besideWidth = MemoirColumns.besideWidth
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let width = proposal.width ?? Self.besideWidth

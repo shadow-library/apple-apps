@@ -23,9 +23,10 @@ private struct HistoryScreen: View {
   let context: MemoirScreenContext
   @State private var generation = 0
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @State private var screenWidth: CGFloat?
   @Environment(MemoirModules.self) private var modules: MemoirModules?
 
-  private var isWide: Bool { sizeClass != .compact }
+  private var isWide: Bool { sizeClass != .compact && MemoirColumns.fitsBeside(screenWidth: screenWidth) }
   private var moduleSelection: ModuleSelection { modules?.selection ?? .all }
 
   var body: some View {
@@ -47,6 +48,11 @@ private struct HistoryScreen: View {
       }
       .padding(Spacing.space4)
       .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      screenWidth = $0
     }
     .background(ShadowColor.surfaceApp)
     .searchable(text: $model.searchText, prompt: Text("Search everything you have logged", tableName: "Reflect"))

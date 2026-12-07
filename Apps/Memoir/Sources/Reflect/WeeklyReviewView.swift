@@ -21,6 +21,9 @@ private struct WeeklyReviewScreen: View {
   @State private var generation = 0
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(MemoirModules.self) private var modules: MemoirModules?
+  @State private var screenWidth: CGFloat?
+
+  private var isWide: Bool { sizeClass != .compact && MemoirColumns.fitsBeside(screenWidth: screenWidth) }
 
   private var moduleSelection: ModuleSelection { modules?.selection ?? .all }
 
@@ -40,6 +43,11 @@ private struct WeeklyReviewScreen: View {
       }
       .padding(Spacing.space4)
       .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      screenWidth = $0
     }
     .background(ShadowColor.surfaceApp)
     .navigationTitle(Text(MemoirDestination.weeklyReview.title))
@@ -76,7 +84,7 @@ private struct WeeklyReviewScreen: View {
         }
         .accessibilityElement(children: .contain)
       case .loaded(let review):
-        if sizeClass == .compact {
+        if !isWide {
           main(review)
           aside(review)
         } else {

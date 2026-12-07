@@ -60,5 +60,8 @@ struct TodayCopyTests {
   @Test("should keep the main column at least 420 pt wide beside the rail")
   func sizesTheBesideLayout() {
     #expect(TodayColumnsLayout.besideWidth - Spacing.space5 - ShadowMetrics.inspector == 420)
+    #expect(MemoirColumns.fitsBeside(screenWidth: TodayColumnsLayout.besideWidth + 2 * Spacing.space4))
+    #expect(!MemoirColumns.fitsBeside(screenWidth: 470), "an iPad in portrait beside its sidebar stacks")
+    #expect(MemoirColumns.fitsBeside(screenWidth: nil), "before it is measured")
   }
 }
