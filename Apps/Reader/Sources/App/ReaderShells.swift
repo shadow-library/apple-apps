@@ -13,7 +13,7 @@ struct ReaderTabShell: View {
     TabView(selection: $navigator.tab) {
       ForEach(ReaderSection.tabs) { section in
         Tab(value: section) {
-          stack(of: section)
+          stack(of: section).tabBarIdentifiers(ReaderSection.tabs.map { AppAccessibilityID.tab($0.rawValue) })
         } label: {
           Label(title: { Text(section.title) }, icon: { Image(systemName: section.systemImage) })
         }

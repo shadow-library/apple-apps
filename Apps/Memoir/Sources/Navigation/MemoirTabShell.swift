@@ -18,7 +18,7 @@ struct MemoirTabShell: View {
       TabView(selection: $navigator.tab) {
         ForEach(navigator.map.tabs) { tab in
           Tab(value: tab) {
-            stack(of: tab)
+            stack(of: tab).tabBarIdentifiers(navigator.map.tabs.map { NavigationAccessibilityID.tab($0.rawValue) })
           } label: {
             Label(title: { Text(navigator.map.title(of: tab)) }, icon: { Image(systemName: navigator.map.systemImage(of: tab)) })
           }

@@ -15,6 +15,7 @@ public struct AboutView: View {
   private let version: AppVersion
   private let links: [AboutLink]
   @Environment(\.diagnosticsSources) private var diagnostics
+  @ScaledMetric(relativeTo: .body) private var disclosureIconWidth = Spacing.space6
 
   public init(identity: AppIdentity, disclosures: [AboutDisclosure], version: AppVersion = AppVersion()) {
     self.identity = identity
@@ -56,7 +57,7 @@ public struct AboutView: View {
           Label {
             Text(disclosure.text).fixedSize(horizontal: false, vertical: true)
           } icon: {
-            Image(systemName: disclosure.systemImage).foregroundStyle(ShadowColor.textSecondary)
+            Image(systemName: disclosure.systemImage).foregroundStyle(ShadowColor.textSecondary).frame(width: disclosureIconWidth)
           }
         }
       }
