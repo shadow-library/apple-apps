@@ -85,7 +85,7 @@ struct UpdateEngineTests {
       let progress = ReadingProgressRecord(
         novel: novel, device: Fixture.device, position: anchor.position, furthest: FurthestPosition(chapter: chapter, fraction: anchor.fraction),
         updatedAtMillis: 1, deviceName: "iPad")
-      try await harness.stores.main.write { transaction in try progress.create(in: &transaction) }
+      _ = try await harness.stores.main.write { transaction in try progress.create(in: &transaction) }
 
       let revisedText = "# The Salt Road\n\nA gull cried.\n\nThe lamp flickered twice.\n\nThe tide came in."
       let second = Self.first.with {

@@ -769,12 +769,12 @@
         }
       }
     },
-    "Nothing leaves this device. You can turn on sync later.": {
+    "Your library stays on this device. Catalogs you add are still contacted. You can turn on sync later.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing leaves this device. You can turn on sync later."
+            "value": "Your library stays on this device. Catalogs you add are still contacted. You can turn on sync later."
           }
         }
       }

@@ -1,7 +1,8 @@
-# Release checklist: Novel Forge and Memoir
+# Release checklist: Novel Forge, Memoir and Shadow Reader
 
 What a store release needs from the owner, in the order it is done. The code builds and tests without any of it; every item here is a decision,
 an account step or a check on real devices that no agent can make. Tick each item and note the answer given, so the next release can reuse it.
+Sections 1 to 4 were written for Novel Forge and Memoir; section 5 adds what Shadow Reader needs on top of them.
 
 | Run | Value |
 | --- | ----- |
@@ -183,3 +184,59 @@ None blocks a TestFlight build; each changes what a reviewer or a first owner ma
   another device's newer log and grant XP twice; the home currency can be replaced by a later write from another device; tapping a reminder does
   not open its quest; a vault with Activity or Health routes cannot move to another storage; a job run iOS gave no background time keeps its
   lease up to 6 minutes after the app is suspended.
+
+## 5. Shadow Reader
+
+Shadow Reader (`Apps/Reader`, scheme `Reader`) goes through sections 1 and 2 like the other apps; what differs is below. It has no AI, no demo
+and no Health, and none of its screens has been run by automation yet, so its hardware checklist is the first real run of every screen.
+
+### Build and records
+
+- [ ] Archive with `-scheme Reader` for `generic/platform=iOS` and `generic/platform=macOS`, as in section 1.
+- [ ] App ID `com.shadow.apps.reader` with iCloud (CloudKit) and Push Notifications; iCloud container `iCloud.com.shadow.apps.reader`; the
+  `VaultObject` record type deployed to Production in its container too (section 2's CloudKit schema step, once per container).
+- [ ] App Store Connect record "Shadow Reader" (`Project.app(displayName:)` in `Apps/Reader/Project.swift`), both platforms, primary category
+  Books (`public.app-category.books` is already the Mac's `LSApplicationCategoryType`).
+- [ ] Final icon: replace the placeholder in `Apps/Reader/Resources/Assets.xcassets/AppIcon.appiconset` (opaque).
+- [ ] `.novel` files: Reader declares `com.shadow.apps.novelforge.novel` as an imported type and Novel Forge exports it. Check on a device with
+  only Reader installed and on one with both that a `.novel` file shows Reader's icon and "Open with Shadow Reader" (hardware checklist §2).
+
+### Decisions only the owner can make
+
+- [ ] App Privacy labels. Reader has no account, analytics, advertising or server of the developer's. It sends requests only to the catalogs the
+  owner adds (static files, a generic user agent and language, no device details, the owner's token for a private catalog); a catalog sees which
+  of its novels and chapters are fetched and the device's network address. Sync goes, encrypted on the device, to the owner's storage, and only the
+  library's state (works, progress, statuses, shelves, bookmarks, sources without tokens, settings), never downloaded text. Decide whether a
+  catalog counts as a third party under the labels; Share Diagnostics is as in section 3.
+- [ ] Age rating. Reader ships no content: it shows text and images from `.novel` files and catalogs the owner chooses. Answer the questionnaire's
+  user-generated and unrestricted-content questions with that in mind, and decide whether a curated default catalog should ever ship.
+- [ ] Export compliance: the same end-to-end sync encryption as the other apps (`ShadowSync`), plus HTTPS through the system.
+- [ ] Privacy policy and support URLs and a contact address in App Store Connect and in `AppIdentity.reader` (`ReaderIdentity.swift`); About shows
+  a row only once one is set. The policy must agree with `AboutDisclosure.reader` ("What leaves this device").
+- [ ] Update settings sync with the library (daily check, Wi-Fi only, notify, download automatically and its limit live in `rd_settings`). Decide
+  whether they should be per device before the first release, since moving them later changes what an owner's devices already agreed on.
+
+### Notes for App Review
+
+Reader has no demo and ships no novels, so App Review needs something to read. Host a sample catalog over HTTPS (publish one with
+`mise run catalog:publish`, or upload `Packages/ReaderKit/Fixtures/catalog/site-v1/` as is, to GitHub Pages or any static host; plain `http` is
+refused except on the device itself), check it with `mise run catalog:check`, and give its address in the notes. Draft:
+
+> **Shadow Reader.** On first launch choose where the library lives (iCloud or This Device Only). Open **Browse**, tap **Add Catalog**, enter
+> `<catalog address>` and add it (no token is needed). Open a novel, tap **Read Chapter 1** or **Download to This Device**, and read;
+> the reading screen's controls show on a tap in the middle of the page. The app also opens `.novel` files exported by Novel Forge (**Import a
+> Novel** in the empty library, Import Novel… in the Mac's File menu, or Open With).
+> Shadow Reader has no account and sends nothing to the developer; it asks only the catalogs you add for their files.
+
+- [ ] Sample catalog hosted, its address checked from a device, and the notes approved and entered.
+
+### Device checks and known follow-ups
+
+- [ ] [`hardware-checklist-reader.md`](hardware-checklist-reader.md): every screen on iPhone, iPad and Mac, VoiceOver and Dynamic Type, file
+  opening, catalogs with a token, downloads and updates, notifications, sync of progress and bookmarks between two devices, removal and Storage.
+- [ ] Its known limitations, of which these reach a first owner: catalog downloads run in the foreground only (no background `URLSession`), so a
+  long download on iPhone pauses when the app leaves the screen; the chapter list cannot tell a new chapter from a revised one (one "Updated" tag)
+  until a schema version records when a chapter first appeared; "Notify About New Chapters" reads as on from the first launch but notification
+  permission is asked only when the owner turns it on, so a new library is silent until then.
+- [ ] Catalog's token goldens: the Reader tokens added to `Design/tokens.json` change `Apps/Catalog/Goldens/macos/Tokens-light.png` and
+  `Tokens-dark.png`; run `mise run screenshots -- --golden check`, review, then `--golden accept` and commit them.

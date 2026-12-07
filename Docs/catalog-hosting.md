@@ -28,7 +28,7 @@ catalog.json                  { "name", "contact", "shardSize"?, "zipThreshold"?
 
 A chapter may open with front matter holding `id`, `title` and `number` (one `key: value` per line; a value starting with `"` is JSON). Without `id` the file name is used with its leading digits removed, so renumbering files does not change the chapter's identity. Without `title` the first `# Heading` is used. Without `number` the chapter's position is used. Ids are what readers diff on: set `id` explicitly for anything you might rename.
 
-Ids (novel and chapter) are restricted to `A-Z a-z 0-9 . _ ~ -`, at most 128 bytes, and a UUID suffix must be lower case. The script fails on any id that would otherwise change; it never rewrites one. Text fields (title, author, description, tags) are cleaned of control, zero-width and bidirectional characters and composed to NFC, and the script prints a warning for each field it changed. A title over 1,024 bytes or a description over 20,000 fails rather than being cut.
+Ids (novel and chapter) are restricted to `A-Z a-z 0-9 . _ ~ -`, start with a letter or digit, are at most 128 bytes, and a UUID suffix must be lower case. The script fails on any id that would otherwise change; it never rewrites one. Text fields (title, author, description, tags) are cleaned of control, zero-width and bidirectional characters and composed to NFC, and the script prints a warning for each field it changed. A title over 1,024 bytes or a description over 20,000 fails rather than being cut.
 
 ## Publishing
 
@@ -57,10 +57,15 @@ Options: `--now <instant>` fixes the clock (for tests), `--prune` deletes every 
 
 - Serve the files exactly as published: no `Content-Encoding`. Readers send `Accept-Encoding: identity`, and the index lists the size and SHA-256 of each file as served, so a host that recompresses or rewrites bodies breaks verification. Turn off minifiers and "auto optimize" features for the catalog.
 - Send a validator (`ETag` or `Last-Modified`). Readers check `index.json` and `updates.json` with `If-None-Match` / `If-Modified-Since` and expect `304`. GitHub Pages, Cloudflare R2 and S3 all do.
-- HTTPS only (plain `http` is accepted only for `localhost`). Redirects are followed only within the same origin and directory, at most 5.
+- HTTPS only (plain `http` is accepted only for a loopback host: `localhost`, `127.0.0.1`, `::1`). Redirects (301, 302, 303, 307, 308) are followed only
+  within the catalog's own origin and directory, at most 5; a redirect anywhere else fails the request before anything is sent there.
 - CORS is not needed: Reader is a native app, not a web page.
-- Range requests (`206`) let large downloads resume; hosts that support them need no setup.
+- Range requests (`206`) let large downloads resume, with `If-Range` carrying a strong `ETag` or the `Last-Modified` date; hosts that support them
+  need no setup, and a host that answers `200` simply restarts the file.
 - Any `Content-Type` is fine.
+- What a reader sends is only the path, `User-Agent: novel-catalog`, `Accept-Language: en`, `Accept-Encoding: identity`, the conditional headers
+  above and, for a private catalog, its token: no app name or version, no device details, no cookies, and never the reader's progress or bookmarks.
+  The host still sees each request's address and which files it asks for.
 
 ## Free hosting
 
@@ -89,6 +94,20 @@ Keep the token out of the catalog and of the URL. Rotate it by changing the chec
 | One chapter | 16 MiB |
 | One image | 32 MiB |
 | Paths | `A-Z a-z 0-9 . _ ~ - /` only, 512 bytes, no empty, `.` or `..` segment |
+| A bundle (`.novel`) a manifest names | 2 GiB |
+| Text | title, author and chapter titles 1,024 bytes; description 20,000 bytes; at most 64 tags of 64 bytes; revision 128 bytes of visible ASCII; language 35 bytes of `A-Z a-z 0-9 -` |
+| Access token | 4,096 bytes of RFC 6750 `b64token` characters |
+
+A file over its limit is refused, and a reader refuses a whole manifest with any bad chapter or a duplicate id. Beyond the contract, a library keeps
+less than a catalog may serve (`ImportLimits`); an update past these is shown as too large and is not downloaded:
+
+| What a library keeps | Limit |
+| --- | --- |
+| Chapters per novel | 20,000 |
+| One chapter | 2 MiB of Markdown |
+| Images per novel | 2,000, each at most 16 MiB |
+| One download (all new and revised files) | 256 MiB on the Mac, 128 MiB on iPhone and iPad |
+| Tags | 64, each cut to 100 characters |
 
 Bundles (a whole novel as one `.novel` file) are not produced by this script: a manifest may name one, but publishing writes none.
 

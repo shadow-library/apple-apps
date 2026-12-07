@@ -4,16 +4,18 @@ Every app that uses an API on Apple's required-reason list ships `Apps/<App>/Res
 folder copies it to the bundle root (`<App>.app/PrivacyInfo.xcprivacy` on iOS, `<App>.app/Contents/Resources/PrivacyInfo.xcprivacy` on the Mac).
 Catalog uses no listed API and ships none.
 
-Both manifests set `NSPrivacyTracking` to false with no tracking domains and leave `NSPrivacyCollectedDataTypes` empty: the developer collects
+The three manifests (Novel Forge, Memoir, Reader) set `NSPrivacyTracking` to false with no tracking domains and leave `NSPrivacyCollectedDataTypes` empty: the developer collects
 nothing. Writing and model requests go only to the provider the owner configured, under the owner's key, and the vault syncs only to a location the
 owner chose. Memoir also asks Frankfurter (`api.frankfurter.dev`) for the European Central Bank's daily exchange rates while "Fetch exchange
 rates" is on, sending only currency codes and a date under a generic user agent; that is neither tracking nor a tracking domain, so it adds no `NSPrivacyTrackingDomains`
-entry, and `URLSession` is not a required-reason API. The App Privacy answers in App Store Connect are the owner's to give and must agree with
+entry, and `URLSession` is not a required-reason API. Reader asks only the catalogs the owner added for their static files, with a generic user agent
+and language, no device details and, for a private catalog, that catalog's own token; a catalog is the owner's choice of source, not a tracking
+domain, so it adds none either. The App Privacy answers in App Store Connect are the owner's to give and must agree with
 these files.
 
 ## What links into each app
 
-ShadowKit, NovelForgeKit and MemoirKit link statically into the app binary, so their API use is the app's and is declared in the app's manifest.
+ShadowKit, NovelForgeKit, MemoirKit and ReaderKit link statically into the app binary, so their API use is the app's and is declared in the app's manifest.
 GRDB also links statically; its own `PrivacyInfo.xcprivacy` (declaring no API and no data) arrives in the app as `GRDB_GRDB.bundle`, and its sources
 call no listed API. SQLite is the system `libsqlite3`, outside the app binary.
 
@@ -44,6 +46,7 @@ record's metadata, not a file's). The reason codes are the ones Xcode's own `.xc
 | UserDefaults | `Packages/ShadowKit/Sources/ShadowAppShell/AI/AIServices.swift`, `Packages/ShadowKit/Sources/ShadowAppShell/Sync/Keys/RecoveryPhraseRecord.swift` | Memoir, Novel Forge, Reader |
 | UserDefaults | `Apps/Memoir/Sources/`: `AI/MemoirConsent.swift`, `Ask/AskView.swift`, `Data/MemoirDeviceDefaults.swift`, `Data/MemoirVaultDeletion.swift`, `Health/HealthEnvironment.swift`, `Hero/WithdrawalAcknowledgements.swift`, `Log/WeightModel.swift`, `Money/MemoirRates.swift`, `Reminders/ReminderDeviceSetting.swift`, `Reminders/RemindersSettingsView.swift`, `Shared/ComingBackDismissal.swift` | Memoir |
 | UserDefaults | `Apps/NovelForge/Sources/`: `Chapters/Finalize/FinalizeButton.swift`, `Shared/AIServices+NovelForge.swift`, `Worker/WorkerModel.swift`, `Worker/WorkerRecordAccess.swift` | Novel Forge |
+| UserDefaults | `Apps/Reader/Sources/`: `App/LibraryLocationModel.swift`, `App/ReaderDevice.swift`, `App/ReaderServices.swift`, `Library/LibraryContext.swift`, `Reader/ReaderPreferences.swift`, `Search/RecentSearches.swift` | Reader |
 
 ## The guard
 

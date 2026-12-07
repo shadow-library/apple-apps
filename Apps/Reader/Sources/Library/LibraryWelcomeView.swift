@@ -41,7 +41,9 @@ struct LibraryWelcomeView: View {
           .disabled(!isICloudAvailable)
           option(
             .thisDevice, title: Text("This Device Only", tableName: "Library"), systemImage: "iphone",
-            message: Text("Nothing leaves this device. You can turn on sync later.", tableName: "Library"), identifier: LibraryAccessibilityID.welcomeDevice)
+            message: Text("Your library stays on this device. Catalogs you add are still contacted. You can turn on sync later.", tableName: "Library"),
+            identifier: LibraryAccessibilityID.welcomeDevice
+          )
         }
         Button {
           guard let selection else { return }
