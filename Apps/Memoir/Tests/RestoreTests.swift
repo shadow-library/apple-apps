@@ -26,7 +26,7 @@ struct RestoreTests {
     let restored = try await target.open()
     let model = RestoreWorld.model(restored, in: target)
     let zip = try ZipArchive(contentsOf: archive.url, maximumBytes: MemoirImporter.maximumArchiveBytes, maximumEntries: 100)
-    #expect(zip.entries.values.contains { $0.method == 8 }, "the system's archive deflates, so the reader inflates")
+    #expect(zip.entries.values.contains { $0.isDeflated }, "the system's archive deflates, so the reader inflates")
 
     await model.refresh()
     #expect(model.isOffered)
@@ -323,7 +323,7 @@ struct ZipArchiveTests {
       maximumEntries: 10)
     #expect(try zip.contents(of: try #require(zip.entries["a.txt"]), maximumBytes: 100) == Self.hello)
     #expect(try zip.contents(of: try #require(zip.entries["b.txt"]), maximumBytes: 100) == Self.hello)
-    #expect(zip.entries["b.txt"]?.method == 8)
+    #expect(zip.entries["b.txt"]?.isDeflated == true)
     #expect(zip.entries["link"]?.isSymbolicLink == true)
   }
 

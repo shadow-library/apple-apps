@@ -40,6 +40,8 @@ public struct ZipArchive {
     public let isSymbolicLink: Bool
 
     public var isDirectory: Bool { name.hasSuffix("/") }
+
+    public var isDeflated: Bool { method == ZipArchive.deflated }
   }
 
   private static let endSignature: UInt32 = 0x0605_4b50
