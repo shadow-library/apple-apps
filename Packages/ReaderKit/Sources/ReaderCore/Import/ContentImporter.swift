@@ -26,14 +26,24 @@ public struct ContentImporter: Sendable {
   public let stores: ReaderStores
   private let limits: ImportLimits
   private let checkpoint: @Sendable (ImportStage) async throws(ContentWriteError) -> Void
+  private let clock: LibraryClock?
 
   public init(stores: ReaderStores) {
     self.init(stores: stores) { _ async throws(ContentWriteError) in }
   }
 
-  init(stores: ReaderStores, limits: ImportLimits = .standard, checkpoint: @escaping @Sendable (ImportStage) async throws(ContentWriteError) -> Void) {
+  /// Stamps a novel's first import at `clock` rather than the main store's wall clock, as a seed that must read the same on every run does.
+  public init(stores: ReaderStores, clock: @escaping LibraryClock) {
+    self.init(stores: stores, clock: clock) { _ async throws(ContentWriteError) in }
+  }
+
+  init(
+    stores: ReaderStores, limits: ImportLimits = .standard, clock: LibraryClock? = nil,
+    checkpoint: @escaping @Sendable (ImportStage) async throws(ContentWriteError) -> Void
+  ) {
     self.stores = stores
     self.limits = limits
+    self.clock = clock
     self.checkpoint = checkpoint
   }
 
@@ -147,7 +157,7 @@ public struct ContentImporter: Sendable {
 
   private func settleWork(_ package: ReadingPackage, coverThumb: BlobID?) async throws(ContentWriteError) {
     let novel = package.novel
-    let addedAt = Int64((stores.main.wallClock().timeIntervalSince1970 * 1_000).rounded(.down))
+    let addedAt = Int64(((clock?() ?? stores.main.wallClock()).timeIntervalSince1970 * 1_000).rounded(.down))
     let book: ReaderEntry<BookRecord>?
     do {
       book = try await stores.content.read { transaction in try BookRecord.read(key: .book(novel), in: transaction).entry }
