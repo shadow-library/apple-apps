@@ -51,7 +51,7 @@ final class SubscriptionForm {
       opening = nil
       name = ""
       amountText = ""
-      currency = options.home ?? MoneyOptions.referenceCurrencies[0]
+      currency = options.home ?? SettingsCurrencies.supported[0]
       frequency = .monthly
       customIntervalDays = SubscriptionCycle.defaultCustomIntervalDays
       nextDue = options.today

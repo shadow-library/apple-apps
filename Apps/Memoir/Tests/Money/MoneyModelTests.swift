@@ -76,6 +76,14 @@ struct MoneyModelTests {
     #expect(options.currencies(including: nil).first == MoneyFixture.euro, "the list still offers its currencies")
   }
 
+  @Test("should offer only the home currency and the enabled ones, and keep a saved expense's own")
+  func offersOnlyEnabledCurrencies() async throws {
+    let options = try await MoneyFixture.options(try await MoneyFixture.context(home: MoneyFixture.euro, enabled: [MoneyFixture.euro, MoneyFixture.krone]))
+
+    #expect(options.currencies(including: nil) == [MoneyFixture.euro, MoneyFixture.krone])
+    #expect(options.currencies(including: MoneyFixture.yen) == [MoneyFixture.yen, MoneyFixture.euro, MoneyFixture.krone])
+  }
+
   @Test("should leave an expense waiting for a rate out of the totals, count it, and show its rate as pending")
   func leavesRatePendingExpensesOut() async throws {
     let context = try await MoneyFixture.context()

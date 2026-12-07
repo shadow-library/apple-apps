@@ -6,14 +6,12 @@ import ShadowStore
 /// live budgets with each subscription's override, which the budget chip assigns from, savings, which an expense may draw on, and the budget periods
 /// that have settled, which a saved expense never moves into.
 nonisolated struct MoneyOptions: Sendable, Equatable {
-  static let referenceCurrencies: [CurrencyCode] = [
-    "EUR", "USD", "GBP", "NOK", "SEK", "DKK", "CHF", "JPY", "INR", "AED", "AUD", "CAD", "NZD", "SGD", "HKD", "PLN", "CZK", "ZAR", "BRL",
-  ].compactMap(CurrencyCode.init)
-
   let home: CurrencyCode?
   let enabled: [CurrencyCode]
   let categories: [CategoryEntry]
   let today: LocalDate
+  /// The day it is where this device is now, which a new expense is dated by default, since it is logged where it was spent.
+  let deviceToday: LocalDate
   let budgets: Budgets
   /// Each subscription's budget override, deleted subscriptions included, since their cycle expenses keep counting where it says.
   let subscriptionBudgets: [UUID: UUID]
@@ -26,6 +24,7 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
   static func load(_ context: MemoirScreenContext) async throws -> MoneyOptions {
     let today = try await context.today().date
     let now = context.clock.now()
+    let deviceToday = MoneyDates.localDate(millis: MemoirClock.millis(now), in: context.clock.deviceZone()) ?? today
     let (book, budgets, subscriptions, savings, settled) = try await context.stores.main.read { transaction in
       (
         try MoneyBook.load(from: transaction), try Budgets.live(in: transaction), try SubscriptionRecord.listing(in: transaction).entries.map(\.record),
@@ -36,7 +35,8 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
     var overrides = [UUID: UUID]()
     for subscription in subscriptions { overrides[subscription.id] = subscription.budget }
     return MoneyOptions(
-      home: book.settings?.defaultCurrency, enabled: book.settings?.enabledCurrencies ?? [], categories: categories, today: today, budgets: budgets,
+      home: book.settings?.defaultCurrency, enabled: book.settings?.enabledCurrencies ?? [], categories: categories, today: today, deviceToday: deviceToday,
+      budgets: budgets,
       subscriptionBudgets: overrides, savings: savings, settledPeriods: settled,
       refundedMinor: book.refundedMinor)
   }
@@ -45,9 +45,12 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
     try await stores.main.read { transaction in try Budgets.live(in: transaction) }
   }
 
+  /// The home currency and the ones enabled in Settings, with `current` first when an expense already holds another; every supported currency only
+  /// before the vault has a home currency.
   func currencies(including current: CurrencyCode?) -> [CurrencyCode] {
+    let offered = home.map { [$0] + enabled } ?? SettingsCurrencies.supported
     var ordered = [CurrencyCode]()
-    for code in [home].compactMap(\.self) + enabled + Self.referenceCurrencies where !ordered.contains(code) && MoneyText.exponent(of: code) != nil {
+    for code in offered where !ordered.contains(code) && MoneyText.exponent(of: code) != nil {
       ordered.append(code)
     }
     guard let current, !ordered.contains(current) else { return ordered }

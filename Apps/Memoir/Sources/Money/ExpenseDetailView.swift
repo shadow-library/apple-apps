@@ -190,6 +190,12 @@ struct ExpenseDetailView: View {
       }
       .accessibilityIdentifier(MoneyAccessibilityID.expenseDate)
       LabeledContent {
+        Text(verbatim: MoneyDates.logged(millis: expense.loggedAtMillis, zone: expense.loggedZone, device: model.context.clock.deviceZone(), locale: locale))
+      } label: {
+        Text("Logged", tableName: "Money")
+      }
+      .accessibilityIdentifier(MoneyAccessibilityID.expenseLogged)
+      LabeledContent {
         Text(verbatim: MoneyText.formatted(expense.amountMinor, expense.currency, locale: locale)).monospacedDigit()
       } label: {
         Text("Amount as entered", tableName: "Money")

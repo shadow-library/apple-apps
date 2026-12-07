@@ -80,6 +80,7 @@ public enum ExpenseField: String, MemoirField {
   case fromSavingsMinor = "from_savings_minor"
   case goal
   case cycle
+  case loggedZone = "logged_zone"
 }
 
 public enum ExpenseCycleMember: String, MemoirField {

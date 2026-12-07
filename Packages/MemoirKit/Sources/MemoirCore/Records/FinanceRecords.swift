@@ -128,7 +128,7 @@ public struct ExpenseCycleSeed: Hashable, Sendable, StoredValue {
 }
 
 /// `budget` overrides the budget the expense is counted in, `fromSavingsMinor` is the part paid from savings in the expense's currency and `goal` the
-/// savings goal it buys.
+/// savings goal it buys. `loggedZone` is the device's time zone identifier when it was logged, nil for one logged before it was kept or by a cycle.
 public struct ExpenseRecord: IdentifiedRecord, RemovableMemoirRecord {
   public static let kind = MemoirKind.expense
 
@@ -147,11 +147,12 @@ public struct ExpenseRecord: IdentifiedRecord, RemovableMemoirRecord {
   public var goal: UUID?
   public var cycle: ExpenseCycleSeed?
   public var loggedAtMillis: Int64
+  public var loggedZone: String?
 
   public init(
     id: UUID, amountMinor: Int64, currency: CurrencyCode, occurredOn: LocalDate, category: CategoryKey, merchant: String? = nil, note: String? = nil, receipt: UUID? = nil,
     rate: ExpenseRate? = nil, manualRate: ManualRate? = nil, budget: UUID? = nil, fromSavingsMinor: Int64? = nil, goal: UUID? = nil, cycle: ExpenseCycleSeed? = nil,
-    loggedAtMillis: Int64
+    loggedAtMillis: Int64, loggedZone: String? = nil
   ) {
     self.id = id
     self.amountMinor = amountMinor
@@ -168,6 +169,7 @@ public struct ExpenseRecord: IdentifiedRecord, RemovableMemoirRecord {
     self.goal = goal
     self.cycle = cycle
     self.loggedAtMillis = loggedAtMillis
+    self.loggedZone = loggedZone
   }
 
   /// A cycle's expense is written with its seed alone, so the amount, date and category follow the seed until an edit writes them.
@@ -178,7 +180,8 @@ public struct ExpenseRecord: IdentifiedRecord, RemovableMemoirRecord {
       occurredOn: try reader.required(.occurredOn, seed: cycle?.occurredOn), category: try reader.required(.category, seed: cycle?.category),
       merchant: try reader.optional(.merchant), note: try reader.optional(.note), receipt: try reader.optional(.receipt),
       rate: try reader.optional(.rate), manualRate: try reader.optional(.manualRate), budget: try reader.optional(.budget),
-      fromSavingsMinor: try reader.optional(.fromSavingsMinor), goal: try reader.optional(.goal), cycle: cycle, loggedAtMillis: try reader.required(.loggedAtMillis))
+      fromSavingsMinor: try reader.optional(.fromSavingsMinor), goal: try reader.optional(.goal), cycle: cycle, loggedAtMillis: try reader.required(.loggedAtMillis),
+      loggedZone: try reader.optional(.loggedZone))
   }
 
   public var members: RecordMembers<ExpenseField> {
@@ -197,6 +200,7 @@ public struct ExpenseRecord: IdentifiedRecord, RemovableMemoirRecord {
     members.put(.goal, goal)
     members.put(.cycle, cycle)
     members.put(.loggedAtMillis, loggedAtMillis)
+    members.put(.loggedZone, loggedZone)
     return members
   }
 }

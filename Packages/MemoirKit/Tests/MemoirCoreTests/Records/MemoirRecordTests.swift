@@ -125,6 +125,28 @@ struct MemoirRecordTests {
     #expect(read.entry?.record.currency == expense.currency)
   }
 
+  @Test func shouldKeepTheZoneAnExpenseWasLoggedInForGood() async throws {
+    let store = try MemoirStore.openInMemory(.main)
+    var expense = try expense()
+    expense.loggedZone = "Europe/Oslo"
+    let logged = expense
+    _ = try await store.write { transaction in try logged.create(in: &transaction) }
+
+    let refused = try await store.write { transaction -> String? in
+      do throws(MemoirRecordError) {
+        try ExpenseRecord.edit(id: logged.id, in: &transaction) { $0.loggedZone = "Asia/Tokyo" }
+        return nil
+      } catch {
+        guard case .firstWriterField(_, let field) = error else { return "unexpected \(error)" }
+        return field
+      }
+    }
+
+    #expect(refused == "logged_zone")
+    let read = try await store.read { transaction in try ExpenseRecord.read(id: logged.id, in: transaction) }
+    #expect(read.entry?.record.loggedZone == "Europe/Oslo")
+  }
+
   @Test func shouldRemoveAndRestoreARecord() async throws {
     let store = try MemoirStore.openInMemory(.main)
     let meal = MealRecord(id: Self.id, date: try MemoirStoreFixture.date("2026-11-20"), name: "Soup", calories: 200, mealType: .known(.cooked), loggedAtMillis: 1)

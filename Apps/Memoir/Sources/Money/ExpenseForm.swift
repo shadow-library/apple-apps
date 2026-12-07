@@ -53,9 +53,9 @@ final class ExpenseForm {
       amountText = ""
       rateText = ""
       originalRateText = ""
-      currency = options.home ?? options.currencies(including: nil).first ?? MoneyOptions.referenceCurrencies[0]
+      currency = options.home ?? options.currencies(including: nil).first ?? SettingsCurrencies.supported[0]
       category = MoneyBook.uncategorised ?? MoneyBook.builtInCategories[0]
-      occurredOn = options.today
+      occurredOn = options.deviceToday
       note = ""
       merchant = ""
       budget = BudgetPick(budgets: options.budgets, stored: nil)
@@ -105,7 +105,7 @@ final class ExpenseForm {
 
   var categories: [CategoryEntry] { options.categories(including: category) }
 
-  var latestDate: LocalDate { max(options.today, original?.occurredOn ?? options.today) }
+  var latestDate: LocalDate { max(options.today, options.deviceToday, original?.occurredOn ?? options.today) }
 
   var amount: Result<Int64, AmountInputRefusal> {
     do throws(AmountInputRefusal) {
@@ -300,7 +300,8 @@ final class ExpenseForm {
       let now = writer.clock.now()
       let expense = ExpenseRecord(
         id: UUID.v7(at: now), amountMinor: minor, currency: currency, occurredOn: occurredOn, category: category, merchant: Self.text(merchant), note: Self.text(note),
-        manualRate: manualRate, budget: budget?.override, fromSavingsMinor: fromSavings, goal: goal, loggedAtMillis: MemoirClock.millis(now))
+        manualRate: manualRate, budget: budget?.override, fromSavingsMinor: fromSavings, goal: goal, loggedAtMillis: MemoirClock.millis(now),
+        loggedZone: writer.clock.deviceZone().identifier)
       guard let receipt else {
         return try await writer.write { issuer, transaction in
           try BudgetPick.requireLive(moved, in: transaction)

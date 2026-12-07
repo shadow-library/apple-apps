@@ -21,9 +21,11 @@ enum MoneyFixture {
   nonisolated static let english = Locale(identifier: "en_US")
   nonisolated static let german = Locale(identifier: "de_DE")
 
-  static func context(home: CurrencyCode? = euro, enabled: [CurrencyCode] = [euro, krone], budgetMinor: Int64? = nil) async throws -> MemoirScreenContext {
+  static func context(
+    home: CurrencyCode? = euro, enabled: [CurrencyCode] = [euro, krone], budgetMinor: Int64? = nil, deviceZone: TimeZone = TestClock.utc
+  ) async throws -> MemoirScreenContext {
     let clock = TestClock(day: 0, minute: 720)
-    let context = try MemoirScreenContext.inMemory(clock: clock.memoir(deviceZone: TestClock.utc))
+    let context = try MemoirScreenContext.inMemory(clock: clock.memoir(deviceZone: deviceZone))
     guard let home else { return context }
     let settings = AccountSettingsRecord(
       defaultCurrency: home, enabledCurrencies: enabled, monthlyBudget: budgetMinor.map { MoneyAmount(amountMinor: $0, currency: home) })

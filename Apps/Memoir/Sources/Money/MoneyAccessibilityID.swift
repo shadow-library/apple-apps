@@ -114,6 +114,7 @@ nonisolated enum MoneyAccessibilityID {
   static let expenseNote = "memoir.money.expense.note"
   static let expenseMerchant = "memoir.money.expense.merchant"
   static let expenseDate = "memoir.money.expense.date"
+  static let expenseLogged = "memoir.money.expense.logged"
   static let expenseAmount = "memoir.money.expense.amount"
   static let expenseConverted = "memoir.money.expense.converted"
   static let expenseHistoryEmpty = "memoir.money.expense.history-empty"
@@ -340,6 +341,7 @@ nonisolated enum MoneyAccessibilityID {
     expenseNote,
     expenseMerchant,
     expenseDate,
+    expenseLogged,
     expenseAmount,
     expenseConverted,
     expenseHistoryEmpty,

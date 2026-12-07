@@ -12,6 +12,17 @@
         }
       }
     },
+    "%@ (%@, %@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%@, %@)"
+          }
+        }
+      }
+    },
     "%@ (no longer filling)": {
       "extractionState": "manual",
       "localizations": {
@@ -3456,6 +3467,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Log yesterday as no spend"
+          }
+        }
+      }
+    },
+    "Logged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged"
           }
         }
       }

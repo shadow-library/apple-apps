@@ -90,11 +90,25 @@ nonisolated enum MoneyDates {
 
   /// When a command was issued, at the offset it recorded.
   static func moment(millis: Int64, offsetMinutes: Int, locale: Locale) -> String {
-    let zone = TimeZone(secondsFromGMT: offsetMinutes * 60) ?? utc
+    moment(millis: millis, in: TimeZone(secondsFromGMT: offsetMinutes * 60) ?? utc, locale: locale)
+  }
+
+  static func moment(millis: Int64, in zone: TimeZone, locale: Locale) -> String {
     var calendar = locale.calendar
     calendar.timeZone = zone
     let style = Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale, calendar: calendar, timeZone: zone)
     return Date(timeIntervalSince1970: TimeInterval(millis) / 1000).formatted(style)
+  }
+
+  /// When an expense was logged, in the zone it was logged in, which is named only when this device is now in another; one logged before its zone was
+  /// kept reads in this device's zone.
+  static func logged(millis: Int64, zone identifier: String?, device: TimeZone, locale: Locale) -> String {
+    guard let identifier, identifier != device.identifier, let zone = TimeZone(identifier: identifier) else {
+      return moment(millis: millis, in: device, locale: locale)
+    }
+    let moment = moment(millis: millis, in: zone, locale: locale)
+    let offset = SettingsCopy.offset(minutes: zone.secondsFromGMT(for: Date(timeIntervalSince1970: TimeInterval(millis) / 1000)) / 60)
+    return String(localized: "\(moment) (\(SettingsCopy.zone(identifier)), \(offset))", table: "Money")
   }
 
   /// The date picker works in the device's zone; noon keeps a day whole across a daylight-saving change.
@@ -104,7 +118,17 @@ nonisolated enum MoneyDates {
   }
 
   static func localDate(_ date: Date) -> LocalDate? {
-    let parts = gregorian.dateComponents([.year, .month, .day], from: date)
+    localDate(date, calendar: gregorian)
+  }
+
+  static func localDate(millis: Int64, in zone: TimeZone) -> LocalDate? {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = zone
+    return localDate(Date(timeIntervalSince1970: TimeInterval(millis) / 1000), calendar: calendar)
+  }
+
+  private static func localDate(_ date: Date, calendar: Calendar) -> LocalDate? {
+    let parts = calendar.dateComponents([.year, .month, .day], from: date)
     guard let year = parts.year, let month = parts.month, let day = parts.day else { return nil }
     return LocalDate(year: year, month: month, day: day)
   }

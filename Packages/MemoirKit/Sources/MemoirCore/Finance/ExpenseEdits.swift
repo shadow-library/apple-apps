@@ -12,7 +12,7 @@ public enum ExpenseEdits {
   /// Creates the expense with its rate captured, refusing an amount of zero or past `AmountLimits` (an id held as a deleted expense comes back as it was, zero
   /// included), a typed rate past them, and a part paid from savings or a goal `SavingsWithdrawals` does not admit. An id already held as a
   /// deleted expense is created again: its fields take the new values, but the currency must be the one it was first written with (`FIN_006`), and it
-  /// keeps its first rate, logging time and cycle seed, which never change. It comes back without the receipt it had: the deletion purged that receipt's
+  /// keeps its first rate, logging time and zone and cycle seed, which never change. It comes back without the receipt it had: the deletion purged that receipt's
   /// record.
   @discardableResult
   public static func create(_ expense: ExpenseRecord, source: ExpenseSource = .manual, issuer: CommandIssuer, in transaction: inout WriteTransaction)
@@ -38,6 +38,7 @@ public enum ExpenseEdits {
       var recreated = expense
       recreated.rate = entry.record.rate
       recreated.loggedAtMillis = entry.record.loggedAtMillis
+      recreated.loggedZone = entry.record.loggedZone
       recreated.cycle = entry.record.cycle
       if recreated.receipt == entry.record.receipt { recreated.receipt = nil }
       let restored = recreated
@@ -184,6 +185,7 @@ public enum ExpenseEdits {
     if before.rate != after.rate { return .rate }
     if before.receipt != after.receipt { return .receipt }
     if before.loggedAtMillis != after.loggedAtMillis { return .loggedAtMillis }
+    if before.loggedZone != after.loggedZone { return .loggedZone }
     if before.cycle != after.cycle { return .cycle }
     return nil
   }

@@ -32,7 +32,39 @@ struct ExpenseFormTests {
     #expect(expense.merchant == nil)
     #expect(expense.category == MoneyFixture.food)
     #expect(expense.occurredOn == TestClock.day0)
+    #expect(expense.loggedZone == TestClock.utc.identifier)
     #expect(try await MoneyFixture.bodies(context) == [.expenseCreate(ExpenseCreation(id: id, occurredOn: expense.occurredOn))])
+  }
+
+  @Test("should date a new expense by the day where this device is, and keep that zone with it")
+  func datesByTheDevicesZone() async throws {
+    let context = try await MoneyFixture.context(deviceZone: try #require(TimeZone(identifier: "Pacific/Kiritimati")))
+    try await context.writer.issue(try TestQuests.zone("UTC"))
+    let options = try await MoneyFixture.options(context)
+    #expect(options.today == TestClock.day0, "the account's day stays in the account's zone")
+
+    let form = ExpenseForm(mode: .create, options: options, context: context, locale: MoneyFixture.english)
+    #expect(form.occurredOn == TestClock.day(1), "noon in UTC is two in the morning of the next day at UTC+14")
+    #expect(form.latestDate == TestClock.day(1))
+    form.amountText = "12"
+    let id = try #require(await form.save())
+
+    let expense = try #require(try await MoneyFixture.expenseEntries(context).first { $0.record.id == id }?.record)
+    #expect(expense.occurredOn == TestClock.day(1))
+    #expect(expense.loggedZone == "Pacific/Kiritimati")
+  }
+
+  @Test("should name the zone an expense was logged in only while this device is in another")
+  func namesTheLoggedZone() throws {
+    let millis = MemoirClock.millis(TestClock.date(day: 0, minute: 720))
+    let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+    let inTokyo = MoneyDates.moment(millis: millis, in: tokyo, locale: MoneyFixture.english)
+    let inUTC = MoneyDates.moment(millis: millis, in: TestClock.utc, locale: MoneyFixture.english)
+
+    #expect(MoneyDates.logged(millis: millis, zone: "Asia/Tokyo", device: tokyo, locale: MoneyFixture.english) == inTokyo)
+    #expect(MoneyDates.logged(millis: millis, zone: "Asia/Tokyo", device: TestClock.utc, locale: MoneyFixture.english) == "\(inTokyo) (Asia/Tokyo, UTC+09:00)")
+    #expect(MoneyDates.logged(millis: millis, zone: nil, device: TestClock.utc, locale: MoneyFixture.english) == inUTC, "logged before zones were kept")
+    #expect(MoneyDates.logged(millis: millis, zone: "Nowhere/Unknown", device: TestClock.utc, locale: MoneyFixture.english) == inUTC)
   }
 
   @Test("should refuse amounts past the currency's places, with none for the yen and three for the dinar")
