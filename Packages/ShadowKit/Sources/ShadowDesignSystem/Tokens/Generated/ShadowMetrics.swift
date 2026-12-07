@@ -45,6 +45,13 @@ nonisolated public enum ShadowMetrics {
   /// Narrowest column of an adaptive column layout: the widest iPhone screen, so sections designed for iPhone fit a column without new wraps.
   public static let columnMinWidth: CGFloat = 440
 
+  /// Width of a page's stacked primary actions on the Mac, centred, as Mac welcome and setup pages draw them; never stretched across the window.
+  public static let actionWidthMac: CGFloat = 240
+
+  /// Width of a page's stacked primary actions on iPad and other regular-width touch layouts, centred; compact iPhone layouts fill the readable
+  /// width.
+  public static let actionWidthRegular: CGFloat = 360
+
   public static let tokens: [ShadowScalarToken] = [
     ShadowScalarToken(name: "tap-target", value: tapTarget),
     ShadowScalarToken(name: "control-touch-sm", value: controlTouchSm),
@@ -60,5 +67,7 @@ nonisolated public enum ShadowMetrics {
     ShadowScalarToken(name: "inspector", value: inspector),
     ShadowScalarToken(name: "readable-width", value: readableWidth),
     ShadowScalarToken(name: "column-min-width", value: columnMinWidth),
+    ShadowScalarToken(name: "action-width-mac", value: actionWidthMac),
+    ShadowScalarToken(name: "action-width-regular", value: actionWidthRegular),
   ]
 }

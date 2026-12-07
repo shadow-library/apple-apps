@@ -91,6 +91,8 @@ struct LibraryWelcomeView: View {
         .controlSize(.large)
         .disabled(selection == nil)
         .accessibilityIdentifier(LibraryAccessibilityID.welcomeContinue)
+        .shadowActionWidth()
+        .frame(maxWidth: .infinity)
       }
       .padding(Spacing.space4)
       .frame(maxWidth: ShadowMetrics.readableWidth)

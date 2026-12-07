@@ -75,7 +75,11 @@ public struct ShadowWelcome<Actions: View>: View {
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
         }
-        actions.controlSize(.large)
+        VStack(spacing: Spacing.space3) {
+          actions
+        }
+        .controlSize(.large)
+        .shadowActionWidth()
       }
       .padding(.horizontal, Spacing.space6)
       .padding(.vertical, Spacing.space4)
