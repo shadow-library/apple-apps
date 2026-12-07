@@ -101,6 +101,26 @@ struct StoreStoredBytesTests {
     #expect(try await store.read { try $0.hasPendingChanges() } == false)
   }
 
+  @Test("should visit the current state without the change log's superseded values")
+  func shouldVisitStateWithoutHistory() async throws {
+    let store = try StoreFixture.open(Fixture.v2)
+    _ = try await store.write { transaction in try transaction.set(note, ["title": "first-value"]) }
+    _ = try await store.write { transaction in try transaction.set(note, ["title": "second-value"]) }
+
+    let state = try await store.read { transaction in
+      var texts: [String] = []
+      try transaction.forEachStateBytes { bytes in
+        texts.append(String(decoding: bytes, as: UTF8.self))
+        return true
+      }
+      return texts
+    }
+
+    #expect(state.contains { $0.contains("second-value") })
+    #expect(!state.contains { $0.contains("first-value") })
+    #expect(try await visited(store).contains { $0.contains("first-value") })
+  }
+
   @Test("should stop as soon as the visitor asks and report the last logged sequence")
   func shouldStopEarly() async throws {
     let store = try StoreFixture.open(Fixture.v2)

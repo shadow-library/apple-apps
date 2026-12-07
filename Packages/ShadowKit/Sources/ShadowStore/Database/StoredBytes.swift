@@ -8,7 +8,20 @@ enum StoredBytes {
     ("SELECT bytes FROM opaque_line WHERE scope = ?", [StateScope.vault.rawValue]), ("SELECT line FROM \(KernelSchema.changeLogTable)", []),
   ]
 
+  private static let stateSources: [(sql: String, arguments: StatementArguments)] = [
+    ("SELECT key, value FROM field_state", []), ("SELECT key, item FROM appended_item", []), ("SELECT key, item FROM revision", []),
+    ("SELECT bytes FROM foreign_record", []), ("SELECT bytes FROM opaque_line", []),
+  ]
+
   static func visit(_ db: Database, _ body: (Data) throws -> Bool) throws(StoreError) {
+    try visit(sources, in: db, body)
+  }
+
+  static func visitState(_ db: Database, _ body: (Data) throws -> Bool) throws(StoreError) {
+    try visit(stateSources, in: db, body)
+  }
+
+  private static func visit(_ sources: [(sql: String, arguments: StatementArguments)], in db: Database, _ body: (Data) throws -> Bool) throws(StoreError) {
     try StoreError.wrapping {
       for (sql, arguments) in sources {
         let rows = try db.storeFetchCursor(sql, arguments)
@@ -38,6 +51,12 @@ extension ReadTransaction {
   /// is not visited. Stops as soon as `body` returns false.
   public func forEachStoredBytes(_ body: (Data) throws -> Bool) throws(StoreError) {
     try StoredBytes.visit(database, body)
+  }
+
+  /// Every entity key, field value, appended item and revision of the vault state and of the own writes, and every record or line either holds that this
+  /// registry cannot read: what the store says now, without the change log's history of how it got there. Stops as soon as `body` returns false.
+  public func forEachStateBytes(_ body: (Data) throws -> Bool) throws(StoreError) {
+    try StoredBytes.visitState(database, body)
   }
 
   public func hasPendingChanges() throws(StoreError) -> Bool {
