@@ -19,7 +19,7 @@ struct MemoirTabShell: View {
   var body: some View {
     Group {
       if navigator.map.showsTabBar {
-        TabView(selection: $navigator.tab) {
+        TabView(selection: Binding(get: { navigator.tab }, set: { navigator.choose(tab: $0) })) {
           ForEach(navigator.map.tabs) { tab in
             Tab(value: tab) {
               stack(of: tab).tabBarIdentifiers(navigator.map.tabs.map { NavigationAccessibilityID.tab($0.rawValue) })

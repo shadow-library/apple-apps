@@ -61,6 +61,20 @@ final class MemoirNavigator {
     journalDraft.requestLeave { [weak self] in self?.selection = destination }
   }
 
+  /// A tab chosen again goes back to its root; unsaved journal text in its stack asks first.
+  func choose(tab chosen: MemoirTab) {
+    guard chosen == tab else {
+      tab = chosen
+      return
+    }
+    guard let stack = paths[chosen], !stack.isEmpty else { return }
+    guard stack.contains(.destination(.journal)), journalDraft.hasUnsavedText else {
+      paths[chosen] = []
+      return
+    }
+    journalDraft.requestLeave { [weak self] in self?.paths[chosen] = [] }
+  }
+
   func open(_ destination: MemoirDestination, pushing routes: [MemoirRoute] = [], addingMeal: Bool = false) {
     guard map.shows(destination) else { return }
     guard layout != .tabs, selection == .journal, destination != .journal, journalDraft.hasUnsavedText else {
@@ -116,7 +130,7 @@ final class MemoirNavigator {
     detailPath = map.kept(detailPath)
   }
 
-  /// The tab shown keeps its stack; a hidden tab's stack moves to the tab holding its first screen, or the first tab opens at its root.
+  /// The tab shown keeps its stack; a hidden tab's stack moves onto the stack of the tab holding its first screen, or the first tab opens at its root.
   private func fallBackInTabs() {
     let current = tab
     let stack = paths[current] ?? []
@@ -124,7 +138,7 @@ final class MemoirNavigator {
       paths[current] = map.stack(stack, in: current)
     } else if case .destination(let destination)? = map.kept(stack).first {
       tab = map.tab(of: destination)
-      paths[tab] = map.stack(stack, in: tab)
+      paths[tab] = map.stack((paths[tab] ?? []) + stack, in: tab)
     } else {
       tab = map.firstTab
     }

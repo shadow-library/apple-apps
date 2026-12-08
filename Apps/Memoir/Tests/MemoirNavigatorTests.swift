@@ -182,6 +182,48 @@ struct MemoirNavigatorTests {
     #expect(navigator.paths[.today] == nil)
   }
 
+  @Test("should go back to a tab's root when it is chosen again, keeping other tabs' stacks")
+  func popsChosenTabAgain() {
+    let navigator = MemoirNavigator(layout: .tabs)
+    navigator.paths[.money] = [Self.expense]
+    navigator.paths[.plan] = [.destination(.quests)]
+
+    navigator.choose(tab: .money)
+    #expect(navigator.tab == .money && navigator.paths[.money] == [Self.expense])
+
+    navigator.choose(tab: .money)
+    #expect(navigator.paths[.money, default: []].isEmpty)
+    #expect(navigator.paths[.plan] == [.destination(.quests)])
+  }
+
+  @Test("should ask before a tab chosen again drops unsaved journal text")
+  func asksBeforePoppingJournal() {
+    let navigator = MemoirNavigator(layout: .tabs)
+    navigator.tab = .reflect
+    navigator.push(.journal, in: .reflect)
+    navigator.journalDraft.text = "Kept"
+
+    navigator.choose(tab: .reflect)
+
+    #expect(navigator.journalDraft.isLeaveRequested)
+    #expect(navigator.paths[.reflect] == [.destination(.journal)])
+    navigator.journalDraft.cancelLeave()
+    navigator.journalDraft.clear()
+  }
+
+  @Test("should keep the receiving tab's stack under a hidden Today's moved stack")
+  func keepsReceivingStack() throws {
+    let navigator = MemoirNavigator(layout: .tabs)
+    navigator.paths[.money] = [.money(.budgets)]
+    navigator.tab = .today
+    navigator.push(.settings, in: .today)
+
+    navigator.modules = try selection([.money])
+
+    #expect(navigator.tab == .money)
+    #expect(navigator.paths[.money] == [.money(.budgets), .destination(.settings)])
+  }
+
   @Test("should open the first tab at its root when the hidden tab held only hidden places")
   func fallsBackToFirstTab() throws {
     let navigator = MemoirNavigator(layout: .tabs)
