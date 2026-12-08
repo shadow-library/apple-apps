@@ -598,15 +598,15 @@
       ],
       "memoir.budgets.consolidated" : [
         {
-          "element" : "Approximate: spending converts at each expense’s rate and limits at the latest rate, so the two can drift apart.",
+          "description" : "Contrast failed",
           "kind" : "contrast"
         },
         {
-          "element" : "Expenses",
+          "description" : "Contrast nearly passed",
           "kind" : "contrast"
         },
         {
-          "element" : "Ferry",
+          "element" : "1 expense waits for an exchange rate and is left out of these totals.",
           "kind" : "contrast"
         },
         {
@@ -614,23 +614,23 @@
           "kind" : "contrast"
         },
         {
+          "element" : "In EUR, without what was paid from savings. The line is each month’s limit.",
+          "kind" : "contrast"
+        },
+        {
           "element" : "Name something to save toward, and what your budgets leave unspent fills it month by month.",
           "kind" : "contrast"
         },
         {
-          "element" : "No spend today",
+          "element" : "Plan a Trip",
           "kind" : "contrast"
         },
         {
-          "element" : "This month · €0.00",
+          "element" : "memoir.money.game.covered",
           "kind" : "contrast"
         },
         {
-          "element" : "Uncategorized · Jun 15, 2026",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.money.game.no-spend.row.2026-06-13",
+          "element" : "memoir.money.game.no-spend.row.2026-06-14",
           "kind" : "contrast"
         },
         {
@@ -642,25 +642,17 @@
           "kind" : "contrast"
         },
         {
-          "element" : "€13.41",
+          "element" : "memoir.money.overview.trend-heading",
           "kind" : "contrast"
-        },
-        {
-          "element" : "≈ €2,036.40 left",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Expenses",
-          "kind" : "text-clipped"
         }
       ],
       "memoir.budgets.limit-refused" : [
         {
-          "element" : "A budget keeps its currency and kind. To use another, add a new budget.",
+          "description" : "Contrast failed",
           "kind" : "contrast"
         },
         {
-          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now €150.00.",
+          "description" : "Contrast nearly passed",
           "kind" : "contrast"
         },
         {
@@ -669,10 +661,6 @@
         },
         {
           "element" : "Limit",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Lowering a limit counts at once. Raising it waits for next month, unless it goes back up to the limit the month started with.",
           "kind" : "contrast"
         },
         {
@@ -688,11 +676,11 @@
           "kind" : "contrast"
         },
         {
-          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now €150.00.",
+          "element" : "One-off purchases",
           "kind" : "dynamic-type"
         },
         {
-          "element" : "One-off purchases",
+          "element" : "Reduce for days on a trip",
           "kind" : "dynamic-type"
         },
         {
@@ -718,11 +706,11 @@
       ],
       "memoir.budgets.limit-staging" : [
         {
-          "element" : "A budget keeps its currency and kind. To use another, add a new budget.",
+          "description" : "Contrast failed",
           "kind" : "contrast"
         },
         {
-          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now €1,152.00.",
+          "description" : "Contrast nearly passed",
           "kind" : "contrast"
         },
         {
@@ -734,11 +722,11 @@
           "kind" : "contrast"
         },
         {
-          "element" : "Lowering a limit counts at once. Raising it waits for next month, unless it goes back up to the limit the month started with.",
+          "element" : "One-off purchases",
           "kind" : "contrast"
         },
         {
-          "element" : "One-off purchases",
+          "element" : "Reduce for days on a trip",
           "kind" : "contrast"
         },
         {
@@ -748,10 +736,6 @@
         {
           "element" : "memoir.money.budget-form.save",
           "kind" : "contrast"
-        },
-        {
-          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now €1,152.00.",
-          "kind" : "dynamic-type"
         },
         {
           "element" : "Copenhagen weekend",
@@ -771,6 +755,10 @@
         },
         {
           "element" : "One-off purchases",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Reduce for days on a trip",
           "kind" : "dynamic-type"
         },
         {
@@ -816,7 +804,11 @@
       ],
       "memoir.budgets.one-monthly-per-currency" : [
         {
-          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold.",
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
           "kind" : "contrast"
         },
         {
@@ -824,19 +816,7 @@
           "kind" : "contrast"
         },
         {
-          "element" : "Every currency you use already has a monthly budget. Turn on another currency in Settings to add one.",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Limit",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Lowering a limit counts at once. Raising it waits for next month, unless it goes back up to the limit the month started with.",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "One-off purchases",
+          "element" : "Where an expense counts",
           "kind" : "contrast"
         },
         {
@@ -869,6 +849,10 @@
         },
         {
           "element" : "On track",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Reduce for days on a trip",
           "kind" : "dynamic-type"
         },
         {
@@ -906,19 +890,15 @@
       ],
       "memoir.budgets.pace" : [
         {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
           "element" : "16 days left in the month · DKK 250.00 a day to stay within",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "16 days left in the month · €56.25 a day to stay within",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "DKK 0.00 of DKK 4,000.00",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Danish kroner",
           "kind" : "contrast"
         },
         {
@@ -926,23 +906,19 @@
           "kind" : "contrast"
         },
         {
-          "element" : "Monthly · DKK",
+          "element" : "Plan a Trip",
           "kind" : "contrast"
         },
         {
-          "element" : "Name something to save toward, and what your budgets leave unspent fills it month by month.",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "On track",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.money.game.no-spend.row.2026-06-13",
+          "element" : "memoir.money.goals.card-add",
           "kind" : "contrast"
         },
         {
           "element" : "memoir.money.goals.card-manage",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.overview.trend-heading",
           "kind" : "contrast"
         },
         {
@@ -992,23 +968,51 @@
       ],
       "memoir.budgets.subscription-override" : [
         {
-          "element" : "16 days left in the month · DKK 250.00 a day to stay within",
+          "description" : "Contrast failed",
           "kind" : "contrast"
         },
         {
-          "element" : "Expenses",
+          "description" : "Contrast nearly passed",
           "kind" : "contrast"
         },
         {
-          "element" : "Goals",
+          "element" : "16 days left in the month · €92.91 a day to stay within",
           "kind" : "contrast"
         },
         {
-          "element" : "memoir.money.goals.card-add",
+          "element" : "Danish kroner",
           "kind" : "contrast"
         },
         {
-          "element" : "memoir.money.goals.card-manage",
+          "element" : "In EUR, without what was paid from savings. The line is each month’s limit.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Monthly · DKK",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "No spend today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "On track",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Saved under budget",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.no-spend.row.2026-06-13",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.overview.trend-heading",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "€13.41 of €1,500.00",
           "kind" : "contrast"
         },
         {
@@ -1076,7 +1080,7 @@
           "kind" : "contrast"
         },
         {
-          "element" : "+40 XP · +8 coins · €171.00 saved under budget",
+          "element" : "From Jun 1, 2026 · closed Jul 5",
           "kind" : "contrast"
         },
         {
@@ -1084,11 +1088,11 @@
           "kind" : "contrast"
         },
         {
-          "element" : "From May 1, 2026 · closed Jul 5",
+          "element" : "Home",
           "kind" : "contrast"
         },
         {
-          "element" : "Home",
+          "element" : "Too few days logged to judge",
           "kind" : "contrast"
         },
         {
@@ -1098,6 +1102,18 @@
         {
           "element" : "Within its limit and under a typical month",
           "kind" : "contrast"
+        },
+        {
+          "element" : "−17 coins · XP −40% until Aug 3",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.overview.spent.row.eur",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "description" : "Text clipped",
+          "kind" : "text-clipped"
         },
         {
           "element" : "+20 XP · +3 coins · €95.50 saved under budget",
@@ -1142,19 +1158,11 @@
       ],
       "memoir.close.money-streak" : [
         {
-          "element" : "+20 XP · +3 coins",
+          "element" : "+40 XP · +8 coins · €171.00 saved under budget",
           "kind" : "contrast"
         },
         {
-          "element" : "+20 XP · +3 coins · €95.50 saved under budget",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "From Apr 1, 2026 · closed May 4",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "From Mar 1, 2026 · closed Apr 4",
+          "element" : "From May 1, 2026 · closed Jun 7",
           "kind" : "contrast"
         },
         {
@@ -1166,29 +1174,33 @@
           "kind" : "contrast"
         },
         {
+          "element" : "Within its limit and under a typical month",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.overview.spent.row.eur",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "description" : "Text clipped",
+          "kind" : "text-clipped"
+        },
+        {
           "element" : "Search notes and merchants",
           "kind" : "text-clipped"
         }
       ],
       "memoir.close.month-closes-in-front" : [
         {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
           "element" : "+20 XP · +3 coins",
           "kind" : "contrast"
         },
         {
-          "element" : "+20 XP · +3 coins · €95.50 saved under budget",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "3",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "461 XP to level 4",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "59 / 520 XP",
+          "element" : "+40 XP · +8 coins · €171.00 saved under budget",
           "kind" : "contrast"
         },
         {
@@ -1196,11 +1208,11 @@
           "kind" : "contrast"
         },
         {
-          "element" : "From Apr 1, 2026 · closed May 4",
+          "element" : "From May 1, 2026 · closed Jun 4",
           "kind" : "contrast"
         },
         {
-          "element" : "From Feb 1, 2026 · closed Mar 4",
+          "element" : "Goals",
           "kind" : "contrast"
         },
         {
@@ -1220,7 +1232,7 @@
           "kind" : "contrast"
         },
         {
-          "element" : "lvl",
+          "element" : "Within its limit and under a typical month",
           "kind" : "contrast"
         },
         {
@@ -1228,11 +1240,7 @@
           "kind" : "contrast"
         },
         {
-          "element" : "memoir.money.goals.card-add",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.today.first-day.log-side-quest",
+          "element" : "memoir.money.goals.card-manage",
           "kind" : "contrast"
         },
         {
@@ -1246,6 +1254,10 @@
         {
           "element" : "memoir.today.first-day.create-quest",
           "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.overview.spent.row.eur",
+          "kind" : "sufficient-element-description"
         },
         {
           "element" : "+40 XP · +8 coins · €171.00 saved under budget",
@@ -1282,19 +1294,11 @@
           "kind" : "contrast"
         },
         {
-          "element" : "+20 XP · +3 coins · €95.50 saved under budget",
-          "kind" : "contrast"
-        },
-        {
           "element" : "+40 XP · +8 coins · €171.00 saved under budget",
           "kind" : "contrast"
         },
         {
           "element" : "Budgets closed",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "From Apr 1, 2026 · closed May 4",
           "kind" : "contrast"
         },
         {
@@ -1306,16 +1310,16 @@
           "kind" : "contrast"
         },
         {
-          "element" : "Within its limit",
-          "kind" : "contrast"
-        },
-        {
           "element" : "Within its limit and under a typical month",
           "kind" : "contrast"
         },
         {
           "element" : "memoir.today.hero-card.hero-link",
           "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.overview.spent.row.eur",
+          "kind" : "sufficient-element-description"
         },
         {
           "element" : "+40 XP · +8 coins · €171.00 saved under budget",
@@ -1434,19 +1438,11 @@
           "kind" : "contrast"
         },
         {
-          "element" : "Goals",
-          "kind" : "contrast"
-        },
-        {
           "element" : "Journal entry written",
           "kind" : "contrast"
         },
         {
           "element" : "Jun 15",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Name something to save toward, and what your budgets leave unspent fills it month by month.",
           "kind" : "contrast"
         },
         {
@@ -1462,7 +1458,7 @@
           "kind" : "contrast"
         },
         {
-          "element" : "memoir.money.goals.card-manage",
+          "element" : "memoir.money.game.no-spend.row.2026-06-22",
           "kind" : "contrast"
         },
         {
@@ -1494,6 +1490,10 @@
           "kind" : "dynamic-type"
         },
         {
+          "element" : "memoir.money.overview.spent.row.eur",
+          "kind" : "sufficient-element-description"
+        },
+        {
           "element" : "129 to level 3 · experience is never taken away",
           "kind" : "text-clipped"
         },
@@ -1512,27 +1512,11 @@
           "kind" : "contrast"
         },
         {
-          "element" : "28 days left in the month · On pace for €1,900.00 · €46.78 a day to stay within",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Expenses",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "From Feb 1, 2026 · closed Mar 4",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Goals",
+          "element" : "Budgets closed",
           "kind" : "contrast"
         },
         {
           "element" : "Home",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Name something to save toward, and what your budgets leave unspent fills it month by month.",
           "kind" : "contrast"
         },
         {
@@ -1548,20 +1532,28 @@
           "kind" : "contrast"
         },
         {
-          "element" : "memoir.money.goals.card-manage",
+          "element" : "memoir.money.game.home-in-danger",
           "kind" : "contrast"
         },
         {
-          "element" : "At risk: on pace to go over",
+          "element" : "memoir.money.game.saving-streak",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.overview.pending-note",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.overview.period-title",
           "kind" : "dynamic-type"
         },
         {
-          "element" : "Home",
-          "kind" : "dynamic-type"
+          "element" : "memoir.money.overview.spent.row.dkk",
+          "kind" : "sufficient-element-description"
         },
         {
-          "element" : "Monthly · EUR",
-          "kind" : "dynamic-type"
+          "element" : "memoir.money.overview.spent.row.eur",
+          "kind" : "sufficient-element-description"
         },
         {
           "element" : "+40 XP · +8 coins · €171.00 saved under budget",
@@ -1572,57 +1564,33 @@
           "kind" : "text-clipped"
         },
         {
-          "element" : "Home",
+          "element" : "Search notes and merchants",
           "kind" : "text-clipped"
         },
         {
-          "element" : "Monthly · EUR",
+          "element" : "Show total in EUR",
           "kind" : "text-clipped"
         },
         {
           "element" : "Within its limit and under a typical month",
           "kind" : "text-clipped"
+        },
+        {
+          "element" : "memoir.money.overview.period-title",
+          "kind" : "text-clipped"
         }
       ],
       "memoir.close.refund-after-close" : [
+        {
+          "description" : "Error Domain=com.apple.xcode.xctest.accessibilityAudit Code=-56 \"Audit failed to complete in time\" UserInfo={NSLocalizedDescription=Audit failed to complete in time}",
+          "kind" : "audit-unavailable"
+        },
         {
           "element" : "+20 XP · +3 coins",
           "kind" : "contrast"
         },
         {
-          "element" : "Available to draw: €1,766.50",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Bookshop on the Square",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Corner Café",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Food · May 5, 2026",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "From Feb 1, 2026 · closed Mar 4",
-          "kind" : "contrast"
-        },
-        {
           "element" : "Home",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Shopping · May 11, 2026",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Transit pass",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Transport · May 8, 2026",
           "kind" : "contrast"
         },
         {
@@ -1638,6 +1606,10 @@
           "kind" : "contrast"
         },
         {
+          "element" : "memoir.money.expense.logged",
+          "kind" : "contrast"
+        },
+        {
           "element" : "memoir.money.expense.merchant",
           "kind" : "contrast"
         },
@@ -1646,59 +1618,15 @@
           "kind" : "contrast"
         },
         {
-          "element" : "memoir.money.savings.live-month",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.money.savings.pace",
-          "kind" : "contrast"
-        },
-        {
           "element" : "€0.00",
           "kind" : "contrast"
-        },
-        {
-          "element" : "€103.40",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "€122.20",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "€65.80",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Home",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "Monthly · EUR",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "On track",
-          "kind" : "dynamic-type"
-        },
-        {
-          "description" : "Potentially inaccessible text",
-          "kind" : "element-detection"
         },
         {
           "element" : "+40 XP · +8 coins · €171.00 saved under budget",
           "kind" : "text-clipped"
         },
         {
-          "element" : "Expenses",
-          "kind" : "text-clipped"
-        },
-        {
           "element" : "From May 1, 2026 · closed Jun 7",
-          "kind" : "text-clipped"
-        },
-        {
-          "element" : "Monthly · EUR",
           "kind" : "text-clipped"
         },
         {
@@ -1712,19 +1640,15 @@
           "kind" : "contrast"
         },
         {
-          "element" : "+40 XP · +8 coins · €171.00 saved under budget",
-          "kind" : "contrast"
-        },
-        {
           "element" : "A budget closed over its limit",
           "kind" : "contrast"
         },
         {
-          "element" : "From Mar 1, 2026 · closed Apr 4",
+          "element" : "From Jun 1, 2026 · closed Jul 5",
           "kind" : "contrast"
         },
         {
-          "element" : "From May 1, 2026 · closed Jul 5",
+          "element" : "From Mar 1, 2026 · closed Apr 4",
           "kind" : "contrast"
         },
         {
@@ -1740,6 +1664,10 @@
           "kind" : "contrast"
         },
         {
+          "element" : "Too few days logged to judge",
+          "kind" : "contrast"
+        },
+        {
           "element" : "Within its limit",
           "kind" : "contrast"
         },
@@ -1749,6 +1677,10 @@
         },
         {
           "element" : "−17 coins",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "−17 coins · XP −40% until Aug 3",
           "kind" : "contrast"
         },
         {
@@ -1774,6 +1706,14 @@
         {
           "element" : "full",
           "kind" : "dynamic-type"
+        },
+        {
+          "element" : "memoir.money.overview.spent.row.eur",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "description" : "Text clipped",
+          "kind" : "text-clipped"
         },
         {
           "element" : "+20 XP · +3 coins · €95.50 saved under budget",
@@ -1822,6 +1762,14 @@
       ],
       "memoir.data.delete-vault" : [
         {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
           "element" : "Both statements need to be true before anything goes further.",
           "kind" : "contrast"
         },
@@ -1839,14 +1787,6 @@
         },
         {
           "element" : "Keys and connections",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Memoir stops syncing and leaves what it already sent where it is, so your other devices keep their data. Remove it with the storage’s own tools if you want it gone there too.",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Quests and history",
           "kind" : "contrast"
         },
         {
@@ -1898,53 +1838,21 @@
           "kind" : "dynamic-type"
         },
         {
-          "element" : "Just looking?",
-          "kind" : "text-clipped"
-        },
-        {
-          "element" : "Next Page",
-          "kind" : "text-clipped"
-        },
-        {
           "element" : "Notes",
-          "kind" : "text-clipped"
-        },
-        {
-          "element" : "Play",
           "kind" : "text-clipped"
         }
       ],
       "memoir.data.export-save" : [
         {
-          "element" : "Expenses",
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
           "kind" : "contrast"
         },
         {
           "element" : "Export Everything",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Logged actions",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Money",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Quests and history",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.data.contents.item.row.actions",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.data.contents.item.row.expenses",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.data.contents.item.row.quests",
           "kind" : "contrast"
         },
         {
@@ -2005,34 +1913,11 @@
         }
       ],
       "memoir.data.restore-offer" : [
-        {
-          "element" : "Just looking?",
-          "kind" : "text-clipped"
-        },
-        {
-          "element" : "Next Page",
-          "kind" : "text-clipped"
-        },
-        {
-          "element" : "Play",
-          "kind" : "text-clipped"
-        }
+
       ],
       "memoir.data.restore-round-trip" : [
         {
-          "element" : "Just looking?",
-          "kind" : "text-clipped"
-        },
-        {
           "element" : "Morning walk",
-          "kind" : "text-clipped"
-        },
-        {
-          "element" : "Next Page",
-          "kind" : "text-clipped"
-        },
-        {
-          "element" : "Play",
           "kind" : "text-clipped"
         }
       ],
@@ -2062,24 +1947,20 @@
       ],
       "memoir.features.meals-toggle" : [
         {
-          "element" : "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
+          "description" : "Contrast failed",
           "kind" : "contrast"
         },
         {
-          "element" : "memoir.navigation.log-hub.footer",
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
           "kind" : "contrast"
         },
         {
           "element" : "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
           "kind" : "dynamic-type"
-        },
-        {
-          "element" : "memoir.navigation.log-hub.footer",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "Morning walk",
-          "kind" : "text-clipped"
         }
       ],
       "memoir.features.money-off" : [
@@ -2144,10 +2025,6 @@
           "kind" : "text-clipped"
         },
         {
-          "element" : "Morning walk",
-          "kind" : "text-clipped"
-        },
-        {
           "element" : "Reminders",
           "kind" : "text-clipped"
         },
@@ -2158,60 +2035,16 @@
       ],
       "memoir.features.one-module" : [
         {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
           "element" : "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
           "kind" : "contrast"
         },
         {
-          "element" : "memoir.log.journal.save",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Bright",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "Flat",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "Good",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "Low",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "Steady",
-          "kind" : "dynamic-type"
-        },
-        {
           "element" : "Turning a feature off only hides it: nothing is deleted, and its data keeps syncing and stays in your exports. Turning Body off stops reading Apple Health and keeps Activity off iCloud.",
           "kind" : "dynamic-type"
-        },
-        {
-          "element" : "◈",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "◉",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "○",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "◍",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "✦",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "Write as much or as little as you like. One line counts.",
-          "kind" : "text-clipped"
         }
       ],
       "memoir.features.quests-off" : [
@@ -2270,11 +2103,7 @@
       ],
       "memoir.goals.bought" : [
         {
-          "element" : "+40 XP · +8 coins · €154.00 saved under budget",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "April 2026",
+          "element" : "+40 XP · +8 coins · €169.00 saved under budget",
           "kind" : "contrast"
         },
         {
@@ -2286,19 +2115,7 @@
           "kind" : "contrast"
         },
         {
-          "element" : "From Feb 1, 2026 · closed Mar 4",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "From Mar 1, 2026 · closed Apr 4",
-          "kind" : "contrast"
-        },
-        {
           "element" : "Home",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "May 2026",
           "kind" : "contrast"
         },
         {
@@ -2306,27 +2123,7 @@
           "kind" : "contrast"
         },
         {
-          "element" : "Within its limit",
-          "kind" : "contrast"
-        },
-        {
           "element" : "Within its limit and under a typical month",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.money.savings.live-month",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.money.savings.pace",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "€154.00",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "€169.00",
           "kind" : "contrast"
         },
         {
@@ -2395,10 +2192,6 @@
         },
         {
           "element" : "Up to 3 goals fill at once, in the order you put them. Buy or set one aside to start another.",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.money.expense-form.preview",
           "kind" : "contrast"
         },
         {
@@ -2543,10 +2336,6 @@
         },
         {
           "element" : "memoir.money.expense-form.cancel",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "memoir.money.expense-form.preview",
           "kind" : "dynamic-type"
         },
         {
@@ -2732,6 +2521,10 @@
           "kind" : "contrast"
         },
         {
+          "element" : "Level 3 · 0 XP earned",
+          "kind" : "contrast"
+        },
+        {
           "element" : "Money",
           "kind" : "contrast"
         },
@@ -2744,7 +2537,7 @@
           "kind" : "contrast"
         },
         {
-          "element" : "€321.56 spent across 7 expenses",
+          "element" : "Week at a glance",
           "kind" : "contrast"
         }
       ],
@@ -2760,68 +2553,12 @@
           "kind" : "contrast"
         },
         {
-          "element" : "DKK 24.00",
-          "kind" : "contrast"
-        },
-        {
           "element" : "Expense",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Saturday, June 13",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Sunday, June 14",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Today · Monday, June 15",
           "kind" : "contrast"
         },
         {
           "element" : "Transport",
           "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.reflect.history.filter.expense",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.reflect.history.filter.health",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.reflect.history.filter.hero",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.reflect.history.filter.journal",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.reflect.history.filter.meal",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.reflect.history.filter.quest",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.reflect.history.filter.recovery",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.reflect.history.filter.side-quest",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.reflect.history.filter.weight",
-          "kind" : "contrast"
-        },
-        {
-          "description" : "Potentially inaccessible text",
-          "kind" : "element-detection"
         },
         {
           "element" : "Expense",
@@ -2900,6 +2637,14 @@
       ],
       "memoir.journal.no-text" : [
         {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
           "element" : "Last 28 days · 0 written",
           "kind" : "contrast"
         },
@@ -2910,17 +2655,17 @@
         {
           "element" : "memoir.log.journal.save",
           "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.navigation.log-hub.footer",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.navigation.log-hub.footer",
-          "kind" : "dynamic-type"
         }
       ],
       "memoir.journal.unsaved-text" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
         {
           "element" : "Last 28 days · 0 written",
           "kind" : "contrast"
@@ -2939,10 +2684,6 @@
         },
         {
           "element" : "memoir.log.journal.save",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.navigation.log-hub.footer",
           "kind" : "contrast"
         },
         {
@@ -2971,10 +2712,6 @@
         },
         {
           "element" : "memoir.log.journal.cancel",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "memoir.navigation.log-hub.footer",
           "kind" : "dynamic-type"
         },
         {
@@ -3022,42 +2759,23 @@
 
       ],
       "memoir.onboarding.custom-modules" : [
-        {
-          "element" : "Next Page",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Restore the archive you exported from Memoir: everything in it comes back on this device, instead of setting up from the start.",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.onboarding.restore-offer.restore",
-          "kind" : "contrast"
-        }
+
       ],
       "memoir.onboarding.everything-no-limit" : [
         {
-          "element" : "Just looking?",
+          "element" : "memoir.money.game.no-spend.row.2026-06-13",
           "kind" : "contrast"
         },
         {
-          "element" : "Name something to save toward, and what your budgets leave unspent fills it month by month.",
+          "element" : "memoir.money.game.no-spend.row.2026-06-14",
           "kind" : "contrast"
         },
         {
-          "element" : "Play",
-          "kind" : "contrast"
+          "element" : "memoir.money.overview.spent.row.usd",
+          "kind" : "sufficient-element-description"
         },
         {
-          "element" : "Quests, money, journal, meals and body together.",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.onboarding.header.title",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Next Page",
+          "description" : "Text clipped",
           "kind" : "text-clipped"
         },
         {
@@ -3081,43 +2799,23 @@
         {
           "element" : "What shows",
           "kind" : "dynamic-type"
-        },
-        {
-          "element" : "Just looking?",
-          "kind" : "text-clipped"
-        },
-        {
-          "element" : "Next Page",
-          "kind" : "text-clipped"
-        },
-        {
-          "element" : "Play",
-          "kind" : "text-clipped"
         }
       ],
       "memoir.onboarding.money-only" : [
         {
-          "element" : "Just looking?",
+          "element" : "$0.00",
           "kind" : "contrast"
         },
         {
-          "element" : "Play",
+          "element" : "Available to draw: $1,500.00",
           "kind" : "contrast"
         },
         {
-          "element" : "Quests, money, journal, meals and body together.",
+          "element" : "Saved under budget",
           "kind" : "contrast"
         },
         {
           "element" : "What your monthly budgets left unspent when each month closed. It’s a tally to plan with, not money in an account.",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.money.savings.pace",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.onboarding.header.title",
           "kind" : "contrast"
         },
         {
@@ -3129,7 +2827,11 @@
           "kind" : "dynamic-type"
         },
         {
-          "element" : "Next Page",
+          "element" : "memoir.money.overview.spent.row.usd",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "Search notes and merchants",
           "kind" : "text-clipped"
         }
       ],
@@ -3165,11 +2867,27 @@
       ],
       "memoir.refunds.part-and-rest" : [
         {
-          "element" : "Goals",
+          "description" : "Contrast failed",
           "kind" : "contrast"
         },
         {
-          "element" : "Name something to save toward, and what your budgets leave unspent fills it month by month.",
+          "element" : "2 of 2 on track",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Budgets",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Jun 15, 2026 at 10:00 AM",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Saved under budget",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Spent this month",
           "kind" : "contrast"
         },
         {
@@ -3185,6 +2903,10 @@
           "kind" : "contrast"
         },
         {
+          "element" : "memoir.money.expense.logged",
+          "kind" : "contrast"
+        },
+        {
           "element" : "memoir.money.expense.note",
           "kind" : "contrast"
         },
@@ -3193,15 +2915,7 @@
           "kind" : "contrast"
         },
         {
-          "element" : "memoir.money.game.no-spend.row.2026-06-13",
-          "kind" : "contrast"
-        },
-        {
           "element" : "memoir.money.goals.card-add",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.money.goals.card-manage",
           "kind" : "contrast"
         },
         {
@@ -3233,8 +2947,8 @@
           "kind" : "element-detection"
         },
         {
-          "element" : "Search notes and merchants",
-          "kind" : "text-clipped"
+          "element" : "memoir.money.overview.spent.row.eur",
+          "kind" : "sufficient-element-description"
         },
         {
           "element" : "memoir.money.expense.refunded-badge-partial",
@@ -3243,23 +2957,15 @@
       ],
       "memoir.savings.card" : [
         {
-          "element" : "February 2026",
+          "element" : "Add up in EUR",
           "kind" : "contrast"
         },
         {
-          "element" : "From Jan 1, 2026 · closed Feb 4",
+          "element" : "Budgets",
           "kind" : "contrast"
         },
         {
-          "element" : "January 2026",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Nothing put aside",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "memoir.money.game.covered",
+          "element" : "Goals",
           "kind" : "contrast"
         },
         {
@@ -3267,12 +2973,16 @@
           "kind" : "contrast"
         },
         {
-          "element" : "memoir.money.savings.borrowing",
+          "element" : "memoir.money.goals.card-manage",
           "kind" : "contrast"
         },
         {
-          "description" : "Potentially inaccessible text",
-          "kind" : "element-detection"
+          "element" : "memoir.money.overview.budgets-manage",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.savings.borrowing",
+          "kind" : "contrast"
         },
         {
           "element" : "Weekend in Lisbon",
@@ -3284,10 +2994,6 @@
       ],
       "memoir.savings.pay-from-savings" : [
         {
-          "description" : "Error Domain=com.apple.xcode.xctest.accessibilityAudit Code=-56 \"Audit failed to complete in time\" UserInfo={NSLocalizedDescription=Audit failed to complete in time}",
-          "kind" : "audit-unavailable"
-        },
-        {
           "description" : "Contrast failed",
           "kind" : "contrast"
         },
@@ -3296,7 +3002,35 @@
           "kind" : "contrast"
         },
         {
+          "element" : "0% saved",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "16 days left in the month",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "60% saved",
+          "kind" : "contrast"
+        },
+        {
           "element" : "Buys a goal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Copenhagen weekend",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "DKK 522.00 of DKK 2,500.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Headphones",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "On track",
           "kind" : "contrast"
         },
         {
@@ -3308,11 +3042,23 @@
           "kind" : "contrast"
         },
         {
+          "element" : "Trip, Jun 12 – Jun 18, 2026 · DKK",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "around November 2026",
+          "kind" : "contrast"
+        },
+        {
           "element" : "memoir.money.expense-form.cancel",
           "kind" : "contrast"
         },
         {
           "element" : "memoir.money.expense-form.save",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "€3,437.50 of €1,500.00",
           "kind" : "contrast"
         },
         {
@@ -3329,6 +3075,18 @@
         },
         {
           "element" : "Buys a goal",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Home",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Over by €1,937.50",
           "kind" : "dynamic-type"
         },
         {
@@ -3360,29 +3118,33 @@
           "kind" : "text-clipped"
         },
         {
+          "element" : "Home",
+          "kind" : "text-clipped"
+        },
+        {
+          "element" : "Monthly · EUR",
+          "kind" : "text-clipped"
+        },
+        {
           "element" : "Uncategorized",
           "kind" : "text-clipped"
         }
       ],
       "memoir.savings.refund-returns" : [
         {
-          "description" : "Contrast failed",
-          "kind" : "contrast"
-        },
-        {
           "description" : "Contrast nearly passed",
           "kind" : "contrast"
         },
         {
-          "element" : "100% saved",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Expenses",
-          "kind" : "contrast"
-        },
-        {
           "element" : "Goals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "New bike",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Plan a Trip",
           "kind" : "contrast"
         },
         {
@@ -3402,7 +3164,7 @@
           "kind" : "contrast"
         },
         {
-          "element" : "reached",
+          "element" : "€670.00 of €1,500.00",
           "kind" : "contrast"
         },
         {
@@ -3510,11 +3272,7 @@
           "kind" : "contrast"
         },
         {
-          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now €1,152.00.",
-          "kind" : "contrast"
-        },
-        {
-          "element" : "Available to draw: €2,084.00",
+          "element" : "16 days left in the month · €60.15 a day to stay within",
           "kind" : "contrast"
         },
         {
@@ -3522,11 +3280,23 @@
           "kind" : "contrast"
         },
         {
-          "element" : "Expenses",
+          "element" : "Copenhagen weekend",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "DKK 622.00 of DKK 2,500.00",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Headphones",
           "kind" : "contrast"
         },
         {
           "element" : "Home",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "In EUR, without what was paid from savings. The line is each month’s limit.",
           "kind" : "contrast"
         },
         {
@@ -3550,7 +3320,15 @@
           "kind" : "contrast"
         },
         {
+          "element" : "Trip, Jun 12 – Jun 18, 2026 · DKK",
+          "kind" : "contrast"
+        },
+        {
           "element" : "What your monthly budgets left unspent when each month closed. It’s a tally to plan with, not money in an account.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "around October 2026",
           "kind" : "contrast"
         },
         {
@@ -3570,6 +3348,10 @@
           "kind" : "contrast"
         },
         {
+          "element" : "memoir.money.savings.pace",
+          "kind" : "contrast"
+        },
+        {
           "element" : "€584.00",
           "kind" : "contrast"
         },
@@ -3579,10 +3361,6 @@
         },
         {
           "description" : "Dynamic Type font sizes are unsupported",
-          "kind" : "dynamic-type"
-        },
-        {
-          "element" : "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now €1,152.00.",
           "kind" : "dynamic-type"
         },
         {
@@ -3623,6 +3401,10 @@
         },
         {
           "element" : "Receipt Photo",
+          "kind" : "dynamic-type"
+        },
+        {
+          "element" : "Reduce for days on a trip",
           "kind" : "dynamic-type"
         },
         {
@@ -3700,12 +3482,12 @@
           "kind" : "contrast"
         },
         {
-          "element" : "memoir.money.budget-form.cancel",
+          "element" : "memoir.money.budget-form.save",
           "kind" : "contrast"
         },
         {
-          "element" : "memoir.money.budget-form.save",
-          "kind" : "contrast"
+          "element" : "First day",
+          "kind" : "dynamic-type"
         },
         {
           "element" : "Last day",
@@ -3735,6 +3517,10 @@
       "memoir.trips.start-window" : [
         {
           "element" : "An expense counts in the budget you choose for it. Otherwise it counts in a trip whose dates cover it, then in the monthly budget of its currency, and then in Home, converted.",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "Where an expense counts",
           "kind" : "contrast"
         },
         {
