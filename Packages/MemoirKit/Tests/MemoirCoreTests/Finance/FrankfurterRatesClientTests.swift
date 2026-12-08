@@ -144,4 +144,17 @@ struct FrankfurterRatesClientTests {
     #expect(ledger.rates == [FxRateRecord(base: Self.nok, quote: Self.eur, date: friday, rate: MoneyReadsFixture.decimal("0.093301"))])
     #expect(ledger.converter?.homeAmount(of: try #require(ledger.expenses.first)) == .converted(933))
   }
+
+  @Test func shouldPublishAWorkingDaysRatesAtFourInFrankfurtAndNoneOnAWeekend() throws {
+    let tuesday = try #require(LocalDate(isoString: "2026-12-08"))
+    let publication = try #require(FrankfurterRatesClient.publication(of: tuesday))
+    #expect(publication == Date(timeIntervalSince1970: 1_796_742_000), "15:00 UTC, which is 16:00 in Frankfurt in winter")
+    let july = try #require(LocalDate(isoString: "2026-07-07"))
+    let summer = try #require(FrankfurterRatesClient.publication(of: july))
+    #expect(summer == Date(timeIntervalSince1970: 1_783_432_800), "14:00 UTC, which is 16:00 in Frankfurt in summer")
+    let saturday = try #require(LocalDate(isoString: "2026-12-12"))
+    let sunday = try #require(LocalDate(isoString: "2026-12-13"))
+    #expect(FrankfurterRatesClient.publication(of: saturday) == nil)
+    #expect(FrankfurterRatesClient.publication(of: sunday) == nil)
+  }
 }

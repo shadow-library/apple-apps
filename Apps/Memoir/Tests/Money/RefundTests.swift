@@ -173,7 +173,7 @@ struct RefundTests {
     let listing = try await MoneyFixture.loaded(list.list.listing, "four rows") { $0.rows.total == 4 }
     func content(_ note: String) throws -> ExpenseRowContent {
       let row = try #require(listing.rows.items.first { $0.expense.note == note })
-      return ExpenseRowContent(row, home: listing.home, categoryName: { MoneyLabels.categoryName($0) }, locale: MoneyFixture.english)
+      return ExpenseRowContent(row, categoryName: { MoneyLabels.categoryName($0) }, locale: MoneyFixture.english)
     }
     #expect(try content("Partly").refund == "Refunded €5.00")
     #expect(try content("Fully").refund == "Refunded")

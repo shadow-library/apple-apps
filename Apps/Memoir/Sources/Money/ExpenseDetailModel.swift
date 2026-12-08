@@ -25,6 +25,7 @@ final class ExpenseDetailModel {
   let id: UUID
   let history = MoneyFeed<ExpenseHistory>()
   let book = MoneyFeed<MoneyBook>()
+  let budgetBook = MoneyFeed<BudgetBook>()
   /// Every budget record, deleted ones included, so a change of budget in the history names the budget it left.
   let budgets = MoneyFeed<[BudgetRecord]>()
   private var recordedDeletion: Deletion?
@@ -44,7 +45,8 @@ final class ExpenseDetailModel {
     async let expense: Void = history.consume(MoneyReads.observeHistory(of: id, in: stores)) { [weak self] history in self?.settle(history) }
     async let money: Void = book.consume(stores.main.observeReads { transaction in try MoneyBook.load(from: transaction) })
     async let budgetRecords: Void = budgets.consume(stores.main.observeReads { transaction in try BudgetRecord.listing(in: transaction).entries.map(\.record) })
-    _ = await (expense, money, budgetRecords)
+    async let standings: Void = budgetBook.consume(stores.main.observeReads { transaction in try BudgetBook.load(from: transaction) })
+    _ = await (expense, money, budgetRecords, standings)
   }
 
   /// The deletion made here, until the read shows the expense again, so neither the delete nor its undo flashes "no longer here".
@@ -63,11 +65,6 @@ final class ExpenseDetailModel {
 
   var home: CurrencyCode? { book.state.value?.home }
 
-  var inHome: HomeAmount? {
-    guard let expense, let book = book.state.value, let home = book.home else { return nil }
-    return HomeConverter(home: home, rates: book.rates).homeAmount(of: expense)
-  }
-
   /// The rate the expense converts at, when it converts into the home currency through one.
   var rate: DecimalText? {
     guard let expense, let book = book.state.value, let home = book.home, expense.currency != home else { return nil }
@@ -80,8 +77,24 @@ final class ExpenseDetailModel {
     return expense.currency != home && expense.manualRate?.quote == home
   }
 
-  /// Still waiting for a rate, which the owner can enter by hand.
-  var isAwaitingRate: Bool { inHome == .awaitingRate }
+  /// The expense against the budget it counts in; nil when it is in that budget's currency, so no rate concerns it.
+  var inBudget: ExpenseInBudget? {
+    guard let expense else { return nil }
+    return budgetBook.state.value?.inBudget(expense)
+  }
+
+  /// Still waiting for a rate its budget needs, which the owner can enter by hand once the bank's would have been published.
+  func offersRateEntry(today: LocalDate) -> Bool {
+    guard let expense, inBudget?.isAwaitingRate == true else { return false }
+    return expense.occurredOn < today.adding(days: -Self.rateGraceDays) ?? today
+  }
+
+  var deviceToday: LocalDate {
+    MoneyDates.localDate(millis: MemoirClock.millis(context.clock.now()), in: context.clock.deviceZone()) ?? .earliest
+  }
+
+  /// The bank publishes a working day's rate that afternoon; a holiday's comes as the next working day's, so two days pass before the rate is late.
+  static let rateGraceDays = 2
 
   var source: ExpenseSource {
     for entry in history.state.value?.entries ?? [] {

@@ -13,7 +13,7 @@ struct ExpenseRows: View {
     if listing.rows.items.isEmpty {
       ExpenseListEmpty(list: list)
     } else {
-      ExpenseRowList(rows: listing.rows.items, home: listing.home, context: list.context, locale: locale)
+      ExpenseRowList(rows: listing.rows.items, context: list.context, locale: locale)
       ExpenseListFooter(listing: listing, list: list, offersMore: false)
     }
   }
@@ -22,7 +22,6 @@ struct ExpenseRows: View {
 /// Expense rows, each opening the expense's detail, with the rate and refund offered from a row's menu.
 struct ExpenseRowList: View {
   let rows: [ExpenseRow]
-  let home: CurrencyCode?
   let context: MemoirScreenContext
   let locale: Locale
   @State private var rateEntry: ExpenseRecord?
@@ -32,7 +31,7 @@ struct ExpenseRowList: View {
   var body: some View {
     VStack(spacing: 0) {
       ForEach(rows, id: \.expense.id) { row in
-        let content = ExpenseRowContent(row, home: home, categoryName: { MoneyLabels.categoryName($0) }, locale: locale)
+        let content = ExpenseRowContent(row, categoryName: { MoneyLabels.categoryName($0) }, locale: locale)
         let key = row.expense.id
         let link = NavigationLink(value: MemoirRoute.money(.expense(row.expense.id))) { ExpenseRowView(content: content) }
           .buttonStyle(.plain)

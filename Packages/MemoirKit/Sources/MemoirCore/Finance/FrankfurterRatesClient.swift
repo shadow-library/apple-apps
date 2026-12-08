@@ -55,6 +55,16 @@ public struct FrankfurterRatesClient: RatesClient {
     return asked <= settled
   }
 
+  /// About when the bank publishes a working day's rates: 16:00 in Frankfurt. Nil for a weekend, which takes the Friday's rate.
+  public static func publication(of date: LocalDate) -> Date? {
+    guard ![.saturday, .sunday].contains(date.weekday), let zone = TimeZone(identifier: publisherZone) else { return nil }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = zone
+    return calendar.date(from: DateComponents(year: date.year, month: date.month, day: date.day, hour: publicationHour))
+  }
+
+  static let publicationHour = 16
+
   static func publisherToday(at instant: Date) -> LocalDate {
     let clock = IssueClock(zoneIdentifier: publisherZone) ?? IssueClock(fixedOffsetMinutes: 60)
     let millis = Int64((instant.timeIntervalSince1970 * 1000).rounded(.down))

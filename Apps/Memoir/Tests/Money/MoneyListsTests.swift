@@ -32,7 +32,7 @@ struct ExpenseRowSpeechTests {
     let running = Task { await model.run() }
     defer { running.cancel() }
     let listing = try await MoneyFixture.loaded(model.list.listing, "the rows") { $0.rows.total == rows }
-    return listing.rows.items.map { ExpenseRowContent($0, home: listing.home, categoryName: { MoneyLabels.categoryName($0) }, locale: MoneyFixture.english) }
+    return listing.rows.items.map { ExpenseRowContent($0, categoryName: { MoneyLabels.categoryName($0) }, locale: MoneyFixture.english) }
   }
 
   @Test("should speak a foreign expense with its name, category, date, spoken amount and that its rate is pending")

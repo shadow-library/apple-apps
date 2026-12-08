@@ -220,8 +220,8 @@ struct ExpenseFormTests {
     let detail = ExpenseDetailModel(id: expense.id, context: context)
     let running = Task { await detail.run() }
     defer { running.cancel() }
-    try await TestClock.until("the detail") { detail.expense != nil && detail.book.state.value != nil }
-    #expect(detail.inHome == .converted(2990))
+    try await TestClock.until("the detail") { detail.expense != nil && detail.book.state.value != nil && detail.budgetBook.state.value != nil }
+    #expect(detail.inBudget?.amount == .converted(2990))
     #expect(detail.rate == rate.rate)
 
     await detail.delete()
@@ -289,8 +289,8 @@ struct ExpenseFormTests {
     let detail = ExpenseDetailModel(id: expense.id, context: context)
     let running = Task { await detail.run() }
     defer { running.cancel() }
-    try await TestClock.until("the pending detail") { detail.expense != nil && detail.book.state.value != nil }
-    #expect(detail.isAwaitingRate)
+    try await TestClock.until("the pending detail") { detail.expense != nil && detail.book.state.value != nil && detail.budgetBook.state.value != nil }
+    #expect(detail.inBudget?.isAwaitingRate == true)
 
     let form = ExpenseForm(mode: .edit(expense), options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.german)
     #expect(form.offersRate)
@@ -303,9 +303,8 @@ struct ExpenseFormTests {
     form.rateText = "0,09"
     #expect(form.rateIssue == nil)
     #expect(await form.save() == expense.id)
-    try await TestClock.until("the entered rate") { detail.inHome == .converted(900) }
+    try await TestClock.until("the entered rate") { detail.inBudget?.amount == .converted(900) }
     #expect(detail.isManualRate)
-    #expect(!detail.isAwaitingRate)
     #expect(detail.rate?.text == "0.09")
 
     let edited = try #require(detail.expense)
@@ -313,7 +312,7 @@ struct ExpenseFormTests {
     #expect(correction.rateText == "0,09")
     correction.rateText = ""
     #expect(await correction.save() == expense.id)
-    try await TestClock.until("the cleared rate") { detail.isAwaitingRate }
+    try await TestClock.until("the cleared rate") { detail.inBudget?.isAwaitingRate == true }
     let lines = detail.historyLines(locale: MoneyFixture.english).map(\.text)
     #expect(lines.contains("Rate you entered added: 0.09"))
     #expect(lines.contains("Rate you entered removed (was 0.09)"))
@@ -386,5 +385,43 @@ struct ExpenseFormTests {
     form.select(MoneyFixture.euro)
     #expect(form.rateText.isEmpty)
     #expect(form.manualRate == .success(nil))
+  }
+
+  @Test("should show no rate for an expense in its budget's own currency, and an estimate for one counted in home before its day's rate")
+  func showsTheRateOnlyForABudgetInAnotherCurrency() async throws {
+    let context = try await MoneyFixture.context()
+    try await BudgetFixture.create(context, BudgetDraft(name: "Kroner", currency: MoneyFixture.krone, limitMinor: 200_000, period: .monthly))
+    let yesterday = try #require(TestClock.day0.adding(days: -1))
+    let rate = FxRateRecord(base: MoneyFixture.krone, quote: MoneyFixture.euro, date: yesterday, rate: try #require(DecimalText("0.1")))
+    try await context.writer.write { _, transaction in _ = try rate.create(in: &transaction) }
+    let ferry = try await MoneyFixture.expense(context, 10_000, MoneyFixture.krone, note: "Ferry")
+
+    let inKroner = ExpenseDetailModel(id: ferry.id, context: context)
+    let running = Task { await inKroner.run() }
+    defer { running.cancel() }
+    try await TestClock.until("the detail") { inKroner.expense != nil && inKroner.budgetBook.state.value != nil }
+    #expect(inKroner.inBudget == nil, "the kroner budget counts it as written")
+    #expect(!inKroner.offersRateEntry(today: TestClock.day0))
+    let options = try await MoneyFixture.options(context)
+    #expect(!ExpenseForm(mode: .edit(ferry), options: options, context: context, locale: MoneyFixture.english).offersRate)
+
+    let form = ExpenseForm(mode: .create, options: options, context: context, locale: MoneyFixture.english)
+    form.select(MoneyFixture.krone)
+    form.amountText = "50"
+    #expect(!form.offersRate)
+    let typed = MoneyText.formatted(5_000, MoneyFixture.krone, locale: MoneyFixture.english)
+    #expect(form.preview(locale: MoneyFixture.english) == String(localized: "\(typed) will be saved.", table: "Money"))
+    form.budget?.override = HomeBudget.id
+    #expect(form.offersRate, "Home keeps euros")
+    let saved = try #require(await form.save())
+
+    let inHome = ExpenseDetailModel(id: saved, context: context)
+    let home = Task { await inHome.run() }
+    defer { home.cancel() }
+    try await TestClock.until("the estimate") { inHome.inBudget != nil }
+    #expect(inHome.inBudget == ExpenseInBudget(budget: HomeBudget.id, currency: MoneyFixture.euro, amount: .estimated(500)))
+    #expect(!inHome.offersRateEntry(today: TestClock.day0), "its day's rate can still be published")
+    let late = try #require(TestClock.day0.adding(days: 3))
+    #expect(inHome.offersRateEntry(today: late))
   }
 }

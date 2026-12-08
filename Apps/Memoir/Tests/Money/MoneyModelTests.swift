@@ -106,7 +106,7 @@ struct MoneyModelTests {
 
     let listing = try await MoneyFixture.loaded(model.list.listing, "both rows") { $0.rows.total == 2 }
     let train = try #require(listing.rows.items.first { $0.expense.note == "Train" })
-    let content = ExpenseRowContent(train, home: listing.home, categoryName: { MoneyLabels.categoryName($0) }, locale: MoneyFixture.english)
+    let content = ExpenseRowContent(train, categoryName: { MoneyLabels.categoryName($0) }, locale: MoneyFixture.english)
     #expect(content.isRatePending)
     #expect(content.secondary == String(localized: "Rate pending", table: "Money"))
     #expect(content.amount == MoneyText.formatted(29_900, MoneyFixture.krone, locale: MoneyFixture.english))

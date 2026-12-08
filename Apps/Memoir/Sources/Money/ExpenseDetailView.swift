@@ -109,7 +109,7 @@ struct ExpenseDetailView: View {
         ShadowAdaptiveColumns {
           summary(expense)
           details(expense)
-          if let home = model.home, expense.currency != home {
+          if case .converted = model.inBudget?.amount {
             MoneyCard(Text("The rate does not move", tableName: "Money")) {
               MoneyProse(
                 Text(
@@ -126,15 +126,13 @@ struct ExpenseDetailView: View {
 
   private func summary(_ expense: ExpenseRecord) -> some View {
     let typed = MoneyText.formatted(expense.amountMinor, expense.currency, locale: locale)
-    let shown = model.home.flatMap { home in model.inHome?.minor.map { MoneyText.formatted($0, home, locale: locale) } } ?? typed
-    let spoken =
-      model.home.flatMap { home in model.inHome?.minor.map { MoneyText.spoken($0, home, locale: locale) } }
-      ?? MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)
     return ShadowCard {
-      Text(verbatim: shown).shadowFont(.largeTitle).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
-        .accessibilityLabel(Text(verbatim: spoken))
+      Text(verbatim: typed).shadowFont(.largeTitle).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
+        .accessibilityLabel(Text(verbatim: MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)))
         .accessibilityIdentifier(MoneyAccessibilityID.expenseSummary)
-      MoneyProse(Text(verbatim: rateLine(expense, typed: typed))).accessibilityIdentifier(MoneyAccessibilityID.expenseRateLine)
+      if let inBudget = model.inBudget {
+        MoneyProse(Text(verbatim: rateLine(expense, typed: typed, in: inBudget))).accessibilityIdentifier(MoneyAccessibilityID.expenseRateLine)
+      }
       if let refund = model.refund {
         ShadowBadge(Text(verbatim: RefundLabels.badge(refund, currency: expense.currency, locale: locale)), systemImage: "arrow.uturn.backward")
           .accessibilityIdentifier(refund == .full ? MoneyAccessibilityID.expenseRefundedBadgeFull : MoneyAccessibilityID.expenseRefundedBadgePartial)
@@ -145,7 +143,7 @@ struct ExpenseDetailView: View {
           MoneyProse(Text("The amount was edited after the refund.", tableName: "Money")).accessibilityIdentifier(MoneyAccessibilityID.expenseRefundNote)
         }
       }
-      if model.isAwaitingRate {
+      if model.offersRateEntry(today: model.deviceToday) {
         Button {
           isEditing = true
         } label: {
@@ -204,12 +202,14 @@ struct ExpenseDetailView: View {
       .accessibilityLabel(Text("Amount as entered", tableName: "Money"))
       .accessibilityValue(Text(verbatim: MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)))
       .accessibilityIdentifier(MoneyAccessibilityID.expenseAmount)
-      LabeledContent {
-        Text(verbatim: converted(expense))
-      } label: {
-        Text("Converted", tableName: "Money")
+      if let inBudget = model.inBudget {
+        LabeledContent {
+          Text(verbatim: counted(expense, in: inBudget))
+        } label: {
+          Text("In \(model.budgetName(inBudget.budget))", tableName: "Money")
+        }
+        .accessibilityIdentifier(MoneyAccessibilityID.expenseConverted)
       }
-      .accessibilityIdentifier(MoneyAccessibilityID.expenseConverted)
     }
   }
 
@@ -258,26 +258,44 @@ struct ExpenseDetailView: View {
     }
   }
 
-  private func rateLine(_ expense: ExpenseRecord, typed: String) -> String {
-    guard let home = model.home, expense.currency != home else { return String(localized: "Entered in your base currency.", table: "Money") }
-    guard let rate = model.rate, model.inHome?.minor != nil else {
-      return String(localized: "\(typed) — the rate isn’t known yet, so this converts later. Nothing was blocked.", table: "Money")
+  private func rateLine(_ expense: ExpenseRecord, typed: String, in inBudget: ExpenseInBudget) -> String {
+    let budget = model.budgetName(inBudget.budget)
+    let day = MoneyDates.text(expense.occurredOn, locale: locale)
+    switch inBudget.amount {
+    case .converted(let minor):
+      let counted = MoneyText.formatted(minor, inBudget.currency, locale: locale)
+      guard let rate = model.rate, inBudget.currency == model.home else { return String(localized: "\(typed) counts as \(counted) in \(budget).", table: "Money") }
+      let rateText = MoneyText.rate(rate, locale: locale)
+      if model.isManualRate { return String(localized: "\(typed) counts as \(counted) in \(budget) at \(rateText), the rate you entered.", table: "Money") }
+      let rateDay = MoneyDates.text(expense.rate?.date ?? expense.occurredOn, locale: locale)
+      return String(localized: "\(typed) counts as \(counted) in \(budget) at \(rateText), the rate on \(rateDay).", table: "Money")
+    case .estimated(let minor):
+      let estimate = MoneyText.formatted(minor, inBudget.currency, locale: locale)
+      return String(localized: "\(typed) is about \(estimate) in \(budget) at the latest published rate.", table: "Money") + " " + publication(of: expense, day: day)
+    case .awaitingRate:
+      return String(localized: "\(typed) counts in \(budget) in \(inBudget.currency.code).", table: "Money") + " " + publication(of: expense, day: day)
+    case .unconvertible:
+      return String(localized: "\(typed) can’t be converted to \(inBudget.currency.code) for \(budget).", table: "Money")
     }
-    if model.isManualRate { return String(localized: "\(typed) at \(MoneyText.rate(rate, locale: locale)) — the rate you entered", table: "Money") }
-    let day = MoneyDates.text(expense.rate?.date ?? expense.occurredOn, locale: locale)
-    return String(localized: "\(typed) at \(MoneyText.rate(rate, locale: locale)) — the rate on \(day)", table: "Money")
   }
 
-  private func converted(_ expense: ExpenseRecord) -> String {
-    guard let home = model.home else { return String(localized: "Waiting for a base currency", table: "Money") }
-    switch model.inHome {
-    case .converted(let minor) where expense.currency == home:
-      return String(localized: "\(MoneyText.formatted(minor, home, locale: locale)) · your base currency", table: "Money")
+  /// When the day's rate should come: the bank publishes a working day's in the afternoon in Frankfurt.
+  private func publication(of expense: ExpenseRecord, day: String) -> String {
+    guard let published = FrankfurterRatesClient.publication(of: expense.occurredOn), published > model.context.clock.now() else {
+      return String(localized: "The final amount follows once the rate for \(day) is published.", table: "Money")
+    }
+    let time = published.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
+    return String(localized: "The final amount follows once the rate for \(day) is published, around \(time).", table: "Money")
+  }
+
+  private func counted(_ expense: ExpenseRecord, in inBudget: ExpenseInBudget) -> String {
+    switch inBudget.amount {
     case .converted(let minor) where model.isManualRate:
-      return String(localized: "\(MoneyText.formatted(minor, home, locale: locale)) · at the rate you entered", table: "Money")
-    case .converted(let minor): return String(localized: "\(MoneyText.formatted(minor, home, locale: locale)) · locked to the transaction date", table: "Money")
-    case .awaitingRate, nil: return String(localized: "Waiting for a rate — the entry saved without one.", table: "Money")
-    case .unconvertible: return String(localized: "Can’t be converted to \(home.code).", table: "Money")
+      return String(localized: "\(MoneyText.formatted(minor, inBudget.currency, locale: locale)) · at the rate you entered", table: "Money")
+    case .converted(let minor): return MoneyText.formatted(minor, inBudget.currency, locale: locale)
+    case .estimated(let minor): return String(localized: "About \(MoneyText.formatted(minor, inBudget.currency, locale: locale)) until the rate is published", table: "Money")
+    case .awaitingRate: return String(localized: "Waiting for the rate for \(MoneyDates.text(expense.occurredOn, locale: locale))", table: "Money")
+    case .unconvertible: return String(localized: "Can’t be converted to \(inBudget.currency.code).", table: "Money")
     }
   }
 

@@ -63,7 +63,8 @@ public enum ExpenseRefundState: Sendable, Hashable {
 public struct ExpenseRow: Sendable, Equatable {
   public let expense: ExpenseRecord
   public let inHome: HomeAmount
-
+  /// Nil when the expense is in its budget's currency.
+  public let inBudget: ExpenseInBudget?
   public let refund: ExpenseRefundState?
 }
 
@@ -111,7 +112,9 @@ public struct ExpenseListing: Sendable, Equatable {
     let currencies = try totals(matched)
     let ordered = order(matched, by: query.sort, currencies: currencies.map(\.currency))
     let rows = ordered.map {
-      ExpenseRow(expense: $0, inHome: converter?.homeAmount(of: $0) ?? .awaitingRate, refund: ExpenseRefundState($0, refundedMinor: book.refundedMinor[$0.id]))
+      ExpenseRow(
+        expense: $0, inHome: converter?.homeAmount(of: $0) ?? .awaitingRate, inBudget: budgets.inBudget($0),
+        refund: ExpenseRefundState($0, refundedMinor: book.refundedMinor[$0.id]))
     }
     let page = ReadPage(rows, page: query.page)
     let groups = Dictionary(grouping: matched) { section(of: $0, sort: query.sort) }

@@ -25,7 +25,7 @@ struct ExpensesView: View {
             ExpenseListEmpty(list: list)
           } else {
             ForEach(listing.sections) { section in
-              ExpenseSectionView(section: section, home: listing.home, context: list.context)
+              ExpenseSectionView(section: section, context: list.context)
             }
             ExpenseListFooter(listing: listing, list: list, offersMore: true)
           }
@@ -134,7 +134,6 @@ private struct ExpenseSummaryView: View {
 /// A day's or a currency's rows under a header with its totals per currency, as spent.
 private struct ExpenseSectionView: View {
   let section: ExpenseSection
-  let home: CurrencyCode?
   let context: MemoirScreenContext
   @Environment(\.locale) private var locale
 
@@ -154,7 +153,7 @@ private struct ExpenseSectionView: View {
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isHeader)
       .accessibilityIdentifier(MoneyAccessibilityID.expensesSection(ExpenseSectionCopy.stableKey(section.key)))
-      ExpenseRowList(rows: section.rows, home: home, context: context, locale: locale)
+      ExpenseRowList(rows: section.rows, context: context, locale: locale)
     }
   }
 

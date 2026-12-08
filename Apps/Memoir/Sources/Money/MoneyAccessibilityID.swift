@@ -117,6 +117,7 @@ nonisolated enum MoneyAccessibilityID {
   static let expenseFormRefundNote = "memoir.money.expense-form.refund-note"
   static let expenseFormRate = "memoir.money.expense-form.rate"
   static let expenseFormRateIssue = "memoir.money.expense-form.rate-issue"
+  static let expenseFormUseOwnRate = "memoir.money.expense-form.use-own-rate"
   static let expenseFormCategory = "memoir.money.expense-form.category"
   static let expenseFormDate = "memoir.money.expense-form.date"
   static let expenseFormDatePreview = "memoir.money.expense-form.date-preview"
@@ -382,6 +383,7 @@ nonisolated enum MoneyAccessibilityID {
     expenseFormRefundNote,
     expenseFormRate,
     expenseFormRateIssue,
+    expenseFormUseOwnRate,
     expenseFormCategory,
     expenseFormDate,
     expenseFormDatePreview,

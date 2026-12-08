@@ -91,7 +91,7 @@ struct ExpenseRowContent: Equatable {
   let refund: String?
   let spoken: String
 
-  init(_ row: ExpenseRow, home: CurrencyCode?, categoryName: (CategoryKey) -> String, locale: Locale) {
+  init(_ row: ExpenseRow, categoryName: (CategoryKey) -> String, locale: Locale) {
     let expense = row.expense
     category = categoryName(expense.category)
     symbol = MoneyLabels.categorySymbol(expense.category)
@@ -100,16 +100,18 @@ struct ExpenseRowContent: Equatable {
     hasReceipt = expense.receipt != nil
     refund = row.refund.map { RefundLabels.badge($0, currency: expense.currency, locale: locale) }
     amount = MoneyText.formatted(expense.amountMinor, expense.currency, locale: locale)
-    let foreign = home.map { $0 != expense.currency } ?? false
-    switch row.inHome {
-    case .converted:
+    switch row.inBudget?.amount {
+    case nil, .converted:
       secondary = nil
       isRatePending = false
+    case .estimated(let minor):
+      secondary = String(localized: "≈ \(MoneyText.formatted(minor, row.inBudget?.currency ?? expense.currency, locale: locale))", table: "Money")
+      isRatePending = false
     case .awaitingRate:
-      secondary = foreign ? String(localized: "Rate pending", table: "Money") : nil
-      isRatePending = foreign
+      secondary = String(localized: "Rate pending", table: "Money")
+      isRatePending = true
     case .unconvertible:
-      secondary = foreign ? String(localized: "Can’t be converted", table: "Money") : nil
+      secondary = String(localized: "Can’t be converted", table: "Money")
       isRatePending = false
     }
     let spokenAmount = MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)

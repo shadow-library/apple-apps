@@ -122,24 +122,13 @@
         }
       }
     },
-    "%@ at %@ — the rate on %@": {
+    "%@ can’t be converted to %@ for %@.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ at %@ — the rate on %@"
-          }
-        }
-      }
-    },
-    "%@ at %@ — the rate you entered": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ at %@ — the rate you entered"
+            "value": "%@ can’t be converted to %@ for %@."
           }
         }
       }
@@ -173,6 +162,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ confirmed for %@."
+          }
+        }
+      }
+    },
+    "%@ counts as %@ in %@ at %@, the rate on %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ counts as %@ in %@ at %@, the rate on %@."
+          }
+        }
+      }
+    },
+    "%@ counts as %@ in %@ at %@, the rate you entered.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ counts as %@ in %@ at %@, the rate you entered."
+          }
+        }
+      }
+    },
+    "%@ counts as %@ in %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ counts as %@ in %@."
+          }
+        }
+      }
+    },
+    "%@ counts in %@ in %@ at the rate on %@, once it’s published.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ counts in %@ in %@ at the rate on %@, once it’s published."
+          }
+        }
+      }
+    },
+    "%@ counts in %@ in %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ counts in %@ in %@."
           }
         }
       }
@@ -287,24 +331,13 @@
         }
       }
     },
-    "%@ is kept as typed. Its %@ value follows once the rate is known.": {
+    "%@ is about %@ in %@ at the latest published rate.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ is kept as typed. Its %@ value follows once the rate is known."
-          }
-        }
-      }
-    },
-    "%@ is saved as typed. Its %@ value uses the rate on %@, once it is known.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is saved as typed. Its %@ value uses the rate on %@, once it is known."
+            "value": "%@ is about %@ in %@ at the latest published rate."
           }
         }
       }
@@ -613,39 +646,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · at the rate you entered"
-          }
-        }
-      }
-    },
-    "%@ · locked to the transaction date": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · locked to the transaction date"
-          }
-        }
-      }
-    },
-    "%@ · your base currency": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · your base currency"
-          }
-        }
-      }
-    },
-    "%@ — the rate isn’t known yet, so this converts later. Nothing was blocked.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ — the rate isn’t known yet, so this converts later. Nothing was blocked."
           }
         }
       }
@@ -1588,6 +1588,17 @@
         }
       }
     },
+    "About %@ until the rate is published": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %@ until the rate is published"
+          }
+        }
+      }
+    },
     "About the same as the same days last month": {
       "extractionState": "manual",
       "localizations": {
@@ -1665,17 +1676,6 @@
         }
       }
     },
-    "Add a Goal": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a Goal"
-          }
-        }
-      }
-    },
     "Add Budget": {
       "extractionState": "manual",
       "localizations": {
@@ -1720,6 +1720,28 @@
         }
       }
     },
+    "Add Subscription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Subscription"
+          }
+        }
+      }
+    },
+    "Add a Goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a Goal"
+          }
+        }
+      }
+    },
     "Add one and Memoir will prepare its expense for you to confirm when the cycle comes due.": {
       "extractionState": "manual",
       "localizations": {
@@ -1738,17 +1760,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add one when you spend something. Ten seconds is the whole cost."
-          }
-        }
-      }
-    },
-    "Add Subscription": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add Subscription"
           }
         }
       }
@@ -1797,6 +1808,17 @@
         }
       }
     },
+    "All Expenses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Expenses"
+          }
+        }
+      }
+    },
     "All budgets in %@": {
       "extractionState": "manual",
       "localizations": {
@@ -1815,17 +1837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "All dates"
-          }
-        }
-      }
-    },
-    "All Expenses": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All Expenses"
           }
         }
       }
@@ -2160,17 +2171,6 @@
         }
       }
     },
-    "Back to Money": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back to Money"
-          }
-        }
-      }
-    },
     "Back to Goals": {
       "extractionState": "manual",
       "localizations": {
@@ -2178,6 +2178,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Back to Goals"
+          }
+        }
+      }
+    },
+    "Back to Money": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Money"
           }
         }
       }
@@ -2542,17 +2553,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confirm Charge"
-          }
-        }
-      }
-    },
-    "Converted": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Converted"
           }
         }
       }
@@ -2982,17 +2982,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enter the Rate"
-          }
-        }
-      }
-    },
-    "Entered in your base currency.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entered in your base currency."
           }
         }
       }
@@ -3548,6 +3537,17 @@
         }
       }
     },
+    "In %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@"
+          }
+        }
+      }
+    },
     "In %@, so it doesn’t fill": {
       "extractionState": "manual",
       "localizations": {
@@ -3809,17 +3809,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Learning"
-          }
-        }
-      }
-    },
-    "Leave it empty to use the European Central Bank’s rate for the expense’s date. A rate you enter converts this expense only.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leave it empty to use the European Central Bank’s rate for the expense’s date. A rate you enter converts this expense only."
           }
         }
       }
@@ -4121,17 +4110,6 @@
         }
       }
     },
-    "Next due date": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next due date"
-          }
-        }
-      }
-    },
     "Next Period": {
       "extractionState": "manual",
       "localizations": {
@@ -4139,6 +4117,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Next Period"
+          }
+        }
+      }
+    },
+    "Next due date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next due date"
           }
         }
       }
@@ -5828,6 +5817,17 @@
         }
       }
     },
+    "The European Central Bank’s rate for the expense’s date is used once it’s published. A rate you enter converts this expense only.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The European Central Bank’s rate for the expense’s date is used once it’s published. A rate you enter converts this expense only."
+          }
+        }
+      }
+    },
     "The amount was edited after the refund.": {
       "extractionState": "manual",
       "localizations": {
@@ -5868,6 +5868,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "The expense stays in your history with what was refunded."
+          }
+        }
+      }
+    },
+    "The final amount follows once the rate for %@ is published, around %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The final amount follows once the rate for %@ is published, around %@."
+          }
+        }
+      }
+    },
+    "The final amount follows once the rate for %@ is published.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The final amount follows once the rate for %@ is published."
           }
         }
       }
@@ -6369,6 +6391,17 @@
         }
       }
     },
+    "Use My Own Rate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use My Own Rate"
+          }
+        }
+      }
+    },
     "Use the Default": {
       "extractionState": "manual",
       "localizations": {
@@ -6376,17 +6409,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use the Default"
-          }
-        }
-      }
-    },
-    "Waiting for a base currency": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting for a base currency"
           }
         }
       }
@@ -6402,13 +6424,13 @@
         }
       }
     },
-    "Waiting for a rate — the entry saved without one.": {
+    "Waiting for the rate for %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for a rate — the entry saved without one."
+            "value": "Waiting for the rate for %@"
           }
         }
       }

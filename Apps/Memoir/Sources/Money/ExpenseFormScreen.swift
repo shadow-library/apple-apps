@@ -43,6 +43,7 @@ struct ExpenseFormScreen: View {
 private struct ExpenseFormFields: View {
   @Bindable var form: ExpenseForm
   @State private var dismissGuard = ShadowDismissGuard()
+  @State private var usesOwnRate = false
   @Environment(\.dismiss) private var dismiss
   @Environment(\.locale) private var locale
 
@@ -75,14 +76,23 @@ private struct ExpenseFormFields: View {
       }
       if form.offersRate, let home = form.options.home {
         Section {
-          MoneyRateField(
-            text: $form.rateText, currency: form.currency, home: home, issue: form.rateIssue, identifier: MoneyAccessibilityID.expenseFormRate,
-            issueIdentifier: MoneyAccessibilityID.expenseFormRateIssue)
+          if usesOwnRate || !form.rateText.isEmpty {
+            MoneyRateField(
+              text: $form.rateText, currency: form.currency, home: home, issue: form.rateIssue, identifier: MoneyAccessibilityID.expenseFormRate,
+              issueIdentifier: MoneyAccessibilityID.expenseFormRateIssue)
+          } else {
+            Button {
+              usesOwnRate = true
+            } label: {
+              Text("Use My Own Rate", tableName: "Money")
+            }
+            .accessibilityIdentifier(MoneyAccessibilityID.expenseFormUseOwnRate)
+          }
         } header: {
           Text("Exchange rate", tableName: "Money")
         } footer: {
           Text(
-            "Leave it empty to use the European Central Bank’s rate for the expense’s date. A rate you enter converts this expense only.", tableName: "Money")
+            "The European Central Bank’s rate for the expense’s date is used once it’s published. A rate you enter converts this expense only.", tableName: "Money")
         }
       }
       Section {

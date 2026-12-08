@@ -69,6 +69,27 @@ public struct BudgetConverter: Sendable {
     }
   }
 
+  /// What an expense awaiting a rate would come to in `currency` at the newest rates recorded on or before its day, for showing until its own day's
+  /// rate is published; nil when it is not awaiting or no earlier rate is recorded. Nothing counts it: totals, standings and closes wait for the rate.
+  public func estimate(of expense: ExpenseRecord, in currency: CurrencyCode) -> Int64? {
+    guard amount(of: expense, in: currency) == .awaitingRate else { return nil }
+    do throws(FinanceError) {
+      let homeMinor: Int64
+      if let known = homeConverter.homeAmount(of: expense).minor {
+        homeMinor = known
+      } else {
+        guard let latest = latestRate(of: expense.currency, onOrBefore: expense.occurredOn) else { return nil }
+        let amount = MoneyAmount(amountMinor: expense.amountMinor, currency: expense.currency)
+        homeMinor = try HomeConversion.convert(amount, to: home, at: try ExchangeRate(latest.rate)).amountMinor
+      }
+      guard currency != home else { return homeMinor }
+      guard let text = recordedRate(of: currency, on: expense.occurredOn) ?? latestRate(of: currency, onOrBefore: expense.occurredOn)?.rate else { return nil }
+      return try BudgetConversion.convert(MoneyAmount(amountMinor: homeMinor, currency: home), to: currency, inverting: try ExchangeRate(text)).amountMinor
+    } catch {
+      return nil
+    }
+  }
+
   /// The budget-currency rate an expense counted in `currency` waits for, dated on the expense's own day; nil when it needs none, has it, or can
   /// never convert.
   func missingRate(for expense: ExpenseRecord, in currency: CurrencyCode) -> CurrencyPair? {

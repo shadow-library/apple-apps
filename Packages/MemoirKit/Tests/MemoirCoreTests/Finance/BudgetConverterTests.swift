@@ -385,3 +385,45 @@ struct BudgetRateRequestTests {
       "without budgets the subscription asks for yesterday as before")
   }
 }
+
+extension BudgetConverterTests {
+  @Test func shouldEstimateAnAwaitedExpenseAtTheNewestEarlierRatesWithoutCountingIt() throws {
+    let yesterday = try #require(Self.day.adding(days: -1))
+    let lastWeek = try #require(Self.day.adding(days: -7))
+    let converter = BudgetConverter(
+      home: Self.eur, rates: [Self.rate(Self.usd, "0.8", on: lastWeek), Self.rate(Self.usd, "0.9", on: yesterday), Self.rate(Self.gbp, "1.2", on: lastWeek)])
+    let dollars = try Self.expense(1, 1_000, Self.usd)
+
+    #expect(converter.amount(of: dollars, in: Self.eur) == .awaitingRate, "the estimate never counts")
+    #expect(converter.estimate(of: dollars, in: Self.eur) == 900, "yesterday's rate, the newest before the day")
+    #expect(converter.estimate(of: dollars, in: Self.gbp) == 750, "$10 is €9.00 at yesterday's rate, which is £7.50 at last week's")
+    #expect(converter.estimate(of: try Self.expense(2, 1_000, Self.eur), in: Self.gbp) == 833, "a home expense needs only the budget's rate")
+    #expect(converter.estimate(of: try Self.expense(3, 1_000, Self.usd, on: lastWeek.adding(days: -1)!), in: Self.eur) == nil, "never a later day's rate")
+    #expect(converter.estimate(of: try Self.expense(4, 1_000, Self.jpy), in: Self.eur) == nil, "no rate recorded at all")
+  }
+
+  @Test func shouldNotEstimateAnExpenseThatConvertsOrNeverCan() throws {
+    let converter = BudgetConverter(home: Self.eur, rates: [Self.rate(Self.usd, "0.9")])
+    #expect(converter.estimate(of: try Self.expense(1, 1_000, Self.usd), in: Self.eur) == nil, "its own day's rate is known")
+    #expect(converter.estimate(of: try Self.expense(2, 1_000, Self.usd), in: Self.usd) == nil, "it is in the budget's currency")
+    #expect(converter.estimate(of: try Self.expense(3, 100, Self.xau), in: Self.eur) == nil, "no ISO 4217 places")
+  }
+
+  @Test func shouldShowAnExpenseAgainstItsBudgetOnlyWhenTheBudgetKeepsAnotherCurrency() throws {
+    let yesterday = try #require(Self.day.adding(days: -1))
+    let converter = BudgetConverter(home: Self.eur, rates: [Self.rate(Self.usd, "0.9", on: yesterday), Self.rate(Self.gbp, "1.2")])
+    let home = LiveBudget(record: BudgetRecord(id: HomeBudget.id, currency: Self.eur, period: .monthly, createdOn: F.date("2026-10-01")), settings: nil)
+    let dollarBudget = LiveBudget(record: BudgetRecord(id: UUID(), currency: Self.usd, period: .monthly, createdOn: F.date("2026-10-01")), settings: nil)
+    let dollars = try Self.expense(1, 1_000, Self.usd)
+
+    #expect(ExpenseInBudget.make(dollars, budget: dollarBudget, converter: converter) == nil)
+    let estimated = try #require(ExpenseInBudget.make(dollars, budget: home, converter: converter))
+    #expect(estimated == ExpenseInBudget(budget: HomeBudget.id, currency: Self.eur, amount: .estimated(900)))
+    #expect(estimated.isAwaitingRate)
+    let pounds = try #require(ExpenseInBudget.make(try Self.expense(2, 1_000, Self.gbp), budget: home, converter: converter))
+    #expect(pounds.amount == .converted(1_200))
+    #expect(!pounds.isAwaitingRate)
+    #expect(ExpenseInBudget.make(try Self.expense(3, 1_000, Self.jpy), budget: home, converter: converter)?.amount == .awaitingRate)
+    #expect(ExpenseInBudget.make(try Self.expense(4, 100, Self.xau), budget: home, converter: converter)?.amount == .unconvertible)
+  }
+}

@@ -132,10 +132,17 @@ final class ExpenseForm {
     }
   }
 
-  /// The expense converts into another currency, so the owner may give its rate.
-  var offersRate: Bool {
+  /// The expense counts in a budget that keeps another currency.
+  var countsInAnotherCurrency: Bool {
     guard let home = options.home else { return false }
-    return currency != home
+    return currency != (assignedBudget?.currency ?? home)
+  }
+
+  /// The expense needs a rate, for its budget or for a draw on savings kept in home, so the owner may give one.
+  var offersRate: Bool {
+    if countsInAnotherCurrency { return true }
+    guard let home = options.home, currency != home, case .success(let draw?) = fromSavings else { return false }
+    return draw > 0
   }
 
   /// No rate typed is the reference rate; a typed one converts this expense alone. Until the field is edited, a saved expense keeps its own, even one
@@ -194,7 +201,9 @@ final class ExpenseForm {
   func preview(locale: Locale) -> String? {
     guard case .success(let minor) = amount else { return nil }
     let typed = MoneyText.formatted(minor, currency, locale: locale)
-    guard let home = options.home, currency != home else { return String(localized: "\(typed) will be saved.", table: "Money") }
+    guard let home = options.home, countsInAnotherCurrency else { return String(localized: "\(typed) will be saved.", table: "Money") }
+    let budget = assignedBudget.map(BudgetCopy.name(of:)) ?? BudgetCopy.home
+    let counted = assignedBudget?.currency ?? home
     if case .success(let manual?) = manualRate, let exchange = try? ExchangeRate(manual.rate),
       let converted = try? HomeConversion.convert(MoneyAmount(amountMinor: minor, currency: currency), to: home, at: exchange)
     {
@@ -208,9 +217,8 @@ final class ExpenseForm {
       let rateText = MoneyText.rate(rate.rate, locale: locale)
       return String(localized: "\(typed) ≈ \(estimate) at \(rateText), the rate this expense is locked to.", table: "Money")
     }
-    if original != nil { return String(localized: "\(typed) is kept as typed. Its \(home.code) value follows once the rate is known.", table: "Money") }
     let day = MoneyDates.text(occurredOn, locale: locale, showsYear: false)
-    return String(localized: "\(typed) is saved as typed. Its \(home.code) value uses the rate on \(day), once it is known.", table: "Money")
+    return String(localized: "\(typed) counts in \(budget) in \(counted.code) at the rate on \(day), once it’s published.", table: "Money")
   }
 
   var fromSavings: Result<Int64?, AmountInputRefusal> {
@@ -282,7 +290,7 @@ final class ExpenseForm {
         .available,
         (original?.fromSavingsMinor ?? 0) > 0
           ? String(localized: "\(available), besides what this expense already draws.", table: "Money") : available))
-    if offersRate, case .success(nil) = manualRate, original?.rate == nil {
+    if currency != savings.home, case .success(nil) = manualRate, original?.rate == nil {
       notes.append(
         SavingsNote(
           .needsRate,
