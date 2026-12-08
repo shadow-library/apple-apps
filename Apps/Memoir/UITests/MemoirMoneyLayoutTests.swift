@@ -64,7 +64,7 @@ nonisolated final class MemoirMoneyLayoutTests: XCTestCase {
 
   @MainActor
   private func subtitle(_ app: XCUIApplication) -> XCUIElement {
-    let spent = Decimal(string: "607.50")!.formatted(.currency(code: "EUR").locale(Locale(identifier: "en_US")))
+    let spent = Decimal(string: "522.00")!.formatted(.currency(code: "DKK").locale(Locale(identifier: "en_US")))
     return app.navigationBars.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", spent)).firstMatch
   }
 
@@ -92,8 +92,8 @@ nonisolated final class MemoirMoneyLayoutTests: XCTestCase {
     let second = rows.element(boundBy: 1)
     XCTAssertLessThanOrEqual(first.frame.maxY, second.frame.minY, "rows do not touch")
     XCTAssertGreaterThan(first.frame.height, 150, "the title wraps and the amount sits under it")
-    let spoken = Decimal(string: "6.44")!.formatted(.currency(code: "EUR").presentation(.fullName).locale(Locale(identifier: "en_US")))
-    XCTAssertTrue(first.label.contains(spoken), "the row speaks its amount in the currency's name: \(first.label)")
+    let spoken = Decimal(string: "48.00")!.formatted(.currency(code: "DKK").presentation(.fullName).locale(Locale(identifier: "en_US")))
+    XCTAssertTrue(first.label.contains(spoken), "the row speaks its amount as spent, in the currency's name: \(first.label)")
   }
 
   @MainActor

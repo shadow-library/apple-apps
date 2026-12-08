@@ -17,10 +17,11 @@ nonisolated final class MemoirPurposeFlows: XCTestCase {
           try context.continueOnboarding(to: .currency)
           try context.requireOnboardingAbsent(.day, .quest, .schedule, .strictness)
         },
-        Step("Turn on another currency", expected: "The currency list offers the others, and US dollars turn on.") { context in
+        Step("Turn on another currency", expected: "The currency list offers the others, the base currency left out, and euros turn on.") { context in
           try context.press(OnboardingAccessibilityID.currencyOthers)
-          try context.flip(OnboardingAccessibilityID.currencyOther("USD"))
-          try context.requireValue(OnboardingAccessibilityID.currencyOther("USD"), "1", because: "US dollars were turned on")
+          try context.requireAbsent(OnboardingAccessibilityID.currencyOther("USD"), because: "US dollars are the base currency under the pinned en_US locale")
+          try context.flip(OnboardingAccessibilityID.currencyOther("EUR"))
+          try context.requireValue(OnboardingAccessibilityID.currencyOther("EUR"), "1", because: "euros were turned on")
           try context.goBack()
           try context.waitFor(MemoirOnboardingStep.currency.marker)
           try context.continueOnboarding(to: .budget)
@@ -254,8 +255,10 @@ nonisolated final class MemoirFeatureFlows: XCTestCase {
           try context.setModule(.quests, on: true)
           if context.device.kind == .phone {
             XCTAssertEqual(context.selectedTab(), selected, "the rebuilt tab bar keeps the selected tab")
-            try context.tap(NavigationAccessibilityID.tab("money"))
-            try context.requirePresent(MoneyAccessibilityID.budgetsAdd, because: "the Money stack pushed before the toggle is still pushed")
+            XCTAssertEqual(selected, "money", "Settings moved off the hidden Today onto Money")
+            try context.goBack()
+            try context.goBack()
+            try context.requirePresent(MoneyAccessibilityID.budgetsAdd, because: "the Money stack pushed before Quests went off stays under Settings")
             try context.goBack()
           }
           switch context.device.kind {
