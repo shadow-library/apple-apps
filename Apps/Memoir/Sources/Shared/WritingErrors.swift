@@ -80,6 +80,9 @@ enum WritingErrors {
       case .settingsAbsent: String(localized: "Choose your home currency first.", table: "Writing")
       case .goalNameRequired: String(localized: "Give the goal a name.", table: "Writing")
       case .presetNameRequired: String(localized: "Give the preset a name.", table: "Writing")
+      case .presetFieldFixed: String(localized: "A preset’s currency can’t be changed. Make a new preset instead.", table: "Writing")
+      case .presetLimitReached: String(localized: "You have as many presets as Memoir keeps. Delete one first.", table: "Writing")
+      case .quantityOutOfRange: String(localized: "Choose how many, from 1 to 99.", table: "Writing")
       case .goalSymbolRequired: String(localized: "Pick a symbol for the goal.", table: "Writing")
       case .goalTargetNotPositive: String(localized: "A goal’s target has to be more than zero.", table: "Writing")
       case .goalTargetDatePassed: String(localized: "A goal’s target date can’t be in the past.", table: "Writing")
@@ -95,10 +98,10 @@ enum WritingErrors {
       case .savingsInsufficient: String(localized: "Your savings can’t cover that much right now.", table: "Writing")
       case .savingsAwaitingRate: String(localized: "This needs an exchange rate before it can be paid from savings.", table: "Writing")
       case .replayHalted: String(localized: "Update Memoir on this device to finish this.", table: "Writing")
-      case .goalAbsent: String(localized: "That’s no longer available.", table: "Writing")
+      case .goalAbsent, .presetAbsent: String(localized: "That’s no longer available.", table: "Writing")
       case .unreadable, .store, .recordWrite: PresentedError.storeHeadline
       case .unknownCurrency, .currencyMismatch, .overflow, .rateNotPositive, .rateOutOfRange, .negativeBudget, .unknownFrequency, .customIntervalNotPositive,
-        .billingDayOutOfRange, .dateOutOfRange, .expenseExists, .budgetExists, .negativeLimit, .goalExists:
+        .billingDayOutOfRange, .dateOutOfRange, .expenseExists, .budgetExists, .negativeLimit, .goalExists, .presetExists:
         invalidDetails
       }
     case let error as MemoirRecordError:

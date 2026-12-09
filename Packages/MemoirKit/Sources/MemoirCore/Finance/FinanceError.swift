@@ -54,6 +54,11 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
   case goalNotPurchased(UUID)
   case coolingOffNotMet(buyFrom: LocalDate)
   case presetNameRequired
+  case presetAbsent(UUID)
+  case presetExists(UUID)
+  case presetFieldFixed(String)
+  case presetLimitReached(maximum: Int)
+  case quantityOutOfRange(Int)
   case savingsNotPositive(Int64)
   case savingsExceedsAmount(savings: Int64, amount: Int64)
   case notOneOff(thresholdMinor: Int64?)
@@ -115,6 +120,11 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .goalNotPurchased: "memoir_finance.goal_not_purchased"
     case .coolingOffNotMet: "memoir_finance.cooling_off_not_met"
     case .presetNameRequired: "memoir_finance.preset_name_required"
+    case .presetAbsent: "memoir_finance.preset_absent"
+    case .presetExists: "memoir_finance.preset_exists"
+    case .presetFieldFixed: "memoir_finance.preset_field_fixed"
+    case .presetLimitReached: "memoir_finance.preset_limit_reached"
+    case .quantityOutOfRange: "memoir_finance.quantity_out_of_range"
     case .savingsNotPositive: "memoir_finance.savings_not_positive"
     case .savingsExceedsAmount: "memoir_finance.savings_exceeds_amount"
     case .notOneOff: "memoir_finance.not_one_off"
@@ -178,6 +188,11 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .goalNotPurchased(let id): "No expense buys savings goal \(id.lowercasedString) yet."
     case .coolingOffNotMet(let buyFrom): "A savings goal can be bought from \(buyFrom), once its cooling-off has passed."
     case .presetNameRequired: "An expense preset needs a name."
+    case .presetAbsent(let id): "Expense preset \(id.lowercasedString) is not in the vault."
+    case .presetExists(let id): "Expense preset \(id.lowercasedString) already exists."
+    case .presetFieldFixed(let field): "An expense preset's \(field) cannot change after it is created."
+    case .presetLimitReached(let maximum): "At most \(maximum) expense presets can be kept."
+    case .quantityOutOfRange(let quantity): "A preset is logged \(ExpensePresetQuantity.range.lowerBound) to \(ExpensePresetQuantity.range.upperBound) at a time, not \(quantity)."
     case .savingsNotPositive(let amount): "The part paid from savings is above zero, not \(amount)."
     case .savingsExceedsAmount(let savings, let amount): "\(savings) from savings is more than the expense's \(amount)."
     case .notOneOff(let threshold?): "Only a one-off of at least \(threshold) can be paid from savings."

@@ -375,6 +375,39 @@
         }
       }
     },
+    "A preset’s currency can’t be changed. Make a new preset instead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A preset’s currency can’t be changed. Make a new preset instead."
+          }
+        }
+      }
+    },
+    "You have as many presets as Memoir keeps. Delete one first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have as many presets as Memoir keeps. Delete one first."
+          }
+        }
+      }
+    },
+    "Choose how many, from 1 to 99.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose how many, from 1 to 99."
+          }
+        }
+      }
+    },
     "Pick a symbol for the goal.": {
       "extractionState": "manual",
       "localizations": {
