@@ -39,7 +39,7 @@ enum SavingsFixture {
     _ number: Int, target: Int64, rank: String, createdOn: String = "2026-10-01", state: SavingsGoalState = .active, targetDate: String? = nil,
     currency: CurrencyCode = eur
   ) -> SavingsGoalRecord {
-    guard let rank = SavingsGoalRank(rank) else { preconditionFailure("\(rank) is a rank") }
+    guard let rank = ListRank(rank) else { preconditionFailure("\(rank) is a rank") }
     return SavingsGoalRecord(
       id: goalID(number), name: "Goal \(number)", symbol: "star", targetMinor: target, currency: currency, targetDate: targetDate.map(date), rank: rank,
       createdOn: date(createdOn), state: .known(state))

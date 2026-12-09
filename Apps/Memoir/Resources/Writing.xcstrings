@@ -364,6 +364,17 @@
         }
       }
     },
+    "Give the preset a name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the preset a name."
+          }
+        }
+      }
+    },
     "Pick a symbol for the goal.": {
       "extractionState": "manual",
       "localizations": {

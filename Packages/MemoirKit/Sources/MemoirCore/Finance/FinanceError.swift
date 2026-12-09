@@ -53,6 +53,7 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
   case goalNotActive(UUID)
   case goalNotPurchased(UUID)
   case coolingOffNotMet(buyFrom: LocalDate)
+  case presetNameRequired
   case savingsNotPositive(Int64)
   case savingsExceedsAmount(savings: Int64, amount: Int64)
   case notOneOff(thresholdMinor: Int64?)
@@ -113,6 +114,7 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .goalNotActive: "memoir_finance.goal_not_active"
     case .goalNotPurchased: "memoir_finance.goal_not_purchased"
     case .coolingOffNotMet: "memoir_finance.cooling_off_not_met"
+    case .presetNameRequired: "memoir_finance.preset_name_required"
     case .savingsNotPositive: "memoir_finance.savings_not_positive"
     case .savingsExceedsAmount: "memoir_finance.savings_exceeds_amount"
     case .notOneOff: "memoir_finance.not_one_off"
@@ -175,6 +177,7 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .goalNotActive(let id): "Savings goal \(id.lowercasedString) is no longer active."
     case .goalNotPurchased(let id): "No expense buys savings goal \(id.lowercasedString) yet."
     case .coolingOffNotMet(let buyFrom): "A savings goal can be bought from \(buyFrom), once its cooling-off has passed."
+    case .presetNameRequired: "An expense preset needs a name."
     case .savingsNotPositive(let amount): "The part paid from savings is above zero, not \(amount)."
     case .savingsExceedsAmount(let savings, let amount): "\(savings) from savings is more than the expense's \(amount)."
     case .notOneOff(let threshold?): "Only a one-off of at least \(threshold) can be paid from savings."

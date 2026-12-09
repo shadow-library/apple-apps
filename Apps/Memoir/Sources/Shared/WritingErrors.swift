@@ -79,6 +79,7 @@ enum WritingErrors {
       case .currencyTaken: String(localized: "There’s already a monthly budget in that currency.", table: "Writing")
       case .settingsAbsent: String(localized: "Choose your home currency first.", table: "Writing")
       case .goalNameRequired: String(localized: "Give the goal a name.", table: "Writing")
+      case .presetNameRequired: String(localized: "Give the preset a name.", table: "Writing")
       case .goalSymbolRequired: String(localized: "Pick a symbol for the goal.", table: "Writing")
       case .goalTargetNotPositive: String(localized: "A goal’s target has to be more than zero.", table: "Writing")
       case .goalTargetDatePassed: String(localized: "A goal’s target date can’t be in the past.", table: "Writing")

@@ -88,7 +88,7 @@ final class MoneyGameWorld {
         medianExpenseMinor: 5_000)
       _ = try SavingsDepositRecord(budget: HomeBudget.id, periodStart: LocalDate(isoString: "2025-12-01")!, deposit: deposit).create(in: &transaction)
       _ = try SavingsGoalRecord(
-        id: UUID(), name: "Bike", symbol: "bicycle", targetMinor: 40_000, currency: Self.euro, rank: SavingsGoalRank("a")!, createdOn: Self.january
+        id: UUID(), name: "Bike", symbol: "bicycle", targetMinor: 40_000, currency: Self.euro, rank: ListRank("a")!, createdOn: Self.january
       ).create(in: &transaction)
     }
   }

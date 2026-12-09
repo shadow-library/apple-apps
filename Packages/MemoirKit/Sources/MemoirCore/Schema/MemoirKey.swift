@@ -67,7 +67,7 @@ public enum MemoirKey: Hashable, Sendable {
       self = .heroPause(from: try reader.value("from", ["from"]))
     case .command, .commandNote, .quest, .journalEntry, .meal, .mealPreset, .sideQuest, .expense, .subscription, .receipt, .generalMetric, .activityMetric, .healthMetric,
       .generalQuestThreshold, .activityQuestThreshold, .healthQuestThreshold, .generalInsight, .activityInsight, .healthInsight, .expenseChange,
-      .budget, .savingsGoal:
+      .budget, .savingsGoal, .expensePreset:
       throw .identity(ref)
     }
     guard self.ref == ref else { throw .keyMismatch(ref) }

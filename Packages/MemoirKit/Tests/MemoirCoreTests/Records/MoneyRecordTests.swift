@@ -19,8 +19,8 @@ struct MoneyRecordTests {
     #expect(read == .readable(MemoirEntry(record: record, isRemoved: false)), "\(Record.kind.rawValue) did not round-trip")
   }
 
-  private func rank(_ text: String) throws -> SavingsGoalRank {
-    guard let rank = SavingsGoalRank(text) else { throw MemoirFixtureError(description: "\(text) is not a rank") }
+  private func rank(_ text: String) throws -> ListRank {
+    guard let rank = ListRank(text) else { throw MemoirFixtureError(description: "\(text) is not a rank") }
     return rank
   }
 
@@ -339,13 +339,13 @@ struct MoneyRecordTests {
     #expect(try await store.read { transaction in try BudgetRecord.read(ref, in: transaction) } == .unreadable(.invalid(field: "period")))
   }
 
-  @Test func shouldOrderGoalRanksByTheirBytesAndRefuseRanksWithoutRoomBelow() throws {
+  @Test func shouldOrderListRanksByTheirBytesAndRefuseRanksWithoutRoomBelow() throws {
     #expect(try rank("0V") < (try rank("1")))
     #expect(try rank("Z") < (try rank("a")))
     #expect(try rank("a") < (try rank("a1")))
     #expect(try rank("9") < (try rank("A")))
-    for text in ["", "0", "a0", "a-b", "é", String(repeating: "a", count: SavingsGoalRank.maximumLength + 1)] { #expect(SavingsGoalRank(text) == nil, "\(text)") }
-    #expect(SavingsGoalRank(String(repeating: "a", count: SavingsGoalRank.maximumLength)) != nil)
+    for text in ["", "0", "a0", "a-b", "é", String(repeating: "a", count: ListRank.maximumLength + 1)] { #expect(ListRank(text) == nil, "\(text)") }
+    #expect(ListRank(String(repeating: "a", count: ListRank.maximumLength)) != nil)
   }
 
   @Test func shouldPinTheHomeBudgetIDSoEveryDeviceCreatesTheSameHome() throws {

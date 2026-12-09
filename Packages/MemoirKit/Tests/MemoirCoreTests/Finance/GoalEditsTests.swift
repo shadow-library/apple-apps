@@ -110,7 +110,7 @@ struct GoalEditsTests {
   @Test func shouldReorderByRewritingOnlyTheMovedGoalsRank() async throws {
     let stores = try await Self.stores([S.goal(1, target: 1, rank: "F"), S.goal(2, target: 1, rank: "V"), S.goal(3, target: 1, rank: "k")])
     let moved = try await stores.main.write { transaction in try GoalEdits.reorder(S.goalID(3), toIndex: 0, in: &transaction) }
-    #expect(try #require(moved).rank < (try #require(SavingsGoalRank("F"))))
+    #expect(try #require(moved).rank < (try #require(ListRank("F"))))
     let goals = try await Self.goals(in: stores)
     #expect(goals.sorted(by: SavingsGoalRecord.precedes).map(\.id) == [S.goalID(3), S.goalID(1), S.goalID(2)])
     #expect(goals.first { $0.id == S.goalID(1) }?.rank.text == "F" && goals.first { $0.id == S.goalID(2) }?.rank.text == "V")
@@ -118,7 +118,7 @@ struct GoalEditsTests {
     let same = try await stores.main.write { transaction in try GoalEdits.reorder(S.goalID(1), toIndex: 1, in: &transaction) }
     #expect(same == nil, "a goal already at its place is not written")
     let middle = try await stores.main.write { transaction in try GoalEdits.reorder(S.goalID(3), toIndex: 9, in: &transaction) }
-    #expect(try #require(middle).rank > (try #require(SavingsGoalRank("V"))), "an index past the end moves the goal last")
+    #expect(try #require(middle).rank > (try #require(ListRank("V"))), "an index past the end moves the goal last")
   }
 
   @Test func shouldSpreadEveryRankWhenNoneFitsBetweenTwoGoalsOfTheSameRank() async throws {

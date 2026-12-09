@@ -222,39 +222,6 @@ public enum SavingsGoalState: String, CaseIterable, Hashable, Sendable {
   case abandoned
 }
 
-/// A goal's place in the fill order, as a fractional index: ranks compare by their bytes, and a rank can always be made between any two, so moving a goal
-/// rewrites only that goal's rank and two devices reordering at once both keep their move. Digits are `0-9A-Za-z` and the last is never `0`, which
-/// keeps room below every rank. Two goals given the same rank on two devices are ordered by id.
-public struct SavingsGoalRank: Hashable, Sendable, Comparable, StoredValue, CustomStringConvertible {
-  public static let maximumLength = 64
-
-  public let text: String
-
-  public init?(_ text: String) {
-    let bytes = Array(text.utf8)
-    guard (1...Self.maximumLength).contains(bytes.count), bytes.allSatisfy(Self.isDigit), bytes.last != UInt8(ascii: "0") else { return nil }
-    self.text = text
-  }
-
-  public init?(stored: JSONValue) {
-    guard let text = stored.stringValue else { return nil }
-    self.init(text)
-  }
-
-  public var stored: JSONValue { .string(text) }
-
-  public var description: String { text }
-
-  public static func < (lhs: SavingsGoalRank, rhs: SavingsGoalRank) -> Bool {
-    lhs.text.utf8.lexicographicallyPrecedes(rhs.text.utf8)
-  }
-
-  private static func isDigit(_ byte: UInt8) -> Bool {
-    (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte) || (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(byte)
-      || (UInt8(ascii: "a")...UInt8(ascii: "z")).contains(byte)
-  }
-}
-
 /// Something the owner saves towards, in the home currency, which is written once with the day the goal was created.
 public struct SavingsGoalRecord: IdentifiedRecord, RemovableMemoirRecord, Hashable {
   public static let kind = MemoirKind.savingsGoal
@@ -265,12 +232,12 @@ public struct SavingsGoalRecord: IdentifiedRecord, RemovableMemoirRecord, Hashab
   public var targetMinor: Int64
   public var currency: CurrencyCode
   public var targetDate: LocalDate?
-  public var rank: SavingsGoalRank
+  public var rank: ListRank
   public var createdOn: LocalDate
   public var state: StoredChoice<SavingsGoalState>
 
   public init(
-    id: UUID, name: String, symbol: String, targetMinor: Int64, currency: CurrencyCode, targetDate: LocalDate? = nil, rank: SavingsGoalRank, createdOn: LocalDate,
+    id: UUID, name: String, symbol: String, targetMinor: Int64, currency: CurrencyCode, targetDate: LocalDate? = nil, rank: ListRank, createdOn: LocalDate,
     state: StoredChoice<SavingsGoalState> = .known(.active)
   ) {
     self.id = id

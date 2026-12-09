@@ -38,7 +38,7 @@ public enum MemoirStoreKind: String, CaseIterable, Sendable {
 }
 
 public enum MemoirSchema {
-  public static let mainVersion = 9
+  public static let mainVersion = 10
   public static let activityVersion = 3
   public static let restrictedVersion = 3
   /// The main registry version below which a build stops syncing the vault (`SyncedVault.schemaFloor`): raised on purpose, only when an older build
@@ -106,6 +106,8 @@ public enum MemoirSchema {
       record(kind, removable(registers(SavingsGoalField.self, firstWriter: [.currency, .createdOn])))
     case .heroPause:
       record(kind, keyed(registers(HeroPauseField.self)))
+    case .expensePreset:
+      record(kind, removable(registers(ExpensePresetField.self, firstWriter: [.currency])))
     case .generalMetric, .activityMetric, .healthMetric:
       record(kind, removable(registers(MetricField.self)))
     case .generalMetricDay, .activityMetricDay, .healthMetricDay:

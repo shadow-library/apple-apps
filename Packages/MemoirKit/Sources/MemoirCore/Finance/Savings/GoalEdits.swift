@@ -36,7 +36,7 @@ public enum GoalEdits {
     guard case .absent = try reading(id, in: transaction) else { throw .goalExists(id) }
     let active = try activeGoals(in: transaction)
     guard active.count < SavingsRules.maximumActiveGoals else { throw .goalLimitReached(maximum: SavingsRules.maximumActiveGoals) }
-    var rank = SavingsGoalRank.between(active.last?.rank, nil)
+    var rank = ListRank.between(active.last?.rank, nil)
     if rank == nil { rank = try respread(active, in: &transaction, count: active.count + 1).last }
     guard let rank else { preconditionFailure("spreading ranks for one goal or more gives one for the last") }
     let goal = SavingsGoalRecord(
@@ -105,7 +105,7 @@ public enum GoalEdits {
     guard to != from else { return nil }
     let lower = to > 0 ? others[to - 1].rank : nil
     let upper = to < others.count ? others[to].rank : nil
-    if let rank = SavingsGoalRank.between(lower, upper) {
+    if let rank = ListRank.between(lower, upper) {
       try written { () throws(MemoirRecordError) in try SavingsGoalRecord.edit(id: id, in: &transaction) { $0.rank = rank } }
       return try present(id, in: transaction)
     }
@@ -186,8 +186,8 @@ public enum GoalEdits {
   }
 
   /// Gives `goals`, in order, ranks spread over single digits, and returns the ranks for `count` goals, the extra ones after them.
-  private static func respread(_ goals: [SavingsGoalRecord], in transaction: inout WriteTransaction, count: Int) throws(FinanceError) -> [SavingsGoalRank] {
-    guard let ranks = SavingsGoalRank.spread(count) else { throw .goalLimitReached(maximum: SavingsRules.maximumActiveGoals) }
+  private static func respread(_ goals: [SavingsGoalRecord], in transaction: inout WriteTransaction, count: Int) throws(FinanceError) -> [ListRank] {
+    guard let ranks = ListRank.spread(count) else { throw .goalLimitReached(maximum: SavingsRules.maximumActiveGoals) }
     for (goal, rank) in zip(goals, ranks) where goal.rank != rank {
       try written { () throws(MemoirRecordError) in try SavingsGoalRecord.edit(id: goal.id, in: &transaction) { $0.rank = rank } }
     }

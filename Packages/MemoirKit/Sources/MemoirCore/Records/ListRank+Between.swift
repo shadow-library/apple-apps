@@ -1,18 +1,18 @@
-extension SavingsGoalRank {
+extension ListRank {
   static let digits: [UInt8] = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".utf8)
 
   /// The shortest rank strictly between `lower` and `upper`, a missing bound being open: below every rank, above every rank, or the middle digit with
   /// neither. Nil when `lower` is not below `upper`, or the rank would be longer than `maximumLength`, which never happens while both are shorter than it.
-  public static func between(_ lower: SavingsGoalRank?, _ upper: SavingsGoalRank?) -> SavingsGoalRank? {
+  public static func between(_ lower: ListRank?, _ upper: ListRank?) -> ListRank? {
     if let lower, let upper, !(lower < upper) { return nil }
     let middle = midpoint(Array((lower?.text ?? "").utf8)[...], upper.map { Array($0.text.utf8)[...] })
-    return SavingsGoalRank(String(decoding: middle, as: UTF8.self))
+    return ListRank(String(decoding: middle, as: UTF8.self))
   }
 
   /// `count` ranks spread evenly over the single digits, in order; nil past what one digit can hold.
-  static func spread(_ count: Int) -> [SavingsGoalRank]? {
+  static func spread(_ count: Int) -> [ListRank]? {
     guard count < digits.count else { return nil }
-    return (0..<count).compactMap { index in SavingsGoalRank(String(decoding: [digits[(index + 1) * digits.count / (count + 1)]], as: UTF8.self)) }
+    return (0..<count).compactMap { index in ListRank(String(decoding: [digits[(index + 1) * digits.count / (count + 1)]], as: UTF8.self)) }
   }
 
   /// A digit missing from `lower` reads as the lowest digit and one missing from `upper` as one past the highest, so the result never ends in the lowest

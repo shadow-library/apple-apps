@@ -46,7 +46,7 @@ struct SavingsWorld {
     targetDate: String? = nil
   ) -> SavingsGoalRecord {
     SavingsGoalRecord(
-      id: id, name: name, symbol: "bicycle", targetMinor: target, currency: MoneyFixture.euro, targetDate: targetDate.map(date), rank: SavingsGoalRank(rank)!,
+      id: id, name: name, symbol: "bicycle", targetMinor: target, currency: MoneyFixture.euro, targetDate: targetDate.map(date), rank: ListRank(rank)!,
       createdOn: date(createdOn), state: .known(state))
   }
 

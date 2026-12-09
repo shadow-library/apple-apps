@@ -97,7 +97,7 @@ struct SavingsTests {
     #expect(await model.move(from: [1], to: 0))
     #expect(model.failure == nil)
     try await TestClock.until("the move is read") { model.savings.value?.active.map(\.id) == [W.laptop, W.bike] }
-    #expect(try await world.goal(W.trip).rank == SavingsGoalRank("2"))
+    #expect(try await world.goal(W.trip).rank == ListRank("2"))
     #expect(await model.abandon(W.trip), "a goal in another currency can be set aside")
     #expect(try await world.snapshot().settled.map(\.id) == [W.trip])
   }
@@ -113,7 +113,7 @@ struct SavingsTests {
     try await TestClock.until("the goals are read") { model.savings.value?.active.count == 3 }
     #expect(await model.move(from: [0], to: 3))
     try await TestClock.until("the move is read") { model.savings.value?.active.map(\.id) == [W.laptop, W.trip, W.bike] }
-    #expect(try await world.goal(W.laptop).rank == SavingsGoalRank("2"), "the goals that did not move keep their ranks")
+    #expect(try await world.goal(W.laptop).rank == ListRank("2"), "the goals that did not move keep their ranks")
     #expect(await model.move(from: [2], to: 0))
     try await TestClock.until("the second move is read") { model.savings.value?.active.map(\.id) == [W.bike, W.laptop, W.trip] }
     #expect(model.failure == nil)

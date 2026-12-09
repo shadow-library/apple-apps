@@ -213,6 +213,16 @@ public enum HeroPauseField: String, MemoirField {
   case through
 }
 
+public enum ExpensePresetField: String, MemoirField {
+  case name
+  case unitMinor = "unit_minor"
+  case currency
+  case category
+  case merchant
+  case tap
+  case rank
+}
+
 public enum ScheduleMember: String, MemoirField {
   case start
   case end
