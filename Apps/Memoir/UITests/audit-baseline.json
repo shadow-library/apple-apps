@@ -1,6 +1,3123 @@
 {
   "app" : "Memoir",
   "devices" : {
+    "mac" : {
+      "memoir.ask.consent-switches" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.ask.deny-then-allow" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.ask.spending-answer" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.budgets.limit-refused" : [
+
+      ],
+      "memoir.budgets.limit-staging" : [
+
+      ],
+      "memoir.budgets.one-monthly-per-currency" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.budgets.pace" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.budgets.subscription-override" : [
+        {
+          "element" : "memoir.money.overview.trend-budget",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.close.background-foreground" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.close.interrupted-run" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.close.row.3364af55-09e9-822b-995c-b9c94bddfa52.2026-03-01",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.close.row.3364af55-09e9-822b-995c-b9c94bddfa52.2026-06-01",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.today.hero-card.coins",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.close.money-streak" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.overview.spent-comparison",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.close.month-closes-in-front" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.close.row.3364af55-09e9-822b-995c-b9c94bddfa52.2026-02-01",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.close.no-spend-window" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.today.first-day.card",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.close.overspending" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.today.hero-card.coins",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.close.quests-off-momentum" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.covered",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.overview.spent-comparison",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.body-and-health",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.close.refund-after-close" : [
+        {
+          "element" : "memoir.money.expense.more",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.close.row.3364af55-09e9-822b-995c-b9c94bddfa52.2026-02-01",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.money.expense.amount",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.close.unscored-month" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.close.row.3364af55-09e9-822b-995c-b9c94bddfa52.2026-03-01",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.close.row.3364af55-09e9-822b-995c-b9c94bddfa52.2026-06-01",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.today.hero-card.coins",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.data.delete-vault" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.actions",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.expenses",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.journal-entries",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.receipts",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.subscriptions",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.data.delete.export-first",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.data.delete.typed",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.data.export-save" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.actions",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.expenses",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.journal-entries",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.receipts",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.subscriptions",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.contents.item.row.weights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.data.export.ready",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.body-and-health",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "nameFieldLabel",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "whereLabel",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.data.restore-offer" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.data.restore-round-trip" : [
+
+      ],
+      "memoir.features.body-off" : [
+        {
+          "element" : "memoir.settings.day.intensity",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.settings.day.week-start",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.settings.money.home-currency",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Parent/Child mismatch",
+          "kind" : "parent-child"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.day.time-zone",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.money.budgets",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.money.currencies",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.root.reminders",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.features.hero-needs-quests" : [
+        {
+          "element" : "memoir.settings.day.intensity",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.settings.day.week-start",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.day.time-zone",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.money.budgets",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.money.currencies",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.root.reminders",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.features.meals-toggle" : [
+        {
+          "element" : "memoir.settings.day.intensity",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.settings.day.week-start",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.log.meals.save-confirmation",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.settings.money.home-currency",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Parent/Child mismatch",
+          "kind" : "parent-child"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "Jun 15",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.day.time-zone",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.money.budgets",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.money.currencies",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.root.reminders",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.features.money-off" : [
+        {
+          "element" : "memoir.settings.day.intensity",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.settings.day.week-start",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.reflect.review.money-facts",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.settings.money.home-currency",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Parent/Child mismatch",
+          "kind" : "parent-child"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.day.time-zone",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.money.budgets",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.money.currencies",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.root.reminders",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.features.one-module" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Parent/Child mismatch",
+          "kind" : "parent-child"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.data.settings.delete",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.data.settings.export",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.day.time-zone",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.money.currencies",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.root.reminders",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.features.quests-off" : [
+        {
+          "element" : "memoir.settings.day.intensity",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.settings.day.week-start",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "_NS:74",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.body-and-health",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.settings.money.home-currency",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Parent/Child mismatch",
+          "kind" : "parent-child"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.day.time-zone",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.money.budgets",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.money.currencies",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.settings.root.reminders",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.goals.bought" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.close.row.3364af55-09e9-822b-995c-b9c94bddfa52.2026-02-01",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.goal.progress",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.savings.live-month",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.goals.bought-needs-expense" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.goals.forecast" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.goals.limit-and-order" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Parent/Child mismatch",
+          "kind" : "parent-child"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.money.goals.row.019eca4b-6800-7d92-a01f-05f223f7a614",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.money.goals.row.a308e335-52bf-82d4-b706-4932b8b9861f",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.money.goals.row.e574fc8c-c519-857a-aed5-1fc03b1f94dd",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.goals.no-rewards" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.goals.weekly-review" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.reflect.review.money-facts",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "Weekend in Lisbon, 73% saved, around August 2026",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.hero.coming-back" : [
+
+      ],
+      "memoir.hero.cosmetics" : [
+
+      ],
+      "memoir.history.stream" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.journal.mood-dark" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.log.journal.empty",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.journal.unsaved-text" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.body-and-health",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.log.journal-save" : [
+
+      ],
+      "memoir.log.meal-save" : [
+
+      ],
+      "memoir.log.metric-save" : [
+
+      ],
+      "memoir.log.side-quest-save" : [
+
+      ],
+      "memoir.log.weight-save" : [
+
+      ],
+      "memoir.mac.menu-commands" : [
+
+      ],
+      "memoir.mac.today-undo-shortcut" : [
+
+      ],
+      "memoir.onboarding.custom-modules" : [
+
+      ],
+      "memoir.onboarding.everything-no-limit" : [
+
+      ],
+      "memoir.onboarding.habits-only" : [
+
+      ],
+      "memoir.onboarding.money-only" : [
+
+      ],
+      "memoir.plan.lock" : [
+
+      ],
+      "memoir.plan.unlock" : [
+
+      ],
+      "memoir.presets.log-sheet-undo" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.covered",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.overview.average-day",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.overview.spent-comparison",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.overview.subscriptions-monthly",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.body-and-health",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.presets.quantity" : [
+
+      ],
+      "memoir.presets.reorder" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.money.presets.row.067c299b-f07c-8cb8-b5e6-256f3ccc1af3",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.money.presets.row.ff1a056b-6b9b-82e2-ad6b-c32f6dce62c5",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.presets.save-from-expense" : [
+        {
+          "element" : "memoir.money.expense.more",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.overview.trend-budget",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.preset-form.category",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.preset-form.currency",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "April 2026",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "August 2025",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "December 2025",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "February 2026",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "January 2026",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "July 2025",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "June 2026",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "March 2026",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "May 2026",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "November 2025",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "October 2025",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "September 2025",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.money.expense.amount",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.money.presets.row.019eca4b-6800-7534-9233-db8173e09910",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.money.presets.row.067c299b-f07c-8cb8-b5e6-256f3ccc1af3",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.money.presets.row.ff1a056b-6b9b-82e2-ad6b-c32f6dce62c5",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.quests.builder-cancel" : [
+
+      ],
+      "memoir.quests.crud" : [
+
+      ],
+      "memoir.quests.library" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.quests.detail.today-status",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.refunds.part-and-rest" : [
+        {
+          "element" : "memoir.money.expense.more",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.category",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.logged",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.summary",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.covered",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.overview.spent-comparison",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.body-and-health",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Parent/Child mismatch",
+          "kind" : "parent-child"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.money.expense.amount",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.savings.card" : [
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.game.covered",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.savings.essential-category" : [
+        {
+          "description" : "Action is missing",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.categories.row.bills.menu",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.categories.row.groceries.menu",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.categories.row.health.menu",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.categories.row.hobbies.menu",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.categories.row.home.menu",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.categories.row.pets.menu",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.categories.row.shopping.menu",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.categories.row.subs.menu",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.categories.row.transport.menu",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.savings.pay-from-savings" : [
+        {
+          "element" : "memoir.money.budget-chip.picker",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.expense-form.category",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.expense-form.currency",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.expense-form.goal",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.budget-chip.reason-chosen",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.preview",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.savings-note-available",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.savings-note-goal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.savings.refund-returns" : [
+        {
+          "element" : "memoir.money.expense.more",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.date",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.merchant",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.summary",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.refund.returned-note",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.body-and-health",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.money.expense.amount",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.settings.window-tabs" : [
+
+      ],
+      "memoir.smoke.launch" : [
+
+      ],
+      "memoir.today.complete" : [
+
+      ],
+      "memoir.today.day-turn" : [
+
+      ],
+      "memoir.today.partial" : [
+
+      ],
+      "memoir.today.postpone-undo" : [
+
+      ],
+      "memoir.today.reschedule" : [
+
+      ],
+      "memoir.today.reschedule-cap" : [
+
+      ],
+      "memoir.trips.expenses-and-deletion" : [
+        {
+          "element" : "memoir.money.budget-chip.picker",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.budget-form.currency",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.expense-form.category",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.expense-form.goal",
+          "kind" : "action"
+        },
+        {
+          "element" : "memoir.money.expense.more",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.budget-chip.reason-home",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.budget-chip.reason-trip",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.date-preview",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.preview",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.savings-note-available",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.savings-note-needs-rate",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense-form.savings-note-one-off",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.category",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.history-line.row.019eca4b-6800-70a4-b4c8-cd8640397672-0",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.history-line.row.019eca4b-6800-7ec4-bee0-eaad30d26d7d-0",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.merchant",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.note",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.rate-line",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.expense.summary",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.money.savings.balance",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.body-and-health",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.history",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.journal",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.money",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.side-quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Parent/Child mismatch",
+          "kind" : "parent-child"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        },
+        {
+          "element" : "memoir.money.expense.amount",
+          "kind" : "sufficient-element-description"
+        }
+      ],
+      "memoir.trips.no-overlap" : [
+        {
+          "element" : "memoir.money.budget-form.currency",
+          "kind" : "action"
+        },
+        {
+          "description" : "Contrast failed",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Contrast nearly passed",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.ask",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.hero",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.insights",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.meals",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.planning-board",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.quests",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.settings",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.today",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weekly-review",
+          "kind" : "contrast"
+        },
+        {
+          "element" : "memoir.navigation.sidebar.row.weight",
+          "kind" : "contrast"
+        },
+        {
+          "description" : "Parent/Child mismatch",
+          "kind" : "parent-child"
+        },
+        {
+          "description" : "Element has no description",
+          "kind" : "sufficient-element-description"
+        }
+      ]
+    },
     "pad" : {
       "memoir.pad.sidebar-landscape" : [
         {
