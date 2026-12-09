@@ -261,13 +261,41 @@ struct TodayDayEndCard: View {
   }
 }
 
-/// Money on Today: the closes not yet seen here, "No spend" for the days the logging window still takes, and the savings goals filling; nothing once
-/// none is left.
+struct TodayPresets {
+  static let limit = 4
+
+  static func shown(_ entries: [ExpensePresetEntry]) -> [ExpensePresetEntry] {
+    Array(entries.prefix(limit))
+  }
+
+  let entries: [ExpensePresetEntry]
+  let logger: ExpensePresetLogger
+  let outcome: (ExpensePresetTapOutcome) -> Void
+}
+
+extension ExpensePresetLogIDs {
+  static let today = ExpensePresetLogIDs(relogNote: TodayAccessibilityID.presetsRelogNote, failure: TodayAccessibilityID.presetsFailure)
+}
+
+/// Money on Today: the first presets, the closes not yet seen here, "No spend" for the days the logging window still takes, and the savings goals
+/// filling; nothing once none is left.
 struct TodayMoneyCards: View {
   let game: MoneyGameModel
   let savings: SavingsSnapshot?
+  let presets: TodayPresets?
 
   var body: some View {
+    if let presets, !presets.entries.isEmpty {
+      VStack(alignment: .leading, spacing: Spacing.space2) {
+        Text("Presets", tableName: "Today").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).accessibilityAddTraits(.isHeader)
+        ExpensePresetChips(
+          entries: presets.entries, chipID: { TodayAccessibilityID.presetsChip($0.uuidString) }, mode: .logs(presets.logger, ids: .today, outcome: presets.outcome))
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .shadowCard()
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(TodayAccessibilityID.presetsCard)
+    }
     if let savings, !savings.active.isEmpty {
       VStack(alignment: .leading, spacing: Spacing.space2) {
         Text("Goals", tableName: "Today").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).accessibilityAddTraits(.isHeader)

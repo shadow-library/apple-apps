@@ -25,13 +25,13 @@ private struct ExpensePresetQuantityPresenter: ViewModifier {
   }
 
   private func openChosen() {
+    logger.clearFailure()
     guard let prefill = chosen else { return }
     chosen = nil
     editDetails(prefill)
   }
 }
 
-/// How many of a preset to log, with the total, or the full form filled in for that many.
 struct ExpensePresetQuantitySheet: View {
   let entry: ExpensePresetEntry
   let logger: ExpensePresetLogger

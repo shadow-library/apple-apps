@@ -8,14 +8,20 @@ struct MoneyView: View {
   @State private var model: MoneyModel
   @State private var game: MoneyGameModel
   @State private var savings: SavingsModel
+  @State private var presets: ExpensePresetsModel
+  @State private var logger: ExpensePresetLogger
+  @State private var asking: ExpensePresetEntry?
   @Environment(\.locale) private var locale
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(MemoirModules.self) private var modules: MemoirModules?
+  @Environment(MemoirNavigator.self) private var navigator: MemoirNavigator?
 
   init(context: MemoirScreenContext) {
     _model = State(initialValue: MoneyModel(context: context))
     _game = State(initialValue: MoneyGameModel(context: context))
     _savings = State(initialValue: SavingsModel(context: context))
+    _presets = State(initialValue: ExpensePresetsModel(context: context))
+    _logger = State(initialValue: ExpensePresetLogger(context: context))
   }
 
   private var showsGame: Bool { modules?.selection.contains(.hero) ?? true }
@@ -26,7 +32,9 @@ struct MoneyView: View {
       if let overview {
         MoneyLoadState(model.period.state) { period in
           if let period {
-            MoneyOverviewContent(model: model, game: showsGame ? game : nil, savings: savings.value, overview: overview, period: period)
+            MoneyOverviewContent(
+              model: model, game: showsGame ? game : nil, savings: savings.value, presets: MoneyPresets(entries: presets.presets.state.value, logger: logger, outcome: handle),
+              overview: overview, period: period)
           } else {
             MoneyNoCurrency()
           }
@@ -47,20 +55,23 @@ struct MoneyView: View {
         .shadowBarItem()
         .accessibilityIdentifier(MoneyAccessibilityID.overviewAddExpense)
       }
-      ToolbarItem {
-        NavigationLink(value: MemoirRoute.money(.presets)) {
-          Label(title: { Text("Presets", tableName: "Money") }, icon: { Image(systemName: "bolt") })
-        }
-        .shadowBarItem()
-        .accessibilityIdentifier(MoneyAccessibilityID.overviewPresets)
-      }
     }
     .shadowScreen(.root)
+    .expensePresetQuantitySheet($asking, logger: logger) { navigator?.push(.money(.newExpenseFrom($0))) }
     .task { await model.run() }
     .task { await savings.run() }
+    .task { await presets.run() }
     .task(id: showsGame) {
       guard showsGame else { return }
       await game.run()
+    }
+  }
+
+  private func handle(_ outcome: ExpensePresetTapOutcome) {
+    switch outcome {
+    case .asksQuantity(let entry): asking = entry
+    case .opensForm(let prefill): navigator?.push(.money(.newExpenseFrom(prefill)))
+    case .logged, .confirmRelog, .ignored, .failed: return
     }
   }
 
@@ -88,10 +99,17 @@ private struct MoneyNoCurrency: View {
   }
 }
 
+private struct MoneyPresets {
+  let entries: [ExpensePresetEntry]?
+  let logger: ExpensePresetLogger
+  let outcome: (ExpensePresetTapOutcome) -> Void
+}
+
 private struct MoneyOverviewContent: View {
   let model: MoneyModel
   let game: MoneyGameModel?
   let savings: SavingsSnapshot?
+  let presets: MoneyPresets
   let overview: MoneyOverview
   let period: MoneyPeriod
   @Environment(\.locale) private var locale
@@ -126,6 +144,7 @@ private struct MoneyOverviewContent: View {
           .accessibilityIdentifier(MoneyAccessibilityID.overviewAverageDay)
         }
         ShadowAdaptiveColumns {
+          if let entries = presets.entries { PresetsCard(entries: entries, logger: presets.logger, outcome: presets.outcome) }
           if let game { MoneyGameCard(model: game) }
           if let savings {
             GoalsCard(snapshot: savings)
@@ -314,6 +333,26 @@ private struct BudgetsRail: View {
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier(MoneyAccessibilityID.overviewBudget(id))
+  }
+}
+
+private struct PresetsCard: View {
+  let entries: [ExpensePresetEntry]
+  let logger: ExpensePresetLogger
+  let outcome: (ExpensePresetTapOutcome) -> Void
+
+  var body: some View {
+    MoneyCard(Text("Presets", tableName: "Money"), identifier: MoneyAccessibilityID.overviewPresetsHeading) {
+      NavigationLink(value: MemoirRoute.money(.presets)) { Text("Edit", tableName: "Money") }
+        .accessibilityIdentifier(MoneyAccessibilityID.overviewPresetsEdit)
+    } content: {
+      if entries.isEmpty {
+        MoneyProse(Text("No presets yet. Save an expense you log often as a preset to log it in one tap.", tableName: "Money"))
+          .accessibilityIdentifier(MoneyAccessibilityID.overviewPresetsEmpty)
+      } else {
+        ExpensePresetChips(entries: entries, chipID: MoneyAccessibilityID.presetChip, mode: .logs(logger, ids: .money, outcome: outcome))
+      }
+    }
   }
 }
 

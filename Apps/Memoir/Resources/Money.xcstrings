@@ -4517,6 +4517,17 @@
         }
       }
     },
+    "No presets yet. Save an expense you log often as a preset to log it in one tap.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No presets yet. Save an expense you log often as a preset to log it in one tap."
+          }
+        }
+      }
+    },
     "No spend today": {
       "extractionState": "manual",
       "localizations": {
@@ -5459,6 +5470,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save an expense you log often as a preset to log it in one tap."
+          }
+        }
+      }
+    },
+    "Save as Preset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as Preset"
           }
         }
       }
@@ -7036,6 +7058,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your budgets"
+          }
+        }
+      }
+    },
+    "Your presets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your presets"
           }
         }
       }

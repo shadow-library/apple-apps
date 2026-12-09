@@ -4,12 +4,12 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// Adds an expense (pushed from Money), filled in from a preset or not, or edits one (in a sheet from its detail), once the form's options have been read.
 struct ExpenseFormScreen: View {
   let editing: ExpenseRecord?
   var prefill: ExpensePrefill?
   let context: MemoirScreenContext
   @State private var form: ExpenseForm?
+  @State private var presets: [ExpensePresetEntry] = []
   @State private var loadFailure: PresentedError?
   @Environment(\.locale) private var locale
   @Environment(SyncRuntimes.self) private var sync: SyncRuntimes?
@@ -18,7 +18,7 @@ struct ExpenseFormScreen: View {
   var body: some View {
     Group {
       if let form {
-        ExpenseFormFields(form: form)
+        ExpenseFormFields(form: form, presets: presets)
       } else if let loadFailure {
         ShadowContentUnavailable(
           Text(verbatim: loadFailure.headline), kind: .error, message: loadFailure.detail.map { Text(verbatim: $0) }, identifier: MoneyAccessibilityID.expenseFormLoadFailure)
@@ -33,6 +33,7 @@ struct ExpenseFormScreen: View {
       do {
         let options = try await MoneyOptions.load(context)
         let receipt = editing == nil ? ReceiptDraft(context: context, sync: sync, services: services) : nil
+        if mode == .create { presets = (try? await ExpensePresetReads.load(in: context.stores)) ?? [] }
         form = ExpenseForm(mode: mode, options: options, context: context, locale: locale, receipt: receipt)
       } catch {
         loadFailure = MoneyErrors.read(error)
@@ -50,6 +51,7 @@ extension ExpenseFormScreen {
 
 private struct ExpenseFormFields: View {
   @Bindable var form: ExpenseForm
+  let presets: [ExpensePresetEntry]
   @State private var dismissGuard = ShadowDismissGuard()
   @State private var usesOwnRate = false
   @Environment(\.dismiss) private var dismiss
@@ -59,6 +61,13 @@ private struct ExpenseFormFields: View {
     Form {
       if let failure = form.failure {
         Section { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.expenseFormFailure) }
+      }
+      if !presets.isEmpty {
+        Section {
+          ExpensePresetChips(entries: presets, chipID: MoneyAccessibilityID.expenseFormPresetChip, mode: .fills { form.fill($0) })
+        } header: {
+          Text("Your presets", tableName: "Money").accessibilityIdentifier(MoneyAccessibilityID.expenseFormPresetsHeading)
+        }
       }
       Section {
         MoneyAmountField(

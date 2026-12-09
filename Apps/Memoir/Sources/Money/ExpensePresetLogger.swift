@@ -91,7 +91,6 @@ final class ExpensePresetLogger {
 
   var confirming: UUID? { relog.confirming }
 
-  /// The toast presenter the next log and its Undo report to; a view passes its environment's before it logs.
   func presentsToasts(through action: ShadowShowToastAction) {
     showsToast = { action($0) }
   }
@@ -172,6 +171,10 @@ final class ExpensePresetLogger {
 
   func endConfirm() {
     relog.endConfirm()
+  }
+
+  func clearFailure() {
+    failure = nil
   }
 
   func loggedToast(name: String, expense: UUID) -> ShadowToast {

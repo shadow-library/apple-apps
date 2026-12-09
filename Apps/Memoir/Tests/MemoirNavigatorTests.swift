@@ -534,6 +534,25 @@ struct MemoirNavigatorTests {
     #expect(navigator.wantsMealEntry == (choice == .meal))
   }
 
+  @Test("should push a route onto the stack showing, in either layout, and nothing the modules hide")
+  func pushesOntoTheStackShowing() throws {
+    let coffee = ExpensePrefill(amountMinor: 450, currency: CurrencyCode("EUR")!, category: CategoryKey("food")!, merchant: nil, note: "Coffee")
+    let prefill = MemoirRoute.money(.newExpenseFrom(coffee))
+    let tabs = MemoirNavigator(layout: .tabs)
+    tabs.push(prefill)
+    #expect(tabs.tab == .today && tabs.paths[.today] == [prefill])
+
+    let sidebar = MemoirNavigator(layout: .sidebar)
+    sidebar.selection = .money
+    sidebar.push(Self.expense)
+    sidebar.push(prefill)
+    #expect(sidebar.selection == .money && sidebar.detailPath == [Self.expense, prefill])
+
+    let questsOnly = MemoirNavigator(layout: .tabs, modules: try selection([.quests, .hero]))
+    questsOnly.push(prefill)
+    #expect(questsOnly.paths[questsOnly.tab, default: []].isEmpty)
+  }
+
   @Test("should hold a command's move while unsaved journal text waits for an answer")
   func holdsACommandForTheJournal() {
     let navigator = MemoirNavigator(layout: .sidebar)

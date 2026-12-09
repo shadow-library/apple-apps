@@ -298,6 +298,17 @@
         }
       }
     },
+    "Presets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presets"
+          }
+        }
+      }
+    },
     "Quests": {
       "extractionState": "manual",
       "localizations": {

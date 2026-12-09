@@ -8,21 +8,29 @@ struct TodayView: View {
   @State private var model: TodayViewModel
   @State private var game: MoneyGameModel
   @State private var savings: SavingsModel
+  @State private var presets: ExpensePresetsModel
+  @State private var logger: ExpensePresetLogger
+  @State private var asking: ExpensePresetEntry?
   @State private var toasts = ShadowToastCenter()
   @Environment(MemoirModules.self) private var modules: MemoirModules?
+  @Environment(MemoirNavigator.self) private var navigator: MemoirNavigator?
 
   init(context: MemoirScreenContext) {
     _model = State(initialValue: TodayViewModel(context: context))
     _game = State(initialValue: MoneyGameModel(context: context))
     _savings = State(initialValue: SavingsModel(context: context))
+    _presets = State(initialValue: ExpensePresetsModel(context: context))
+    _logger = State(initialValue: ExpensePresetLogger(context: context))
   }
 
   /// Today exists only with Quests, so Hero is on: money in the game needs only Money.
   private var showsMoney: Bool { modules?.selection.contains(.money) ?? true }
 
   var body: some View {
-    TodayScreen(model: model, game: showsMoney ? game : nil, savings: showsMoney ? savings : nil, toasts: toasts)
+    TodayScreen(model: model, game: showsMoney ? game : nil, savings: showsMoney ? savings : nil, presets: showsMoney ? shownPresets : nil, toasts: toasts)
+      .expensePresetQuantitySheet($asking, logger: logger) { navigator?.push(.money(.newExpenseFrom($0))) }
       .shadowToastPresenter(toasts)
+      .onChange(of: showsMoney) { if !showsMoney { asking = nil } }
       .task(id: showsMoney) {
         guard showsMoney else { return }
         await game.run()
@@ -31,6 +39,20 @@ struct TodayView: View {
         guard showsMoney else { return }
         await savings.run()
       }
+      .task(id: showsMoney) {
+        guard showsMoney else { return }
+        await presets.run()
+      }
+  }
+
+  private var shownPresets: TodayPresets {
+    TodayPresets(entries: TodayPresets.shown(presets.presets.state.value ?? []), logger: logger) { outcome in
+      switch outcome {
+      case .asksQuantity(let entry): asking = entry
+      case .opensForm(let prefill): navigator?.push(.money(.newExpenseFrom(prefill)))
+      case .logged, .confirmRelog, .ignored, .failed: return
+      }
+    }
   }
 }
 
@@ -38,6 +60,7 @@ private struct TodayScreen: View {
   let model: TodayViewModel
   let game: MoneyGameModel?
   let savings: SavingsModel?
+  let presets: TodayPresets?
   let toasts: ShadowToastCenter
   @State private var presentation: QuestActionPresentation?
   @State private var isKeepingRecovery = false
@@ -46,10 +69,11 @@ private struct TodayScreen: View {
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.undoManager) private var undoManager
 
-  init(model: TodayViewModel, game: MoneyGameModel?, savings: SavingsModel?, toasts: ShadowToastCenter) {
+  init(model: TodayViewModel, game: MoneyGameModel?, savings: SavingsModel?, presets: TodayPresets?, toasts: ShadowToastCenter) {
     self.model = model
     self.game = game
     self.savings = savings
+    self.presets = presets
     self.toasts = toasts
     _comingBackDismissedOn = State(initialValue: ComingBackDismissal(defaults: model.context.defaults).dismissedOn)
   }
@@ -114,7 +138,7 @@ private struct TodayScreen: View {
       ForEach(snapshot.notices, id: \.self) { TodayNoticeView(notice: $0) }
       TodayHeroCard(
         hero: snapshot.hero, summary: board.summary, comingBack: board.comingBack, showsCrown: snapshot.hasActiveQuests, money: game?.snapshot)
-      if let game { TodayMoneyCards(game: game, savings: savings?.value) }
+      if let game { TodayMoneyCards(game: game, savings: savings?.value, presets: presets) }
       if let reason = board.comingBack, reason != .comeback, !ComingBackDismissal.isDismissed(comingBackDismissedOn, on: snapshot.today.date) {
         TodayComingBack(reason: reason)
       }

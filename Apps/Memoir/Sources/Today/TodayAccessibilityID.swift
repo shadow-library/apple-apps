@@ -62,6 +62,9 @@ nonisolated enum TodayAccessibilityID {
   static let actionSheetAttachReasonConfirm = "memoir.today.action-sheet.attach-reason-confirm"
   static let recoveryCancel = "memoir.today.recovery.cancel"
   static let recoveryConfirm = "memoir.today.recovery.confirm"
+  static let presetsCard = "memoir.today.presets.card"
+  static let presetsRelogNote = "memoir.today.presets.relog-note"
+  static let presetsFailure = "memoir.today.presets.failure"
 
   static func comingBackCard(_ key: String) -> String { "memoir.today.coming-back.card.row.\(SharedAccessibilityID.slug(key))" }
   static func questsRowCheck(_ key: String) -> String { "memoir.today.quests.check.row.\(SharedAccessibilityID.slug(key))" }
@@ -76,6 +79,7 @@ nonisolated enum TodayAccessibilityID {
   static func actionSheetMenu(_ key: String) -> String { "memoir.today.action-sheet.menu.row.\(SharedAccessibilityID.slug(key))" }
   static func actionSheetStep(_ key: String) -> String { "memoir.today.action-sheet.step.row.\(SharedAccessibilityID.slug(key))" }
   static func actionSheetReason(_ key: String) -> String { "memoir.today.action-sheet.reason.row.\(SharedAccessibilityID.slug(key))" }
+  static func presetsChip(_ key: String) -> String { "memoir.today.presets.chip.row.\(SharedAccessibilityID.slug(key))" }
 
   static let fixed: [String] = [
     screenFailed,
@@ -139,5 +143,8 @@ nonisolated enum TodayAccessibilityID {
     actionSheetAttachReasonConfirm,
     recoveryCancel,
     recoveryConfirm,
+    presetsCard,
+    presetsRelogNote,
+    presetsFailure,
   ]
 }

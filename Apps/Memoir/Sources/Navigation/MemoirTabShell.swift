@@ -14,7 +14,15 @@ struct MemoirTabShell: View {
 
   let context: MemoirScreenContext
   @Bindable var navigator: MemoirNavigator
-  @State private var isLogging = false
+  @State private var loggingTab: MemoirTab?
+  @State private var presets: LogPresetsModel
+  @State private var toasts = ShadowToastCenter()
+
+  init(context: MemoirScreenContext, navigator: MemoirNavigator) {
+    self.context = context
+    self.navigator = navigator
+    _presets = State(initialValue: LogPresetsModel(context: context))
+  }
 
   var body: some View {
     Group {
@@ -33,14 +41,21 @@ struct MemoirTabShell: View {
         stack(of: navigator.tab)
       }
     }
-    .logSomethingSheet(isPresented: $isLogging, navigator: navigator)
+    .task(id: navigator.map.shows(.money)) {
+      guard navigator.map.shows(.money) else { return }
+      await presets.run()
+    }
   }
 
+  /// Per tab rather than around the tab view, so a toast sits above the tab bar instead of covering it. Log stays with the tab that opened it, so a tab
+  /// change while it is up (a command, a module change) neither strands it nor presents it again over its own dismissal.
   private func stack(of tab: MemoirTab) -> some View {
     NavigationStack(path: Binding(get: { navigator.paths[tab] ?? [] }, set: { navigator.paths[tab] = $0 })) {
       root(of: tab)
         .navigationDestination(for: MemoirRoute.self) { MemoirRouteView(route: $0, context: context) }
     }
+    .logSomethingSheet(isPresented: Binding(get: { loggingTab == tab }, set: { if !$0, loggingTab == tab { loggingTab = nil } }), navigator: navigator, presets: presets)
+    .shadowToastPresenter(toasts)
   }
 
   private func root(of tab: MemoirTab) -> some View {
@@ -53,7 +68,7 @@ struct MemoirTabShell: View {
     }
     .toolbar {
       if !navigator.map.logChoices.isEmpty {
-        ToolbarItem(placement: Self.logPlacement) { LogSomethingButton { isLogging = true }.shadowBarItem() }
+        ToolbarItem(placement: Self.logPlacement) { LogSomethingButton { loggingTab = tab }.shadowBarItem() }
       }
       ForEach(navigator.map.toolbar(of: tab)) { destination in
         ToolbarItem { link(to: destination, in: tab).shadowBarItem() }

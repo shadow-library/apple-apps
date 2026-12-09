@@ -10,7 +10,6 @@ import ShadowStore
 final class ExpenseForm {
   enum Mode: Equatable {
     case create
-    /// A new expense filled in from a preset, saved as `create` saves.
     case prefilled(ExpensePrefill)
     case edit(ExpenseRecord)
   }
@@ -134,7 +133,6 @@ final class ExpenseForm {
     return offered.contains(category) ? offered : [category] + offered
   }
 
-  /// Fills a new expense from a preset, replacing what was typed; the currency then stays as a pick of the owner's would.
   func fill(_ prefill: ExpensePrefill) {
     guard original == nil else { return }
     let start = Opening(prefill, format: format)

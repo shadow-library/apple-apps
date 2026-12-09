@@ -272,7 +272,11 @@ nonisolated enum MoneyAccessibilityID {
   static let subscriptionFormLoadFailure = "memoir.money.subscription-form.load-failure"
   static let subscriptionsNoCurrency = "memoir.money.subscriptions.no-currency"
 
-  static let overviewPresets = "memoir.money.overview.presets"
+  static let overviewPresetsHeading = "memoir.money.overview.presets-heading"
+  static let overviewPresetsEdit = "memoir.money.overview.presets-edit"
+  static let overviewPresetsEmpty = "memoir.money.overview.presets-empty"
+  static let expenseSaveAsPreset = "memoir.money.expense.save-as-preset"
+  static let expenseFormPresetsHeading = "memoir.money.expense-form.presets-heading"
   static let presetsAdd = "memoir.money.presets.add"
   static let presetsAddEmpty = "memoir.money.presets.add-empty"
   static let presetsEmpty = "memoir.money.presets.empty"
@@ -562,7 +566,11 @@ nonisolated enum MoneyAccessibilityID {
     subscriptionFormGone,
     subscriptionFormLoadFailure,
     subscriptionsNoCurrency,
-    overviewPresets,
+    overviewPresetsHeading,
+    overviewPresetsEdit,
+    overviewPresetsEmpty,
+    expenseSaveAsPreset,
+    expenseFormPresetsHeading,
     presetsAdd,
     presetsAddEmpty,
     presetsEmpty,

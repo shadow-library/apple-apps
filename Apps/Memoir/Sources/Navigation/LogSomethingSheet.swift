@@ -1,3 +1,4 @@
+import MemoirCore
 import ShadowDesignSystem
 import SwiftUI
 
@@ -12,44 +13,78 @@ struct LogSomethingButton: View {
   }
 }
 
+extension ExpensePresetLogIDs {
+  static let logSheet = ExpensePresetLogIDs(relogNote: NavigationAccessibilityID.logSheetPresetsRelogNote, failure: NavigationAccessibilityID.logSheetPresetsFailure)
+}
+
 extension View {
-  /// The chosen form opens once the sheet is gone, since a sheet the choice presents (a meal's) cannot open while this one is still dismissing.
-  func logSomethingSheet(isPresented: Binding<Bool>, navigator: MemoirNavigator) -> some View {
-    modifier(LogSomethingPresenter(isPresented: isPresented, navigator: navigator))
+  /// The chosen form or a preset's quantity sheet opens once the sheet is gone, since a sheet cannot present while this one is still dismissing.
+  func logSomethingSheet(isPresented: Binding<Bool>, navigator: MemoirNavigator, presets: LogPresetsModel) -> some View {
+    modifier(LogSomethingPresenter(isPresented: isPresented, navigator: navigator, presets: presets))
   }
+}
+
+private enum LogSomethingHandoff {
+  case choice(MemoirLogChoice)
+  case quantity(ExpensePresetEntry)
+  case form(ExpensePrefill)
 }
 
 private struct LogSomethingPresenter: ViewModifier {
   @Binding var isPresented: Bool
   let navigator: MemoirNavigator
-  @State private var chosen: MemoirLogChoice?
+  let presets: LogPresetsModel
+  @State private var handoff: LogSomethingHandoff?
+  @State private var asking: ExpensePresetEntry?
 
   func body(content: Content) -> some View {
-    content.sheet(isPresented: $isPresented, onDismiss: openChosen) {
-      LogSomethingSheet(choices: navigator.map.logChoices) { choice in
-        chosen = choice
-        isPresented = false
+    content
+      .sheet(isPresented: $isPresented, onDismiss: openHandoff) {
+        LogSomethingSheet(choices: navigator.map.logChoices, presets: presets.shown(in: navigator.map), logger: presets.logger) { handoff in
+          guard isPresented else { return }
+          self.handoff = handoff
+          isPresented = false
+        }
       }
+      .expensePresetQuantitySheet($asking, logger: presets.logger) { openForm($0) }
+      .onChange(of: navigator.map.shows(.money)) { _, shows in if !shows { asking = nil } }
+  }
+
+  private func openHandoff() {
+    presets.logger.clearFailure()
+    guard let handoff else { return }
+    self.handoff = nil
+    switch handoff {
+    case .choice(let choice): navigator.log(choice)
+    case .quantity(let entry): if navigator.map.shows(.money) { asking = entry }
+    case .form(let prefill): openForm(prefill)
     }
   }
 
-  private func openChosen() {
-    guard let choice = chosen else { return }
-    chosen = nil
-    navigator.log(choice)
+  private func openForm(_ prefill: ExpensePrefill) {
+    navigator.open(.money, pushing: [.money(.newExpenseFrom(prefill))])
   }
 }
 
 private struct LogSomethingSheet: View {
   let choices: [MemoirLogChoice]
-  let choose: (MemoirLogChoice) -> Void
+  let presets: [ExpensePresetEntry]
+  let logger: ExpensePresetLogger
+  let close: (LogSomethingHandoff?) -> Void
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
+      if !presets.isEmpty {
+        Text("Presets", tableName: "Navigation").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).accessibilityAddTraits(.isHeader)
+        ExpensePresetChips(
+          entries: presets, chipID: { NavigationAccessibilityID.logSheetPreset($0.uuidString) }, mode: .logs(logger, ids: .logSheet, outcome: handle)
+        )
+        .padding(.bottom, Spacing.space2)
+      }
       ForEach(choices) { choice in
         Button {
-          choose(choice)
+          close(.choice(choice))
         } label: {
           HStack(spacing: Spacing.space3) {
             ShadowSymbolTile(systemImage: choice.systemImage)
@@ -59,6 +94,7 @@ private struct LogSomethingSheet: View {
           .padding(Spacing.space3)
         }
         .buttonStyle(.shadowCard)
+        .disabled(logger.isLogging)
         .accessibilityIdentifier(NavigationAccessibilityID.logSheetChoice(choice.rawValue))
       }
     }
@@ -68,6 +104,19 @@ private struct LogSomethingSheet: View {
     .shadowFittedDetents()
     .shadowSheetHeader(
       Text("Log Something", tableName: "Navigation"), contentInsets: .none,
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Navigation"), identifier: NavigationAccessibilityID.logSheetCancel) { dismiss() })
+      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Navigation"), isDisabled: logger.isLogging, identifier: NavigationAccessibilityID.logSheetCancel) {
+        dismiss()
+      }
+    )
+    .interactiveDismissDisabled(logger.isLogging)
+  }
+
+  private func handle(_ outcome: ExpensePresetTapOutcome) {
+    switch outcome {
+    case .logged: close(nil)
+    case .asksQuantity(let entry): close(.quantity(entry))
+    case .opensForm(let prefill): close(.form(prefill))
+    case .confirmRelog, .ignored, .failed: return
+    }
   }
 }

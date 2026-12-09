@@ -11,6 +11,7 @@ struct ExpenseDetailView: View {
   @State private var isConfirmingDelete = false
   @Environment(\.dismiss) private var dismiss
   @Environment(\.locale) private var locale
+  @Environment(MemoirNavigator.self) private var navigator: MemoirNavigator?
 
   init(id: UUID, context: MemoirScreenContext) {
     _model = State(initialValue: ExpenseDetailModel(id: id, context: context))
@@ -85,6 +86,15 @@ struct ExpenseDetailView: View {
           } message: {
             Text(verbatim: deleteDescription(expense))
           }
+        }
+        ToolbarItem(placement: .secondaryAction) {
+          Button {
+            navigator?.push(.money(.newPresetFrom(ExpensePresetDraft(saving: expense, categoryName: model.categoryName(expense.category)))))
+          } label: {
+            Label(title: { Text("Save as Preset", tableName: "Money") }, icon: { Image(systemName: "bolt") })
+          }
+          .disabled(model.isWorking)
+          .accessibilityIdentifier(MoneyAccessibilityID.expenseSaveAsPreset)
         }
       }
     }
@@ -308,5 +318,13 @@ struct ExpenseDetailView: View {
 
   private func title(_ expense: ExpenseRecord) -> String {
     expense.note ?? expense.merchant ?? model.categoryName(expense.category)
+  }
+}
+
+extension ExpensePresetDraft {
+  init(saving expense: ExpenseRecord, categoryName: String) {
+    self.init(
+      name: expense.note ?? expense.merchant ?? categoryName, unitMinor: expense.amountMinor, currency: expense.currency, category: expense.category,
+      merchant: expense.merchant)
   }
 }

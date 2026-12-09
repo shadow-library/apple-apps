@@ -1931,6 +1931,17 @@
         }
       }
     },
+    "Presets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presets"
+          }
+        }
+      }
+    },
     "Quest": {
       "extractionState": "manual",
       "localizations": {

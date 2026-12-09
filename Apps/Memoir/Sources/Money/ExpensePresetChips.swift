@@ -10,8 +10,6 @@ nonisolated struct ExpensePresetLogIDs: Sendable {
   static let money = ExpensePresetLogIDs(relogNote: MoneyAccessibilityID.presetsRelogNote, failure: MoneyAccessibilityID.presetsLogFailure)
 }
 
-/// The presets as chips in the owner's order. Logging, a chip logs through the screen's logger and hands every outcome to the host, which presents the
-/// quantity sheet or the filled-in form; filling, a chip hands the preset's terms for one to a form already open.
 struct ExpensePresetChips: View {
   enum Mode {
     case logs(ExpensePresetLogger, ids: ExpensePresetLogIDs, outcome: (ExpensePresetTapOutcome) -> Void)

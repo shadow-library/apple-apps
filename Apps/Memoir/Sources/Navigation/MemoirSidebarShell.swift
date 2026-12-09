@@ -12,6 +12,13 @@ struct MemoirSidebarShell: View {
   let context: MemoirScreenContext
   let navigator: MemoirNavigator
   @State private var isLogging = false
+  @State private var presets: LogPresetsModel
+
+  init(context: MemoirScreenContext, navigator: MemoirNavigator) {
+    self.context = context
+    self.navigator = navigator
+    _presets = State(initialValue: LogPresetsModel(context: context))
+  }
 
   var body: some View {
     NavigationSplitView {
@@ -44,6 +51,11 @@ struct MemoirSidebarShell: View {
       }
       .id(navigator.selection)
     }
-    .logSomethingSheet(isPresented: $isLogging, navigator: navigator)
+    .logSomethingSheet(isPresented: $isLogging, navigator: navigator, presets: presets)
+    .shadowToastPresenter()
+    .task(id: navigator.map.shows(.money)) {
+      guard navigator.map.shows(.money) else { return }
+      await presets.run()
+    }
   }
 }

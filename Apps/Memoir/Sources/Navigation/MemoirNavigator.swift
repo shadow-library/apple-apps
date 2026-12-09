@@ -108,6 +108,12 @@ final class MemoirNavigator {
     paths[tab, default: []].append(.destination(destination))
   }
 
+  func push(_ route: MemoirRoute) {
+    guard map.shows(route) else { return }
+    guard layout == .tabs else { return detailPath.append(route) }
+    paths[tab, default: []].append(route)
+  }
+
   private func place(_ destination: MemoirDestination, pushing routes: [MemoirRoute], addingMeal: Bool) {
     wantsMealEntry = addingMeal
     guard layout == .tabs else {

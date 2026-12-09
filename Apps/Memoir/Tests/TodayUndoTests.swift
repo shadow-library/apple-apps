@@ -91,4 +91,22 @@ struct TodayUndoTests {
 
     #expect(!undoManager.canUndo)
   }
+
+  @Test("should leave a preset's logged toast on Today to its own Undo button, and drop a quest's Undo once it shows")
+  func ignoresPresetToasts() throws {
+    let runs = Runs()
+    let toasts = ShadowToastCenter()
+    let undoManager = manager()
+    toasts.show(toast(runs: runs))
+    registered(toasts, undoManager)
+    let logger = ExpensePresetLogger(context: try MemoirScreenContext.inMemory())
+
+    toasts.dismissAll()
+    toasts.show(logger.loggedToast(name: "Coffee", expense: UUID()))
+    registered(toasts, undoManager)
+    undoManager.undo()
+
+    #expect(toasts.current?.action?.identifier == MoneyAccessibilityID.presetToastUndo)
+    #expect(runs.count == 0)
+  }
 }
