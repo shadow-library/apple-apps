@@ -39,7 +39,7 @@ extension ExpenseForm {
     let isLeftOut = if case .amount = total { false } else { true }
     return ReceiptSuggestion(
       total: total, occurredOn: reading.date.flatMap { $0 <= latestDate ? $0 : nil }, merchant: reading.merchant,
-      category: reading.category.flatMap { key in categories.contains { $0.key == key } ? key : nil },
+      category: reading.category.flatMap { key in categories.contains(key) ? key : nil },
       needsReview: reading.needsReview || isLeftOut)
   }
 

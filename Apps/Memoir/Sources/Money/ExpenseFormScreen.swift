@@ -4,9 +4,10 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// Adds an expense (pushed from Money) or edits one (in a sheet from its detail), once the form's options have been read.
+/// Adds an expense (pushed from Money), filled in from a preset or not, or edits one (in a sheet from its detail), once the form's options have been read.
 struct ExpenseFormScreen: View {
   let editing: ExpenseRecord?
+  var prefill: ExpensePrefill?
   let context: MemoirScreenContext
   @State private var form: ExpenseForm?
   @State private var loadFailure: PresentedError?
@@ -32,11 +33,18 @@ struct ExpenseFormScreen: View {
       do {
         let options = try await MoneyOptions.load(context)
         let receipt = editing == nil ? ReceiptDraft(context: context, sync: sync, services: services) : nil
-        form = ExpenseForm(mode: editing.map { .edit($0) } ?? .create, options: options, context: context, locale: locale, receipt: receipt)
+        form = ExpenseForm(mode: mode, options: options, context: context, locale: locale, receipt: receipt)
       } catch {
         loadFailure = MoneyErrors.read(error)
       }
     }
+  }
+}
+
+extension ExpenseFormScreen {
+  private var mode: ExpenseForm.Mode {
+    if let editing { return .edit(editing) }
+    return prefill.map { .prefilled($0) } ?? .create
   }
 }
 
@@ -97,7 +105,7 @@ private struct ExpenseFormFields: View {
       }
       Section {
         Picker(selection: $form.category) {
-          ForEach(form.categories, id: \.key) { entry in Text(verbatim: form.options.name(of: entry.key)).tag(entry.key) }
+          ForEach(form.categories, id: \.self) { key in Text(verbatim: form.options.name(of: key)).tag(key) }
         } label: {
           Text("Category", tableName: "Money")
         }

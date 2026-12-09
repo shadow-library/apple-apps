@@ -295,6 +295,17 @@ nonisolated enum MoneyAccessibilityID {
   static let presetFormSave = "memoir.money.preset-form.save"
   static let presetFormGone = "memoir.money.preset-form.gone"
   static let presetFormLoadFailure = "memoir.money.preset-form.load-failure"
+  static let presetsRelogNote = "memoir.money.presets.relog-note"
+  static let presetsLogFailure = "memoir.money.presets.log-failure"
+  static let presetToastUndo = "memoir.money.presets.toast-undo"
+  static let presetQuantityField = "memoir.money.preset-quantity.field"
+  static let presetQuantityStepper = "memoir.money.preset-quantity.stepper"
+  static let presetQuantityIssue = "memoir.money.preset-quantity.issue"
+  static let presetQuantityTotal = "memoir.money.preset-quantity.total"
+  static let presetQuantityFailure = "memoir.money.preset-quantity.failure"
+  static let presetQuantityEditDetails = "memoir.money.preset-quantity.edit-details"
+  static let presetQuantityCancel = "memoir.money.preset-quantity.cancel"
+  static let presetQuantityLog = "memoir.money.preset-quantity.log"
 
   static let fixed: [String] = [
     overviewSpent,
@@ -574,6 +585,17 @@ nonisolated enum MoneyAccessibilityID {
     presetFormSave,
     presetFormGone,
     presetFormLoadFailure,
+    presetsRelogNote,
+    presetsLogFailure,
+    presetToastUndo,
+    presetQuantityField,
+    presetQuantityStepper,
+    presetQuantityIssue,
+    presetQuantityTotal,
+    presetQuantityFailure,
+    presetQuantityEditDetails,
+    presetQuantityCancel,
+    presetQuantityLog,
   ]
 
   static func overviewBudget(_ id: UUID) -> String { "memoir.money.overview.budget.row.\(key(id))" }
@@ -615,6 +637,8 @@ nonisolated enum MoneyAccessibilityID {
   static func presetRowMoveDown(_ id: UUID) -> String { "memoir.money.presets.row.\(key(id)).move-down" }
   static func presetRowDelete(_ id: UUID) -> String { "memoir.money.presets.row.\(key(id)).delete" }
   static func presetRowSwipeDelete(_ id: UUID) -> String { "memoir.money.presets.row.\(key(id)).swipe-delete" }
+  static func presetChip(_ id: UUID) -> String { "memoir.money.presets.chip.row.\(key(id))" }
+  static func expenseFormPresetChip(_ id: UUID) -> String { "memoir.money.expense-form.preset.row.\(key(id))" }
   static func savingsMonth(_ month: String) -> String { "memoir.money.savings.month.row.\(key(month))" }
   static func gameClose(budget: UUID, periodStart: String) -> String { "memoir.money.game.close.row.\(key(budget)).\(key(periodStart))" }
   static func gameUnjudged(budget: UUID, periodStart: String) -> String { "memoir.money.game.unjudged.row.\(key(budget)).\(key(periodStart))" }
@@ -625,7 +649,7 @@ nonisolated enum MoneyAccessibilityID {
       overviewBudget(id), budgetRow(id), budgetRowDelete(id), expenseRow(id), expenseRowEnterRate(id), expenseRowRefund(id), subscriptionRow(id),
       subscriptionRowConfirm(id), subscriptionRowPause(id), goalRow(id), goalRowFillSooner(id), goalRowFillLater(id), goalSettledRow(id), goalChip(id),
       overviewTrendTrip(id), expenseFiltersBudget(id), presetRow(id), presetRowMoveUp(id), presetRowMoveDown(id), presetRowDelete(id),
-      presetRowSwipeDelete(id),
+      presetRowSwipeDelete(id), presetChip(id), expenseFormPresetChip(id),
     ]
   }
 

@@ -43,21 +43,15 @@ enum PresetLogOutcome: Equatable {
 @MainActor
 @Observable
 final class MealsModel {
-  static let relogGuard = Duration.milliseconds(1_500)
-  static let relogConfirm = Duration.milliseconds(4_000)
-  static let relogSettle = Duration.milliseconds(400)
-
   let context: MemoirScreenContext
   let overview = ReadObserver<MealsOverview>()
   let caps = ReadObserver<EntryCapsOverview>()
   var draft = MealDraft()
   private(set) var isSaving = false
   private(set) var loggingPreset: UUID?
-  private(set) var confirmingPreset: UUID?
   private(set) var failure: PresentedError?
   private(set) var confirmation: String?
-  private var lastPresetLog: (preset: UUID, at: ContinuousClock.Instant)?
-  private var confirmStarted: ContinuousClock.Instant?
+  private var relog = RelogGuard()
   private let uptime: @Sendable () -> ContinuousClock.Instant
 
   init(context: MemoirScreenContext, uptime: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }) {
@@ -73,6 +67,8 @@ final class MealsModel {
     async let caps: Void = caps.run { LogStreams.entryCaps(context) }
     _ = await (overview, caps)
   }
+
+  var confirmingPreset: UUID? { relog.confirming }
 
   var advisory: EntryCapAdvisory? { caps.state.value?.advisory(.meals) }
 
@@ -92,19 +88,14 @@ final class MealsModel {
     return saved
   }
 
-  /// A preset logs in one tap; the same preset tapped again within `relogGuard` asks for a second tap rather than logging twice by accident.
+  /// A preset logs in one tap, behind the `RelogGuard`.
   func logPreset(_ preset: MealPresetRecord) async -> PresetLogOutcome {
     guard loggingPreset == nil else { return .ignored }
-    let now = uptime()
-    if let started = confirmStarted, now - started >= Self.relogConfirm { endConfirm() }
-    let confirming = confirmingPreset == preset.id ? confirmStarted : nil
-    if let confirming, now - confirming < Self.relogSettle { return .ignored }
-    if confirming == nil, let last = lastPresetLog, last.preset == preset.id, now - last.at < Self.relogGuard {
-      confirmingPreset = preset.id
-      confirmStarted = now
-      return .confirmRelog
+    switch relog.decide(preset.id, at: uptime()) {
+    case .ignore: return .ignored
+    case .confirm: return .confirmRelog
+    case .log: break
     }
-    endConfirm()
     loggingPreset = preset.id
     defer { loggingPreset = nil }
     let saved = await write(String(localized: "\(preset.name) logged.", table: "Log")) { context, date, millis in
@@ -114,13 +105,12 @@ final class MealsModel {
       try await context.writer.issue(.mealLogPreset(PresetMealEntry(id: id, presetId: preset.id, date: date)), creating: meal)
     }
     guard saved else { return .failed }
-    lastPresetLog = (preset.id, uptime())
+    relog.logged(preset.id, at: uptime())
     return .logged
   }
 
   func endConfirm() {
-    confirmingPreset = nil
-    confirmStarted = nil
+    relog.endConfirm()
   }
 
   @discardableResult

@@ -10,6 +10,8 @@ import ShadowStore
 final class ExpenseForm {
   enum Mode: Equatable {
     case create
+    /// A new expense filled in from a preset, saved as `create` saves.
+    case prefilled(ExpensePrefill)
     case edit(ExpenseRecord)
   }
 
@@ -44,6 +46,7 @@ final class ExpenseForm {
   @ObservationIgnored private let stores: MemoirStores
   @ObservationIgnored private let original: ExpenseRecord?
   @ObservationIgnored private let originalRateText: String
+  @ObservationIgnored private let opening: Opening
   @ObservationIgnored private var currencyChosen = false
 
   init(mode: Mode, options: MoneyOptions, context: MemoirScreenContext, locale: Locale, receipt: ReceiptDraft? = nil) {
@@ -54,23 +57,28 @@ final class ExpenseForm {
     format = AmountFormat(locale: locale)
     self.locale = locale
     switch mode {
-    case .create:
+    case .create, .prefilled:
+      let prefill = mode.prefill
+      let start = prefill.map { Opening($0, format: AmountFormat(locale: locale)) } ?? Opening()
       original = nil
       self.receipt = receipt
-      amountText = ""
+      opening = start
+      currencyChosen = prefill != nil
+      amountText = start.amountText
       rateText = ""
       originalRateText = ""
-      currency = options.defaultCurrency(on: options.deviceToday)
-      category = MoneyBook.uncategorised ?? MoneyBook.builtInCategories[0]
+      currency = prefill?.currency ?? options.defaultCurrency(on: options.deviceToday)
+      category = prefill?.category ?? MoneyBook.uncategorised ?? MoneyBook.builtInCategories[0]
       occurredOn = options.deviceToday
-      note = ""
-      merchant = ""
+      note = start.note
+      merchant = start.merchant
       budget = BudgetPick(budgets: options.budgets, stored: nil, spending: .expense)
       fromSavingsText = ""
       goal = nil
     case .edit(let expense):
       original = expense
       self.receipt = nil
+      opening = Opening()
       amountText = MoneyText.editable(expense.amountMinor, expense.currency, format: format)
       let manual = expense.manualRate.flatMap { $0.quote == options.home ? $0.rate : nil }
       let shownRate = manual.map { MoneyText.editableRate($0, format: AmountFormat(locale: locale)) } ?? ""
@@ -120,7 +128,23 @@ final class ExpenseForm {
     rateText = ""
   }
 
-  var categories: [CategoryEntry] { options.categories(including: category) }
+  /// The live categories with the one the expense holds, even archived or one this vault does not know, so opening and saving never drops it.
+  var categories: [CategoryKey] {
+    let offered = options.categories(including: category).map(\.key)
+    return offered.contains(category) ? offered : [category] + offered
+  }
+
+  /// Fills a new expense from a preset, replacing what was typed; the currency then stays as a pick of the owner's would.
+  func fill(_ prefill: ExpensePrefill) {
+    guard original == nil else { return }
+    let start = Opening(prefill, format: format)
+    currencyChosen = true
+    take(prefill.currency)
+    amountText = start.amountText
+    category = prefill.category
+    note = start.note
+    merchant = start.merchant
+  }
 
   var latestDate: LocalDate { max(options.today, options.deviceToday, original?.occurredOn ?? options.today) }
 
@@ -169,8 +193,8 @@ final class ExpenseForm {
 
   var hasChanges: Bool {
     guard let original else {
-      return !amountText.isEmpty || !rateText.isEmpty || !note.isEmpty || !merchant.isEmpty || receipt?.hasPhoto == true || budget?.override != nil
-        || !fromSavingsText.isEmpty || goal != nil
+      return amountText != opening.amountText || !rateText.isEmpty || note != opening.note || merchant != opening.merchant || receipt?.hasPhoto == true
+        || budget?.override != nil || !fromSavingsText.isEmpty || goal != nil
     }
     return edited(original).map { $0 != original } ?? true
   }
@@ -366,6 +390,21 @@ final class ExpenseForm {
     return trimmed.isEmpty ? nil : trimmed
   }
 
+  /// What a new expense opens with, against which leaving it counts as discarding changes.
+  private nonisolated struct Opening {
+    var amountText = ""
+    var note = ""
+    var merchant = ""
+
+    init() {}
+
+    init(_ prefill: ExpensePrefill, format: AmountFormat) {
+      amountText = prefill.amountMinor.map { MoneyText.editable($0, prefill.currency, format: format) } ?? ""
+      note = prefill.note ?? ""
+      merchant = prefill.merchant ?? ""
+    }
+  }
+
   private nonisolated struct Fields: Sendable {
     let minor: Int64
     let category: CategoryKey
@@ -388,5 +427,12 @@ final class ExpenseForm {
       expense.fromSavingsMinor = fromSavings
       expense.goal = goal
     }
+  }
+}
+
+extension ExpenseForm.Mode {
+  var prefill: ExpensePrefill? {
+    guard case .prefilled(let prefill) = self else { return nil }
+    return prefill
   }
 }

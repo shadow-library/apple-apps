@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@"
+          }
+        }
+      }
+    },
     "%@ %@ → %@": {
       "extractionState": "manual",
       "localizations": {
@@ -430,6 +441,17 @@
         }
       }
     },
+    "%@ logged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ logged."
+          }
+        }
+      }
+    },
     "%@ more than the same days last month": {
       "extractionState": "manual",
       "localizations": {
@@ -639,6 +661,17 @@
         }
       }
     },
+    "%@ · %@ each": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ each"
+          }
+        }
+      }
+    },
     "%@ · %@ on %@ leaves Money, History and Insights, and its edit history goes with it.": {
       "extractionState": "manual",
       "localizations": {
@@ -679,6 +712,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ≈ %@ at %@, the rate you entered."
+          }
+        }
+      }
+    },
+    "%@, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@ each": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ each"
           }
         }
       }
@@ -1208,6 +1263,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld × %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld × %2$@"
+          }
+        }
+      }
+    },
+    "%lld × %@ = %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld × %2$@ = %3$@"
           }
         }
       }
@@ -2920,6 +2997,17 @@
         }
       }
     },
+    "Edit Details…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Details…"
+          }
+        }
+      }
+    },
     "Edit Expense": {
       "extractionState": "manual",
       "localizations": {
@@ -3614,6 +3702,17 @@
         }
       }
     },
+    "How many?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many?"
+          }
+        }
+      }
+    },
     "In %@": {
       "extractionState": "manual",
       "localizations": {
@@ -3779,6 +3878,17 @@
         }
       }
     },
+    "Just logged. Select %@ again to log a second one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just logged. Select %@ again to log a second one."
+          }
+        }
+      }
+    },
     "Keep Editing": {
       "extractionState": "manual",
       "localizations": {
@@ -3930,6 +4040,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loading"
+          }
+        }
+      }
+    },
+    "Log": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log"
           }
         }
       }

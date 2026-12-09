@@ -4,8 +4,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// Adds a preset or edits one, once the form's options and, to edit, the preset have been read. `initial` fills a new preset's fields, as an expense's
-/// terms do.
 struct ExpensePresetFormScreen: View {
   let editing: UUID?
   var initial: ExpensePresetDraft?

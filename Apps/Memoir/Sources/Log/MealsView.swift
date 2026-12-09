@@ -31,7 +31,7 @@ struct MealsView: View {
     .task { await model.observe() }
     .task(id: model.confirmingPreset) {
       guard model.confirmingPreset != nil else { return }
-      try? await Task.sleep(for: MealsModel.relogConfirm)
+      try? await Task.sleep(for: RelogGuard.confirmation)
       model.endConfirm()
     }
     .onChange(of: navigator?.wantsMealEntry ?? false, initial: true) { _, wants in

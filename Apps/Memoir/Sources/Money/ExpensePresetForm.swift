@@ -5,8 +5,7 @@ import ShadowAppShell
 import ShadowCore
 import ShadowStore
 
-/// Creates an expense preset or edits one, optionally starting from an expense's own terms. The currency is the preset's first write: a form for an existing
-/// preset shows it and never moves it. An edit writes only the fields the owner moved, so a change another device made to the rest stays.
+/// An edit writes only the fields the owner moved, so a change another device made to the rest stays.
 @MainActor
 @Observable
 final class ExpensePresetForm {
@@ -101,7 +100,6 @@ final class ExpensePresetForm {
     failure = nil
   }
 
-  /// The preset's id once written, or once nothing needed writing; `nil` when the write failed, with the failure shown.
   func save() async -> UUID? {
     guard canSave, let draft else { return nil }
     isSaving = true

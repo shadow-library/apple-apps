@@ -5,6 +5,7 @@ import SwiftUI
 enum MoneyRoute: Hashable {
   case expense(UUID)
   case newExpense
+  case newExpenseFrom(ExpensePrefill)
   case expenses(ExpenseListScope)
   case subscriptions
   case subscription(UUID)
@@ -32,6 +33,7 @@ struct MoneyRouteView: View {
     switch route {
     case .expense(let id): ExpenseDetailView(id: id, context: context)
     case .newExpense: ExpenseFormScreen(editing: nil, context: context)
+    case .newExpenseFrom(let prefill): ExpenseFormScreen(editing: nil, prefill: prefill, context: context)
     case .expenses(let scope): ExpensesView(scope: scope, context: context)
     case .subscriptions: SubscriptionsView(context: context)
     case .subscription(let id): SubscriptionFormScreen(editing: id, context: context)
