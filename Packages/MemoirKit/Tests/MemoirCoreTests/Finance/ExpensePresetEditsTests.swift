@@ -64,13 +64,13 @@ struct ExpensePresetEditsTests {
     #expect(live.map(\.rank.text) == ["F", "V", "k"])
   }
 
-  @Test func shouldKeepAtMostAsManyPresetsAsOneDigitRanksHold() async throws {
+  @Test func shouldKeepAtMostNinetyNinePresets() async throws {
     let ranks = try #require(ListRank.spread(ExpensePresetEdits.maximumPresets))
     let stores = try await Self.stores(ranks.enumerated().map { index, rank in P.preset(index + 1, rank: rank.text) })
-    let refused = await P.refusal(in: stores.main) { transaction in try ExpensePresetEdits.create(P.draft(), id: P.id(100), in: &transaction) }
-    #expect(refused == .presetLimitReached(maximum: 61))
+    let refused = await P.refusal(in: stores.main) { transaction in try ExpensePresetEdits.create(P.draft(), id: P.id(200), in: &transaction) }
+    #expect(refused == .presetLimitReached(maximum: 99))
     try await P.remove(1, in: stores.main)
-    try await Self.create(100, in: stores)
+    try await Self.create(200, in: stores)
   }
 
   @Test func shouldEditAPresetButKeepItsCurrency() async throws {

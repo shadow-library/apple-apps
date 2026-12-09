@@ -27,8 +27,7 @@ public struct ExpensePresetDraft: Hashable, Sendable {
 /// The only writer of expense presets, in the caller's main-store write. Presets are settings: no command is issued, and nothing logged from a preset
 /// changes when it does.
 public enum ExpensePresetEdits {
-  /// As many live presets as single-digit ranks can hold, so spreading their ranks again always finds room.
-  public static let maximumPresets = ListRank.digits.count - 1
+  public static let maximumPresets = 99
 
   /// A new preset joins after the last live one, the others keeping their ranks.
   @discardableResult
@@ -121,7 +120,7 @@ public enum ExpensePresetEdits {
     return preset
   }
 
-  /// Gives `presets`, in order, ranks spread over single digits, and returns the ranks for `count` presets, the extra ones after them.
+  /// Gives `presets`, in order, evenly spread ranks, and returns the ranks for `count` presets, the extra ones after them.
   private static func respread(_ presets: [ExpensePresetRecord], in transaction: inout WriteTransaction, count: Int) throws(FinanceError) -> [ListRank] {
     guard let ranks = ListRank.spread(count) else { throw .presetLimitReached(maximum: maximumPresets) }
     for (preset, rank) in zip(presets, ranks) where preset.rank != rank {

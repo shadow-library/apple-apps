@@ -70,6 +70,14 @@ struct ListRankTests {
     let spread = try #require(ListRank.spread(3))
     #expect(spread.map(\.text) == ["F", "V", "k"])
     #expect(spread == spread.sorted())
-    #expect(ListRank.spread(ListRank.digits.count) == nil)
+  }
+
+  @Test func shouldSpreadPastSixtyOneRanksOverTwoDigitsInOrder() throws {
+    let spread = try #require(ListRank.spread(99))
+    #expect(spread.count == 99)
+    #expect(spread.allSatisfy { $0.text.utf8.count <= 2 })
+    #expect(zip(spread, spread.dropFirst()).allSatisfy { $0 < $1 })
+    #expect(ListRank.between(spread.last, nil) != nil)
+    #expect(ListRank.spread(ListRank.digits.count * ListRank.digits.count) == nil)
   }
 }

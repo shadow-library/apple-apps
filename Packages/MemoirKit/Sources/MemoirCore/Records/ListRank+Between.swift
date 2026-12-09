@@ -9,10 +9,18 @@ extension ListRank {
     return ListRank(String(decoding: middle, as: UTF8.self))
   }
 
-  /// `count` ranks spread evenly over the single digits, in order; nil past what one digit can hold.
+  /// `count` ranks spread evenly over the fewest digits that hold them (one digit up to 61, two up to 3,843), in order; nil past two digits.
   static func spread(_ count: Int) -> [ListRank]? {
-    guard count < digits.count else { return nil }
-    return (0..<count).compactMap { index in ListRank(String(decoding: [digits[(index + 1) * digits.count / (count + 1)]], as: UTF8.self)) }
+    let base = digits.count
+    guard count >= 0, count < base * base else { return nil }
+    let length = count < base ? 1 : 2
+    let span = length == 1 ? base : base * base
+    return (0..<count).compactMap { index in
+      let value = (index + 1) * span / (count + 1)
+      var text = length == 1 ? [digits[value]] : [digits[value / base], digits[value % base]]
+      while text.count > 1, text.last == digits[0] { text.removeLast() }
+      return ListRank(String(decoding: text, as: UTF8.self))
+    }
   }
 
   /// A digit missing from `lower` reads as the lowest digit and one missing from `upper` as one past the highest, so the result never ends in the lowest
