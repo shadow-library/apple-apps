@@ -47,6 +47,13 @@ struct MoneyView: View {
         .shadowBarItem()
         .accessibilityIdentifier(MoneyAccessibilityID.overviewAddExpense)
       }
+      ToolbarItem {
+        NavigationLink(value: MemoirRoute.money(.presets)) {
+          Label(title: { Text("Presets", tableName: "Money") }, icon: { Image(systemName: "bolt") })
+        }
+        .shadowBarItem()
+        .accessibilityIdentifier(MoneyAccessibilityID.overviewPresets)
+      }
     }
     .shadowScreen(.root)
     .task { await model.run() }

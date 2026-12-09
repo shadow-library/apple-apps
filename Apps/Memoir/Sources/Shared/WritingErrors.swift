@@ -81,7 +81,7 @@ enum WritingErrors {
       case .goalNameRequired: String(localized: "Give the goal a name.", table: "Writing")
       case .presetNameRequired: String(localized: "Give the preset a name.", table: "Writing")
       case .presetFieldFixed: String(localized: "A preset’s currency can’t be changed. Make a new preset instead.", table: "Writing")
-      case .presetLimitReached: String(localized: "You have as many presets as Memoir keeps. Delete one first.", table: "Writing")
+      case .presetLimitReached: String(localized: "That’s the most presets Memoir can keep. Delete one first.", table: "Writing")
       case .quantityOutOfRange: String(localized: "Choose how many, from 1 to 99.", table: "Writing")
       case .goalSymbolRequired: String(localized: "Pick a symbol for the goal.", table: "Writing")
       case .goalTargetNotPositive: String(localized: "A goal’s target has to be more than zero.", table: "Writing")

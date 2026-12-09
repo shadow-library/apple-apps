@@ -272,6 +272,30 @@ nonisolated enum MoneyAccessibilityID {
   static let subscriptionFormLoadFailure = "memoir.money.subscription-form.load-failure"
   static let subscriptionsNoCurrency = "memoir.money.subscriptions.no-currency"
 
+  static let overviewPresets = "memoir.money.overview.presets"
+  static let presetsAdd = "memoir.money.presets.add"
+  static let presetsAddEmpty = "memoir.money.presets.add-empty"
+  static let presetsEmpty = "memoir.money.presets.empty"
+  static let presetsEditMode = "memoir.money.presets.edit-mode"
+  static let presetsFailure = "memoir.money.presets.failure"
+  static let presetsLimit = "memoir.money.presets.limit"
+  static let presetsDeleteConfirm = "memoir.money.presets.delete-confirm"
+  static let presetsDeleteCancel = "memoir.money.presets.delete-cancel"
+  static let presetFormFailure = "memoir.money.preset-form.failure"
+  static let presetFormReadOnly = "memoir.money.preset-form.read-only"
+  static let presetFormName = "memoir.money.preset-form.name"
+  static let presetFormNameIssue = "memoir.money.preset-form.name-issue"
+  static let presetFormPrice = "memoir.money.preset-form.price"
+  static let presetFormPriceIssue = "memoir.money.preset-form.price-issue"
+  static let presetFormCurrency = "memoir.money.preset-form.currency"
+  static let presetFormCategory = "memoir.money.preset-form.category"
+  static let presetFormMerchant = "memoir.money.preset-form.merchant"
+  static let presetFormAsksQuantity = "memoir.money.preset-form.asks-quantity"
+  static let presetFormCancel = "memoir.money.preset-form.cancel"
+  static let presetFormSave = "memoir.money.preset-form.save"
+  static let presetFormGone = "memoir.money.preset-form.gone"
+  static let presetFormLoadFailure = "memoir.money.preset-form.load-failure"
+
   static let fixed: [String] = [
     overviewSpent,
     overviewBudgetsSummary,
@@ -527,6 +551,29 @@ nonisolated enum MoneyAccessibilityID {
     subscriptionFormGone,
     subscriptionFormLoadFailure,
     subscriptionsNoCurrency,
+    overviewPresets,
+    presetsAdd,
+    presetsAddEmpty,
+    presetsEmpty,
+    presetsEditMode,
+    presetsFailure,
+    presetsLimit,
+    presetsDeleteConfirm,
+    presetsDeleteCancel,
+    presetFormFailure,
+    presetFormReadOnly,
+    presetFormName,
+    presetFormNameIssue,
+    presetFormPrice,
+    presetFormPriceIssue,
+    presetFormCurrency,
+    presetFormCategory,
+    presetFormMerchant,
+    presetFormAsksQuantity,
+    presetFormCancel,
+    presetFormSave,
+    presetFormGone,
+    presetFormLoadFailure,
   ]
 
   static func overviewBudget(_ id: UUID) -> String { "memoir.money.overview.budget.row.\(key(id))" }
@@ -563,6 +610,11 @@ nonisolated enum MoneyAccessibilityID {
   static func goalSettledRow(_ id: UUID) -> String { "memoir.money.goals.settled.row.\(key(id))" }
   static func goalChip(_ id: UUID) -> String { "memoir.money.goals.chip.row.\(key(id))" }
   static func goalFormSymbol(_ symbol: String) -> String { "memoir.money.goal-form.symbol.row.\(key(symbol))" }
+  static func presetRow(_ id: UUID) -> String { "memoir.money.presets.row.\(key(id))" }
+  static func presetRowMoveUp(_ id: UUID) -> String { "memoir.money.presets.row.\(key(id)).move-up" }
+  static func presetRowMoveDown(_ id: UUID) -> String { "memoir.money.presets.row.\(key(id)).move-down" }
+  static func presetRowDelete(_ id: UUID) -> String { "memoir.money.presets.row.\(key(id)).delete" }
+  static func presetRowSwipeDelete(_ id: UUID) -> String { "memoir.money.presets.row.\(key(id)).swipe-delete" }
   static func savingsMonth(_ month: String) -> String { "memoir.money.savings.month.row.\(key(month))" }
   static func gameClose(budget: UUID, periodStart: String) -> String { "memoir.money.game.close.row.\(key(budget)).\(key(periodStart))" }
   static func gameUnjudged(budget: UUID, periodStart: String) -> String { "memoir.money.game.unjudged.row.\(key(budget)).\(key(periodStart))" }
@@ -572,7 +624,8 @@ nonisolated enum MoneyAccessibilityID {
     [
       overviewBudget(id), budgetRow(id), budgetRowDelete(id), expenseRow(id), expenseRowEnterRate(id), expenseRowRefund(id), subscriptionRow(id),
       subscriptionRowConfirm(id), subscriptionRowPause(id), goalRow(id), goalRowFillSooner(id), goalRowFillLater(id), goalSettledRow(id), goalChip(id),
-      overviewTrendTrip(id), expenseFiltersBudget(id),
+      overviewTrendTrip(id), expenseFiltersBudget(id), presetRow(id), presetRowMoveUp(id), presetRowMoveDown(id), presetRowDelete(id),
+      presetRowSwipeDelete(id),
     ]
   }
 

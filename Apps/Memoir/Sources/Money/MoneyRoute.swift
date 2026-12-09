@@ -18,6 +18,10 @@ enum MoneyRoute: Hashable {
   case goal(UUID)
   case newGoal
   case editGoal(UUID)
+  case presets
+  case preset(UUID)
+  case newPreset
+  case newPresetFrom(ExpensePresetDraft)
 }
 
 struct MoneyRouteView: View {
@@ -41,6 +45,10 @@ struct MoneyRouteView: View {
     case .goal(let id): GoalView(id: id, context: context)
     case .newGoal: GoalFormScreen(editing: nil, context: context)
     case .editGoal(let id): GoalFormScreen(editing: id, context: context)
+    case .presets: ExpensePresetsView(context: context)
+    case .preset(let id): ExpensePresetFormScreen(editing: id, context: context)
+    case .newPreset: ExpensePresetFormScreen(editing: nil, context: context)
+    case .newPresetFrom(let draft): ExpensePresetFormScreen(editing: nil, initial: draft, context: context)
     }
   }
 }

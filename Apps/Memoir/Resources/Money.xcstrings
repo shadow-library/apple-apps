@@ -232,6 +232,17 @@
         }
       }
     },
+    "%@ each": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ each"
+          }
+        }
+      }
+    },
     "%@ for 1 %@": {
       "extractionState": "manual",
       "localizations": {
@@ -1389,6 +1400,17 @@
         }
       }
     },
+    "A preset keeps the currency it was made in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A preset keeps the currency it was made in."
+          }
+        }
+      }
+    },
     "A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -2072,6 +2094,17 @@
         }
       }
     },
+    "Ask how many": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask how many"
+          }
+        }
+      }
+    },
     "At least": {
       "extractionState": "manual",
       "localizations": {
@@ -2524,6 +2557,17 @@
         }
       }
     },
+    "Coffee, milk, shawarma…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coffee, milk, shawarma…"
+          }
+        }
+      }
+    },
     "Compare": {
       "extractionState": "manual",
       "localizations": {
@@ -2700,6 +2744,17 @@
         }
       }
     },
+    "Delete preset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete preset"
+          }
+        }
+      }
+    },
     "Delete this budget?": {
       "extractionState": "manual",
       "localizations": {
@@ -2729,6 +2784,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete this goal?"
+          }
+        }
+      }
+    },
+    "Delete this preset?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this preset?"
           }
         }
       }
@@ -3126,6 +3192,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Expenses"
+          }
+        }
+      }
+    },
+    "Expenses already logged from %@ stay as they are.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expenses already logged from %@ stay as they are."
           }
         }
       }
@@ -3989,6 +4066,17 @@
         }
       }
     },
+    "Memoir keeps up to %lld presets.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memoir keeps up to %lld presets."
+          }
+        }
+      }
+    },
     "Merchant": {
       "extractionState": "manual",
       "localizations": {
@@ -4044,6 +4132,28 @@
         }
       }
     },
+    "Move Down": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Down"
+          }
+        }
+      }
+    },
+    "Move Up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Up"
+          }
+        }
+      }
+    },
     "Music": {
       "extractionState": "manual",
       "localizations": {
@@ -4073,6 +4183,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name something to save toward, and what your budgets leave unspent fills it month by month."
+          }
+        }
+      }
+    },
+    "New Preset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Preset"
           }
         }
       }
@@ -4260,6 +4381,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No penalty, no reward and nothing put aside"
+          }
+        }
+      }
+    },
+    "No presets yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No presets yet"
           }
         }
       }
@@ -4748,6 +4880,28 @@
         }
       }
     },
+    "Preset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preset"
+          }
+        }
+      }
+    },
+    "Presets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presets"
+          }
+        }
+      }
+    },
     "Previous Period": {
       "extractionState": "manual",
       "localizations": {
@@ -4755,6 +4909,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Previous Period"
+          }
+        }
+      }
+    },
+    "Price": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Price"
           }
         }
       }
@@ -5144,6 +5309,17 @@
         }
       }
     },
+    "Save Preset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Preset"
+          }
+        }
+      }
+    },
     "Save Subscription": {
       "extractionState": "manual",
       "localizations": {
@@ -5151,6 +5327,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save Subscription"
+          }
+        }
+      }
+    },
+    "Save an expense you log often as a preset to log it in one tap.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save an expense you log often as a preset to log it in one tap."
           }
         }
       }
@@ -5663,6 +5850,17 @@
         }
       }
     },
+    "Tapping the preset asks how many to log first, for things you buy in numbers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tapping the preset asks how many to log first, for things you buy in numbers."
+          }
+        }
+      }
+    },
     "Target": {
       "extractionState": "manual",
       "localizations": {
@@ -5802,6 +6000,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "That is more than the %@ left on this expense."
+          }
+        }
+      }
+    },
+    "That preset is no longer here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That preset is no longer here"
           }
         }
       }
@@ -6077,6 +6286,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "This month’s limit has already changed. Raise it again next month."
+          }
+        }
+      }
+    },
+    "This preset was set up in a newer version of Memoir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This preset was set up in a newer version of Memoir"
           }
         }
       }

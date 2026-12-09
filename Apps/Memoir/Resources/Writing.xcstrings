@@ -386,13 +386,13 @@
         }
       }
     },
-    "You have as many presets as Memoir keeps. Delete one first.": {
+    "That’s the most presets Memoir can keep. Delete one first.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You have as many presets as Memoir keeps. Delete one first."
+            "value": "That’s the most presets Memoir can keep. Delete one first."
           }
         }
       }
