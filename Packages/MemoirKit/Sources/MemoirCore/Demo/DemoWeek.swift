@@ -109,6 +109,13 @@ struct SampleWeek: Sendable {
       let draft = GoalDraft(name: "New bike", symbol: "bicycle", targetMinor: DemoMoney.goalTargetMinor, targetDate: money.goalTargetDate)
       try GoalEdits.create(draft, id: DemoMoney.goalID, today: money.goalCreatedOn, in: &transaction)
     }
+    add(day(money.goalCreatedOn), 1210) { transaction in
+      let coffee = ExpensePresetDraft(name: "Coffee", unitMinor: DemoMoney.coffeeUnitMinor, currency: currency, category: try Self.presetCategory("food"), tap: .known(.logNow))
+      try ExpensePresetEdits.create(coffee, id: DemoMoney.coffeePresetID, in: &transaction)
+      let shawarma = ExpensePresetDraft(
+        name: "Shawarma", unitMinor: DemoMoney.shawarmaUnitMinor, currency: currency, category: try Self.presetCategory("food"), tap: .known(.asksQuantity))
+      try ExpensePresetEdits.create(shawarma, id: DemoMoney.shawarmaPresetID, in: &transaction)
+    }
     for close in money.closes {
       add(day(close.day), 600) { transaction in
         let issuer = try issuer(day(close.day), minute: 600)
@@ -123,6 +130,11 @@ struct SampleWeek: Sendable {
         }
       }
     }
+  }
+
+  private static func presetCategory(_ key: String) throws(CalendarError) -> CategoryKey {
+    guard let category = CategoryKey(key) else { throw .dateOutOfRange }
+    return category
   }
 
   private func quests() throws -> [(record: QuestRecord, schedule: QuestSchedule)] {

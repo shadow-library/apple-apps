@@ -31,6 +31,7 @@ public enum MemoirUITestClock: String, CaseIterable, Sendable {
 public enum MemoirUITestRecord: String, CaseIterable, Sendable {
   case budget
   case goal
+  case preset
   case expense
   case quest
   case journal

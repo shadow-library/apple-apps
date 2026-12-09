@@ -55,6 +55,20 @@ struct MemoirDemoTests {
     #expect(try await LogReads.journal(in: stores, today: today).entries.count == 2)
   }
 
+  @Test("should seed Coffee and Shawarma as the demo's two expense presets in its home currency")
+  func shouldSeedTwoExpensePresets() async throws {
+    let stores = try await Self.seeded()
+    let presets = try await stores.main.read { transaction in
+      try ExpensePresetRecord.listing(in: transaction).entries.filter { !$0.isRemoved }.map(\.record).sorted(by: ExpensePresetRecord.precedes)
+    }
+    let food = try #require(CategoryKey("food"))
+
+    #expect(presets.map(\.name) == ["Coffee", "Shawarma"])
+    #expect(presets.map(\.tap) == [.known(.logNow), .known(.asksQuantity)])
+    #expect(presets.map(\.unitMinor) == [DemoMoney.coffeeUnitMinor, DemoMoney.shawarmaUnitMinor])
+    #expect(presets.allSatisfy { $0.currency == Self.euro && $0.category == food })
+  }
+
   @Test("should leave a vault that is already set up as it is")
   func shouldLeaveASetUpVaultAlone() async throws {
     let stores = try await Self.seeded()

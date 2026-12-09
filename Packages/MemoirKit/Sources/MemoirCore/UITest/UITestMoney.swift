@@ -34,6 +34,11 @@ struct UITestGoal: Sendable {
   let createdOn: LocalDate
 }
 
+struct UITestPreset: Sendable {
+  let id: UUID
+  let draft: ExpensePresetDraft
+}
+
 struct UITestCategory: Sendable {
   let key: CategoryKey
   let label: String
@@ -67,6 +72,7 @@ struct UITestMoney: Sendable {
   var rates = [FxRateRecord]()
   var budgets = [UITestBudget]()
   var goals = [UITestGoal]()
+  var presets = [UITestPreset]()
   var categories = [UITestCategory]()
   var noSpendDays = [LocalDate]()
   var closes = [UITestClose]()
@@ -82,6 +88,15 @@ struct UITestMoney: Sendable {
   mutating func rate(_ base: CurrencyCode, on date: LocalDate, _ text: String) {
     guard let rate = DecimalText(text) else { preconditionFailure("\(text) is a canonical decimal") }
     rates.append(FxRateRecord(base: base, quote: home, date: date, rate: rate))
+  }
+
+  mutating func addDefaultPresets(_ ids: UITestIDs) {
+    guard let food = CategoryKey("food") else { preconditionFailure("food is a built-in category") }
+    presets += [
+      UITestPreset(id: ids.record(.preset, "coffee"), draft: ExpensePresetDraft(name: "Coffee", unitMinor: 350, currency: home, category: food, tap: .known(.logNow))),
+      UITestPreset(
+        id: ids.record(.preset, "shawarma"), draft: ExpensePresetDraft(name: "Shawarma", unitMinor: 800, currency: home, category: food, tap: .known(.asksQuantity))),
+    ]
   }
 
   mutating func refund(_ key: String, _ minor: Int64) {
@@ -176,6 +191,9 @@ struct UITestMoney: Sendable {
       timeline.at(category.on, 430) { _, transaction in try CategoryEdits.setEssential(category.key, category.essential, label: category.label, in: &transaction) }
     }
     for goal in goals { timeline.at(goal.createdOn, 1200) { moment, transaction in try GoalEdits.create(goal.draft, id: goal.id, today: moment.date, in: &transaction) } }
+    for preset in presets {
+      timeline.at(start, 435) { _, transaction in try ExpensePresetEdits.create(preset.draft, id: preset.id, in: &transaction) }
+    }
     addExpenses(to: &timeline)
     for date in noSpendDays {
       timeline.at(date, 1290) { moment, transaction in try moment.issuer.issue(.moneyNoSpend(NoSpendDay(date: date)), in: &transaction) }

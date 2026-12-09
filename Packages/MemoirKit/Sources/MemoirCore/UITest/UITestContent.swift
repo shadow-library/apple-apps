@@ -31,6 +31,7 @@ enum UITestContent {
 
   static func everythingDefault(today: LocalDate, into timeline: inout UITestTimeline) throws(CalendarError) {
     var money = UITestMoney(home: euro, homeLimitMinor: homeLimitMinor, start: today)
+    money.addDefaultPresets(timeline.ids)
     money.budgets.append(
       UITestBudget(id: timeline.ids.record(.budget, "kroner"), name: "Danish kroner", currency: kroner, limitMinor: 400_000, period: .monthly, createdOn: today))
     money.rate(kroner, on: today, kronerRate)
@@ -47,6 +48,7 @@ enum UITestContent {
       id: timeline.ids.record(.budget, "trip"), name: "Copenhagen weekend", currency: kroner, limitMinor: 250_000,
       period: .trip(from: try date(2026, 6, 12), through: try date(2026, 6, 18)), createdOn: try date(2026, 6, 10))
     var money = try homeMonths(start: start, spends: [118_000, 104_000, 96_000, 99_000, 92_000], openSpendMinor: 100_000, today: today, skipping: trip)
+    money.addDefaultPresets(timeline.ids)
     money.budgets.append(trip)
     money.refund("home-2026-06-02", 1_250)
     let pets = category("pets")
@@ -77,6 +79,7 @@ enum UITestContent {
 
   static func goalReady(today: LocalDate, into timeline: inout UITestTimeline) throws(CalendarError) {
     var money = try homeMonths(start: try date(2026, 1, 1), spends: [118_000, 104_000, 96_000, 99_000, 92_000], openSpendMinor: 100_000, today: today)
+    money.addDefaultPresets(timeline.ids)
     let bike = timeline.ids.record(.goal, "bike")
     money.goals.append(
       UITestGoal(id: bike, draft: GoalDraft(name: "New bike", symbol: "bicycle", targetMinor: 50_000), createdOn: try date(2026, 6, 5)))
@@ -90,6 +93,7 @@ enum UITestContent {
 
   static func periodDue(today: LocalDate, into timeline: inout UITestTimeline) throws(CalendarError) {
     var money = try homeMonths(start: try date(2026, 2, 1), spends: [104_000, 97_000, 101_000, 94_000], openSpendMinor: 100_000, today: today)
+    money.addDefaultPresets(timeline.ids)
     try finish(&money, closingThrough: try date(2026, 4, 1), today: today)
     money.add(to: &timeline, settings: settings(scoredFrom: money.start), zone: MemoirUITestScenario.timeZoneIdentifier)
   }

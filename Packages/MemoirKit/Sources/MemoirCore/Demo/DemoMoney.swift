@@ -45,6 +45,7 @@ struct DemoMoney: Sendable {
   static let expenseDomain = "com.shadow.library.memoircore.demo-expense"
   static let budgetDomain = "com.shadow.library.memoircore.demo-budget"
   static let goalDomain = "com.shadow.library.memoircore.demo-goal"
+  static let presetDomain = "com.shadow.library.memoircore.demo-preset"
   static let homeLimitMinor: Int64 = 150_000
   static let monthlySpendMinor: [Int64] = [121_000, 113_500, 116_000, 109_000, 112_000]
   static let openMonthMinor: Int64 = 115_000
@@ -53,6 +54,10 @@ struct DemoMoney: Sendable {
   static let goalMonthsAhead = 6
   static let tripID = derivedID(budgetDomain, "trip")
   static let goalID = derivedID(goalDomain, "bike")
+  static let coffeePresetID = derivedID(presetDomain, "coffee")
+  static let shawarmaPresetID = derivedID(presetDomain, "shawarma")
+  static let coffeeUnitMinor: Int64 = 380
+  static let shawarmaUnitMinor: Int64 = 850
 
   private static let skipCycleDays = 9
   private static let skipCycleRemainder = 4
