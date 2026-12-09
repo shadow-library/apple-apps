@@ -741,6 +741,141 @@ nonisolated final class MemoirGoalFlows: MemoirMoneyFlowCase {
   }
 }
 
+nonisolated final class MemoirPresetFlows: MemoirMoneyFlowCase {
+  @MainActor fileprivate static var coffee: UUID { ScenarioRecord.id(.preset, "everything-default", "coffee") }
+  @MainActor fileprivate static var shawarma: UUID { ScenarioRecord.id(.preset, "everything-default", "shawarma") }
+
+  @MainActor
+  func testShouldSaveAnExpenseAsAPreset() throws {
+    let expense = Captured()
+    try Flow(
+      id: "memoir.presets.save-from-expense", title: "An expense saved as a preset shows in Money's Presets", app: "Memoir", checklist: ["19.1"], tags: ["money", "presets"],
+      launch: Self.everythingDefault, coverageExemptions: Self.menuButtons,
+      steps: [
+        Step("Add an expense", expected: "The expense is on the list.") { context in
+          try context.addExpense(amount: "12.50", note: "Falafel")
+        } assertions: { context in
+          expense.text = try context.expenseRow(named: "Falafel").uuidString
+        },
+        Step("Save it as a preset from its detail", expected: "The preset form opens with the expense's note and amount.") { context in
+          try context.tapRevealed(MoneyAccessibilityID.expenseRow(try expense.id()))
+          try context.tap(MoneyAccessibilityID.expenseMore)
+          try context.tap(MoneyAccessibilityID.expenseSaveAsPreset)
+        } assertions: { context in
+          try context.waitFor(MoneyAccessibilityID.presetFormName)
+          try context.requireValue(MoneyAccessibilityID.presetFormName, "Falafel", because: "the preset starts from the expense's note")
+        },
+        Step("Save the preset", expected: "The form closes.") { context in
+          try context.tap(MoneyAccessibilityID.presetFormSave)
+          try context.waitForAbsence(MoneyAccessibilityID.presetFormSave)
+        } assertions: { _ in
+        },
+        Step("Open Money's Presets", expected: "The new preset is listed with its price, after the two seeded ones.") { context in
+          try context.openMoney()
+          try context.tapRevealed(MoneyAccessibilityID.overviewPresetsEdit)
+          try context.waitFor(MoneyAccessibilityID.presetsAdd)
+        } assertions: { context in
+          let falafel = try context.presetRow(named: "Falafel")
+          try context.expectLabel(MoneyAccessibilityID.presetRow(falafel), contains: ["Falafel", "€12.50"])
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
+  func testShouldLogAPresetFromTheLogSheetAndUndoIt() throws {
+    let spent = Captured()
+    try Flow(
+      id: "memoir.presets.log-sheet-undo", title: "A preset logged from the Log sheet shows a toast whose Undo deletes the expense", app: "Memoir", checklist: ["19.2", "19.3"],
+      tags: ["money", "presets"], launch: Self.everythingDefault, coverageExemptions: Self.menuButtons,
+      steps: [
+        Step("Open the Log sheet", expected: "The sheet lists the presets before its other choices.") { context in
+          try context.openMoney()
+          spent.text = try context.labelText(of: MoneyAccessibilityID.overviewSpentTotal("EUR"))
+          try context.tap(NavigationAccessibilityID.toolbarLog)
+        } assertions: { context in
+          try context.waitFor(NavigationAccessibilityID.logSheetPreset(Self.coffee.uuidString))
+        },
+        Step(
+          "Tap Coffee, then Undo on its toast", expected: "A toast offers Undo and spending rises by €3.50; Undo removes the expense and spending is what it was."
+        ) { context in
+          try context.tap(NavigationAccessibilityID.logSheetPreset(Self.coffee.uuidString))
+          try context.waitFor(MoneyAccessibilityID.presetToastUndo)
+          try context.expectChange(of: MoneyAccessibilityID.overviewSpentTotal("EUR"), from: spent.text, by: Decimal(string: "3.50") ?? 0)
+          try context.tap(MoneyAccessibilityID.presetToastUndo)
+        } assertions: { context in
+          try context.waitForAbsence(MoneyAccessibilityID.presetToastUndo)
+          try context.expectChange(of: MoneyAccessibilityID.overviewSpentTotal("EUR"), from: spent.text, by: 0)
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
+  func testShouldLogSeveralOfAPresetThroughTheQuantitySheet() throws {
+    try Flow(
+      id: "memoir.presets.quantity", title: "Logging 3 of a preset that asks how many writes one expense with the total", app: "Memoir", checklist: ["19.4"],
+      tags: ["money", "presets"], launch: Self.everythingDefault, coverageExemptions: Self.menuButtons,
+      steps: [
+        Step("Tap Shawarma on Money", expected: "A sheet asks how many and shows the total.") { context in
+          try context.openMoney()
+          try context.tapRevealed(MoneyAccessibilityID.presetChip(Self.shawarma))
+        } assertions: { context in
+          try context.waitFor(MoneyAccessibilityID.presetQuantityField)
+          try context.expectLabel(MoneyAccessibilityID.presetQuantityTotal, contains: ["€8.00"])
+        },
+        Step("Ask for 3", expected: "The total reads 3 × €8.00 = €24.00.") { context in
+          try context.clearAndEnter("3", into: MoneyAccessibilityID.presetQuantityField)
+        } assertions: { context in
+          try context.expectLabel(MoneyAccessibilityID.presetQuantityTotal, contains: ["3", "€24.00"])
+        },
+        Step("Log it", expected: "The list holds one expense, “3 × Shawarma”, for €24.00.") { context in
+          try context.tap(MoneyAccessibilityID.presetQuantityLog)
+          try context.waitForAbsence(MoneyAccessibilityID.presetQuantityLog)
+        } assertions: { context in
+          let row = try context.expenseRow(named: "3 × Shawarma")
+          try context.expectLabel(MoneyAccessibilityID.expenseRow(row), contains: ["24.00"])
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
+  func testShouldReorderPresets() throws {
+    try Flow(
+      id: "memoir.presets.reorder", title: "Move Down and Move Up reorder the presets", app: "Memoir", checklist: ["19.5"], tags: ["money", "presets"],
+      launch: Self.everythingDefault, coverageExemptions: Self.menuButtons,
+      steps: [
+        Step("Open Presets", expected: "Coffee is listed above Shawarma.") { context in
+          try context.openMoney()
+          try context.tapRevealed(MoneyAccessibilityID.overviewPresetsEdit)
+          try context.waitFor(MoneyAccessibilityID.presetsAdd)
+        } assertions: { context in
+          try context.expectAbove(MoneyAccessibilityID.presetRow(Self.coffee), MoneyAccessibilityID.presetRow(Self.shawarma))
+        },
+        Step("Move Coffee down", expected: "Shawarma is above Coffee.") { context in
+          try context.openMenu(of: MoneyAccessibilityID.presetRow(Self.coffee))
+          try context.tap(MoneyAccessibilityID.presetRowMoveDown(Self.coffee))
+        } assertions: { context in
+          try context.waitUntil("Shawarma above Coffee") {
+            let top = context.element(MoneyAccessibilityID.presetRow(Self.shawarma)).frame.minY
+            return top < context.element(MoneyAccessibilityID.presetRow(Self.coffee)).frame.minY
+          }
+        },
+        Step("Move Coffee up", expected: "Coffee is above Shawarma again.") { context in
+          try context.openMenu(of: MoneyAccessibilityID.presetRow(Self.coffee))
+          try context.tap(MoneyAccessibilityID.presetRowMoveUp(Self.coffee))
+        } assertions: { context in
+          try context.waitUntil("Coffee above Shawarma") {
+            let top = context.element(MoneyAccessibilityID.presetRow(Self.coffee)).frame.minY
+            return top < context.element(MoneyAccessibilityID.presetRow(Self.shawarma)).frame.minY
+          }
+        },
+      ]
+    ).run(in: self)
+  }
+}
+
 /// goal-ready's coins under the standard ruleset (`MoneyRules.standard`): Jan and Feb closed within the limit (3 each) and Mar to May within a typical
 /// month (8 each), and the period closer pays the bike's due milestones at launch (only 100% carries coins, 5); buying within the target pays 5.
 private enum GoalReadyCoins {
@@ -769,6 +904,7 @@ enum ScenarioRecord: String {
   case budget
   case goal
   case expense
+  case preset
 
   // Must match MemoirUITestScenario.recordID and BudgetRecord.homeID, which the UI-test target can't link; a drift fails the flows loudly.
   static let home = derivedID("com.shadow.library.memoircore.home-budget", "home")
@@ -783,6 +919,7 @@ enum MoneyRowPrefix {
 
   static let expense = String(MoneyAccessibilityID.expenseRow(probe).dropLast(probe.uuidString.count))
   static let goal = String(MoneyAccessibilityID.goalRow(probe).dropLast(probe.uuidString.count))
+  static let preset = String(MoneyAccessibilityID.presetRow(probe).dropLast(probe.uuidString.count))
   static let subscription = String(MoneyAccessibilityID.subscriptionRow(probe).dropLast(probe.uuidString.count))
   static let savingsMonth = MoneyAccessibilityID.savingsMonth("")
   static let refundLine = MoneyAccessibilityID.expenseRefundLine("")
@@ -1122,6 +1259,10 @@ extension FlowContext {
 
   fileprivate func goalRow(named name: String, file: StaticString = #filePath, line: UInt = #line) throws -> UUID {
     try row(named: name, prefix: MoneyRowPrefix.goal, file: file, line: line)
+  }
+
+  fileprivate func presetRow(named name: String, file: StaticString = #filePath, line: UInt = #line) throws -> UUID {
+    try row(named: name, prefix: MoneyRowPrefix.preset, file: file, line: line)
   }
 
   fileprivate func subscriptionRow(named name: String, file: StaticString = #filePath, line: UInt = #line) throws -> UUID {

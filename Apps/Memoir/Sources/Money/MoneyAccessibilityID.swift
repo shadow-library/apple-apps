@@ -275,6 +275,7 @@ nonisolated enum MoneyAccessibilityID {
   static let overviewPresetsHeading = "memoir.money.overview.presets-heading"
   static let overviewPresetsEdit = "memoir.money.overview.presets-edit"
   static let overviewPresetsEmpty = "memoir.money.overview.presets-empty"
+  static let expenseMore = "memoir.money.expense.more"
   static let expenseSaveAsPreset = "memoir.money.expense.save-as-preset"
   static let expenseFormPresetsHeading = "memoir.money.expense-form.presets-heading"
   static let presetsAdd = "memoir.money.presets.add"
@@ -569,6 +570,7 @@ nonisolated enum MoneyAccessibilityID {
     overviewPresetsHeading,
     overviewPresetsEdit,
     overviewPresetsEmpty,
+    expenseMore,
     expenseSaveAsPreset,
     expenseFormPresetsHeading,
     presetsAdd,

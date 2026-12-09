@@ -385,6 +385,7 @@ extension FlowContext {
   }
 
   func openQuestActions(_ key: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    try reveal(TodayAccessibilityID.questsRowActions(key), file: file, line: line)
     try tap(TodayAccessibilityID.questsRowActions(key), file: file, line: line)
     try waitFor(TodayAccessibilityID.actionSheetMenu("complete"), file: file, line: line)
   }

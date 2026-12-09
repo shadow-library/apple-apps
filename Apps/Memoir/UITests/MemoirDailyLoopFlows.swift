@@ -21,6 +21,7 @@ nonisolated final class MemoirDailyLoopFlows: XCTestCase {
         Step("Press the check", expected: "The check is spent and the quest stays on the board.", audit: .skip) { context in
           memo.key = try context.firstQuestKey()
           XCTAssertTrue(context.isEnabled(TodayAccessibilityID.questsRowCheck(memo.key)), "an open quest can be completed from its check")
+          try context.reveal(TodayAccessibilityID.questsRowCheck(memo.key))
           try context.tap(TodayAccessibilityID.questsRowCheck(memo.key))
         } assertions: { context in
           try context.waitUntil("the check to be spent") { !context.isEnabled(TodayAccessibilityID.questsRowCheck(memo.key)) }

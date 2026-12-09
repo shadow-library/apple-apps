@@ -350,6 +350,22 @@ not (B) and a Mac with a camera that does not (C). The screens are under Sync Se
 | 18.8 | Long-press (iPhone) and right-click (Mac) the words; try to select them. | No selection and no Copy menu. | |
 | 18.9 | On the step that asks for a phrase, type some words, then open the app switcher. | The card shows none of them. | |
 
+## 19. Expense presets
+
+Presets are tapped from chips on Money, in the Log sheet, on Today and on a new expense form. Needs an iPhone and a Mac with at least two presets, one that
+logs at once and one that asks how many.
+
+| # | Step | Expected | Result |
+| - | ---- | -------- | ------ |
+| 19.1 | Open an expense's detail, choose Save as Preset from its menu, save, then open Money, Presets. | The form starts with the expense's note, amount, currency and category; the preset is listed with its price. | |
+| 19.2 | On a real iPhone, open the Log sheet and tap a preset that logs at once. | The sheet closes, one expense is saved dated today, and a toast offers Undo; a second tap on the same chip within moments asks to confirm instead of logging again. | |
+| 19.3 | Tap Undo on the toast, then log again and let the toast go. | Undo removes the expense and the month's total returns to what it was; left alone, the toast goes by itself. | |
+| 19.4 | Tap a preset that asks how many; type a quantity with the hardware or on-screen keyboard and use the stepper. | The sheet's total follows the quantity; Log writes one expense noted "3 × Name" for the total; the keyboard does not hide the Log button. | |
+| 19.5 | In Presets, reorder two with Move Up and Move Down (iPhone, Mac) and by dragging in Edit mode (iPhone). | The order holds after leaving and reopening, and chips follow it everywhere. | |
+| 19.6 | Log a preset from the Log sheet, then switch tabs before the toast goes. | Note whether the new tab shows the toast again and whether its countdown restarts; Undo still works only while it shows. | |
+| 19.7 | Log a quest action on Today (a skip, say), then within seconds a preset from the Log sheet. | Note whether the two toasts overlap, replace each other or queue; Undo on each undoes only its own change and Command-Z on Today still undoes only the quest. | |
+| 19.8 | With VoiceOver on, move across the preset chips on Money, Today and the Log sheet. | Each chip reads "Name, price" (or "price each" for one that asks how many) with a pause and no spoken middle dot; the toast and its Undo are announced. | |
+
 ## Known follow-ups
 
 Open behaviour that these checks may run into; none blocks these checks.

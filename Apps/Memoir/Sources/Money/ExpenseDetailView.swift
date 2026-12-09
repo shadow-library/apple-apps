@@ -87,14 +87,20 @@ struct ExpenseDetailView: View {
             Text(verbatim: deleteDescription(expense))
           }
         }
-        ToolbarItem(placement: .secondaryAction) {
-          Button {
-            navigator?.push(.money(.newPresetFrom(ExpensePresetDraft(saving: expense, categoryName: model.categoryName(expense.category)))))
+        ToolbarItem {
+          Menu {
+            Button {
+              navigator?.push(.money(.newPresetFrom(ExpensePresetDraft(saving: expense, categoryName: model.categoryName(expense.category)))))
+            } label: {
+              Label(title: { Text("Save as Preset", tableName: "Money") }, icon: { Image(systemName: "bolt") })
+            }
+            .accessibilityIdentifier(MoneyAccessibilityID.expenseSaveAsPreset)
           } label: {
-            Label(title: { Text("Save as Preset", tableName: "Money") }, icon: { Image(systemName: "bolt") })
+            Label(title: { Text("More", tableName: "Money") }, icon: { Image(systemName: "ellipsis") })
           }
           .disabled(model.isWorking)
-          .accessibilityIdentifier(MoneyAccessibilityID.expenseSaveAsPreset)
+          .shadowBarItem()
+          .accessibilityIdentifier(MoneyAccessibilityID.expenseMore)
         }
       }
     }
