@@ -32,6 +32,12 @@ public enum CatalogError: ShadowError {
   case tooLarge(CatalogDocument, limit: Int)
   case notFound(CatalogDocument)
   case unauthorized(status: Int)
+  case keyRejected
+  case signatureRejected
+  case accessDenied
+  case wrongRegion
+  case bucketNotFound
+  case clockSkew
   case unavailable(status: Int, retryAfter: Duration?)
   case unexpectedStatus(Int)
   case crossOriginRedirect
@@ -58,6 +64,12 @@ public enum CatalogError: ShadowError {
     case .tooLarge: "catalog.too_large"
     case .notFound: "catalog.not_found"
     case .unauthorized: "catalog.unauthorized"
+    case .keyRejected: "catalog.key_rejected"
+    case .signatureRejected: "catalog.signature_rejected"
+    case .accessDenied: "catalog.access_denied"
+    case .wrongRegion: "catalog.wrong_region"
+    case .bucketNotFound: "catalog.bucket_not_found"
+    case .clockSkew: "catalog.clock_skew"
     case .unavailable: "catalog.unavailable"
     case .unexpectedStatus: "catalog.unexpected_status"
     case .crossOriginRedirect: "catalog.cross_origin_redirect"
@@ -85,7 +97,13 @@ public enum CatalogError: ShadowError {
     case .malformed(let document, let reason): "The catalog's \(document) cannot be read: \(reason)"
     case .tooLarge(let document, let limit): "The catalog's \(document) is larger than \(limit) bytes."
     case .notFound(let document): "The catalog has no \(document)."
-    case .unauthorized(let status): "The catalog refused access (status \(status)); check its access token."
+    case .unauthorized(let status): "The catalog refused access (status \(status)); check its access token or keys."
+    case .keyRejected: "The storage service does not recognize the access key, or it has expired."
+    case .signatureRejected: "The storage service rejected the request's signature; the secret access key is likely wrong."
+    case .accessDenied: "The storage service denied access; the key may lack permission to read this catalog."
+    case .wrongRegion: "The bucket is not in the region saved for this catalog."
+    case .bucketNotFound: "The storage service has no bucket with this name at this address."
+    case .clockSkew: "This device's clock differs too much from the storage service's clock."
     case .unavailable(let status, _): "The catalog is unavailable right now (status \(status))."
     case .unexpectedStatus(let status): "The catalog answered with status \(status)."
     case .crossOriginRedirect: "The catalog redirected outside itself, which is refused."

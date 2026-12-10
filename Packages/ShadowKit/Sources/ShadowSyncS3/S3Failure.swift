@@ -4,14 +4,16 @@ import ShadowNetworking
 import ShadowSync
 
 struct S3Failure: Sendable {
-  private static let unauthenticatedCodes: Set<String> = [
-    "AccessDenied", "AccountProblem", "AllAccessDisabled", "ExpiredToken", "InvalidAccessKeyId", "InvalidSecurity", "InvalidToken", "SignatureDoesNotMatch",
-    "TokenRefreshRequired", "Unauthorized",
-  ]
+  private static let invalidKeyCodes: Set<String> = ["ExpiredToken", "InvalidAccessKeyId", "InvalidSecurity", "InvalidToken", "TokenRefreshRequired", "Unauthorized"]
+  private static let catalogInvalidKeyCodes = invalidKeyCodes.union(["InvalidAuthentication"])
+  private static let signatureCodes: Set<String> = ["SignatureDoesNotMatch"]
+  private static let deniedCodes: Set<String> = ["AccessDenied", "AccountProblem", "AllAccessDisabled"]
+  private static let unauthenticatedCodes = invalidKeyCodes.union(signatureCodes).union(deniedCodes)
   private static let rateLimitCodes: Set<String> = ["SlowDown", "TooManyRequests", "RequestLimitExceeded", "Throttling", "ThrottlingException"]
-  private static let misdirectedCodes: Set<String> = [
-    "PermanentRedirect", "TemporaryRedirect", "Redirect", "AuthorizationHeaderMalformed", "IllegalLocationConstraintException", "InvalidBucketName",
+  private static let wrongRegionCodes: Set<String> = [
+    "PermanentRedirect", "TemporaryRedirect", "Redirect", "AuthorizationHeaderMalformed", "IllegalLocationConstraintException",
   ]
+  private static let misdirectedCodes = wrongRegionCodes.union(["InvalidBucketName"])
   private static let retryableCodes: Set<String> = [
     "InternalError", "ServiceUnavailable", "RequestTimeout", "OperationAborted", "BadDigest", "IncompleteBody", "XAmzContentSHA256Mismatch",
   ]
@@ -49,6 +51,24 @@ struct S3Failure: Sendable {
     if code == "NotImplemented" || status == 501 { return .underlying("The storage service does not support this request. \(describe(context))") }
     if code.map(Self.retryableCodes.contains) == true || status >= 500 || status == 408 || status == 409 { return .unavailable(describe(context)) }
     return .underlying(describe(context))
+  }
+
+  var kind: S3ErrorKind {
+    let code = code?.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let code else { return status == 301 || status == 307 ? Self.regionHeaderKind(headers) : .other }
+    if code == "RequestTimeTooSkewed" { return .clockSkew }
+    if Self.rateLimitCodes.contains(code) { return .rateLimited }
+    if Self.catalogInvalidKeyCodes.contains(code) { return .invalidKey }
+    if Self.signatureCodes.contains(code) { return .signatureMismatch }
+    if Self.deniedCodes.contains(code) { return .accessDenied }
+    if Self.wrongRegionCodes.contains(code) { return .wrongRegion }
+    if code == "NoSuchBucket" { return .noSuchBucket }
+    if code == "NoSuchKey" { return .noSuchKey }
+    return .other
+  }
+
+  private static func regionHeaderKind(_ headers: [String: String]) -> S3ErrorKind {
+    headers["x-amz-bucket-region"] == nil ? .other : .wrongRegion
   }
 
   /// A key refused only deletes keeps syncing, so `AccessDenied` on a delete is not the account's failure.
@@ -119,5 +139,12 @@ extension S3Failure {
     case let error as NetworkError: return .unavailable(error.errorDescription ?? error.code)
     default: return .unavailable("The storage service could not be reached.")
     }
+  }
+}
+
+extension S3ErrorKind {
+  /// Reads only the error's `Code` (and, for a redirect without one, `x-amz-bucket-region`); `headers` are keyed in lowercase.
+  public init(status: Int, headers: [String: String], body: Data) {
+    self = S3Failure(status: status, headers: headers, body: body).kind
   }
 }

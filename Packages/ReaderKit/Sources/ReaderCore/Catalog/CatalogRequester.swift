@@ -1,5 +1,6 @@
 import Foundation
 import ShadowNetworking
+import ShadowSyncS3
 
 /// Builds and sends every request to one catalog. Redirects are followed here, never by the transport, so a credential goes to the catalog's own origin
 /// and a redirect to any other origin is refused before anything is sent there.
@@ -8,11 +9,13 @@ struct CatalogRequester: Sendable {
   static let headers = ["User-Agent": "novel-catalog", "Accept-Language": "en", "Accept-Encoding": "identity"]
   static let timeout: TimeInterval = 30
   private static let redirectStatuses: Set<Int> = [301, 302, 303, 307, 308]
+  private static let refusalBytes = 64 << 10
 
   let source: UUID
   let origin: CatalogOrigin
   let credentials: (any CatalogCredentials)?
   let clock: LibraryClock
+  var refusalDeadline: Duration = .seconds(5)
 
   func fetch(
     _ url: URL, headers: [String: String] = [:], document: CatalogDocument, maximumBytes: Int, through transport: any HTTPStreamingTransport
@@ -25,16 +28,26 @@ struct CatalogRequester: Sendable {
   func open(
     _ url: URL, headers: [String: String] = [:], send: (URLRequest) async throws -> HTTPStreamingResponse
   ) async throws(CatalogError) -> HTTPStreamingResponse {
+    let credential = try credentials?.credential(for: source)
     var target = url
     for _ in 0...CatalogLimits.redirects {
-      let request = try request(target, headers: headers)
+      let request = try request(target, headers: headers, credential: credential)
       let streaming = try await Self.mapping { try await send(request) }
-      if let next = try redirect(from: streaming.response, of: target) {
+      switch redirect(from: streaming.response, of: target) {
+      case .none:
+        try checkOrigin(of: streaming.response)
+        if let refusal = try await refusal(of: streaming, credential: credential) { throw refusal }
+        return streaming
+      case .follow(let next):
         target = next
-        continue
+      case .refused(let error):
+        let refusal = try await refusal(of: streaming, credential: credential)
+        switch (error, refusal) {
+        case (.crossOriginRedirect, .wrongRegion?): throw .wrongRegion
+        case (.crossOriginRedirect, _): throw error
+        default: throw refusal ?? error
+        }
       }
-      try checkOrigin(of: streaming.response)
-      return streaming
     }
     throw .tooManyRedirects
   }
@@ -58,13 +71,13 @@ struct CatalogRequester: Sendable {
     return data
   }
 
-  func request(_ url: URL, headers: [String: String]) throws(CatalogError) -> URLRequest {
+  func request(_ url: URL, headers: [String: String], credential: CatalogCredential?) throws(CatalogError) -> URLRequest {
     guard origin.admits(url) else { throw .crossOriginRedirect }
     var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.timeout)
     request.httpMethod = "GET"
     request.httpShouldHandleCookies = false
     for (field, value) in Self.headers.merging(headers, uniquingKeysWith: { $1 }) { request.setValue(value, forHTTPHeaderField: field) }
-    guard let credential = try credentials?.credential(for: source) else { return request }
+    guard let credential else { return request }
     return try credential.authorize(request, at: clock())
   }
 
@@ -107,14 +120,66 @@ struct CatalogRequester: Sendable {
     }
   }
 
-  private func redirect(from response: HTTPURLResponse, of url: URL) throws(CatalogError) -> URL? {
-    guard Self.redirectStatuses.contains(response.statusCode) else { return nil }
+  private enum Redirect {
+    case none
+    case follow(URL)
+    case refused(CatalogError)
+  }
+
+  private func redirect(from response: HTTPURLResponse, of url: URL) -> Redirect {
+    guard Self.redirectStatuses.contains(response.statusCode) else { return .none }
     guard let location = response.lowercasedHeaderFields["location"], let next = URL(string: location, relativeTo: url)?.absoluteURL else {
-      throw .unexpectedStatus(response.statusCode)
+      return .refused(.unexpectedStatus(response.statusCode))
     }
     let target = next.standardized
-    guard origin.admits(target) else { throw .crossOriginRedirect }
-    return target
+    return origin.admits(target) ? .follow(target) : .refused(.crossOriginRedirect)
+  }
+
+  /// The body is the server's, so only its `Code` is used and nothing of it is kept.
+  private func refusal(of streaming: HTTPStreamingResponse, credential: CatalogCredential?) async throws(CatalogError) -> CatalogError? {
+    guard case .s3 = credential else { return nil }
+    let response = streaming.response
+    guard (response.statusCode >= 400 && response.statusCode != 416) || Self.redirectStatuses.contains(response.statusCode) else { return nil }
+    let oversized = Self.declaredLength(of: response).map { $0 > Self.refusalBytes } ?? false
+    guard !oversized, let body = await Self.readRefusal(streaming.body, deadline: refusalDeadline) else {
+      if Task.isCancelled { throw .cancelled }
+      return response.statusCode == 400 ? .unauthorized(status: 400) : nil
+    }
+    let headers = response.lowercasedHeaderFields
+    switch S3ErrorKind(status: response.statusCode, headers: headers, body: body) {
+    case .invalidKey: return .keyRejected
+    case .signatureMismatch: return .signatureRejected
+    case .accessDenied: return .accessDenied
+    case .wrongRegion: return .wrongRegion
+    case .clockSkew: return .clockSkew
+    case .rateLimited: return .unavailable(status: response.statusCode, retryAfter: NetworkError.retryAfter(in: headers))
+    case .noSuchBucket: return .bucketNotFound
+    case .other: return response.statusCode == 400 ? .unauthorized(status: 400) : nil
+    case .noSuchKey: return nil
+    }
+  }
+
+  private static func readRefusal(_ body: AsyncThrowingStream<Data, any Error>, deadline: Duration) async -> Data? {
+    await withTaskGroup(of: Data?.self) { group in
+      group.addTask {
+        var data = Data()
+        do {
+          for try await chunk in body {
+            data.append(chunk)
+            if data.count > refusalBytes { return nil }
+          }
+        } catch {
+          return nil
+        }
+        return Task.isCancelled ? nil : data
+      }
+      group.addTask {
+        try? await Task.sleep(for: deadline)
+        return nil
+      }
+      defer { group.cancelAll() }
+      return await group.next() ?? nil
+    }
   }
 
   /// A transport that follows redirects itself reports where it ended up; one that left the origin has already gone there, so nothing it returned is used.

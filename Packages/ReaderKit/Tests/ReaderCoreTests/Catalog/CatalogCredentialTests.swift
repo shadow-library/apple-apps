@@ -33,7 +33,7 @@ struct CatalogCredentialTests {
   @Test func shouldSignACatalogRequestAsTheAWSGetObjectExample() throws {
     let client = try F.client(
       ScriptedTransport(), url: "https://examplebucket.s3.amazonaws.com/", credentials: FixedCredentials(try Self.s3()), clock: { Self.instant })
-    let request = try client.requester.request(client.origin.resolve(try F.path("test.txt")), headers: ["Range": "bytes=0-9"])
+    let request = try client.requester.request(client.origin.resolve(try F.path("test.txt")), headers: ["Range": "bytes=0-9"], credential: try Self.s3())
     #expect(
       Self.authorization(of: request)
         == "AWS4-HMAC-SHA256 Credential=\(Self.keyID)/20130524/us-east-1/s3/aws4_request,SignedHeaders=host;range;x-amz-content-sha256;x-amz-date,"
@@ -81,7 +81,9 @@ struct CatalogCredentialTests {
       let client = try F.client(server, credentials: FixedCredentials(try Self.s3()))
       #expect(await CatalogClientTests.error { try await client.fetchIndex(validator: nil) }?.code == "catalog.cross_origin_redirect", "\(location)")
       #expect(server.requests.count == 1)
-      #expect(throws: CatalogError.self) { try client.requester.request(try #require(URL(string: "https://evil.example/library/index.json")), headers: [:]) }
+      #expect(throws: CatalogError.self) {
+        try client.requester.request(try #require(URL(string: "https://evil.example/library/index.json")), headers: [:], credential: try Self.s3())
+      }
     }
   }
 

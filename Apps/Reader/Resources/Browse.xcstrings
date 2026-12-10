@@ -637,12 +637,12 @@
         }
       }
     },
-    "The access token couldn’t be read from or saved to this device’s keychain.": {
+    "The access credentials couldn’t be read from or saved to this device’s keychain.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The access token couldn’t be read from or saved to this device’s keychain."
+            "value": "The access credentials couldn’t be read from or saved to this device’s keychain."
           }
         }
       }
@@ -653,6 +653,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The access token has characters a token can’t contain."
+          }
+        }
+      }
+    },
+    "The bucket isn’t in the region saved for this catalog.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bucket isn’t in the region saved for this catalog."
           }
         }
       }
@@ -717,12 +727,12 @@
         }
       }
     },
-    "The catalog refused access. Check its access token.": {
+    "The catalog refused access. Check its access token or keys.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The catalog refused access. Check its access token."
+            "value": "The catalog refused access. Check its access token or keys."
           }
         }
       }
@@ -767,6 +777,26 @@
         }
       }
     },
+    "The storage service doesn’t recognize this access key, or it has expired.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The storage service doesn’t recognize this access key, or it has expired."
+          }
+        }
+      }
+    },
+    "The storage service rejected the secret access key. Check it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The storage service rejected the secret access key. Check it."
+          }
+        }
+      }
+    },
     "There isn’t enough storage left on this device.": {
       "localizations": {
         "en": {
@@ -777,12 +807,32 @@
         }
       }
     },
+    "There’s no bucket with this name at this address.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s no bucket with this name at this address."
+          }
+        }
+      }
+    },
     "There’s no catalog at this address.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "There’s no catalog at this address."
+          }
+        }
+      }
+    },
+    "This access key isn’t allowed to read the catalog. Check its permissions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This access key isn’t allowed to read the catalog. Check its permissions."
           }
         }
       }
@@ -813,6 +863,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This catalog needs a newer version of Shadow Reader."
+          }
+        }
+      }
+    },
+    "This device’s clock is too far from the storage service’s. Set the date and time automatically.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device’s clock is too far from the storage service’s. Set the date and time automatically."
           }
         }
       }
