@@ -11,7 +11,7 @@ struct SourcesView: View {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         content
         Text(
-          "A catalog is a website that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens stay in this device’s Keychain and are never synced.",
+          "A catalog is a website or a storage bucket that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain and are never synced.",
           tableName: "Settings"
         )
         .shadowFont(.footnote)
@@ -56,7 +56,7 @@ struct SourcesView: View {
     case .loaded(let sources) where sources.isEmpty:
       ShadowContentUnavailable(
         Text("No catalogs yet", tableName: "Settings"), systemImage: "square.grid.2x2",
-        message: Text("Add a catalog with its address to browse and download its novels. Files you import need no catalog.", tableName: "Settings"),
+        message: Text("Add a catalog to browse and download its novels. Files you import need no catalog.", tableName: "Settings"),
         identifier: SettingsAccessibilityID.sourcesEmpty
       ) {
         Button {
@@ -70,7 +70,7 @@ struct SourcesView: View {
       ShadowGroupedSection {
         ForEach(sources) { source in
           NavigationLink(value: SettingsRoute.source(source.id)) {
-            SourceRow(source: source, facts: model.facts[source.id], token: model.tokens[source.id])
+            SourceRow(source: source, facts: model.facts[source.id], credential: model.credentials[source.id])
           }
           .buttonStyle(.shadowRow)
           .accessibilityIdentifier(SettingsAccessibilityID.sourceRow(source.id))
@@ -87,7 +87,7 @@ struct SourcesView: View {
 private struct SourceRow: View {
   let source: CatalogSourceSummary
   let facts: SourceFacts?
-  let token: TokenState?
+  let credential: CredentialState?
 
   var body: some View {
     HStack(spacing: Spacing.space3) {
@@ -96,7 +96,7 @@ private struct SourceRow: View {
         SourceText.summary(source, facts: facts).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
       Spacer(minLength: 0)
-      if token == .saved { ShadowBadge(Text("Private", tableName: "Settings"), intent: .neutral) }
+      if credential?.isPrivate == true { ShadowBadge(Text("Private", tableName: "Settings"), intent: .neutral) }
       Image(systemName: "chevron.right").foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
     }
     .padding(.horizontal, Spacing.space4)

@@ -17,8 +17,17 @@ enum AddCatalogTest: Equatable {
   case failed(PresentedError)
 }
 
+enum CatalogAccess: String, CaseIterable {
+  case web
+  case s3
+}
+
 @Observable
 final class AddCatalogModel {
+  /// Leaving one way of reaching a catalog drops its secrets, so none is sent or kept by another.
+  var access = CatalogAccess.web {
+    didSet { if access != oldValue { forgetSecrets() } }
+  }
   var address = "" {
     didSet { if address != oldValue { resetTest() } }
   }
@@ -26,12 +35,16 @@ final class AddCatalogModel {
   var token = "" {
     didSet { if token != oldValue { resetTest() } }
   }
+  var s3 = CatalogS3Form() {
+    didSet { if s3 != oldValue { resetTest() } }
+  }
+  private(set) var issue: CatalogFieldIssue?
   private(set) var test = AddCatalogTest.idle
   private(set) var isAdding = false
   private(set) var addFailure: PresentedError?
   @ObservationIgnored private let service: CatalogService
   @ObservationIgnored private var probe: Task<Void, Never>?
-  @ObservationIgnored private var probedToken: String?
+  @ObservationIgnored private var probed: CatalogTarget?
 
   init(service: CatalogService) {
     self.service = service
@@ -57,25 +70,37 @@ final class AddCatalogModel {
   }
 
   var canTest: Bool {
-    guard case .success = parsedAddress, tokenInput != .invalid else { return false }
-    return test != .testing && !isAdding
+    let isFilledIn =
+      switch access {
+      case .web: target != nil
+      case .s3: s3.missing.isEmpty
+      }
+    return isFilledIn && test != .testing && !isAdding
+  }
+
+  var missing: [CatalogField] {
+    switch access {
+    case .web: parsedAddress == .failure(.empty) ? [.address] : []
+    case .s3: s3.missing
+    }
   }
 
   var canAdd: Bool { passed != nil && !resolvedName.isEmpty && !isAdding }
 
   func runTest() {
-    guard canTest, case .success(let url) = parsedAddress else { return }
-    let token = tokenInput.token
+    guard canTest else { return }
+    issue = s3Issue
+    guard let target else { return }
     probe?.cancel()
     test = .testing
     probe = Task {
       do {
-        let index = try await service.probe(url, token: token)
-        guard !Task.isCancelled, isCurrent(url: url, token: token) else { return }
-        probedToken = token
-        test = .passed(CatalogProbe(url: url, name: index.name, contact: index.contact, count: index.count))
+        let index = try await service.probe(target)
+        guard !Task.isCancelled, self.target == target else { return }
+        probed = target
+        test = .passed(CatalogProbe(url: target.url, name: index.name, contact: index.contact, count: index.count))
       } catch {
-        guard !Task.isCancelled, !CatalogErrors.isCancellation(error), isCurrent(url: url, token: token) else { return }
+        guard !Task.isCancelled, !CatalogErrors.isCancellation(error), self.target == target else { return }
         test = .failed(CatalogErrors.presented(error))
       }
     }
@@ -85,37 +110,60 @@ final class AddCatalogModel {
     probe?.cancel()
   }
 
+  func forgetSecrets() {
+    token = ""
+    s3.keys = CatalogKeysInput()
+    resetTest()
+  }
+
   func add() async -> UUID? {
-    guard canAdd, let probe = passed, isCurrent(url: probe.url, token: probedToken) else { return nil }
-    let token = probedToken
+    guard canAdd, let probed, probed == target else { return nil }
     isAdding = true
     defer { isAdding = false }
     addFailure = nil
     do {
-      return try await service.add(name: resolvedName, url: probe.url, token: token)
+      return try await service.add(name: resolvedName, target: probed)
     } catch LibraryError.duplicateSource {
-      addFailure = PresentedError(headline: String(localized: "This catalog is already in your library.", table: "Settings"), detail: "library.duplicate_source")
+      addFailure = PresentedError(
+        headline: String(localized: "This catalog is already in your library. Its token or keys can be changed in Settings, under Sources.", table: "Settings"),
+        detail: "library.duplicate_source")
     } catch {
       addFailure = CatalogErrors.presented(error)
     }
     return nil
   }
 
-  private func isCurrent(url: SourceURL, token: String?) -> Bool {
-    guard case .success(let current) = parsedAddress else { return false }
-    return current == url && tokenInput.token == token
+  private var target: CatalogTarget? {
+    switch access {
+    case .web:
+      guard case .success(let url) = parsedAddress, tokenInput != .invalid else { return nil }
+      return CatalogTarget(url: url, credential: tokenInput.token.map(CatalogCredential.bearer))
+    case .s3: return try? s3.target()
+    }
+  }
+
+  private var s3Issue: CatalogFieldIssue? {
+    guard access == .s3 else { return nil }
+    do throws(CatalogFieldIssue) {
+      _ = try s3.target()
+      return nil
+    } catch {
+      return error
+    }
   }
 
   private func resetTest() {
     probe?.cancel()
     probe = nil
-    probedToken = nil
+    probed = nil
+    issue = nil
+    addFailure = nil
     test = .idle
   }
 }
 
 extension AddCatalogModel: CustomStringConvertible, CustomReflectable {
-  var description: String { "AddCatalogModel(hasAddress: \(!address.isEmpty), hasToken: \(!token.isEmpty))" }
+  var description: String { "AddCatalogModel(hasAddress: \(!address.isEmpty), hasToken: \(!token.isEmpty), \(s3.keys))" }
 
-  var customMirror: Mirror { Mirror(self, children: ["hasAddress": !address.isEmpty, "hasName": !name.isEmpty, "hasToken": !token.isEmpty]) }
+  var customMirror: Mirror { Mirror(self, children: ["hasAddress": !address.isEmpty, "hasName": !name.isEmpty, "hasToken": !token.isEmpty, "keys": s3.keys]) }
 }

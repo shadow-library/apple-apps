@@ -3,12 +3,12 @@ import ReaderCore
 import ShadowAppShell
 import ShadowNetworking
 
-/// Where the app's services reach the world: the network for catalogs, the keychain for their tokens, the network and power state, notifications and
+/// Where the app's services reach the world: the network for catalogs, the keychain for their credentials, the network and power state, notifications and
 /// the volume's free space. A UI test replaces each with something in the process (`ReaderUITestMode.seams`).
 struct ReaderSeams {
   var transport: any HTTPStreamingTransport
   var downloads: any DownloadTransport
-  var tokens: any CatalogTokenStore
+  var credentials: any CatalogCredentialStore
   var conditions: any DeviceConditionsProvider
   var notifier: any UpdateNotifier
   var space: (any StorageSpace)?
@@ -23,8 +23,8 @@ struct ReaderSeams {
     #endif
     let isHosted = VaultDirectory.isHostedByTests
     return ReaderSeams(
-      transport: CatalogClient.defaultTransport(), downloads: CatalogDownloader.defaultTransport(), tokens: KeychainCatalogCredentials(), conditions: NetworkConditions(),
-      notifier: isHosted ? NoUpdateNotifier() : LocalUpdateNotifier(), space: VolumeStorageSpace(), coverDisk: .standard, schedulesUpdates: !isHosted,
-      importer: { ReaderNovelImporter(stores: $0) })
+      transport: CatalogClient.defaultTransport(), downloads: CatalogDownloader.defaultTransport(), credentials: KeychainCatalogCredentials(),
+      conditions: NetworkConditions(), notifier: isHosted ? NoUpdateNotifier() : LocalUpdateNotifier(), space: VolumeStorageSpace(), coverDisk: .standard,
+      schedulesUpdates: !isHosted, importer: { ReaderNovelImporter(stores: $0) })
   }
 }

@@ -171,16 +171,16 @@ extension AboutDisclosure {
       AboutDisclosure(
         id: "catalogs", systemImage: "square.grid.2x2",
         text: LocalizedStringResource(
-          "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added for their lists, novels and covers, with the access token you saved for that catalog. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog can see which of its novels and chapters you look at, follow or download, and your network address.",
+          "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added for their lists, novels and covers, with the access token you saved for that catalog, or signed with the storage keys you saved for it; the secret key itself is never sent. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog, and the service that stores it, can see which of its novels and chapters you look at, follow or download, and your network address.",
           table: "Settings")),
       AboutDisclosure(
         id: "catalog-tokens", systemImage: "key",
-        text: LocalizedStringResource("Catalog access tokens stay in this device’s Keychain and never sync.", table: "Settings")),
+        text: LocalizedStringResource("Catalog access tokens and storage keys stay in this device’s Keychain and never sync.", table: "Settings")),
       .sync(app: .reader),
       AboutDisclosure(
         id: "keychain", systemImage: "key.icloud",
         text: LocalizedStringResource(
-          "While iCloud Keychain is on, Shadow Reader keeps your library’s sync keys and the storage credentials you saved in it, end-to-end encrypted by Apple.",
+          "While iCloud Keychain is on, Shadow Reader keeps your library’s sync keys and the storage credentials you saved for sync in it, end-to-end encrypted by Apple.",
           table: "Settings")),
       .nothingElse(app: .reader),
     ]

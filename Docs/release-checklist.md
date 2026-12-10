@@ -210,9 +210,9 @@ and no Health, and none of its screens has been run by automation yet, so its ha
 ### Decisions only the owner can make
 
 - [ ] App Privacy labels. Reader has no account, analytics, advertising or server of the developer's. It sends requests only to the catalogs the
-  owner adds (static files, a generic user agent and language, no device details, the owner's token for a private catalog); a catalog sees which
+  owner adds (static files, a generic user agent and language, no device details, the owner's token or an S3 signature for a private catalog); a catalog sees which
   of its novels and chapters are fetched and the device's network address. Sync goes, encrypted on the device, to the owner's storage, and only the
-  library's state (works, progress, statuses, shelves, bookmarks, sources without tokens, settings), never downloaded text. Decide whether a
+  library's state (works, progress, statuses, shelves, bookmarks, sources without tokens or keys, settings), never downloaded text. Decide whether a
   catalog counts as a third party under the labels; Share Diagnostics is as in section 3.
 - [ ] Age rating. Reader ships no content: it shows text and images from `.shadownovel` files and catalogs the owner chooses. Answer the questionnaire's
   user-generated and unrestricted-content questions with that in mind, and decide whether a curated default catalog should ever ship.

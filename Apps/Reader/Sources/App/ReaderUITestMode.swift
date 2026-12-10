@@ -12,7 +12,7 @@
 
   /// Debug builds only: a UI-test launch (`UITestMode`) mapped onto Reader's seams. The library opens in the run's directory or, for a memory vault, in
   /// the app's temporary folder (the content store keeps its blobs only on disk), never the owner's, and is seeded with ReaderCore's scenario; catalogs
-  /// are answered in the process by `ReaderUITestCatalogSite`, tokens stay in memory, nothing is notified and no daily check runs. Reader has no demo,
+  /// are answered in the process by `ReaderUITestCatalogSite`, catalog credentials stay in memory, nothing is notified and no daily check runs. Reader has no demo,
   /// so `-ShadowDemo` stops the launch, as do a fixed clock and a named zone, which nothing in Reader reads.
   nonisolated struct ReaderUITestMode: Sendable {
     static let current: ReaderUITestMode? = launched(UITestMode.current)
@@ -69,7 +69,7 @@
     var seams: ReaderSeams {
       let site = ReaderUITestCatalogSite.shared
       return ReaderSeams(
-        transport: site, downloads: site, tokens: UITestCatalogTokens(), conditions: FixedDeviceConditions(conditions: DeviceConditions()),
+        transport: site, downloads: site, credentials: UITestCatalogCredentials(), conditions: FixedDeviceConditions(conditions: DeviceConditions()),
         notifier: NoUpdateNotifier(), space: nil, coverDisk: nil, schedulesUpdates: false, importer: { UITestNovelImporter(importer: ContentImporter(stores: $0)) })
     }
 
@@ -139,16 +139,16 @@
     }
   }
 
-  /// Catalog tokens under a UI test live only in the process, as the shell keeps every other keychain store then.
-  nonisolated final class UITestCatalogTokens: CatalogTokenStore, CustomStringConvertible {
-    private let tokens = Mutex<[UUID: CatalogCredential]>([:])
+  /// Catalog credentials under a UI test live only in the process, as the shell keeps every other keychain store then.
+  nonisolated final class UITestCatalogCredentials: CatalogCredentialStore, CustomStringConvertible {
+    private let credentials = Mutex<[UUID: CatalogCredential]>([:])
 
-    func credential(for source: UUID) throws(CatalogError) -> CatalogCredential? { tokens.withLock { $0[source] } }
+    func credential(for source: UUID) throws(CatalogError) -> CatalogCredential? { credentials.withLock { $0[source] } }
 
-    func save(_ credential: CatalogCredential, for source: UUID) throws(CatalogError) { tokens.withLock { $0[source] = credential } }
+    func save(_ credential: CatalogCredential, for source: UUID) throws(CatalogError) { credentials.withLock { $0[source] = credential } }
 
-    func remove(for source: UUID) throws(CatalogError) { _ = tokens.withLock { $0.removeValue(forKey: source) } }
+    func remove(for source: UUID) throws(CatalogError) { _ = credentials.withLock { $0.removeValue(forKey: source) } }
 
-    var description: String { "UITestCatalogTokens(redacted)" }
+    var description: String { "UITestCatalogCredentials(redacted)" }
   }
 #endif

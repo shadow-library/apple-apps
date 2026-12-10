@@ -6,6 +6,7 @@ import SwiftUI
 struct AddCatalogSheet: View {
   let onAdded: (UUID) -> Void
   @State private var model: AddCatalogModel
+  @FocusState private var focus: CatalogField?
   @Environment(\.dismiss) private var dismiss
 
   init(service: CatalogService, onAdded: @escaping (UUID) -> Void = { _ in }) {
@@ -16,24 +17,20 @@ struct AddCatalogSheet: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
-        SettingsField(label: Text("Address", tableName: "Settings")) {
-          TextField(text: $model.address, prompt: Text(verbatim: "https://")) { Text("Address", tableName: "Settings") }
-            .textContentType(.URL)
-            .autocorrectionDisabled()
-            #if os(iOS)
-              .keyboardType(.URL)
-              .textInputAutocapitalization(.never)
-            #endif
-            .shadowField(identifier: SettingsAccessibilityID.addAddress)
-            .shadowValidation(model.addressProblem.map { Text(verbatim: CatalogAddress.message($0)) }, identifier: SettingsAccessibilityID.addAddressError)
+        SettingsField(label: Text("Location", tableName: "Settings")) {
+          Picker(selection: $model.access) {
+            ForEach(CatalogAccess.allCases, id: \.self) { access in
+              accessTitle(access).tag(access).accessibilityIdentifier(SettingsAccessibilityID.addAccessOption(access.rawValue))
+            }
+          } label: {
+            Text("Location", tableName: "Settings")
+          }
+          .catalogSegments()
+          .accessibilityIdentifier(SettingsAccessibilityID.addAccess)
         }
-        SettingsField(label: Text("Access token (optional)", tableName: "Settings")) {
-          SecureField(text: $model.token, prompt: Text("Only for a private catalog", tableName: "Settings")) { Text("Access token", tableName: "Settings") }
-            .catalogTokenField()
-            .shadowField(identifier: SettingsAccessibilityID.addToken)
-            .shadowValidation(
-              model.tokenInput == .invalid ? Text("This doesn’t look like an access token. Paste it as the catalog gave it.", tableName: "Settings") : nil,
-              identifier: SettingsAccessibilityID.addTokenError)
+        switch model.access {
+        case .web: webFields
+        case .s3: CatalogS3Fields(model: model, focus: $focus)
         }
         testSection
         SettingsField(label: Text("Name", tableName: "Settings")) {
@@ -46,7 +43,7 @@ struct AddCatalogSheet: View {
           ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger, identifier: SettingsAccessibilityID.addFailure)
         }
         Text(
-          "Tokens stay in this device’s Keychain and are never synced. Adding a catalog shows its name, size and operator contact before anything is stored.",
+          "Access tokens and storage keys stay in this device’s Keychain and are never synced. Adding a catalog shows its name, size and operator contact before anything is stored.",
           tableName: "Settings"
         )
         .shadowFont(.footnote)
@@ -73,6 +70,41 @@ struct AddCatalogSheet: View {
     )
     .shadowSheetStyle(.form)
     .interactiveDismissDisabled(model.isAdding)
+    .onDisappear { model.forgetSecrets() }
+  }
+
+  @ViewBuilder
+  private var webFields: some View {
+    SettingsField(label: Text("Address", tableName: "Settings")) {
+      TextField(text: $model.address, prompt: Text(verbatim: "https://")) { Text("Address", tableName: "Settings") }
+        .textContentType(.URL)
+        .autocorrectionDisabled()
+        #if os(iOS)
+          .keyboardType(.URL)
+          .textInputAutocapitalization(.never)
+        #endif
+        .shadowField(identifier: SettingsAccessibilityID.addAddress)
+        .shadowValidation(model.addressProblem.map { Text(verbatim: CatalogAddress.message($0)) }, identifier: SettingsAccessibilityID.addAddressError)
+    }
+    SettingsField(label: Text("Access token (optional)", tableName: "Settings")) {
+      SecureField(text: $model.token, prompt: Text("Only for a private catalog", tableName: "Settings")) { Text("Access token", tableName: "Settings") }
+        .catalogSecretField()
+        .shadowField(identifier: SettingsAccessibilityID.addToken)
+        .shadowValidation(
+          model.tokenInput == .invalid ? Text("This doesn’t look like an access token. Paste it as the catalog gave it.", tableName: "Settings") : nil,
+          identifier: SettingsAccessibilityID.addTokenError)
+    }
+  }
+
+  private func accessTitle(_ access: CatalogAccess) -> Text {
+    switch access {
+    case .web: Text("Web Address", tableName: "Settings")
+    case .s3: Text("S3 Storage", tableName: "Settings")
+    }
+  }
+
+  private var stillNeeded: String? {
+    model.missing.isEmpty ? nil : String(localized: "Still needed to test: \(CatalogField.names(model.missing)).", table: "Settings")
   }
 
   @ViewBuilder
@@ -81,15 +113,23 @@ struct AddCatalogSheet: View {
       HStack(spacing: Spacing.space3) {
         Button {
           model.runTest()
+          if let issue = model.issue { focus = issue.field }
         } label: {
           Text("Test Connection", tableName: "Settings")
         }
         .buttonStyle(.shadowTinted)
         .disabled(!model.canTest)
+        .accessibilityHint(Text(verbatim: stillNeeded ?? ""))
         .accessibilityIdentifier(SettingsAccessibilityID.addTest)
         if model.test == .testing {
           ProgressView().controlSize(.small).accessibilityIdentifier(SettingsAccessibilityID.addTesting)
         }
+      }
+      if let stillNeeded {
+        Text(verbatim: stillNeeded)
+          .shadowFont(.footnote)
+          .foregroundStyle(ShadowColor.textSecondary)
+          .accessibilityIdentifier(SettingsAccessibilityID.addStillNeeded)
       }
       switch model.test {
       case .idle, .testing:
@@ -123,8 +163,8 @@ struct SettingsField<Content: View>: View {
 }
 
 extension View {
-  /// `oneTimeCode` keeps the system from offering to save the token to Passwords, which would sync it through iCloud Keychain.
-  func catalogTokenField() -> some View {
+  /// `oneTimeCode` keeps the system from offering to save a token or key to Passwords, which would sync it through iCloud Keychain.
+  func catalogSecretField() -> some View {
     autocorrectionDisabled()
       .textContentType(.oneTimeCode)
       #if os(iOS)

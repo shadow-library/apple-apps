@@ -657,12 +657,12 @@
         }
       }
     },
-    "The bucket isn’t in the region saved for this catalog.": {
+    "The bucket isn’t in the region given for this catalog.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The bucket isn’t in the region saved for this catalog."
+            "value": "The bucket isn’t in the region given for this catalog."
           }
         }
       }
@@ -777,22 +777,22 @@
         }
       }
     },
+    "The secret access key was rejected. Make sure it belongs to this access key ID.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The secret access key was rejected. Make sure it belongs to this access key ID."
+          }
+        }
+      }
+    },
     "The storage service doesn’t recognize this access key, or it has expired.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The storage service doesn’t recognize this access key, or it has expired."
-          }
-        }
-      }
-    },
-    "The storage service rejected the secret access key. Check it.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The storage service rejected the secret access key. Check it."
           }
         }
       }

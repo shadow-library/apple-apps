@@ -1,0 +1,95 @@
+import Foundation
+import ReaderCore
+import ShadowSyncS3
+
+nonisolated struct SourceAccess: Equatable, Sendable {
+  let service: S3CatalogLocation.Service?
+  let state: CredentialState
+
+  init(url: SourceURL, state: CredentialState) {
+    service = S3CatalogLocation.Service(serving: url)
+    self.state = state
+  }
+
+  var offersKinds: Bool { service == nil || state == .token }
+
+  var expectedKind: SourceAccessForm.Kind {
+    switch state {
+    case .token: .token
+    case .keys: .keys
+    case .absent, .damaged, .unavailable: service == nil ? .token : .keys
+    }
+  }
+
+  var asksForRegion: Bool { service == nil }
+
+  var savedRegion: String {
+    guard case .keys(let region) = state else { return "" }
+    return region
+  }
+}
+
+nonisolated struct SourceAccessForm: Equatable, Sendable {
+  enum Kind: String, CaseIterable, Sendable {
+    case token
+    case keys
+  }
+
+  private(set) var chosenKind: Kind?
+  var token = ""
+  /// Nil until it is typed in, while the region saved with the last keys stands.
+  var region: String?
+  var keys = CatalogKeysInput()
+
+  func kind(for access: SourceAccess) -> Kind {
+    access.offersKinds ? chosenKind ?? access.expectedKind : access.expectedKind
+  }
+
+  mutating func choose(_ kind: Kind) {
+    self = SourceAccessForm()
+    chosenKind = kind
+  }
+
+  mutating func forgetTyped() {
+    token = ""
+    region = nil
+    keys = CatalogKeysInput()
+  }
+
+  func isComplete(for access: SourceAccess) -> Bool {
+    switch kind(for: access) {
+    case .token: CatalogTokenInput(token).token != nil
+    case .keys: missingForKeys(access).isEmpty
+    }
+  }
+
+  func missingForKeys(_ access: SourceAccess) -> [CatalogField] {
+    (region(for: access).isEmpty ? [.region] : []) + keys.missing
+  }
+
+  func region(for access: SourceAccess) -> String {
+    access.service?.region ?? (region ?? access.savedRegion).trimmed
+  }
+
+  func credential(for access: SourceAccess) throws(CatalogFieldIssue) -> CatalogCredential {
+    switch kind(for: access) {
+    case .token:
+      guard let token = CatalogTokenInput(token).token else {
+        throw CatalogFieldIssue(field: .token, message: String(localized: "This doesn’t look like an access token.", table: "Settings"))
+      }
+      return .bearer(token)
+    case .keys:
+      let region = region(for: access)
+      guard S3Configuration.isValidRegion(region) else { throw .otherRegion }
+      return .s3(try keys.credentials(), region: region)
+    }
+  }
+}
+
+extension SourceAccessForm: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+  var description: String { "SourceAccessForm(hasToken: \(!token.isEmpty), \(keys))" }
+
+  var debugDescription: String { description }
+
+  var customMirror: Mirror { Mirror(self, children: ["hasToken": !token.isEmpty, "keys": keys]) }
+}

@@ -100,7 +100,7 @@ struct AddCatalogModelTests {
     #expect(harness.site.authorizations == ["Bearer \(Self.secret)"])
     #expect(harness.site.requests(to: "index.json") == 1)
     #expect(try await harness.service().sources().isEmpty)
-    #expect(harness.tokens.stored.isEmpty)
+    #expect(harness.credentials.stored.isEmpty)
     #expect(model.resolvedName == "Night Shelf")
     #expect(model.canAdd)
 
@@ -109,7 +109,7 @@ struct AddCatalogModelTests {
     #expect(sources.map(\.id) == [added])
     #expect(sources.first?.name == "Night Shelf")
     #expect(sources.first?.url.text == CatalogSite.base)
-    #expect(harness.tokens.stored == [added: .bearer(Self.secret)])
+    #expect(harness.credentials.stored == [added: .bearer(Self.secret)])
   }
 
   @Test("should forget a passing test when the address or token changes")
@@ -159,7 +159,7 @@ struct AddCatalogModelTests {
     model.runTest()
     try await LibraryHarness.eventually { model.passed != nil }
     let added = try #require(await model.add())
-    #expect(harness.tokens.stored == [added: .bearer("second-token")])
+    #expect(harness.credentials.stored == [added: .bearer("second-token")])
     #expect(try await harness.service().sources().map(\.url.text) == [CatalogSite.base])
   }
 
@@ -198,7 +198,7 @@ struct AddCatalogModelTests {
     let harness = try CatalogHarness()
     defer { harness.tearDown() }
     try harness.site.publish([])
-    harness.tokens.failsSaving = true
+    harness.credentials.failsSaving = true
     let model = AddCatalogModel(service: harness.service())
     model.address = CatalogSite.base
     model.token = Self.secret
@@ -208,7 +208,7 @@ struct AddCatalogModelTests {
     #expect(await model.add() == nil)
     #expect(model.addFailure?.detail == "catalog.invalid_token")
     #expect(try await harness.service().sources().isEmpty)
-    #expect(harness.tokens.stored.isEmpty)
+    #expect(harness.credentials.stored.isEmpty)
   }
 
   @Test("should refuse a catalog already in the library")

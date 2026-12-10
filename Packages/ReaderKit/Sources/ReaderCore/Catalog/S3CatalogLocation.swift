@@ -17,7 +17,39 @@ public struct S3CatalogLocation: Hashable, Sendable {
     case other(endpoint: URL, region: String, addressing: S3Configuration.AddressingStyle)
   }
 
+  /// A service whose address alone says which region its requests are signed for.
+  public enum Service: Hashable, Sendable {
+    case amazon(region: String)
+    case cloudflare
+    case google
+
+    public init?(serving source: SourceURL) {
+      guard let url = source.url, url.scheme?.lowercased() == "https", (url.port ?? 443) == 443, let host = url.host(percentEncoded: false)?.lowercased() else { return nil }
+      if host == S3CatalogLocation.googleHost || host.hasSuffix("." + S3CatalogLocation.googleHost) {
+        self = .google
+      } else if host.hasSuffix(S3CatalogLocation.cloudflareSuffix) {
+        self = .cloudflare
+      } else {
+        guard host.hasSuffix(S3CatalogLocation.amazonSuffix) else { return nil }
+        let labels = host.dropLast(S3CatalogLocation.amazonSuffix.count).split(separator: ".", omittingEmptySubsequences: false)
+        guard labels.count >= 2, labels[labels.count - 2] == "s3", let region = labels.last.map(String.init), S3Configuration.isValidRegion(region) else { return nil }
+        self = .amazon(region: region)
+      }
+    }
+
+    public var region: String {
+      switch self {
+      case .amazon(let region): region
+      case .cloudflare, .google: S3CatalogLocation.automaticRegion
+      }
+    }
+  }
+
   private static let accountLength = 32
+  private static let automaticRegion = "auto"
+  private static let amazonSuffix = ".amazonaws.com"
+  private static let cloudflareSuffix = ".r2.cloudflarestorage.com"
+  private static let googleHost = "storage.googleapis.com"
 
   public let url: SourceURL
   public let region: String
@@ -35,12 +67,12 @@ public struct S3CatalogLocation: Hashable, Sendable {
     switch provider {
     case .amazon(let region):
       guard S3Configuration.isValidRegion(region) else { throw .invalidRegion }
-      return try endpoint(host: "s3.\(region).amazonaws.com")
+      return try endpoint(host: "s3.\(region)" + amazonSuffix)
     case .cloudflare(let account, let jurisdiction):
       let account = account.lowercased()
       guard LowerHex.matches(account, lengths: accountLength...accountLength) else { throw .invalidEndpoint("An account id is \(accountLength) hexadecimal digits.") }
-      return try endpoint(host: account + (jurisdiction == .automatic ? "" : ".\(jurisdiction.rawValue)") + ".r2.cloudflarestorage.com")
-    case .google: return try endpoint(host: "storage.googleapis.com")
+      return try endpoint(host: account + (jurisdiction == .automatic ? "" : ".\(jurisdiction.rawValue)") + cloudflareSuffix)
+    case .google: return try endpoint(host: googleHost)
     case .other(let endpoint, _, _): return endpoint
     }
   }
@@ -53,7 +85,7 @@ public struct S3CatalogLocation: Hashable, Sendable {
   private static func region(of provider: Provider) -> String {
     switch provider {
     case .amazon(let region), .other(_, let region, _): region
-    case .cloudflare, .google: "auto"
+    case .cloudflare, .google: automaticRegion
     }
   }
 

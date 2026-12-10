@@ -3,20 +3,6 @@ import Observation
 import ReaderCore
 import ShadowAppShell
 
-nonisolated enum TokenState: Equatable, Sendable {
-  case saved
-  case absent
-  case unreadable
-
-  init(_ hasToken: Bool?) {
-    switch hasToken {
-    case true?: self = .saved
-    case false?: self = .absent
-    case nil: self = .unreadable
-    }
-  }
-}
-
 nonisolated struct SourceFacts: Equatable, Sendable {
   let count: Int
   let contact: String
@@ -29,7 +15,8 @@ final class SourcesModel {
   var removing: CatalogSourceSummary?
   var failure: PresentedError?
   private(set) var facts: [UUID: SourceFacts] = [:]
-  private(set) var tokens: [UUID: TokenState] = [:]
+  private(set) var credentials: [UUID: CredentialState] = [:]
+  private var accessForms: [UUID: SourceAccessForm] = [:]
   private(set) var refreshing: Set<UUID> = []
   private(set) var refreshFailures: [UUID: PresentedError] = [:]
   @ObservationIgnored let service: CatalogService
@@ -50,7 +37,7 @@ final class SourcesModel {
   }
 
   func loadFacts(_ source: UUID) async {
-    tokens[source] = TokenState(service.hasToken(source))
+    show(service.credentialState(of: source), for: source)
     guard let index = try? await service.index(of: source) else { return }
     facts[source] = SourceFacts(count: index.count, contact: index.contact)
   }
@@ -79,11 +66,30 @@ final class SourcesModel {
     }
   }
 
-  func saveToken(_ input: CatalogTokenInput, for source: UUID) -> Bool {
-    guard case .valid(let token) = input else { return false }
+  func accessForm(of source: UUID) -> SourceAccessForm {
+    accessForms[source] ?? SourceAccessForm()
+  }
+
+  func edit(_ form: SourceAccessForm, of source: UUID) {
+    accessForms[source] = form
+  }
+
+  func forgetAccessForm(of source: UUID) {
+    accessForms[source] = nil
+  }
+
+  /// The state decides which fields are on screen, so what was typed for the last one would stay unseen in the form.
+  private func show(_ state: CredentialState, for source: UUID) {
+    if credentials[source] != state { accessForms[source]?.forgetTyped() }
+    credentials[source] = state
+  }
+
+  func save(_ credential: CatalogCredential, for source: UUID) -> Bool {
     do {
-      try service.setToken(token, for: source)
-      tokens[source] = .saved
+      try service.saveCredential(credential, for: source)
+      accessForms[source] = nil
+      show(CredentialState(credential), for: source)
+      refreshFailures[source] = nil
       return true
     } catch {
       failure = CatalogErrors.presented(error)
@@ -91,10 +97,11 @@ final class SourcesModel {
     }
   }
 
-  func removeToken(for source: UUID) {
+  func removeCredential(for source: UUID) {
     do {
-      try service.setToken(nil, for: source)
-      tokens[source] = .absent
+      try service.removeCredential(for: source)
+      show(.absent, for: source)
+      refreshFailures[source] = nil
     } catch {
       failure = CatalogErrors.presented(error)
     }
@@ -104,7 +111,8 @@ final class SourcesModel {
     do {
       try await service.remove(source.id)
       facts[source.id] = nil
-      tokens[source.id] = nil
+      credentials[source.id] = nil
+      accessForms[source.id] = nil
       refreshFailures[source.id] = nil
       return true
     } catch {

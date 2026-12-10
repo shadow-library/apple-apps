@@ -4,7 +4,7 @@ import ReaderCore
 import ShadowCore
 import ShadowStore
 
-/// What a removal leaves on this device besides its record. A removed source takes its catalog mirror, update ledger and token with it; a source the
+/// What a removal leaves on this device besides its record. A removed source takes its catalog mirror, update ledger and credential with it; a source the
 /// library no longer names at all takes its mirror and ledger. A removed novel never loses its download here: a removal may arrive by sync, part way
 /// through a remote change that restores it, and this device's copy may not be one any catalog can supply again. It stays, listed in Storage as no longer
 /// in the library, until the owner removes it there; once nothing of it is on this device, its update ledger, reading appearance and cached cover go.
@@ -14,7 +14,7 @@ nonisolated struct LibrarySweeper: Sendable {
   let stores: ReaderStores
   let mirror: CatalogMirror
   let updates: UpdateEngine
-  let tokens: any CatalogTokenStore
+  let credentials: any CatalogCredentialStore
   let forgetNovel: @MainActor @Sendable (NovelID) -> Void
 
   struct Snapshot: Equatable, Sendable {
@@ -122,7 +122,7 @@ nonisolated struct LibrarySweeper: Sendable {
     }
   }
 
-  /// Keychain items cannot be listed, so a token is found only through its removed record's id; each device removes its own.
+  /// Keychain items cannot be listed, so a credential is found only through its removed record's id; each device removes its own.
   private func forget(source: UUID) async {
     do throws(UpdateError) {
       try await updates.forget(source: source)
@@ -131,9 +131,9 @@ nonisolated struct LibrarySweeper: Sendable {
     }
     do throws(CatalogError) {
       try await mirror.forget(source: source)
-      try tokens.remove(for: source)
+      try credentials.remove(for: source)
     } catch {
-      Self.log.error("forgetting a removed source's mirror or token failed: \(error.code, privacy: .public)")
+      Self.log.error("forgetting a removed source's mirror or credential failed: \(error.code, privacy: .public)")
     }
   }
 

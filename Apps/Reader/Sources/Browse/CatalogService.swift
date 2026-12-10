@@ -1,6 +1,7 @@
 import Foundation
 import OSLog
 import ReaderCore
+import ShadowKeychain
 import ShadowStore
 
 nonisolated struct CatalogSourceSummary: Equatable, Identifiable, Sendable {
@@ -27,12 +28,44 @@ nonisolated struct ProbeCredentials: CatalogCredentials, CustomStringConvertible
   var description: String { credential == nil ? "ProbeCredentials(none)" : "ProbeCredentials(redacted)" }
 }
 
-nonisolated protocol CatalogTokenStore: CatalogCredentials {
+nonisolated protocol CatalogCredentialStore: CatalogCredentials {
   func save(_ credential: CatalogCredential, for source: UUID) throws(CatalogError)
   func remove(for source: UUID) throws(CatalogError)
 }
 
-extension KeychainCatalogCredentials: CatalogTokenStore {}
+extension KeychainCatalogCredentials: CatalogCredentialStore {}
+
+nonisolated enum CredentialState: Equatable, Sendable {
+  case absent
+  case token
+  case keys(region: String)
+  case damaged
+  case unavailable
+
+  init(_ credential: CatalogCredential?) {
+    switch credential {
+    case nil: self = .absent
+    case .bearer: self = .token
+    case .s3(_, let region): self = .keys(region: region)
+    }
+  }
+
+  init(_ error: CatalogError) {
+    if case .credentials(.decoding) = error { self = .damaged } else { self = .unavailable }
+  }
+
+  var isPrivate: Bool {
+    switch self {
+    case .token, .keys: true
+    case .absent, .damaged, .unavailable: false
+    }
+  }
+}
+
+nonisolated struct CatalogTarget: Equatable, Sendable {
+  let url: SourceURL
+  let credential: CatalogCredential?
+}
 
 typealias CatalogClientFactory = @Sendable (UUID, SourceURL, (any CatalogCredentials)?) throws(CatalogError) -> CatalogClient
 
@@ -46,18 +79,18 @@ nonisolated struct CatalogService: Sendable {
   let stores: ReaderStores
   let writes: LibraryWrites
   let mirror: CatalogMirror
-  let tokens: any CatalogTokenStore
+  let credentials: any CatalogCredentialStore
   let updates: (any UpdateService)?
   let makeClient: CatalogClientFactory
 
   init(
-    stores: ReaderStores, writes: LibraryWrites, mirror: CatalogMirror, tokens: any CatalogTokenStore, updates: (any UpdateService)?,
+    stores: ReaderStores, writes: LibraryWrites, mirror: CatalogMirror, credentials: any CatalogCredentialStore, updates: (any UpdateService)?,
     makeClient: @escaping CatalogClientFactory = CatalogService.liveClient
   ) {
     self.stores = stores
     self.writes = writes
     self.mirror = mirror
-    self.tokens = tokens
+    self.credentials = credentials
     self.updates = updates
     self.makeClient = makeClient
   }
@@ -76,8 +109,8 @@ nonisolated struct CatalogService: Sendable {
     }
   }
 
-  func probe(_ url: SourceURL, token: String?) async throws(CatalogError) -> CatalogIndex {
-    let client = try makeClient(UUID(), url, ProbeCredentials(credential: token.map(CatalogCredential.bearer)))
+  func probe(_ target: CatalogTarget) async throws(CatalogError) -> CatalogIndex {
+    let client = try makeClient(UUID(), target.url, ProbeCredentials(credential: target.credential))
     switch try await client.fetchIndex(validator: nil) {
     case .fetched(let index, _): return index
     case .notModified: throw .unexpectedStatus(304)
@@ -85,18 +118,18 @@ nonisolated struct CatalogService: Sendable {
   }
 
   func refresh(_ source: CatalogSourceSummary) async throws -> CatalogRefreshSummary {
-    let client = try makeClient(source.id, source.url, tokens)
+    let client = try makeClient(source.id, source.url, credentials)
     let summary = try await CatalogRefresh(client: client, mirror: mirror).run()
     try await writes.markSourceIndexed(source.id)
     return summary
   }
 
-  /// The token needs the source's id, so the source goes first and is removed again when the keychain refuses the token.
-  func add(name: String, url: SourceURL, token: String?) async throws -> UUID {
-    let id = try await writes.addSource(named: name, at: url)
-    guard let token else { return id }
+  /// The credential needs the source's id, so the source goes first and is removed again when the keychain refuses the credential.
+  func add(name: String, target: CatalogTarget) async throws -> UUID {
+    let id = try await writes.addSource(named: name, at: target.url)
+    guard let credential = target.credential else { return id }
     do {
-      try tokens.save(.bearer(token), for: id)
+      try credentials.save(credential, for: id)
     } catch {
       try? await writes.removeSource(id)
       throw error
@@ -108,24 +141,23 @@ nonisolated struct CatalogService: Sendable {
     try await writes.renameSource(source, to: name)
   }
 
-  func setToken(_ token: String?, for source: UUID) throws(CatalogError) {
-    if let token {
-      try tokens.save(.bearer(token), for: source)
-    } else {
-      try tokens.remove(for: source)
-    }
+  func saveCredential(_ credential: CatalogCredential, for source: UUID) throws(CatalogError) {
+    try credentials.save(credential, for: source)
   }
 
-  /// Nil when the keychain cannot be read, as on a build without its entitlement.
-  func hasToken(_ source: UUID) -> Bool? {
+  func removeCredential(for source: UUID) throws(CatalogError) {
+    try credentials.remove(for: source)
+  }
+
+  func credentialState(of source: UUID) -> CredentialState {
     do {
-      return try tokens.credential(for: source) != nil
+      return CredentialState(try credentials.credential(for: source))
     } catch {
-      return nil
+      return CredentialState(error)
     }
   }
 
-  /// The cleanup after the record is best effort. Keychain items can't be listed, so a leftover token is found again only through its removed record's id.
+  /// The cleanup after the record is best effort. Keychain items can't be listed, so a leftover credential is found again only through its removed record's id.
   func remove(_ source: UUID) async throws {
     try await writes.removeSource(source)
     do throws(CatalogError) {
@@ -139,9 +171,9 @@ nonisolated struct CatalogService: Sendable {
       Self.log.error("forgetting a removed source's updates failed: \(error.code, privacy: .public)")
     }
     do throws(CatalogError) {
-      try tokens.remove(for: source)
+      try credentials.remove(for: source)
     } catch {
-      Self.log.error("removing a removed source's token failed: \(error.code, privacy: .public)")
+      Self.log.error("removing a removed source's credential failed: \(error.code, privacy: .public)")
     }
   }
 
@@ -167,10 +199,10 @@ nonisolated struct CatalogService: Sendable {
 
   func manifest(of entry: ShardEntry, source: CatalogSourceSummary) async throws(CatalogError) -> NovelManifest {
     if let cached = try await mirror.manifest(of: entry.id, source: source.id) { return cached.manifest }
-    return try await CatalogRefresh(client: try makeClient(source.id, source.url, tokens), mirror: mirror).manifest(of: entry.id, at: entry.novel)
+    return try await CatalogRefresh(client: try makeClient(source.id, source.url, credentials), mirror: mirror).manifest(of: entry.id, at: entry.novel)
   }
 
   func fetchFile(_ file: CatalogFile, from source: CatalogSourceSummary, into directory: URL) async throws(CatalogError) -> URL {
-    try await makeClient(source.id, source.url, tokens).fetchFile(file, into: directory)
+    try await makeClient(source.id, source.url, credentials).fetchFile(file, into: directory)
   }
 }

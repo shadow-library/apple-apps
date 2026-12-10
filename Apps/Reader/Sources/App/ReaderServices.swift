@@ -48,10 +48,10 @@ final class ReaderServices {
     let mirror = CatalogMirror(store: stores.content)
     engine = UpdateEngine(
       stores: stores, mirror: mirror, directory: Self.downloadsDirectory(in: opened), transport: seams.transport,
-      downloads: seams.downloads, credentials: seams.tokens, space: seams.space, clock: clock)
+      downloads: seams.downloads, credentials: seams.credentials, space: seams.space, clock: clock)
     let transport = seams.transport
     catalog = CatalogService(
-      stores: stores, writes: library.writes, mirror: mirror, tokens: seams.tokens, updates: engine,
+      stores: stores, writes: library.writes, mirror: mirror, credentials: seams.credentials, updates: engine,
       makeClient: { source, url, credentials throws(CatalogError) in
         try CatalogClient(source: source, url: url, transport: transport, credentials: credentials, clock: clock)
       })
@@ -80,7 +80,7 @@ final class ReaderServices {
     let preferences = readerPreferences
     let covers = covers
     sweeper = LibrarySweeper(
-      stores: stores, mirror: mirror, updates: engine, tokens: seams.tokens,
+      stores: stores, mirror: mirror, updates: engine, credentials: seams.credentials,
       forgetNovel: { novel in
         preferences.forget(novel)
         covers.forget(novel)

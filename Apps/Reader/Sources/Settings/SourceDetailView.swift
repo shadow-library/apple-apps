@@ -8,7 +8,6 @@ struct SourceDetailView: View {
   @Bindable var model: SourcesModel
   var openInBrowse: ((UUID) -> Void)?
   @State private var name = ""
-  @State private var token = ""
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -50,7 +49,7 @@ struct SourceDetailView: View {
       .accessibilityIdentifier(SettingsAccessibilityID.sourceRemoveCancel)
     } message: { source in
       Text(
-        "“\(source.name)” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list and its access token are removed from each device.",
+        "“\(source.name)” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list, and the token or keys you saved for it, are removed from each device.",
         tableName: "Settings")
     }
     .alert(
@@ -115,7 +114,7 @@ struct SourceDetailView: View {
           .accessibilityIdentifier(SettingsAccessibilityID.sourceSaveName)
         }
       }
-      tokenSection(source)
+      if let state = model.credentials[source.id] { SourceAccessView(source: source, state: state, model: model) }
       Button(role: .destructive) {
         model.removing = source
       } label: {
@@ -156,49 +155,6 @@ struct SourceDetailView: View {
         .buttonStyle(.shadowTinted)
         .accessibilityIdentifier(SettingsAccessibilityID.sourceOpenInBrowse)
       }
-    }
-  }
-
-  private func tokenSection(_ source: CatalogSourceSummary) -> some View {
-    let input = CatalogTokenInput(token)
-    return SettingsField(label: Text("Access token", tableName: "Settings")) {
-      if let state = model.tokens[source.id] {
-        tokenStatus(state)
-          .shadowFont(.footnote)
-          .foregroundStyle(ShadowColor.textSecondary)
-          .accessibilityIdentifier(SettingsAccessibilityID.sourceTokenStatus)
-      }
-      SecureField(text: $token, prompt: Text("Paste a new token", tableName: "Settings")) { Text("Access token", tableName: "Settings") }
-        .catalogTokenField()
-        .shadowField(identifier: SettingsAccessibilityID.sourceToken)
-        .shadowValidation(input == .invalid ? Text("This doesn’t look like an access token.", tableName: "Settings") : nil, identifier: SettingsAccessibilityID.sourceTokenError)
-      HStack(spacing: Spacing.space3) {
-        Button {
-          if model.saveToken(input, for: source.id) { token = "" }
-        } label: {
-          Text("Save Token", tableName: "Settings")
-        }
-        .buttonStyle(.shadowTinted)
-        .disabled(input.token == nil)
-        .accessibilityIdentifier(SettingsAccessibilityID.sourceSaveToken)
-        if model.tokens[source.id] == .saved {
-          Button(role: .destructive) {
-            model.removeToken(for: source.id)
-          } label: {
-            Text("Remove Token", tableName: "Settings")
-          }
-          .buttonStyle(.shadowBordered)
-          .accessibilityIdentifier(SettingsAccessibilityID.sourceRemoveToken)
-        }
-      }
-    }
-  }
-
-  private func tokenStatus(_ state: TokenState) -> Text {
-    switch state {
-    case .saved: Text("A token is saved on this device. It’s never shown or synced.", tableName: "Settings")
-    case .absent: Text("No token. Public catalogs need none.", tableName: "Settings")
-    case .unreadable: Text("This device’s Keychain can’t be read.", tableName: "Settings")
     }
   }
 }

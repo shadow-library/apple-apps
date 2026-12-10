@@ -9,7 +9,7 @@ nothing. Writing and model requests go only to the provider the owner configured
 owner chose. Memoir also asks Frankfurter (`api.frankfurter.dev`) for the European Central Bank's daily exchange rates while "Fetch exchange
 rates" is on, sending only currency codes and a date under a generic user agent; that is neither tracking nor a tracking domain, so it adds no `NSPrivacyTrackingDomains`
 entry, and `URLSession` is not a required-reason API. Reader asks only the catalogs the owner added for their static files, with a generic user agent
-and language, no device details and, for a private catalog, that catalog's own token; a catalog is the owner's choice of source, not a tracking
+and language, no device details and, for a private catalog, that catalog's own token or a signature made with its S3 keys; a catalog is the owner's choice of source, not a tracking
 domain, so it adds none either. The App Privacy answers in App Store Connect are the owner's to give and must agree with
 these files.
 

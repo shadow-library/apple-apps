@@ -62,6 +62,29 @@ struct S3CatalogLocationTests {
     #expect(Self.failure(try Self.other("https://s3.example.com", .virtualHosted), bucket: "novels.example") == "s3.dotted_bucket_needs_path_style")
   }
 
+  @Test func shouldReadTheRegionBackFromAnAddressItBuilt() throws {
+    let known: [(Location.Provider, String, Location.Service)] = [
+      (.amazon(region: "eu-west-1"), "novels", .amazon(region: "eu-west-1")), (.amazon(region: "us-gov-west-1"), "novels.example", .amazon(region: "us-gov-west-1")),
+      (.cloudflare(account: Self.account, jurisdiction: .automatic), "novels", .cloudflare), (.cloudflare(account: Self.account, jurisdiction: .eu), "novels", .cloudflare),
+      (.google, "my-app.firebasestorage.app", .google),
+    ]
+    for (provider, bucket, service) in known {
+      let location = try Location(provider: provider, bucket: bucket, folder: "reader")
+      #expect(Location.Service(serving: location.url) == service)
+      #expect(Location.Service(serving: location.url)?.region == location.region)
+    }
+  }
+
+  @Test func shouldAskForTheRegionOfAnAddressThatDoesNotSay() throws {
+    let addresses = [
+      "https://s3.example.com/novels/", "https://novels.s3.amazonaws.com/", "https://novels.s3.dualstack.eu-west-1.amazonaws.com/",
+      "https://novels.s3.cn-north-1.amazonaws.com.cn/",
+      "https://s3.eu-west-1.amazonaws.com.evil.example/", "https://evil-amazonaws.com/", "https://evilstorage.googleapis.com/", "https://s3.eu-west-1.amazonaws.com:9000/novels/",
+      "http://localhost:9000/novels/", "https://catalog.example.org/library/",
+    ]
+    for address in addresses { #expect(Location.Service(serving: try #require(SourceURL(address))) == nil, "\(address)") }
+  }
+
   @Test func shouldLeaveRoomForTheLongestCatalogPath() {
     #expect(S3Configuration.maxKeyPrefixUTF8Length + 1 + CatalogLimits.pathBytes <= S3Configuration.maxKeyUTF8Length)
   }

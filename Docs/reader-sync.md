@@ -52,7 +52,7 @@ Two consequences of the choice:
 The main store's records: works (title, author, kind, publication status, revision, chapter counts, tags, the cover thumbnail as a blob, the source link,
 followed), reading progress (one row per novel and device: the place as chapter id, fraction, paragraph index and paragraph hash, the furthest
 place, and the device as a random id and its kind, never the name its owner gave it), statuses and ratings,
-shelves, bookmarks and their notes, sources (name and address only; a catalog's token never), and the library's settings (`ReaderSettingsRecord`):
+shelves, bookmarks and their notes, sources (name and address only; a catalog's token or keys never), and the library's settings (`ReaderSettingsRecord`):
 the app theme, the reading defaults and the update settings (daily check, Wi-Fi only, notify about new chapters, download automatically and its
 size limit). The update settings therefore follow the library to every device; whether they should be per device (a phone on cellular and a Mac on
 Wi-Fi may want different answers) is an open question for the owner, and changing it means moving them to device defaults.
@@ -65,7 +65,7 @@ arrived: Remove from Library removes the download on the device it is chosen on,
 text until the owner removes it in Storage, which lists it as no longer in the library.
 
 `LibrarySweeper` cleans up only what can be rebuilt or has no restore path. A removed source takes its catalog mirror, update ledger and (on each
-device, from that device's keychain) its token; a source the library no longer names takes its mirror and ledger, the live ids read again right
+device, from that device's keychain) its token or keys; a source the library no longer names takes its mirror and ledger, the live ids read again right
 before forgetting so a source added meanwhile keeps its first refresh. A removed novel with nothing on this device loses its update ledger rows,
 reading appearance and cached cover, once per removal.
 
@@ -87,7 +87,7 @@ iCloud is offered only by a build whose `ShadowCapabilities` include CloudKit, a
 
 ## What stays per device
 
-Catalog tokens (keychain, this device only), resumable downloads (`Default-Work/Downloads`), the cover cache, the reader's appearance and each
+Catalog tokens and S3 keys with their region (keychain, this device only), resumable downloads (`Default-Work/Downloads`), the cover cache, the reader's appearance and each
 novel's own, whether to offer another device's place, library sort and layout, recent searches, the device id that names reading progress rows (`com.shadow.apps.reader.device.id`), and the location choice.
 
 Downloads run in the foreground only: there is no background `URLSession` transport yet, so on iOS a download pauses when the app leaves the

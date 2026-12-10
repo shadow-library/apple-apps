@@ -260,7 +260,7 @@ struct LibrarySweeperTests {
     func sweeper() -> LibrarySweeper {
       let forgotten = forgotten
       return LibrarySweeper(
-        stores: stores, mirror: harness.mirror, updates: harness.engine(), tokens: harness.tokens, forgetNovel: { novel in Task { await forgotten.add(novel) } })
+        stores: stores, mirror: harness.mirror, updates: harness.engine(), credentials: harness.credentials, forgetNovel: { novel in Task { await forgotten.add(novel) } })
     }
 
     /// A novel downloaded from the catalog, whose work names the source.
@@ -289,7 +289,7 @@ struct LibrarySweeperTests {
   private static func library() async throws -> Library {
     let harness = try CatalogHarness()
     let source = try await harness.addSource()
-    try harness.tokens.save(.bearer("secret"), for: source)
+    try harness.credentials.save(.bearer("secret"), for: source)
     return Library(harness: harness, source: source)
   }
 
@@ -352,13 +352,13 @@ struct LibrarySweeperTests {
     let novel = try await library.download("glass-stair")
     try await library.refreshMirror(of: library.source)
     await library.sweep()
-    #expect(library.harness.tokens.stored[library.source] == .bearer("secret"))
+    #expect(library.harness.credentials.stored[library.source] == .bearer("secret"))
     #expect(try await library.mirrors(novel, from: library.source))
 
     try await library.writes.removeSource(library.source)
     await library.sweep()
 
-    #expect(library.harness.tokens.stored[library.source] == nil)
+    #expect(library.harness.credentials.stored[library.source] == nil)
     #expect(try await !library.mirrors(novel, from: library.source))
     #expect(try await library.onDevice() == [novel])
   }
@@ -374,7 +374,7 @@ struct LibrarySweeperTests {
     await library.sweeper().act(on: LibrarySweeper.Snapshot(), onDevice: [], memory: &memory)
 
     #expect(try await library.mirrors(novel, from: library.source))
-    #expect(library.harness.tokens.stored[library.source] == .bearer("secret"))
+    #expect(library.harness.credentials.stored[library.source] == .bearer("secret"))
   }
 
   @Test("should read live and removed sources and removed novels from the library's records")
@@ -537,7 +537,7 @@ extension ReaderSeams {
   /// Everything answered in the process: the UI-test catalog, tokens in memory, no notifications and no daily check.
   static var inProcess: ReaderSeams {
     ReaderSeams(
-      transport: ReaderUITestCatalogSite.shared, downloads: ReaderUITestCatalogSite.shared, tokens: UITestCatalogTokens(), conditions: FixedConditions(),
+      transport: ReaderUITestCatalogSite.shared, downloads: ReaderUITestCatalogSite.shared, credentials: UITestCatalogCredentials(), conditions: FixedConditions(),
       notifier: NoUpdateNotifier(),
       space: nil, coverDisk: nil, schedulesUpdates: false, importer: { ReaderNovelImporter(stores: $0) })
   }

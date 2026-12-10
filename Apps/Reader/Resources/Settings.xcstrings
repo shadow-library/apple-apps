@@ -65,12 +65,22 @@
         }
       }
     },
-    "A catalog is a website that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens stay in this device’s Keychain and are never synced.": {
+    "A bucket name with dots needs path-style addressing.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A catalog is a website that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens stay in this device’s Keychain and are never synced."
+            "value": "A bucket name with dots needs path-style addressing."
+          }
+        }
+      }
+    },
+    "A catalog is a website or a storage bucket that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain and are never synced.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A catalog is a website or a storage bucket that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain and are never synced."
           }
         }
       }
@@ -95,6 +105,26 @@
         }
       }
     },
+    "A folder uses only letters, digits, dots, hyphens and underscores, separated by slashes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A folder uses only letters, digits, dots, hyphens and underscores, separated by slashes."
+          }
+        }
+      }
+    },
+    "A key is letters, digits and symbols with no spaces.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A key is letters, digits and symbols with no spaces."
+          }
+        }
+      }
+    },
     "A larger update waits in Updates for you to download it.": {
       "localizations": {
         "en": {
@@ -111,6 +141,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "A token is saved on this device. It’s never shown or synced."
+          }
+        }
+      }
+    },
+    "AWS China and the AWS European Sovereign Cloud have their own addresses. Choose Other and enter the endpoint.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AWS China and the AWS European Sovereign Cloud have their own addresses. Choose Other and enter the endpoint."
           }
         }
       }
@@ -135,6 +175,26 @@
         }
       }
     },
+    "Access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access"
+          }
+        }
+      }
+    },
+    "Access key ID": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access key ID"
+          }
+        }
+      }
+    },
     "Access token": {
       "localizations": {
         "en": {
@@ -151,6 +211,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Access token (optional)"
+          }
+        }
+      }
+    },
+    "Access tokens and storage keys stay in this device’s Keychain and are never synced. Adding a catalog shows its name, size and operator contact before anything is stored.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access tokens and storage keys stay in this device’s Keychain and are never synced. Adding a catalog shows its name, size and operator contact before anything is stored."
+          }
+        }
+      }
+    },
+    "Account ID": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account ID"
           }
         }
       }
@@ -175,12 +255,12 @@
         }
       }
     },
-    "Add a catalog with its address to browse and download its novels. Files you import need no catalog.": {
+    "Add a catalog to browse and download its novels. Files you import need no catalog.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a catalog with its address to browse and download its novels. Files you import need no catalog."
+            "value": "Add a catalog to browse and download its novels. Files you import need no catalog."
           }
         }
       }
@@ -195,12 +275,42 @@
         }
       }
     },
+    "Addressing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Addressing"
+          }
+        }
+      }
+    },
+    "Amazon S3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amazon S3"
+          }
+        }
+      }
+    },
     "Appearance": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Appearance"
+          }
+        }
+      }
+    },
+    "Bucket": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bucket"
           }
         }
       }
@@ -225,12 +335,12 @@
         }
       }
     },
-    "Catalog access tokens stay in this device’s Keychain and never sync.": {
+    "Catalog access tokens and storage keys stay in this device’s Keychain and never sync.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Catalog access tokens stay in this device’s Keychain and never sync."
+            "value": "Catalog access tokens and storage keys stay in this device’s Keychain and never sync."
           }
         }
       }
@@ -261,6 +371,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Checking"
+          }
+        }
+      }
+    },
+    "Cloudflare R2": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloudflare R2"
+          }
+        }
+      }
+    },
+    "Cloudflare’s access key IDs have %lld characters. This one has %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloudflare’s access key IDs have %1$lld characters. This one has %2$lld."
           }
         }
       }
@@ -325,12 +455,112 @@
         }
       }
     },
+    "Endpoint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endpoint"
+          }
+        }
+      }
+    },
+    "Enter the account ID: 32 digits and letters from a to f, shown on the R2 page of your dashboard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the account ID: 32 digits and letters from a to f, shown on the R2 page of your dashboard."
+          }
+        }
+      }
+    },
+    "Enter the bucket name: 3 to 63 lowercase letters, digits, dots or hyphens.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the bucket name: 3 to 63 lowercase letters, digits, dots or hyphens."
+          }
+        }
+      }
+    },
+    "Enter the bucket name: 3 to 63 lowercase letters, digits, dots or hyphens. A bucket with an underscore in its name can’t be used.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the bucket name: 3 to 63 lowercase letters, digits, dots or hyphens. A bucket with an underscore in its name can’t be used."
+          }
+        }
+      }
+    },
+    "Enter the bucket’s region in lowercase, such as eu-west-1.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the bucket’s region in lowercase, such as eu-west-1."
+          }
+        }
+      }
+    },
+    "Enter the bucket’s region in lowercase, such as eu-west-1. Some services use auto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the bucket’s region in lowercase, such as eu-west-1. Some services use auto."
+          }
+        }
+      }
+    },
     "Enter the catalog’s address.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Enter the catalog’s address."
+          }
+        }
+      }
+    },
+    "Enter the service’s address, such as https://s3.example.com, with no bucket or path. An IP address needs path-style.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the service’s address, such as https://s3.example.com, with no bucket or path. An IP address needs path-style."
+          }
+        }
+      }
+    },
+    "European Union": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "European Union"
+          }
+        }
+      }
+    },
+    "FedRAMP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FedRAMP"
+          }
+        }
+      }
+    },
+    "Folder in the bucket (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder in the bucket (optional)"
           }
         }
       }
@@ -355,12 +585,42 @@
         }
       }
     },
+    "Google Cloud or Firebase": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google Cloud or Firebase"
+          }
+        }
+      }
+    },
     "It may have been removed on another device.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "It may have been removed on another device."
+          }
+        }
+      }
+    },
+    "Jurisdiction": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jurisdiction"
+          }
+        }
+      }
+    },
+    "Keys": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keys"
           }
         }
       }
@@ -425,6 +685,16 @@
         }
       }
     },
+    "Location": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location"
+          }
+        }
+      }
+    },
     "Manual": {
       "localizations": {
         "en": {
@@ -455,12 +725,32 @@
         }
       }
     },
-    "No token. Public catalogs need none.": {
+    "No keys are saved on this device. A private bucket needs them on each device; a public one needs none.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No token. Public catalogs need none."
+            "value": "No keys are saved on this device. A private bucket needs them on each device; a public one needs none."
+          }
+        }
+      }
+    },
+    "No token or keys are saved on this device. Public catalogs need none.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No token or keys are saved on this device. Public catalogs need none."
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
           }
         }
       }
@@ -555,6 +845,16 @@
         }
       }
     },
+    "Other": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        }
+      }
+    },
     "Paste a new token": {
       "localizations": {
         "en": {
@@ -565,12 +865,32 @@
         }
       }
     },
+    "Path-style": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Path-style"
+          }
+        }
+      }
+    },
     "Private": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Private"
+          }
+        }
+      }
+    },
+    "Provider": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provider"
           }
         }
       }
@@ -605,12 +925,42 @@
         }
       }
     },
+    "Region": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Region"
+          }
+        }
+      }
+    },
     "Remove Catalog": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Remove Catalog"
+          }
+        }
+      }
+    },
+    "Remove Keys": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Keys"
+          }
+        }
+      }
+    },
+    "Remove Saved Access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Saved Access"
           }
         }
       }
@@ -645,6 +995,16 @@
         }
       }
     },
+    "S3 Storage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S3 Storage"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "en": {
@@ -655,12 +1015,32 @@
         }
       }
     },
+    "Save Keys": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Keys"
+          }
+        }
+      }
+    },
     "Save Token": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Save Token"
+          }
+        }
+      }
+    },
+    "Secret access key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secret access key"
           }
         }
       }
@@ -705,12 +1085,42 @@
         }
       }
     },
+    "Still needed to save: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still needed to save: %@."
+          }
+        }
+      }
+    },
+    "Still needed to test: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still needed to test: %@."
+          }
+        }
+      }
+    },
     "Storage": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Storage"
+          }
+        }
+      }
+    },
+    "Storage keys are saved on this device. They’re never shown or synced.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storage keys are saved on this device. They’re never shown or synced."
           }
         }
       }
@@ -765,6 +1175,16 @@
         }
       }
     },
+    "The endpoint must start with https://. Plain http:// works only for a server on this computer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The endpoint must start with https://. Plain http:// works only for a server on this computer."
+          }
+        }
+      }
+    },
     "The test fetches only the catalog’s index. Add stays off until it passes.": {
       "localizations": {
         "en": {
@@ -775,12 +1195,12 @@
         }
       }
     },
-    "This catalog is already in your library.": {
+    "This catalog is already in your library. Its token or keys can be changed in Settings, under Sources.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This catalog is already in your library."
+            "value": "This catalog is already in your library. Its token or keys can be changed in Settings, under Sources."
           }
         }
       }
@@ -835,12 +1255,12 @@
         }
       }
     },
-    "Tokens stay in this device’s Keychain and are never synced. Adding a catalog shows its name, size and operator contact before anything is stored.": {
+    "Token": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tokens stay in this device’s Keychain and are never synced. Adding a catalog shows its name, size and operator contact before anything is stored."
+            "value": "Token"
           }
         }
       }
@@ -855,12 +1275,82 @@
         }
       }
     },
+    "United States": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "United States"
+          }
+        }
+      }
+    },
     "Updates": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Updates"
+          }
+        }
+      }
+    },
+    "Use an HMAC key of a service account that can only view this bucket. Create it in Cloud Storage’s settings, under Interoperability. A Firebase bucket works the same way.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use an HMAC key of a service account that can only view this bucket. Create it in Cloud Storage’s settings, under Interoperability. A Firebase bucket works the same way."
+          }
+        }
+      }
+    },
+    "Use an R2 API token with Object Read only, limited to this bucket. Its jurisdiction is the one the bucket was created with.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use an R2 API token with Object Read only, limited to this bucket. Its jurisdiction is the one the bucket was created with."
+          }
+        }
+      }
+    },
+    "Use keys that can only read and list this bucket.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use keys that can only read and list this bucket."
+          }
+        }
+      }
+    },
+    "Use the keys of a user who can only read this catalog and list its bucket, never an administrator’s.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the keys of a user who can only read this catalog and list its bucket, never an administrator’s."
+          }
+        }
+      }
+    },
+    "Virtual-hosted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virtual-hosted"
+          }
+        }
+      }
+    },
+    "Web Address": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web Address"
           }
         }
       }
@@ -885,22 +1375,32 @@
         }
       }
     },
-    "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added for their lists, novels and covers, with the access token you saved for that catalog. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog can see which of its novels and chapters you look at, follow or download, and your network address.": {
+    "What’s saved for this catalog on this device can’t be read. Save it again, or remove it.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added for their lists, novels and covers, with the access token you saved for that catalog. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog can see which of its novels and chapters you look at, follow or download, and your network address."
+            "value": "What’s saved for this catalog on this device can’t be read. Save it again, or remove it."
           }
         }
       }
     },
-    "While iCloud Keychain is on, Shadow Reader keeps your library’s sync keys and the storage credentials you saved in it, end-to-end encrypted by Apple.": {
+    "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added for their lists, novels and covers, with the access token you saved for that catalog, or signed with the storage keys you saved for it; the secret key itself is never sent. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog, and the service that stores it, can see which of its novels and chapters you look at, follow or download, and your network address.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "While iCloud Keychain is on, Shadow Reader keeps your library’s sync keys and the storage credentials you saved in it, end-to-end encrypted by Apple."
+            "value": "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added for their lists, novels and covers, with the access token you saved for that catalog, or signed with the storage keys you saved for it; the secret key itself is never sent. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog, and the service that stores it, can see which of its novels and chapters you look at, follow or download, and your network address."
+          }
+        }
+      }
+    },
+    "While iCloud Keychain is on, Shadow Reader keeps your library’s sync keys and the storage credentials you saved for sync in it, end-to-end encrypted by Apple.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While iCloud Keychain is on, Shadow Reader keeps your library’s sync keys and the storage credentials you saved for sync in it, end-to-end encrypted by Apple."
           }
         }
       }
@@ -945,12 +1445,12 @@
         }
       }
     },
-    "“%@” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list and its access token are removed from each device.": {
+    "“%@” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list, and the token or keys you saved for it, are removed from each device.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list and its access token are removed from each device."
+            "value": "“%@” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list, and the token or keys you saved for it, are removed from each device."
           }
         }
       }

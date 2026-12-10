@@ -140,10 +140,11 @@ struct CatalogRequester: Sendable {
     guard case .s3 = credential else { return nil }
     let response = streaming.response
     guard (response.statusCode >= 400 && response.statusCode != 416) || Self.redirectStatuses.contains(response.statusCode) else { return nil }
+    let unnamed: CatalogError? = response.statusCode == 400 ? .unauthorized(status: 400) : nil
     let oversized = Self.declaredLength(of: response).map { $0 > Self.refusalBytes } ?? false
     guard !oversized, let body = await Self.readRefusal(streaming.body, deadline: refusalDeadline) else {
       if Task.isCancelled { throw .cancelled }
-      return response.statusCode == 400 ? .unauthorized(status: 400) : nil
+      return unnamed
     }
     let headers = response.lowercasedHeaderFields
     switch S3ErrorKind(status: response.statusCode, headers: headers, body: body) {
@@ -154,7 +155,7 @@ struct CatalogRequester: Sendable {
     case .clockSkew: return .clockSkew
     case .rateLimited: return .unavailable(status: response.statusCode, retryAfter: NetworkError.retryAfter(in: headers))
     case .noSuchBucket: return .bucketNotFound
-    case .other: return response.statusCode == 400 ? .unauthorized(status: 400) : nil
+    case .other: return unnamed
     case .noSuchKey: return nil
     }
   }

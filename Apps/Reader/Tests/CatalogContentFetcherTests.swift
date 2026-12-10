@@ -1,6 +1,8 @@
 import Foundation
 import ReaderCore
+import Security
 import ShadowAppShell
+import ShadowKeychain
 import ShadowStore
 import Testing
 
@@ -295,17 +297,17 @@ struct SourcesModelTests {
     let observer = Task { await model.observe() }
     defer { observer.cancel() }
     try await LibraryHarness.eventually { model.list.count == 1 }
-    #expect(model.saveToken(.valid("abc123"), for: source))
+    #expect(model.save(.bearer("abc123"), for: source))
     let summary = try #require(model.source(source))
     await model.refresh(summary)
     await model.loadFacts(source)
     #expect(model.facts[source] == SourceFacts(count: 1, contact: "editor@example.org"))
-    #expect(model.tokens[source] == .saved)
+    #expect(model.credentials[source] == .token)
     #expect(harness.site.authorizations.allSatisfy { $0 == "Bearer abc123" })
 
     #expect(await model.remove(summary))
     try await LibraryHarness.eventually { model.list.isEmpty }
-    #expect(harness.tokens.stored.isEmpty)
+    #expect(harness.credentials.stored.isEmpty)
     #expect(try await harness.mirror.state(of: source).index == nil)
     #expect(model.facts[source] == nil)
   }
@@ -325,13 +327,140 @@ struct SourcesModelTests {
     #expect(model.source(source)?.indexedAt == nil)
   }
 
-  @Test("should not save a token that cannot be sent")
-  func shouldRefuseBadTokens() throws {
+  @Test("should replace a token with keys and remove them, dropping the failure the old ones left")
+  func shouldReplaceAndRemoveCredentials() async throws {
     let harness = try CatalogHarness()
     defer { harness.tearDown() }
+    harness.site.fail("index.json", status: 401)
+    let source = try await harness.addSource()
     let model = SourcesModel(service: harness.service())
-    #expect(!model.saveToken(.invalid, for: UUID()))
-    #expect(!model.saveToken(.none, for: UUID()))
-    #expect(harness.tokens.stored.isEmpty)
+    await model.loadFacts(source)
+    #expect(model.credentials[source] == .absent)
+    #expect(model.save(.bearer("abc123"), for: source))
+    await model.refresh(try await harness.summary(source))
+    #expect(model.refreshFailures[source]?.detail == "catalog.unauthorized")
+
+    let keys = try KeyFixture.s3()
+    #expect(model.save(keys, for: source))
+    #expect(model.credentials[source] == .keys(region: "eu-west-1"))
+    #expect(model.refreshFailures[source] == nil)
+    #expect(harness.credentials.stored == [source: keys])
+
+    model.removeCredential(for: source)
+    #expect(model.credentials[source] == .absent)
+    #expect(harness.credentials.stored.isEmpty)
+  }
+
+  @Test("should tell a damaged item from a keychain it cannot reach, and let either be replaced or removed")
+  func shouldRecoverFromAnUnreadableItem() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    try harness.site.publish([])
+    let source = try await harness.addSource()
+    let model = SourcesModel(service: harness.service())
+    harness.credentials.readingFailure = .credentials(.unexpectedStatus(errSecMissingEntitlement))
+    await model.loadFacts(source)
+    #expect(model.credentials[source] == .unavailable)
+    harness.credentials.readingFailure = .credentials(.decoding("damaged"))
+    await model.loadFacts(source)
+    #expect(model.credentials[source] == .damaged)
+    #expect(model.save(.bearer("abc123"), for: source))
+    #expect(model.credentials[source] == .token)
+    model.removeCredential(for: source)
+    #expect(harness.credentials.stored.isEmpty)
+  }
+
+  private static let otherAddress = "https://s3.example.com/novels/"
+
+  private static func typed(_ kind: SourceAccessForm.Kind? = nil) -> SourceAccessForm {
+    var form = SourceAccessForm()
+    if let kind { form.choose(kind) }
+    form.token = "typed-token"
+    form.region = "garage"
+    form.keys = KeyFixture.form().keys
+    return form
+  }
+
+  @Test("should drop what was typed when removing changes what is saved, whichever fields that leaves on screen")
+  func shouldDropWhatWasTypedOnRemoval() async throws {
+    let saved: [(CredentialState, CatalogCredential, String, SourceAccessForm.Kind)] = [
+      (.keys(region: "eu-west-1"), try KeyFixture.s3(), Self.otherAddress, .token),
+      (.token, .bearer("saved"), "https://novels.s3.eu-west-1.amazonaws.com/", .keys),
+    ]
+    for (state, credential, address, next) in saved {
+      let harness = try CatalogHarness()
+      defer { harness.tearDown() }
+      let source = try await harness.addSource(at: address)
+      let model = SourcesModel(service: harness.service())
+      #expect(model.save(credential, for: source))
+      #expect(model.credentials[source] == state)
+      model.edit(Self.typed(), of: source)
+
+      model.removeCredential(for: source)
+      let form = model.accessForm(of: source)
+      #expect(form == SourceAccessForm())
+      #expect(form.kind(for: SourceAccess(url: try CatalogFixture.url(address), state: .absent)) == next)
+    }
+  }
+
+  @Test("should drop what was typed, but keep the kind chosen, when a reload or Refresh finds another state")
+  func shouldDropWhatWasTypedOnReload() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    try harness.site.publish([])
+    let source = try await harness.addSource()
+    let model = SourcesModel(service: harness.service())
+    await model.loadFacts(source)
+    var chosen = SourceAccessForm()
+    chosen.choose(.keys)
+
+    model.edit(Self.typed(.keys), of: source)
+    await model.loadFacts(source)
+    #expect(model.accessForm(of: source) == Self.typed(.keys))
+    try harness.credentials.save(try KeyFixture.s3(), for: source)
+    await model.loadFacts(source)
+    #expect(model.accessForm(of: source) == chosen)
+
+    model.edit(Self.typed(.keys), of: source)
+    try harness.credentials.save(.bearer("elsewhere"), for: source)
+    await model.refresh(try await harness.summary(source))
+    #expect(model.credentials[source] == .token)
+    #expect(model.accessForm(of: source) == chosen)
+  }
+
+  @Test("should keep what was typed when a save or removal fails, and drop it once a save goes through")
+  func shouldKeepWhatWasTypedOnFailure() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    let source = try await harness.addSource(at: Self.otherAddress)
+    let model = SourcesModel(service: harness.service())
+    #expect(model.save(try KeyFixture.s3(), for: source))
+    model.edit(Self.typed(), of: source)
+
+    harness.credentials.failsRemoving = true
+    model.removeCredential(for: source)
+    #expect(model.failure != nil)
+    #expect(model.accessForm(of: source) == Self.typed())
+    harness.credentials.failsSaving = true
+    #expect(!model.save(try KeyFixture.s3(), for: source))
+    #expect(model.accessForm(of: source) == Self.typed())
+
+    harness.credentials.failsSaving = false
+    #expect(model.save(try KeyFixture.s3(), for: source))
+    #expect(model.accessForm(of: source) == SourceAccessForm())
+  }
+
+  @Test("should keep what was saved when the keychain refuses a replacement")
+  func shouldReportARefusedReplacement() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    let source = try await harness.addSource()
+    let model = SourcesModel(service: harness.service())
+    #expect(model.save(.bearer("first"), for: source))
+    harness.credentials.failsSaving = true
+    #expect(!model.save(.bearer("second"), for: source))
+    #expect(model.failure != nil)
+    #expect(model.credentials[source] == .token)
+    #expect(harness.credentials.stored == [source: .bearer("first")])
   }
 }

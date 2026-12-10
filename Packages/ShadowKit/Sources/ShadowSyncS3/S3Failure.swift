@@ -5,7 +5,7 @@ import ShadowSync
 
 struct S3Failure: Sendable {
   private static let invalidKeyCodes: Set<String> = ["ExpiredToken", "InvalidAccessKeyId", "InvalidSecurity", "InvalidToken", "TokenRefreshRequired", "Unauthorized"]
-  private static let catalogInvalidKeyCodes = invalidKeyCodes.union(["InvalidAuthentication"])
+  private static let allInvalidKeyCodes = invalidKeyCodes.union(["InvalidAuthentication"])
   private static let signatureCodes: Set<String> = ["SignatureDoesNotMatch"]
   private static let deniedCodes: Set<String> = ["AccessDenied", "AccountProblem", "AllAccessDisabled"]
   private static let unauthenticatedCodes = invalidKeyCodes.union(signatureCodes).union(deniedCodes)
@@ -58,7 +58,7 @@ struct S3Failure: Sendable {
     guard let code else { return status == 301 || status == 307 ? Self.regionHeaderKind(headers) : .other }
     if code == "RequestTimeTooSkewed" { return .clockSkew }
     if Self.rateLimitCodes.contains(code) { return .rateLimited }
-    if Self.catalogInvalidKeyCodes.contains(code) { return .invalidKey }
+    if Self.allInvalidKeyCodes.contains(code) { return .invalidKey }
     if Self.signatureCodes.contains(code) { return .signatureMismatch }
     if Self.deniedCodes.contains(code) { return .accessDenied }
     if Self.wrongRegionCodes.contains(code) { return .wrongRegion }

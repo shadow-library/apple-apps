@@ -1,6 +1,8 @@
 import CryptoKit
 import Foundation
 import ReaderCore
+import Security
+import ShadowKeychain
 import ShadowNetworking
 import ShadowStore
 import ShadowTestSupport
@@ -86,6 +88,8 @@ nonisolated final class CatalogSite: Sendable {
       return try StubHTTPStreamingTransport.response(to: request, status: answer.status, headers: answer.headers, steps: answer.body.isEmpty ? [] : [.chunk(answer.body)])
     }
   }
+
+  func answer(under base: String) { routes.state.withLock { $0.bases.append(base) } }
 
   var authorizations: [String?] { routes.state.withLock { $0.authorizations } }
 
@@ -178,6 +182,7 @@ nonisolated private final class SiteRoutes: Sendable {
     var isOffline = false
     var authorizations: [String?] = []
     var paths: [String] = []
+    var bases = [CatalogSite.base]
     var held: Set<String> = []
   }
 
@@ -185,7 +190,7 @@ nonisolated private final class SiteRoutes: Sendable {
 
   func answer(_ request: URLRequest) async throws -> (status: Int, body: Data, headers: [String: String]) {
     let text = request.url?.absoluteString ?? ""
-    let path = text.hasPrefix(CatalogSite.base) ? String(text.dropFirst(CatalogSite.base.count)) : text
+    let path = state.withLock({ $0.bases }).first(where: { text.hasPrefix($0) }).map { String(text.dropFirst($0.count)) } ?? text
     let found = try state.withLock { state throws -> Route? in
       if state.isOffline { throw URLError(.notConnectedToInternet) }
       state.authorizations.append(request.value(forHTTPHeaderField: "Authorization"))
@@ -203,29 +208,45 @@ nonisolated private final class SiteRoutes: Sendable {
   }
 }
 
-nonisolated final class MemoryTokens: CatalogTokenStore, CustomStringConvertible {
-  private let tokens = Mutex<[UUID: CatalogCredential]>([:])
+nonisolated final class MemoryCredentials: CatalogCredentialStore, CustomStringConvertible {
+  private let credentials = Mutex<[UUID: CatalogCredential]>([:])
   private let refusesSaving = Mutex(false)
+  private let refusesRemoving = Mutex(false)
+  private let failsReading = Mutex<CatalogError?>(nil)
 
   var failsSaving: Bool {
     get { refusesSaving.withLock { $0 } }
     set { refusesSaving.withLock { $0 = newValue } }
   }
 
-  var stored: [UUID: CatalogCredential] { tokens.withLock { $0 } }
+  var failsRemoving: Bool {
+    get { refusesRemoving.withLock { $0 } }
+    set { refusesRemoving.withLock { $0 = newValue } }
+  }
 
-  func credential(for source: UUID) throws(CatalogError) -> CatalogCredential? { tokens.withLock { $0[source] } }
+  var readingFailure: CatalogError? {
+    get { failsReading.withLock { $0 } }
+    set { failsReading.withLock { $0 = newValue } }
+  }
+
+  var stored: [UUID: CatalogCredential] { credentials.withLock { $0 } }
+
+  func credential(for source: UUID) throws(CatalogError) -> CatalogCredential? {
+    if let readingFailure { throw readingFailure }
+    return credentials.withLock { $0[source] }
+  }
 
   func save(_ credential: CatalogCredential, for source: UUID) throws(CatalogError) {
     if failsSaving { throw .invalidToken }
-    tokens.withLock { $0[source] = credential }
+    credentials.withLock { $0[source] = credential }
   }
 
   func remove(for source: UUID) throws(CatalogError) {
-    _ = tokens.withLock { $0.removeValue(forKey: source) }
+    if failsRemoving { throw .credentials(.unexpectedStatus(errSecInteractionNotAllowed)) }
+    _ = credentials.withLock { $0.removeValue(forKey: source) }
   }
 
-  var description: String { "MemoryTokens(\(stored.count))" }
+  var description: String { "MemoryCredentials(\(stored.count))" }
 }
 
 nonisolated struct FixedConditions: DeviceConditionsProvider {
@@ -350,7 +371,7 @@ final class CatalogHarness {
 
   let base: LibraryHarness
   let site = CatalogSite()
-  let tokens = MemoryTokens()
+  let credentials = MemoryCredentials()
   let library: ReaderLibrary
 
   init() throws {
@@ -366,14 +387,14 @@ final class CatalogHarness {
   func engine(at instant: Date = CatalogHarness.now) -> UpdateEngine {
     UpdateEngine(
       stores: stores, mirror: mirror, directory: base.root.appending(path: "downloads", directoryHint: .isDirectory), transport: site.transport,
-      downloads: SiteDownloads(transport: site.transport), credentials: tokens,
+      downloads: SiteDownloads(transport: site.transport), credentials: credentials,
       clock: { instant })
   }
 
   func service(updates: (any UpdateService)? = nil) -> CatalogService {
     let site = site
     return CatalogService(
-      stores: stores, writes: library.writes, mirror: mirror, tokens: tokens, updates: updates,
+      stores: stores, writes: library.writes, mirror: mirror, credentials: credentials, updates: updates,
       makeClient: { source, url, credentials throws(CatalogError) in try site.client(source: source, url: url, credentials: credentials) })
   }
 

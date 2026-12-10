@@ -7,12 +7,12 @@ let project = Project.app(
   platform: .phoneAndMac,
   category: .books,
   dependencies: [
-    .product(.readerCore), .shared(.core), .shared(.networking), .shared(.keychain), .shared(.store), .shared(.sync), .shared(.syncRuntime), .shared(.reading),
+    .product(.readerCore), .shared(.core), .shared(.networking), .shared(.keychain), .shared(.store), .shared(.sync), .shared(.syncS3), .shared(.syncRuntime), .shared(.reading),
     .shared(.designSystem), .shared(.appShell),
   ],
   testDependencies: [
-    .product(.readerCore), .shared(.core), .shared(.networking), .shared(.store), .shared(.sync), .shared(.syncRuntime), .shared(.keychain), .shared(.testSupport),
-    .shared(.appShell),
+    .product(.readerCore), .shared(.core), .shared(.networking), .shared(.store), .shared(.sync), .shared(.syncS3), .shared(.syncRuntime), .shared(.keychain),
+    .shared(.testSupport), .shared(.appShell),
   ],
   includesUITests: true,
   macUITests: true,

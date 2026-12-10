@@ -112,6 +112,10 @@ Run on the iPhone, then repeat 4.1 to 4.6 on the iPad (portrait and landscape) a
 | 6.5 | Add an `http://` address on a public host, and a catalog whose `index.json` redirects to another host. | The first is refused as insecure; the second fails without contacting the other host (check the server log). | |
 | 6.6 | Refresh a catalog that has not changed (watch the server log). | The index and updates feed answer `304`; nothing else is fetched. | |
 | 6.7 | Report a novel from a catalog whose `contact` is an email address, then one whose contact is plain text. | The first opens a mail draft; the second shows the text and opens nothing. | |
+| 6.8 | Add Catalog › S3 Storage with a private bucket and a read-only key (`catalog-hosting.md`): first with a bucket name in capitals, then a wrong secret, then the right one. On the Mac too. | The first is named on the Bucket field, which takes the focus; the second is refused as a wrong secret; the third adds. Passwords never offers to save the keys. | |
+| 6.9 | In the same form, type keys, then change the provider, then go to Web Address and back. | The keys are empty after each change; Add is off until a new test passes. | |
+| 6.10 | On the second device, open the S3 catalog under Settings › Sources. | It says no keys are saved here and asks only for the two keys; after saving them, Refresh works. | |
+| 6.11 | The S3 form and a catalog's page with VoiceOver and at the largest Dynamic Type size. | Every field and menu is named, a wrong field's message is read after it, the segmented choices become menus, nothing is cut. | |
 
 ## 7. Downloads and updates
 

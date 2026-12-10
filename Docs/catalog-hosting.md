@@ -64,8 +64,9 @@ Options: `--now <instant>` fixes the clock (for tests), `--prune` deletes every 
   need no setup, and a host that answers `200` simply restarts the file.
 - Any `Content-Type` is fine.
 - What a reader sends is only the path, `User-Agent: novel-catalog`, `Accept-Language: en`, `Accept-Encoding: identity`, the conditional headers
-  above and, for a private catalog, its token: no app name or version, no device details, no cookies, and never the reader's progress or bookmarks.
-  The host still sees each request's address and which files it asks for.
+  above and, for a private catalog, its token or an S3 signature (the access key id, the time, the region and a hash; never the secret key): no app
+  name or version, no device details, no cookies, and never the reader's progress or bookmarks. The host still sees each request's address and which
+  files it asks for.
 
 ## Free hosting
 
@@ -75,12 +76,77 @@ Options: `--now <instant>` fixes the clock (for tests), `--prune` deletes every 
 
 ## Private catalogs
 
-Reader can send `Authorization: Bearer <token>`, kept in the device keychain and never synced; the token goes only to the catalog's own origin. Static hosts have no tokens, so put a small check in front of the files:
+Reader opens a private catalog in one of two ways, chosen in Add Catalog: a **web address** with an access token, or **S3 storage** with an access key. Either credential is kept in the device's keychain, goes only to the catalog's own origin and never syncs: a catalog synced to another device is listed there, and asks for its token or keys again under Settings › Sources. For S3 storage the address says which bucket and folder to read, so only the keys are asked for, plus the region for a provider chosen as Other.
+
+### With a token
+
+Reader sends `Authorization: Bearer <token>`. Static hosts have no tokens, so put a small check in front of the files:
 
 - Cloudflare: a Worker bound to the R2 bucket that compares the `Authorization` header with a secret and returns `401` otherwise, then streams the object with its `ETag` and honors `If-None-Match`.
 - Reverse proxy: nginx or Caddy in front of the folder with a rule that requires the header (`if ($http_authorization != "Bearer <token>") { return 401; }`) over HTTPS.
 
 Keep the token out of the catalog and of the URL. Rotate it by changing the check and updating the token in Reader.
+
+### With S3 keys
+
+Reader signs each `GET` (AWS Signature Version 4) and needs no server in front of the bucket. Keep the bucket private, and make a key for Reader alone:
+
+- **Never give Reader an administrator's, account-wide or root key.** A key that can only read this one catalog is enough: Reader never writes, deletes or lists.
+- Upload with a different key, one that can write, and keep that one off the reading devices.
+- Allow **read and list**. Reader does not list, but without that permission S3 answers `403` rather than `404` for a file that is missing. Reader cannot tell that from a refused key, so it holds back the catalog's update checks instead of noticing that a novel is gone.
+- Requests are signed with the device's clock, which must be within 15 minutes of the provider's.
+
+To rotate a key, make the new one, save it in Reader under Settings › Sources on every device, then delete the old one.
+
+Bucket names are 3 to 63 lowercase letters, digits, dots and hyphens; Google also allows underscores, which Reader refuses. The folder may use only letters, digits, `.`, `_` and `-`, separated by `/`.
+
+#### Amazon S3
+
+Choose **Amazon S3** and enter the region, the bucket and, if the catalog is not at the bucket's root, its folder. Create an IAM user with no console access, attach this policy (here for the bucket `my-novels` and the folder `reader`) and make an access key for it:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::my-novels/reader/*" },
+    { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::my-novels" }
+  ]
+}
+```
+
+The `arn:aws` prefix is the standard one: write `arn:aws-us-gov` for GovCloud, `arn:aws-cn` for AWS China and `arn:aws-eusc` for the AWS European Sovereign Cloud.
+
+Reading is limited to the folder; listing is not, so the key can see the names of everything in the bucket. Do not narrow `s3:ListBucket` with an `s3:prefix` condition: a `GET` carries no prefix for the condition to match, so a missing file is expected to answer `403` again (this follows from how IAM evaluates conditions and has not been tried against a live bucket). If the names matter, give the catalog its own bucket. A bucket encrypted with your own KMS key also needs `kms:Decrypt` on that key.
+
+AWS China and the AWS European Sovereign Cloud serve buckets under other host names: choose **Other** and enter their endpoint, such as `https://s3.cn-north-1.amazonaws.com.cn`, and region.
+
+#### Cloudflare R2
+
+Choose **Cloudflare R2** and enter the account ID, the bucket and the folder. On the R2 overview page, choose Manage beside API Tokens and create a token with **Object Read only**, applied to this bucket only; it covers reading and listing. Its access key ID has 32 characters and its secret is shown once. The token's own value is not used. A token is limited to buckets, not to folders, so give the catalog its own bucket if the rest is private.
+
+If the bucket was created in a jurisdiction (EU, US or FedRAMP), choose the same one; it is served at a different address.
+
+#### Google Cloud Storage and Firebase
+
+Choose **Google Cloud or Firebase** and enter the bucket and the folder. Create a service account with no project roles, grant it **Storage Object Viewer** on the bucket (not on the project), then make an HMAC key for it in Cloud Storage › Settings › Interoperability. The role covers reading and listing, for the whole bucket.
+
+A Firebase bucket (`<project>.firebasestorage.app` or `<project>.appspot.com`) is a Cloud Storage bucket and works the same way. IAM decides what the key can read, not Firebase's security rules, so a key for the default bucket can also read whatever the app's users uploaded there: make another bucket for the catalog.
+
+#### Other S3-compatible storage
+
+Choose **Other** and enter the endpoint (the service's address, without the bucket), the region its documentation gives and the addressing: path-style puts the bucket in the path, virtual-hosted in the host name. Use a key limited to reading and listing that bucket.
+
+#### Uploading
+
+Upload the two changing files last, `index.json` after everything else, so a reader never meets an index that names files not there yet:
+
+```
+aws s3 sync ./site s3://my-novels/reader --exclude index.json --exclude updates.json
+aws s3 cp ./site/updates.json s3://my-novels/reader/updates.json
+aws s3 cp ./site/index.json s3://my-novels/reader/index.json
+```
+
+For R2 add `--endpoint-url https://<account>.r2.cloudflarestorage.com`, or for a bucket created in a jurisdiction `https://<account>.eu.r2.cloudflarestorage.com` (`.us`, `.fedramp`). For Google use `gcloud storage rsync --recursive --exclude='^(index|updates)\.json$' ./site gs://my-novels/reader`, then `gcloud storage cp` for the two files. Do not compress on upload (`--gzip-local`, `--content-encoding`): the sizes and hashes are checked against the files as published.
 
 ## Limits
 

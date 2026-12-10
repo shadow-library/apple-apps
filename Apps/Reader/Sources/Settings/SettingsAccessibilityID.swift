@@ -43,6 +43,16 @@ nonisolated enum SettingsAccessibilityID {
   static let sourceTokenError = "reader.settings.source.token-error"
   static let sourceSaveToken = "reader.settings.source.save-token"
   static let sourceRemoveToken = "reader.settings.source.remove-token"
+  static let sourceAccess = "reader.settings.source.access"
+  static let sourceRegion = "reader.settings.source.region"
+  static let sourceRegionError = "reader.settings.source.region-error"
+  static let sourceKeyID = "reader.settings.source.key-id"
+  static let sourceKeyIDError = "reader.settings.source.key-id-error"
+  static let sourceKeyIDHint = "reader.settings.source.key-id-hint"
+  static let sourceSecret = "reader.settings.source.secret-key"
+  static let sourceSecretError = "reader.settings.source.secret-key-error"
+  static let sourceStillNeeded = "reader.settings.source.still-needed"
+  static let sourceSaveKeys = "reader.settings.source.save-keys"
   static let sourceRemove = "reader.settings.source.remove"
   static let sourceRemoveConfirm = "reader.settings.source.remove-confirm"
   static let sourceRemoveCancel = "reader.settings.source.remove-cancel"
@@ -54,6 +64,27 @@ nonisolated enum SettingsAccessibilityID {
   static let addName = "reader.settings.add-catalog.name"
   static let addToken = "reader.settings.add-catalog.token"
   static let addTokenError = "reader.settings.add-catalog.token-error"
+  static let addAccess = "reader.settings.add-catalog.access"
+  static let addProvider = "reader.settings.add-catalog.provider"
+  static let addRegion = "reader.settings.add-catalog.region"
+  static let addRegionError = "reader.settings.add-catalog.region-error"
+  static let addAccount = "reader.settings.add-catalog.account"
+  static let addAccountError = "reader.settings.add-catalog.account-error"
+  static let addJurisdiction = "reader.settings.add-catalog.jurisdiction"
+  static let addEndpoint = "reader.settings.add-catalog.endpoint"
+  static let addEndpointError = "reader.settings.add-catalog.endpoint-error"
+  static let addBucket = "reader.settings.add-catalog.bucket"
+  static let addBucketError = "reader.settings.add-catalog.bucket-error"
+  static let addAddressing = "reader.settings.add-catalog.addressing"
+  static let addFolder = "reader.settings.add-catalog.folder"
+  static let addFolderError = "reader.settings.add-catalog.folder-error"
+  static let addKeyID = "reader.settings.add-catalog.key-id"
+  static let addKeyIDError = "reader.settings.add-catalog.key-id-error"
+  static let addKeyIDHint = "reader.settings.add-catalog.key-id-hint"
+  static let addSecret = "reader.settings.add-catalog.secret-key"
+  static let addSecretError = "reader.settings.add-catalog.secret-key-error"
+  static let addKeyAdvice = "reader.settings.add-catalog.key-advice"
+  static let addStillNeeded = "reader.settings.add-catalog.still-needed"
   static let addTest = "reader.settings.add-catalog.test"
   static let addTesting = "reader.settings.add-catalog.testing"
   static let addTestResult = "reader.settings.add-catalog.test-result"
@@ -67,11 +98,21 @@ nonisolated enum SettingsAccessibilityID {
   static let followedRowBase = "reader.settings.updates.followed"
   static let downloadLimitOptionBase = "reader.settings.updates.download-limit-option"
   static let appearanceOptionBase = "reader.settings.home.appearance-option"
+  static let sourceAccessOptionBase = "reader.settings.source.access-option"
+  static let addAccessOptionBase = "reader.settings.add-catalog.access-option"
+  static let addProviderOptionBase = "reader.settings.add-catalog.provider-option"
+  static let addJurisdictionOptionBase = "reader.settings.add-catalog.jurisdiction-option"
+  static let addAddressingOptionBase = "reader.settings.add-catalog.addressing-option"
 
   static func sourceRow(_ source: UUID) -> String { "\(sourceRowBase).row.\(RowKey.make(source))" }
   static func followedRow(novel: String) -> String { "\(followedRowBase).row.\(RowKey.make(novel))" }
   static func downloadLimitOption(_ bytes: Int) -> String { "\(downloadLimitOptionBase).row.\(bytes)" }
   static func appearanceOption(_ theme: String) -> String { "\(appearanceOptionBase).row.\(theme)" }
+  static func sourceAccessOption(_ kind: String) -> String { "\(sourceAccessOptionBase).row.\(kind)" }
+  static func addAccessOption(_ access: String) -> String { "\(addAccessOptionBase).row.\(access)" }
+  static func addProviderOption(_ provider: String) -> String { "\(addProviderOptionBase).row.\(provider)" }
+  static func addJurisdictionOption(_ jurisdiction: String) -> String { "\(addJurisdictionOptionBase).row.\(jurisdiction)" }
+  static func addAddressingOption(_ style: String) -> String { "\(addAddressingOptionBase).row.\(style)" }
 
   static let fixed: [String] = [
     appearance,
@@ -113,6 +154,16 @@ nonisolated enum SettingsAccessibilityID {
     sourceTokenError,
     sourceSaveToken,
     sourceRemoveToken,
+    sourceAccess,
+    sourceRegion,
+    sourceRegionError,
+    sourceKeyID,
+    sourceKeyIDError,
+    sourceKeyIDHint,
+    sourceSecret,
+    sourceSecretError,
+    sourceStillNeeded,
+    sourceSaveKeys,
     sourceRemove,
     sourceRemoveConfirm,
     sourceRemoveCancel,
@@ -123,6 +174,27 @@ nonisolated enum SettingsAccessibilityID {
     addName,
     addToken,
     addTokenError,
+    addAccess,
+    addProvider,
+    addRegion,
+    addRegionError,
+    addAccount,
+    addAccountError,
+    addJurisdiction,
+    addEndpoint,
+    addEndpointError,
+    addBucket,
+    addBucketError,
+    addAddressing,
+    addFolder,
+    addFolderError,
+    addKeyID,
+    addKeyIDError,
+    addKeyIDHint,
+    addSecret,
+    addSecretError,
+    addKeyAdvice,
+    addStillNeeded,
     addTest,
     addTesting,
     addTestResult,
