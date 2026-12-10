@@ -87,6 +87,8 @@ struct MemoirSettingsLinks: View {
       } label: {
         remindersLabel
       }
+      .accessibilityLabel(Text("Reminders", tableName: "Reminders"))
+      .accessibilityAddTraits(.isButton)
       .accessibilityIdentifier(SettingsAccessibilityID.rootReminders)
     }
   }

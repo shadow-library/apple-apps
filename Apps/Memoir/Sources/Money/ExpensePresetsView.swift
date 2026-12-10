@@ -145,6 +145,7 @@ private struct ExpensePresetRow: View {
       }
     }
     .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier(MoneyAccessibilityID.presetRow(preset.id))
   }
 

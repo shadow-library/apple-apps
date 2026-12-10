@@ -138,7 +138,7 @@ struct JournalView: View {
       } label: {
         VStack(spacing: Spacing.space1) {
           Text(verbatim: LogFormat.moodGlyph(mood)).shadowFont(.title3)
-          Text(verbatim: LogFormat.moodLabel(mood)).shadowFont(.caption).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+          Text(verbatim: LogFormat.moodLabel(mood)).shadowFont(.caption).fixedSize(horizontal: true, vertical: false)
         }
         .foregroundStyle(ShadowColor.accentText)
         .padding(.horizontal, Spacing.space2)

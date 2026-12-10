@@ -365,6 +365,7 @@ struct AskSpendCard: View {
     } label: {
       title
     }
+    .accessibilityElement(children: .combine)
   }
 
   /// The totals above already count these calls at the estimate, so the card agrees with the cap that holds a question.

@@ -89,7 +89,7 @@ struct TodayRail: View {
           HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
             Text(verbatim: entry.when).shadowFont(.footnote).monospacedDigit().foregroundStyle(ShadowColor.textSecondary)
             VStack(alignment: .leading, spacing: Spacing.space05) {
-              Text(verbatim: entry.title).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary).lineLimit(1)
+              Text(verbatim: entry.title).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
               Text(verbatim: entry.meta).todayNote()
             }
           }
@@ -110,7 +110,7 @@ struct TodayStreakRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       HStack {
-        Text(verbatim: entry.name ?? String(localized: "Unnamed quest", table: "Today")).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary).lineLimit(1)
+        Text(verbatim: entry.name ?? String(localized: "Unnamed quest", table: "Today")).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
         Spacer(minLength: Spacing.space2)
         Text(verbatim: label).shadowFont(.footnote).monospacedDigit().foregroundStyle(ShadowColor.textSecondary)
       }

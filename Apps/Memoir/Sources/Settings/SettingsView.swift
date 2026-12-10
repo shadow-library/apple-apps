@@ -165,6 +165,10 @@ private struct SettingsDaySection: View {
         zoneHelp.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
     }
+    .accessibilityLabel(Text("Time Zone", tableName: "Settings"))
+    .accessibilityValue(Text(verbatim: SettingsCopy.zone(snapshot.chosenZone ?? model.deviceZone)))
+    .accessibilityHint(zoneHelp)
+    .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier(SettingsAccessibilityID.dayTimeZone)
     SettingsFailureRow(error: model.failure(for: .timeZone), id: SettingsAccessibilityID.failureTimeZone)
   }
@@ -220,6 +224,9 @@ private struct SettingsMoneySection: View {
                 .foregroundStyle(ShadowColor.textSecondary)
             }
           }
+          .accessibilityLabel(Text("Budgets", tableName: "Settings"))
+          .accessibilityHint(Text("Home’s monthly limit, budgets in other currencies and trips.", tableName: "Settings"))
+          .accessibilityAddTraits(.isButton)
           .accessibilityIdentifier(SettingsAccessibilityID.moneyBudgets)
         }
         NavigationLink(value: MemoirRoute.settings(.currencies)) {
@@ -229,6 +236,9 @@ private struct SettingsMoneySection: View {
             Text("Currencies", tableName: "Settings")
           }
         }
+        .accessibilityLabel(Text("Currencies", tableName: "Settings"))
+        .accessibilityValue(Text(verbatim: account.enabledCurrencies.map(\.code).joined(separator: ", ")))
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(SettingsAccessibilityID.moneyCurrencies)
         SettingsFailureRow(error: model.failure(for: .currencies), id: SettingsAccessibilityID.failureCurrencies)
       }

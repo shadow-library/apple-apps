@@ -217,6 +217,7 @@ struct ExpenseDetailView: View {
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text("Amount as entered", tableName: "Money"))
       .accessibilityValue(Text(verbatim: MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)))
+      .accessibilityAddTraits(.isStaticText)
       .accessibilityIdentifier(MoneyAccessibilityID.expenseAmount)
       if let inBudget = model.inBudget {
         LabeledContent {

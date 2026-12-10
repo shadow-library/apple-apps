@@ -144,6 +144,7 @@ private struct GoalRow: View {
       .padding(.vertical, Spacing.space1)
     }
     .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier(MoneyAccessibilityID.goalRow(share.id))
   }
 }

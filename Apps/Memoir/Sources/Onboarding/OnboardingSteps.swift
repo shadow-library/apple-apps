@@ -455,6 +455,7 @@ struct OnboardingStrictnessStep: View {
 struct OnboardingReadyStep: View {
   let model: OnboardingModel
   @Environment(\.locale) private var locale
+  @ScaledMetric(relativeTo: .subheadline) private var termWidth: CGFloat = 150
 
   var body: some View {
     let draft = model.draft
@@ -543,7 +544,7 @@ struct OnboardingReadyStep: View {
   private func row(_ term: Text, _ value: Text, id: String) -> some View {
     ViewThatFits(in: .horizontal) {
       HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
-        term.shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary).frame(width: 150, alignment: .leading)
+        term.shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary).frame(width: termWidth, alignment: .leading)
         value.shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary).frame(maxWidth: .infinity, alignment: .leading)
       }
       VStack(alignment: .leading, spacing: Spacing.space1) {

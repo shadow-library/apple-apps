@@ -99,7 +99,7 @@ struct SubscriptionsView: View {
       ForEach(overview.upcoming, id: \.self) { charge in
         HStack(alignment: .firstTextBaseline) {
           VStack(alignment: .leading, spacing: Spacing.space05) {
-            Text(verbatim: model.name(of: charge.subscription) ?? "").shadowFont(.subheadline).lineLimit(1)
+            Text(verbatim: model.name(of: charge.subscription) ?? "").shadowFont(.subheadline)
             Text(verbatim: MoneyDates.text(charge.dueOn, locale: locale)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
           }
           Spacer()

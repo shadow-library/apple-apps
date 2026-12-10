@@ -207,7 +207,7 @@ private struct PeriodBar: View {
       .disabled(!model.canStepBack)
       .accessibilityIdentifier(MoneyAccessibilityID.overviewPeriodPrevious)
       Text(verbatim: MoneyLabels.periodName(period.range, period.period, today: period.today, locale: locale))
-        .shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).lineLimit(1)
+        .shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier(MoneyAccessibilityID.overviewPeriodTitle)
       Button {

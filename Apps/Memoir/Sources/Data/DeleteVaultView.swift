@@ -108,6 +108,8 @@ struct DeleteVaultView: View {
       NavigationLink(value: MemoirRoute.settings(.export)) {
         Text("Export First", tableName: "Data")
       }
+      .accessibilityLabel(Text("Export First", tableName: "Data"))
+      .accessibilityAddTraits(.isButton)
       .accessibilityIdentifier(DataAccessibilityID.deleteExportFirst)
     } header: {
       Text("How it works", tableName: "Data")
@@ -127,6 +129,7 @@ struct DeleteVaultView: View {
         Text("Type \(DataCopy.typedConfirmation) to confirm", tableName: "Data")
       }
       .focused($typing)
+      .accessibilityLabel(Text("Type \(DataCopy.typedConfirmation) to confirm", tableName: "Data"))
       .accessibilityIdentifier(DataAccessibilityID.deleteTyped)
       .autocorrectionDisabled()
       #if os(iOS)
