@@ -2,9 +2,9 @@ import Foundation
 import ShadowCore
 import ShadowKeychain
 
-/// A private catalog's access token, sent as `Authorization: Bearer` to that catalog's origin only.
+/// What opens a private catalog, sent to that catalog's origin only.
 public protocol CatalogCredentials: Sendable {
-  func token(for source: UUID) throws(CatalogError) -> String?
+  func credential(for source: UUID) throws(CatalogError) -> CatalogCredential?
 }
 
 public enum CatalogToken {
@@ -23,7 +23,7 @@ public enum CatalogToken {
   }
 }
 
-/// Tokens kept in the keychain on this device only, never synced, one item per source id. The source record never holds one.
+/// Credentials kept in the keychain on this device only, never synced, one item per source id. The source record never holds one.
 public struct KeychainCatalogCredentials: CatalogCredentials {
   public static let service = "com.shadow.apps.reader.catalog-tokens"
 
@@ -37,18 +37,21 @@ public struct KeychainCatalogCredentials: CatalogCredentials {
     KeychainStore(service: service, scope: .device(.afterFirstUnlockThisDeviceOnly))
   }
 
-  public func token(for source: UUID) throws(CatalogError) -> String? {
+  public func credential(for source: UUID) throws(CatalogError) -> CatalogCredential? {
+    let data: Data?
     do {
-      return try store.string(forKey: source.lowercasedString)
+      data = try store.data(forKey: source.lowercasedString)
     } catch {
       throw .credentials(error)
     }
+    guard let data else { return nil }
+    return try StoredCatalogCredential.decode(data)
   }
 
-  public func save(_ token: String, for source: UUID) throws(CatalogError) {
-    guard CatalogToken.isValid(token) else { throw .invalidToken }
+  public func save(_ credential: CatalogCredential, for source: UUID) throws(CatalogError) {
+    let data = try StoredCatalogCredential.encode(credential)
     do {
-      try store.setString(token, forKey: source.lowercasedString)
+      try store.setData(data, forKey: source.lowercasedString)
     } catch {
       throw .credentials(error)
     }

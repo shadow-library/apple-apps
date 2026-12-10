@@ -9,12 +9,13 @@ public struct CatalogClient: Sendable {
   let requester: CatalogRequester
   private let transport: any HTTPStreamingTransport
 
-  public init(source: UUID, url: SourceURL, transport: any HTTPStreamingTransport = CatalogClient.defaultTransport(), credentials: (any CatalogCredentials)? = nil)
-    throws(CatalogError)
-  {
+  public init(
+    source: UUID, url: SourceURL, transport: any HTTPStreamingTransport = CatalogClient.defaultTransport(), credentials: (any CatalogCredentials)? = nil,
+    clock: @escaping LibraryClock = { Date() }
+  ) throws(CatalogError) {
     self.source = source
     origin = try CatalogOrigin(url)
-    requester = CatalogRequester(source: source, origin: origin, credentials: credentials)
+    requester = CatalogRequester(source: source, origin: origin, credentials: credentials, clock: clock)
     self.transport = transport
   }
 

@@ -15,7 +15,7 @@ public struct S3Credentials: Sendable, Equatable, CustomStringConvertible, Custo
   }
 
   public var description: String {
-    "S3Credentials(accessKeyID: \(accessKeyID), secretAccessKey: <redacted>, sessionToken: \(sessionToken == nil ? "none" : "<redacted>"))"
+    "S3Credentials(accessKeyID: <redacted>, secretAccessKey: <redacted>, sessionToken: \(sessionToken == nil ? "none" : "<redacted>"))"
   }
 
   public var debugDescription: String { description }
@@ -23,7 +23,7 @@ public struct S3Credentials: Sendable, Equatable, CustomStringConvertible, Custo
   public var customMirror: Mirror {
     Mirror(
       self,
-      children: ["accessKeyID": accessKeyID, "secretAccessKey": "<redacted>", "sessionToken": sessionToken == nil ? "none" : "<redacted>"],
+      children: ["accessKeyID": "<redacted>", "secretAccessKey": "<redacted>", "sessionToken": sessionToken == nil ? "none" : "<redacted>"],
       displayStyle: .struct
     )
   }

@@ -77,7 +77,7 @@ public struct S3Configuration: Sendable, Hashable {
     return normalized
   }
 
-  private static func isValidRegion(_ region: String) -> Bool {
+  public static func isValidRegion(_ region: String) -> Bool {
     (1...64).contains(region.utf8.count) && region.utf8.allSatisfy { isLowercaseAlphanumeric($0) || $0 == UInt8(ascii: "-") || $0 == UInt8(ascii: "_") }
   }
 

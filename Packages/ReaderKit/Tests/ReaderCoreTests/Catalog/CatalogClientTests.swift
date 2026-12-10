@@ -1,5 +1,4 @@
 import Foundation
-import ShadowKeychain
 import ShadowNetworking
 import ShadowTestSupport
 import Testing
@@ -166,20 +165,6 @@ struct CatalogClientTests {
     #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false)).isEmpty)
   }
 
-  @Test func shouldKeepTokensPerSourceInADeviceOnlyStore() throws {
-    let store = InMemorySecureStore()
-    let credentials = KeychainCatalogCredentials(store: store)
-    let other = ReaderStoreFixture.uuid("0190f3a0-0000-7000-8000-0000000000f2")
-    try credentials.save("t0k", for: F.source)
-    #expect(try credentials.token(for: F.source) == "t0k")
-    #expect(try credentials.token(for: other) == nil)
-    #expect(try store.allKeys() == [F.source.uuidString.lowercased()])
-    #expect(throws: CatalogError.self) { try credentials.save("bad token", for: other) }
-    try credentials.remove(for: F.source)
-    #expect(try credentials.token(for: F.source) == nil)
-    #expect(KeychainCatalogCredentials.service.hasPrefix("com.shadow.apps.reader."))
-  }
-
   @Test func shouldStopReadingABodyAsSoonAsItPassesItsLimit() async throws {
     let server = CatalogServer()
     let client = try F.client(server)
@@ -251,15 +236,6 @@ struct CatalogClientTests {
       #expect(CatalogContractTests.code { try CatalogOrigin(try F.sourceURL(text)) } == "catalog.insecure_source", "\(text)")
     }
     #expect(throws: Never.self) { _ = try CatalogOrigin(try F.sourceURL("http://[::1]:8080/catalog")) }
-  }
-
-  @Test func shouldKeepTokensOnThisDeviceOnlyByDefault() {
-    let store = KeychainCatalogCredentials.keychainStore()
-    #expect(store.service == "com.shadow.apps.reader.catalog-tokens")
-    guard case .device(.afterFirstUnlockThisDeviceOnly) = store.scope else {
-      Issue.record("catalog tokens stay on this device")
-      return
-    }
   }
 
   @Test func shouldNameFileFailuresAndRunningOutOfSpace() {

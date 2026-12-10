@@ -134,14 +134,14 @@ struct S3ConfigurationTests {
 
 @Suite("S3Credentials", TestTimeLimit.quick)
 struct S3CredentialsTests {
-  @Test("should never show the secret key or session token")
+  @Test("should never show the access key id, the secret key or the session token")
   func redactsSecrets() throws {
     let credentials = try S3Credentials(accessKeyID: "AKIAEXAMPLE", secretAccessKey: "wJalr/XUtnFEMI+K7MDENG", sessionToken: "FwoGZXIvYXdzEBYaD")
     var dumped = ""
     dump(credentials, to: &dumped)
 
     for text in [String(describing: credentials), String(reflecting: credentials), dumped] {
-      #expect(text.contains("AKIAEXAMPLE"))
+      #expect(!text.contains("AKIAEXAMPLE"))
       #expect(!text.contains("wJalr/XUtnFEMI+K7MDENG"))
       #expect(!text.contains("FwoGZXIvYXdzEBYaD"))
     }

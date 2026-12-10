@@ -289,7 +289,7 @@ struct LibrarySweeperTests {
   private static func library() async throws -> Library {
     let harness = try CatalogHarness()
     let source = try await harness.addSource()
-    try harness.tokens.save("secret", for: source)
+    try harness.tokens.save(.bearer("secret"), for: source)
     return Library(harness: harness, source: source)
   }
 
@@ -352,7 +352,7 @@ struct LibrarySweeperTests {
     let novel = try await library.download("glass-stair")
     try await library.refreshMirror(of: library.source)
     await library.sweep()
-    #expect(library.harness.tokens.stored[library.source] == "secret")
+    #expect(library.harness.tokens.stored[library.source] == .bearer("secret"))
     #expect(try await library.mirrors(novel, from: library.source))
 
     try await library.writes.removeSource(library.source)
@@ -374,7 +374,7 @@ struct LibrarySweeperTests {
     await library.sweeper().act(on: LibrarySweeper.Snapshot(), onDevice: [], memory: &memory)
 
     #expect(try await library.mirrors(novel, from: library.source))
-    #expect(library.harness.tokens.stored[library.source] == "secret")
+    #expect(library.harness.tokens.stored[library.source] == .bearer("secret"))
   }
 
   @Test("should read live and removed sources and removed novels from the library's records")

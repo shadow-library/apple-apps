@@ -661,7 +661,7 @@ public actor UpdateEngine {
 
   private func client(for source: SourceRecord) throws(UpdateError) -> CatalogClient {
     do {
-      return try CatalogClient(source: source.id, url: source.url, transport: transport, credentials: credentials)
+      return try CatalogClient(source: source.id, url: source.url, transport: transport, credentials: credentials, clock: clock)
     } catch {
       throw UpdateError(error)
     }

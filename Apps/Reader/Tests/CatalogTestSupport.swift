@@ -204,7 +204,7 @@ nonisolated private final class SiteRoutes: Sendable {
 }
 
 nonisolated final class MemoryTokens: CatalogTokenStore, CustomStringConvertible {
-  private let tokens = Mutex<[UUID: String]>([:])
+  private let tokens = Mutex<[UUID: CatalogCredential]>([:])
   private let refusesSaving = Mutex(false)
 
   var failsSaving: Bool {
@@ -212,13 +212,13 @@ nonisolated final class MemoryTokens: CatalogTokenStore, CustomStringConvertible
     set { refusesSaving.withLock { $0 = newValue } }
   }
 
-  var stored: [UUID: String] { tokens.withLock { $0 } }
+  var stored: [UUID: CatalogCredential] { tokens.withLock { $0 } }
 
-  func token(for source: UUID) throws(CatalogError) -> String? { tokens.withLock { $0[source] } }
+  func credential(for source: UUID) throws(CatalogError) -> CatalogCredential? { tokens.withLock { $0[source] } }
 
-  func save(_ token: String, for source: UUID) throws(CatalogError) {
+  func save(_ credential: CatalogCredential, for source: UUID) throws(CatalogError) {
     if failsSaving { throw .invalidToken }
-    tokens.withLock { $0[source] = token }
+    tokens.withLock { $0[source] = credential }
   }
 
   func remove(for source: UUID) throws(CatalogError) {

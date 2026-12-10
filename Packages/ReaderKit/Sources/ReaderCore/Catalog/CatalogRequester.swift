@@ -1,7 +1,7 @@
 import Foundation
 import ShadowNetworking
 
-/// Builds and sends every request to one catalog. Redirects are followed here, never by the transport, so the token goes to the catalog's own origin
+/// Builds and sends every request to one catalog. Redirects are followed here, never by the transport, so a credential goes to the catalog's own origin
 /// and a redirect to any other origin is refused before anything is sent there.
 struct CatalogRequester: Sendable {
   /// `URLSession` would otherwise send the app's name and build, the CFNetwork and Darwin versions, and the device's preferred languages.
@@ -12,6 +12,7 @@ struct CatalogRequester: Sendable {
   let source: UUID
   let origin: CatalogOrigin
   let credentials: (any CatalogCredentials)?
+  let clock: LibraryClock
 
   func fetch(
     _ url: URL, headers: [String: String] = [:], document: CatalogDocument, maximumBytes: Int, through transport: any HTTPStreamingTransport
@@ -63,11 +64,8 @@ struct CatalogRequester: Sendable {
     request.httpMethod = "GET"
     request.httpShouldHandleCookies = false
     for (field, value) in Self.headers.merging(headers, uniquingKeysWith: { $1 }) { request.setValue(value, forHTTPHeaderField: field) }
-    if let token = try credentials?.token(for: source) {
-      guard CatalogToken.isValid(token) else { throw .invalidToken }
-      request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-    }
-    return request
+    guard let credential = try credentials?.credential(for: source) else { return request }
+    return try credential.authorize(request, at: clock())
   }
 
   static func failure(of response: HTTPURLResponse, document: CatalogDocument) -> CatalogError? {

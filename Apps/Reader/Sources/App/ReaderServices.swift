@@ -52,7 +52,9 @@ final class ReaderServices {
     let transport = seams.transport
     catalog = CatalogService(
       stores: stores, writes: library.writes, mirror: mirror, tokens: seams.tokens, updates: engine,
-      makeClient: { source, url, credentials throws(CatalogError) in try CatalogClient(source: source, url: url, transport: transport, credentials: credentials) })
+      makeClient: { source, url, credentials throws(CatalogError) in
+        try CatalogClient(source: source, url: url, transport: transport, credentials: credentials, clock: clock)
+      })
     let index = ChapterTextIndex(stores: stores)
     let indexer = ChapterIndexer(index: index)
     self.indexer = indexer

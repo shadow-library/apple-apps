@@ -28,6 +28,7 @@ let package = Package(
         .product(name: "ShadowKeychain", package: "ShadowKit"),
         .product(name: "ShadowStore", package: "ShadowKit"),
         .product(name: "ShadowSync", package: "ShadowKit"),
+        .product(name: "ShadowSyncS3", package: "ShadowKit"),
         .product(name: "ShadowReading", package: "ShadowKit"),
         .product(name: "GRDB", package: "GRDB.swift"),
       ],
@@ -37,6 +38,7 @@ let package = Package(
       name: "ReaderCoreTests",
       dependencies: [
         "ReaderCore",
+        .product(name: "ShadowSyncS3", package: "ShadowKit"),
         .product(name: "ShadowTestSupport", package: "ShadowKit"),
       ],
       swiftSettings: swiftSettings

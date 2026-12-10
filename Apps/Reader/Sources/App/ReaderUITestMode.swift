@@ -141,11 +141,11 @@
 
   /// Catalog tokens under a UI test live only in the process, as the shell keeps every other keychain store then.
   nonisolated final class UITestCatalogTokens: CatalogTokenStore, CustomStringConvertible {
-    private let tokens = Mutex<[UUID: String]>([:])
+    private let tokens = Mutex<[UUID: CatalogCredential]>([:])
 
-    func token(for source: UUID) throws(CatalogError) -> String? { tokens.withLock { $0[source] } }
+    func credential(for source: UUID) throws(CatalogError) -> CatalogCredential? { tokens.withLock { $0[source] } }
 
-    func save(_ token: String, for source: UUID) throws(CatalogError) { tokens.withLock { $0[source] = token } }
+    func save(_ credential: CatalogCredential, for source: UUID) throws(CatalogError) { tokens.withLock { $0[source] = credential } }
 
     func remove(for source: UUID) throws(CatalogError) { _ = tokens.withLock { $0.removeValue(forKey: source) } }
 

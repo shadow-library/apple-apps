@@ -14,8 +14,10 @@ enum CatalogFixtures {
     try ReaderStoreFixture.url(text)
   }
 
-  static func client(_ transport: any HTTPStreamingTransport, url: String = base, credentials: (any CatalogCredentials)? = nil) throws -> CatalogClient {
-    try CatalogClient(source: source, url: try sourceURL(url), transport: transport, credentials: credentials)
+  static func client(
+    _ transport: any HTTPStreamingTransport, url: String = base, credentials: (any CatalogCredentials)? = nil, clock: @escaping LibraryClock = { Date() }
+  ) throws -> CatalogClient {
+    try CatalogClient(source: source, url: try sourceURL(url), transport: transport, credentials: credentials, clock: clock)
   }
 
   static func path(_ text: String) throws -> CatalogPath {
@@ -124,9 +126,17 @@ extension Data {
 }
 
 struct FixedCredentials: CatalogCredentials {
-  let token: String?
+  let credential: CatalogCredential?
 
-  func token(for source: UUID) throws(CatalogError) -> String? { token }
+  init(_ credential: CatalogCredential?) {
+    self.credential = credential
+  }
+
+  init(token: String?) {
+    credential = token.map(CatalogCredential.bearer)
+  }
+
+  func credential(for source: UUID) throws(CatalogError) -> CatalogCredential? { credential }
 }
 
 /// A static catalog served from a route table as streamed bodies, answering `If-None-Match` with 304 when the route's ETag matches. Bodies are produced

@@ -20,15 +20,15 @@ nonisolated struct CatalogSourceSummary: Equatable, Identifiable, Sendable {
 }
 
 nonisolated struct ProbeCredentials: CatalogCredentials, CustomStringConvertible {
-  let token: String?
+  let credential: CatalogCredential?
 
-  func token(for source: UUID) throws(CatalogError) -> String? { token }
+  func credential(for source: UUID) throws(CatalogError) -> CatalogCredential? { credential }
 
-  var description: String { token == nil ? "ProbeCredentials(none)" : "ProbeCredentials(redacted)" }
+  var description: String { credential == nil ? "ProbeCredentials(none)" : "ProbeCredentials(redacted)" }
 }
 
 nonisolated protocol CatalogTokenStore: CatalogCredentials {
-  func save(_ token: String, for source: UUID) throws(CatalogError)
+  func save(_ credential: CatalogCredential, for source: UUID) throws(CatalogError)
   func remove(for source: UUID) throws(CatalogError)
 }
 
@@ -77,7 +77,7 @@ nonisolated struct CatalogService: Sendable {
   }
 
   func probe(_ url: SourceURL, token: String?) async throws(CatalogError) -> CatalogIndex {
-    let client = try makeClient(UUID(), url, ProbeCredentials(token: token))
+    let client = try makeClient(UUID(), url, ProbeCredentials(credential: token.map(CatalogCredential.bearer)))
     switch try await client.fetchIndex(validator: nil) {
     case .fetched(let index, _): return index
     case .notModified: throw .unexpectedStatus(304)
@@ -96,7 +96,7 @@ nonisolated struct CatalogService: Sendable {
     let id = try await writes.addSource(named: name, at: url)
     guard let token else { return id }
     do {
-      try tokens.save(token, for: id)
+      try tokens.save(.bearer(token), for: id)
     } catch {
       try? await writes.removeSource(id)
       throw error
@@ -110,7 +110,7 @@ nonisolated struct CatalogService: Sendable {
 
   func setToken(_ token: String?, for source: UUID) throws(CatalogError) {
     if let token {
-      try tokens.save(token, for: source)
+      try tokens.save(.bearer(token), for: source)
     } else {
       try tokens.remove(for: source)
     }
@@ -119,7 +119,7 @@ nonisolated struct CatalogService: Sendable {
   /// Nil when the keychain cannot be read, as on a build without its entitlement.
   func hasToken(_ source: UUID) -> Bool? {
     do {
-      return try tokens.token(for: source) != nil
+      return try tokens.credential(for: source) != nil
     } catch {
       return nil
     }

@@ -109,7 +109,7 @@ struct AddCatalogModelTests {
     #expect(sources.map(\.id) == [added])
     #expect(sources.first?.name == "Night Shelf")
     #expect(sources.first?.url.text == CatalogSite.base)
-    #expect(harness.tokens.stored == [added: Self.secret])
+    #expect(harness.tokens.stored == [added: .bearer(Self.secret)])
   }
 
   @Test("should forget a passing test when the address or token changes")
@@ -159,7 +159,7 @@ struct AddCatalogModelTests {
     model.runTest()
     try await LibraryHarness.eventually { model.passed != nil }
     let added = try #require(await model.add())
-    #expect(harness.tokens.stored == [added: "second-token"])
+    #expect(harness.tokens.stored == [added: .bearer("second-token")])
     #expect(try await harness.service().sources().map(\.url.text) == [CatalogSite.base])
   }
 
@@ -240,7 +240,7 @@ struct AddCatalogModelTests {
     dump(model.tokenInput, to: &dumpedInput)
     let texts = [
       String(describing: model), String(reflecting: model), dumped, String(describing: model.tokenInput), String(reflecting: model.tokenInput), dumpedInput,
-      String(describing: ProbeCredentials(token: Self.secret)), String(reflecting: ProbeCredentials(token: Self.secret)),
+      String(describing: ProbeCredentials(credential: .bearer(Self.secret))), String(reflecting: ProbeCredentials(credential: .bearer(Self.secret))),
     ]
     for text in texts { #expect(!text.contains(Self.secret), "\(text)") }
   }
