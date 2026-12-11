@@ -1,4 +1,5 @@
 import Foundation
+import ShadowNetworking
 import ShadowStore
 
 @testable import ReaderCore
@@ -49,12 +50,13 @@ struct UpdateHarness {
   var downloads: URL { root.appending(path: "downloads", directoryHint: .isDirectory) }
 
   func engine(
-    space: (any StorageSpace)? = nil, limits: ImportLimits = .standard, at instant: Date = now, through gitHub: GitHubFront? = nil,
+    space: (any StorageSpace)? = nil, limits: ImportLimits = .standard, at instant: Date = now,
+    through wire: (any HTTPStreamingTransport & DownloadTransport)? = nil,
     credentials: (any CatalogCredentials)? = nil,
     checkpoint: @escaping @Sendable (UpdateStage) async throws(UpdateError) -> Void = { _ async throws(UpdateError) in }
   ) -> UpdateEngine {
     UpdateEngine(
-      stores: stores, mirror: mirror, directory: downloads, transport: gitHub ?? site.server, downloads: gitHub ?? site.server, credentials: credentials, space: space,
+      stores: stores, mirror: mirror, directory: downloads, transport: wire ?? site.server, downloads: wire ?? site.server, credentials: credentials, space: space,
       limits: limits, clock: { instant }, pacer: ManualUptime().pacer(), checkpoint: checkpoint)
   }
 

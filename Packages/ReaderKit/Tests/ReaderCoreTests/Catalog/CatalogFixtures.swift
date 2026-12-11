@@ -252,6 +252,7 @@ final class RangeServer: DownloadTransport {
   struct File: Sendable {
     var data: Data
     var etag: String? = "\"v1\""
+    var lastModified: String?
     var honoursRange = true
     var failAfter: Int?
   }
@@ -295,9 +296,10 @@ final class RangeServer: DownloadTransport {
     var body = file.data
     var headers = ["Content-Length": "\(file.data.count)"]
     if let etag = file.etag { headers["ETag"] = etag }
+    if let lastModified = file.lastModified { headers["Last-Modified"] = lastModified }
     if file.honoursRange, let range = request.value(forHTTPHeaderField: "Range"), range.hasPrefix("bytes="), let start = Int(range.dropFirst(6).dropLast()) {
       let ifRange = request.value(forHTTPHeaderField: "If-Range")
-      if ifRange == nil || ifRange == file.etag {
+      if ifRange == nil || ifRange == file.etag || ifRange == file.lastModified {
         status = 206
         body = file.data.subdata(in: start..<file.data.count)
         headers["Content-Range"] = "bytes \(start)-\(file.data.count - 1)/\(file.data.count)"

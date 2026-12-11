@@ -79,6 +79,23 @@ struct CatalogDownloaderTests {
     #expect(resumed.value(forHTTPHeaderField: "If-Range") == "\"v1\"")
   }
 
+  @Test func shouldAskIfRangeWithTheLastModifiedDateWhenTheETagIsWeakAndWithNothingWhenThereIsNoDate() async throws {
+    let date = "Fri, 24 May 2013 00:00:00 GMT"
+    for (lastModified, expected) in [(date, date), (nil, nil)] as [(String?, String?)] {
+      let setup = try Self.setup()
+      defer { try? FileManager.default.removeItem(at: setup.directory) }
+      let data = Self.payload(4)
+      let file = try Self.file("big.md", data)
+      setup.server.serve(file.path.text, .init(data: data, etag: "W/\"v1\"", lastModified: lastModified, failAfter: 4_096))
+      #expect(await Self.error { _ = try await setup.downloader.file(file) }?.code == "catalog.transport")
+      setup.server.serve(file.path.text, .init(data: data, etag: "W/\"v1\"", lastModified: lastModified))
+      #expect(try Data(contentsOf: try await setup.downloader.file(file)) == data)
+      let resumed = try #require(setup.server.requests.last)
+      #expect(resumed.value(forHTTPHeaderField: "Range") == "bytes=4096-")
+      #expect(resumed.value(forHTTPHeaderField: "If-Range") == expected)
+    }
+  }
+
   @Test func shouldStartOverWhenTheServerAnswersARangeWithTheWholeFile() async throws {
     let setup = try Self.setup()
     defer { try? FileManager.default.removeItem(at: setup.directory) }

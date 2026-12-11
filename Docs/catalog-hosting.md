@@ -190,6 +190,141 @@ If the repository is renamed or transferred, Reader does not follow it to its ne
 - **File size.** GitHub's API serves files up to 100 MB, and a push with a file over 100 MiB is refused. Chapters, images and shards are all far below that; Reader refuses a larger bundle without asking for it.
 - **Repository size.** Git keeps every version of every file ever pushed, so the repository only grows, and `--prune` frees nothing in its history. GitHub recommends staying under 1 GB, strongly recommends staying under 5 GB, and refuses a push over 2 GB. It also recommends at most 3,000 files in one folder, which a novel with more chapters than that passes. For a catalog that large, or one with many images that change, use S3 storage.
 
+## Checking a real host
+
+Two groups of tests stand behind the claim that a reader asks for only what changed.
+
+- **Over a recording transport** (`UpdateChangesOnlyProofTests`, in `mise run test:packages`): for a public catalog, a Bearer token, S3 keys (generic, Cloudflare R2 at its path-style address with region `auto`, R2 in the `eu` jurisdiction, and Amazon virtual-hosted) and a GitHub token, the real update engine runs against a fake host and the exact list of requests is asserted. A catalog that has not changed costs `index.json` and `updates.json`, each with `If-None-Match`, each answered `304`. One new chapter in one of three followed novels costs the index, that novel's shard, the feed, that novel's manifest and that one chapter, and no other shard, manifest, chapter or image. A download that stopped part-way resumes with `Range` and `If-Range` from where it stopped, and when a host ignores `Range` only that file starts again. Every request goes to the catalog's own host with that kind's credential; an S3 signature is recomputed with CryptoKit alone, so it is not checked by the code that made it.
+- **Against your own host** (`CatalogLiveTests`, opt-in): the same reads against a real R2 or other S3 bucket or a GitHub repository. It is skipped, with the reason, unless its variables are set, so a plain `swift test` or `mise run test:packages` never reaches a network.
+
+The live suite reads the index, reads it again with its validator and expects `304`, reads the updates feed the same way, then one shard, one manifest and one chapter, whose size and SHA-256 are checked. It stops a download of the largest chapter of the first novel half-way and resumes it, and prints what the host did with `Range`. It then asks for a file that does not exist and expects not found, and reads the index with a key or token it makes up, expecting a refusal. The run fails if the second index or feed read is not `304`, if the missing file is not answered as not found, or if the made-up credential is served or refused in a way the suite does not know; on GitHub as on R2. Only `Range` never fails a run: `206` (honoured), `200` (the file sent again from its start) or any other status is reported, since a reader handles all of them. It only sends `GET` requests, to the one host the address names (for GitHub, `api.github.com`), writes nothing there and keeps nothing on the machine but a temporary folder it deletes. Before it builds a client it checks the address: for GitHub it must be a `https://github.com/<owner>/<repository>/tree/<branch>/<folder>/` address, and for other S3 an Amazon or Google address whose region matches (or a host you name in `SHADOW_CATALOG_LIVE_S3_HOST`); a wrong address fails the step `address` with nothing sent. Its failures name a step and an error code (with an HTTP status or a `URLError` number where there is one), never an address, bucket, account, owner, repository, key or token.
+
+It needs a published catalog with at least one novel that has a chapter of two bytes or more, and a read-only credential of the kind described above, never an administrator's. For R2 and S3 the key must be allowed to list the bucket, or the missing file answers `403` and the suite reports `catalog.access_denied` instead of `catalog.not_found`.
+
+| Variable | For | Holds |
+| --- | --- | --- |
+| `SHADOW_CATALOG_LIVE_R2_ACCOUNT` | Cloudflare R2 | the 32-character account id |
+| `SHADOW_CATALOG_LIVE_R2_JURISDICTION` | R2, optional | `eu`, `us` or `fedramp`, if the bucket was created in one |
+| `SHADOW_CATALOG_LIVE_R2_BUCKET` | R2 | the bucket |
+| `SHADOW_CATALOG_LIVE_R2_FOLDER` | R2, optional | the folder of the catalog, if not the bucket's root |
+| `SHADOW_CATALOG_LIVE_R2_ACCESS_KEY_ID` | R2 | the read-only token's access key id (32 characters) |
+| `SHADOW_CATALOG_LIVE_R2_SECRET_ACCESS_KEY` | R2 | its secret access key |
+| `SHADOW_CATALOG_LIVE_GITHUB_URL` | GitHub | `https://github.com/<owner>/<repository>/tree/<branch>/<folder>/` |
+| `SHADOW_CATALOG_LIVE_GITHUB_TOKEN` | GitHub | the fine-grained, read-only token |
+| `SHADOW_CATALOG_LIVE_S3_URL` | other S3 | the catalog's address as Reader saves it, with the folder and a closing `/`: `https://<bucket>.s3.<region>.amazonaws.com/<folder>/` (`https://s3.<region>.amazonaws.com/<bucket>/<folder>/` when the bucket name has dots) or `https://storage.googleapis.com/<bucket>/<folder>/` |
+| `SHADOW_CATALOG_LIVE_S3_REGION` | other S3 | the region, or `auto` for Google |
+| `SHADOW_CATALOG_LIVE_S3_ACCESS_KEY_ID` | other S3 | the access key id |
+| `SHADOW_CATALOG_LIVE_S3_SECRET_ACCESS_KEY` | other S3 | the secret access key |
+| `SHADOW_CATALOG_LIVE_S3_SESSION_TOKEN` | other S3, optional | a session token, for temporary keys |
+| `SHADOW_CATALOG_LIVE_S3_HOST` | other S3, optional | the host name of an address that is not Amazon's or Google's, to confirm the keys may go there |
+
+You can set one group or several. A group whose required variables are not all set is skipped, and setting one never needs another. A line saying `skipped` means that nothing was checked; the run passes without it.
+
+### From nothing to a test catalog on R2
+
+The sample `Packages/ReaderKit/Fixtures/catalog/site-v1` is a valid catalog (`mise run catalog:check -- Packages/ReaderKit/Fixtures/catalog/site-v1` passes). Run the commands from the root of this repository unless a step says otherwise.
+
+1. In the Cloudflare dashboard, create a bucket (R2 › Create bucket). Note the bucket name and your account id (shown on the R2 overview page), and the jurisdiction if you chose one.
+2. Create a second API token for uploading: R2 › Manage API tokens › Create, with **Object Read & Write** on this bucket. Keep it apart from the read-only one, and do not give it to Reader.
+3. Give the AWS command line that token without typing it into your history. `aws configure` prompts for each value (and hides nothing, so do it where nobody can see the screen); give it the token's access key id and secret, region `auto`:
+
+   ```
+   aws configure --profile r2-write
+   ```
+
+4. Upload the sample, the index last (the endpoint is `https://<account>.r2.cloudflarestorage.com`, or `https://<account>.eu.r2.cloudflarestorage.com` for the `eu` jurisdiction):
+
+   ```
+   aws s3 sync Packages/ReaderKit/Fixtures/catalog/site-v1 s3://<bucket>/reader --exclude index.json --exclude updates.json --endpoint-url https://<account>.r2.cloudflarestorage.com --profile r2-write
+   aws s3 cp Packages/ReaderKit/Fixtures/catalog/site-v1/updates.json s3://<bucket>/reader/updates.json --endpoint-url https://<account>.r2.cloudflarestorage.com --profile r2-write
+   aws s3 cp Packages/ReaderKit/Fixtures/catalog/site-v1/index.json s3://<bucket>/reader/index.json --endpoint-url https://<account>.r2.cloudflarestorage.com --profile r2-write
+   ```
+
+5. Make the read-only token as described under Cloudflare R2 above: **Object Read only**, this bucket only. Copy its access key id and secret (the secret is shown once).
+6. Create the file for the variables, readable by you only, and open it:
+
+   ```
+   (umask 077; touch .env.catalog-live)
+   nano .env.catalog-live
+   ```
+
+   Put one line per variable, each value in single quotes, and save. The file is ignored by git (`.env.*` is in `.gitignore`).
+
+   ```
+   SHADOW_CATALOG_LIVE_R2_ACCOUNT='<account id>'
+   SHADOW_CATALOG_LIVE_R2_BUCKET='<bucket>'
+   SHADOW_CATALOG_LIVE_R2_FOLDER='reader'
+   SHADOW_CATALOG_LIVE_R2_ACCESS_KEY_ID='<read-only key id>'
+   SHADOW_CATALOG_LIVE_R2_SECRET_ACCESS_KEY='<read-only secret>'
+   ```
+
+   Add `SHADOW_CATALOG_LIVE_R2_JURISDICTION='eu'` (or `us`, `fedramp`) if the bucket has one.
+7. Run it in a subshell, so nothing stays exported afterwards:
+
+   ```
+   (set -a; . ./.env.catalog-live; set +a; swift test --package-path Packages/ReaderKit --filter CatalogLive)
+   ```
+
+8. Read the output. The lines that start with `catalog-live[r2]:` are the answer: the status of the second index and feed read (`304` expected), whether `Range` was honoured, the status and code of the missing file and of the made-up keys (a made-up key of 20 characters and an unknown one of 32, whose answers have not been seen on a real R2). The run passes when the last line says `Test run with ... passed` and no `✘` is shown. If it fails, the failing line names the step and an error code; `catalog.access_denied` for the missing file means the token cannot list the bucket.
+
+To type the secret instead of keeping it in the file, leave its line out of the file and read it first in the same subshell (zsh):
+
+```
+(set -a; . ./.env.catalog-live; read -rs "SHADOW_CATALOG_LIVE_R2_SECRET_ACCESS_KEY?Secret access key: "; echo; set +a; swift test --package-path Packages/ReaderKit --filter CatalogLive)
+```
+
+Never export these variables in a profile: `mise run test:packages` would then reach your host every time.
+
+### From nothing to a test catalog on GitHub
+
+1. Create a private repository and clone it outside this repository, so that a later `git add -A` here can never pick it up (`gh` is the GitHub command line; the sample is copied from this repository, whose path you note first):
+
+   ```
+   SAMPLE="$PWD/Packages/ReaderKit/Fixtures/catalog/site-v1"
+   cd ~
+   gh repo create catalog-live-test --private --clone
+   cd catalog-live-test
+   ```
+
+2. Publish the sample into it. `* -text` keeps git from changing line endings, which would break the sizes and hashes:
+
+   ```
+   echo '* -text' > .gitattributes
+   cp -R "$SAMPLE" library
+   git add -A
+   git commit -m 'Sample catalog'
+   git branch -M main
+   git push -u origin main
+   ```
+
+3. On github.com, make the token as described under In a GitHub repository above: fine-grained, **Only select repositories** with this one, **Contents: Read-only**. Copy it.
+4. Back in this repository, create the file for the variables (it is ignored by git) and open it:
+
+   ```
+   cd <this repository>
+   (umask 077; touch .env.catalog-live)
+   nano .env.catalog-live
+   ```
+
+   Put these two lines, with your user name and the token in single quotes, and save:
+
+   ```
+   SHADOW_CATALOG_LIVE_GITHUB_URL='https://github.com/<you>/catalog-live-test/tree/main/library/'
+   SHADOW_CATALOG_LIVE_GITHUB_TOKEN='<token>'
+   ```
+
+5. Run it in a subshell:
+
+   ```
+   (set -a; . ./.env.catalog-live; set +a; swift test --package-path Packages/ReaderKit --filter CatalogLive)
+   ```
+
+6. Read the output as for R2, from the lines that start with `catalog-live[github]:`. GitHub's own answers to a conditional read of the index and to `Range` on raw contents have not been seen: a `304` is required, `Range` is only reported. The run passes when the last line says `Test run with ... passed`.
+
+### What stays unverified
+
+Neither suite has been run against a real host. Unverified until someone runs it: that R2, S3 or Google accept the signatures of a `Range` request and a conditional one, and answer `304` and `If-Range` as the fake host does; whether GitHub's contents API answers a conditional request with `304` (the run fails if it does not) and what it does with a `Range` request (only reported); that each provider answers a missing file with not found and a made-up key with a refusal the suite accepts (`catalog.key_rejected`, `catalog.signature_rejected`, `catalog.access_denied` or `catalog.unauthorized` for R2 and S3; `catalog.token_rejected` for GitHub); and that the update engine, not only the client and downloader the suite uses, behaves the same over the real network. Public and Bearer-token catalogs have no live suite, and the suite reads only the first shard, novel and chapter.
+
 ## Limits
 
 | What | Limit |

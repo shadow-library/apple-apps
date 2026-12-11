@@ -90,8 +90,8 @@ final class UpdateSite: Sendable {
     return NovelManifest(id: try ReaderStoreFixture.novel(novel.id), revision: novel.revision, status: .ongoing, bundle: bundle, chapters: chapters, images: images)
   }
 
-  /// Serves every file of `novels`; a novel whose revision differs from the one served before gets a change in the feed at the next instant.
-  func publish(_ novels: [SiteNovel]) throws {
+  /// Serves every file of `novels`, a shard to each `shardSize` of them; a novel whose revision differs from the one served before gets a change in the feed at the next instant.
+  func publish(_ novels: [SiteNovel], shardSize: Int = .max) throws {
     var entries = [ShardEntry]()
     for novel in novels {
       let manifest = try manifest(novel)
@@ -108,11 +108,17 @@ final class UpdateSite: Sendable {
         state.changes.append(UpdatesFeed.Change(id: id, revision: novel.revision, chapters: novel.chapters.count, atMillis: at))
       }
     }
-    let (shard, shardData) = try CatalogFixtures.shard("shards/0000.json", entries: entries)
-    server.serve("shards/0000.json", shardData)
+    let size = Swift.max(1, Swift.min(shardSize, entries.count))
+    var shards = [CatalogIndex.Shard]()
+    for (number, start) in stride(from: 0, to: Swift.max(entries.count, 1), by: size).enumerated() {
+      let path = String(format: "shards/%04d.json", number)
+      let (shard, shardData) = try CatalogFixtures.shard(path, entries: Array(entries[start..<Swift.min(start + size, entries.count)]))
+      server.serve(path, shardData)
+      shards.append(shard)
+    }
     let feed = try CatalogFixtures.json(UpdatesFeed(changes: state.withLock { $0.changes }))
     server.serve("updates.json", feed, etag: Self.etag(feed))
-    let index = try CatalogFixtures.index([shard])
+    let index = try CatalogFixtures.index(shards)
     server.serve("index.json", index, etag: Self.etag(index))
   }
 
