@@ -44,6 +44,15 @@ enum CatalogErrors {
     case .bucketNotFound: String(localized: "There’s no bucket with this name at this address.", table: "Browse")
     case .wrongRegion: String(localized: "The bucket isn’t in the region given for this catalog.", table: "Browse")
     case .clockSkew: String(localized: "This device’s clock is too far from the storage service’s. Set the date and time automatically.", table: "Browse")
+    case .tokenMissing:
+      String(localized: "GitHub needs an access token for this catalog, and none is saved on this device. Add one in Settings, under Sources.", table: "Browse")
+    case .tokenRejected: String(localized: "GitHub doesn’t accept this access token. It may have expired or been revoked.", table: "Browse")
+    case .repositoryRefused:
+      String(localized: "GitHub refused to show this repository. Check that the token may read its contents, or try again later.", table: "Browse")
+    case .repositoryNotFound:
+      String(
+        localized: "GitHub found no catalog here. Check the owner, repository, branch and folder, and that the token covers this repository.", table: "Browse")
+    case .repositoryMoved: String(localized: "This GitHub repository was renamed or moved. Add the catalog again under its new address.", table: "Browse")
     case .invalidToken: String(localized: "The access token has characters a token can’t contain.", table: "Browse")
     case .credentials: String(localized: "The access credentials couldn’t be read from or saved to this device’s keychain.", table: "Browse")
     case .unavailable: String(localized: "The catalog isn’t available right now. Try again later.", table: "Browse")

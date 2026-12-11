@@ -13,9 +13,13 @@ public struct CatalogClient: Sendable {
     source: UUID, url: SourceURL, transport: any HTTPStreamingTransport = CatalogClient.defaultTransport(), credentials: (any CatalogCredentials)? = nil,
     clock: @escaping LibraryClock = { Date() }
   ) throws(CatalogError) {
-    self.source = source
-    origin = try CatalogOrigin(url)
-    requester = CatalogRequester(source: source, origin: origin, credentials: credentials, clock: clock)
+    self.init(requester: CatalogRequester(source: source, origin: try CatalogOrigin(url), credentials: credentials, clock: clock), transport: transport)
+  }
+
+  init(requester: CatalogRequester, transport: any HTTPStreamingTransport) {
+    source = requester.source
+    origin = requester.origin
+    self.requester = requester
     self.transport = transport
   }
 
@@ -38,6 +42,14 @@ public struct CatalogClient: Sendable {
   public func fetchIndex(validator: CatalogValidator?) async throws(CatalogError) -> CatalogFetch<CatalogIndex> {
     try await conditional(origin.index, validator: validator, document: .index, maximumBytes: CatalogLimits.indexBytes) { data throws(CatalogError) in
       try CatalogIndex.decode(data)
+    }
+  }
+
+  /// Whether the catalog still answers, and with this index. The contents are compared, since a host may ignore the validator and send the same index again.
+  func stillServes(_ index: CatalogIndex?, validator: CatalogValidator?) async throws(CatalogError) -> Bool {
+    switch try await fetchIndex(validator: index == nil ? nil : validator) {
+    case .notModified: true
+    case .fetched(let current, _): current == index
     }
   }
 

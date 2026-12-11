@@ -58,15 +58,17 @@ Options: `--now <instant>` fixes the clock (for tests), `--prune` deletes every 
 - Serve the files exactly as published: no `Content-Encoding`. Readers send `Accept-Encoding: identity`, and the index lists the size and SHA-256 of each file as served, so a host that recompresses or rewrites bodies breaks verification. Turn off minifiers and "auto optimize" features for the catalog.
 - Send a validator (`ETag` or `Last-Modified`). Readers check `index.json` and `updates.json` with `If-None-Match` / `If-Modified-Since` and expect `304`. GitHub Pages, Cloudflare R2 and S3 all do.
 - HTTPS only (plain `http` is accepted only for a loopback host: `localhost`, `127.0.0.1`, `::1`). Redirects (301, 302, 303, 307, 308) are followed only
-  within the catalog's own origin and directory, at most 5; a redirect anywhere else fails the request before anything is sent there.
+  within the catalog's own origin and directory (on GitHub, also the same branch), at most 5; a redirect anywhere else fails the request before anything
+  is sent there.
 - CORS is not needed: Reader is a native app, not a web page.
 - Range requests (`206`) let large downloads resume, with `If-Range` carrying a strong `ETag` or the `Last-Modified` date; hosts that support them
   need no setup, and a host that answers `200` simply restarts the file.
 - Any `Content-Type` is fine.
 - What a reader sends is only the path, `User-Agent: novel-catalog`, `Accept-Language: en`, `Accept-Encoding: identity`, the conditional headers
-  above and, for a private catalog, its token or an S3 signature (the access key id, the time, the region and a hash; never the secret key): no app
-  name or version, no device details, no cookies, and never the reader's progress or bookmarks. The host still sees each request's address and which
-  files it asks for.
+  above and, for a private catalog, its token or an S3 signature (the access key id, the time, the region and a hash; never the secret key). To GitHub
+  it also sends the branch and two fixed headers, `Accept: application/vnd.github.raw+json` and `X-GitHub-Api-Version: 2026-03-10`. No app
+  name or version, no device details, no cookies, and never the reader's progress or bookmarks. The host still sees each request's address, which
+  files it asks for and whose token or key it carries.
 
 ## Free hosting
 
@@ -76,7 +78,7 @@ Options: `--now <instant>` fixes the clock (for tests), `--prune` deletes every 
 
 ## Private catalogs
 
-Reader opens a private catalog in one of two ways, chosen in Add Catalog: a **web address** with an access token, or **S3 storage** with an access key. Either credential is kept in the device's keychain, goes only to the catalog's own origin and never syncs: a catalog synced to another device is listed there, and asks for its token or keys again under Settings › Sources. For S3 storage the address says which bucket and folder to read, so only the keys are asked for, plus the region for a provider chosen as Other.
+Reader opens a private catalog in one of three ways, chosen in Add Catalog: a **web address** with an access token, **S3 storage** with an access key, or a **GitHub** repository with a token. Any of these credentials is kept in the device's keychain, goes only to the catalog's own origin and never syncs: a catalog synced to another device is listed there, and asks for its token or keys again under Settings › Sources. For S3 storage the address says which bucket and folder to read, so only the keys are asked for, plus the region for a provider chosen as Other. For GitHub it says the repository, branch and folder, so only the token is.
 
 ### With a token
 
@@ -148,6 +150,46 @@ aws s3 cp ./site/index.json s3://my-novels/reader/index.json
 
 For R2 add `--endpoint-url https://<account>.r2.cloudflarestorage.com`, or for a bucket created in a jurisdiction `https://<account>.eu.r2.cloudflarestorage.com` (`.us`, `.fedramp`). For Google use `gcloud storage rsync --recursive --exclude='^(index|updates)\.json$' ./site gs://my-novels/reader`, then `gcloud storage cp` for the two files. Do not compress on upload (`--gzip-local`, `--content-encoding`): the sizes and hashes are checked against the files as published.
 
+### In a GitHub repository
+
+Reader reads the files through GitHub's API (`api.github.com`), so a private repository needs no server. Only github.com works, not GitHub Enterprise Server or an enterprise on its own ghe.com address. Every request needs a token, even for a public repository: serve a public catalog from GitHub Pages instead.
+
+Choose **GitHub** and enter the owner, the repository, the branch and, if the catalog is not at the repository's root, its folder, which may use only letters, digits, `.`, `_`, `~` and `-`, separated by `/`. Or paste the folder's address from github.com under Repository, and the fields fill in. If the branch has a slash in its name, check the Branch and Folder fields after pasting: the address does not say where the one ends and the other begins.
+
+#### The token
+
+On GitHub, open Settings › Developer settings › Personal access tokens › Fine-grained tokens and generate a token for Reader alone:
+
+- **Resource owner:** the user or organization that owns the repository. An organization may have to approve the token before it works.
+- **Expiration:** set one, and note it. When it passes, Reader says that GitHub doesn't accept the token; nothing you downloaded is lost.
+- **Repository access:** Only select repositories, and only this one.
+- **Permissions:** Repository permissions › Contents: **Read-only**. GitHub adds Metadata by itself; nothing else is needed.
+
+Never give Reader a token that can write, or one that covers other repositories. A fine-grained token cannot read a repository you only collaborate on; that takes a classic token, whose `repo` scope can read and write every repository you can, so ask the owner to publish the catalog another way. To rotate a token, generate the new one, save it in Reader under Settings › Sources on every device, then delete the old one.
+
+GitHub answers a repository the token cannot see as if it did not exist. Reader therefore names the repository, branch, folder and token together when the index is not there, and never takes it to mean that the novels are gone. When only a novel's own file is missing during a check for updates, it asks for the index again, and says the novel is no longer in the catalog only if the index is still there and unchanged.
+
+#### Publishing
+
+Keep the published tree in the repository, commit it and push:
+
+```
+git clone https://github.com/me/my-novels
+echo '* -text' > my-novels/.gitattributes
+mise run catalog:publish -- --source ./source --out ./my-novels/library
+cd my-novels && git add -A && git commit -m 'Publish' && git push
+```
+
+A push moves the branch in one step, so the upload order does not matter. A refresh that is under way during a push may ask for a file the push removed and fail; the next one works. The `.gitattributes` line keeps git from changing line endings, which would break the sizes and hashes. Do not use Git LFS for the catalog's files: the repository then holds pointers, not the files. Do not keep the source folder's private notes in the same repository: the token can read all of it.
+
+If the repository is renamed or transferred, Reader does not follow it to its new address and says so. Add the catalog again under the new one, then remove the old one.
+
+#### What a large catalog costs
+
+- **Requests.** GitHub allows 5,000 an hour for your account, shared with your other tokens and apps. Reader spends one for each chapter and image it downloads and two for each cover it shows for the first time, and spaces them out to stay below GitHub's 900 a minute. Checking an unchanged catalog spends none of them, since a `304` is not counted. A first download of a few thousand chapters can use the hour up: Reader stops asking, says the catalog is not available right now, and goes on from where it stopped when you try again after the hour.
+- **File size.** GitHub's API serves files up to 100 MB, and a push with a file over 100 MiB is refused. Chapters, images and shards are all far below that; Reader refuses a larger bundle without asking for it.
+- **Repository size.** Git keeps every version of every file ever pushed, so the repository only grows, and `--prune` frees nothing in its history. GitHub recommends staying under 1 GB, strongly recommends staying under 5 GB, and refuses a push over 2 GB. It also recommends at most 3,000 files in one folder, which a novel with more chapters than that passes. For a catalog that large, or one with many images that change, use S3 storage.
+
 ## Limits
 
 | What | Limit |
@@ -160,7 +202,7 @@ For R2 add `--endpoint-url https://<account>.r2.cloudflarestorage.com`, or for a
 | One chapter | 16 MiB |
 | One image | 32 MiB |
 | Paths | `A-Z a-z 0-9 . _ ~ - /` only, 512 bytes, no empty, `.` or `..` segment |
-| A bundle (`.shadownovel`) a manifest names | 2 GiB |
+| A bundle (`.shadownovel`) a manifest names | 2 GiB, 100 MB on GitHub |
 | Text | title, author and chapter titles 1,024 bytes; description 20,000 bytes; at most 64 tags of 64 bytes; revision 128 bytes of visible ASCII; language 35 bytes of `A-Z a-z 0-9 -` |
 | Access token | 4,096 bytes of RFC 6750 `b64token` characters |
 

@@ -31,6 +31,7 @@ struct AddCatalogSheet: View {
         switch model.access {
         case .web: webFields
         case .s3: CatalogS3Fields(model: model, focus: $focus)
+        case .gitHub: CatalogGitHubFields(model: model, focus: $focus)
         }
         testSection
         SettingsField(label: Text("Name", tableName: "Settings")) {
@@ -100,6 +101,7 @@ struct AddCatalogSheet: View {
     switch access {
     case .web: Text("Web Address", tableName: "Settings")
     case .s3: Text("S3 Storage", tableName: "Settings")
+    case .gitHub: Text("GitHub", tableName: "Settings")
     }
   }
 

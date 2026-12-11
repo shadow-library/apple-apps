@@ -10,6 +10,9 @@ nonisolated enum CatalogField: Hashable, Sendable {
   case folder
   case accessKeyID
   case secretAccessKey
+  case owner
+  case repository
+  case branch
   case token
 
   static func names(_ fields: [CatalogField]) -> String { fields.map(\.name).formatted(.list(type: .and)) }
@@ -24,6 +27,9 @@ nonisolated enum CatalogField: Hashable, Sendable {
     case .folder: String(localized: "Folder in the bucket (optional)", table: "Settings")
     case .accessKeyID: String(localized: "Access key ID", table: "Settings")
     case .secretAccessKey: String(localized: "Secret access key", table: "Settings")
+    case .owner: String(localized: "Owner", table: "Settings")
+    case .repository: String(localized: "Repository", table: "Settings")
+    case .branch: String(localized: "Branch", table: "Settings")
     case .token: String(localized: "Access token", table: "Settings")
     }
   }
@@ -41,6 +47,10 @@ nonisolated struct CatalogFieldIssue: Error, Equatable, Sendable {
 
   static var otherRegion: CatalogFieldIssue {
     CatalogFieldIssue(field: .region, message: String(localized: "Enter the bucket’s region in lowercase, such as eu-west-1. Some services use auto.", table: "Settings"))
+  }
+
+  static var token: CatalogFieldIssue {
+    CatalogFieldIssue(field: .token, message: String(localized: "This doesn’t look like an access token.", table: "Settings"))
   }
 
   static func key(_ field: CatalogField) -> CatalogFieldIssue {

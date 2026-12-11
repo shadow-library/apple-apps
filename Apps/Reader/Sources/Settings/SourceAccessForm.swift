@@ -4,17 +4,20 @@ import ShadowSyncS3
 
 nonisolated struct SourceAccess: Equatable, Sendable {
   let service: S3CatalogLocation.Service?
+  let isGitHub: Bool
   let state: CredentialState
 
   init(url: SourceURL, state: CredentialState) {
     service = S3CatalogLocation.Service(serving: url)
+    isGitHub = GitHubCatalogLocation(serving: url) != nil
     self.state = state
   }
 
-  var offersKinds: Bool { service == nil || state == .token }
+  var offersKinds: Bool { !isGitHub && (service == nil || state == .token) }
 
   var expectedKind: SourceAccessForm.Kind {
-    switch state {
+    if isGitHub { return .token }
+    return switch state {
     case .token: .token
     case .keys: .keys
     case .absent, .damaged, .unavailable: service == nil ? .token : .keys
@@ -74,9 +77,7 @@ nonisolated struct SourceAccessForm: Equatable, Sendable {
   func credential(for access: SourceAccess) throws(CatalogFieldIssue) -> CatalogCredential {
     switch kind(for: access) {
     case .token:
-      guard let token = CatalogTokenInput(token).token else {
-        throw CatalogFieldIssue(field: .token, message: String(localized: "This doesn’t look like an access token.", table: "Settings"))
-      }
+      guard let token = CatalogTokenInput(token).token else { throw .token }
       return .bearer(token)
     case .keys:
       let region = region(for: access)

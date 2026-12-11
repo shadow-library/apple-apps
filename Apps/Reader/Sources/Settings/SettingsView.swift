@@ -171,7 +171,7 @@ extension AboutDisclosure {
       AboutDisclosure(
         id: "catalogs", systemImage: "square.grid.2x2",
         text: LocalizedStringResource(
-          "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added for their lists, novels and covers, with the access token you saved for that catalog, or signed with the storage keys you saved for it; the secret key itself is never sent. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog, and the service that stores it, can see which of its novels and chapters you look at, follow or download, and your network address.",
+          "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added, or the service that stores them, such as GitHub, for their lists, novels and covers, with the access token you saved for that catalog, or signed with the storage keys you saved for it; the secret key itself is never sent. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog, and the service that stores it, can see which of its novels and chapters you look at, follow or download, whose token or keys you use, and your network address.",
           table: "Settings")),
       AboutDisclosure(
         id: "catalog-tokens", systemImage: "key",

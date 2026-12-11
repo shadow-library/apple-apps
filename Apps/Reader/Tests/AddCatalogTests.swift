@@ -61,7 +61,7 @@ struct CatalogAddressTests {
 
   @Test("should have a message for every problem")
   func shouldDescribeEveryProblem() {
-    let problems: [CatalogAddressProblem] = [.empty, .malformed, .unsupportedScheme, .noHost, .insecure, .credentials, .query, .fragment]
+    let problems: [CatalogAddressProblem] = [.empty, .malformed, .unsupportedScheme, .noHost, .insecure, .credentials, .gitHub, .query, .fragment]
     #expect(Set(problems.map(CatalogAddress.message)).count == problems.count)
   }
 

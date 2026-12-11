@@ -20,6 +20,7 @@ enum AddCatalogTest: Equatable {
 enum CatalogAccess: String, CaseIterable {
   case web
   case s3
+  case gitHub = "github"
 }
 
 @Observable
@@ -37,6 +38,9 @@ final class AddCatalogModel {
   }
   var s3 = CatalogS3Form() {
     didSet { if s3 != oldValue { resetTest() } }
+  }
+  var gitHub = CatalogGitHubForm() {
+    didSet { if gitHub != oldValue { resetTest() } }
   }
   private(set) var issue: CatalogFieldIssue?
   private(set) var test = AddCatalogTest.idle
@@ -74,6 +78,7 @@ final class AddCatalogModel {
       switch access {
       case .web: target != nil
       case .s3: s3.missing.isEmpty
+      case .gitHub: gitHub.missing.isEmpty
       }
     return isFilledIn && test != .testing && !isAdding
   }
@@ -82,6 +87,7 @@ final class AddCatalogModel {
     switch access {
     case .web: parsedAddress == .failure(.empty) ? [.address] : []
     case .s3: s3.missing
+    case .gitHub: gitHub.missing
     }
   }
 
@@ -89,7 +95,8 @@ final class AddCatalogModel {
 
   func runTest() {
     guard canTest else { return }
-    issue = s3Issue
+    gitHub = gitHub.spread
+    issue = fieldIssue
     guard let target else { return }
     probe?.cancel()
     test = .testing
@@ -113,6 +120,7 @@ final class AddCatalogModel {
   func forgetSecrets() {
     token = ""
     s3.keys = CatalogKeysInput()
+    gitHub.token = ""
     resetTest()
   }
 
@@ -139,13 +147,17 @@ final class AddCatalogModel {
       guard case .success(let url) = parsedAddress, tokenInput != .invalid else { return nil }
       return CatalogTarget(url: url, credential: tokenInput.token.map(CatalogCredential.bearer))
     case .s3: return try? s3.target()
+    case .gitHub: return try? gitHub.target()
     }
   }
 
-  private var s3Issue: CatalogFieldIssue? {
-    guard access == .s3 else { return nil }
+  private var fieldIssue: CatalogFieldIssue? {
     do throws(CatalogFieldIssue) {
-      _ = try s3.target()
+      switch access {
+      case .web: break
+      case .s3: _ = try s3.target()
+      case .gitHub: _ = try gitHub.target()
+      }
       return nil
     } catch {
       return error
@@ -163,7 +175,7 @@ final class AddCatalogModel {
 }
 
 extension AddCatalogModel: CustomStringConvertible, CustomReflectable {
-  var description: String { "AddCatalogModel(hasAddress: \(!address.isEmpty), hasToken: \(!token.isEmpty), \(s3.keys))" }
+  var description: String { "AddCatalogModel(hasAddress: \(!address.isEmpty), hasToken: \(!token.isEmpty), \(s3.keys), \(gitHub))" }
 
-  var customMirror: Mirror { Mirror(self, children: ["hasAddress": !address.isEmpty, "hasName": !name.isEmpty, "hasToken": !token.isEmpty, "keys": s3.keys]) }
+  var customMirror: Mirror { Mirror(self, children: ["hasAddress": !address.isEmpty, "hasName": !name.isEmpty, "hasToken": !token.isEmpty, "keys": s3.keys, "gitHub": gitHub]) }
 }

@@ -23,6 +23,7 @@ struct SiteImage {
 
 struct SiteNovel {
   var id = "salt-and-static-3f1c"
+  var directory = "novels"
   var title = "Salt & Static"
   var author: String? = "Ines Okafor"
   var tags = ["sci-fi"]
@@ -33,7 +34,7 @@ struct SiteNovel {
   var images: [SiteImage] = []
   var offersBundle = false
 
-  var folder: String { "novels/\(id)" }
+  var folder: String { "\(directory)/\(id)" }
   var manifestPath: String { "\(folder)/novel.json" }
 
   func chapterPath(_ chapter: FixtureChapter) -> String {
@@ -122,6 +123,17 @@ final class UpdateSite: Sendable {
       state.changes.removeAll { $0.id == id }
       return state.changes
     }
+    let feed = try CatalogFixtures.json(UpdatesFeed(changes: changes))
+    server.serve("updates.json", feed, etag: Self.etag(feed))
+  }
+
+  /// As when so many other novels changed since that the feed is full and no longer reaches back to the last check.
+  func crowdFeed() throws {
+    let newest = newestChange ?? Self.firstChange
+    let changes = try (1...UpdatesFeed.capacity).map { offset in
+      UpdatesFeed.Change(id: try ReaderStoreFixture.novel("other-\(offset)"), revision: "rev-1", chapters: 1, atMillis: newest + Int64(offset))
+    }
+    state.withLock { $0.changes = changes }
     let feed = try CatalogFixtures.json(UpdatesFeed(changes: changes))
     server.serve("updates.json", feed, etag: Self.etag(feed))
   }

@@ -38,6 +38,11 @@ public enum CatalogError: ShadowError {
   case wrongRegion
   case bucketNotFound
   case clockSkew
+  case tokenMissing
+  case tokenRejected
+  case repositoryRefused
+  case repositoryNotFound
+  case repositoryMoved
   case unavailable(status: Int, retryAfter: Duration?)
   case unexpectedStatus(Int)
   case crossOriginRedirect
@@ -70,6 +75,11 @@ public enum CatalogError: ShadowError {
     case .wrongRegion: "catalog.wrong_region"
     case .bucketNotFound: "catalog.bucket_not_found"
     case .clockSkew: "catalog.clock_skew"
+    case .tokenMissing: "catalog.token_missing"
+    case .tokenRejected: "catalog.token_rejected"
+    case .repositoryRefused: "catalog.repository_refused"
+    case .repositoryNotFound: "catalog.repository_not_found"
+    case .repositoryMoved: "catalog.repository_moved"
     case .unavailable: "catalog.unavailable"
     case .unexpectedStatus: "catalog.unexpected_status"
     case .crossOriginRedirect: "catalog.cross_origin_redirect"
@@ -104,6 +114,11 @@ public enum CatalogError: ShadowError {
     case .wrongRegion: "The bucket is not in the region saved for this catalog."
     case .bucketNotFound: "The storage service has no bucket with this name at this address."
     case .clockSkew: "This device's clock differs too much from the storage service's clock."
+    case .tokenMissing: "GitHub needs an access token, and none is saved for this catalog on this device."
+    case .tokenRejected: "GitHub does not accept the access token; it may have expired or been revoked."
+    case .repositoryRefused: "GitHub refused to show the repository; the token may lack permission to read its contents."
+    case .repositoryNotFound: "GitHub has no catalog at this repository, branch and folder, or the token cannot see the repository."
+    case .repositoryMoved: "The GitHub repository was renamed or moved, and its new address is not followed."
     case .unavailable(let status, _): "The catalog is unavailable right now (status \(status))."
     case .unexpectedStatus(let status): "The catalog answered with status \(status)."
     case .crossOriginRedirect: "The catalog redirected outside itself, which is refused."

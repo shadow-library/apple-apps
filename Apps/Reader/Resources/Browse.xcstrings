@@ -325,6 +325,46 @@
         }
       }
     },
+    "GitHub doesn’t accept this access token. It may have expired or been revoked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub doesn’t accept this access token. It may have expired or been revoked."
+          }
+        }
+      }
+    },
+    "GitHub found no catalog here. Check the owner, repository, branch and folder, and that the token covers this repository.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub found no catalog here. Check the owner, repository, branch and folder, and that the token covers this repository."
+          }
+        }
+      }
+    },
+    "GitHub needs an access token for this catalog, and none is saved on this device. Add one in Settings, under Sources.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub needs an access token for this catalog, and none is saved on this device. Add one in Settings, under Sources."
+          }
+        }
+      }
+    },
+    "GitHub refused to show this repository. Check that the token may read its contents, or try again later.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub refused to show this repository. Check that the token may read its contents, or try again later."
+          }
+        }
+      }
+    },
     "Hiatus": {
       "localizations": {
         "en": {
@@ -823,6 +863,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "There’s no catalog at this address."
+          }
+        }
+      }
+    },
+    "This GitHub repository was renamed or moved. Add the catalog again under its new address.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This GitHub repository was renamed or moved. Add the catalog again under its new address."
           }
         }
       }

@@ -57,7 +57,7 @@ struct SourceAccessView: View {
     let isInvalid = CatalogTokenInput(form.token) == .invalid
     return CatalogEntryField(
       field: .token, title: Text("Access token", tableName: "Settings"), text: editedForm.token, prompt: Text("Paste a new token", tableName: "Settings"), isSecret: true,
-      problem: isInvalid ? String(localized: "This doesn’t look like an access token.", table: "Settings") : nil, focus: $focus,
+      problem: isInvalid ? CatalogFieldIssue.token.message : nil, focus: $focus,
       identifier: SettingsAccessibilityID.sourceToken, errorIdentifier: SettingsAccessibilityID.sourceTokenError)
   }
 
@@ -128,6 +128,8 @@ struct SourceAccessView: View {
     switch state {
     case .token: Text("A token is saved on this device. It’s never shown or synced.", tableName: "Settings")
     case .keys: Text("Storage keys are saved on this device. They’re never shown or synced.", tableName: "Settings")
+    case .absent where access.isGitHub:
+      Text("No token is saved on this device. GitHub needs one on each device you read this catalog on.", tableName: "Settings")
     case .absent where access.service != nil:
       Text("No keys are saved on this device. A private bucket needs them on each device; a public one needs none.", tableName: "Settings")
     case .absent: Text("No token or keys are saved on this device. Public catalogs need none.", tableName: "Settings")

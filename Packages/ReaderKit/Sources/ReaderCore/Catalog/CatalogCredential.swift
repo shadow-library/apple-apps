@@ -6,6 +6,11 @@ public enum CatalogCredential: Equatable, Sendable {
   case bearer(String)
   case s3(S3Credentials, region: String)
 
+  var token: String? {
+    guard case .bearer(let token) = self else { return nil }
+    return token
+  }
+
   func validate() throws(CatalogError) {
     switch self {
     case .bearer(let token): guard CatalogToken.isValid(token) else { throw .invalidToken }

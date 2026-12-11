@@ -101,6 +101,7 @@ private struct Transfer: Sendable {
       if isIntact(destination) { return destination }
       remove(destination)
     }
+    if let bytes = file.bytes, bytes > requester.origin.maximumFileBytes { throw .tooLarge(file.document, limit: requester.origin.maximumFileBytes) }
     try prepareDirectories()
     defer { if !keepsPartial { discardPartial() } }
     var retried = false

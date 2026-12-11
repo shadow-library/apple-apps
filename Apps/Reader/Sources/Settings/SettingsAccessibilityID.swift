@@ -78,12 +78,19 @@ nonisolated enum SettingsAccessibilityID {
   static let addAddressing = "reader.settings.add-catalog.addressing"
   static let addFolder = "reader.settings.add-catalog.folder"
   static let addFolderError = "reader.settings.add-catalog.folder-error"
+  static let addOwner = "reader.settings.add-catalog.owner"
+  static let addOwnerError = "reader.settings.add-catalog.owner-error"
+  static let addRepository = "reader.settings.add-catalog.repository"
+  static let addRepositoryError = "reader.settings.add-catalog.repository-error"
+  static let addBranch = "reader.settings.add-catalog.branch"
+  static let addBranchError = "reader.settings.add-catalog.branch-error"
   static let addKeyID = "reader.settings.add-catalog.key-id"
   static let addKeyIDError = "reader.settings.add-catalog.key-id-error"
   static let addKeyIDHint = "reader.settings.add-catalog.key-id-hint"
   static let addSecret = "reader.settings.add-catalog.secret-key"
   static let addSecretError = "reader.settings.add-catalog.secret-key-error"
   static let addKeyAdvice = "reader.settings.add-catalog.key-advice"
+  static let addTokenAdvice = "reader.settings.add-catalog.token-advice"
   static let addStillNeeded = "reader.settings.add-catalog.still-needed"
   static let addTest = "reader.settings.add-catalog.test"
   static let addTesting = "reader.settings.add-catalog.testing"
@@ -188,12 +195,19 @@ nonisolated enum SettingsAccessibilityID {
     addAddressing,
     addFolder,
     addFolderError,
+    addOwner,
+    addOwnerError,
+    addRepository,
+    addRepositoryError,
+    addBranch,
+    addBranchError,
     addKeyID,
     addKeyIDError,
     addKeyIDHint,
     addSecret,
     addSecretError,
     addKeyAdvice,
+    addTokenAdvice,
     addStillNeeded,
     addTest,
     addTesting,

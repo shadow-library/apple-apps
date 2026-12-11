@@ -115,7 +115,11 @@ Run on the iPhone, then repeat 4.1 to 4.6 on the iPad (portrait and landscape) a
 | 6.8 | Add Catalog › S3 Storage with a private bucket and a read-only key (`catalog-hosting.md`): first with a bucket name in capitals, then a wrong secret, then the right one. On the Mac too. | The first is named on the Bucket field, which takes the focus; the second is refused as a wrong secret; the third adds. Passwords never offers to save the keys. | |
 | 6.9 | In the same form, type keys, then change the provider, then go to Web Address and back. | The keys are empty after each change; Add is off until a new test passes. | |
 | 6.10 | On the second device, open the S3 catalog under Settings › Sources. | It says no keys are saved here and asks only for the two keys; after saving them, Refresh works. | |
-| 6.11 | The S3 form and a catalog's page with VoiceOver and at the largest Dynamic Type size. | Every field and menu is named, a wrong field's message is read after it, the segmented choices become menus, nothing is cut. | |
+| 6.11 | The S3 and GitHub forms and a catalog's page with VoiceOver and at the largest Dynamic Type size. | Every field and menu is named, a wrong field's message is read after it, the segmented choices become menus, nothing is cut. | |
+| 6.12 | Add Catalog › GitHub with a private repository and a fine-grained, read-only token (`catalog-hosting.md`): paste the folder's address under Repository, then test with a wrong token, then the right one. On the Mac too. | The fields fill in when the field is left; the wrong token is refused as one GitHub doesn't accept; the right one adds. Passwords never offers to save it. | |
+| 6.13 | Refresh the GitHub catalog twice, download a novel, and stop and resume a download of a large one. | The second refresh is quick; the novel opens; the stopped download goes on rather than starting over. | |
+| 6.14 | On the second device, refresh the GitHub catalog before saving a token, then save one. | The refresh says GitHub needs a token and none is saved here; the page asks only for a token; after saving it, Refresh works. | |
+| 6.15 | Rename the repository on GitHub, then refresh. | Reader says it was renamed or moved, and the novels stay. | |
 
 ## 7. Downloads and updates
 

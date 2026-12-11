@@ -37,24 +37,25 @@ struct UpdateHarness {
   var mirror: CatalogMirror { CatalogMirror(store: stores.content) }
   var reads: ContentReads { ContentReads(stores: stores) }
 
-  static func run(_ body: (UpdateHarness) async throws -> Void) async throws {
+  static func run(at url: String = CatalogFixtures.base, _ body: (UpdateHarness) async throws -> Void) async throws {
     let root = try ReaderStoreFixture.temporaryDirectory()
     defer { try? FileManager.default.removeItem(at: root) }
     let stores = try ReaderStores.open(in: try ReaderVault(directory: root))
     let source = ReaderStoreFixture.source
-    _ = try await LibraryWrites(stores: stores, clock: { now }, makeID: { source }).addSource(named: "Public Repository", at: try CatalogFixtures.sourceURL())
+    _ = try await LibraryWrites(stores: stores, clock: { now }, makeID: { source }).addSource(named: "Public Repository", at: try CatalogFixtures.sourceURL(url))
     try await body(UpdateHarness(root: root, stores: stores, site: UpdateSite(), source: source))
   }
 
   var downloads: URL { root.appending(path: "downloads", directoryHint: .isDirectory) }
 
   func engine(
-    space: (any StorageSpace)? = nil, limits: ImportLimits = .standard, at instant: Date = now,
+    space: (any StorageSpace)? = nil, limits: ImportLimits = .standard, at instant: Date = now, through gitHub: GitHubFront? = nil,
+    credentials: (any CatalogCredentials)? = nil,
     checkpoint: @escaping @Sendable (UpdateStage) async throws(UpdateError) -> Void = { _ async throws(UpdateError) in }
   ) -> UpdateEngine {
     UpdateEngine(
-      stores: stores, mirror: mirror, directory: downloads, transport: site.server, downloads: site.server, credentials: nil, space: space, limits: limits,
-      clock: { instant }, checkpoint: checkpoint)
+      stores: stores, mirror: mirror, directory: downloads, transport: gitHub ?? site.server, downloads: gitHub ?? site.server, credentials: credentials, space: space,
+      limits: limits, clock: { instant }, pacer: ManualUptime().pacer(), checkpoint: checkpoint)
   }
 
   /// Imports the novel straight into the content store, as sync or a file import would, leaving the update ledger alone.

@@ -16,6 +16,7 @@ struct CatalogRequester: Sendable {
   let credentials: (any CatalogCredentials)?
   let clock: LibraryClock
   var refusalDeadline: Duration = .seconds(5)
+  var pacer = GitHubPacer.shared
 
   func fetch(
     _ url: URL, headers: [String: String] = [:], document: CatalogDocument, maximumBytes: Int, through transport: any HTTPStreamingTransport
@@ -32,18 +33,20 @@ struct CatalogRequester: Sendable {
     var target = url
     for _ in 0...CatalogLimits.redirects {
       let request = try request(target, headers: headers, credential: credential)
+      try await pace(url, credential: credential)
       let streaming = try await Self.mapping { try await send(request) }
       switch redirect(from: streaming.response, of: target) {
       case .none:
         try checkOrigin(of: streaming.response)
-        if let refusal = try await refusal(of: streaming, credential: credential) { throw refusal }
+        if let refusal = try await refusal(of: streaming, to: url, credential: credential) { throw refusal }
         return streaming
       case .follow(let next):
         target = next
       case .refused(let error):
-        let refusal = try await refusal(of: streaming, credential: credential)
+        let refusal = try await refusal(of: streaming, to: url, credential: credential)
         switch (error, refusal) {
         case (.crossOriginRedirect, .wrongRegion?): throw .wrongRegion
+        case (.crossOriginRedirect, .repositoryMoved?): throw .repositoryMoved
         case (.crossOriginRedirect, _): throw error
         default: throw refusal ?? error
         }
@@ -73,10 +76,11 @@ struct CatalogRequester: Sendable {
 
   func request(_ url: URL, headers: [String: String], credential: CatalogCredential?) throws(CatalogError) -> URLRequest {
     guard origin.admits(url) else { throw .crossOriginRedirect }
+    if origin.gitHub != nil, credential?.token == nil { throw .tokenMissing }
     var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.timeout)
     request.httpMethod = "GET"
     request.httpShouldHandleCookies = false
-    for (field, value) in Self.headers.merging(headers, uniquingKeysWith: { $1 }) { request.setValue(value, forHTTPHeaderField: field) }
+    for (field, value) in [Self.headers, origin.headers, headers].joined() { request.setValue(value, forHTTPHeaderField: field) }
     guard let credential else { return request }
     return try credential.authorize(request, at: clock())
   }
@@ -135,8 +139,22 @@ struct CatalogRequester: Sendable {
     return origin.admits(target) ? .follow(target) : .refused(.crossOriginRedirect)
   }
 
-  /// The body is the server's, so only its `Code` is used and nothing of it is kept.
-  private func refusal(of streaming: HTTPStreamingResponse, credential: CatalogCredential?) async throws(CatalogError) -> CatalogError? {
+  private func pace(_ url: URL, credential: CatalogCredential?) async throws(CatalogError) {
+    guard origin.gitHub != nil, let token = credential?.token else { return }
+    try await Self.mapping { try await pacer.admit(token: token, to: origin.base, isIndex: url == origin.index) }
+  }
+
+  /// The body is the server's, so only an S3 error's `Code` is used and nothing of it is kept.
+  private func refusal(of streaming: HTTPStreamingResponse, to url: URL, credential: CatalogCredential?) async throws(CatalogError) -> CatalogError? {
+    if origin.gitHub != nil, let token = credential?.token {
+      let isIndex = url == origin.index
+      if let error = GitHubRefusal.error(of: streaming.response, isIndex: isIndex, at: clock()) {
+        await pacer.hold(token: token, to: origin.base, after: error)
+        return error
+      }
+      if isIndex, streaming.response.statusCode < 400 { await pacer.release(token: token, to: origin.base) }
+      return nil
+    }
     guard case .s3 = credential else { return nil }
     let response = streaming.response
     guard (response.statusCode >= 400 && response.statusCode != 416) || Self.redirectStatuses.contains(response.statusCode) else { return nil }
@@ -186,6 +204,6 @@ struct CatalogRequester: Sendable {
   /// A transport that follows redirects itself reports where it ended up; one that left the origin has already gone there, so nothing it returned is used.
   private func checkOrigin(of response: HTTPURLResponse) throws(CatalogError) {
     guard let url = response.url else { return }
-    guard origin.contains(url) else { throw .crossOriginRedirect }
+    guard origin.gitHub == nil ? origin.contains(url) : origin.admits(url) else { throw .crossOriginRedirect }
   }
 }

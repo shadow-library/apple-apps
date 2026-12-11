@@ -11,7 +11,7 @@ struct SourcesView: View {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         content
         Text(
-          "A catalog is a website or a storage bucket that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain and are never synced.",
+          "A catalog is a website, a storage bucket or a GitHub repository that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain and are never synced.",
           tableName: "Settings"
         )
         .shadowFont(.footnote)

@@ -8,6 +8,7 @@ nonisolated enum CatalogAddressProblem: String, Error, Equatable, Sendable {
   case noHost
   case insecure
   case credentials
+  case gitHub
   case query
   case fragment
 }
@@ -25,6 +26,7 @@ nonisolated enum CatalogAddress {
     guard scheme == "https" || scheme == "http" else { return .failure(.unsupportedScheme) }
     guard let host = components.host?.lowercased(), !host.isEmpty else { return .failure(.noHost) }
     guard components.user == nil, components.password == nil else { return .failure(.credentials) }
+    guard GitHubAddress(trimmed) == nil else { return .failure(.gitHub) }
     guard components.query == nil else { return .failure(.query) }
     guard components.fragment == nil else { return .failure(.fragment) }
     let bareHost = host.hasPrefix("[") && host.hasSuffix("]") ? String(host.dropFirst().dropLast()) : host
@@ -57,6 +59,7 @@ nonisolated enum CatalogAddress {
     case .noHost: String(localized: "The address needs a server name, like catalog.example.com.", table: "Settings")
     case .insecure: String(localized: "A catalog must use https://. Plain http:// works only for a catalog on this computer.", table: "Settings")
     case .credentials: String(localized: "Leave the user name and password out of the address. Put an access token in its own field.", table: "Settings")
+    case .gitHub: String(localized: "This is a GitHub repository. Choose GitHub above and paste the address under Repository.", table: "Settings")
     case .query: String(localized: "Leave out the part after “?”. A catalog’s address is only its location.", table: "Settings")
     case .fragment: String(localized: "Leave out the part after “#”. A catalog’s address is only its location.", table: "Settings")
     }

@@ -450,6 +450,28 @@ struct SourcesModelTests {
     #expect(model.accessForm(of: source) == SourceAccessForm())
   }
 
+  @Test("should keep each catalog's typed access apart, and drop it when its page goes away or the catalog is removed")
+  func shouldKeepAccessFormsApart() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    let model = SourcesModel(service: harness.service())
+    let sources = [try await harness.addSource(), try await harness.addSource(at: Self.otherAddress), try await harness.addSource(at: "https://third.example.org/")]
+    model.edit(Self.typed(), of: sources[0])
+    model.edit(Self.typed(.keys), of: sources[1])
+    #expect(model.accessForm(of: sources[0]) == Self.typed())
+    #expect(model.accessForm(of: sources[1]) == Self.typed(.keys))
+    #expect(model.accessForm(of: sources[2]) == SourceAccessForm())
+
+    model.forgetAccessForm(of: sources[0])
+    #expect(model.accessForm(of: sources[0]) == SourceAccessForm())
+    #expect(model.accessForm(of: sources[1]) == Self.typed(.keys))
+
+    model.edit(Self.typed(), of: sources[0])
+    #expect(await model.remove(try await harness.summary(sources[1])))
+    #expect(model.accessForm(of: sources[1]) == SourceAccessForm())
+    #expect(model.accessForm(of: sources[0]) == Self.typed())
+  }
+
   @Test("should keep what was saved when the keychain refuses a replacement")
   func shouldReportARefusedReplacement() async throws {
     let harness = try CatalogHarness()

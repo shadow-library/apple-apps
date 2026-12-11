@@ -89,7 +89,7 @@ nonisolated final class CatalogSite: Sendable {
     }
   }
 
-  func answer(under base: String) { routes.state.withLock { $0.bases.append(base) } }
+  func answer(under base: String, query: String = "") { routes.state.withLock { $0.bases.append((base, query)) } }
 
   var authorizations: [String?] { routes.state.withLock { $0.authorizations } }
 
@@ -182,7 +182,7 @@ nonisolated private final class SiteRoutes: Sendable {
     var isOffline = false
     var authorizations: [String?] = []
     var paths: [String] = []
-    var bases = [CatalogSite.base]
+    var bases = [(base: CatalogSite.base, query: "")]
     var held: Set<String> = []
   }
 
@@ -190,7 +190,8 @@ nonisolated private final class SiteRoutes: Sendable {
 
   func answer(_ request: URLRequest) async throws -> (status: Int, body: Data, headers: [String: String]) {
     let text = request.url?.absoluteString ?? ""
-    let path = state.withLock({ $0.bases }).first(where: { text.hasPrefix($0) }).map { String(text.dropFirst($0.count)) } ?? text
+    let served = state.withLock { $0.bases }.first { text.hasPrefix($0.base) && text.hasSuffix($0.query) }
+    let path = served.map { String(text.dropFirst($0.base.count).dropLast($0.query.count)) } ?? text
     let found = try state.withLock { state throws -> Route? in
       if state.isOffline { throw URLError(.notConnectedToInternet) }
       state.authorizations.append(request.value(forHTTPHeaderField: "Authorization"))

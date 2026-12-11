@@ -75,12 +75,12 @@
         }
       }
     },
-    "A catalog is a website or a storage bucket that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain and are never synced.": {
+    "A catalog is a website, a storage bucket or a GitHub repository that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain and are never synced.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A catalog is a website or a storage bucket that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain and are never synced."
+            "value": "A catalog is a website, a storage bucket or a GitHub repository that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain and are never synced."
           }
         }
       }
@@ -111,6 +111,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "A folder uses only letters, digits, dots, hyphens and underscores, separated by slashes."
+          }
+        }
+      }
+    },
+    "A folder uses only letters, digits, dots, hyphens, underscores and tildes (~), separated by slashes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A folder uses only letters, digits, dots, hyphens, underscores and tildes (~), separated by slashes."
           }
         }
       }
@@ -301,6 +311,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Appearance"
+          }
+        }
+      }
+    },
+    "Branch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch"
           }
         }
       }
@@ -525,12 +545,32 @@
         }
       }
     },
+    "Enter the repository’s name, or paste its address from github.com.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the repository’s name, or paste its address from github.com."
+          }
+        }
+      }
+    },
     "Enter the service’s address, such as https://s3.example.com, with no bucket or path. An IP address needs path-style.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Enter the service’s address, such as https://s3.example.com, with no bucket or path. An IP address needs path-style."
+          }
+        }
+      }
+    },
+    "Enter the user or organization the repository belongs to, as it appears in the repository’s address.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the user or organization the repository belongs to, as it appears in the repository’s address."
           }
         }
       }
@@ -565,6 +605,16 @@
         }
       }
     },
+    "Folder in the repository (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder in the repository (optional)"
+          }
+        }
+      }
+    },
     "Followed novels": {
       "localizations": {
         "en": {
@@ -581,6 +631,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "For novels you’re reading"
+          }
+        }
+      }
+    },
+    "GitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub"
           }
         }
       }
@@ -715,6 +775,16 @@
         }
       }
     },
+    "Name or address": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name or address"
+          }
+        }
+      }
+    },
     "No catalogs yet": {
       "localizations": {
         "en": {
@@ -731,6 +801,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No keys are saved on this device. A private bucket needs them on each device; a public one needs none."
+          }
+        }
+      }
+    },
+    "No token is saved on this device. GitHub needs one on each device you read this catalog on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No token is saved on this device. GitHub needs one on each device you read this catalog on."
           }
         }
       }
@@ -851,6 +931,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Other"
+          }
+        }
+      }
+    },
+    "Owner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Owner"
           }
         }
       }
@@ -981,6 +1071,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove this catalog?"
+          }
+        }
+      }
+    },
+    "Repository": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repository"
           }
         }
       }
@@ -1245,6 +1345,26 @@
         }
       }
     },
+    "This is a GitHub repository. Choose GitHub above and paste the address under Repository.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a GitHub repository. Choose GitHub above and paste the address under Repository."
+          }
+        }
+      }
+    },
+    "This isn’t a branch name. Most repositories use main.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This isn’t a branch name. Most repositories use main."
+          }
+        }
+      }
+    },
     "This isn’t a web address.": {
       "localizations": {
         "en": {
@@ -1291,6 +1411,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Updates"
+          }
+        }
+      }
+    },
+    "Use a fine-grained token that covers only this repository, with Contents set to Read-only and an expiration date.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a fine-grained token that covers only this repository, with Contents set to Read-only and an expiration date."
           }
         }
       }
@@ -1385,12 +1515,12 @@
         }
       }
     },
-    "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added for their lists, novels and covers, with the access token you saved for that catalog, or signed with the storage keys you saved for it; the secret key itself is never sent. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog, and the service that stores it, can see which of its novels and chapters you look at, follow or download, and your network address.": {
+    "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added, or the service that stores them, such as GitHub, for their lists, novels and covers, with the access token you saved for that catalog, or signed with the storage keys you saved for it; the secret key itself is never sent. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog, and the service that stores it, can see which of its novels and chapters you look at, follow or download, whose token or keys you use, and your network address.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added for their lists, novels and covers, with the access token you saved for that catalog, or signed with the storage keys you saved for it; the secret key itself is never sent. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog, and the service that stores it, can see which of its novels and chapters you look at, follow or download, and your network address."
+            "value": "When you browse, refresh, check for updates or download, Shadow Reader asks the catalogs you added, or the service that stores them, such as GitHub, for their lists, novels and covers, with the access token you saved for that catalog, or signed with the storage keys you saved for it; the secret key itself is never sent. Your reading progress, bookmarks and notes are never sent to a catalog. A catalog, and the service that stores it, can see which of its novels and chapters you look at, follow or download, whose token or keys you use, and your network address."
           }
         }
       }

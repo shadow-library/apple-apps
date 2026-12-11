@@ -48,6 +48,7 @@ public actor UpdateEngine {
   private let credentials: (any CatalogCredentials)?
   private let space: (any StorageSpace)?
   private let clock: LibraryClock
+  private let pacer: GitHubPacer
   private let checkpoint: @Sendable (UpdateStage) async throws(UpdateError) -> Void
   private var running = Set<NovelID>()
   private(set) var activity = [NovelID: UpdateActivity]()
@@ -67,14 +68,14 @@ public actor UpdateEngine {
   ) {
     self.init(
       stores: stores, mirror: mirror, directory: directory, transport: transport, downloads: downloads, credentials: credentials, space: space, limits: limits,
-      clock: clock
+      clock: clock, pacer: .shared
     ) { _ async throws(UpdateError) in }
   }
 
   init(
     stores: ReaderStores, mirror: CatalogMirror, directory: URL, transport: any HTTPStreamingTransport, downloads: any DownloadTransport,
     credentials: (any CatalogCredentials)?, space: (any StorageSpace)?, limits: ImportLimits, clock: @escaping LibraryClock,
-    checkpoint: @escaping @Sendable (UpdateStage) async throws(UpdateError) -> Void
+    pacer: GitHubPacer, checkpoint: @escaping @Sendable (UpdateStage) async throws(UpdateError) -> Void
   ) {
     self.stores = stores
     self.mirror = mirror
@@ -84,6 +85,7 @@ public actor UpdateEngine {
     self.credentials = credentials
     self.space = space
     self.clock = clock
+    self.pacer = pacer
     self.checkpoint = checkpoint
     ledger = UpdateLedger(store: stores.content)
     planner = UpdatePlanner(stores: stores, limits: limits)
@@ -282,8 +284,12 @@ public actor UpdateEngine {
     let failures: [UpdateFailure]
   }
 
-  private func checkSource(_ source: SourceRecord, works: [FollowedWork], snapshot: UpdateLedgerSnapshot) async throws(UpdateError) -> SourceCheck {
-    let refresh = CatalogRefresh(client: try client(for: source), mirror: mirror)
+  /// A manifest missing because the catalog was published again meanwhile starts the check over once; if that happens again, the check is held back.
+  private func checkSource(
+    _ source: SourceRecord, works: [FollowedWork], snapshot: UpdateLedgerSnapshot, startsOver: Bool = true
+  ) async throws(UpdateError) -> SourceCheck {
+    let client = try client(for: source)
+    let refresh = CatalogRefresh(client: client, mirror: mirror)
     _ = try await mirrored { () async throws(CatalogError) in try await refresh.run() }
     let feed = try await mirrored { () async throws(CatalogError) in try await refresh.updates() }
     let state = try await mirrored { () async throws(CatalogError) in try await mirror.state(of: source.id) }
@@ -327,8 +333,13 @@ public actor UpdateEngine {
         candidates.append(UpdateCandidate(work: work, manifest: manifest, entry: entry))
       } catch {
         if error.isCancellation { throw .cancelled }
-        if error.holdsBackCheck { blocked = true }
-        let reported: UpdateError = error.isGone ? .notInCatalog(novel) : error
+        var isSuperseded = false
+        if case .catalog(.notFound) = error, client.origin.hidesLostAccess {
+          isSuperseded = try await mirrored { () async throws(CatalogError) in try await !client.stillServes(state.index, validator: state.indexValidator) }
+        }
+        if isSuperseded, startsOver { return try await checkSource(source, works: works, snapshot: snapshot, startsOver: false) }
+        if isSuperseded || error.holdsBackCheck { blocked = true }
+        let reported: UpdateError = error.isGone && !isSuperseded ? .notInCatalog(novel) : error
         failures.append(UpdateFailure(source: source.id, novel: novel, error: reported))
         results[novel] = .some(reported.code)
       }
@@ -661,7 +672,9 @@ public actor UpdateEngine {
 
   private func client(for source: SourceRecord) throws(UpdateError) -> CatalogClient {
     do {
-      return try CatalogClient(source: source.id, url: source.url, transport: transport, credentials: credentials, clock: clock)
+      let origin = try CatalogOrigin(source.url)
+      let requester = CatalogRequester(source: source.id, origin: origin, credentials: credentials, clock: clock, pacer: pacer)
+      return CatalogClient(requester: requester, transport: transport)
     } catch {
       throw UpdateError(error)
     }
