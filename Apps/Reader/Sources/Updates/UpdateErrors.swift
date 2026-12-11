@@ -16,7 +16,8 @@ enum UpdateErrors {
 
   /// The words for a saved check failure that trying again cannot mend; the update ledger keeps only its code.
   static func advice(forCode code: String) -> String? {
-    code == CatalogError.credentialForAnotherAddress.code ? CatalogErrors.headline(.credentialForAnotherAddress) : nil
+    guard code == CatalogError.credentialForAnotherAddress.code else { return nil }
+    return String(localized: "\(CatalogErrors.headline(.credentialForAnotherAddress)) Code: \(code)", table: "Updates")
   }
 
   static func headline(_ error: UpdateError) -> String {

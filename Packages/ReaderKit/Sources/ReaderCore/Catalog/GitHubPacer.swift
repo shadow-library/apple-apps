@@ -33,16 +33,18 @@ actor GitHubPacer {
     return { ContinuousClock.now - start }
   }
 
-  func admit(token: String, to catalog: URL, isIndex: Bool) async throws {
-    let holders = [Holder(token: token.hashValue)] + (isIndex ? [] : [Holder(token: token.hashValue, catalog: catalog)])
+  /// Reads the token again after every wait, so one removed or replaced meanwhile is never sent, and books nothing for a request without one.
+  func admit(to catalog: URL, isIndex: Bool, reading savedToken: @Sendable () throws -> String) async throws -> String {
     while true {
       try Task.checkCancellation()
+      let token = try savedToken()
+      let holders = [Holder(token: token.hashValue)] + (isIndex ? [] : [Holder(token: token.hashValue, catalog: catalog)])
       let now = now()
       if let refusal = holders.compactMap({ refusals[$0] }).first(where: { $0.until > now }) { throw refusal.error.waiting(refusal.until - now) }
       let wait = booked - now - Self.interval * (Self.burst - 1)
       guard wait > .zero else {
         booked = max(booked, now) + Self.interval
-        return
+        return token
       }
       try await sleep(wait)
     }

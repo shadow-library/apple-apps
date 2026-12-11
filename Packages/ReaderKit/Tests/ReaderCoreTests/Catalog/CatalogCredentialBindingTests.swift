@@ -277,6 +277,57 @@ struct CatalogCredentialBindingTests {
     #expect(server.requests.count == 3)
   }
 
+  private enum Change: String, CaseIterable {
+    case removed, movedElsewhere, replaced, replacedByAHeldToken
+
+    var refusal: String? {
+      switch self {
+      case .removed: "catalog.token_missing"
+      case .movedElsewhere: CatalogCredentialBindingTests.elsewhere
+      case .replaced: nil
+      case .replacedByAHeldToken: "catalog.token_rejected"
+      }
+    }
+  }
+
+  @Test func shouldReadTheTokenAgainOnceGitHubsPacerHasWaited() async throws {
+    for change in Change.allCases {
+      let server = CatalogServer()
+      server.serve("index.json", try F.index([]))
+      let front = GitHubFront(server)
+      let address = try F.sourceURL(GitHubFront.address)
+      let elsewhere = try F.sourceURL("https://github.com/ines/essays/tree/main/")
+      let base = try CatalogOrigin(address).base
+      let credentials = KeychainCatalogCredentials(store: InMemorySecureStore())
+      try credentials.save(.bearer("0ld"), for: F.source, at: address)
+      let uptime = ManualUptime()
+      let waits = Mutex(0)
+      let pacer = GitHubPacer(
+        now: { uptime.now },
+        sleep: { duration in
+          uptime.advance(by: duration)
+          waits.withLock { $0 += 1 }
+          switch change {
+          case .removed: try credentials.remove(for: F.source)
+          case .movedElsewhere: try credentials.save(.bearer("0ld"), for: F.source, at: elsewhere)
+          case .replaced, .replacedByAHeldToken: try credentials.save(.bearer("n3w"), for: F.source, at: address)
+          }
+        })
+      if change == .replacedByAHeldToken { await pacer.hold(token: "n3w", to: base, after: .tokenRejected) }
+      for _ in 0..<GitHubPacer.burst { try await pacer.admit(token: "other", to: base, isIndex: true) }
+      var requester = try F.client(front, url: GitHubFront.address, credentials: credentials).requester
+      requester.pacer = pacer
+      let client = CatalogClient(requester: requester, transport: front)
+
+      #expect(await CatalogClientTests.error { try await client.fetchIndex(validator: nil) }?.code == change.refusal, "\(change)")
+      #expect(front.requests.map { $0.value(forHTTPHeaderField: "Authorization") } == (change == .replaced ? ["Bearer n3w"] : []), "\(change)")
+      #expect(waits.withLock { $0 } == 1)
+      guard change != .replaced else { continue }
+      try await pacer.admit(token: "other", to: base, isIndex: true)
+      #expect(waits.withLock { $0 } == 1, "\(change): a request never sent books no slot")
+    }
+  }
+
   @Test func shouldNeitherWaitForNorHoldGitHubsPacerOverACredentialForAnotherAddress() async throws {
     let server = CatalogServer()
     server.serve("index.json", try F.index([]))

@@ -31,9 +31,8 @@ struct CatalogRequester: Sendable {
   ) async throws(CatalogError) -> HTTPStreamingResponse {
     var target = url
     for _ in 0...CatalogLimits.redirects {
-      let credential = try credentials?.credential(for: source, at: origin.address)
+      let credential = try await credential(for: url)
       let request = try request(target, headers: headers, credential: credential)
-      try await pace(url, credential: credential)
       let streaming = try await Self.mapping { try await send(request) }
       switch redirect(from: streaming.response, of: target) {
       case .none:
@@ -76,7 +75,6 @@ struct CatalogRequester: Sendable {
 
   func request(_ url: URL, headers: [String: String], credential: CatalogCredential?) throws(CatalogError) -> URLRequest {
     guard origin.admits(url) else { throw .crossOriginRedirect }
-    if origin.gitHub != nil, credential?.token == nil { throw .tokenMissing }
     var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.timeout)
     request.httpMethod = "GET"
     request.httpShouldHandleCookies = false
@@ -139,9 +137,19 @@ struct CatalogRequester: Sendable {
     return origin.admits(target) ? .follow(target) : .refused(.crossOriginRedirect)
   }
 
-  private func pace(_ url: URL, credential: CatalogCredential?) async throws(CatalogError) {
-    guard origin.gitHub != nil, let token = credential?.token else { return }
-    try await Self.mapping { try await pacer.admit(token: token, to: origin.base, isIndex: url == origin.index) }
+  private func credential(for url: URL) async throws(CatalogError) -> CatalogCredential? {
+    guard origin.gitHub != nil else { return try savedCredential() }
+    return .bearer(
+      try await Self.mapping {
+        try await pacer.admit(to: origin.base, isIndex: url == origin.index) {
+          guard let token = try savedCredential()?.token else { throw CatalogError.tokenMissing }
+          return token
+        }
+      })
+  }
+
+  private func savedCredential() throws(CatalogError) -> CatalogCredential? {
+    try credentials?.credential(for: source, at: origin.address)
   }
 
   /// The body is the server's, so only an S3 error's `Code` is used and nothing of it is kept.

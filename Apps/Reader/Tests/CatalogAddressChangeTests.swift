@@ -164,6 +164,47 @@ struct CatalogAddressChangeTests {
     #expect(model.refreshFailures[source] == nil)
   }
 
+  @Test("should drop the old address's refresh failure when the address changes and the saved state does not")
+  func shouldDropAFailureOfTheOldAddress() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    harness.site.fail("index.json")
+    let source = try await harness.addSource()
+    let here = try await harness.summary(source)
+    let model = SourcesModel(service: harness.service())
+    await model.loadFacts(here)
+    await model.refresh(here)
+    await model.loadFacts(here)
+    #expect(model.refreshFailures[source]?.detail == "catalog.unavailable")
+
+    try await harness.moveSource(source, to: Self.moved)
+    await model.loadFacts(try await harness.summary(source))
+    #expect(model.credentials[source] == .absent)
+    #expect(model.refreshFailures[source] == nil)
+  }
+
+  @Test("should not show a refresh failure that arrives after the address it was for has changed")
+  func shouldDropALateFailureOfTheOldAddress() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    harness.site.fail("index.json")
+    harness.site.hold("index.json")
+    let source = try await harness.addSource()
+    let model = SourcesModel(service: harness.service())
+    let observer = Task { await model.observe() }
+    defer { observer.cancel() }
+    try await LibraryHarness.eventually { model.source(source) != nil }
+    let here = try #require(model.source(source))
+    let refresh = Task { await model.refresh(here) }
+    try await LibraryHarness.eventually { harness.site.requests(to: "index.json") == 1 }
+    try await harness.moveSource(source, to: Self.moved)
+    try await LibraryHarness.eventually { model.source(source)?.url.text == Self.moved }
+    harness.site.release("index.json")
+    await refresh.value
+    #expect(model.refreshFailures[source] == nil)
+    #expect(model.refreshing.isEmpty)
+  }
+
   @Test("should neither show nor save under a new address what was typed under the old one")
   func shouldKeepWhatWasTypedToItsAddress() async throws {
     let harness = try CatalogHarness()
@@ -203,7 +244,7 @@ struct CatalogAddressChangeTests {
     #expect(presented.detail == Self.elsewhere)
     #expect(presented.headline.contains("for another address") && presented.headline.contains("Settings"))
     #expect(UpdateErrors.presented(UpdateError.catalog(.credentialForAnotherAddress)) == presented)
-    #expect(UpdateErrors.advice(forCode: Self.elsewhere) == presented.headline)
+    #expect(UpdateErrors.advice(forCode: Self.elsewhere) == "\(presented.headline) Code: \(Self.elsewhere)")
     #expect(UpdateErrors.advice(forCode: "catalog.unavailable") == nil)
   }
 

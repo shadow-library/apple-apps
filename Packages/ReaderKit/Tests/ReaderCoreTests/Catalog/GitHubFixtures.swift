@@ -80,6 +80,12 @@ final class GitHubFront: HTTPStreamingTransport, DownloadTransport {
   }
 }
 
+extension GitHubPacer {
+  func admit(token: String, to catalog: URL, isIndex: Bool) async throws {
+    _ = try await admit(to: catalog, isIndex: isIndex) { token }
+  }
+}
+
 /// A clock that moves only when something sleeps on it.
 final class ManualUptime: Sendable {
   private let state = Mutex<(now: Duration, slept: [Duration])>((.zero, []))

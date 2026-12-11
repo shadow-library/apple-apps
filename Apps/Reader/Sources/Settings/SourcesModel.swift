@@ -10,7 +10,6 @@ nonisolated struct SourceFacts: Equatable, Sendable {
 
 @Observable
 final class SourcesModel {
-  /// What is typed belongs to the address it was typed under, so it is gone once the source has another.
   private struct AccessDraft {
     let address: SourceURL
     var form: SourceAccessForm
@@ -22,6 +21,7 @@ final class SourcesModel {
   var failure: PresentedError?
   private(set) var facts: [UUID: SourceFacts] = [:]
   private(set) var credentials: [UUID: CredentialState] = [:]
+  private var addresses: [UUID: SourceURL] = [:]
   private var drafts: [UUID: AccessDraft] = [:]
   private(set) var refreshing: Set<UUID> = []
   private(set) var refreshFailures: [UUID: PresentedError] = [:]
@@ -43,8 +43,7 @@ final class SourcesModel {
   }
 
   func loadFacts(_ source: CatalogSourceSummary) async {
-    if let draft = drafts[source.id], draft.address != source.url { drafts[source.id] = nil }
-    show(service.credentialState(of: source), for: source.id)
+    reload(source)
     guard let index = try? await service.index(of: source.id) else { return }
     facts[source.id] = SourceFacts(count: index.count, contact: index.contact)
   }
@@ -59,7 +58,9 @@ final class SourcesModel {
       await loadFacts(current(source))
     } catch {
       guard !CatalogErrors.isCancellation(error) else { return }
-      show(service.credentialState(of: current(source)), for: source.id)
+      let now = current(source)
+      reload(now)
+      guard now.url == source.url else { return }
       refreshFailures[source.id] = CatalogErrors.presented(error)
     }
   }
@@ -90,6 +91,13 @@ final class SourcesModel {
   /// Sync may have changed the address while a refresh ran.
   private func current(_ source: CatalogSourceSummary) -> CatalogSourceSummary {
     self.source(source.id) ?? source
+  }
+
+  private func reload(_ source: CatalogSourceSummary) {
+    if drafts[source.id]?.address != source.url { drafts[source.id] = nil }
+    if addresses[source.id] != source.url { refreshFailures[source.id] = nil }
+    addresses[source.id] = source.url
+    show(service.credentialState(of: source), for: source.id)
   }
 
   /// The state decides which fields are on screen, so what was typed for the last one would stay unseen in the form, and the last failure may no longer hold.
@@ -129,6 +137,7 @@ final class SourcesModel {
       try await service.remove(source.id)
       facts[source.id] = nil
       credentials[source.id] = nil
+      addresses[source.id] = nil
       drafts[source.id] = nil
       refreshFailures[source.id] = nil
       return true

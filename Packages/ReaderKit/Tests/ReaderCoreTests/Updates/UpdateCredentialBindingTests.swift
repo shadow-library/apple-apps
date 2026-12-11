@@ -79,6 +79,37 @@ struct UpdateCredentialBindingTests {
     }
   }
 
+  @Test func shouldHoldTheCheckBackWhenTheCredentialIsForAnotherAddressByTheTimeAManifestIsRead() async throws {
+    try await UpdateHarness.run(at: GitHubFront.address) { harness in
+      let front = GitHubFront(harness.site.server)
+      let credentials = try Self.saved(.gitHub, for: harness)
+      let engine = harness.engine(through: front, credentials: credentials)
+      let novel = SiteNovel()
+      try harness.site.publish([novel])
+      try await harness.followAndDownload(novel, through: engine)
+      _ = try await engine.check()
+      let before = try #require(try await engine.ledger.snapshot().sources[harness.source]?.checkedThrough)
+      try harness.site.publish([novel.with { $0.revision = "rev-2" }])
+
+      let source = harness.source
+      let here = try CatalogFixtures.sourceURL(GitHubFront.address)
+      let elsewhere = try CatalogFixtures.sourceURL(Kind.gitHub.moved)
+      front.onArrival(of: "updates.json") { try credentials.save(.bearer("n3w"), for: source, at: elsewhere) }
+      let asked = front.paths().count
+      let report = try await engine.check()
+      #expect(Array(front.paths().dropFirst(asked)).last == "updates.json")
+      #expect(report.failures.map(\.error.code) == [Self.elsewhere])
+      #expect(report.failures.map(\.novel) == [try ReaderStoreFixture.novel(novel.id)])
+      #expect(report.available.isEmpty)
+      #expect(try await engine.ledger.snapshot().sources[source]?.checkedThrough == before)
+      #expect(try await engine.workStatuses().allSatisfy { !$0.isNotInCatalog })
+
+      try credentials.save(.bearer("again"), for: source, at: here)
+      #expect(try await engine.check().available.map(\.revision) == ["rev-2"])
+      #expect(try await engine.ledger.snapshot().sources[source]?.checkedThrough == harness.site.newestChange)
+    }
+  }
+
   @Test func shouldReadTheNewAddressOnceACredentialIsSavedForIt() async throws {
     try await UpdateHarness.run { harness in
       let credentials = try Self.saved(.token, for: harness)
