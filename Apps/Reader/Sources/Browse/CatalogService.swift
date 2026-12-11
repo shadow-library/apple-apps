@@ -21,15 +21,20 @@ nonisolated struct CatalogSourceSummary: Equatable, Identifiable, Sendable {
 }
 
 nonisolated struct ProbeCredentials: CatalogCredentials, CustomStringConvertible {
-  let credential: CatalogCredential?
+  private let typed: BoundCatalogCredential?
 
-  func credential(for source: UUID) throws(CatalogError) -> CatalogCredential? { credential }
+  init(_ target: CatalogTarget) {
+    typed = target.credential.map { BoundCatalogCredential($0, to: target.url) }
+  }
 
-  var description: String { credential == nil ? "ProbeCredentials(none)" : "ProbeCredentials(redacted)" }
+  func credential(for source: UUID, at address: SourceURL) throws(CatalogError) -> CatalogCredential? { try typed?.credential(for: address) }
+
+  var description: String { typed == nil ? "ProbeCredentials(none)" : "ProbeCredentials(redacted)" }
 }
 
 nonisolated protocol CatalogCredentialStore: CatalogCredentials {
-  func save(_ credential: CatalogCredential, for source: UUID) throws(CatalogError)
+  func peek(for source: UUID, at address: SourceURL) throws(CatalogError) -> CatalogCredential?
+  func save(_ credential: CatalogCredential, for source: UUID, at address: SourceURL) throws(CatalogError)
   func remove(for source: UUID) throws(CatalogError)
 }
 
@@ -39,6 +44,7 @@ nonisolated enum CredentialState: Equatable, Sendable {
   case absent
   case token
   case keys(region: String)
+  case elsewhere
   case damaged
   case unavailable
 
@@ -51,13 +57,17 @@ nonisolated enum CredentialState: Equatable, Sendable {
   }
 
   init(_ error: CatalogError) {
-    if case .credentials(.decoding) = error { self = .damaged } else { self = .unavailable }
+    switch error {
+    case .credentialForAnotherAddress: self = .elsewhere
+    case .credentials(.decoding): self = .damaged
+    default: self = .unavailable
+    }
   }
 
   var isPrivate: Bool {
     switch self {
     case .token, .keys: true
-    case .absent, .damaged, .unavailable: false
+    case .absent, .elsewhere, .damaged, .unavailable: false
     }
   }
 }
@@ -110,7 +120,7 @@ nonisolated struct CatalogService: Sendable {
   }
 
   func probe(_ target: CatalogTarget) async throws(CatalogError) -> CatalogIndex {
-    let client = try makeClient(UUID(), target.url, ProbeCredentials(credential: target.credential))
+    let client = try makeClient(UUID(), target.url, ProbeCredentials(target))
     switch try await client.fetchIndex(validator: nil) {
     case .fetched(let index, _): return index
     case .notModified: throw .unexpectedStatus(304)
@@ -129,7 +139,7 @@ nonisolated struct CatalogService: Sendable {
     let id = try await writes.addSource(named: name, at: target.url)
     guard let credential = target.credential else { return id }
     do {
-      try credentials.save(credential, for: id)
+      try credentials.save(credential, for: id, at: target.url)
     } catch {
       try? await writes.removeSource(id)
       throw error
@@ -141,17 +151,17 @@ nonisolated struct CatalogService: Sendable {
     try await writes.renameSource(source, to: name)
   }
 
-  func saveCredential(_ credential: CatalogCredential, for source: UUID) throws(CatalogError) {
-    try credentials.save(credential, for: source)
+  func saveCredential(_ credential: CatalogCredential, for source: CatalogSourceSummary) throws(CatalogError) {
+    try credentials.save(credential, for: source.id, at: source.url)
   }
 
   func removeCredential(for source: UUID) throws(CatalogError) {
     try credentials.remove(for: source)
   }
 
-  func credentialState(of source: UUID) -> CredentialState {
+  func credentialState(of source: CatalogSourceSummary) -> CredentialState {
     do {
-      return CredentialState(try credentials.credential(for: source))
+      return CredentialState(try credentials.peek(for: source.id, at: source.url))
     } catch {
       return CredentialState(error)
     }

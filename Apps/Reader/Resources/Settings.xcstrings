@@ -75,12 +75,12 @@
         }
       }
     },
-    "A catalog is a website, a storage bucket or a GitHub repository that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain and are never synced.": {
+    "A catalog is a website, a storage bucket or a GitHub repository that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain, are never synced, and are used only for the address you saved them for.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A catalog is a website, a storage bucket or a GitHub repository that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain and are never synced."
+            "value": "A catalog is a website, a storage bucket or a GitHub repository that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain, are never synced, and are used only for the address you saved them for."
           }
         }
       }
@@ -225,12 +225,12 @@
         }
       }
     },
-    "Access tokens and storage keys stay in this device’s Keychain and are never synced. Adding a catalog shows its name, size and operator contact before anything is stored.": {
+    "Access tokens and storage keys stay in this device’s Keychain, are never synced, and are used only for the address you saved them for. Adding a catalog shows its name, size and operator contact before anything is stored.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Access tokens and storage keys stay in this device’s Keychain and are never synced. Adding a catalog shows its name, size and operator contact before anything is stored."
+            "value": "Access tokens and storage keys stay in this device’s Keychain, are never synced, and are used only for the address you saved them for. Adding a catalog shows its name, size and operator contact before anything is stored."
           }
         }
       }
@@ -1135,6 +1135,16 @@
         }
       }
     },
+    "Saved for another address": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved for another address"
+          }
+        }
+      }
+    },
     "Secret access key": {
       "localizations": {
         "en": {
@@ -1291,6 +1301,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The test fetches only the catalog’s index. Add stays off until it passes."
+          }
+        }
+      }
+    },
+    "The token or keys on this device were saved for another address, so they aren’t sent and nothing is asked of this catalog. Its address is now “%@”. Enter them again only if you trust that address, or remove them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The token or keys on this device were saved for another address, so they aren’t sent and nothing is asked of this catalog. Its address is now “%@”. Enter them again only if you trust that address, or remove them."
           }
         }
       }

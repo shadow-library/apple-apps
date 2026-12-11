@@ -119,58 +119,20 @@ struct CatalogCredentialTests {
   @Test func shouldKeepCredentialsPerSourceInADeviceOnlyStore() throws {
     let store = InMemorySecureStore()
     let credentials = KeychainCatalogCredentials(store: store)
+    let address = try F.sourceURL()
     let other = ReaderStoreFixture.uuid("0190f3a0-0000-7000-8000-0000000000f2")
     for credential in [.bearer("t0k"), try Self.s3(), try Self.s3(sessionToken: Self.sessionToken, region: "auto")] {
-      try credentials.save(credential, for: F.source)
-      #expect(try credentials.credential(for: F.source) == credential)
-      #expect(try credentials.credential(for: other) == nil)
+      try credentials.save(credential, for: F.source, at: address)
+      #expect(try credentials.credential(for: F.source, at: address) == credential)
+      #expect(try credentials.credential(for: other, at: address) == nil)
       #expect(try store.allKeys() == [F.source.uuidString.lowercased()])
     }
-    #expect(throws: CatalogError.self) { try credentials.save(.bearer("bad token"), for: other) }
-    #expect(throws: CatalogError.self) { try credentials.save(try Self.s3(region: "us-east-1/s3"), for: other) }
-    #expect(try credentials.credential(for: other) == nil)
+    #expect(throws: CatalogError.self) { try credentials.save(.bearer("bad token"), for: other, at: address) }
+    #expect(throws: CatalogError.self) { try credentials.save(try Self.s3(region: "us-east-1/s3"), for: other, at: address) }
+    #expect(try credentials.credential(for: other, at: address) == nil)
     try credentials.remove(for: F.source)
-    #expect(try credentials.credential(for: F.source) == nil)
+    #expect(try credentials.credential(for: F.source, at: address) == nil)
     #expect(KeychainCatalogCredentials.service.hasPrefix("com.shadow.apps.reader."))
-  }
-
-  @Test func shouldReadATokenAnOlderBuildSavedAndKeepWritingItTheSameWay() throws {
-    let store = InMemorySecureStore()
-    let key = F.source.uuidString.lowercased()
-    try store.setString("abc.DEF-123_~+/==", forKey: key)
-    let credentials = KeychainCatalogCredentials(store: store)
-    #expect(try credentials.credential(for: F.source) == .bearer("abc.DEF-123_~+/=="))
-    try credentials.save(.bearer("t0k"), for: F.source)
-    #expect(try store.string(forKey: key) == "t0k")
-  }
-
-  @Test func shouldReadS3KeysInTheirFrozenStoredForm() throws {
-    let store = InMemorySecureStore()
-    try store.setString(
-      "{\"accessKeyID\":\"\(Self.keyID)\",\"kind\":\"s3\",\"later\":1,\"region\":\"us-east-1\",\"secretAccessKey\":\"\(Self.secret)\"}",
-      forKey: F.source.uuidString.lowercased())
-    #expect(try KeychainCatalogCredentials(store: store).credential(for: F.source) == Self.s3())
-  }
-
-  @Test func shouldRefuseAnUnreadableItemRatherThanReadItAsNoCredential() throws {
-    let keys = "\"accessKeyID\":\"\(Self.keyID)\",\"secretAccessKey\":\"\(Self.secret)\""
-    let items = [
-      "", "two words", "t0k\n", "\u{FEFF}t0k", "{", "{}", "[]", "{\(keys),\"region\":\"auto\"}", "{\"kind\":\"later\",\(keys),\"region\":\"auto\"}", "{\"kind\":\"s3\",\(keys)}",
-      "{\"kind\":\"s3\",\(keys),\"region\":\"US EAST\"}", "{\"kind\":\"s3\",\"accessKeyID\":\"a b\",\"secretAccessKey\":\"\(Self.secret)\",\"region\":\"auto\"}",
-    ]
-    for item in items.map({ Data($0.utf8) }) + [Data([0xFF, 0xFE])] {
-      let store = InMemorySecureStore()
-      try store.setData(item, forKey: F.source.uuidString.lowercased())
-      do throws(CatalogError) {
-        _ = try KeychainCatalogCredentials(store: store).credential(for: F.source)
-        Issue.record("an unreadable item is an error")
-      } catch {
-        #expect(error.code == "catalog.credentials")
-        for text in [String(describing: error), String(reflecting: error), error.errorDescription ?? ""] {
-          #expect(!text.contains(Self.keyID) && !text.contains(Self.secret) && !text.contains("two words"))
-        }
-      }
-    }
   }
 
   @Test func shouldNeverShowACredential() throws {

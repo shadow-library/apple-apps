@@ -75,6 +75,13 @@ struct UpdateHarness {
     return try await importer.apply(package, preview: try await importer.preview(package))
   }
 
+  /// As a change that arrives by sync.
+  func moveSource(to address: String) async throws {
+    let url = try CatalogFixtures.sourceURL(address)
+    let source = source
+    _ = try await stores.main.write { transaction in try SourceRecord.edit(id: source, in: &transaction) { $0.url = url } }
+  }
+
   func folders(of source: UUID) -> [String] {
     let folder = downloads.appending(path: source.uuidString.lowercased(), directoryHint: .isDirectory)
     return ((try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []).sorted()

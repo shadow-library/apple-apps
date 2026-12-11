@@ -11,7 +11,7 @@ struct SourcesView: View {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         content
         Text(
-          "A catalog is a website, a storage bucket or a GitHub repository that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain and are never synced.",
+          "A catalog is a website, a storage bucket or a GitHub repository that publishes novels in Shadow Reader’s format. Its list is kept on this device so Browse works offline. Access tokens and storage keys stay in this device’s Keychain, are never synced, and are used only for the address you saved them for.",
           tableName: "Settings"
         )
         .shadowFont(.footnote)
@@ -74,7 +74,7 @@ struct SourcesView: View {
           }
           .buttonStyle(.shadowRow)
           .accessibilityIdentifier(SettingsAccessibilityID.sourceRow(source.id))
-          .task { await model.loadFacts(source.id) }
+          .task(id: source.url) { await model.loadFacts(source) }
           if source.id != sources.last?.id { Divider() }
         }
       } header: {

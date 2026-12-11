@@ -289,7 +289,7 @@ struct LibrarySweeperTests {
   private static func library() async throws -> Library {
     let harness = try CatalogHarness()
     let source = try await harness.addSource()
-    try harness.credentials.save(.bearer("secret"), for: source)
+    try harness.credentials.save(.bearer("secret"), for: source, at: try CatalogFixture.url())
     return Library(harness: harness, source: source)
   }
 

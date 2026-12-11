@@ -220,7 +220,7 @@ struct AddGitHubCatalogModelTests {
 struct GitHubSourcesModelTests {
   @Test("should ask a synced GitHub catalog for a token and nothing else, whatever is saved for it")
   func shouldAskOnlyForAToken() throws {
-    for state in [CredentialState.absent, .token, .keys(region: "auto"), .damaged, .unavailable] {
+    for state in [CredentialState.absent, .token, .keys(region: "auto"), .elsewhere, .damaged, .unavailable] {
       let access = SourceAccess(url: try CatalogFixture.url(GitHubFixture.address), state: state)
       #expect(access.isGitHub)
       #expect(!access.offersKinds)
@@ -247,7 +247,7 @@ struct GitHubSourcesModelTests {
     #expect(harness.site.authorizations.isEmpty)
 
     let token = GitHubFixture.token()
-    #expect(model.save(.bearer(token), for: source))
+    #expect(model.save(.bearer(token), for: try await harness.summary(source)))
     #expect(model.refreshFailures[source] == nil)
     await model.refresh(try await harness.summary(source))
     #expect(model.refreshFailures[source] == nil)

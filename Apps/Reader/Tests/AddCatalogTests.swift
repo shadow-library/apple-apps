@@ -110,6 +110,7 @@ struct AddCatalogModelTests {
     #expect(sources.first?.name == "Night Shelf")
     #expect(sources.first?.url.text == CatalogSite.base)
     #expect(harness.credentials.stored == [added: .bearer(Self.secret)])
+    #expect(harness.credentials.addresses == [added: try CatalogFixture.url()])
   }
 
   @Test("should forget a passing test when the address or token changes")
@@ -236,11 +237,12 @@ struct AddCatalogModelTests {
     model.token = Self.secret
     var dumped = ""
     dump(model, to: &dumped)
+    let probe = ProbeCredentials(CatalogTarget(url: try CatalogFixture.url(), credential: .bearer(Self.secret)))
     var dumpedInput = ""
     dump(model.tokenInput, to: &dumpedInput)
     let texts = [
       String(describing: model), String(reflecting: model), dumped, String(describing: model.tokenInput), String(reflecting: model.tokenInput), dumpedInput,
-      String(describing: ProbeCredentials(credential: .bearer(Self.secret))), String(reflecting: ProbeCredentials(credential: .bearer(Self.secret))),
+      String(describing: probe), String(reflecting: probe),
     ]
     for text in texts { #expect(!text.contains(Self.secret), "\(text)") }
   }

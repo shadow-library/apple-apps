@@ -29,9 +29,9 @@ struct CatalogRequester: Sendable {
   func open(
     _ url: URL, headers: [String: String] = [:], send: (URLRequest) async throws -> HTTPStreamingResponse
   ) async throws(CatalogError) -> HTTPStreamingResponse {
-    let credential = try credentials?.credential(for: source)
     var target = url
     for _ in 0...CatalogLimits.redirects {
+      let credential = try credentials?.credential(for: source, at: origin.address)
       let request = try request(target, headers: headers, credential: credential)
       try await pace(url, credential: credential)
       let streaming = try await Self.mapping { try await send(request) }

@@ -20,7 +20,7 @@ nonisolated struct SourceAccess: Equatable, Sendable {
     return switch state {
     case .token: .token
     case .keys: .keys
-    case .absent, .damaged, .unavailable: service == nil ? .token : .keys
+    case .absent, .elsewhere, .damaged, .unavailable: service == nil ? .token : .keys
     }
   }
 

@@ -44,7 +44,7 @@ struct AddCatalogSheet: View {
           ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger, identifier: SettingsAccessibilityID.addFailure)
         }
         Text(
-          "Access tokens and storage keys stay in this device’s Keychain and are never synced. Adding a catalog shows its name, size and operator contact before anything is stored.",
+          "Access tokens and storage keys stay in this device’s Keychain, are never synced, and are used only for the address you saved them for. Adding a catalog shows its name, size and operator contact before anything is stored.",
           tableName: "Settings"
         )
         .shadowFont(.footnote)

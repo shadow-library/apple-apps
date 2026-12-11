@@ -10,13 +10,19 @@ nonisolated struct SourceFacts: Equatable, Sendable {
 
 @Observable
 final class SourcesModel {
+  /// What is typed belongs to the address it was typed under, so it is gone once the source has another.
+  private struct AccessDraft {
+    let address: SourceURL
+    var form: SourceAccessForm
+  }
+
   let sources = ReadObserver<[CatalogSourceSummary]>()
   var adding = false
   var removing: CatalogSourceSummary?
   var failure: PresentedError?
   private(set) var facts: [UUID: SourceFacts] = [:]
   private(set) var credentials: [UUID: CredentialState] = [:]
-  private var accessForms: [UUID: SourceAccessForm] = [:]
+  private var drafts: [UUID: AccessDraft] = [:]
   private(set) var refreshing: Set<UUID> = []
   private(set) var refreshFailures: [UUID: PresentedError] = [:]
   @ObservationIgnored let service: CatalogService
@@ -36,10 +42,11 @@ final class SourcesModel {
     await sources.run { service.observeSources() }
   }
 
-  func loadFacts(_ source: UUID) async {
-    show(service.credentialState(of: source), for: source)
-    guard let index = try? await service.index(of: source) else { return }
-    facts[source] = SourceFacts(count: index.count, contact: index.contact)
+  func loadFacts(_ source: CatalogSourceSummary) async {
+    if let draft = drafts[source.id], draft.address != source.url { drafts[source.id] = nil }
+    show(service.credentialState(of: source), for: source.id)
+    guard let index = try? await service.index(of: source.id) else { return }
+    facts[source.id] = SourceFacts(count: index.count, contact: index.contact)
   }
 
   func refresh(_ source: CatalogSourceSummary) async {
@@ -49,9 +56,10 @@ final class SourcesModel {
     do {
       _ = try await service.refresh(source)
       refreshFailures[source.id] = nil
-      await loadFacts(source.id)
+      await loadFacts(current(source))
     } catch {
       guard !CatalogErrors.isCancellation(error) else { return }
+      show(service.credentialState(of: current(source)), for: source.id)
       refreshFailures[source.id] = CatalogErrors.presented(error)
     }
   }
@@ -66,30 +74,39 @@ final class SourcesModel {
     }
   }
 
-  func accessForm(of source: UUID) -> SourceAccessForm {
-    accessForms[source] ?? SourceAccessForm()
+  func accessForm(of source: CatalogSourceSummary) -> SourceAccessForm {
+    guard let draft = drafts[source.id], draft.address == source.url else { return SourceAccessForm() }
+    return draft.form
   }
 
-  func edit(_ form: SourceAccessForm, of source: UUID) {
-    accessForms[source] = form
+  func edit(_ form: SourceAccessForm, of source: CatalogSourceSummary) {
+    drafts[source.id] = AccessDraft(address: source.url, form: form)
   }
 
   func forgetAccessForm(of source: UUID) {
-    accessForms[source] = nil
+    drafts[source] = nil
   }
 
-  /// The state decides which fields are on screen, so what was typed for the last one would stay unseen in the form.
+  /// Sync may have changed the address while a refresh ran.
+  private func current(_ source: CatalogSourceSummary) -> CatalogSourceSummary {
+    self.source(source.id) ?? source
+  }
+
+  /// The state decides which fields are on screen, so what was typed for the last one would stay unseen in the form, and the last failure may no longer hold.
   private func show(_ state: CredentialState, for source: UUID) {
-    if credentials[source] != state { accessForms[source]?.forgetTyped() }
+    if credentials[source] != state {
+      drafts[source]?.form.forgetTyped()
+      refreshFailures[source] = nil
+    }
     credentials[source] = state
   }
 
-  func save(_ credential: CatalogCredential, for source: UUID) -> Bool {
+  func save(_ credential: CatalogCredential, for source: CatalogSourceSummary) -> Bool {
     do {
       try service.saveCredential(credential, for: source)
-      accessForms[source] = nil
-      show(CredentialState(credential), for: source)
-      refreshFailures[source] = nil
+      drafts[source.id] = nil
+      show(CredentialState(credential), for: source.id)
+      refreshFailures[source.id] = nil
       return true
     } catch {
       failure = CatalogErrors.presented(error)
@@ -112,7 +129,7 @@ final class SourcesModel {
       try await service.remove(source.id)
       facts[source.id] = nil
       credentials[source.id] = nil
-      accessForms[source.id] = nil
+      drafts[source.id] = nil
       refreshFailures[source.id] = nil
       return true
     } catch {

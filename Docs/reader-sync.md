@@ -87,7 +87,7 @@ iCloud is offered only by a build whose `ShadowCapabilities` include CloudKit, a
 
 ## What stays per device
 
-Catalog tokens and S3 keys with their region (keychain, this device only), resumable downloads (`Default-Work/Downloads`), the cover cache, the reader's appearance and each
+Catalog tokens and S3 keys with their region and the address they were saved for (keychain, this device only), resumable downloads (`Default-Work/Downloads`), the cover cache, the reader's appearance and each
 novel's own, whether to offer another device's place, library sort and layout, recent searches, the device id that names reading progress rows (`com.shadow.apps.reader.device.id`), and the location choice.
 
 Downloads run in the foreground only: there is no background `URLSession` transport yet, so on iOS a download pauses when the app leaves the

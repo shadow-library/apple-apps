@@ -117,6 +117,7 @@ struct UpdatesView: View {
 
   private func sourceMessage(_ source: UpdatesListSource) -> Text {
     let code = source.failureCode ?? ""
+    if let advice = UpdateErrors.advice(forCode: code) { return Text(verbatim: advice) }
     guard let retry = source.retryAfter else { return Text("Pull down to try again. Code: \(code)", tableName: "Updates") }
     return Text("It’s tried again \(Text(retry, format: .relative(presentation: .named))). Code: \(code)", tableName: "Updates")
   }

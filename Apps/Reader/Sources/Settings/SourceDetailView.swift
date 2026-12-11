@@ -30,7 +30,10 @@ struct SourceDetailView: View {
     }
     .navigationTitle(Text(verbatim: model.source(id)?.name ?? ""))
     .shadowScreen(.pushed)
-    .task { await model.loadFacts(id) }
+    .task(id: model.source(id)?.url) {
+      guard let source = model.source(id) else { return }
+      await model.loadFacts(source)
+    }
     .task(id: model.source(id)?.name) { name = model.source(id)?.name ?? name }
     .confirmationDialog(
       Text("Remove this catalog?", tableName: "Settings"),

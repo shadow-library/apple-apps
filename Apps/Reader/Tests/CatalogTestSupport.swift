@@ -210,7 +210,7 @@ nonisolated private final class SiteRoutes: Sendable {
 }
 
 nonisolated final class MemoryCredentials: CatalogCredentialStore, CustomStringConvertible {
-  private let credentials = Mutex<[UUID: CatalogCredential]>([:])
+  private let credentials = Mutex<[UUID: (credential: CatalogCredential, address: SourceURL)]>([:])
   private let refusesSaving = Mutex(false)
   private let refusesRemoving = Mutex(false)
   private let failsReading = Mutex<CatalogError?>(nil)
@@ -230,16 +230,20 @@ nonisolated final class MemoryCredentials: CatalogCredentialStore, CustomStringC
     set { failsReading.withLock { $0 = newValue } }
   }
 
-  var stored: [UUID: CatalogCredential] { credentials.withLock { $0 } }
+  var stored: [UUID: CatalogCredential] { credentials.withLock { $0.mapValues(\.credential) } }
+  var addresses: [UUID: SourceURL] { credentials.withLock { $0.mapValues(\.address) } }
 
-  func credential(for source: UUID) throws(CatalogError) -> CatalogCredential? {
+  func credential(for source: UUID, at address: SourceURL) throws(CatalogError) -> CatalogCredential? { try peek(for: source, at: address) }
+
+  func peek(for source: UUID, at address: SourceURL) throws(CatalogError) -> CatalogCredential? {
     if let readingFailure { throw readingFailure }
-    return credentials.withLock { $0[source] }
+    guard let saved = credentials.withLock({ $0[source] }) else { return nil }
+    return try BoundCatalogCredential(saved.credential, to: saved.address).credential(for: address)
   }
 
-  func save(_ credential: CatalogCredential, for source: UUID) throws(CatalogError) {
+  func save(_ credential: CatalogCredential, for source: UUID, at address: SourceURL) throws(CatalogError) {
     if failsSaving { throw .invalidToken }
-    credentials.withLock { $0[source] = credential }
+    credentials.withLock { $0[source] = (credential, address) }
   }
 
   func remove(for source: UUID) throws(CatalogError) {
@@ -412,6 +416,12 @@ final class CatalogHarness {
     return BrowseContext(
       catalog: service, library: library ?? self.library, fetcher: CatalogContentFetcher(service: service, updates: updates, sideEffects: sideEffects),
       conditions: FixedConditions(conditions: conditions), settings: settings ?? MemorySettings(), clock: clock)
+  }
+
+  /// As a change that arrives by sync.
+  func moveSource(_ source: UUID, to address: String) async throws {
+    let url = try CatalogFixture.url(address)
+    _ = try await stores.main.write { transaction in try SourceRecord.edit(id: source, in: &transaction) { $0.url = url } }
   }
 
   func summary(_ source: UUID) async throws -> CatalogSourceSummary {

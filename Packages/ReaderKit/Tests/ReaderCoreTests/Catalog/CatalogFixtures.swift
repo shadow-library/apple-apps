@@ -136,7 +136,7 @@ struct FixedCredentials: CatalogCredentials {
     credential = token.map(CatalogCredential.bearer)
   }
 
-  func credential(for source: UUID) throws(CatalogError) -> CatalogCredential? { credential }
+  func credential(for source: UUID, at address: SourceURL) throws(CatalogError) -> CatalogCredential? { credential }
 }
 
 /// A static catalog served from a route table as streamed bodies, answering `If-None-Match` with 304 when the route's ETag matches. Bodies are produced
@@ -236,6 +236,10 @@ struct ScriptedTransport: HTTPStreamingTransport, DownloadTransport {
           $0.finish()
         })
     }
+  }
+
+  init(respond: @escaping @Sendable (URLRequest) async throws -> HTTPStreamingResponse) {
+    self.respond = respond
   }
 
   init(error: URLError) {

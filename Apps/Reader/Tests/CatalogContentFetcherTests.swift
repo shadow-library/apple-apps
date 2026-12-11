@@ -292,15 +292,16 @@ struct SourcesModelTests {
     defer { harness.tearDown() }
     try harness.site.publish([SiteNovel(id: "glass-stair", title: "The Glass Stair")])
     let source = try await harness.addSource()
+    let page = try await harness.summary(source)
     let engine = harness.engine()
     let model = SourcesModel(service: harness.service(updates: engine))
     let observer = Task { await model.observe() }
     defer { observer.cancel() }
     try await LibraryHarness.eventually { model.list.count == 1 }
-    #expect(model.save(.bearer("abc123"), for: source))
+    #expect(model.save(.bearer("abc123"), for: page))
     let summary = try #require(model.source(source))
     await model.refresh(summary)
-    await model.loadFacts(source)
+    await model.loadFacts(page)
     #expect(model.facts[source] == SourceFacts(count: 1, contact: "editor@example.org"))
     #expect(model.credentials[source] == .token)
     #expect(harness.site.authorizations.allSatisfy { $0 == "Bearer abc123" })
@@ -333,15 +334,16 @@ struct SourcesModelTests {
     defer { harness.tearDown() }
     harness.site.fail("index.json", status: 401)
     let source = try await harness.addSource()
+    let page = try await harness.summary(source)
     let model = SourcesModel(service: harness.service())
-    await model.loadFacts(source)
+    await model.loadFacts(page)
     #expect(model.credentials[source] == .absent)
-    #expect(model.save(.bearer("abc123"), for: source))
-    await model.refresh(try await harness.summary(source))
+    #expect(model.save(.bearer("abc123"), for: page))
+    await model.refresh(page)
     #expect(model.refreshFailures[source]?.detail == "catalog.unauthorized")
 
     let keys = try KeyFixture.s3()
-    #expect(model.save(keys, for: source))
+    #expect(model.save(keys, for: page))
     #expect(model.credentials[source] == .keys(region: "eu-west-1"))
     #expect(model.refreshFailures[source] == nil)
     #expect(harness.credentials.stored == [source: keys])
@@ -357,14 +359,15 @@ struct SourcesModelTests {
     defer { harness.tearDown() }
     try harness.site.publish([])
     let source = try await harness.addSource()
+    let page = try await harness.summary(source)
     let model = SourcesModel(service: harness.service())
     harness.credentials.readingFailure = .credentials(.unexpectedStatus(errSecMissingEntitlement))
-    await model.loadFacts(source)
+    await model.loadFacts(page)
     #expect(model.credentials[source] == .unavailable)
     harness.credentials.readingFailure = .credentials(.decoding("damaged"))
-    await model.loadFacts(source)
+    await model.loadFacts(page)
     #expect(model.credentials[source] == .damaged)
-    #expect(model.save(.bearer("abc123"), for: source))
+    #expect(model.save(.bearer("abc123"), for: page))
     #expect(model.credentials[source] == .token)
     model.removeCredential(for: source)
     #expect(harness.credentials.stored.isEmpty)
@@ -391,13 +394,14 @@ struct SourcesModelTests {
       let harness = try CatalogHarness()
       defer { harness.tearDown() }
       let source = try await harness.addSource(at: address)
+      let page = try await harness.summary(source)
       let model = SourcesModel(service: harness.service())
-      #expect(model.save(credential, for: source))
+      #expect(model.save(credential, for: page))
       #expect(model.credentials[source] == state)
-      model.edit(Self.typed(), of: source)
+      model.edit(Self.typed(), of: page)
 
       model.removeCredential(for: source)
-      let form = model.accessForm(of: source)
+      let form = model.accessForm(of: page)
       #expect(form == SourceAccessForm())
       #expect(form.kind(for: SourceAccess(url: try CatalogFixture.url(address), state: .absent)) == next)
     }
@@ -409,23 +413,24 @@ struct SourcesModelTests {
     defer { harness.tearDown() }
     try harness.site.publish([])
     let source = try await harness.addSource()
+    let page = try await harness.summary(source)
     let model = SourcesModel(service: harness.service())
-    await model.loadFacts(source)
+    await model.loadFacts(page)
     var chosen = SourceAccessForm()
     chosen.choose(.keys)
 
-    model.edit(Self.typed(.keys), of: source)
-    await model.loadFacts(source)
-    #expect(model.accessForm(of: source) == Self.typed(.keys))
-    try harness.credentials.save(try KeyFixture.s3(), for: source)
-    await model.loadFacts(source)
-    #expect(model.accessForm(of: source) == chosen)
+    model.edit(Self.typed(.keys), of: page)
+    await model.loadFacts(page)
+    #expect(model.accessForm(of: page) == Self.typed(.keys))
+    try harness.credentials.save(try KeyFixture.s3(), for: source, at: page.url)
+    await model.loadFacts(page)
+    #expect(model.accessForm(of: page) == chosen)
 
-    model.edit(Self.typed(.keys), of: source)
-    try harness.credentials.save(.bearer("elsewhere"), for: source)
-    await model.refresh(try await harness.summary(source))
+    model.edit(Self.typed(.keys), of: page)
+    try harness.credentials.save(.bearer("elsewhere"), for: source, at: page.url)
+    await model.refresh(page)
     #expect(model.credentials[source] == .token)
-    #expect(model.accessForm(of: source) == chosen)
+    #expect(model.accessForm(of: page) == chosen)
   }
 
   @Test("should keep what was typed when a save or removal fails, and drop it once a save goes through")
@@ -433,21 +438,22 @@ struct SourcesModelTests {
     let harness = try CatalogHarness()
     defer { harness.tearDown() }
     let source = try await harness.addSource(at: Self.otherAddress)
+    let page = try await harness.summary(source)
     let model = SourcesModel(service: harness.service())
-    #expect(model.save(try KeyFixture.s3(), for: source))
-    model.edit(Self.typed(), of: source)
+    #expect(model.save(try KeyFixture.s3(), for: page))
+    model.edit(Self.typed(), of: page)
 
     harness.credentials.failsRemoving = true
     model.removeCredential(for: source)
     #expect(model.failure != nil)
-    #expect(model.accessForm(of: source) == Self.typed())
+    #expect(model.accessForm(of: page) == Self.typed())
     harness.credentials.failsSaving = true
-    #expect(!model.save(try KeyFixture.s3(), for: source))
-    #expect(model.accessForm(of: source) == Self.typed())
+    #expect(!model.save(try KeyFixture.s3(), for: page))
+    #expect(model.accessForm(of: page) == Self.typed())
 
     harness.credentials.failsSaving = false
-    #expect(model.save(try KeyFixture.s3(), for: source))
-    #expect(model.accessForm(of: source) == SourceAccessForm())
+    #expect(model.save(try KeyFixture.s3(), for: page))
+    #expect(model.accessForm(of: page) == SourceAccessForm())
   }
 
   @Test("should keep each catalog's typed access apart, and drop it when its page goes away or the catalog is removed")
@@ -455,19 +461,20 @@ struct SourcesModelTests {
     let harness = try CatalogHarness()
     defer { harness.tearDown() }
     let model = SourcesModel(service: harness.service())
-    let sources = [try await harness.addSource(), try await harness.addSource(at: Self.otherAddress), try await harness.addSource(at: "https://third.example.org/")]
+    var sources: [CatalogSourceSummary] = []
+    for address in [CatalogSite.base, Self.otherAddress, "https://third.example.org/"] { sources.append(try await harness.summary(try await harness.addSource(at: address))) }
     model.edit(Self.typed(), of: sources[0])
     model.edit(Self.typed(.keys), of: sources[1])
     #expect(model.accessForm(of: sources[0]) == Self.typed())
     #expect(model.accessForm(of: sources[1]) == Self.typed(.keys))
     #expect(model.accessForm(of: sources[2]) == SourceAccessForm())
 
-    model.forgetAccessForm(of: sources[0])
+    model.forgetAccessForm(of: sources[0].id)
     #expect(model.accessForm(of: sources[0]) == SourceAccessForm())
     #expect(model.accessForm(of: sources[1]) == Self.typed(.keys))
 
     model.edit(Self.typed(), of: sources[0])
-    #expect(await model.remove(try await harness.summary(sources[1])))
+    #expect(await model.remove(sources[1]))
     #expect(model.accessForm(of: sources[1]) == SourceAccessForm())
     #expect(model.accessForm(of: sources[0]) == Self.typed())
   }
@@ -477,10 +484,11 @@ struct SourcesModelTests {
     let harness = try CatalogHarness()
     defer { harness.tearDown() }
     let source = try await harness.addSource()
+    let page = try await harness.summary(source)
     let model = SourcesModel(service: harness.service())
-    #expect(model.save(.bearer("first"), for: source))
+    #expect(model.save(.bearer("first"), for: page))
     harness.credentials.failsSaving = true
-    #expect(!model.save(.bearer("second"), for: source))
+    #expect(!model.save(.bearer("second"), for: page))
     #expect(model.failure != nil)
     #expect(model.credentials[source] == .token)
     #expect(harness.credentials.stored == [source: .bearer("first")])

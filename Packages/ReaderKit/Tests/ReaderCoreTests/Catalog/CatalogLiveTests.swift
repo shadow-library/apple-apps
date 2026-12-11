@@ -155,7 +155,7 @@ private struct LiveCheck {
       guard let host = components.host?.lowercased(), host == confirmedHost?.lowercased() else {
         throw LiveFailure(
           step: "address",
-          detail: "the host is not an Amazon or Google one; set SHADOW_CATALOG_LIVE_S3_HOST to that host name to confirm that the keys may be sent there")
+          detail: "the host is not an Amazon, Google or R2 one; set SHADOW_CATALOG_LIVE_S3_HOST to that host name to confirm that the keys may be sent there")
       }
     }
   }

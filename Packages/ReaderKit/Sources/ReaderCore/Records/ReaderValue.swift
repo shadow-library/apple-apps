@@ -285,4 +285,9 @@ public struct SourceURL: Hashable, Sendable, ReaderValue, CustomStringConvertibl
   public var url: URL? { URL(string: text) }
 
   public var description: String { text }
+
+  /// Byte for byte: Swift strings that differ only in Unicode normalization are equal, yet can name two places.
+  public static func == (lhs: SourceURL, rhs: SourceURL) -> Bool {
+    lhs.text.utf8.elementsEqual(rhs.text.utf8)
+  }
 }

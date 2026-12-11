@@ -38,6 +38,7 @@ public enum CatalogError: ShadowError {
   case wrongRegion
   case bucketNotFound
   case clockSkew
+  case credentialForAnotherAddress
   case tokenMissing
   case tokenRejected
   case repositoryRefused
@@ -75,6 +76,7 @@ public enum CatalogError: ShadowError {
     case .wrongRegion: "catalog.wrong_region"
     case .bucketNotFound: "catalog.bucket_not_found"
     case .clockSkew: "catalog.clock_skew"
+    case .credentialForAnotherAddress: "catalog.credential_for_another_address"
     case .tokenMissing: "catalog.token_missing"
     case .tokenRejected: "catalog.token_rejected"
     case .repositoryRefused: "catalog.repository_refused"
@@ -114,6 +116,7 @@ public enum CatalogError: ShadowError {
     case .wrongRegion: "The bucket is not in the region saved for this catalog."
     case .bucketNotFound: "The storage service has no bucket with this name at this address."
     case .clockSkew: "This device's clock differs too much from the storage service's clock."
+    case .credentialForAnotherAddress: "The token or keys on this device were saved for another address of this catalog, so nothing was sent."
     case .tokenMissing: "GitHub needs an access token, and none is saved for this catalog on this device."
     case .tokenRejected: "GitHub does not accept the access token; it may have expired or been revoked."
     case .repositoryRefused: "GitHub refused to show the repository; the token may lack permission to read its contents."

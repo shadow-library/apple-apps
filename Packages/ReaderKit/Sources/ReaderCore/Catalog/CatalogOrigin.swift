@@ -6,6 +6,8 @@ public struct CatalogOrigin: Hashable, Sendable {
   static let indexPath = "index.json"
   private static let loopbackHosts: Set<String> = ["localhost", "127.0.0.1", "::1", "[::1]"]
 
+  /// The source's own address, which its credential is bound to; on GitHub not the one requests go to.
+  public let address: SourceURL
   public let base: URL
   let scheme: String
   let host: String
@@ -13,6 +15,7 @@ public struct CatalogOrigin: Hashable, Sendable {
   let gitHub: GitHubCatalogLocation?
 
   public init(_ source: SourceURL) throws(CatalogError) {
+    address = source
     if let location = GitHubCatalogLocation(serving: source) {
       base = location.contents
       scheme = "https"

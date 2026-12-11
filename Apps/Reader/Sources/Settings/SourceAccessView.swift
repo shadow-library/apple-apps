@@ -10,19 +10,24 @@ struct SourceAccessView: View {
   @State private var issue: CatalogFieldIssue?
   @FocusState private var focus: CatalogField?
 
-  private var form: SourceAccessForm { model.accessForm(of: source.id) }
+  private var form: SourceAccessForm { model.accessForm(of: source) }
 
   private var editedForm: Binding<SourceAccessForm> {
-    Binding(get: { form }, set: { model.edit($0, of: source.id) })
+    Binding(get: { form }, set: { model.edit($0, of: source) })
   }
 
   var body: some View {
     let access = SourceAccess(url: source.url, state: state)
     SettingsField(label: Text("Access", tableName: "Settings")) {
-      status(access)
-        .shadowFont(.footnote)
-        .foregroundStyle(ShadowColor.textSecondary)
-        .accessibilityIdentifier(SettingsAccessibilityID.sourceTokenStatus)
+      if state == .elsewhere {
+        ShadowCallout(
+          Text("Saved for another address", tableName: "Settings"), message: status(access), intent: .warning, identifier: SettingsAccessibilityID.sourceElsewhere)
+      } else {
+        status(access)
+          .shadowFont(.footnote)
+          .foregroundStyle(ShadowColor.textSecondary)
+          .accessibilityIdentifier(SettingsAccessibilityID.sourceTokenStatus)
+      }
       VStack(alignment: .leading, spacing: Spacing.space4) {
         if access.offersKinds { kindPicker(access) }
         switch form.kind(for: access) {
@@ -117,7 +122,7 @@ struct SourceAccessView: View {
 
   private func save(_ access: SourceAccess) {
     do throws(CatalogFieldIssue) {
-      _ = model.save(try form.credential(for: access), for: source.id)
+      _ = model.save(try form.credential(for: access), for: source)
     } catch {
       issue = error
       focus = error.field
@@ -133,6 +138,10 @@ struct SourceAccessView: View {
     case .absent where access.service != nil:
       Text("No keys are saved on this device. A private bucket needs them on each device; a public one needs none.", tableName: "Settings")
     case .absent: Text("No token or keys are saved on this device. Public catalogs need none.", tableName: "Settings")
+    case .elsewhere:
+      Text(
+        "The token or keys on this device were saved for another address, so they aren’t sent and nothing is asked of this catalog. Its address is now “\(CatalogAddress.display(source.url))”. Enter them again only if you trust that address, or remove them.",
+        tableName: "Settings")
     case .damaged: Text("What’s saved for this catalog on this device can’t be read. Save it again, or remove it.", tableName: "Settings")
     case .unavailable: Text("This device’s Keychain can’t be read.", tableName: "Settings")
     }
@@ -143,7 +152,7 @@ struct SourceAccessView: View {
     case .absent: nil
     case .token: Text("Remove Token", tableName: "Settings")
     case .keys: Text("Remove Keys", tableName: "Settings")
-    case .damaged, .unavailable: Text("Remove Saved Access", tableName: "Settings")
+    case .elsewhere, .damaged, .unavailable: Text("Remove Saved Access", tableName: "Settings")
     }
   }
 }

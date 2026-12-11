@@ -837,6 +837,16 @@
         }
       }
     },
+    "The token or keys saved for this catalog were for another address, so nothing was sent. Open the catalog in Settings, under Sources.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The token or keys saved for this catalog were for another address, so nothing was sent. Open the catalog in Settings, under Sources."
+          }
+        }
+      }
+    },
     "There isn’t enough storage left on this device.": {
       "localizations": {
         "en": {

@@ -39,6 +39,7 @@ nonisolated enum SettingsAccessibilityID {
   static let sourceRefreshFailure = "reader.settings.source.refresh-failure"
   static let sourceOpenInBrowse = "reader.settings.source.open-in-browse"
   static let sourceTokenStatus = "reader.settings.source.token-status"
+  static let sourceElsewhere = "reader.settings.source.elsewhere"
   static let sourceToken = "reader.settings.source.token"
   static let sourceTokenError = "reader.settings.source.token-error"
   static let sourceSaveToken = "reader.settings.source.save-token"
@@ -157,6 +158,7 @@ nonisolated enum SettingsAccessibilityID {
     sourceRefreshFailure,
     sourceOpenInBrowse,
     sourceTokenStatus,
+    sourceElsewhere,
     sourceToken,
     sourceTokenError,
     sourceSaveToken,

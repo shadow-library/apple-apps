@@ -141,11 +141,17 @@
 
   /// Catalog credentials under a UI test live only in the process, as the shell keeps every other keychain store then.
   nonisolated final class UITestCatalogCredentials: CatalogCredentialStore, CustomStringConvertible {
-    private let credentials = Mutex<[UUID: CatalogCredential]>([:])
+    private let credentials = Mutex<[UUID: BoundCatalogCredential]>([:])
 
-    func credential(for source: UUID) throws(CatalogError) -> CatalogCredential? { credentials.withLock { $0[source] } }
+    func credential(for source: UUID, at address: SourceURL) throws(CatalogError) -> CatalogCredential? { try peek(for: source, at: address) }
 
-    func save(_ credential: CatalogCredential, for source: UUID) throws(CatalogError) { credentials.withLock { $0[source] = credential } }
+    func peek(for source: UUID, at address: SourceURL) throws(CatalogError) -> CatalogCredential? {
+      try credentials.withLock { $0[source] }?.credential(for: address)
+    }
+
+    func save(_ credential: CatalogCredential, for source: UUID, at address: SourceURL) throws(CatalogError) {
+      credentials.withLock { $0[source] = BoundCatalogCredential(credential, to: address) }
+    }
 
     func remove(for source: UUID) throws(CatalogError) { _ = credentials.withLock { $0.removeValue(forKey: source) } }
 

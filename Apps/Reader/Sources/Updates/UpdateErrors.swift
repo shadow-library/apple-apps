@@ -14,6 +14,11 @@ enum UpdateErrors {
     }
   }
 
+  /// The words for a saved check failure that trying again cannot mend; the update ledger keeps only its code.
+  static func advice(forCode code: String) -> String? {
+    code == CatalogError.credentialForAnotherAddress.code ? CatalogErrors.headline(.credentialForAnotherAddress) : nil
+  }
+
   static func headline(_ error: UpdateError) -> String {
     switch error {
     case .sourceNotFound: String(localized: "The catalog this novel comes from isn’t in your library anymore.", table: "Updates")

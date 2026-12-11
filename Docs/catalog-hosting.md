@@ -80,6 +80,8 @@ Options: `--now <instant>` fixes the clock (for tests), `--prune` deletes every 
 
 Reader opens a private catalog in one of three ways, chosen in Add Catalog: a **web address** with an access token, **S3 storage** with an access key, or a **GitHub** repository with a token. Any of these credentials is kept in the device's keychain, goes only to the catalog's own origin and never syncs: a catalog synced to another device is listed there, and asks for its token or keys again under Settings › Sources. For S3 storage the address says which bucket and folder to read, so only the keys are asked for, plus the region for a provider chosen as Other. For GitHub it says the repository, branch and folder, so only the token is.
 
+A token or key is used only for the exact address it was saved for, which is kept beside it in the keychain. Reader never edits a catalog's address, but the address syncs, so if another one arrives for a catalog you already have (another host, bucket, repository, branch or folder), Reader sends nothing there: Settings › Sources says that what is saved is for another address, shows the new one, and lets you enter the token or keys again or remove them. If the address changes back, the saved ones work again. A token saved by a version of Reader before this one has no address beside it and is taken to belong to the address the catalog has when it is next used; Reader cannot tell whether that address had already changed by then.
+
 ### With a token
 
 Reader sends `Authorization: Bearer <token>`. Static hosts have no tokens, so put a small check in front of the files:
@@ -197,7 +199,7 @@ Two groups of tests stand behind the claim that a reader asks for only what chan
 - **Over a recording transport** (`UpdateChangesOnlyProofTests`, in `mise run test:packages`): for a public catalog, a Bearer token, S3 keys (generic, Cloudflare R2 at its path-style address with region `auto`, R2 in the `eu` jurisdiction, and Amazon virtual-hosted) and a GitHub token, the real update engine runs against a fake host and the exact list of requests is asserted. A catalog that has not changed costs `index.json` and `updates.json`, each with `If-None-Match`, each answered `304`. One new chapter in one of three followed novels costs the index, that novel's shard, the feed, that novel's manifest and that one chapter, and no other shard, manifest, chapter or image. A download that stopped part-way resumes with `Range` and `If-Range` from where it stopped, and when a host ignores `Range` only that file starts again. Every request goes to the catalog's own host with that kind's credential; an S3 signature is recomputed with CryptoKit alone, so it is not checked by the code that made it.
 - **Against your own host** (`CatalogLiveTests`, opt-in): the same reads against a real R2 or other S3 bucket or a GitHub repository. It is skipped, with the reason, unless its variables are set, so a plain `swift test` or `mise run test:packages` never reaches a network.
 
-The live suite reads the index, reads it again with its validator and expects `304`, reads the updates feed the same way, then one shard, one manifest and one chapter, whose size and SHA-256 are checked. It stops a download of the largest chapter of the first novel half-way and resumes it, and prints what the host did with `Range`. It then asks for a file that does not exist and expects not found, and reads the index with a key or token it makes up, expecting a refusal. The run fails if the second index or feed read is not `304`, if the missing file is not answered as not found, or if the made-up credential is served or refused in a way the suite does not know; on GitHub as on R2. Only `Range` never fails a run: `206` (honoured), `200` (the file sent again from its start) or any other status is reported, since a reader handles all of them. It only sends `GET` requests, to the one host the address names (for GitHub, `api.github.com`), writes nothing there and keeps nothing on the machine but a temporary folder it deletes. Before it builds a client it checks the address: for GitHub it must be a `https://github.com/<owner>/<repository>/tree/<branch>/<folder>/` address, and for other S3 an Amazon or Google address whose region matches (or a host you name in `SHADOW_CATALOG_LIVE_S3_HOST`); a wrong address fails the step `address` with nothing sent. Its failures name a step and an error code (with an HTTP status or a `URLError` number where there is one), never an address, bucket, account, owner, repository, key or token.
+The live suite reads the index, reads it again with its validator and expects `304`, reads the updates feed the same way, then one shard, one manifest and one chapter, whose size and SHA-256 are checked. It stops a download of the largest chapter of the first novel half-way and resumes it, and prints what the host did with `Range`. It then asks for a file that does not exist and expects not found, and reads the index with a key or token it makes up, expecting a refusal. The run fails if the second index or feed read is not `304`, if the missing file is not answered as not found, or if the made-up credential is served or refused in a way the suite does not know; on GitHub as on R2. What the host does with `Range` is only reported where a reader gets the file all the same: `206` (honoured), `200` (the file sent again from its start), `416` or a `206` that does not fit, after which the file is asked for again from its start. A `403`, a `501` or any `5xx` to that request fails the step `resume`. It only sends `GET` requests, to the one host the address names (for GitHub, `api.github.com`), writes nothing there and keeps nothing on the machine but a temporary folder it deletes. Before it builds a client it checks the address: for GitHub it must be a `https://github.com/<owner>/<repository>/tree/<branch>/<folder>/` address, and for other S3 an Amazon, Google or R2 address whose region matches (or a host you name in `SHADOW_CATALOG_LIVE_S3_HOST`); a wrong address fails the step `address` with nothing sent. Its failures name a step and an error code (with an HTTP status or a `URLError` number where there is one), never an address, bucket, account, owner, repository, key or token.
 
 It needs a published catalog with at least one novel that has a chapter of two bytes or more, and a read-only credential of the kind described above, never an administrator's. For R2 and S3 the key must be allowed to list the bucket, or the missing file answers `403` and the suite reports `catalog.access_denied` instead of `catalog.not_found`.
 
@@ -216,7 +218,7 @@ It needs a published catalog with at least one novel that has a chapter of two b
 | `SHADOW_CATALOG_LIVE_S3_ACCESS_KEY_ID` | other S3 | the access key id |
 | `SHADOW_CATALOG_LIVE_S3_SECRET_ACCESS_KEY` | other S3 | the secret access key |
 | `SHADOW_CATALOG_LIVE_S3_SESSION_TOKEN` | other S3, optional | a session token, for temporary keys |
-| `SHADOW_CATALOG_LIVE_S3_HOST` | other S3, optional | the host name of an address that is not Amazon's or Google's, to confirm the keys may go there |
+| `SHADOW_CATALOG_LIVE_S3_HOST` | other S3, optional | the host name of an address that is not Amazon's, Google's or R2's, to confirm the keys may go there |
 
 You can set one group or several. A group whose required variables are not all set is skipped, and setting one never needs another. A line saying `skipped` means that nothing was checked; the run passes without it.
 
@@ -224,8 +226,8 @@ You can set one group or several. A group whose required variables are not all s
 
 The sample `Packages/ReaderKit/Fixtures/catalog/site-v1` is a valid catalog (`mise run catalog:check -- Packages/ReaderKit/Fixtures/catalog/site-v1` passes). Run the commands from the root of this repository unless a step says otherwise.
 
-1. In the Cloudflare dashboard, create a bucket (R2 › Create bucket). Note the bucket name and your account id (shown on the R2 overview page), and the jurisdiction if you chose one.
-2. Create a second API token for uploading: R2 › Manage API tokens › Create, with **Object Read & Write** on this bucket. Keep it apart from the read-only one, and do not give it to Reader.
+1. In the Cloudflare dashboard, create a bucket (R2 › Create bucket) and leave its public access off (no public development URL, no custom domain). Note the bucket name and your account id (shown on the R2 overview page), and the jurisdiction if you chose one.
+2. Create an API token for uploading: R2 › Manage API tokens › Create, with **Object Read & Write** on this bucket only. Keep it apart from the read-only one you make in step 5, and do not give it to Reader.
 3. Give the AWS command line that token without typing it into your history. `aws configure` prompts for each value (and hides nothing, so do it where nobody can see the screen); give it the token's access key id and secret, region `auto`:
 
    ```
@@ -266,6 +268,7 @@ The sample `Packages/ReaderKit/Fixtures/catalog/site-v1` is a valid catalog (`mi
    ```
 
 8. Read the output. The lines that start with `catalog-live[r2]:` are the answer: the status of the second index and feed read (`304` expected), whether `Range` was honoured, the status and code of the missing file and of the made-up keys (a made-up key of 20 characters and an unknown one of 32, whose answers have not been seen on a real R2). The run passes when the last line says `Test run with ... passed` and no `✘` is shown. If it fails, the failing line names the step and an error code; `catalog.access_denied` for the missing file means the token cannot list the bucket.
+9. Clean up. `aws configure` keeps the upload key in plain text in `~/.aws/credentials`, so once the sample is uploaded, delete the uploading token in the dashboard, then the `[r2-write]` section of `~/.aws/credentials` and the `[profile r2-write]` section of `~/.aws/config`. When you no longer need the test, delete the bucket, the read-only token and `.env.catalog-live`.
 
 To type the secret instead of keeping it in the file, leave its line out of the file and read it first in the same subshell (zsh):
 
@@ -277,7 +280,9 @@ Never export these variables in a profile: `mise run test:packages` would then r
 
 ### From nothing to a test catalog on GitHub
 
-1. Create a private repository and clone it outside this repository, so that a later `git add -A` here can never pick it up (`gh` is the GitHub command line; the sample is copied from this repository, whose path you note first):
+You need the GitHub command line, signed in (`gh auth login`), and a terminal at the root of this repository.
+
+1. Create a private repository and clone it outside this repository, so that a later `git add -A` here can never pick it up (the first line notes where the sample is, so run it at this repository's root):
 
    ```
    SAMPLE="$PWD/Packages/ReaderKit/Fixtures/catalog/site-v1"
@@ -319,11 +324,12 @@ Never export these variables in a profile: `mise run test:packages` would then r
    (set -a; . ./.env.catalog-live; set +a; swift test --package-path Packages/ReaderKit --filter CatalogLive)
    ```
 
-6. Read the output as for R2, from the lines that start with `catalog-live[github]:`. GitHub's own answers to a conditional read of the index and to `Range` on raw contents have not been seen: a `304` is required, `Range` is only reported. The run passes when the last line says `Test run with ... passed`.
+6. Read the output as for R2, from the lines that start with `catalog-live[github]:`. GitHub's own answers to a conditional read of the index and to `Range` on raw contents have not been seen: a `304` is required, `Range` is only reported unless it is refused outright. The run passes when the last line says `Test run with ... passed`.
+7. Clean up. Nothing here has an uploading token: you pushed as yourself, with what `gh auth login` or git already keeps. When you no longer need the test, delete the repository (its Settings › Danger Zone), its clone in `~/catalog-live-test`, the read-only token and `.env.catalog-live`.
 
 ### What stays unverified
 
-Neither suite has been run against a real host. Unverified until someone runs it: that R2, S3 or Google accept the signatures of a `Range` request and a conditional one, and answer `304` and `If-Range` as the fake host does; whether GitHub's contents API answers a conditional request with `304` (the run fails if it does not) and what it does with a `Range` request (only reported); that each provider answers a missing file with not found and a made-up key with a refusal the suite accepts (`catalog.key_rejected`, `catalog.signature_rejected`, `catalog.access_denied` or `catalog.unauthorized` for R2 and S3; `catalog.token_rejected` for GitHub); and that the update engine, not only the client and downloader the suite uses, behaves the same over the real network. Public and Bearer-token catalogs have no live suite, and the suite reads only the first shard, novel and chapter.
+Neither suite has been run against a real host. Unverified until someone runs it: that R2, S3 or Google accept the signatures of a `Range` request and a conditional one, and answer `304` and `If-Range` as the fake host does; whether GitHub's contents API answers a conditional request with `304` (the run fails if it does not) and what it does with a `Range` request (only reported, unless it is refused outright); that each provider answers a missing file with not found and a made-up key with a refusal the suite accepts (`catalog.key_rejected`, `catalog.signature_rejected`, `catalog.access_denied` or `catalog.unauthorized` for R2 and S3; `catalog.token_rejected` for GitHub); and that the update engine, not only the client and downloader the suite uses, behaves the same over the real network. Public and Bearer-token catalogs have no live suite, and the suite reads only the first shard, novel and chapter.
 
 ## Limits
 
