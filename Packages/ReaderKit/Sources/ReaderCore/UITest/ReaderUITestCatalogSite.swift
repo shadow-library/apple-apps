@@ -87,7 +87,7 @@ public enum ReaderUITestNovels {
 }
 
 /// The sample catalog, answered in the process at an address no network serves. It has published The Glass Stair's first revision and then its second,
-/// so a library that downloaded the first finds an update, and Harbor Lights.
+/// so a library that downloaded the first finds an update, and Harbor Lights. The private catalogs hold Harbor Lights alone.
 public final class ReaderUITestCatalogSite: HTTPStreamingTransport, DownloadTransport {
   public static let base = "https://catalog.example.org/reader-uitest/"
   public static let name = "Sample Catalog"
@@ -95,25 +95,24 @@ public final class ReaderUITestCatalogSite: HTTPStreamingTransport, DownloadTran
   public static let shared = ReaderUITestCatalogSite()
 
   private let files: Mutex<[String: Data]>
+  private let privateFiles: [String: [String: Data]]
 
   init() {
     do {
       let (first, revised, harbor) = (ReaderUITestNovels.glassStair, ReaderUITestNovels.glassStairRevised, ReaderUITestNovels.harborLights)
       files = Mutex(try Self.publish([[first, harbor], [revised, harbor]]))
+      privateFiles = Dictionary(uniqueKeysWithValues: try ReaderUITestPrivateCatalogs.all.map { ($0.base, try Self.publish([[harbor]], as: $0.name)) })
     } catch {
       fatalError("The UI-test catalog could not be built: \(error)")
     }
   }
 
   public func stream(_ request: URLRequest) async throws -> HTTPStreamingResponse {
-    let text = request.url?.absoluteString ?? ""
-    guard let url = request.url, text.hasPrefix(Self.base) else { throw URLError(.cannotFindHost) }
-    let body = files.withLock { $0[String(text.dropFirst(Self.base.count))] }
-    guard let response = HTTPURLResponse(url: url, statusCode: body == nil ? 404 : 200, httpVersion: "HTTP/1.1", headerFields: [:]) else {
-      throw URLError(.badServerResponse)
-    }
+    guard let url = request.url else { throw URLError(.badURL) }
+    let (status, body) = try answer(to: request, at: url.absoluteString)
+    guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: [:]) else { throw URLError(.badServerResponse) }
     let (stream, continuation) = AsyncThrowingStream<Data, any Error>.makeStream()
-    if let body, !body.isEmpty { continuation.yield(body) }
+    if !body.isEmpty { continuation.yield(body) }
     continuation.finish()
     return HTTPStreamingResponse(response: response, body: stream)
   }
@@ -122,8 +121,20 @@ public final class ReaderUITestCatalogSite: HTTPStreamingTransport, DownloadTran
     try await stream(request)
   }
 
+  private func answer(to request: URLRequest, at url: String) throws -> (status: Int, body: Data) {
+    if url.hasPrefix(Self.base) { return Self.found(files.withLock { $0[String(url.dropFirst(Self.base.count))] }) }
+    for catalog in ReaderUITestPrivateCatalogs.all {
+      guard let path = catalog.path(of: url) else { continue }
+      guard catalog.admits(request) else { return (catalog.refusal.status, Data(catalog.refusal.body.utf8)) }
+      return Self.found(privateFiles[catalog.base]?[path])
+    }
+    throw URLError(.cannotFindHost)
+  }
+
+  private static func found(_ body: Data?) -> (status: Int, body: Data) { body.map { (200, $0) } ?? (404, Data()) }
+
   /// Each list is one publish, in order; a novel's change is recorded when its revision first appears.
-  static func publish(_ rounds: [[ReaderUITestNovel]]) throws(ReaderUITestSeedError) -> [String: Data] {
+  static func publish(_ rounds: [[ReaderUITestNovel]], as name: String = ReaderUITestCatalogSite.name) throws(ReaderUITestSeedError) -> [String: Data] {
     var files = [String: Data]()
     var changes = [UpdatesFeed.Change]()
     var published = [String: String]()

@@ -7,8 +7,8 @@ struct SourceAccessView: View {
   let source: CatalogSourceSummary
   let state: CredentialState
   let model: SourcesModel
+  let focus: FocusState<CatalogField?>.Binding
   @State private var issue: CatalogFieldIssue?
-  @FocusState private var focus: CatalogField?
 
   private var form: SourceAccessForm { model.accessForm(of: source) }
 
@@ -20,13 +20,9 @@ struct SourceAccessView: View {
     let access = SourceAccess(url: source.url, state: state)
     SettingsField(label: Text("Access", tableName: "Settings")) {
       if state == .elsewhere {
-        ShadowCallout(
-          Text("Saved for another address", tableName: "Settings"), message: status(access), intent: .warning, identifier: SettingsAccessibilityID.sourceElsewhere)
+        elsewhere
       } else {
-        status(access)
-          .shadowFont(.footnote)
-          .foregroundStyle(ShadowColor.textSecondary)
-          .accessibilityIdentifier(SettingsAccessibilityID.sourceTokenStatus)
+        SettingsNote(status(access), identifier: SettingsAccessibilityID.sourceTokenStatus)
       }
       VStack(alignment: .leading, spacing: Spacing.space4) {
         if access.offersKinds { kindPicker(access) }
@@ -36,33 +32,50 @@ struct SourceAccessView: View {
         }
         buttons(access)
         if let stillNeeded = stillNeeded(access) {
-          Text(verbatim: stillNeeded)
-            .shadowFont(.footnote)
-            .foregroundStyle(ShadowColor.textSecondary)
-            .accessibilityIdentifier(SettingsAccessibilityID.sourceStillNeeded)
+          SettingsNote(Text(verbatim: stillNeeded), identifier: SettingsAccessibilityID.sourceStillNeeded)
         }
       }
+      .padding(.top, Spacing.space2)
     }
+    .environment(\.catalogFields, form.fields(for: access))
     .onChange(of: form) { issue = nil }
     .onDisappear { model.forgetAccessForm(of: source.id) }
   }
 
+  private var elsewhere: some View {
+    let refusal = model.accessRefusal(of: source.id)
+    let address = CatalogAddress.display(source.url)
+    return ShadowCallout(
+      refusal == nil ? Text("Saved for another address", tableName: "Settings") : Text("Not refreshed: saved for another address", tableName: "Settings"),
+      message: elsewhereMessage(address: CatalogAddress.breakable(address), refusal: refusal).accessibilityLabel(elsewhereMessage(address: address, refusal: refusal)),
+      intent: .warning, identifier: SettingsAccessibilityID.sourceElsewhere)
+  }
+
+  private func elsewhereMessage(address: String, refusal: String?) -> Text {
+    guard let refusal else { return elsewhereText(address: address) }
+    return Text("\(elsewhereText(address: address))\nCode: \(refusal)", tableName: "Settings")
+  }
+
+  private func elsewhereText(address: String) -> Text {
+    Text(
+      "The token or keys on this device were saved for another address, so they aren’t sent and nothing is asked of this catalog. Its address is now “\(address)”. Enter them again only if you trust that address, or remove them.",
+      tableName: "Settings")
+  }
+
   private func kindPicker(_ access: SourceAccess) -> some View {
-    Picker(selection: Binding(get: { form.kind(for: access) }, set: { if $0 != form.kind(for: access) { editedForm.wrappedValue.choose($0) } })) {
-      Text("Token", tableName: "Settings").tag(SourceAccessForm.Kind.token).accessibilityIdentifier(SettingsAccessibilityID.sourceAccessOption("token"))
-      Text("Keys", tableName: "Settings").tag(SourceAccessForm.Kind.keys).accessibilityIdentifier(SettingsAccessibilityID.sourceAccessOption("keys"))
-    } label: {
-      Text("Access", tableName: "Settings")
-    }
-    .catalogSegments()
-    .accessibilityIdentifier(SettingsAccessibilityID.sourceAccess)
+    CatalogPicker(
+      label: Text("Access", tableName: "Settings"),
+      selection: Binding(get: { form.kind(for: access) }, set: { if $0 != form.kind(for: access) { editedForm.wrappedValue.choose($0) } }),
+      options: SourceAccessForm.Kind.allCases, style: .segments, identifier: SettingsAccessibilityID.sourceAccess,
+      optionIdentifier: { SettingsAccessibilityID.sourceAccessOption($0.rawValue) },
+      title: { $0 == .token ? Text("Token", tableName: "Settings") : Text("Keys", tableName: "Settings") })
   }
 
   private var tokenField: some View {
     let isInvalid = CatalogTokenInput(form.token) == .invalid
     return CatalogEntryField(
-      field: .token, title: Text("Access token", tableName: "Settings"), text: editedForm.token, prompt: Text("Paste a new token", tableName: "Settings"), isSecret: true,
-      problem: isInvalid ? CatalogFieldIssue.token.message : nil, focus: $focus,
+      field: .token, title: Text("Access token", tableName: "Settings"), text: editedForm.token, prompt: String(localized: "Paste a new token", table: "Settings"),
+      problem: isInvalid ? CatalogFieldIssue.token.message : nil, focus: focus,
       identifier: SettingsAccessibilityID.sourceToken, errorIdentifier: SettingsAccessibilityID.sourceTokenError)
   }
 
@@ -71,11 +84,11 @@ struct SourceAccessView: View {
     if access.asksForRegion {
       CatalogEntryField(
         field: .region, title: Text("Region", tableName: "Settings"), text: Binding(get: { form.region ?? access.savedRegion }, set: { editedForm.wrappedValue.region = $0 }),
-        prompt: Text(verbatim: "eu-west-1"), problem: issue?.message(for: .region), focus: $focus, identifier: SettingsAccessibilityID.sourceRegion,
+        prompt: "eu-west-1", problem: issue?.message(for: .region), focus: focus, identifier: SettingsAccessibilityID.sourceRegion,
         errorIdentifier: SettingsAccessibilityID.sourceRegionError)
     }
     CatalogKeyFields(
-      keys: editedForm.keys, isCloudflare: access.service == .cloudflare, issue: issue, focus: $focus,
+      keys: editedForm.keys, provider: CatalogS3Form.Provider(access.service), issue: issue, focus: focus,
       identifiers: CatalogKeyFields.Identifiers(
         accessKeyID: SettingsAccessibilityID.sourceKeyID, accessKeyIDError: SettingsAccessibilityID.sourceKeyIDError, accessKeyIDHint: SettingsAccessibilityID.sourceKeyIDHint,
         secretAccessKey: SettingsAccessibilityID.sourceSecret, secretAccessKeyError: SettingsAccessibilityID.sourceSecretError))
@@ -122,10 +135,10 @@ struct SourceAccessView: View {
 
   private func save(_ access: SourceAccess) {
     do throws(CatalogFieldIssue) {
-      _ = model.save(try form.credential(for: access), for: source)
+      if model.save(try form.credential(for: access), for: source) { focus.wrappedValue = nil }
     } catch {
       issue = error
-      focus = error.field
+      focus.wrappedValue = error.field
     }
   }
 
@@ -138,10 +151,7 @@ struct SourceAccessView: View {
     case .absent where access.service != nil:
       Text("No keys are saved on this device. A private bucket needs them on each device; a public one needs none.", tableName: "Settings")
     case .absent: Text("No token or keys are saved on this device. Public catalogs need none.", tableName: "Settings")
-    case .elsewhere:
-      Text(
-        "The token or keys on this device were saved for another address, so they aren’t sent and nothing is asked of this catalog. Its address is now “\(CatalogAddress.display(source.url))”. Enter them again only if you trust that address, or remove them.",
-        tableName: "Settings")
+    case .elsewhere: elsewhereText(address: CatalogAddress.display(source.url))
     case .damaged: Text("What’s saved for this catalog on this device can’t be read. Save it again, or remove it.", tableName: "Settings")
     case .unavailable: Text("This device’s Keychain can’t be read.", tableName: "Settings")
     }

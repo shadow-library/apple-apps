@@ -69,7 +69,7 @@
     var seams: ReaderSeams {
       let site = ReaderUITestCatalogSite.shared
       return ReaderSeams(
-        transport: site, downloads: site, credentials: UITestCatalogCredentials(), conditions: FixedDeviceConditions(conditions: DeviceConditions()),
+        transport: site, downloads: site, credentials: UITestCatalogCredentials(scenario.savedCredentials), conditions: FixedDeviceConditions(conditions: DeviceConditions()),
         notifier: NoUpdateNotifier(), space: nil, coverDisk: nil, schedulesUpdates: false, importer: { UITestNovelImporter(importer: ContentImporter(stores: $0)) })
     }
 
@@ -141,7 +141,11 @@
 
   /// Catalog credentials under a UI test live only in the process, as the shell keeps every other keychain store then.
   nonisolated final class UITestCatalogCredentials: CatalogCredentialStore, CustomStringConvertible {
-    private let credentials = Mutex<[UUID: BoundCatalogCredential]>([:])
+    private let credentials: Mutex<[UUID: BoundCatalogCredential]>
+
+    init(_ saved: [UUID: BoundCatalogCredential] = [:]) {
+      credentials = Mutex(saved)
+    }
 
     func credential(for source: UUID, at address: SourceURL) throws(CatalogError) -> CatalogCredential? { try peek(for: source, at: address) }
 

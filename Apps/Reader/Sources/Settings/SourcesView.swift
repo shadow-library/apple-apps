@@ -89,14 +89,18 @@ private struct SourceRow: View {
   let facts: SourceFacts?
   let credential: CredentialState?
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   var body: some View {
     HStack(spacing: Spacing.space3) {
-      VStack(alignment: .leading, spacing: Spacing.space05) {
-        Text(verbatim: source.name).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
-        SourceText.summary(source, facts: facts).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+      layout {
+        VStack(alignment: .leading, spacing: Spacing.space05) {
+          Text(verbatim: source.name).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
+          SourceText.summary(source, facts: facts).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        if credential?.isPrivate == true { ShadowBadge(Text("Private", tableName: "Settings"), intent: .neutral) }
       }
-      Spacer(minLength: 0)
-      if credential?.isPrivate == true { ShadowBadge(Text("Private", tableName: "Settings"), intent: .neutral) }
       Image(systemName: "chevron.right").foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
     }
     .padding(.horizontal, Spacing.space4)
@@ -104,13 +108,37 @@ private struct SourceRow: View {
     .frame(maxWidth: .infinity, minHeight: ShadowMetrics.tapTarget, alignment: .leading)
     .contentShape(Rectangle())
   }
+
+  private var layout: AnyLayout {
+    dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2)) : AnyLayout(HStackLayout(spacing: Spacing.space3))
+  }
 }
 
 enum SourceText {
   static func summary(_ source: CatalogSourceSummary, facts: SourceFacts?) -> Text {
-    var parts = [source.host]
-    if let facts { parts.append(String(localized: "\(facts.count) novels", table: "Settings")) }
-    if source.indexedAt == nil { parts.append(String(localized: "not refreshed yet", table: "Settings")) }
-    return Text(verbatim: parts.joined(separator: " · "))
+    let state = [
+      facts.map { String(localized: "\($0.count) novels", table: "Settings") }, source.indexedAt == nil ? String(localized: "not refreshed yet", table: "Settings") : nil,
+    ].compactMap(\.self)
+    let place = place(source.url)
+    let written = { (address: String) in (place.service + [address] + state).joined(separator: " · ") }
+    return Text(verbatim: written(CatalogAddress.breakable(place.address))).accessibilityLabel(Text(verbatim: written(place.address)))
+  }
+
+  /// Enough to tell two catalogs of one account apart, which the server's name is not.
+  static func place(_ url: SourceURL) -> (service: [String], address: String) {
+    switch CatalogPlace(url) {
+    case .web: ([], CatalogAddress.short(url))
+    case .bucket(let place):
+      (
+        [CatalogS3Form.Provider(place.service).name] + (place.jurisdiction == .automatic ? [] : [place.jurisdiction.name]),
+        [place.bucket, place.folder].filter { !$0.isEmpty }.joined(separator: "/")
+      )
+    case .repository(let location):
+      (
+        [String(localized: "GitHub", table: "Settings")],
+        [location.owner, location.repository, location.branch, location.folder].filter { !$0.isEmpty }.joined(separator: "/")
+      )
+    }
   }
 }

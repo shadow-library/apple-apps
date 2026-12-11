@@ -2,6 +2,7 @@ import Foundation
 import ShadowSyncS3
 
 nonisolated enum CatalogField: Hashable, Sendable {
+  case name
   case address
   case region
   case account
@@ -15,10 +16,14 @@ nonisolated enum CatalogField: Hashable, Sendable {
   case branch
   case token
 
-  static func names(_ fields: [CatalogField]) -> String { fields.map(\.name).formatted(.list(type: .and)) }
+  var isSecret: Bool { [.accessKeyID, .secretAccessKey, .token].contains(self) }
 
-  private var name: String {
+  /// In English a narrow list joins the labels with commas alone, so they read as labels and not as a sentence; other languages may still add their “and”.
+  static func names(_ fields: [CatalogField]) -> String { fields.map(\.label).formatted(.list(type: .and, width: .narrow)) }
+
+  private var label: String {
     switch self {
+    case .name: String(localized: "Name", table: "Settings")
     case .address: String(localized: "Address", table: "Settings")
     case .region: String(localized: "Region", table: "Settings")
     case .account: String(localized: "Account ID", table: "Settings")
@@ -63,6 +68,8 @@ nonisolated struct CatalogKeysInput: Equatable, Sendable {
 
   var accessKeyID = ""
   var secretAccessKey = ""
+
+  static let fields = [CatalogField.accessKeyID, .secretAccessKey]
 
   var missing: [CatalogField] {
     [(CatalogField.accessKeyID, accessKeyID), (.secretAccessKey, secretAccessKey)].filter(\.1.trimmed.isEmpty).map(\.0)

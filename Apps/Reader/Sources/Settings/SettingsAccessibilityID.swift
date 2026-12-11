@@ -31,6 +31,12 @@ nonisolated enum SettingsAccessibilityID {
   static let sourceSaveName = "reader.settings.source.save-name"
   static let sourceAddress = "reader.settings.source.address"
   static let sourceHost = "reader.settings.source.host"
+  static let sourceProviderBase = "reader.settings.source.provider"
+  static let sourceJurisdiction = "reader.settings.source.jurisdiction"
+  static let sourceBucket = "reader.settings.source.bucket"
+  static let sourceRepository = "reader.settings.source.repository"
+  static let sourceBranch = "reader.settings.source.branch"
+  static let sourceFolder = "reader.settings.source.folder"
   static let sourceCount = "reader.settings.source.count"
   static let sourceContact = "reader.settings.source.contact"
   static let sourceLastRefreshed = "reader.settings.source.last-refreshed"
@@ -71,7 +77,9 @@ nonisolated enum SettingsAccessibilityID {
   static let addRegionError = "reader.settings.add-catalog.region-error"
   static let addAccount = "reader.settings.add-catalog.account"
   static let addAccountError = "reader.settings.add-catalog.account-error"
+  static let addAccountHint = "reader.settings.add-catalog.account-hint"
   static let addJurisdiction = "reader.settings.add-catalog.jurisdiction"
+  static let addJurisdictionHint = "reader.settings.add-catalog.jurisdiction-hint"
   static let addEndpoint = "reader.settings.add-catalog.endpoint"
   static let addEndpointError = "reader.settings.add-catalog.endpoint-error"
   static let addBucket = "reader.settings.add-catalog.bucket"
@@ -83,6 +91,7 @@ nonisolated enum SettingsAccessibilityID {
   static let addOwnerError = "reader.settings.add-catalog.owner-error"
   static let addRepository = "reader.settings.add-catalog.repository"
   static let addRepositoryError = "reader.settings.add-catalog.repository-error"
+  static let addRepositoryAdvice = "reader.settings.add-catalog.repository-advice"
   static let addBranch = "reader.settings.add-catalog.branch"
   static let addBranchError = "reader.settings.add-catalog.branch-error"
   static let addKeyID = "reader.settings.add-catalog.key-id"
@@ -116,6 +125,7 @@ nonisolated enum SettingsAccessibilityID {
   static func followedRow(novel: String) -> String { "\(followedRowBase).row.\(RowKey.make(novel))" }
   static func downloadLimitOption(_ bytes: Int) -> String { "\(downloadLimitOptionBase).row.\(bytes)" }
   static func appearanceOption(_ theme: String) -> String { "\(appearanceOptionBase).row.\(theme)" }
+  static func sourceProvider(_ provider: String) -> String { "\(sourceProviderBase).row.\(provider)" }
   static func sourceAccessOption(_ kind: String) -> String { "\(sourceAccessOptionBase).row.\(kind)" }
   static func addAccessOption(_ access: String) -> String { "\(addAccessOptionBase).row.\(access)" }
   static func addProviderOption(_ provider: String) -> String { "\(addProviderOptionBase).row.\(provider)" }
@@ -150,6 +160,11 @@ nonisolated enum SettingsAccessibilityID {
     sourceSaveName,
     sourceAddress,
     sourceHost,
+    sourceJurisdiction,
+    sourceBucket,
+    sourceRepository,
+    sourceBranch,
+    sourceFolder,
     sourceCount,
     sourceContact,
     sourceLastRefreshed,
@@ -189,7 +204,9 @@ nonisolated enum SettingsAccessibilityID {
     addRegionError,
     addAccount,
     addAccountError,
+    addAccountHint,
     addJurisdiction,
+    addJurisdictionHint,
     addEndpoint,
     addEndpointError,
     addBucket,
@@ -201,6 +218,7 @@ nonisolated enum SettingsAccessibilityID {
     addOwnerError,
     addRepository,
     addRepositoryError,
+    addRepositoryAdvice,
     addBranch,
     addBranchError,
     addKeyID,

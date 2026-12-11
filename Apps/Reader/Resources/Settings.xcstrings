@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@\nCode: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@\nCode: %@"
+          }
+        }
+      }
+    },
     "%@ answered": {
       "localizations": {
         "en": {
@@ -33,12 +43,12 @@
         }
       }
     },
-    "%lld novels at %@. Run by %@.": {
+    "%lld novels at %@.\nRun by %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%#@novels@ at %2$@. Run by %3$@."
+            "value": "%#@novels@ at %2$@.\nRun by %3$@."
           },
           "substitutions": {
             "novels": {
@@ -61,6 +71,46 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "32 digits and letters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "32 digits and letters"
+          }
+        }
+      }
+    },
+    "32 digits and letters. The R2 page of the Cloudflare dashboard shows it under Account Details.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "32 digits and letters. The R2 page of the Cloudflare dashboard shows it under Account Details."
+          }
+        }
+      }
+    },
+    "40 characters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40 characters"
+          }
+        }
+      }
+    },
+    "64 digits and letters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "64 digits and letters"
           }
         }
       }
@@ -311,6 +361,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Appearance"
+          }
+        }
+      }
+    },
+    "As the service gave it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As the service gave it"
           }
         }
       }
@@ -595,6 +655,16 @@
         }
       }
     },
+    "Folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder"
+          }
+        }
+      }
+    },
     "Folder in the bucket (optional)": {
       "localizations": {
         "en": {
@@ -775,16 +845,6 @@
         }
       }
     },
-    "Name or address": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name or address"
-          }
-        }
-      }
-    },
     "No catalogs yet": {
       "localizations": {
         "en": {
@@ -831,6 +891,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "None"
+          }
+        }
+      }
+    },
+    "Not refreshed: saved for another address": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not refreshed: saved for another address"
           }
         }
       }
@@ -895,6 +965,16 @@
         }
       }
     },
+    "On the same R2 page, create an API token with Object Read only, limited to this bucket. Cloudflare then shows an Access Key ID and a Secret Access Key: enter those two here, not the token value.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the same R2 page, create an API token with Object Read only, limited to this bucket. Cloudflare then shows an Access Key ID and a Secret Access Key: enter those two here, not the token value."
+          }
+        }
+      }
+    },
     "Only for a private catalog": {
       "localizations": {
         "en": {
@@ -951,6 +1031,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paste a new token"
+          }
+        }
+      }
+    },
+    "Paste the address of the repository, or of a folder in it, into Owner or Repository and the other fields fill in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the address of the repository, or of a folder in it, into Owner or Repository and the other fields fill in."
           }
         }
       }
@@ -1295,6 +1385,16 @@
         }
       }
     },
+    "The one the bucket was created with. Leave None if you didn’t choose one.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The one the bucket was created with. Leave None if you didn’t choose one."
+          }
+        }
+      }
+    },
     "The test fetches only the catalog’s index. Add stays off until it passes.": {
       "localizations": {
         "en": {
@@ -1405,6 +1505,16 @@
         }
       }
     },
+    "Top level": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top level"
+          }
+        }
+      }
+    },
     "Turn on notifications for Shadow Reader in the system’s Settings to hear about new chapters.": {
       "localizations": {
         "en": {
@@ -1451,16 +1561,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use an HMAC key of a service account that can only view this bucket. Create it in Cloud Storage’s settings, under Interoperability. A Firebase bucket works the same way."
-          }
-        }
-      }
-    },
-    "Use an R2 API token with Object Read only, limited to this bucket. Its jurisdiction is the one the bucket was created with.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use an R2 API token with Object Read only, limited to this bucket. Its jurisdiction is the one the bucket was created with."
           }
         }
       }
@@ -1581,6 +1681,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your settings couldn’t be read"
+          }
+        }
+      }
+    },
+    "my-novels, or its whole address": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "my-novels, or its whole address"
           }
         }
       }

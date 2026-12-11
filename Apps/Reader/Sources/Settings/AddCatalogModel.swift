@@ -15,6 +15,13 @@ enum AddCatalogTest: Equatable {
   case testing
   case passed(CatalogProbe)
   case failed(PresentedError)
+
+  var isAnswered: Bool {
+    switch self {
+    case .idle, .testing: false
+    case .passed, .failed: true
+    }
+  }
 }
 
 enum CatalogAccess: String, CaseIterable {
@@ -81,6 +88,14 @@ final class AddCatalogModel {
       case .gitHub: gitHub.missing.isEmpty
       }
     return isFilledIn && test != .testing && !isAdding
+  }
+
+  var fields: [CatalogField] {
+    switch access {
+    case .web: [.address, .token]
+    case .s3: s3.fields
+    case .gitHub: CatalogGitHubForm.fields
+    }
   }
 
   var missing: [CatalogField] {

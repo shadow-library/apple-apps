@@ -8,6 +8,12 @@ struct AddCatalogSheet: View {
   @State private var model: AddCatalogModel
   @FocusState private var focus: CatalogField?
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  private enum Answer: Hashable {
+    case test
+    case add
+  }
 
   init(service: CatalogService, onAdded: @escaping (UUID) -> Void = { _ in }) {
     self.onAdded = onAdded
@@ -15,46 +21,13 @@ struct AddCatalogSheet: View {
   }
 
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: Spacing.space5) {
-        SettingsField(label: Text("Location", tableName: "Settings")) {
-          Picker(selection: $model.access) {
-            ForEach(CatalogAccess.allCases, id: \.self) { access in
-              accessTitle(access).tag(access).accessibilityIdentifier(SettingsAccessibilityID.addAccessOption(access.rawValue))
-            }
-          } label: {
-            Text("Location", tableName: "Settings")
-          }
-          .catalogSegments()
-          .accessibilityIdentifier(SettingsAccessibilityID.addAccess)
-        }
-        switch model.access {
-        case .web: webFields
-        case .s3: CatalogS3Fields(model: model, focus: $focus)
-        case .gitHub: CatalogGitHubFields(model: model, focus: $focus)
-        }
-        testSection
-        SettingsField(label: Text("Name", tableName: "Settings")) {
-          TextField(text: $model.name, prompt: model.passed.map { Text(verbatim: $0.name) } ?? Text("Shown in Browse", tableName: "Settings")) {
-            Text("Name", tableName: "Settings")
-          }
-          .shadowField(identifier: SettingsAccessibilityID.addName)
-        }
-        if let failure = model.addFailure {
-          ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger, identifier: SettingsAccessibilityID.addFailure)
-        }
-        Text(
-          "Access tokens and storage keys stay in this device’s Keychain, are never synced, and are used only for the address you saved them for. Adding a catalog shows its name, size and operator contact before anything is stored.",
-          tableName: "Settings"
-        )
-        .shadowFont(.footnote)
-        .foregroundStyle(ShadowColor.textSecondary)
-        .accessibilityIdentifier(SettingsAccessibilityID.addPrivacy)
-      }
-      .padding(Spacing.space4)
-      .frame(maxWidth: ShadowMetrics.readableWidth, alignment: .leading)
-      .frame(maxWidth: .infinity)
+    ScrollViewReader { scroll in
+      form
+        .keepsVisible($focus, in: scroll, reduceMotion: reduceMotion)
+        .onChange(of: model.test.isAnswered) { if model.test.isAnswered { scroll.show(Answer.test, at: .top, reduceMotion: reduceMotion) } }
+        .onChange(of: model.addFailure) { if model.addFailure != nil { scroll.show(Answer.add, at: .top, reduceMotion: reduceMotion) } }
     }
+    .environment(\.catalogFields, model.fields)
     .shadowSheetHeader(
       Text("Add Catalog", tableName: "Settings"),
       cancel: ShadowSheetCancel(Text("Cancel", tableName: "Settings"), identifier: SettingsAccessibilityID.addCancel) {
@@ -74,27 +47,55 @@ struct AddCatalogSheet: View {
     .onDisappear { model.forgetSecrets() }
   }
 
+  private var form: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: Spacing.space5) {
+        SettingsField(label: Text("Location", tableName: "Settings")) {
+          CatalogPicker(
+            label: Text("Location", tableName: "Settings"), selection: $model.access, options: CatalogAccess.allCases, style: .segments,
+            identifier: SettingsAccessibilityID.addAccess, optionIdentifier: { SettingsAccessibilityID.addAccessOption($0.rawValue) }, title: accessTitle)
+        }
+        switch model.access {
+        case .web: webFields
+        case .s3: CatalogS3Fields(model: model, focus: $focus)
+        case .gitHub: CatalogGitHubFields(model: model, focus: $focus)
+        }
+        testSection
+        SettingsField(label: Text("Name", tableName: "Settings")) {
+          TextField(text: $model.name, prompt: model.passed.map { Text(verbatim: $0.name) } ?? Text("Shown in Browse", tableName: "Settings")) {
+            Text("Name", tableName: "Settings")
+          }
+          .submitLabel(.done)
+          .focused($focus, equals: .name)
+          .shadowField(isFocused: focus == .name, identifier: SettingsAccessibilityID.addName)
+        }
+        .id(CatalogField.name)
+        if let failure = model.addFailure {
+          ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger, identifier: SettingsAccessibilityID.addFailure)
+            .id(Answer.add)
+        }
+        SettingsNote(
+          Text(
+            "Access tokens and storage keys stay in this device’s Keychain, are never synced, and are used only for the address you saved them for. Adding a catalog shows its name, size and operator contact before anything is stored.",
+            tableName: "Settings"), identifier: SettingsAccessibilityID.addPrivacy)
+      }
+      .padding(Spacing.space4)
+      .frame(maxWidth: ShadowMetrics.readableWidth, alignment: .leading)
+      .frame(maxWidth: .infinity)
+    }
+  }
+
   @ViewBuilder
   private var webFields: some View {
-    SettingsField(label: Text("Address", tableName: "Settings")) {
-      TextField(text: $model.address, prompt: Text(verbatim: "https://")) { Text("Address", tableName: "Settings") }
-        .textContentType(.URL)
-        .autocorrectionDisabled()
-        #if os(iOS)
-          .keyboardType(.URL)
-          .textInputAutocapitalization(.never)
-        #endif
-        .shadowField(identifier: SettingsAccessibilityID.addAddress)
-        .shadowValidation(model.addressProblem.map { Text(verbatim: CatalogAddress.message($0)) }, identifier: SettingsAccessibilityID.addAddressError)
-    }
-    SettingsField(label: Text("Access token (optional)", tableName: "Settings")) {
-      SecureField(text: $model.token, prompt: Text("Only for a private catalog", tableName: "Settings")) { Text("Access token", tableName: "Settings") }
-        .catalogSecretField()
-        .shadowField(identifier: SettingsAccessibilityID.addToken)
-        .shadowValidation(
-          model.tokenInput == .invalid ? Text("This doesn’t look like an access token. Paste it as the catalog gave it.", tableName: "Settings") : nil,
-          identifier: SettingsAccessibilityID.addTokenError)
-    }
+    CatalogEntryField(
+      field: .address, title: Text("Address", tableName: "Settings"), text: $model.address, prompt: "https://catalog.example.com",
+      problem: model.addressProblem.map(CatalogAddress.message), focus: $focus, identifier: SettingsAccessibilityID.addAddress,
+      errorIdentifier: SettingsAccessibilityID.addAddressError)
+    CatalogEntryField(
+      field: .token, title: Text("Access token (optional)", tableName: "Settings"), text: $model.token,
+      prompt: String(localized: "Only for a private catalog", table: "Settings"),
+      problem: model.tokenInput == .invalid ? String(localized: "This doesn’t look like an access token. Paste it as the catalog gave it.", table: "Settings") : nil, focus: $focus,
+      identifier: SettingsAccessibilityID.addToken, errorIdentifier: SettingsAccessibilityID.addTokenError)
   }
 
   private func accessTitle(_ access: CatalogAccess) -> Text {
@@ -115,7 +116,7 @@ struct AddCatalogSheet: View {
       HStack(spacing: Spacing.space3) {
         Button {
           model.runTest()
-          if let issue = model.issue { focus = issue.field }
+          focus = model.issue?.field
         } label: {
           Text("Test Connection", tableName: "Settings")
         }
@@ -128,10 +129,7 @@ struct AddCatalogSheet: View {
         }
       }
       if let stillNeeded {
-        Text(verbatim: stillNeeded)
-          .shadowFont(.footnote)
-          .foregroundStyle(ShadowColor.textSecondary)
-          .accessibilityIdentifier(SettingsAccessibilityID.addStillNeeded)
+        SettingsNote(Text(verbatim: stillNeeded), identifier: SettingsAccessibilityID.addStillNeeded)
       }
       switch model.test {
       case .idle, .testing:
@@ -141,36 +139,21 @@ struct AddCatalogSheet: View {
       case .passed(let probe):
         ShadowCallout(
           Text("\(probe.name) answered", tableName: "Settings"),
-          message: Text("\(probe.count) novels at \(CatalogAddress.host(of: probe.url)). Run by \(probe.contact).", tableName: "Settings"), intent: .success,
-          systemImage: "checkmark.seal", identifier: SettingsAccessibilityID.addTestResult)
+          message: answer(probe, address: CatalogAddress.breakable).accessibilityLabel(answer(probe) { $0 }), intent: .success, systemImage: "checkmark.seal",
+          identifier: SettingsAccessibilityID.addTestResult
+        )
+        .id(Answer.test)
       case .failed(let failure):
         ShadowCallout(
           Text(verbatim: failure.headline), message: failure.detail.map { Text("Code: \($0)", tableName: "Settings") }, intent: .danger,
-          identifier: SettingsAccessibilityID.addTestFailure)
+          identifier: SettingsAccessibilityID.addTestFailure
+        )
+        .id(Answer.test)
       }
     }
   }
-}
 
-struct SettingsField<Content: View>: View {
-  let label: Text
-  @ViewBuilder let content: Content
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.space2) {
-      label.shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
-      content
-    }
-  }
-}
-
-extension View {
-  /// `oneTimeCode` keeps the system from offering to save a token or key to Passwords, which would sync it through iCloud Keychain.
-  func catalogSecretField() -> some View {
-    autocorrectionDisabled()
-      .textContentType(.oneTimeCode)
-      #if os(iOS)
-        .textInputAutocapitalization(.never)
-      #endif
+  private func answer(_ probe: CatalogProbe, address: (String) -> String) -> Text {
+    Text("\(probe.count) novels at \(address(CatalogAddress.host(of: probe.url))).\nRun by \(address(probe.contact)).", tableName: "Settings")
   }
 }

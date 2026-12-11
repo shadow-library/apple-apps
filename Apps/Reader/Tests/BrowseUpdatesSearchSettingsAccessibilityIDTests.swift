@@ -40,7 +40,7 @@ struct BrowseUpdatesSearchSettingsAccessibilityIDTests {
         SettingsAccessibilityID.sourceRow(source), SettingsAccessibilityID.followedRow(novel: "glass-stair"),
         SettingsAccessibilityID.downloadLimitOption(5_242_880), SettingsAccessibilityID.appearanceOption("dark"),
         SettingsAccessibilityID.sourceAccessOption("keys"), SettingsAccessibilityID.addAccessOption("s3"), SettingsAccessibilityID.addAccessOption("github"),
-        SettingsAccessibilityID.addProviderOption("cloudflare"),
+        SettingsAccessibilityID.addProviderOption("cloudflare"), SettingsAccessibilityID.sourceProvider("cloudflare"),
         SettingsAccessibilityID.addJurisdictionOption("eu"), SettingsAccessibilityID.addAddressingOption("path"),
       ]
     ),

@@ -10,6 +10,7 @@ enum ReaderFlows {
   static let catalog = UITestLaunch(scenario: "catalog")
   static let updateAvailable = UITestLaunch(scenario: "update-available")
   static let importReview = UITestLaunch(scenario: "import-review")
+  static let movedCatalogs = UITestLaunch(scenario: "moved-catalogs")
 
   static let glassStair = "the-glass-stair"
   static let harborLights = "harbor-lights"

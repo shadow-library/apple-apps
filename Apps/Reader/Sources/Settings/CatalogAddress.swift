@@ -1,5 +1,6 @@
 import Foundation
 import ReaderCore
+import SwiftUI
 
 nonisolated enum CatalogAddressProblem: String, Error, Equatable, Sendable {
   case empty
@@ -51,6 +52,15 @@ nonisolated enum CatalogAddress {
     URLComponents(string: url.text)?.string ?? url.text
   }
 
+  static func short(_ url: SourceURL) -> String {
+    let address = display(url)
+    let bare = address.hasPrefix("https://") ? String(address.dropFirst("https://".count)) : address
+    return bare.hasSuffix("/") ? String(bare.dropLast()) : bare
+  }
+
+  /// SwiftUI hyphenates a long word where it wraps, and that hyphen would read as part of the address. A break allowed after every character needs none.
+  static func breakable(_ text: String) -> String { text.map(String.init).joined(separator: "\u{200B}") }
+
   static func message(_ problem: CatalogAddressProblem) -> String {
     switch problem {
     case .empty: String(localized: "Enter the catalog’s address.", table: "Settings")
@@ -99,4 +109,10 @@ extension CatalogTokenInput: CustomStringConvertible, CustomDebugStringConvertib
   var debugDescription: String { description }
 
   var customMirror: Mirror { Mirror(self, children: ["state": description]) }
+}
+
+extension Text {
+  init(address: String) {
+    self = Text(verbatim: CatalogAddress.breakable(address)).accessibilityLabel(Text(verbatim: address))
+  }
 }

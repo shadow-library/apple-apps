@@ -59,6 +59,13 @@ nonisolated struct SourceAccessForm: Equatable, Sendable {
     keys = CatalogKeysInput()
   }
 
+  func fields(for access: SourceAccess) -> [CatalogField] {
+    switch kind(for: access) {
+    case .token: [.token]
+    case .keys: (access.asksForRegion ? [.region] : []) + CatalogKeysInput.fields
+    }
+  }
+
   func isComplete(for access: SourceAccess) -> Bool {
     switch kind(for: access) {
     case .token: CatalogTokenInput(token).token != nil

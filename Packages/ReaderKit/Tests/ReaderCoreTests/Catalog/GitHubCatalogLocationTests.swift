@@ -28,6 +28,15 @@ struct GitHubCatalogLocationTests {
     #expect(try Location(owner: "ines", repository: "novels", branch: "Main", folder: "Library").url.text == "https://github.com/ines/novels/tree/Main/Library/")
   }
 
+  @Test func shouldReadTheRepositoryBranchAndFolderBackFromTheAddressItBuilt() throws {
+    let cases = [("Ines", "Novels.git", "feature/new-novels", "/a/b/"), ("ines", "novels", "main", ""), ("ines", "novels", "romane-ü", "library")]
+    for (owner, repository, branch, folder) in cases {
+      let built = try Location(owner: owner, repository: repository, branch: branch, folder: folder)
+      let read = try #require(Location(serving: built.url))
+      #expect([read.owner, read.repository, read.branch, read.folder] == ["ines", "novels", branch, folder.trimmingCharacters(in: CharacterSet(charactersIn: "/"))])
+    }
+  }
+
   @Test func shouldReadEveryFileThroughTheContentsAPIAtTheBranch() throws {
     let cases = [
       ("main", "library", "contents/library/", "main"), ("main", "", "contents/", "main"), ("feature/new-novels", "a/b", "contents/a/b/", "feature%2Fnew-novels"),

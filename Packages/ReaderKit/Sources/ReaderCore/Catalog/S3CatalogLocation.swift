@@ -45,6 +45,29 @@ public struct S3CatalogLocation: Hashable, Sendable {
     }
   }
 
+  /// Where a saved address keeps its catalog, at a service the address alone names. Folders stay as the address writes them.
+  public struct Place: Hashable, Sendable {
+    public let service: Service
+    public let jurisdiction: Jurisdiction
+    public let bucket: String
+    public let folder: String
+
+    public init?(serving source: SourceURL) {
+      guard let service = Service(serving: source), let url = source.url, let host = url.host(percentEncoded: false)?.lowercased(),
+        let jurisdiction = S3CatalogLocation.jurisdiction(of: host, service: service)
+      else { return nil }
+      var folders = url.path(percentEncoded: true).split(separator: "/").map(String.init)
+      let bucket =
+        switch service {
+        case .amazon(let region): S3CatalogLocation.bucket(of: host, at: "s3.\(region)" + S3CatalogLocation.amazonSuffix)
+        case .google: S3CatalogLocation.bucket(of: host, at: S3CatalogLocation.googleHost)
+        case .cloudflare: String?.none
+        }
+      guard let bucket = bucket ?? (folders.isEmpty ? nil : folders.removeFirst()), !bucket.isEmpty else { return nil }
+      (self.service, self.jurisdiction, self.bucket, folder) = (service, jurisdiction, bucket, folders.joined(separator: "/"))
+    }
+  }
+
   private static let accountLength = 32
   private static let automaticRegion = "auto"
   private static let amazonSuffix = ".amazonaws.com"
@@ -61,6 +84,18 @@ public struct S3CatalogLocation: Hashable, Sendable {
       allowsInsecureLocalhost: true)
     url = try Self.address(of: configuration)
     region = configuration.region
+  }
+
+  private static func bucket(of host: String, at service: String) -> String? {
+    host.hasSuffix("." + service) ? String(host.dropLast(service.count + 1)) : nil
+  }
+
+  private static func jurisdiction(of host: String, service: Service) -> Jurisdiction? {
+    guard service == .cloudflare else { return .automatic }
+    let labels = host.dropLast(cloudflareSuffix.count).split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+    guard let account = labels.first, LowerHex.matches(account, lengths: accountLength...accountLength), labels.count <= 2 else { return nil }
+    guard labels.count == 2 else { return .automatic }
+    return Jurisdiction(rawValue: labels[1]).flatMap { $0 == .automatic ? nil : $0 }
   }
 
   private static func endpoint(of provider: Provider) throws(S3ConfigurationError) -> URL {

@@ -75,6 +75,10 @@ public struct GitHubCatalogLocation: Hashable, Sendable {
   private static let branchBytes = 1...255
 
   public let url: SourceURL
+  public let owner: String
+  public let repository: String
+  public let branch: String
+  public let folder: String
   let contents: URL
   let query: String
 
@@ -91,6 +95,7 @@ public struct GitHubCatalogLocation: Hashable, Sendable {
       let contents = URL(string: "https://\(Self.host)/repos/\(owner)/\(repository)/contents/\(directory)")
     else { throw .invalidFolder }
     self.url = url
+    (self.owner, self.repository, self.branch, self.folder) = (owner, repository, branch, folder)
     self.contents = contents
     query = "ref=\(reference)"
   }

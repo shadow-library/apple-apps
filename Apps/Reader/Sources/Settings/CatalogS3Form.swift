@@ -25,6 +25,17 @@ nonisolated struct CatalogS3Form: Equatable, Sendable {
   var folder = ""
   var keys = CatalogKeysInput()
 
+  var fields: [CatalogField] {
+    let place: [CatalogField] =
+      switch provider {
+      case .amazon: [.region]
+      case .cloudflare: [.account]
+      case .google: []
+      case .other: [.endpoint, .region]
+      }
+    return place + [.bucket, .folder] + CatalogKeysInput.fields
+  }
+
   var missing: [CatalogField] {
     let place: [(CatalogField, String)] =
       switch provider {

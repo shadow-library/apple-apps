@@ -44,6 +44,8 @@ public enum ReaderUITestScenario: String, CaseIterable, Sendable {
   case updateAvailable = "update-available"
   /// An empty library that opens a novel file at launch, as Open With does, so its import review shows without the system picker.
   case importReview = "import-review"
+  /// An empty library with two private catalogs whose addresses moved after their keys and token were saved on this device.
+  case movedCatalogs = "moved-catalogs"
 
   static let idDomain = "com.shadow.library.readercore.uitest"
 
@@ -53,6 +55,16 @@ public enum ReaderUITestScenario: String, CaseIterable, Sendable {
   public var answersLocation: Bool { self != .welcome }
 
   var sourceID: UUID { derivedID(Self.idDomain, "\(rawValue)\u{0}source") }
+
+  public var savedCredentials: [UUID: BoundCatalogCredential] {
+    guard self == .movedCatalogs else { return [:] }
+    return Dictionary(
+      uniqueKeysWithValues: ReaderUITestPrivateCatalogs.all.compactMap { catalog in
+        SourceURL(catalog.formerAddress).map { (sourceID(of: catalog), BoundCatalogCredential(catalog.credential, to: $0)) }
+      })
+  }
+
+  func sourceID(of catalog: ReaderUITestPrivateCatalog) -> UUID { derivedID(Self.idDomain, "\(rawValue)\u{0}source\u{0}\(catalog.name)") }
 }
 
 /// Writes a scenario into a fresh library. `downloads` is the update engine's folder for resumable downloads, which following a novel needs.
@@ -74,6 +86,10 @@ public struct ReaderUITestSeed: Sendable {
       try await add(try ReaderUITestNovels.harborLights.package(), clock: clock)
     case .catalog:
       _ = try await addSampleCatalog(scenario, clock: clock)
+    case .movedCatalogs:
+      for catalog in ReaderUITestPrivateCatalogs.all {
+        _ = try await addCatalog(scenario.sourceID(of: catalog), named: catalog.name, at: catalog.address, clock: clock)
+      }
     case .updateAvailable:
       let source = try await addSampleCatalog(scenario, clock: clock)
       let engine = UpdateEngine(
@@ -90,10 +106,13 @@ public struct ReaderUITestSeed: Sendable {
   }
 
   private func addSampleCatalog(_ scenario: ReaderUITestScenario, clock: @escaping LibraryClock) async throws(ReaderUITestSeedError) -> UUID {
-    guard let url = SourceURL(ReaderUITestCatalogSite.base) else { throw .invalid("the sample catalog’s address is not valid") }
-    let id = scenario.sourceID
+    try await addCatalog(scenario.sourceID, named: ReaderUITestCatalogSite.name, at: ReaderUITestCatalogSite.base, clock: clock)
+  }
+
+  private func addCatalog(_ id: UUID, named name: String, at address: String, clock: @escaping LibraryClock) async throws(ReaderUITestSeedError) -> UUID {
+    guard let url = SourceURL(address) else { throw .invalid("the address of \(name) is not valid") }
     do throws(LibraryError) {
-      return try await LibraryWrites(stores: stores, clock: clock, makeID: { id }).addSource(named: ReaderUITestCatalogSite.name, at: url)
+      return try await LibraryWrites(stores: stores, clock: clock, makeID: { id }).addSource(named: name, at: url)
     } catch {
       throw .library(error)
     }

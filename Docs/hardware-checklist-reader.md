@@ -1,9 +1,9 @@
 # Hardware checklist: Shadow Reader on iPhone, iPad and Mac
 
-Checks that need a signed build on real devices. Nothing of Shadow Reader's interface has been run by automation: the app's tests (`tuist test
-Reader`) cover its models with fakes, `ReaderKit` covers the core, and the UI-test flows in `Apps/Reader/UITests` (`reader.smoke.*`,
-`reader.library.*`, `reader.catalog.download`, `reader.updates.apply`) are written but have never run, so every row below is run by hand until they
-have. "Needs two devices" rows cannot be done by one device.
+Checks that need a signed build on real devices. The UI-test flows in `Apps/Reader/UITests` (`reader.smoke.*`, `reader.library.*`, `reader.tour.*`,
+`reader.catalog.download`, `reader.updates.apply`, `reader.private.*`) run on the iPhone simulator against catalogs answered inside the app, with
+made-up tokens and keys; they reach no real host, keychain or iCloud, so they replace no row below. The app's tests (`tuist test Reader`) cover its
+models with fakes and `ReaderKit` covers the core. "Needs two devices" rows cannot be done by one device.
 
 Run the sections in order; each one leaves the devices ready for the next. Write the result of each check in its last column (pass, fail, or what
 happened instead), and note anything unexpected below the table.

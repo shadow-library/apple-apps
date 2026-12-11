@@ -130,6 +130,7 @@ struct CatalogAddressChangeTests {
       #expect(model.credentials[source] == .elsewhere)
       #expect(model.credentials[source]?.isPrivate == false)
       #expect(model.refreshFailures[source]?.detail == Self.elsewhere)
+      #expect(model.accessRefusal(of: source) == Self.elsewhere)
       #expect(harness.site.authorizations.isEmpty)
 
       if saves {
@@ -142,6 +143,7 @@ struct CatalogAddressChangeTests {
         #expect(harness.credentials.stored.isEmpty)
       }
       #expect(model.refreshFailures[source] == nil)
+      #expect(model.accessRefusal(of: source) == nil)
       #expect(harness.site.authorizations.isEmpty)
     }
   }

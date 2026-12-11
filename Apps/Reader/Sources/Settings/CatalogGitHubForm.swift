@@ -2,6 +2,8 @@ import Foundation
 import ReaderCore
 
 nonisolated struct CatalogGitHubForm: Equatable, Sendable {
+  static let fields = [CatalogField.owner, .repository, .branch, .folder, .token]
+
   var owner = ""
   var repository = ""
   var branch = "main"

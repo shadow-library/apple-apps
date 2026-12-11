@@ -65,6 +65,12 @@ final class SourcesModel {
     }
   }
 
+  /// The code of a refusal the page's Access section already explains, so it is not explained twice.
+  func accessRefusal(of source: UUID) -> String? {
+    guard credentials[source] == .elsewhere, let code = refreshFailures[source]?.detail, code == CatalogError.credentialForAnotherAddress.code else { return nil }
+    return code
+  }
+
   func rename(_ source: UUID, to name: String) async -> Bool {
     do {
       try await service.rename(source, to: name.trimmingCharacters(in: .whitespacesAndNewlines))

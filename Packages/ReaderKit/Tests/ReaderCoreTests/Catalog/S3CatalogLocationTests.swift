@@ -75,6 +75,34 @@ struct S3CatalogLocationTests {
     }
   }
 
+  @Test func shouldReadTheBucketAndFolderBackFromAnAddressItBuilt() throws {
+    let known: [(Location.Provider, String, Location.Jurisdiction)] = [
+      (.amazon(region: "eu-west-1"), "novels", .automatic), (.amazon(region: "eu-west-1"), "novels.example", .automatic),
+      (.cloudflare(account: Self.account, jurisdiction: .automatic), "novels", .automatic), (.cloudflare(account: Self.account, jurisdiction: .eu), "novels", .eu),
+      (.google, "my-app.firebasestorage.app", .automatic),
+    ]
+    for (provider, bucket, jurisdiction) in known {
+      for folder in ["", "reader", "shared/reader"] {
+        let place = try #require(Location.Place(serving: try Location(provider: provider, bucket: bucket, folder: folder).url))
+        #expect(place.bucket == bucket)
+        #expect(place.folder == folder)
+        #expect(place.jurisdiction == jurisdiction)
+      }
+    }
+    let address = try #require(SourceURL("https://novels.storage.googleapis.com/reader/"))
+    let virtualHosted = try #require(Location.Place(serving: address))
+    #expect([virtualHosted.bucket, virtualHosted.folder] == ["novels", "reader"])
+  }
+
+  @Test func shouldNameNoBucketWhereTheAddressDoesNotSay() throws {
+    let addresses = [
+      "https://s3.example.com/novels/", "https://catalog.example.org/library/", "https://\(Self.account).r2.cloudflarestorage.com/", "https://storage.googleapis.com/",
+      "https://novels.\(Self.account).r2.cloudflarestorage.com/reader/", "https://\(Self.account).automatic.r2.cloudflarestorage.com/novels/",
+      "https://\(Self.account).mars.r2.cloudflarestorage.com/novels/", "https://\(Self.account).r2.cloudflarestorage.com.evil.example/novels/",
+    ]
+    for address in addresses { #expect(Location.Place(serving: try #require(SourceURL(address))) == nil, "\(address)") }
+  }
+
   @Test func shouldAskForTheRegionOfAnAddressThatDoesNotSay() throws {
     let addresses = [
       "https://s3.example.com/novels/", "https://novels.s3.amazonaws.com/", "https://novels.s3.dualstack.eu-west-1.amazonaws.com/",
