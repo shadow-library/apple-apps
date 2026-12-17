@@ -32,6 +32,9 @@ struct SettingsView: View {
         MemoirFeaturesLink()
         MemoirSettingsLinks(stores: context.stores)
       }
+      #if os(iOS) && SHADOW_MEMOIR_BANK_MESSAGES
+        if !context.isDemo { SettingsBankMessageSection() }
+      #endif
       if !context.isDemo { SettingsDataSection() }
       if demoEntry != nil { SettingsDemoSection() }
       Section {
@@ -53,6 +56,25 @@ struct SettingsView: View {
     .task { await model.run() }
   }
 }
+
+#if os(iOS) && SHADOW_MEMOIR_BANK_MESSAGES
+  private struct SettingsBankMessageSection: View {
+    @AppStorage(BankMessagePilot.preference, store: MemoirDeviceDefaults.suite) private var enabled = false
+
+    var body: some View {
+      Section {
+        Toggle(isOn: $enabled) { Text("Import bank messages", tableName: "Settings") }
+          .accessibilityIdentifier(SettingsAccessibilityID.bankMessageToggle)
+      } header: {
+        Text("Experimental features", tableName: "Settings")
+      } footer: {
+        Text(
+          "Paste a supported bank alert in Money to review an expense. Memoir reads the message on this device and keeps only the expense you save.",
+          tableName: "Settings")
+      }
+    }
+  }
+#endif
 
 /// The way into the demo while it is not running; the demo itself has no data to export or delete.
 private struct SettingsDemoSection: View {

@@ -221,6 +221,17 @@
         }
       }
     },
+    "Experimental features": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental features"
+          }
+        }
+      }
+    },
     "Features": {
       "extractionState": "manual",
       "localizations": {
@@ -331,6 +342,17 @@
         }
       }
     },
+    "Import bank messages": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import bank messages"
+          }
+        }
+      }
+    },
     "Intensity": {
       "extractionState": "manual",
       "localizations": {
@@ -426,6 +448,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not set yet, so your days follow this device’s time zone until you choose one."
+          }
+        }
+      }
+    },
+    "Paste a supported bank alert in Money to review an expense. Memoir reads the message on this device and keeps only the expense you save.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste a supported bank alert in Money to review an expense. Memoir reads the message on this device and keeps only the expense you save."
           }
         }
       }

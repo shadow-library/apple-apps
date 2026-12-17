@@ -15,6 +15,10 @@ struct MoneyView: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(MemoirModules.self) private var modules: MemoirModules?
   @Environment(MemoirNavigator.self) private var navigator: MemoirNavigator?
+  #if os(iOS) && SHADOW_MEMOIR_BANK_MESSAGES
+    @AppStorage(BankMessagePilot.preference, store: MemoirDeviceDefaults.suite) private var bankMessagesEnabled = false
+    @State private var importingBankMessage = false
+  #endif
 
   init(context: MemoirScreenContext) {
     _model = State(initialValue: MoneyModel(context: context))
@@ -47,6 +51,23 @@ struct MoneyView: View {
     .navigationSubtitle(subtitle)
     .searchable(text: $list.search, prompt: Text("Search notes and merchants", tableName: "Money"))
     .toolbar {
+      #if os(iOS) && SHADOW_MEMOIR_BANK_MESSAGES
+        if bankMessagesEnabled, !model.context.isDemo, (model.overview.state.value ?? nil) != nil {
+          ToolbarItem {
+            Button {
+              importingBankMessage = true
+            } label: {
+              Label {
+                Text("Import Bank Message", tableName: "Money")
+              } icon: {
+                Image(systemName: "text.bubble")
+              }
+            }
+            .shadowBarItem()
+            .accessibilityIdentifier(MoneyAccessibilityID.bankMessageOpen)
+          }
+        }
+      #endif
       ToolbarItem {
         NavigationLink(value: MemoirRoute.money(.newExpense)) {
           Label(title: { Text("Add Expense", tableName: "Money") }, icon: { Image(systemName: "plus") })
@@ -57,6 +78,12 @@ struct MoneyView: View {
       }
     }
     .shadowScreen(.root)
+    #if os(iOS) && SHADOW_MEMOIR_BANK_MESSAGES
+      .sheet(isPresented: $importingBankMessage) { BankMessageImportSheet(context: model.context) }
+      .onChange(of: bankMessagesEnabled) { _, enabled in
+        if !enabled { importingBankMessage = false }
+      }
+    #endif
     .expensePresetQuantitySheet($asking, logger: logger) { navigator?.push(.money(.newExpenseFrom($0))) }
     .task { await model.run() }
     .task { await savings.run() }

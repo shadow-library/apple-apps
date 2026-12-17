@@ -32,6 +32,7 @@ nonisolated enum SettingsAccessibilityID {
   static let moneyBudgets = "memoir.settings.money.budgets"
   static let moneyCurrencies = "memoir.settings.money.currencies"
   static let moneyFetchRates = "memoir.settings.money.fetch-rates"
+  static let bankMessageToggle = "memoir.settings.experimental.bank-messages"
   static let featuresHomeCurrency = "memoir.settings.features.home-currency"
   static let featuresPauseConfirm = "memoir.settings.features.pause-confirm"
   static let featuresPauseCancel = "memoir.settings.features.pause-cancel"
@@ -48,6 +49,7 @@ nonisolated enum SettingsAccessibilityID {
   static func timeZoneRow(_ key: String) -> String { "memoir.settings.time-zone.row.\(SharedAccessibilityID.slug(key))" }
 
   static let fixed: [String] = [
+    bankMessageToggle,
     rootLoadFailed,
     rootFeatures,
     rootSync,

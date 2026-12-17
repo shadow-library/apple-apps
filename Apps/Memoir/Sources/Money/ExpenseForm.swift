@@ -46,11 +46,17 @@ final class ExpenseForm {
   @ObservationIgnored private let original: ExpenseRecord?
   @ObservationIgnored private let originalRateText: String
   @ObservationIgnored private let opening: Opening
+  @ObservationIgnored private let bankMessage: BankMessageExpense?
+  @ObservationIgnored private let context: MemoirScreenContext
   @ObservationIgnored private var currencyChosen = false
 
-  init(mode: Mode, options: MoneyOptions, context: MemoirScreenContext, locale: Locale, receipt: ReceiptDraft? = nil) {
+  init(
+    mode: Mode, options: MoneyOptions, context: MemoirScreenContext, locale: Locale, receipt: ReceiptDraft? = nil, bankMessage: BankMessageExpense? = nil
+  ) {
     self.mode = mode
     self.options = options
+    self.bankMessage = bankMessage
+    self.context = context
     writer = context.writer
     stores = context.stores
     format = AmountFormat(locale: locale)
@@ -68,7 +74,7 @@ final class ExpenseForm {
       originalRateText = ""
       currency = prefill?.currency ?? options.defaultCurrency(on: options.deviceToday)
       category = prefill?.category ?? MoneyBook.uncategorised ?? MoneyBook.builtInCategories[0]
-      occurredOn = options.deviceToday
+      occurredOn = bankMessage?.occurredOn ?? options.deviceToday
       note = start.note
       merchant = start.merchant
       budget = BudgetPick(budgets: options.budgets, stored: nil, spending: .expense)
@@ -330,6 +336,10 @@ final class ExpenseForm {
     guard canSave, case .success(let minor) = amount, case .success(let manualRate) = manualRate, case .success(let fromSavings) = fromSavings else {
       return nil
     }
+    if bankMessage != nil, !BankMessagePilot.isEnabled(in: context) {
+      failure = PresentedError(headline: String(localized: "Bank message import is turned off.", table: "Money"), detail: nil)
+      return nil
+    }
     isSaving = true
     failure = nil
     defer { isSaving = false }
@@ -346,9 +356,20 @@ final class ExpenseForm {
       }
       let now = writer.clock.now()
       let expense = ExpenseRecord(
-        id: UUID.v7(at: now), amountMinor: minor, currency: currency, occurredOn: occurredOn, category: category, merchant: Self.text(merchant), note: Self.text(note),
+        id: bankMessage?.referencedID ?? UUID.v7(at: now), amountMinor: minor, currency: currency, occurredOn: occurredOn, category: category,
+        merchant: Self.text(merchant), note: Self.text(note),
         manualRate: manualRate, budget: budget?.override, fromSavingsMinor: fromSavings, goal: goal, loggedAtMillis: MemoirClock.millis(now),
         loggedZone: writer.clock.deviceZone().identifier)
+      if bankMessage?.referencedID != nil {
+        let saved = try await writer.write { issuer, transaction in
+          try BudgetPick.requireLive(moved, in: transaction)
+          return try ExpenseEdits.createIfAbsent(expense, issuer: issuer, in: &transaction)
+        }
+        if saved == nil {
+          failure = PresentedError(headline: String(localized: "This bank transaction has already been imported.", table: "Money"), detail: nil)
+        }
+        return saved
+      }
       guard let receipt else {
         return try await writer.write { issuer, transaction in
           try BudgetPick.requireLive(moved, in: transaction)

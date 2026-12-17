@@ -81,9 +81,17 @@ extension ExpenseRecord {
   /// Creates the expense with its rate captured against the vault's default currency.
   @discardableResult
   public func createCapturingRate(in transaction: inout WriteTransaction) throws(FinanceError) -> ExpenseRecord {
+    try createCapturingRate(keepingRemoval: false, in: &transaction)
+  }
+
+  func createCapturingRate(keepingRemoval: Bool, in transaction: inout WriteTransaction) throws(FinanceError) -> ExpenseRecord {
     let written = try capturingVaultRate(from: transaction)
     do throws(MemoirRecordError) {
-      try written.create(in: &transaction)
+      if keepingRemoval {
+        try written.createKeepingRemoval(in: &transaction)
+      } else {
+        try written.create(in: &transaction)
+      }
     } catch {
       throw FinanceError(error)
     }

@@ -7,6 +7,11 @@ nonisolated enum MoneyAccessibilityID {
   static let overviewAverageDay = "memoir.money.overview.average-day"
   static let stateFailed = "memoir.money.state.failed"
   static let overviewAddExpense = "memoir.money.overview.add-expense"
+  static let bankMessageOpen = "memoir.money.bank-message.open"
+  static let bankMessagePaste = "memoir.money.bank-message.paste"
+  static let bankMessageCancel = "memoir.money.bank-message.cancel"
+  static let bankMessageFeedback = "memoir.money.bank-message.feedback"
+  static let bankMessagePossibleDuplicate = "memoir.money.bank-message.possible-duplicate"
   static let overviewOpenSettings = "memoir.money.overview.open-settings"
   static let stateLoading = "memoir.money.state.loading"
   static let overviewPendingNote = "memoir.money.overview.pending-note"
@@ -313,6 +318,7 @@ nonisolated enum MoneyAccessibilityID {
   static let presetQuantityLog = "memoir.money.preset-quantity.log"
 
   static let fixed: [String] = [
+    bankMessageOpen, bankMessagePaste, bankMessageCancel, bankMessageFeedback, bankMessagePossibleDuplicate,
     overviewSpent,
     overviewBudgetsSummary,
     overviewSubscriptionsMonthly,

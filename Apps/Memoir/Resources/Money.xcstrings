@@ -2083,6 +2083,17 @@
         }
       }
     },
+    "An expense for this amount and date is already in Money. Save only if this is a separate purchase.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An expense for this amount and date is already in Money. Save only if this is a separate purchase."
+          }
+        }
+      }
+    },
     "An expense with a receipt or from a subscription can’t be brought back.": {
       "extractionState": "manual",
       "localizations": {
@@ -2310,6 +2321,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Back to the default."
+          }
+        }
+      }
+    },
+    "Bank message import is turned off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bank message import is turned off."
           }
         }
       }
@@ -2674,6 +2696,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confirm Charge"
+          }
+        }
+      }
+    },
+    "Copy a completed debit alert from Messages, then paste it here to review the expense.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy a completed debit alert from Messages, then paste it here to review the expense."
           }
         }
       }
@@ -3048,6 +3081,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edited"
+          }
+        }
+      }
+    },
+    "Enable INR in Settings before importing this alert.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable INR in Settings before importing this alert."
           }
         }
       }
@@ -3713,6 +3757,17 @@
         }
       }
     },
+    "Import Bank Message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Bank Message"
+          }
+        }
+      }
+    },
     "In %@": {
       "extractionState": "manual",
       "localizations": {
@@ -4183,6 +4238,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Marked essential. Goal tips won’t suggest spending less on it."
+          }
+        }
+      }
+    },
+    "Memoir couldn’t read this bank alert. Try a supported HDFC Bank UPI or card alert.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memoir couldn’t read this bank alert. Try a supported HDFC Bank UPI or card alert."
           }
         }
       }
@@ -5008,6 +5074,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plan a Trip"
+          }
+        }
+      }
+    },
+    "Possible duplicate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Possible duplicate"
           }
         }
       }
@@ -6378,6 +6455,28 @@
         }
       }
     },
+    "This alert has a future transaction date.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This alert has a future transaction date."
+          }
+        }
+      }
+    },
+    "This bank transaction has already been imported.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This bank transaction has already been imported."
+          }
+        }
+      }
+    },
     "This expense can’t be read": {
       "extractionState": "manual",
       "localizations": {
@@ -6396,6 +6495,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "This goal is no longer filling, so its target and date stay as they were."
+          }
+        }
+      }
+    },
+    "This message doesn’t confirm a completed debit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This message doesn’t confirm a completed debit."
           }
         }
       }

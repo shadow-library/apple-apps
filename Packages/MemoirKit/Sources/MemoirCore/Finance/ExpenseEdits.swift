@@ -9,6 +9,14 @@ public enum RefundAmount: Sendable, Hashable {
 }
 
 public enum ExpenseEdits {
+  /// A referenced import uses the same ID on every attempt. An existing entity, including a removed or unreadable one, keeps that ID.
+  public static func createIfAbsent(_ expense: ExpenseRecord, issuer: CommandIssuer, in transaction: inout WriteTransaction)
+    throws(CommandIssueError) -> UUID?
+  {
+    guard case .absent = try reading(ExpenseRecord.ref(expense.id), in: transaction) else { return nil }
+    return try create(expense, source: .manual, issuer: issuer, keepingRemoval: true, in: &transaction).expense.id
+  }
+
   /// Creates the expense with its rate captured, refusing an amount of zero or past `AmountLimits` (an id held as a deleted expense comes back as it was, zero
   /// included), a typed rate past them, and a part paid from savings or a goal `SavingsWithdrawals` does not admit. An id already held as a
   /// deleted expense is created again: its fields take the new values, but the currency must be the one it was first written with (`FIN_006`), and it
@@ -18,6 +26,12 @@ public enum ExpenseEdits {
   public static func create(_ expense: ExpenseRecord, source: ExpenseSource = .manual, issuer: CommandIssuer, in transaction: inout WriteTransaction)
     throws(CommandIssueError) -> (command: MemoirCommand, expense: ExpenseRecord)
   {
+    try create(expense, source: source, issuer: issuer, keepingRemoval: false, in: &transaction)
+  }
+
+  private static func create(
+    _ expense: ExpenseRecord, source: ExpenseSource, issuer: CommandIssuer, keepingRemoval: Bool, in transaction: inout WriteTransaction
+  ) throws(CommandIssueError) -> (command: MemoirCommand, expense: ExpenseRecord) {
     let ref = ExpenseRecord.ref(expense.id)
     let written: ExpenseRecord
     try SavingsWithdrawals.check(expense, replacing: nil, issuer: issuer, in: transaction)
@@ -25,7 +39,7 @@ public enum ExpenseEdits {
     case .absent:
       try checkLimits(of: expense, replacing: nil, requiresPositive: true)
       do throws(FinanceError) {
-        written = try expense.createCapturingRate(in: &transaction)
+        written = try expense.createCapturingRate(keepingRemoval: keepingRemoval, in: &transaction)
       } catch {
         throw .finance(error)
       }

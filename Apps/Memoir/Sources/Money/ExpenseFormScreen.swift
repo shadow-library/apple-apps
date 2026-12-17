@@ -7,18 +7,21 @@ import SwiftUI
 struct ExpenseFormScreen: View {
   let editing: ExpenseRecord?
   var prefill: ExpensePrefill?
+  var bankMessage: BankMessageExpense?
   let context: MemoirScreenContext
   @State private var form: ExpenseForm?
   @State private var presets: [ExpensePresetEntry] = []
   @State private var loadFailure: PresentedError?
+  @State private var possibleBankMessageDuplicate = false
   @Environment(\.locale) private var locale
+  @Environment(\.dismiss) private var dismiss
   @Environment(SyncRuntimes.self) private var sync: SyncRuntimes?
   @Environment(AIServices.self) private var services: AIServices?
 
   var body: some View {
     Group {
       if let form {
-        ExpenseFormFields(form: form, presets: presets)
+        ExpenseFormFields(form: form, presets: presets, possibleBankMessageDuplicate: possibleBankMessageDuplicate)
       } else if let loadFailure {
         ShadowContentUnavailable(
           Text(verbatim: loadFailure.headline), kind: .error, message: loadFailure.detail.map { Text(verbatim: $0) }, identifier: MoneyAccessibilityID.expenseFormLoadFailure)
@@ -27,14 +30,41 @@ struct ExpenseFormScreen: View {
       }
     }
     .navigationTitle(editing == nil ? Text("Add Expense", tableName: "Money") : Text("Edit Expense", tableName: "Money"))
+    .toolbar {
+      if bankMessage != nil, form == nil {
+        ToolbarItem(placement: .cancellationAction) {
+          Button {
+            dismiss()
+          } label: {
+            Text("Cancel", tableName: "Money")
+          }
+          .accessibilityIdentifier(MoneyAccessibilityID.bankMessageCancel)
+        }
+      }
+    }
     .shadowScreen(.pushed)
     .task {
       guard form == nil else { return }
       do {
         let options = try await MoneyOptions.load(context)
-        let receipt = editing == nil ? ReceiptDraft(context: context, sync: sync, services: services) : nil
+        if let bankMessage {
+          guard options.currencies(including: nil).contains(bankMessage.currency) else {
+            loadFailure = PresentedError(headline: String(localized: "Enable INR in Settings before importing this alert.", table: "Money"), detail: nil)
+            return
+          }
+          guard bankMessage.occurredOn <= options.deviceToday else {
+            loadFailure = PresentedError(headline: String(localized: "This alert has a future transaction date.", table: "Money"), detail: nil)
+            return
+          }
+          let dates = DateSpan(start: bankMessage.occurredOn, end: bankMessage.occurredOn).map(ExpenseDates.span) ?? .any
+          let filter = ExpenseFilter(dates: dates, currencies: [bankMessage.currency])
+          let expenses = try await MoneyReads.expenses(in: context.stores, matching: ExpenseQuery(filter: filter))
+          possibleBankMessageDuplicate = expenses.rows.items.contains { $0.expense.amountMinor == bankMessage.amountMinor }
+        }
+        let receipt = editing == nil && bankMessage == nil ? ReceiptDraft(context: context, sync: sync, services: services) : nil
         if mode == .create { presets = (try? await ExpensePresetReads.load(in: context.stores)) ?? [] }
-        form = ExpenseForm(mode: mode, options: options, context: context, locale: locale, receipt: receipt)
+        form = ExpenseForm(
+          mode: mode, options: options, context: context, locale: locale, receipt: receipt, bankMessage: bankMessage)
       } catch {
         loadFailure = MoneyErrors.read(error)
       }
@@ -45,6 +75,12 @@ struct ExpenseFormScreen: View {
 extension ExpenseFormScreen {
   private var mode: ExpenseForm.Mode {
     if let editing { return .edit(editing) }
+    if let bankMessage {
+      return .prefilled(
+        ExpensePrefill(
+          amountMinor: bankMessage.amountMinor, currency: bankMessage.currency, category: MoneyBook.uncategorised ?? MoneyBook.builtInCategories[0],
+          merchant: bankMessage.merchant, note: nil))
+    }
     return prefill.map { .prefilled($0) } ?? .create
   }
 }
@@ -52,6 +88,7 @@ extension ExpenseFormScreen {
 private struct ExpenseFormFields: View {
   @Bindable var form: ExpenseForm
   let presets: [ExpensePresetEntry]
+  let possibleBankMessageDuplicate: Bool
   @State private var dismissGuard = ShadowDismissGuard()
   @State private var usesOwnRate = false
   @Environment(\.dismiss) private var dismiss
@@ -61,6 +98,14 @@ private struct ExpenseFormFields: View {
     Form {
       if let failure = form.failure {
         Section { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.expenseFormFailure) }
+      }
+      if possibleBankMessageDuplicate {
+        Section {
+          ShadowCallout(
+            Text("Possible duplicate", tableName: "Money"),
+            message: Text("An expense for this amount and date is already in Money. Save only if this is a separate purchase.", tableName: "Money"),
+            intent: .warning, identifier: MoneyAccessibilityID.bankMessagePossibleDuplicate)
+        }
       }
       if !presets.isEmpty {
         Section {
