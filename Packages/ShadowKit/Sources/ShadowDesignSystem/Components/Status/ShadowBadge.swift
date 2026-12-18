@@ -139,11 +139,36 @@ private struct ShadowBadgeLabel: View {
   let systemImage: String?
 
   @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @ScaledMetric(relativeTo: .caption) private var height = ShadowDensity.current == .touch ? Spacing.space6 : Spacing.space5
 
   private var isTouch: Bool { ShadowDensity.current == .touch }
+  private var wraps: Bool { dynamicTypeSize.isAccessibilitySize }
 
+  @ViewBuilder
   var body: some View {
+    if wraps {
+      chrome(RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
+    } else {
+      chrome(Capsule())
+    }
+  }
+
+  private func chrome(_ shape: some InsettableShape) -> some View {
+    label
+      .font(Font.shadow(.caption).weight(.semibold))
+      .foregroundStyle(ShadowBadgeStyle(intent: intent, role: .foreground))
+      .padding(.horizontal, isTouch ? Spacing.space2 + Spacing.space05 : Spacing.space2)
+      .frame(minHeight: height)
+      .background(ShadowBadgeStyle(intent: intent, role: .fill), in: shape)
+      .overlay { shape.strokeBorder(ShadowBadgeStyle(intent: intent, role: .border), lineWidth: 1) }
+      .shadowSkeletonShape(shape)
+      .fixedSize(horizontal: false, vertical: true)
+      .layoutPriority(1)
+      .opacity(isEnabled ? 1 : ShadowOpacity.disabled)
+  }
+
+  private var label: some View {
     HStack(spacing: Spacing.space1) {
       if let systemImage {
         Image(systemName: systemImage)
@@ -151,18 +176,8 @@ private struct ShadowBadgeLabel: View {
           .fontWeight(.bold)
           .accessibilityHidden(true)
       }
-      title.lineLimit(1).truncationMode(.tail)
+      title.lineLimit(wraps ? nil : 1).truncationMode(.tail)
     }
-    .font(Font.shadow(.caption).weight(.semibold))
-    .foregroundStyle(ShadowBadgeStyle(intent: intent, role: .foreground))
-    .padding(.horizontal, isTouch ? Spacing.space2 + Spacing.space05 : Spacing.space2)
-    .frame(minHeight: height)
-    .background(ShadowBadgeStyle(intent: intent, role: .fill), in: .capsule)
-    .overlay { Capsule().strokeBorder(ShadowBadgeStyle(intent: intent, role: .border), lineWidth: 1) }
-    .shadowSkeletonShape(Capsule())
-    .fixedSize(horizontal: false, vertical: true)
-    .layoutPriority(1)
-    .opacity(isEnabled ? 1 : ShadowOpacity.disabled)
   }
 }
 

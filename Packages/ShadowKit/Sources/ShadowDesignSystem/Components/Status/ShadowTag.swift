@@ -12,6 +12,7 @@ public struct ShadowTag: View {
   private let systemImage: String?
   private let identifier: String?
   private let mode: Mode
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   public init(_ titleKey: LocalizedStringKey, systemImage: String? = nil, identifier: String? = nil) {
     self.init(title: Text(titleKey), systemImage: systemImage, identifier: identifier, mode: .plain)
@@ -86,7 +87,7 @@ public struct ShadowTag: View {
           .accessibilityHidden(true)
       }
       title
-        .lineLimit(1)
+        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         .truncationMode(.middle)
     }
   }
