@@ -102,7 +102,7 @@ struct ModeMenu: View {
   var body: some View {
     Menu {
       ForEach(ReadingMode.allCases) { mode in
-        MenuChoice(isSelected: model.appearance.mode == mode, identifier: ReaderAccessibilityID.modeOption(mode.rawValue)) {
+        ShadowMenuChoice(isSelected: model.appearance.mode == mode, identifier: ReaderAccessibilityID.modeOption(mode.rawValue)) {
           model.setMode(mode)
         } title: {
           ReaderText.mode(mode)

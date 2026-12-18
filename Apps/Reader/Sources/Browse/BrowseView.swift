@@ -272,13 +272,13 @@ struct BrowseView: View {
     let tags = model.home.value?.tags ?? []
     HStack(spacing: Spacing.space2) {
       Menu {
-        MenuChoice(isSelected: model.filters.tag == nil, identifier: BrowseAccessibilityID.anyTag) {
+        ShadowMenuChoice(isSelected: model.filters.tag == nil, identifier: BrowseAccessibilityID.anyTag) {
           model.filters.tag = nil
         } title: {
           Text("Any Tag", tableName: "Browse")
         }
         ForEach(tags, id: \.tag) { tag in
-          MenuChoice(isSelected: model.filters.tag == tag.tag, identifier: BrowseAccessibilityID.tagOption(tag.tag)) {
+          ShadowMenuChoice(isSelected: model.filters.tag == tag.tag, identifier: BrowseAccessibilityID.tagOption(tag.tag)) {
             model.filters.tag = tag.tag
           } title: {
             Text(verbatim: tag.tag)
@@ -286,13 +286,13 @@ struct BrowseView: View {
         }
         Divider()
         if !languages.isEmpty {
-          MenuChoice(isSelected: model.filters.language == nil, identifier: BrowseAccessibilityID.anyLanguage) {
+          ShadowMenuChoice(isSelected: model.filters.language == nil, identifier: BrowseAccessibilityID.anyLanguage) {
             model.filters.language = nil
           } title: {
             Text("Any Language", tableName: "Browse")
           }
           ForEach(languages, id: \.self) { language in
-            MenuChoice(isSelected: model.filters.language == language, identifier: BrowseAccessibilityID.languageOption(language)) {
+            ShadowMenuChoice(isSelected: model.filters.language == language, identifier: BrowseAccessibilityID.languageOption(language)) {
               model.filters.language = language
             } title: {
               Text(verbatim: BrowseText.language(language))
@@ -300,13 +300,13 @@ struct BrowseView: View {
           }
           Divider()
         }
-        MenuChoice(isSelected: model.filters.recency == nil, identifier: BrowseAccessibilityID.anyTime) {
+        ShadowMenuChoice(isSelected: model.filters.recency == nil, identifier: BrowseAccessibilityID.anyTime) {
           model.filters.recency = nil
         } title: {
           Text("Any Time", tableName: "Browse")
         }
         ForEach(BrowseRecency.allCases) { recency in
-          MenuChoice(isSelected: model.filters.recency == recency, identifier: BrowseAccessibilityID.recencyOption(recency.rawValue)) {
+          ShadowMenuChoice(isSelected: model.filters.recency == recency, identifier: BrowseAccessibilityID.recencyOption(recency.rawValue)) {
             model.filters.recency = recency
           } title: {
             BrowseText.recency(recency)

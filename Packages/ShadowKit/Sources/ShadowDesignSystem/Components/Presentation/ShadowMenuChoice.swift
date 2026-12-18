@@ -9,16 +9,23 @@ import SwiftUI
 /// One choice inside a `Menu`. On iOS 27 SwiftUI drops the accessibility identifier of a `Toggle` or a `Picker` option in a menu and keeps a button's, so
 /// a choice is a button showing a checkmark while it is chosen. A menu lines up only the titles of items that have an image, so an unchosen choice shows a
 /// transparent one.
-struct MenuChoice<Title: View>: View {
-  let isSelected: Bool
-  let identifier: String
-  let action: () -> Void
-  @ViewBuilder let title: () -> Title
+public struct ShadowMenuChoice<Title: View>: View {
+  private let isSelected: Bool
+  private let identifier: String
+  private let action: () -> Void
+  private let title: Title
 
-  var body: some View {
+  public init(isSelected: Bool, identifier: String, action: @escaping () -> Void, @ViewBuilder title: () -> Title) {
+    self.isSelected = isSelected
+    self.identifier = identifier
+    self.action = action
+    self.title = title()
+  }
+
+  public var body: some View {
     Button(action: action) {
       Label {
-        title()
+        title
       } icon: {
         isSelected ? Image(systemName: "checkmark") : Self.blank
       }

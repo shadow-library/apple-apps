@@ -172,7 +172,7 @@ struct LibraryView: View {
     ToolbarItem(placement: .primaryAction) {
       Menu {
         ForEach(LibrarySort.allCases, id: \.self) { sort in
-          MenuChoice(isSelected: model.sort == sort, identifier: LibraryAccessibilityID.sortOption(sort)) {
+          ShadowMenuChoice(isSelected: model.sort == sort, identifier: LibraryAccessibilityID.sortOption(sort)) {
             model.sort = sort
           } title: {
             LibraryText.sort(sort)
@@ -180,7 +180,7 @@ struct LibraryView: View {
         }
         Divider()
         ForEach(LibraryLayout.allCases) { layout in
-          MenuChoice(isSelected: model.layout == layout, identifier: LibraryAccessibilityID.layoutOption(layout)) {
+          ShadowMenuChoice(isSelected: model.layout == layout, identifier: LibraryAccessibilityID.layoutOption(layout)) {
             model.layout = layout
           } title: {
             LibraryText.layout(layout)

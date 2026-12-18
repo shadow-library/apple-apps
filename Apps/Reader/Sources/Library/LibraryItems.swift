@@ -126,7 +126,7 @@ struct LibraryItemMenu: View {
     if !shelves.isEmpty {
       Menu {
         ForEach(shelves, id: \.shelf.id) { summary in
-          MenuChoice(isSelected: item.shelves.contains(summary.shelf.id), identifier: LibraryAccessibilityID.menuShelf(summary.shelf.id)) {
+          ShadowMenuChoice(isSelected: item.shelves.contains(summary.shelf.id), identifier: LibraryAccessibilityID.menuShelf(summary.shelf.id)) {
             Task { await model.toggle(summary.shelf.id, for: item) }
           } title: {
             Text(verbatim: summary.shelf.name)
