@@ -1,19 +1,26 @@
 import SwiftUI
 
 public struct ShadowLinearProgressStyle: ProgressViewStyle {
-  public init() {}
+  private let marksCompletion: Bool
+
+  public init(marksCompletion: Bool = true) {
+    self.marksCompletion = marksCompletion
+  }
 
   public func makeBody(configuration: Configuration) -> some View {
-    ShadowLinearProgressBody(configuration: configuration)
+    ShadowLinearProgressBody(configuration: configuration, marksCompletion: marksCompletion)
   }
 }
 
 extension ProgressViewStyle where Self == ShadowLinearProgressStyle {
   public static var shadowLinear: Self { Self() }
+  /// A share of something, such as spending against a limit, where a full bar is no success and keeps the tint.
+  public static var shadowMeter: Self { Self(marksCompletion: false) }
 }
 
 private struct ShadowLinearProgressBody: View {
   let configuration: ProgressViewStyleConfiguration
+  let marksCompletion: Bool
 
   @Environment(\.isEnabled) private var isEnabled
 
@@ -34,7 +41,7 @@ private struct ShadowLinearProgressBody: View {
             .foregroundStyle(ShadowColor.textSecondary)
         }
       }
-      ShadowLinearTrack(fraction: fraction, thickness: thickness)
+      ShadowLinearTrack(fraction: fraction, thickness: thickness, marksCompletion: marksCompletion)
         .accessibilityHidden(true)
     }
     .opacity(isEnabled ? 1 : ShadowOpacity.disabled)
@@ -59,6 +66,7 @@ struct ShadowProgressValue: ViewModifier {
 struct ShadowLinearTrack: View {
   let fraction: Double?
   let thickness: CGFloat
+  let marksCompletion: Bool
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -76,7 +84,7 @@ struct ShadowLinearTrack: View {
     if let fraction {
       GeometryReader { proxy in
         Capsule()
-          .fill(ShadowProgress.isComplete(fraction) ? AnyShapeStyle(ShadowColor.successSolid) : AnyShapeStyle(.tint))
+          .fill(marksCompletion && ShadowProgress.isComplete(fraction) ? AnyShapeStyle(ShadowColor.successSolid) : AnyShapeStyle(.tint))
           .frame(width: proxy.size.width * fraction)
       }
     } else {
