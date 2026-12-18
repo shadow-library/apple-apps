@@ -82,7 +82,7 @@ enum Sample {
     runID: String = "20261126-101500-f042187", devices: [DeviceReport], flowsFilter: [String] = [], comparison: Comparison = .none(reason: "no accepted run")
   ) -> RunReport {
     RunReport(
-      app: "Memoir", runID: runID, git: RunReport.Git(sha: "f042187aaaaaaaaa", dirty: false), xcodeVersion: "Xcode 27.2", macOSVersion: "27.2.1", startedAt: nil,
+      app: "Accrue", runID: runID, git: RunReport.Git(sha: "f042187aaaaaaaaa", dirty: false), xcodeVersion: "Xcode 27.2", macOSVersion: "27.2.1", startedAt: nil,
       endedAt: nil, sync: "inert", flowsFilter: flowsFilter, setupFailure: nil, devices: devices, comparison: comparison)
   }
 }

@@ -12,7 +12,7 @@ private struct Update: Identifiable, Hashable {
 struct SwipeActionsPage: View {
   @State private var updates = [
     Update(id: 1, title: "Chapter 43 is out", detail: "The Ninth Archive · 2 min", isUnread: true),
-    Update(id: 2, title: "Your streak is 12 days", detail: "Memoir · 1 h", isUnread: true),
+    Update(id: 2, title: "Your streak is 12 days", detail: "Reader · 1 h", isUnread: true),
     Update(id: 3, title: "New sign-in on iPad", detail: "Identity · 3 h", isUnread: false),
     Update(id: 4, title: "Weekly digest delivered", detail: "Pulse · Mon", isUnread: false),
   ]
@@ -45,7 +45,7 @@ struct SwipeActionsPage: View {
         note:
           "A static rendering of the system swipe: the row slides aside to reveal the leading reversible action in accent, trailing Flag in warning-solid-strong and Delete in danger-solid, each labelled with a word."
       ) {
-        RevealedRow(update: Update(id: 10, title: "Your streak is 12 days", detail: "Memoir · 1 h", isUnread: true), edge: .leading)
+        RevealedRow(update: Update(id: 10, title: "Your streak is 12 days", detail: "Reader · 1 h", isUnread: true), edge: .leading)
         RevealedRow(update: Update(id: 11, title: "Chapter 43 of The Ninth Archive is out", detail: "Written by Mira Vale · 2 min", isUnread: false), edge: .trailing)
       }
       StateListSection("Disabled", note: "Disabled rows offer no swipe and no context menu.") {

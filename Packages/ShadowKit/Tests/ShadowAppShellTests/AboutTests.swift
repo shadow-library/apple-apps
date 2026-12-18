@@ -55,11 +55,11 @@ struct AboutTests {
 
   @Test("should build a mailto link naming the app and its version in the subject")
   func shouldBuildAMailtoLinkNamingTheAppAndItsVersionInTheSubject() throws {
-    let url = try #require(AboutLink.mailto("help+memoir@example.com", subject: "Shell Test 1.0 (42)"))
+    let url = try #require(AboutLink.mailto("help+accrue@example.com", subject: "Shell Test 1.0 (42)"))
     let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
 
-    #expect(url.absoluteString == "mailto:help+memoir@example.com?subject=Shell%20Test%201.0%20(42)")
-    #expect(components.path == "help+memoir@example.com")
+    #expect(url.absoluteString == "mailto:help+accrue@example.com?subject=Shell%20Test%201.0%20(42)")
+    #expect(components.path == "help+accrue@example.com")
     #expect(components.queryItems == [URLQueryItem(name: "subject", value: "Shell Test 1.0 (42)")])
   }
 

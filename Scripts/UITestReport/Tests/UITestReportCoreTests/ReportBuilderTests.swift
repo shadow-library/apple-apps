@@ -24,7 +24,7 @@ struct ReportBuilderTests {
 
   private func makeRun(_ id: String, in root: TemporaryDirectory, shot: RGBAImage?, devices: String = "phone,mac", extra: String = "", passing: Bool = false) throws -> URL {
     let run = root.url.appending(path: id, directoryHint: .isDirectory)
-    var info = "app=Memoir\nrunID=\(id)\nsha=f042187aaaa\ndirty=false\ndevices=\(devices)\nphone.state=finished\nphone.exit=65\n"
+    var info = "app=Accrue\nrunID=\(id)\nsha=f042187aaaa\ndirty=false\ndevices=\(devices)\nphone.state=finished\nphone.exit=65\n"
     info += "startedAt=2026-11-26T10:15:00Z\nendedAt=2026-11-26T10:20:00Z\n" + extra
     try root.write(Data(info.utf8), to: "\(id)/\(RunInfo.fileName)")
     try root.write(Data("bplist".utf8), to: "\(id)/result-phone.xcresult/Info.plist")
@@ -52,8 +52,8 @@ struct ReportBuilderTests {
     #expect(report.device(.mac)?.status == .notStarted(reason: nil))
     #expect(root.exists("\(firstID)/index.html"))
     #expect(root.exists("\(firstID)/manifest.json"))
-    #expect(root.exists("\(firstID)/shots/phone/memoir.onboarding.money-only/01-choose-money.png"))
-    #expect(root.exists("\(firstID)/video/phone/memoir.onboarding.money-only.mp4"))
+    #expect(root.exists("\(firstID)/shots/phone/accrue.onboarding.money-only/01-choose-money.png"))
+    #expect(root.exists("\(firstID)/video/phone/accrue.onboarding.money-only.mp4"))
     #expect(!root.exists("\(firstID)/.attachments"))
     #expect(try RunReport.decode(Data(contentsOf: run.appending(path: RunReport.fileName))) == report)
   }
@@ -82,7 +82,7 @@ struct ReportBuilderTests {
     #expect(report.device(.phone)?.flows.allSatisfy { $0.outcome != .unknown } == true)
   }
 
-  @Test(arguments: [("flows=memoir.smoke\n", true, "it ran only memoir.smoke"), ("", false, "flow(s) failed")])
+  @Test(arguments: [("flows=accrue.smoke\n", true, "it ran only accrue.smoke"), ("", false, "flow(s) failed")])
   func shouldNotCompareWithAnAcceptedRunThatIsNotAWholePassingRun(extra: String, passing: Bool, shortfall: String) throws {
     let root = try TemporaryDirectory()
     let first = try makeRun(firstID, in: root, shot: nil, devices: "phone", extra: extra, passing: passing)
@@ -154,7 +154,7 @@ struct ReportBuilderTests {
   @Test func shouldRefuseARunFolderWhoseInfoNamesAnotherRun() throws {
     let root = try TemporaryDirectory()
     let run = try makeRun(firstID, in: root, shot: nil)
-    try root.write(Data("app=Memoir\nrunID=\(secondID)\n".utf8), to: "\(firstID)/\(RunInfo.fileName)")
+    try root.write(Data("app=Accrue\nrunID=\(secondID)\n".utf8), to: "\(firstID)/\(RunInfo.fileName)")
 
     #expect(throws: ReportError.unreadableRunInfo("run id \(secondID) does not match its folder \(firstID)")) {
       try ReportBuilder(runDirectory: run, tool: FolderResultBundleTool()).build()
@@ -177,7 +177,7 @@ struct ReportBuilderTests {
 
   @Test(arguments: [
     ("setupFailure=mise run bootstrap failed\n", "phone", true), ("interrupted=true\n", "phone", true), ("phone.state=interrupted\n", "phone", true), ("", "mac", true),
-    ("flows=memoir.smoke\n", "phone", true), ("", "phone,mac", true), ("", "phone", false),
+    ("flows=accrue.smoke\n", "phone", true), ("", "phone,mac", true), ("", "phone", false),
   ])
   func shouldNeverMakeAPartialOrFailingRunTheFirstAcceptedOne(extra: String, devices: String, passing: Bool) throws {
     let root = try TemporaryDirectory()

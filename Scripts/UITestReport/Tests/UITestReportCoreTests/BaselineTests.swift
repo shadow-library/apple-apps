@@ -85,9 +85,9 @@ struct GoldenCheckTests {
 
 @Suite("AuditBaseline", TestTimeLimit.quick)
 struct AuditBaselineTests {
-  private static let contrast = FlowManifestRecord.AuditIssue(kind: "contrast", description: "Contrast nearly passed", element: "memoir.today.hero-card.hp")
+  private static let contrast = FlowManifestRecord.AuditIssue(kind: "contrast", description: "Contrast nearly passed", element: "accrue.today.hero-card.hp")
   private static let clipped = FlowManifestRecord.AuditIssue(kind: "text-clipped", description: "Text clipped", element: nil)
-  private static let hitRegion = FlowManifestRecord.AuditIssue(kind: "hit-region", description: "Hit area is too small", element: "memoir.today.add")
+  private static let hitRegion = FlowManifestRecord.AuditIssue(kind: "hit-region", description: "Hit area is too small", element: "accrue.today.add")
 
   private static func run(_ flows: [FlowReport], device: DeviceKind = .phone) -> RunReport {
     Sample.report(runID: "20261126-101500-f042187", devices: [Sample.device(device, flows: flows)])
@@ -100,35 +100,35 @@ struct AuditBaselineTests {
   }
 
   @Test func shouldFailOnlyOnIssuesTheBaselineDoesNotAccept() {
-    let accepted = AuditBaseline(app: "Memoir").accepting(Self.run([Self.flow("memoir.today", audits: [[Self.contrast], [Self.clipped]])]))
-    let later = Self.run([Self.flow("memoir.today", audits: [[Self.contrast, Self.hitRegion], [Self.contrast]])])
+    let accepted = AuditBaseline(app: "Accrue").accepting(Self.run([Self.flow("accrue.today", audits: [[Self.contrast], [Self.clipped]])]))
+    let later = Self.run([Self.flow("accrue.today", audits: [[Self.contrast, Self.hitRegion], [Self.contrast]])])
 
     let verdict = accepted.verdict(for: later)
 
     #expect(verdict.new.map(\.issue) == [AuditBaseline.Issue(Self.hitRegion)])
     #expect(verdict.gone.map(\.issue) == [AuditBaseline.Issue(Self.clipped)])
-    #expect(accepted.verdict(for: Self.run([Self.flow("memoir.today", audits: [[Self.contrast], [Self.clipped]])])) == AuditBaseline.Verdict(new: [], gone: []))
+    #expect(accepted.verdict(for: Self.run([Self.flow("accrue.today", audits: [[Self.contrast], [Self.clipped]])])) == AuditBaseline.Verdict(new: [], gone: []))
   }
 
   @Test func shouldTreatEveryIssueOfAFlowTheBaselineDoesNotListAsNew() {
-    let verdict = AuditBaseline(app: "Memoir").verdict(for: Self.run([Self.flow("memoir.money", audits: [[Self.contrast]])]))
-    #expect(verdict.new == [AuditBaseline.Finding(device: .phone, flow: "memoir.money", issue: AuditBaseline.Issue(Self.contrast))])
+    let verdict = AuditBaseline(app: "Accrue").verdict(for: Self.run([Self.flow("accrue.money", audits: [[Self.contrast]])]))
+    #expect(verdict.new == [AuditBaseline.Finding(device: .phone, flow: "accrue.money", issue: AuditBaseline.Issue(Self.contrast))])
   }
 
   @Test func shouldKeyAnIssueByItsElementOrElseItsDescription() {
-    #expect(AuditBaseline.Issue(Self.contrast) == AuditBaseline.Issue(kind: "contrast", element: "memoir.today.hero-card.hp", description: nil))
+    #expect(AuditBaseline.Issue(Self.contrast) == AuditBaseline.Issue(kind: "contrast", element: "accrue.today.hero-card.hp", description: nil))
     #expect(AuditBaseline.Issue(Self.clipped) == AuditBaseline.Issue(kind: "text-clipped", element: nil, description: "Text clipped"))
   }
 
   @Test func shouldIgnoreSkippedFlowsAndKeepFlowsAndDevicesTheRunDidNotAudit() throws {
-    let base = AuditBaseline(app: "Memoir").accepting(Self.run([Self.flow("memoir.mac-only", audits: [[Self.contrast]])], device: .mac))
-    let merged = base.accepting(Self.run([Self.flow("memoir.today", audits: [[]]), Self.flow("memoir.skipped", outcome: .skipped, audits: [[Self.clipped]])]))
+    let base = AuditBaseline(app: "Accrue").accepting(Self.run([Self.flow("accrue.mac-only", audits: [[Self.contrast]])], device: .mac))
+    let merged = base.accepting(Self.run([Self.flow("accrue.today", audits: [[]]), Self.flow("accrue.skipped", outcome: .skipped, audits: [[Self.clipped]])]))
 
-    #expect(merged.devices["mac"]?["memoir.mac-only"] == [AuditBaseline.Issue(Self.contrast)])
-    #expect(merged.devices["phone"]?["memoir.today"] == [])
-    #expect(merged.devices["phone"]?["memoir.skipped"] == nil)
+    #expect(merged.devices["mac"]?["accrue.mac-only"] == [AuditBaseline.Issue(Self.contrast)])
+    #expect(merged.devices["phone"]?["accrue.today"] == [])
+    #expect(merged.devices["phone"]?["accrue.skipped"] == nil)
     #expect(try AuditBaseline.decode(merged.jsonData()) == merged)
-    #expect(throws: ReportError.self) { try AuditBaseline.decode(Data(#"{"version":2,"app":"Memoir","devices":{}}"#.utf8)) }
+    #expect(throws: ReportError.self) { try AuditBaseline.decode(Data(#"{"version":2,"app":"Accrue","devices":{}}"#.utf8)) }
   }
 }
 
@@ -157,7 +157,7 @@ struct VariantBaselineTests {
   }
 
   @Test func shouldReadTheiPadAndTheRunsVariantFromItsInfo() throws {
-    let info = try RunInfo.parse("app=Memoir\nrunID=20261126-101500-f042187\ndevices=mac,pad,phone\nappearance=dark\ncontentSize=\n")
+    let info = try RunInfo.parse("app=Accrue\nrunID=20261126-101500-f042187\ndevices=mac,pad,phone\nappearance=dark\ncontentSize=\n")
     #expect(info.devices.sorted() == [.phone, .pad, .mac])
     #expect(info.appearance == "dark" && info.contentSize == nil)
     #expect(DeviceKind.pad.displayName == "iPad")

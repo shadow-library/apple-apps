@@ -1,5 +1,5 @@
 {
-  "app" : "Memoir",
+  "app" : "Accrue",
   "checklist" : [
 
   ],
@@ -9,7 +9,7 @@
     "os" : "iOS 27.2"
   },
   "endedAt" : "2026-11-26T21:03:31Z",
-  "flowID" : "memoir.smoke.launch",
+  "flowID" : "accrue.smoke.launch",
   "outcome" : "passed",
   "rendezvous" : [
 
@@ -24,7 +24,7 @@
 
       ],
       "endedAt" : "2026-11-26T21:03:31Z",
-      "expected" : "Memoir opens its first window on its first screen.",
+      "expected" : "Accrue opens its first window on its first screen.",
       "failure" : null,
       "index" : 1,
       "missingIdentifiers" : [
@@ -33,7 +33,7 @@
       "offsetEnd" : 6.251,
       "offsetStart" : 4.58,
       "outcome" : "passed",
-      "screenshot" : "memoir.smoke.launch/01-launch.png",
+      "screenshot" : "accrue.smoke.launch/01-launch.png",
       "startedAt" : "2026-11-26T21:03:29Z",
       "title" : "Launch"
     }
@@ -41,6 +41,6 @@
   "tags" : [
     "smoke"
   ],
-  "testIdentifier" : "MemoirSmokeFlows/testShouldLaunch()",
-  "title" : "Memoir launches"
+  "testIdentifier" : "AccrueSmokeFlows/testShouldLaunch()",
+  "title" : "Accrue launches"
 }

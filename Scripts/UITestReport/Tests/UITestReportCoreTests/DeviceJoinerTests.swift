@@ -15,20 +15,20 @@ struct DeviceJoinerTests {
 
   @Test func shouldJoinAFlowManifestWithItsOutcomeScreenshotsAndVideo() throws {
     let joined = DeviceJoiner.join(try export())
-    let flow = try #require(joined.flows.first { $0.key == "memoir.onboarding.money-only" })
+    let flow = try #require(joined.flows.first { $0.key == "accrue.onboarding.money-only" })
 
     #expect(flow.outcome == .failed)
     #expect(flow.durationSeconds == 42.5)
-    #expect(flow.steps.map(\.screenshot) == ["shots/phone/memoir.onboarding.money-only/01-choose-money.png", nil, nil])
-    #expect(flow.videos == [VideoReport(path: "video/phone/memoir.onboarding.money-only.mp4", startedAt: Date(timeIntervalSince1970: 1_795_673_700))])
+    #expect(flow.steps.map(\.screenshot) == ["shots/phone/accrue.onboarding.money-only/01-choose-money.png", nil, nil])
+    #expect(flow.videos == [VideoReport(path: "video/phone/accrue.onboarding.money-only.mp4", startedAt: Date(timeIntervalSince1970: 1_795_673_700))])
     #expect(flow.steps[0].seek == VideoSeek(video: 0, seconds: 1))
     #expect(flow.steps[1].seek == VideoSeek(video: 0, seconds: 5))
     #expect(flow.steps[2].seek == nil)
     #expect(flow.failures.isEmpty)
     #expect(
       joined.copies == [
-        FileCopy(source: "AAAAAAAA-0000-0000-0000-000000000001.mp4", destination: "video/phone/memoir.onboarding.money-only.mp4"),
-        FileCopy(source: "AAAAAAAA-0000-0000-0000-000000000002.png", destination: "shots/phone/memoir.onboarding.money-only/01-choose-money.png"),
+        FileCopy(source: "AAAAAAAA-0000-0000-0000-000000000001.mp4", destination: "video/phone/accrue.onboarding.money-only.mp4"),
+        FileCopy(source: "AAAAAAAA-0000-0000-0000-000000000002.png", destination: "shots/phone/accrue.onboarding.money-only/01-choose-money.png"),
       ])
     #expect(joined.model == "iPhone 17")
     #expect(joined.os == "iOS 27.2")
@@ -37,7 +37,7 @@ struct DeviceJoinerTests {
   @Test func shouldKeepTestsWithoutAFlowManifestFromTheirOutcomes() throws {
     let joined = DeviceJoiner.join(try export())
 
-    #expect(joined.flows.map(\.key) == ["memoir.onboarding.money-only", "test:OnboardingFlows/testShouldOnboardForEverything", "test:LegacyTests/testShouldSkip"])
+    #expect(joined.flows.map(\.key) == ["accrue.onboarding.money-only", "test:OnboardingFlows/testShouldOnboardForEverything", "test:LegacyTests/testShouldSkip"])
     let skipped = try #require(joined.flows.last)
     #expect(!skipped.hasManifest)
     #expect(skipped.outcome == .skipped)
@@ -60,7 +60,7 @@ struct DeviceJoinerTests {
     #expect(flow.videos.isEmpty)
     #expect(flow.steps.allSatisfy { $0.seek == nil })
     #expect(joined.withheldVideos == 1)
-    #expect(flow.steps[0].screenshot == "shots/mac/memoir.onboarding.money-only/01-choose-money.png")
+    #expect(flow.steps[0].screenshot == "shots/mac/accrue.onboarding.money-only/01-choose-money.png")
     #expect(joined.warnings.contains { $0.contains("reports a phone device in the mac bundle") })
   }
 
@@ -87,7 +87,7 @@ struct DeviceJoinerTests {
           TestCaseResult(identifier: "OnboardingFlows/testShouldOnboardForEverything()", name: "b", outcome: .passed, durationSeconds: 1, failures: []),
         ], attachments: [], manifests: ["a": manifest, "b": second]))
 
-    #expect(joined.flows.map(\.key) == ["memoir.onboarding.money-only", "memoir.onboarding.money-only~2"])
+    #expect(joined.flows.map(\.key) == ["accrue.onboarding.money-only", "accrue.onboarding.money-only~2"])
   }
 
   @Test func shouldKeepFailuresOutsideEveryStepAtTheFlow() throws {
@@ -103,7 +103,7 @@ struct DeviceJoinerTests {
   }
 
   @Test(arguments: [
-    ("memoir.onboarding.money-only/01-choose-money.png", "shots/phone/memoir.onboarding.money-only/01-choose-money.png"),
+    ("accrue.onboarding.money-only/01-choose-money.png", "shots/phone/accrue.onboarding.money-only/01-choose-money.png"),
     ("../../etc/01-x.png", "shots/phone/etc/01-x.png"),
     ("flow id/01 step?.png", "shots/phone/flow-id/01-step-.png"),
   ])
@@ -145,13 +145,13 @@ struct VideoSeekCalculatorTests {
     let attachments = try AttachmentManifestEntry.decode(Fixture.data("real-attachments-manifest.json"))
     let manifest = try FlowManifestRecord.decode(Fixture.data("real-flow-manifest.json"))
     let export = DeviceExport(
-      kind: .phone, tests: [], attachments: attachments, manifests: ["MemoirSmokeFlows/testShouldLaunch()": manifest], bundleDevice: nil, withholdsVideo: false)
+      kind: .phone, tests: [], attachments: attachments, manifests: ["AccrueSmokeFlows/testShouldLaunch()": manifest], bundleDevice: nil, withholdsVideo: false)
 
     let joined = DeviceJoiner.join(export)
-    let flow = try #require(joined.flows.first { $0.key == "memoir.smoke.launch" })
+    let flow = try #require(joined.flows.first { $0.key == "accrue.smoke.launch" })
 
-    #expect(flow.steps.map(\.screenshot) == ["shots/phone/memoir.smoke.launch/01-launch.png"])
-    #expect(joined.copies.contains(FileCopy(source: "D507727C-862B-40D7-9118-D08D7996DFBF.png", destination: "shots/phone/memoir.smoke.launch/01-launch.png")))
+    #expect(flow.steps.map(\.screenshot) == ["shots/phone/accrue.smoke.launch/01-launch.png"])
+    #expect(joined.copies.contains(FileCopy(source: "D507727C-862B-40D7-9118-D08D7996DFBF.png", destination: "shots/phone/accrue.smoke.launch/01-launch.png")))
     #expect(!joined.warnings.contains { $0.contains("screenshot") })
   }
 }

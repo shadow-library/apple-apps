@@ -8,7 +8,7 @@ struct InputsTests {
   @Test func shouldDecodeAFlowManifestWithStepsThatNeverStarted() throws {
     let manifest = try Fixture.flowManifest()
 
-    #expect(manifest.flowID == "memoir.onboarding.money-only")
+    #expect(manifest.flowID == "accrue.onboarding.money-only")
     #expect(manifest.device.kind == .phone)
     #expect(manifest.steps.map(\.outcome) == [.passed, .failed, .skipped])
     #expect(manifest.steps[2].startedAt == nil)
@@ -57,7 +57,7 @@ struct InputsTests {
   @Test func shouldKeepOnlyTheFileNameOfAFailureLocation() {
     let node = TestResultsDocument.Node(
       name: "Boom", nodeType: "Failure Message", nodeIdentifier: nil, result: nil, durationInSeconds: nil, details: nil,
-      sourceLocation: TestResultsDocument.SourceLocation(filePath: "/Users/someone/Apps/Memoir/UITests/Flows.swift", lineNumber: 7), children: nil)
+      sourceLocation: TestResultsDocument.SourceLocation(filePath: "/Users/someone/Apps/Accrue/UITests/Flows.swift", lineNumber: 7), children: nil)
 
     #expect(TestCaseResult.failure(node) == FailureReport(message: "Boom", file: "Flows.swift", line: 7))
     #expect(
@@ -70,12 +70,12 @@ struct InputsTests {
 
   @Test func shouldStripXcresulttoolsCounterAndUUIDFromAttachmentNames() {
     let image = AttachmentManifestEntry.Attachment(
-      exportedFileName: "X.png", suggestedHumanReadableName: "memoir.onboarding.money-only_01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", timestamp: nil)
+      exportedFileName: "X.png", suggestedHumanReadableName: "accrue.onboarding.money-only_01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", timestamp: nil)
     let manifest = AttachmentManifestEntry.Attachment(
       exportedFileName: "Y.json", suggestedHumanReadableName: "flow-manifest.json_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.json", timestamp: nil)
     let video = AttachmentManifestEntry.Attachment(exportedFileName: "Z.mp4", suggestedHumanReadableName: "Screen Recording 2026-11-26 at 10.15.00.mp4", timestamp: 1)
 
-    #expect(image.baseName == "memoir.onboarding.money-only_01-choose-money")
+    #expect(image.baseName == "accrue.onboarding.money-only_01-choose-money")
     #expect(image.kind == .image)
     #expect(manifest.kind == .flowManifest)
     #expect(video.kind == .video)
@@ -83,31 +83,31 @@ struct InputsTests {
   }
 
   @Test(arguments: [
-    ("memoir.onboarding.money-only/01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
-    ("memoir.onboarding.money-only_01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
-    ("memoir.onboarding.money-only/01-choose-money.png_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
-    ("memoir.onboarding.money-only01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
-    ("memoir.onboarding.money-only-01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
+    ("accrue.onboarding.money-only/01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
+    ("accrue.onboarding.money-only_01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
+    ("accrue.onboarding.money-only/01-choose-money.png_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
+    ("accrue.onboarding.money-only01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
+    ("accrue.onboarding.money-only-01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", true),
     ("01-choose-money.png", false),
-    ("memoir.onboarding.money-only101-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", false),
+    ("accrue.onboarding.money-only101-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", false),
     ("other.flow01-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", false),
-    ("memoir.onboarding.money-only/101-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", false),
-    ("memoir.onboarding.money-only/01-choose-money-twice_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", false),
+    ("accrue.onboarding.money-only/101-choose-money_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", false),
+    ("accrue.onboarding.money-only/01-choose-money-twice_0_5D1D1A43-1B6E-4C35-9F0E-0D4C2C2E7A11.png", false),
   ])
   func shouldMatchAScreenshotByItsStepNameHoweverTheFolderIsWritten(name: String, matches: Bool) {
     let attachment = AttachmentManifestEntry.Attachment(exportedFileName: "X.png", suggestedHumanReadableName: name, timestamp: nil)
 
-    #expect(attachment.isScreenshot(named: "memoir.onboarding.money-only/01-choose-money.png") == matches)
+    #expect(attachment.isScreenshot(named: "accrue.onboarding.money-only/01-choose-money.png") == matches)
   }
 
   @Test func shouldParseRunInfoWithLaterLinesWinning() throws {
     let text = """
-      app=Memoir
+      app=Accrue
       runID=20261126-101500-f042187
       sha=f042187abc
       dirty=true
       startedAt=2026-11-26T10:15:00Z
-      flows=memoir.onboarding.money-only, money
+      flows=accrue.onboarding.money-only, money
       devices=phone,mac
       phone.state=running
       phone.state=finished
@@ -119,7 +119,7 @@ struct InputsTests {
     let info = try RunInfo.parse(text)
 
     #expect(info.isDirty)
-    #expect(info.flowsFilter == ["memoir.onboarding.money-only", "money"])
+    #expect(info.flowsFilter == ["accrue.onboarding.money-only", "money"])
     #expect(info.devices == [.phone, .mac])
     #expect(info.deviceStates[.phone] == .finished(exitCode: 65))
     #expect(info.deviceStates[.mac] == .timedOut)
@@ -128,14 +128,14 @@ struct InputsTests {
   }
 
   @Test func shouldTreatADeviceTheScriptNeverReachedAsNotStarted() throws {
-    let info = try RunInfo.parse("app=Memoir\nrunID=20261126-101500-f042187\ndevices=phone,mac\nphone.state=finished\nphone.exit=0\n")
+    let info = try RunInfo.parse("app=Accrue\nrunID=20261126-101500-f042187\ndevices=phone,mac\nphone.state=finished\nphone.exit=0\n")
 
     #expect(info.deviceStates[.mac] == .notStarted(reason: nil))
     #expect(!info.interrupted)
   }
 
   @Test func shouldRefuseRunInfoWithoutAValidRunID() {
-    #expect(throws: ReportError.unreadableRunInfo("no valid runID")) { try RunInfo.parse("app=Memoir\nrunID=../../etc\n") }
+    #expect(throws: ReportError.unreadableRunInfo("no valid runID")) { try RunInfo.parse("app=Accrue\nrunID=../../etc\n") }
   }
 
   @Test(arguments: [

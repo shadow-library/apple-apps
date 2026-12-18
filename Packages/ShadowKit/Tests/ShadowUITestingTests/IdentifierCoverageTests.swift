@@ -25,7 +25,7 @@ struct IdentifierCoverageTests {
   @Test("should accept any identifier but a blank or AppKit-generated one")
   func shouldAcceptRealIdentifiersOnly() {
     let tree = Self.app([
-      UIElementNode(role: .button, identifier: "memoir.a", label: "A", frame: Self.spot),
+      UIElementNode(role: .button, identifier: "accrue.a", label: "A", frame: Self.spot),
       UIElementNode(role: .button, identifier: "_XCUI:CloseWindow", label: "Close", frame: Self.spot),
       UIElementNode(role: .button, identifier: "  ", label: "Blank", frame: Self.spot),
       UIElementNode(role: .button, identifier: "_NS:12", label: "Generated", frame: Self.spot),
@@ -68,9 +68,9 @@ struct IdentifierCoverageTests {
     let tree = Self.app([
       UIElementNode(role: .keyboard, frame: Self.spot, children: [UIElementNode(role: .button, label: "shift", frame: Self.spot)]),
       UIElementNode(
-        role: .segmentedControl, identifier: "memoir.pace", frame: Self.spot, children: [UIElementNode(role: .button, label: "Fast", frame: Self.spot)]),
+        role: .segmentedControl, identifier: "accrue.pace", frame: Self.spot, children: [UIElementNode(role: .button, label: "Fast", frame: Self.spot)]),
       UIElementNode(
-        role: .radioGroup, identifier: "memoir.period", frame: Self.spot, children: [UIElementNode(role: .radioButton, label: "Monthly", frame: Self.spot)]),
+        role: .radioGroup, identifier: "accrue.period", frame: Self.spot, children: [UIElementNode(role: .radioButton, label: "Monthly", frame: Self.spot)]),
     ])
     #expect(IdentifierCoverage.missingIdentifiers(in: tree).isEmpty)
     #expect(IdentifierCoverage.missingIdentifiers(in: tree, exemptions: []) == ["Button “shift”", "Button “Fast”", "Radio button “Monthly”"])
@@ -92,7 +92,7 @@ struct IdentifierCoverageTests {
   @Test("should leave out the switch nested inside a SwiftUI toggle's identified switch")
   func shouldExemptSwitchNestedInToggle() {
     let toggle = UIElementNode(
-      role: .switch, identifier: "memoir.remind", label: "Remind me", frame: Self.spot, children: [UIElementNode(role: .switch, frame: Self.spot)])
+      role: .switch, identifier: "accrue.remind", label: "Remind me", frame: Self.spot, children: [UIElementNode(role: .switch, frame: Self.spot)])
     let tree = Self.app([toggle])
     #expect(IdentifierCoverage.missingIdentifiers(in: tree).isEmpty)
     #expect(IdentifierCoverage.missingIdentifiers(in: tree, exemptions: []) == ["Switch without a label at (10, 10)"])
@@ -150,7 +150,7 @@ struct IdentifierCoverageTests {
   @Test("should still list a button inside a toggle's switch")
   func shouldListButtonInsideSwitch() {
     let toggle = UIElementNode(
-      role: .switch, identifier: "memoir.remind", label: "Remind me", frame: Self.spot, children: [UIElementNode(role: .button, label: "Info", frame: Self.spot)])
+      role: .switch, identifier: "accrue.remind", label: "Remind me", frame: Self.spot, children: [UIElementNode(role: .button, label: "Info", frame: Self.spot)])
     #expect(IdentifierCoverage.missingIdentifiers(in: Self.app([toggle])) == ["Button “Info”"])
   }
 
@@ -180,12 +180,12 @@ struct IdentifierCoverageTests {
   @Test("should list the identifiers on screen for a failure message")
   func shouldListVisibleIdentifiers() {
     let tree = Self.app([
-      UIElementNode(role: .other, identifier: "memoir.today", frame: Self.spot),
-      UIElementNode(role: .button, identifier: "memoir.today", frame: Self.spot),
-      UIElementNode(role: .button, identifier: "memoir.hidden", frame: .zero),
-      UIElementNode(role: .button, identifier: "memoir.add", frame: Self.spot),
+      UIElementNode(role: .other, identifier: "accrue.today", frame: Self.spot),
+      UIElementNode(role: .button, identifier: "accrue.today", frame: Self.spot),
+      UIElementNode(role: .button, identifier: "accrue.hidden", frame: .zero),
+      UIElementNode(role: .button, identifier: "accrue.add", frame: Self.spot),
     ])
-    #expect(tree.visibleIdentifiers() == ["memoir.today", "memoir.add"])
-    #expect(tree.visibleIdentifiers(limit: 1) == ["memoir.today"])
+    #expect(tree.visibleIdentifiers() == ["accrue.today", "accrue.add"])
+    #expect(tree.visibleIdentifiers(limit: 1) == ["accrue.today"])
   }
 }

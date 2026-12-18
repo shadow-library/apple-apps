@@ -27,7 +27,7 @@ struct FlowNamingTests {
 
   @Test("should name a screenshot by flow, two-digit index and slug")
   func shouldNameScreenshot() {
-    #expect(FlowNaming.screenshotName(flowID: "memoir.onboarding.money-only", index: 1, title: "Choose Money") == "memoir.onboarding.money-only/01-choose-money.png")
+    #expect(FlowNaming.screenshotName(flowID: "accrue.onboarding.money-only", index: 1, title: "Choose Money") == "accrue.onboarding.money-only/01-choose-money.png")
     #expect(FlowNaming.screenshotName(flowID: "a", index: 12, title: "x") == "a/12-x.png")
     #expect(FlowNaming.screenshotName(flowID: "a", index: 100, title: "x") == "a/100-x.png")
     #expect(FlowNaming.activityName(index: 3, title: "Open Money") == "03 Open Money")
@@ -37,7 +37,7 @@ struct FlowNamingTests {
     "should turn XCTest's test name into class and method",
     arguments: [
       ("-[OnboardingFlows testShouldOnboardForMoneyOnly]", "OnboardingFlows/testShouldOnboardForMoneyOnly()"),
-      ("-[MemoirUITests.OnboardingFlows testShouldOnboard]", "OnboardingFlows/testShouldOnboard()"),
+      ("-[AccrueUITests.OnboardingFlows testShouldOnboard]", "OnboardingFlows/testShouldOnboard()"),
       ("-[S1SpikeTests testSpikePass]", "S1SpikeTests/testSpikePass()"),
       ("-[S1SpikeTests testSpikePass()]", "S1SpikeTests/testSpikePass()"),
       ("OnboardingFlows.testShouldOnboard", "OnboardingFlows.testShouldOnboard"),
@@ -48,9 +48,9 @@ struct FlowNamingTests {
 
   @Test("should accept dot-separated lowercase flow ids only")
   func shouldValidateFlowIDs() {
-    #expect(FlowNaming.isValidFlowID("memoir.onboarding.money-only"))
-    #expect(FlowNaming.isValidFlowID("memoir"))
-    for invalid in ["", "memoir.", ".memoir", "memoir..x", "Memoir.x", "memoir/x", "memoir.-x", "memoir x"] { #expect(!FlowNaming.isValidFlowID(invalid), "\(invalid)") }
+    #expect(FlowNaming.isValidFlowID("accrue.onboarding.money-only"))
+    #expect(FlowNaming.isValidFlowID("accrue"))
+    for invalid in ["", "accrue.", ".accrue", "accrue..x", "Accrue.x", "accrue/x", "accrue.-x", "accrue x"] { #expect(!FlowNaming.isValidFlowID(invalid), "\(invalid)") }
   }
 }
 
@@ -132,34 +132,34 @@ struct UITestEnvironmentTests {
   func shouldSelectEveryFlowWithoutList(variables: [String: String]) throws {
     let environment = UITestEnvironment(variables: variables)
     #expect(environment.selectedFlows.isEmpty)
-    #expect(environment.selects(flowID: "memoir.smoke.launch", tags: []))
-    try environment.requireSelected(flowID: "memoir.smoke.launch", tags: ["smoke"])
+    #expect(environment.selects(flowID: "accrue.smoke.launch", tags: []))
+    try environment.requireSelected(flowID: "accrue.smoke.launch", tags: ["smoke"])
   }
 
   @Test("should select a flow by its exact id or any of its tags")
   func shouldSelectFlowByIDOrTag() throws {
-    let environment = UITestEnvironment(variables: ["SHADOW_UITEST_FLOWS": " memoir.onboarding.money-only , money,"])
-    #expect(environment.selectedFlows == ["memoir.onboarding.money-only", "money"])
-    #expect(environment.selects(flowID: "memoir.onboarding.money-only", tags: []))
-    #expect(environment.selects(flowID: "memoir.budgets.create", tags: ["budgets", "money"]))
-    #expect(!environment.selects(flowID: "memoir.onboarding", tags: ["onboarding"]))
-    #expect(!environment.selects(flowID: "memoir.onboarding.money-only.extra", tags: ["Money"]))
-    try environment.requireSelected(flowID: "memoir.budgets.create", tags: ["money"])
+    let environment = UITestEnvironment(variables: ["SHADOW_UITEST_FLOWS": " accrue.onboarding.money-only , money,"])
+    #expect(environment.selectedFlows == ["accrue.onboarding.money-only", "money"])
+    #expect(environment.selects(flowID: "accrue.onboarding.money-only", tags: []))
+    #expect(environment.selects(flowID: "accrue.budgets.create", tags: ["budgets", "money"]))
+    #expect(!environment.selects(flowID: "accrue.onboarding", tags: ["onboarding"]))
+    #expect(!environment.selects(flowID: "accrue.onboarding.money-only.extra", tags: ["Money"]))
+    try environment.requireSelected(flowID: "accrue.budgets.create", tags: ["money"])
   }
 
   @Test("should skip a flow the runner did not select, naming the selection, the id and the tags")
   func shouldSkipUnselectedFlow() {
     let environment = UITestEnvironment(variables: ["SHADOW_UITEST_FLOWS": "money"])
     do {
-      try environment.requireSelected(flowID: "memoir.smoke.launch", tags: ["smoke", "launch"])
+      try environment.requireSelected(flowID: "accrue.smoke.launch", tags: ["smoke", "launch"])
       Issue.record("an unselected flow ran")
     } catch let skip as XCTSkip {
       let message = skip.message ?? ""
-      #expect(message.contains("money") && message.contains("SHADOW_UITEST_FLOWS") && message.contains("memoir.smoke.launch") && message.contains("smoke, launch"))
+      #expect(message.contains("money") && message.contains("SHADOW_UITEST_FLOWS") && message.contains("accrue.smoke.launch") && message.contains("smoke, launch"))
     } catch {
       Issue.record("expected a skip, not \(error)")
     }
-    #expect(throws: XCTSkip.self) { try environment.requireSelected(flowID: "memoir.smoke.launch", tags: []) }
+    #expect(throws: XCTSkip.self) { try environment.requireSelected(flowID: "accrue.smoke.launch", tags: []) }
   }
 
   @Test("should give a flow without an appearance the run's, and keep one the flow names")
@@ -236,12 +236,12 @@ struct UITestLaunchTests {
 
   @Test("should name a disk vault by the key it is given and a memory vault by none")
   func shouldKeyOnlyADiskVault() throws {
-    let disk = try UITestLaunch(vault: .disk).options(runID: Self.runID, vaultKey: "memoir.close.relaunch")
-    #expect(disk.vaultKey == "memoir.close.relaunch")
-    #expect(try UITestLaunch(vault: .disk).arguments(runID: Self.runID, vaultKey: "memoir.a").contains("-ShadowUITestVaultKey"))
+    let disk = try UITestLaunch(vault: .disk).options(runID: Self.runID, vaultKey: "accrue.close.relaunch")
+    #expect(disk.vaultKey == "accrue.close.relaunch")
+    #expect(try UITestLaunch(vault: .disk).arguments(runID: Self.runID, vaultKey: "accrue.a").contains("-ShadowUITestVaultKey"))
     #expect(try UITestLaunch(vault: .disk).options(runID: Self.runID).vaultKey == nil)
-    #expect(try UITestLaunch().options(runID: Self.runID, vaultKey: "memoir.a").vaultKey == nil)
-    #expect(try !UITestLaunch().arguments(runID: Self.runID, vaultKey: "memoir.a").contains("-ShadowUITestVaultKey"))
+    #expect(try UITestLaunch().options(runID: Self.runID, vaultKey: "accrue.a").vaultKey == nil)
+    #expect(try !UITestLaunch().arguments(runID: Self.runID, vaultKey: "accrue.a").contains("-ShadowUITestVaultKey"))
   }
 
   @Test("should need a run id only for a disk vault or CloudKit")
@@ -265,8 +265,8 @@ struct UITestLaunchTests {
 
   @Test("should target the .uitest variant of a named app, and the UI-test target's own application otherwise")
   func shouldTargetTheUITestVariant() {
-    #expect(UITestLaunch(bundleIdentifier: "com.shadow.apps.memoir").targetBundleIdentifier == "test.shadow.apps.memoir")
-    #expect(UITestLaunch(bundleIdentifier: "test.shadow.apps.memoir").targetBundleIdentifier == "test.shadow.apps.memoir")
+    #expect(UITestLaunch(bundleIdentifier: "com.shadow.apps.accrue").targetBundleIdentifier == "test.shadow.apps.accrue")
+    #expect(UITestLaunch(bundleIdentifier: "test.shadow.apps.accrue").targetBundleIdentifier == "test.shadow.apps.accrue")
     #expect(UITestLaunch().targetBundleIdentifier == nil)
   }
 
@@ -318,9 +318,9 @@ struct FlowTests {
   private static let running = UITestEnvironment(variables: ["SHADOW_UITEST_RUN": "1", "SHADOW_UITEST_RUN_ID": "r1"])
 
   private static func flow(
-    id: String = "memoir.sample", launch: UITestLaunch = UITestLaunch(scenario: "fresh"), steps: [Step]? = nil, devices: Set<UITestDevice.Kind> = [.phone, .mac]
+    id: String = "accrue.sample", launch: UITestLaunch = UITestLaunch(scenario: "fresh"), steps: [Step]? = nil, devices: Set<UITestDevice.Kind> = [.phone, .mac]
   ) -> Flow {
-    Flow(id: id, title: "Sample", app: "Memoir", launch: launch, devices: devices, steps: steps ?? [Step("One", expected: "1") { _ in }])
+    Flow(id: id, title: "Sample", app: "Accrue", launch: launch, devices: devices, steps: steps ?? [Step("One", expected: "1") { _ in }])
   }
 
   @Test("should take its scenario from the launch")
@@ -331,19 +331,19 @@ struct FlowTests {
   @Test("should refuse a flow it could not record")
   func shouldRefuseInvalidFlows() throws {
     try Self.flow().validate()
-    #expect(throws: FlowError.self) { try Self.flow(id: "Memoir/Sample").validate() }
+    #expect(throws: FlowError.self) { try Self.flow(id: "Accrue/Sample").validate() }
     #expect(throws: FlowError.self) { try Self.flow(steps: []).validate() }
     #expect(throws: FlowError.self) { try Self.flow(steps: [Step("One", expected: "") { _ in }]).validate() }
     #expect(throws: FlowError.self) { try Self.flow(devices: []).validate() }
-    try Flow(id: "memoir.pad", title: "Pad", app: "Memoir", devices: [.pad], orientation: .landscape, steps: [Step("One", expected: "1") { _ in }]).validate()
+    try Flow(id: "accrue.pad", title: "Pad", app: "Accrue", devices: [.pad], orientation: .landscape, steps: [Step("One", expected: "1") { _ in }]).validate()
     #expect(throws: FlowError.self) {
-      try Flow(id: "memoir.pad", title: "Pad", app: "Memoir", devices: [.pad, .mac], orientation: .landscape, steps: [Step("One", expected: "1") { _ in }]).validate()
+      try Flow(id: "accrue.pad", title: "Pad", app: "Accrue", devices: [.pad, .mac], orientation: .landscape, steps: [Step("One", expected: "1") { _ in }]).validate()
     }
   }
 
   @Test("should run on the iPhone and the Mac unless the flow names the iPad")
   func shouldLeaveTheiPadOutByDefault() {
-    let flow = Flow(id: "memoir.sample", title: "Sample", app: "Memoir", steps: [Step("One", expected: "1") { _ in }])
+    let flow = Flow(id: "accrue.sample", title: "Sample", app: "Accrue", steps: [Step("One", expected: "1") { _ in }])
     #expect(flow.devices == [.phone, .mac])
     #expect(flow.orientation == nil)
   }
@@ -360,20 +360,20 @@ struct FlowTests {
     let selecting = UITestEnvironment(variables: ["SHADOW_UITEST_RUN": "1", "SHADOW_UITEST_FLOWS": "smoke"])
     #expect(throws: FlowError.self) { try Self.flow(id: "Bad").prepare(environment: Self.running) }
     #expect(throws: XCTSkip.self) { try Self.flow(id: "Bad").prepare(environment: selecting) }
-    let byID = UITestEnvironment(variables: ["SHADOW_UITEST_RUN": "1", "SHADOW_UITEST_FLOWS": "memoir.smoke"])
-    #expect(try Self.flow(id: "memoir.smoke").prepare(environment: byID).scenario == "fresh")
-    #expect(try Flow(id: "memoir.other", title: "Other", app: "Memoir", tags: ["smoke"], steps: [Step("One", expected: "1") { _ in }]).prepare(environment: selecting).runID == nil)
+    let byID = UITestEnvironment(variables: ["SHADOW_UITEST_RUN": "1", "SHADOW_UITEST_FLOWS": "accrue.smoke"])
+    #expect(try Self.flow(id: "accrue.smoke").prepare(environment: byID).scenario == "fresh")
+    #expect(try Flow(id: "accrue.other", title: "Other", app: "Accrue", tags: ["smoke"], steps: [Step("One", expected: "1") { _ in }]).prepare(environment: selecting).runID == nil)
   }
 
   @Test("should key a disk-vault flow's vault by its id, so each flow of a run opens its own")
   func shouldKeyDiskVaultByFlow() throws {
-    let first = try Self.flow(id: "memoir.close.a", launch: UITestLaunch(vault: .disk)).prepare(environment: Self.running)
-    let second = try Self.flow(id: "memoir.close.b", launch: UITestLaunch(vault: .disk)).prepare(environment: Self.running)
-    #expect(first.vaultKey == "memoir.close.a")
-    #expect(second.vaultKey == "memoir.close.b")
+    let first = try Self.flow(id: "accrue.close.a", launch: UITestLaunch(vault: .disk)).prepare(environment: Self.running)
+    let second = try Self.flow(id: "accrue.close.b", launch: UITestLaunch(vault: .disk)).prepare(environment: Self.running)
+    #expect(first.vaultKey == "accrue.close.a")
+    #expect(second.vaultKey == "accrue.close.b")
     #expect(first.runID == second.runID)
-    #expect(try Self.flow(id: "memoir.close.a").prepare(environment: Self.running).vaultKey == nil)
-    let long = "memoir." + String(repeating: "a", count: 90)
+    #expect(try Self.flow(id: "accrue.close.a").prepare(environment: Self.running).vaultKey == nil)
+    let long = "accrue." + String(repeating: "a", count: 90)
     #expect(throws: UITestLaunchError.invalidValue(flag: "-ShadowUITestVaultKey", value: long)) {
       try Self.flow(id: long, launch: UITestLaunch(vault: .disk)).prepare(environment: Self.running)
     }
@@ -476,9 +476,9 @@ struct RevealPolicyTests {
 struct FlowErrorTests {
   @Test("should name the direction and whether the element ever appeared")
   func shouldDescribeNotRevealed() {
-    let missing = FlowError.elementNotRevealed(identifier: "memoir.a", direction: .towardsEnd, existed: false)
-    #expect(missing.errorDescription == "“memoir.a” could not be scrolled into view (last scrolled towards the end): it never appeared in the scrolled content.")
-    #expect(FlowError.elementNotRevealed(identifier: "memoir.a", direction: nil, existed: true).errorDescription?.hasSuffix("it exists but is covered or not hittable.") == true)
-    #expect(FlowError.elementDisabled(identifier: "memoir.a", timeout: 30).code == "uitest-flow.element-disabled")
+    let missing = FlowError.elementNotRevealed(identifier: "accrue.a", direction: .towardsEnd, existed: false)
+    #expect(missing.errorDescription == "“accrue.a” could not be scrolled into view (last scrolled towards the end): it never appeared in the scrolled content.")
+    #expect(FlowError.elementNotRevealed(identifier: "accrue.a", direction: nil, existed: true).errorDescription?.hasSuffix("it exists but is covered or not hittable.") == true)
+    #expect(FlowError.elementDisabled(identifier: "accrue.a", timeout: 30).code == "uitest-flow.element-disabled")
   }
 }

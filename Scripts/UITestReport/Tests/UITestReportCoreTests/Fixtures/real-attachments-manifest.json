@@ -16,7 +16,7 @@
         "deviceName" : "iPhone 17",
         "exportedFileName" : "D507727C-862B-40D7-9118-D08D7996DFBF.png",
         "isAssociatedWithFailure" : false,
-        "suggestedHumanReadableName" : "memoir.smoke.launch01-launch_0_094922DC-0DD2-4845-A5CC-D43B8F837BDB.png",
+        "suggestedHumanReadableName" : "accrue.smoke.launch01-launch_0_094922DC-0DD2-4845-A5CC-D43B8F837BDB.png",
         "timestamp" : 1795727011.21
       },
       {
@@ -29,7 +29,7 @@
         "timestamp" : 1795727005.085
       }
     ],
-    "testIdentifier" : "MemoirSmokeFlows/testShouldLaunch()",
-    "testIdentifierURL" : "test://com.apple.xcode/Memoir/MemoirUITests/MemoirSmokeFlows/testShouldLaunch"
+    "testIdentifier" : "AccrueSmokeFlows/testShouldLaunch()",
+    "testIdentifierURL" : "test://com.apple.xcode/Accrue/AccrueUITests/AccrueSmokeFlows/testShouldLaunch"
   }
 ]

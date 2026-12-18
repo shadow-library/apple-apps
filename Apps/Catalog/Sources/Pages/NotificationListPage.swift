@@ -16,7 +16,7 @@ struct NotificationListPage: View {
 
   private static let sample: [Item] = [
     Item(id: 1, title: "Chapter 43 is out", source: "The Ninth Archive", date: .catalogNow.catalogAgo(minutes: 2)),
-    Item(id: 2, title: "Your streak is 12 days", source: "Memoir", date: .catalogNow.catalogAgo(hours: 1)),
+    Item(id: 2, title: "Your streak is 12 days", source: "Reader", date: .catalogNow.catalogAgo(hours: 1)),
     Item(id: 3, title: "New sign-in on iPad", source: "Identity", date: .catalogNow.catalogAgo(hours: 3), isRead: true),
     Item(id: 4, title: "Chapter 42 was updated", source: "The Glass Stair", date: .catalogNow.catalogAgo(hours: 20), isRead: true),
     Item(id: 5, title: "Weekly digest delivered", source: "Pulse", date: .catalogNow.catalogAgo(days: 5), isRead: true),

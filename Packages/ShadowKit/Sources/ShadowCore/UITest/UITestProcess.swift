@@ -18,7 +18,7 @@ public enum UITestBundle {
   /// An app whose data a person made: a Release or a Debug build.
   static func isOwnerApp(_ bundleIdentifier: String?) -> Bool { ownerPrefixes.contains { isApp(bundleIdentifier, under: $0) } }
 
-  /// Exactly `<prefix><app>`: a test runner such as `com.shadow.apps.memoir.uitests.xctrunner` is not the app.
+  /// Exactly `<prefix><app>`: a test runner such as `com.shadow.apps.accrue.uitests.xctrunner` is not the app.
   private static func isApp(_ bundleIdentifier: String?, under prefix: String) -> Bool {
     guard let bundleIdentifier, bundleIdentifier.hasPrefix(prefix) else { return false }
     let app = bundleIdentifier.dropFirst(prefix.count)

@@ -7,8 +7,8 @@ import Testing
 struct ShadowIdentifierTests {
   @Test("should derive each child identifier from its parent with a dotted suffix")
   func derivesChildren() {
-    #expect(ShadowIdentifier.child("memoir.today.callout", .dismiss) == "memoir.today.callout.dismiss")
-    #expect(ShadowIdentifier.child("memoir.today.tag", .remove) == "memoir.today.tag.remove")
+    #expect(ShadowIdentifier.child("accrue.today.callout", .dismiss) == "accrue.today.callout.dismiss")
+    #expect(ShadowIdentifier.child("accrue.today.tag", .remove) == "accrue.today.tag.remove")
   }
 
   @Test("should derive no identifier when the parent has none")

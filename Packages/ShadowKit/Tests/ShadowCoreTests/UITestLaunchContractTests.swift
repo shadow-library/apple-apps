@@ -12,12 +12,12 @@ struct UITestLaunchContractTests {
   func shouldEncodeEveryOptionInFixedOrder() throws {
     let options = try UITestLaunchOptions(
       scenario: "money-history", clock: .fixed(Self.now, .running), timeZone: TimeZone(identifier: "Europe/Copenhagen"), vault: .disk, runID: Self.runID,
-      vaultKey: "memoir.close.relaunch", sync: .cloudKitPaused(zone: Self.zone), appearance: .dark, animations: .on)
+      vaultKey: "accrue.close.relaunch", sync: .cloudKitPaused(zone: Self.zone), appearance: .dark, animations: .on)
     #expect(
       options.arguments == [
         "-ShadowUITest", "YES", "-ShadowUITestScenario", "money-history", "-ShadowUITestNow", "2026-03-31T20:00:00Z", "-ShadowUITestClock", "running",
         "-ShadowUITestTimeZone", "Europe/Copenhagen", "-ShadowUITestVault", "disk", "-ShadowUITestRunID", Self.runID, "-ShadowUITestVaultKey",
-        "memoir.close.relaunch", "-ShadowUITestSync", "cloudkit-paused", "-ShadowUITestZone", Self.zone, "-ShadowUITestAppearance", "dark",
+        "accrue.close.relaunch", "-ShadowUITestSync", "cloudkit-paused", "-ShadowUITestZone", Self.zone, "-ShadowUITestAppearance", "dark",
         "-ShadowUITestAnimations", "on",
       ])
   }
@@ -34,7 +34,7 @@ struct UITestLaunchContractTests {
     let combinations: [UITestLaunchOptions] = [
       try UITestLaunchOptions(),
       try UITestLaunchOptions(
-        scenario: "fresh", clock: .fixed(Self.now, .running), timeZone: zone, vault: .disk, runID: Self.runID, vaultKey: "memoir.a", appearance: .dark, animations: .on),
+        scenario: "fresh", clock: .fixed(Self.now, .running), timeZone: zone, vault: .disk, runID: Self.runID, vaultKey: "accrue.a", appearance: .dark, animations: .on),
       try UITestLaunchOptions(runID: Self.runID, sync: .cloudKitPaused(zone: Self.zone)),
     ]
     for options in combinations {
@@ -79,7 +79,7 @@ struct UITestLaunchContractTests {
             for animations in UITestLaunchOptions.Animations.allCases {
               for zone in zones {
                 for scenario in [nil, "fresh", "a"] {
-                  for vaultKey in vault == .disk ? [nil, "memoir.close.relaunch"] : [nil] {
+                  for vaultKey in vault == .disk ? [nil, "accrue.close.relaunch"] : [nil] {
                     let options = try UITestLaunchOptions(
                       scenario: scenario, clock: clock, timeZone: zone, vault: vault, runID: Self.runID, vaultKey: vaultKey, sync: sync, appearance: appearance,
                       animations: animations)
@@ -97,7 +97,7 @@ struct UITestLaunchContractTests {
   @Test("should ignore arguments that are not UI-test flags")
   func shouldIgnoreOtherArguments() throws {
     let arguments = [
-      "/path/to/Memoir", "-AppleLanguages", "(en)", "-ShadowDemo", "-ShadowUITest", "-AppleLocale", "en_US", "-ShadowUITestScenario", "fresh", "-NSTreatUnknownArgumentsAsOpen",
+      "/path/to/Accrue", "-AppleLanguages", "(en)", "-ShadowDemo", "-ShadowUITest", "-AppleLocale", "en_US", "-ShadowUITestScenario", "fresh", "-NSTreatUnknownArgumentsAsOpen",
       "NO",
     ]
     let options = try UITestLaunchOptions(arguments: arguments)
@@ -136,8 +136,8 @@ struct UITestLaunchContractTests {
       (["-ShadowUITest", "-ShadowUITestSync", "cloudkit", "-ShadowUITestZone", "vault-default", "-ShadowUITestRunID", "r1"], .zoneOutsideUITest("vault-default")),
       (["-ShadowUITest", "-ShadowUITestSync", "cloudkit", "-ShadowUITestZone", "UITEST-a", "-ShadowUITestRunID", "r1"], .zoneOutsideUITest("UITEST-a")),
       (["-ShadowUITest", "-ShadowUITestVault", "disk"], .diskVaultWithoutRunID),
-      (["-ShadowUITest", "-ShadowUITestVaultKey", "memoir.a"], .vaultKeyWithoutDiskVault),
-      (["-ShadowUITest", "-ShadowUITestVault", "memory", "-ShadowUITestVaultKey", "memoir.a"], .vaultKeyWithoutDiskVault),
+      (["-ShadowUITest", "-ShadowUITestVaultKey", "accrue.a"], .vaultKeyWithoutDiskVault),
+      (["-ShadowUITest", "-ShadowUITestVault", "memory", "-ShadowUITestVaultKey", "accrue.a"], .vaultKeyWithoutDiskVault),
       (["-ShadowUITest", "-ShadowUITestVault", "disk", "-ShadowUITestRunID", "r1", "-ShadowUITestVaultKey"], .missingValue(flag: "-ShadowUITestVaultKey")),
     ] as [([String], UITestLaunchError)])
   func shouldRefuseMalformedArguments(arguments: [String], error: UITestLaunchError) {
@@ -171,11 +171,11 @@ struct UITestLaunchContractTests {
       ("-ShadowUITestAnimations", "true"),
       ("-ShadowUITestClock", "paused"),
       ("-ShadowUITestVaultKey", ""),
-      ("-ShadowUITestVaultKey", ".memoir"),
+      ("-ShadowUITestVaultKey", ".accrue"),
       ("-ShadowUITestVaultKey", ".."),
-      ("-ShadowUITestVaultKey", "Memoir.close"),
-      ("-ShadowUITestVaultKey", "memoir/close"),
-      ("-ShadowUITestVaultKey", "memoir_close"),
+      ("-ShadowUITestVaultKey", "Accrue.close"),
+      ("-ShadowUITestVaultKey", "accrue/close"),
+      ("-ShadowUITestVaultKey", "accrue_close"),
       ("-ShadowUITestVaultKey", String(repeating: "a", count: 97)),
     ])
   func shouldRefuseInvalidValues(flag: String, value: String) {
@@ -205,7 +205,7 @@ struct UITestLaunchContractTests {
     #expect(throws: UITestLaunchError.cloudKitWithoutRunID) { try UITestLaunchOptions(sync: .cloudKit(zone: Self.zone)) }
     #expect(throws: UITestLaunchError.zoneOutsideUITest("vault-default")) { try UITestLaunchOptions(runID: Self.runID, sync: .cloudKit(zone: "vault-default")) }
     #expect(throws: UITestLaunchError.diskVaultWithoutRunID) { try UITestLaunchOptions(vault: .disk) }
-    #expect(throws: UITestLaunchError.vaultKeyWithoutDiskVault) { try UITestLaunchOptions(runID: Self.runID, vaultKey: "memoir.a") }
+    #expect(throws: UITestLaunchError.vaultKeyWithoutDiskVault) { try UITestLaunchOptions(runID: Self.runID, vaultKey: "accrue.a") }
     #expect(throws: UITestLaunchError.invalidValue(flag: "-ShadowUITestVaultKey", value: "-a")) {
       try UITestLaunchOptions(vault: .disk, runID: Self.runID, vaultKey: "-a")
     }
@@ -232,7 +232,7 @@ struct UITestLaunchContractTests {
 
   @Test("should accept vault keys up to ninety-six characters of a-z, 0-9, dot and hyphen, starting with a letter or digit")
   func shouldAcceptValidVaultKeys() {
-    for key in ["a", "0", "memoir.close.period-due", "a.-b", String(repeating: "z", count: 96)] { #expect(UITestVaultKey.isValid(key), "\(key)") }
+    for key in ["a", "0", "accrue.close.period-due", "a.-b", String(repeating: "z", count: 96)] { #expect(UITestVaultKey.isValid(key), "\(key)") }
     for key in ["", ".", "..", ".a", "-a", "A", "a b", "a/b", "a_b", "é", String(repeating: "z", count: 97)] { #expect(!UITestVaultKey.isValid(key), "\(key)") }
   }
 }

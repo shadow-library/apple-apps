@@ -59,11 +59,11 @@ struct ReportRendererTests {
   @Test func shouldLinkEachStepIntoTheVideo() {
     var step = Sample.step(1, "Open")
     step.seek = VideoSeek(video: 0, seconds: 72.25)
-    let flow = Sample.flow("memoir.a", steps: [step], videos: [VideoReport(path: "video/phone/memoir.a.mp4", startedAt: nil)])
+    let flow = Sample.flow("accrue.a", steps: [step], videos: [VideoReport(path: "video/phone/accrue.a.mp4", startedAt: nil)])
     let html = render(Sample.report(devices: [Sample.device(.phone, flows: [flow])]))
 
-    #expect(html.contains("<video id=\"video-phone-memoir-a-0\" controls preload=\"metadata\" src=\"video/phone/memoir.a.mp4\"></video>"))
-    #expect(html.contains("href=\"video/phone/memoir.a.mp4#t=72.2\" data-video=\"video-phone-memoir-a-0\" data-t=\"72.2\">Play from this step (1:12)</a>"))
+    #expect(html.contains("<video id=\"video-phone-accrue-a-0\" controls preload=\"metadata\" src=\"video/phone/accrue.a.mp4\"></video>"))
+    #expect(html.contains("href=\"video/phone/accrue.a.mp4#t=72.2\" data-video=\"video-phone-accrue-a-0\" data-t=\"72.2\">Play from this step (1:12)</a>"))
   }
 
   @Test func shouldShowAMacOnlyFlowBesideAnEmptyPhoneColumn() {
@@ -138,7 +138,7 @@ struct ReportRendererTests {
   @Test func shouldKeyManualChecksByRunAndStep() {
     let html = render(Sample.report(devices: [Sample.device(.phone, flows: [Sample.flow("a", steps: [Sample.step(1, "Open")])])]))
 
-    #expect(html.contains("data-review-store=\"uitest-review:Memoir:20261126-101500-f042187\""))
+    #expect(html.contains("data-review-store=\"uitest-review:Accrue:20261126-101500-f042187\""))
     #expect(html.contains("data-review-key=\"phone/a/1-Open\""))
     #expect(html.contains("id=\"copy-review\""))
   }

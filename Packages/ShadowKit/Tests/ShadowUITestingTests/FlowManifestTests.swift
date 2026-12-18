@@ -9,15 +9,15 @@ struct FlowManifestTests {
 
   static func sample() -> FlowManifest {
     FlowManifest(
-      app: "Memoir", flowID: "memoir.onboarding.money-only", title: "Money-only onboarding", checklist: ["12.1"], tags: ["onboarding"], scenario: "fresh",
+      app: "Accrue", flowID: "accrue.onboarding.money-only", title: "Money-only onboarding", checklist: ["12.1"], tags: ["onboarding"], scenario: "fresh",
       device: UITestDevice(kind: .phone, model: "iPhone 17", os: "iOS 27.2"), testIdentifier: "OnboardingFlows/testShouldOnboardForMoneyOnly()",
       runID: "20261126-101500-f042187", startedAt: started, endedAt: started.addingTimeInterval(9), outcome: .failed,
       steps: [
         FlowManifest.Step(
           index: 1, title: "Choose Money", expected: "The steps are day, home currency, Home's limit, ready.", outcome: .failed,
           failure: FlowManifest.Failure(message: "boom", file: "OnboardingFlows.swift", line: 12), startedAt: started.addingTimeInterval(1),
-          endedAt: started.addingTimeInterval(5), offsetStart: 1.2, offsetEnd: 4.8, screenshot: "memoir.onboarding.money-only/01-choose-money.png",
-          audit: [FlowManifest.AuditIssue(kind: "contrast", description: "Low contrast", element: "memoir.x")], missingIdentifiers: ["Button “Done”"]),
+          endedAt: started.addingTimeInterval(5), offsetStart: 1.2, offsetEnd: 4.8, screenshot: "accrue.onboarding.money-only/01-choose-money.png",
+          audit: [FlowManifest.AuditIssue(kind: "contrast", description: "Low contrast", element: "accrue.x")], missingIdentifiers: ["Button “Done”"]),
         FlowManifest.Step(index: 2, title: "Ready", expected: "Today shows.", outcome: .skipped),
       ],
       rendezvous: [FlowManifest.RendezvousMark(marker: "phone:refund-written", at: started.addingTimeInterval(3))])
@@ -47,7 +47,7 @@ struct FlowManifestTests {
       ])
     #expect(steps[0]["failure"] as? NSDictionary == ["message": "boom", "file": "OnboardingFlows.swift", "line": 12] as NSDictionary)
     #expect(steps[0]["offsetStart"] as? Double == 1.2)
-    #expect((steps[0]["audit"] as? [[String: Any]])?.first as? NSDictionary == ["kind": "contrast", "description": "Low contrast", "element": "memoir.x"] as NSDictionary)
+    #expect((steps[0]["audit"] as? [[String: Any]])?.first as? NSDictionary == ["kind": "contrast", "description": "Low contrast", "element": "accrue.x"] as NSDictionary)
     let rendezvous = try #require(object["rendezvous"] as? [[String: Any]])
     #expect(rendezvous.first as? NSDictionary == ["marker": "phone:refund-written", "at": "2026-11-26T10:35:03Z"] as NSDictionary)
   }
@@ -64,7 +64,7 @@ struct FlowManifestTests {
     #expect(object["runID"] is NSNull)
     let skipped = try #require((object["steps"] as? [[String: Any]])?[1])
     for key in ["failure", "startedAt", "endedAt", "offsetStart", "offsetEnd", "screenshot"] { #expect(skipped[key] is NSNull, "\(key)") }
-    #expect(text.contains("\"screenshot\" : \"memoir.onboarding.money-only/01-choose-money.png\""))
+    #expect(text.contains("\"screenshot\" : \"accrue.onboarding.money-only/01-choose-money.png\""))
   }
 
   @Test("should write keys in sorted order so two runs diff cleanly")

@@ -7,7 +7,7 @@ import Testing
 struct FlowRecorderTests {
   static let started = Date(timeIntervalSince1970: 1_795_689_300)
   static let header = FlowHeader(
-    app: "Memoir", flowID: "memoir.sample", title: "Sample", checklist: ["1.1"], tags: ["t"], scenario: "fresh",
+    app: "Accrue", flowID: "accrue.sample", title: "Sample", checklist: ["1.1"], tags: ["t"], scenario: "fresh",
     device: UITestDevice(kind: .mac, model: "Mac16,10", os: "macOS 27.2.1"), testIdentifier: "Flows/testShouldWalk()", runID: "r1")
   static let plans = [StepPlan(title: "One", expected: "1"), StepPlan(title: "Two", expected: "2"), StepPlan(title: "Three", expected: "3")]
 
@@ -31,7 +31,7 @@ struct FlowRecorderTests {
     #expect(manifest.steps[0].offsetEnd == 2.235)
     #expect(manifest.steps[2].startedAt == Self.at(5.5))
     #expect(manifest.endedAt == Self.at(9))
-    #expect(manifest.flowID == "memoir.sample" && manifest.runID == "r1" && manifest.scenario == "fresh")
+    #expect(manifest.flowID == "accrue.sample" && manifest.runID == "r1" && manifest.scenario == "fresh")
   }
 
   @Test("should fail the running step, keep only its first failure and skip the steps after it")
@@ -42,7 +42,7 @@ struct FlowRecorderTests {
     recorder.begin(step: 1, at: Self.at(2))
     recorder.record(Self.failure)
     recorder.record(StepFailure(message: "later", filePath: nil, line: nil))
-    recorder.recordScreenshot("memoir.sample/02-two.png")
+    recorder.recordScreenshot("accrue.sample/02-two.png")
     #expect(recorder.runningStepHasStopped)
     #expect(!recorder.shouldContinue)
     recorder.end(at: Self.at(4))
@@ -51,7 +51,7 @@ struct FlowRecorderTests {
     #expect(manifest.outcome == .failed)
     #expect(manifest.steps.map(\.outcome) == [.passed, .failed, .skipped])
     #expect(manifest.steps[1].failure == FlowManifest.Failure(message: "boom", file: "Flows.swift", line: 7))
-    #expect(manifest.steps[1].screenshot == "memoir.sample/02-two.png")
+    #expect(manifest.steps[1].screenshot == "accrue.sample/02-two.png")
     #expect(manifest.steps[2].startedAt == nil && manifest.steps[2].offsetStart == nil && manifest.steps[2].failure == nil)
   }
 

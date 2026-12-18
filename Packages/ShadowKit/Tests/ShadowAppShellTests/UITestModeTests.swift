@@ -208,22 +208,22 @@ struct UITestModeTests {
     defer { app.cleanUp() }
     let keyed = { (key: String) in Self.disk + ["run-a", "-ShadowUITestVaultKey", key] }
 
-    let first = try app.launch(keyed("memoir.close.a"))
+    let first = try app.launch(keyed("accrue.close.a"))
     let directory = try #require(try first.vaultDirectory(for: app.identity))
-    #expect(directory.lastPathComponent == "memoir.close.a")
+    #expect(directory.lastPathComponent == "accrue.close.a")
     #expect(directory.deletingLastPathComponent().lastPathComponent == "run-a")
     try Data("vault".utf8).write(to: directory.appending(path: "vault.sqlite"))
     first.defaults(for: app.identity).set("kept", forKey: "choice")
 
-    let relaunched = try app.launch(keyed("memoir.close.a"))
+    let relaunched = try app.launch(keyed("accrue.close.a"))
     #expect(relaunched.defaults(for: app.identity).string(forKey: "choice") == "kept")
     #expect(try relaunched.vaultDirectory(for: app.identity) == directory)
     #expect(FileManager.default.fileExists(atPath: directory.appending(path: "vault.sqlite").path(percentEncoded: false)))
 
-    let next = try app.launch(keyed("memoir.close.b"))
+    let next = try app.launch(keyed("accrue.close.b"))
     let other = try #require(try next.vaultDirectory(for: app.identity))
     #expect(other != directory)
-    #expect(other.lastPathComponent == "memoir.close.b")
+    #expect(other.lastPathComponent == "accrue.close.b")
     #expect(!FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)))
     #expect(try FileManager.default.contentsOfDirectory(atPath: other.path(percentEncoded: false)).isEmpty)
     #expect(next.defaults(for: app.identity).object(forKey: "choice") == nil)

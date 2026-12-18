@@ -96,7 +96,7 @@ struct DemoQuest: Identifiable, Hashable {
     DemoQuest(id: "ledger", title: "Balance the ledger of ash", detail: "Glass and Ash · 2 of 5 entries", progress: 2 / 5, isNew: true),
     DemoQuest(id: "court", title: "Earn a seat at court", detail: "The Lantern Court · Chapter 3 of 41", progress: 3 / 41, isNew: false),
     DemoQuest(id: "garden", title: "Name every flower", detail: "Ash Garden · 18 of 50", progress: 18 / 50, isNew: false),
-    DemoQuest(id: "streak", title: "Read twelve days in a row", detail: "Memoir · 12 of 12 days", progress: 1, isNew: false),
+    DemoQuest(id: "streak", title: "Read twelve days in a row", detail: "Reader · 12 of 12 days", progress: 1, isNew: false),
     DemoQuest(id: "archive", title: "Open the ninth archive", detail: "The Ninth Archive · Locked", progress: 0, isNew: false),
   ]
 }

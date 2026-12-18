@@ -11,7 +11,7 @@ enum IPhoneScreen: String, CaseIterable, Identifiable {
   var title: LocalizedStringKey {
     switch self {
     case .library: "Web Novel · Library"
-    case .today: "Memoir · Today"
+    case .today: "Reader · Today"
     case .stepUp: "Identity step-up"
     }
   }

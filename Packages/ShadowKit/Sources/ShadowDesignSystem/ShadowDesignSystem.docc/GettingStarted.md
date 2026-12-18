@@ -8,7 +8,7 @@ Apps in this repository depend on shared modules through the typed `.shared(...)
 
 ```swift
 let project = Project.app(
-  name: "Memoir",
+  name: "Accrue",
   platform: .multiplatform,
   dependencies: [.shared(.designSystem)]
 )
@@ -28,7 +28,7 @@ import ShadowDesignSystem
 import SwiftUI
 
 @main
-struct MemoirApp: App {
+struct AccrueApp: App {
   var body: some Scene {
     WindowGroup {
       RootView()

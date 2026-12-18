@@ -4,15 +4,15 @@ import Testing
 
 @Suite("UITestProcess", TestTimeLimit.quick)
 struct UITestProcessTests {
-  private static let owner = "com.shadow.apps.memoir"
-  private static let developer = "dev.shadow.apps.memoir"
-  private static let variant = "test.shadow.apps.memoir"
+  private static let owner = "com.shadow.apps.accrue"
+  private static let developer = "dev.shadow.apps.accrue"
+  private static let variant = "test.shadow.apps.accrue"
   private static let uiTestLaunches = [["-ShadowUITest"], ["-ShadowUITest", "-ShadowUITestVault", "bogus"], ["-ShadowUITestScenario", "fresh"]]
 
   @Test("should tell the .uitest variant from every other bundle id")
   func shouldRecogniseTheVariant() {
     #expect(UITestBundle.isUITest(Self.variant))
-    for other in [nil, Self.owner, Self.developer, "test.shadow.apps.", "com.shadow.apps.memoir.uitest", "test.shadow.apps.memoir.uitests.xctrunner", "TEST.shadow.apps.memoir"] {
+    for other in [nil, Self.owner, Self.developer, "test.shadow.apps.", "com.shadow.apps.accrue.uitest", "test.shadow.apps.accrue.uitests.xctrunner", "TEST.shadow.apps.accrue"] {
       #expect(!UITestBundle.isUITest(other), "\(other ?? "nil")")
     }
   }
@@ -38,27 +38,27 @@ struct UITestProcessTests {
   @Test("should refuse the .uitest bundle started outside UI-test mode, unless it hosts tests")
   func shouldRefuseTheVariantOutsideUITestMode() throws {
     #expect(throws: UITestLaunchError.uiTestBundleOutsideUITest(Self.variant)) {
-      try UITestProcess(arguments: ["/path/to/Memoir", "-ShadowDemo"], bundleIdentifier: Self.variant).validate()
+      try UITestProcess(arguments: ["/path/to/Accrue", "-ShadowDemo"], bundleIdentifier: Self.variant).validate()
     }
-    try UITestProcess(arguments: ["/path/to/Memoir"], bundleIdentifier: Self.variant, isHostedByTests: true).validate()
+    try UITestProcess(arguments: ["/path/to/Accrue"], bundleIdentifier: Self.variant, isHostedByTests: true).validate()
   }
 
   @Test("should treat a Debug build's dev id like the owner's: no UI-test mode and no hosted tests", arguments: uiTestLaunches)
   func shouldRefuseTheDeveloperBuild(arguments: [String]) throws {
     #expect(throws: UITestLaunchError.notUITestBundle(Self.developer)) { try UITestProcess(arguments: arguments, bundleIdentifier: Self.developer).validate() }
     #expect(throws: UITestLaunchError.ownerAppHostingTests(Self.developer)) {
-      try UITestProcess(arguments: ["/path/to/Memoir"], bundleIdentifier: Self.developer, isHostedByTests: true).validate()
+      try UITestProcess(arguments: ["/path/to/Accrue"], bundleIdentifier: Self.developer, isHostedByTests: true).validate()
     }
-    try UITestProcess(arguments: ["/path/to/Memoir"], bundleIdentifier: Self.developer).validate()
+    try UITestProcess(arguments: ["/path/to/Accrue"], bundleIdentifier: Self.developer).validate()
   }
 
   @Test("should refuse the owner's app hosting tests, and leave the owner's launches and other test processes alone")
   func shouldRefuseTheOwnerHostingTests() throws {
     #expect(throws: UITestLaunchError.ownerAppHostingTests(Self.owner)) {
-      try UITestProcess(arguments: ["/path/to/Memoir"], bundleIdentifier: Self.owner, isHostedByTests: true).validate()
+      try UITestProcess(arguments: ["/path/to/Accrue"], bundleIdentifier: Self.owner, isHostedByTests: true).validate()
     }
-    try UITestProcess(arguments: ["/path/to/Memoir", "-ShadowDemo"], bundleIdentifier: Self.owner).validate()
-    for tool in [nil, "com.apple.dt.xctest.tool", "com.shadow.apps.", "com.shadow.apps.memoir.uitests.xctrunner", "com.shadow.apps.memoir.tests"] {
+    try UITestProcess(arguments: ["/path/to/Accrue", "-ShadowDemo"], bundleIdentifier: Self.owner).validate()
+    for tool in [nil, "com.apple.dt.xctest.tool", "com.shadow.apps.", "com.shadow.apps.accrue.uitests.xctrunner", "com.shadow.apps.accrue.tests"] {
       try UITestProcess(arguments: ["xctest"], bundleIdentifier: tool, isHostedByTests: true).validate()
     }
   }
@@ -82,7 +82,7 @@ struct UITestProcessTests {
 
   @Test("should ask for a device token only in the owner's app launched as itself")
   func shouldDecidePushRegistration() {
-    #expect(UITestProcess(arguments: ["/path/to/Memoir"], bundleIdentifier: Self.owner).registersForRemoteNotifications)
+    #expect(UITestProcess(arguments: ["/path/to/Accrue"], bundleIdentifier: Self.owner).registersForRemoteNotifications)
     #expect(!UITestProcess(arguments: ["-ShadowUITest"], bundleIdentifier: Self.variant).registersForRemoteNotifications)
     #expect(!UITestProcess(arguments: ["-ShadowUITestBogus"], bundleIdentifier: Self.owner).registersForRemoteNotifications)
     #expect(!UITestProcess(arguments: [], bundleIdentifier: Self.variant, isHostedByTests: true).registersForRemoteNotifications)

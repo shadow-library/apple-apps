@@ -77,7 +77,7 @@ private struct AccountMenuHeader: View {
 enum DemoAccount {
   static let name = "Ada Lovelace"
   static let email = "ada@shadowlibrary.app"
-  static let organizations = ["Shadow Library · Novel Forge", "Shadow Library · Memoir", "Synapse Labs"]
+  static let organizations = ["Shadow Library · Novel Forge", "Shadow Library · Accrue", "Synapse Labs"]
 }
 
 struct DemoAccountMenu: View {

@@ -61,7 +61,7 @@ struct LedgerConsentTests {
   func separateDecisions() async throws {
     let store = try LedgerFixture.store()
     try await Self.decide(.granted, in: store)
-    #expect(try await Self.granted(store, dataClass: "memoir") == false)
+    #expect(try await Self.granted(store, dataClass: "accrue") == false)
     #expect(try await Self.granted(store, provider: "other.example.com") == false)
   }
 

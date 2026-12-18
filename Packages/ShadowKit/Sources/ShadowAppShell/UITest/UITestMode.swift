@@ -62,7 +62,7 @@
       "UI-test launch refused (\(error.code)): \(error.errorDescription ?? "")"
     }
 
-    /// Novel Forge runs `AIServices.demo` in UI-test mode and Memoir `AIServices.scripted`; `AIServices.live` still builds, with in-memory keys and a transport that sends nothing.
+    /// Novel Forge runs `AIServices.demo` in UI-test mode and Accrue `AIServices.scripted`; `AIServices.live` still builds, with in-memory keys and a transport that sends nothing.
     public var requiresOfflineAI: Bool { true }
 
     public var timeZone: TimeZone? { options.timeZone }

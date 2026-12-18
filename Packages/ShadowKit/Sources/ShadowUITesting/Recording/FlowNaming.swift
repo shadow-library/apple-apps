@@ -34,7 +34,7 @@ enum FlowNaming {
     return "\(className)/\(method)"
   }
 
-  /// Dot-separated segments of `a-z`, `0-9` and `-`, such as `memoir.onboarding.money-only`, since the id names screenshot folders.
+  /// Dot-separated segments of `a-z`, `0-9` and `-`, such as `accrue.onboarding.money-only`, since the id names screenshot folders.
   static func isValidFlowID(_ id: String) -> Bool {
     let segments = id.split(separator: ".", omittingEmptySubsequences: false)
     return !segments.isEmpty

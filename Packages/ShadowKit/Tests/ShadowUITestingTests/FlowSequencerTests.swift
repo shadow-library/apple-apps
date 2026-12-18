@@ -66,7 +66,7 @@ private struct Boom: Error, LocalizedError {
 @Suite("FlowSequencer", TestTimeLimit.quick)
 struct FlowSequencerTests {
   private static let header = FlowHeader(
-    app: "Memoir", flowID: "memoir.sample", title: "Sample", checklist: [], tags: [], scenario: nil, device: UITestDevice(kind: .phone, model: "iPhone 17", os: "iOS 27.2"),
+    app: "Accrue", flowID: "accrue.sample", title: "Sample", checklist: [], tags: [], scenario: nil, device: UITestDevice(kind: .phone, model: "iPhone 17", os: "iOS 27.2"),
     testIdentifier: "Flows/testShouldWalk()", runID: nil)
 
   private final class Clock {
@@ -84,7 +84,7 @@ struct FlowSequencerTests {
     let clock = Clock()
 
     func run(_ steps: [SequencedStep], audit: AuditPolicy = .report, exemptions: [CoverageExemption] = []) -> (any Error)? {
-      FlowSequencer(flowID: "memoir.sample", steps: steps, recorder: recorder, driver: driver, auditPolicy: audit, exemptions: exemptions, now: clock.now).run()
+      FlowSequencer(flowID: "accrue.sample", steps: steps, recorder: recorder, driver: driver, auditPolicy: audit, exemptions: exemptions, now: clock.now).run()
     }
 
     func manifest() -> FlowManifest { recorder.manifest(endedAt: Date(timeIntervalSince1970: 100)) }
@@ -114,10 +114,10 @@ struct FlowSequencerTests {
       harness.driver.events == [
         "launch", "activity 01 Step 1", "screenshot", "audit", "coverage", "activity 02 Step 2", "screenshot", "audit", "coverage",
       ])
-    #expect(harness.driver.attached == ["memoir.sample/01-step-1.png", "memoir.sample/02-step-2.png"])
+    #expect(harness.driver.attached == ["accrue.sample/01-step-1.png", "accrue.sample/02-step-2.png"])
     let manifest = harness.manifest()
     #expect(manifest.outcome == .passed)
-    #expect(manifest.steps.map(\.screenshot) == ["memoir.sample/01-step-1.png", "memoir.sample/02-step-2.png"])
+    #expect(manifest.steps.map(\.screenshot) == ["accrue.sample/01-step-1.png", "accrue.sample/02-step-2.png"])
     #expect(manifest.steps.map(\.offsetStart) == [1, 3])
     #expect(manifest.steps.map(\.offsetEnd) == [2, 4])
   }
@@ -146,19 +146,19 @@ struct FlowSequencerTests {
     #expect(manifest.outcome == .failed)
     #expect(manifest.steps.map(\.outcome) == [.passed, .failed, .skipped])
     #expect(manifest.steps[1].failure == FlowManifest.Failure(message: "boom", file: "Flows.swift", line: 20))
-    #expect(manifest.steps[1].screenshot == "memoir.sample/02-step-2.png")
+    #expect(manifest.steps[1].screenshot == "accrue.sample/02-step-2.png")
   }
 
   @Test("should record a helper's failure at the flow line that called it")
   func shouldRecordHelperFailureAtCallingLine() {
     let harness = Self.harness(steps: 1)
     _ = harness.run([
-      Self.step(1) { throw FlowStepError(.elementMissing(identifier: "memoir.today", timeout: 30, onScreen: ["memoir.a"]), file: "/repo/Today.swift", line: 42) }
+      Self.step(1) { throw FlowStepError(.elementMissing(identifier: "accrue.today", timeout: 30, onScreen: ["accrue.a"]), file: "/repo/Today.swift", line: 42) }
     ])
     let failure = harness.manifest().steps[0].failure
     #expect(failure?.file == "Today.swift")
     #expect(failure?.line == 42)
-    #expect(failure?.message == "“memoir.today” did not appear within 30 s. On screen: memoir.a.")
+    #expect(failure?.message == "“accrue.today” did not appear within 30 s. On screen: accrue.a.")
   }
 
   @Test("should record a located flow failure at its own file and line")
@@ -196,7 +196,7 @@ struct FlowSequencerTests {
   @Test("should report audit issues without failing by default")
   func shouldReportAuditIssuesWithoutFailing() {
     let harness = Self.harness(steps: 1)
-    harness.driver.audit = .success([FlowManifest.AuditIssue(kind: "contrast", description: "Low contrast", element: "memoir.a")])
+    harness.driver.audit = .success([FlowManifest.AuditIssue(kind: "contrast", description: "Low contrast", element: "accrue.a")])
     _ = harness.run([Self.step(1)])
     let manifest = harness.manifest()
     #expect(manifest.outcome == .passed)
@@ -231,7 +231,7 @@ struct FlowSequencerTests {
       role: .application, frame: CGRect(x: 0, y: 0, width: 400, height: 800),
       children: [
         UIElementNode(role: .button, label: "Done", frame: CGRect(x: 10, y: 10, width: 40, height: 20)),
-        UIElementNode(role: .button, identifier: "memoir.ok", label: "OK", frame: CGRect(x: 10, y: 40, width: 40, height: 20)),
+        UIElementNode(role: .button, identifier: "accrue.ok", label: "OK", frame: CGRect(x: 10, y: 40, width: 40, height: 20)),
       ])
     _ = harness.run([Self.step(1), Self.step(2)])
     let manifest = harness.manifest()
@@ -269,7 +269,7 @@ struct FlowSequencerTests {
     #expect(harness.driver.events == ["launch", "activity 01 Step 1", "screenshot"])
     let manifest = harness.manifest()
     #expect(manifest.steps.map(\.outcome) == [.failed, .skipped])
-    #expect(manifest.steps[0].screenshot == "memoir.sample/01-step-1.png")
+    #expect(manifest.steps[0].screenshot == "accrue.sample/01-step-1.png")
   }
 
   @Test("should never call the audit for a step that skips it, and record no issues")
@@ -308,8 +308,8 @@ struct FlowSequencerTests {
   @Test("should hand each step's screenshot target to the driver")
   func shouldHandScreenshotTargetToDriver() {
     let harness = Self.harness(steps: 3)
-    _ = harness.run([Self.step(1), Self.step(2, screenshot: .window("memoir.settings")), Self.step(3, screenshot: .element("memoir.money.popover"))])
-    #expect(harness.driver.targets == [.app, .window("memoir.settings"), .element("memoir.money.popover")])
+    _ = harness.run([Self.step(1), Self.step(2, screenshot: .window("accrue.settings")), Self.step(3, screenshot: .element("accrue.money.popover"))])
+    #expect(harness.driver.targets == [.app, .window("accrue.settings"), .element("accrue.money.popover")])
   }
 
   @Test("should record a step without a screenshot when its target is gone")
