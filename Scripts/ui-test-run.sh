@@ -74,7 +74,7 @@ Runs always build the $BUILD_CONFIGURATION configuration: Debug, with the app ru
 defaults or keychain groups. There is no option to change it, and CONFIGURATION or XCODE_XCCONFIG_FILE set in the environment is refused.
 
 Options:
-  --app <App>                  App whose <App>UITests (iPhone) and <App>MacUITests (Mac) schemes run, e.g. Memoir
+  --app <App>                  App whose <App>UITests (iPhone) and <App>MacUITests (Mac) schemes run, e.g. Reader
   --device phone|pad|mac|both|all
                                Devices to run on (default: both, the iPhone then the Mac; all adds the iPad between them; one
                                device at a time, never in parallel). The iPad runs only the flows that name it (devices: [.pad])
@@ -177,7 +177,7 @@ parse_arguments() {
   done
 
   [[ -n "$app" ]] || fail "--app is required (see --help)"
-  [[ "$app" =~ ^[A-Z][A-Za-z0-9]*$ ]] || fail "invalid app name '$app' (expected PascalCase, e.g. Memoir)"
+  [[ "$app" =~ ^[A-Z][A-Za-z0-9]*$ ]] || fail "invalid app name '$app' (expected PascalCase, e.g. Reader)"
   case "$devices" in
     phone | pad | mac) ;;
     both) devices="phone mac" ;;

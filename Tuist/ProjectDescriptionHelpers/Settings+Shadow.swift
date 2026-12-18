@@ -68,15 +68,10 @@ struct AppVariants {
       }
       return settings
     }
-    var release = settings(idPrefix: Organization.releaseIdPrefix, cloudPrefix: Organization.releaseIdPrefix, displayName: displayName)
+    let release = settings(idPrefix: Organization.releaseIdPrefix, cloudPrefix: Organization.releaseIdPrefix, displayName: displayName)
     let development = settings(idPrefix: Organization.debugIdPrefix, cloudPrefix: Organization.debugIdPrefix, displayName: "\(displayName) Dev")
-    var debug = separatesDevelopment ? development : release
-    if bundleId == "\(Organization.appBundleIdPrefix).memoir", BuildEnvironment.memoirBankMessages {
-      release["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = "$(inherited) SHADOW_MEMOIR_BANK_MESSAGES"
-      debug["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = "$(inherited) DEBUG SHADOW_MEMOIR_BANK_MESSAGES"
-    }
     return AppVariants(
-      debug: debug,
+      debug: separatesDevelopment ? development : release,
       uiTest: settings(
         idPrefix: Organization.uiTestIdPrefix, cloudPrefix: separatesDevelopment ? Organization.debugIdPrefix : Organization.releaseIdPrefix, displayName: displayName),
       release: release)

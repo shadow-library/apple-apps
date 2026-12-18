@@ -2,7 +2,6 @@ import ProjectDescription
 
 public enum ProductModule: String, CaseIterable {
   case novelForgeCore = "NovelForgeCore"
-  case memoirCore = "MemoirCore"
   case readerCore = "ReaderCore"
 }
 

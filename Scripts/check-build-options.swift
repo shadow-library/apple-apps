@@ -1,8 +1,6 @@
 import Foundation
 
-let optionKeys = [
-  "TUIST_DEVELOPMENT_TEAM", "TUIST_UNRESTRICTED", "TUIST_USES_NON_EXEMPT_ENCRYPTION", "TUIST_MARKETING_VERSION", "TUIST_BUILD_NUMBER", "TUIST_MEMOIR_BANK_MESSAGES",
-]
+let optionKeys = ["TUIST_DEVELOPMENT_TEAM", "TUIST_UNRESTRICTED", "TUIST_USES_NON_EXEMPT_ENCRYPTION", "TUIST_MARKETING_VERSION", "TUIST_BUILD_NUMBER"]
 
 enum Manifest: String {
   case project
@@ -109,7 +107,6 @@ struct App {
 
 let apps = [
   App(name: "NovelForge", displayName: "Novel Forge", category: "public.app-category.productivity", pushes: true, accentColor: true),
-  App(name: "Memoir", displayName: "Memoir", category: "public.app-category.lifestyle", pushes: true, accentColor: true),
   App(name: "Reader", displayName: "Shadow Reader", category: "public.app-category.books", pushes: true, accentColor: true),
   App(name: "Catalog", displayName: "Catalog", category: nil, pushes: false, accentColor: true, separatesDevelopment: false),
 ]
@@ -299,24 +296,8 @@ for (label, environment) in [("unset", [String: String]()), ("0", ["TUIST_UNREST
   }
 }
 
-for app in ["Memoir", "NovelForge", "Reader", "Catalog"] {
-  for value in ["", "0", "1"] {
-    let environment = value.isEmpty ? [:] : ["TUIST_MEMOIR_BANK_MESSAGES": value]
-    guard let project = checker.load(.project, at: "Apps/\(app)", environment) else { continue }
-    let configurations = (project["targets"][0]["settings"]["configurations"].raw as? [Any] ?? []).map { Node(raw: $0) }
-    checker.expectEqual(configurations.count, 3, "\(app) app configurations")
-    for configuration in configurations {
-      let name = configuration["name"]["rawValue"].raw as? String
-      let conditions = configuration["settings"]["SWIFT_ACTIVE_COMPILATION_CONDITIONS"].value as? String ?? ""
-      let hasPilot = conditions.split(separator: " ").contains("SHADOW_MEMOIR_BANK_MESSAGES")
-      checker.expectEqual(hasPilot, value == "1" && app == "Memoir" && name != "UITest", "\(app) \(name ?? "") bank message pilot (\(value))")
-    }
-  }
-}
-
 let malformed: [(Manifest, String, [String: String])] = [
   (.package, "Tuist", ["TUIST_UNRESTRICTED": "yes"]),
-  (.project, "Apps/Memoir", ["TUIST_MEMOIR_BANK_MESSAGES": "yes"]),
   (.project, "Apps/NovelForge", ["TUIST_USES_NON_EXEMPT_ENCRYPTION": "YES"]),
   (.project, "Apps/NovelForge", ["TUIST_MARKETING_VERSION": "1.2.3.4"]),
   (.project, "Apps/NovelForge", ["TUIST_MARKETING_VERSION": "1..2"]),

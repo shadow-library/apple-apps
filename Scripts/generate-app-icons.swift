@@ -220,23 +220,6 @@ enum Marks {
     ]
   }
 
-  /// Memoir: a summit with a flag, the journey the owner records day by day.
-  static func summit() -> [Shape] {
-    let far = Draw.polygon([CGPoint(x: 540, y: 760), CGPoint(x: 712, y: 470), CGPoint(x: 880, y: 760)], rounding: 22)
-    let near = Draw.polygon([CGPoint(x: 190, y: 760), CGPoint(x: 498, y: 300), CGPoint(x: 806, y: 760)], rounding: 22)
-    let shadedFace = Draw.polygon([CGPoint(x: 498, y: 240), CGPoint(x: 580, y: 800), CGPoint(x: 900, y: 800)], rounding: 0)
-    let pole = Draw.roundedRect(CGRect(x: 487, y: 140, width: 22, height: 190), radius: 11)
-    let flag = Draw.polygon(
-      [CGPoint(x: 509, y: 150), CGPoint(x: 676, y: 150), CGPoint(x: 630, y: 200), CGPoint(x: 676, y: 250), CGPoint(x: 509, y: 250)], rounding: 10)
-    return [
-      Shape(path: far, paint: .secondary),
-      Shape(path: near, paint: .ink),
-      Shape(path: shadedFace.intersection(near), paint: .accent(light: "indigo-200", dark: "indigo-400", gray: 0.75)),
-      Shape(path: pole, paint: .ink),
-      Shape(path: flag, paint: .accent(light: "green-500", dark: "green-400", gray: 0.85)),
-    ]
-  }
-
   /// Catalog: four tiles of a design system.
   static func tiles() -> [Shape] {
     let side: CGFloat = 236
@@ -499,12 +482,6 @@ let icons = [
       inkTop: "neutral-white", inkBottom: "indigo-100", secondary: "indigo-300",
       darkInkTop: "indigo-100", darkInkBottom: "indigo-300", darkSecondary: "indigo-500"),
     shapes: Marks.quill(), weight: 1.04),
-  AppIcon(
-    app: "Memoir",
-    palette: Palette(
-      inkTop: "neutral-white", inkBottom: "indigo-100", secondary: "indigo-300",
-      darkInkTop: "indigo-100", darkInkBottom: "indigo-300", darkSecondary: "indigo-500"),
-    shapes: Marks.summit()),
   AppIcon(
     app: "Catalog",
     palette: Palette(
