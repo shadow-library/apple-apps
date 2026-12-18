@@ -37,36 +37,37 @@ public struct ShadowWelcome<Actions: View>: View {
     self.actions = actions()
   }
 
+  /// The actions stand below the scroll view, not in a safe-area inset, whose content the Mac's accessibility hit test does not find.
   public var body: some View {
-    ScrollView {
-      VStack(spacing: Spacing.space8) {
-        VStack(spacing: Spacing.space4) {
-          mark
-            .resizable()
-            .interpolation(.high)
-            .aspectRatio(contentMode: .fit)
-            .frame(width: markSide, height: markSide)
-            .clipShape(RoundedRectangle(cornerRadius: markSide * Self.markCornerRatio, style: .continuous))
-            .accessibilityHidden(true)
-          title
-            .shadowFont(.largeTitle)
-            .foregroundStyle(ShadowColor.textPrimary)
-            .multilineTextAlignment(.center)
-            .accessibilityAddTraits(.isHeader)
-            .shadowIdentifier(identifier)
+    VStack(spacing: 0) {
+      ScrollView {
+        VStack(spacing: Spacing.space8) {
+          VStack(spacing: Spacing.space4) {
+            mark
+              .resizable()
+              .interpolation(.high)
+              .aspectRatio(contentMode: .fit)
+              .frame(width: markSide, height: markSide)
+              .clipShape(RoundedRectangle(cornerRadius: markSide * Self.markCornerRatio, style: .continuous))
+              .accessibilityHidden(true)
+            title
+              .shadowFont(.largeTitle)
+              .foregroundStyle(ShadowColor.textPrimary)
+              .multilineTextAlignment(.center)
+              .accessibilityAddTraits(.isHeader)
+              .shadowIdentifier(identifier)
+          }
+          VStack(alignment: .leading, spacing: Spacing.space6) {
+            ForEach(features) { feature in row(feature) }
+          }
         }
-        VStack(alignment: .leading, spacing: Spacing.space6) {
-          ForEach(features) { feature in row(feature) }
-        }
+        .padding(.horizontal, Spacing.space6)
+        .padding(.top, Spacing.space10)
+        .padding(.bottom, Spacing.space6)
+        .frame(maxWidth: ShadowMetrics.readableWidth)
+        .frame(maxWidth: .infinity)
       }
-      .padding(.horizontal, Spacing.space6)
-      .padding(.top, Spacing.space10)
-      .padding(.bottom, Spacing.space6)
-      .frame(maxWidth: ShadowMetrics.readableWidth)
-      .frame(maxWidth: .infinity)
-    }
-    .scrollBounceBehavior(.basedOnSize)
-    .safeAreaInset(edge: .bottom, spacing: 0) {
+      .scrollBounceBehavior(.basedOnSize)
       VStack(spacing: Spacing.space3) {
         if let note {
           note
@@ -85,7 +86,7 @@ public struct ShadowWelcome<Actions: View>: View {
       .padding(.vertical, Spacing.space4)
       .frame(maxWidth: ShadowMetrics.readableWidth)
       .frame(maxWidth: .infinity)
-      .background(ShadowColor.surfaceApp)
+      .fixedSize(horizontal: false, vertical: true)
     }
     .background(ShadowColor.surfaceApp)
   }
