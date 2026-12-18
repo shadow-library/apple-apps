@@ -1,0 +1,98 @@
+import ShadowAI
+import ShadowCore
+import ShadowJobs
+import ShadowStore
+
+/// Every description is free of the owner's data: an attempt's error is stored in its synced job record.
+public enum InsightError: ShadowError {
+  case questionLength(Int)
+  case scheduleMinuteOutOfRange(Int)
+  case unusableAnswer
+  case refused
+  case truncated
+  case model(code: String)
+  case routing(TaskRouterError)
+  case guardrailBlocked([GuardrailViolation])
+  case contextTooLarge(units: Int, budget: Int)
+  case notAnInsightJob(EntityRef)
+  case store(StoreError)
+  case finance(FinanceError)
+  case record(AccrueRecordError)
+  case job(JobRecordError)
+  case run(JobRunError)
+  case key(JobKeyError)
+
+  public var code: String {
+    switch self {
+    case .questionLength: "insight.question_length"
+    case .scheduleMinuteOutOfRange: "insight.schedule_minute_out_of_range"
+    case .unusableAnswer: "insight.unusable_answer"
+    case .refused: "insight.refused"
+    case .truncated: "insight.truncated"
+    case .model(let code): code
+    case .routing(let error): error.code
+    case .guardrailBlocked: "insight.guardrail_blocked"
+    case .contextTooLarge: "insight.context_too_large"
+    case .notAnInsightJob: "insight.not_an_insight_job"
+    case .store(let error): error.code
+    case .finance(let error): error.code
+    case .record(let error): error.code
+    case .job(let error): error.code
+    case .run(let error): error.code
+    case .key(let error): error.code
+    }
+  }
+
+  public var errorDescription: String? {
+    switch self {
+    case .questionLength(let length): "A question has 1 to \(InsightQuestion.maximumLength) characters, not \(length)."
+    case .scheduleMinuteOutOfRange(let minute): "\(minute) is not a minute of the day."
+    case .unusableAnswer: "The AI service did not return a usable answer."
+    case .refused: "The AI service refused this request."
+    case .truncated: "The answer was cut off at its output limit."
+    case .model(let code): "The AI service failed (\(code))."
+    case .routing(let error): error.errorDescription
+    case .guardrailBlocked(let violations): "The answer was withheld by the output guardrails: \(violations.map(\.rawValue).joined(separator: ","))."
+    case .contextTooLarge(let units, let budget): "Even the last week of data (\(units) units) does not fit the prompt budget of \(budget)."
+    case .notAnInsightJob(let ref): "\(ref.kind)/\(ref.key) is not an insight job."
+    case .store(let error): error.errorDescription
+    case .finance(let error): error.errorDescription
+    case .record(let error): error.errorDescription
+    case .job(let error): error.errorDescription
+    case .run(let error): error.errorDescription
+    case .key(let error): error.errorDescription
+    }
+  }
+
+  /// A write's own error, unwrapped from the store's `aborted`.
+  static func converting(_ error: StoreError) -> InsightError {
+    guard case .aborted(let inner) = error else { return .store(error) }
+    switch inner {
+    case let inner as InsightError: return inner
+    case let inner as AccrueRecordError: return .record(inner)
+    case let inner as FinanceError: return .finance(inner)
+    case AccrueReadError.finance(let inner): return .finance(inner)
+    case AccrueReadError.store(let inner): return converting(inner)
+    case let inner as JobRecordError: return .job(inner)
+    case let inner as StoreError: return converting(inner)
+    default: return .store(error)
+    }
+  }
+
+  private static let retryableCodes: Set<String> = [
+    "insight.unusable_answer", "insight.truncated", "jobs.step_failed", "model.rate_limited", "model.overloaded", "model.server",
+    "model.transport", "model.mid_stream", "model.malformed_response", "model.not_recorded",
+  ]
+
+  private static let holdCodes: Set<String> = [
+    "routing.consent_required", "routing.daily_spend_limit", "routing.monthly_spend_limit", "routing.spend_unavailable",
+  ]
+
+  public static func isRetryable(code: String) -> Bool {
+    retryableCodes.contains(code) || isHold(code: code) || code.hasPrefix("store.")
+  }
+
+  public static func isHold(code: String) -> Bool {
+    holdCodes.contains(code)
+  }
+}
