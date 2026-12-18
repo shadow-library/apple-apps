@@ -1,0 +1,369 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "About": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About"
+          }
+        }
+      }
+    },
+    "About Shadow Accrue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About Shadow Accrue"
+          }
+        }
+      }
+    },
+    "Another device saved them in a form this version can’t read. Update Shadow Accrue to change them here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another device saved them in a form this version can’t read. Update Shadow Accrue to change them here."
+          }
+        }
+      }
+    },
+    "Asks Frankfurter for the European Central Bank’s daily rate of each currency you spend in, sending only the currencies and the date. A rate you enter on an expense is never replaced. This choice is kept on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asks Frankfurter for the European Central Bank’s daily rate of each currency you spend in, sending only the currencies and the date. A rate you enter on an expense is never replaced. This choice is kept on this device."
+          }
+        }
+      }
+    },
+    "Choose…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose…"
+          }
+        }
+      }
+    },
+    "Currencies": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currencies"
+          }
+        }
+      }
+    },
+    "Data and privacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data and privacy"
+          }
+        }
+      }
+    },
+    "Experimental features": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental features"
+          }
+        }
+      }
+    },
+    "Fetch exchange rates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetch exchange rates"
+          }
+        }
+      }
+    },
+    "Home currency": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home currency"
+          }
+        }
+      }
+    },
+    "Import bank messages": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import bank messages"
+          }
+        }
+      }
+    },
+    "Money": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money"
+          }
+        }
+      }
+    },
+    "Not set yet, so your days follow this device’s time zone until you choose one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set yet, so your days follow this device’s time zone until you choose one."
+          }
+        }
+      }
+    },
+    "Search time zones": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search time zones"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "The text of a receipt goes to your AI provider only after you allow it; the photo stays in your vault.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text of a receipt goes to your AI provider only after you allow it; the photo stays in your vault."
+          }
+        }
+      }
+    },
+    "The time zone wasn’t changed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The time zone wasn’t changed"
+          }
+        }
+      }
+    },
+    "This device doesn’t know the time zone %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device doesn’t know the time zone %@."
+          }
+        }
+      }
+    },
+    "Time Zone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time Zone"
+          }
+        }
+      }
+    },
+    "What leaves this device, and the notices of the third-party work Shadow Accrue includes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What leaves this device, and the notices of the third-party work Shadow Accrue includes."
+          }
+        }
+      }
+    },
+    "While “Fetch exchange rates” is on in Settings, Shadow Accrue asks Frankfurter (api.frankfurter.dev) for the European Central Bank’s daily rates of the currencies you spend in. Only the currency codes and a date are sent, never an amount or a note; like any website, Frankfurter sees the request’s network address.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While “Fetch exchange rates” is on in Settings, Shadow Accrue asks Frankfurter (api.frankfurter.dev) for the European Central Bank’s daily rates of the currencies you spend in. Only the currency codes and a date are sent, never an amount or a note; like any website, Frankfurter sees the request’s network address."
+          }
+        }
+      }
+    },
+    "Your home currency is already set.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your home currency is already set."
+          }
+        }
+      }
+    },
+    "Your home currency is always on. Spend in another currency keeps its own and converts to your home currency.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your home currency is always on. Spend in another currency keeps its own and converts to your home currency."
+          }
+        }
+      }
+    },
+    "Your log is private by default. Nothing is published or compared with anyone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your log is private by default. Nothing is published or compared with anyone."
+          }
+        }
+      }
+    },
+    "Your settings couldn’t be loaded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your settings couldn’t be loaded"
+          }
+        }
+      }
+    },
+    "Paste a supported bank alert in Expenses to review an expense. Shadow Accrue reads the message on this device and keeps only the expense you save.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste a supported bank alert in Expenses to review an expense. Shadow Accrue reads the message on this device and keeps only the expense you save."
+          }
+        }
+      }
+    },
+    "Your money settings couldn’t be read": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your money settings couldn’t be read"
+          }
+        }
+      }
+    },
+    "Your home currency is fixed when you set up, so the totals in your history stay comparable. Spend in another currency keeps its own and converts to this one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your home currency is fixed when you set up, so the totals in your history stay comparable. Spend in another currency keeps its own and converts to this one."
+          }
+        }
+      }
+    },
+    "Decides which day an expense falls on. Travel does not move it unless you change it here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decides which day an expense falls on. Travel does not move it unless you change it here."
+          }
+        }
+      }
+    },
+    "Shadow Accrue counts your days in this device’s time zone until its time zone data is updated.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow Accrue counts your days in this device’s time zone until its time zone data is updated."
+          }
+        }
+      }
+    },
+    "Choose it once to start your budgets. It stays fixed afterwards.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose it once to start your budgets. It stays fixed afterwards."
+          }
+        }
+      }
+    },
+    "Sync": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync"
+          }
+        }
+      }
+    },
+    "%@ (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@)"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

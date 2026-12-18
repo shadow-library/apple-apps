@@ -3,6 +3,7 @@ import ProjectDescription
 /// A malformed value stops generation, but Tuist drops a manifest's crash message and reports only that the manifest failed to load.
 enum BuildEnvironment {
   static let unrestricted = flag(Environment.unrestricted, named: "TUIST_UNRESTRICTED")
+  static let accrueBankMessages = flag(Environment.accrueBankMessages, named: "TUIST_ACCRUE_BANK_MESSAGES")
   static let usesNonExemptEncryption = optionalBoolean(Environment.usesNonExemptEncryption, named: "TUIST_USES_NON_EXEMPT_ENCRYPTION")
   static let marketingVersion = version(Environment.marketingVersion, named: "TUIST_MARKETING_VERSION", default: "1.0.0")
   static let buildNumber = version(Environment.buildNumber, named: "TUIST_BUILD_NUMBER", default: "1")

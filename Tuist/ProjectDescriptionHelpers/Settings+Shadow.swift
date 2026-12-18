@@ -68,10 +68,15 @@ struct AppVariants {
       }
       return settings
     }
-    let release = settings(idPrefix: Organization.releaseIdPrefix, cloudPrefix: Organization.releaseIdPrefix, displayName: displayName)
+    var release = settings(idPrefix: Organization.releaseIdPrefix, cloudPrefix: Organization.releaseIdPrefix, displayName: displayName)
     let development = settings(idPrefix: Organization.debugIdPrefix, cloudPrefix: Organization.debugIdPrefix, displayName: "\(displayName) Dev")
+    var debug = separatesDevelopment ? development : release
+    if bundleId == "\(Organization.appBundleIdPrefix).accrue", BuildEnvironment.accrueBankMessages {
+      release["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = "$(inherited) SHADOW_ACCRUE_BANK_MESSAGES"
+      debug["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = "$(inherited) DEBUG SHADOW_ACCRUE_BANK_MESSAGES"
+    }
     return AppVariants(
-      debug: separatesDevelopment ? development : release,
+      debug: debug,
       uiTest: settings(
         idPrefix: Organization.uiTestIdPrefix, cloudPrefix: separatesDevelopment ? Organization.debugIdPrefix : Organization.releaseIdPrefix, displayName: displayName),
       release: release)

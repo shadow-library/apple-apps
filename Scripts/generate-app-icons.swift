@@ -220,6 +220,19 @@ enum Marks {
     ]
   }
 
+  /// Accrue: coins stacking higher from left to right, the newest one gold.
+  static func coins() -> [Shape] {
+    let (width, height, gap, radius): (CGFloat, CGFloat, CGFloat, CGFloat) = (188, 88, 20, 34)
+    func coin(_ stack: Int, _ level: Int) -> CGPath {
+      let origin = CGPoint(x: CGFloat(stack) * (width + 30), y: -CGFloat(level) * (height + gap))
+      return Draw.roundedRect(CGRect(origin: origin, size: CGSize(width: width, height: height)), radius: radius)
+    }
+    let first = (0..<2).map { Shape(path: coin(0, $0), paint: .secondary) }
+    let second = (0..<3).map { Shape(path: coin(1, $0), paint: .ink) }
+    let third = (0..<4).map { Shape(path: coin(2, $0), paint: .ink) }
+    return first + second + third + [Shape(path: coin(2, 4), paint: .accent(light: "amber-400", dark: "amber-300", gray: 0.8))]
+  }
+
   /// Catalog: four tiles of a design system.
   static func tiles() -> [Shape] {
     let side: CGFloat = 236
@@ -470,6 +483,12 @@ enum AssetCatalog {
 }
 
 let icons = [
+  AppIcon(
+    app: "Accrue",
+    palette: Palette(
+      inkTop: "neutral-white", inkBottom: "indigo-100", secondary: "indigo-300",
+      darkInkTop: "indigo-100", darkInkBottom: "indigo-300", darkSecondary: "indigo-500"),
+    shapes: Marks.coins()),
   AppIcon(
     app: "Reader",
     palette: Palette(

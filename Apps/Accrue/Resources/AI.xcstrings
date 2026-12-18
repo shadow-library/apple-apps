@@ -1,0 +1,38 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "AI Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Settings"
+          }
+        }
+      }
+    },
+    "Your spending, budgets and savings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your spending, budgets and savings"
+          }
+        }
+      }
+    },
+    "To answer a question, Shadow Accrue sends it with your expenses and their merchants, your budgets, your subscriptions and your savings goals to %@. The notes on your expenses and the photos of your receipts are never sent. %@ processes what it gets under its own terms.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To answer a question, Shadow Accrue sends it with your expenses and their merchants, your budgets, your subscriptions and your savings goals to %1$@. The notes on your expenses and the photos of your receipts are never sent. %2$@ processes what it gets under its own terms."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

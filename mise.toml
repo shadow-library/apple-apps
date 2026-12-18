@@ -31,6 +31,7 @@ description = "Run every package's tests with SwiftPM"
 run = [
   "swift test --package-path Packages/ShadowKit",
   "swift test --package-path Packages/NovelForgeKit",
+  "swift test --package-path Packages/AccrueKit",
   "swift test --package-path Packages/ReaderKit",
   "swift test --package-path Scripts/UITestReport",
   "bun test Scripts/catalog",
@@ -72,7 +73,7 @@ run = "swift format format --in-place --recursive --parallel Apps Packages Scrip
 [tasks.new-app]
 description = "Scaffold a new app under Apps/"
 usage = '''
-arg "<name>" help="App name in PascalCase, e.g. Reader"
+arg "<name>" help="App name in PascalCase, e.g. Accrue"
 flag "--platform <platform>" default="ios" help="Target platform" {
   choices "ios" "macos" "multiplatform" "phoneAndMac" "watchos" "tvos" "visionos"
 }
@@ -97,7 +98,7 @@ run = "bun Packages/ReaderKit/Fixtures/catalog/generate.ts"
 
 [tasks.clean]
 description = "Remove generated projects and build artifacts"
-run = "tuist clean && rm -rf Derived Packages/ShadowKit/.build Packages/NovelForgeKit/.build Packages/ReaderKit/.build Scripts/UITestReport/.build"
+run = "tuist clean && rm -rf Derived Packages/ShadowKit/.build Packages/NovelForgeKit/.build Packages/AccrueKit/.build Packages/ReaderKit/.build Scripts/UITestReport/.build"
 
 [tasks.uitest]
 description = "Run an app's UI-test flows on the iPhone 17 simulator and this Mac and build the review report (see --help)"

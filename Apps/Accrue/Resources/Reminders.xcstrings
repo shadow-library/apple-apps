@@ -1,0 +1,250 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld more reminders this week don’t fit yet. Shadow Accrue schedules them the next time it’s open after earlier ones have arrived.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more reminder this week doesn’t fit yet. Shadow Accrue schedules it the next time it’s open after earlier ones have arrived."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more reminders this week don’t fit yet. Shadow Accrue schedules them the next time it’s open after earlier ones have arrived."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld reminders are set on this device for the coming week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld reminder is set on this device for the coming week."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld reminders are set on this device for the coming week."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Allow notifications in Settings to get reminders on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow notifications in Settings to get reminders on this device."
+          }
+        }
+      }
+    },
+    "Shadow Accrue asks first": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow Accrue asks first"
+          }
+        }
+      }
+    },
+    "Shadow Accrue asks to send notifications once it has a reminder to schedule.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow Accrue asks to send notifications once it has a reminder to schedule."
+          }
+        }
+      }
+    },
+    "Notifications are off for Shadow Accrue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are off for Shadow Accrue"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        }
+      }
+    },
+    "Remind me on this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind me on this device"
+          }
+        }
+      }
+    },
+    "Reminders": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders"
+          }
+        }
+      }
+    },
+    "Renews on %@ for %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews on %@ for %@."
+          }
+        }
+      }
+    },
+    "Renews on %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews on %@."
+          }
+        }
+      }
+    },
+    "Renews today for %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews today for %@."
+          }
+        }
+      }
+    },
+    "Renews today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews today."
+          }
+        }
+      }
+    },
+    "Renews tomorrow for %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews tomorrow for %@."
+          }
+        }
+      }
+    },
+    "Renews tomorrow.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews tomorrow."
+          }
+        }
+      }
+    },
+    "Some reminders are waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some reminders are waiting"
+          }
+        }
+      }
+    },
+    "Subscription reminder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription reminder"
+          }
+        }
+      }
+    },
+    "Subscriptions with a reminder turned on notify you at 9 in the morning on the devices where this is on. Each device keeps its own choice.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscriptions with a reminder turned on notify you at 9 in the morning on the devices where this is on. Each device keeps its own choice."
+          }
+        }
+      }
+    },
+    "A charge you confirm on another device stops reminding here once the change syncs; a reminder due before then may still arrive.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A charge you confirm on another device stops reminding here once the change syncs; a reminder due before then may still arrive."
+          }
+        }
+      }
+    },
+    "Shadow Accrue never notifies you about what you spent or about time away from the app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow Accrue never notifies you about what you spent or about time away from the app."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

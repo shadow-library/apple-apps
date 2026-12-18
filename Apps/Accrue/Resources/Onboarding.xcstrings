@@ -1,0 +1,618 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ a month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a month"
+          }
+        }
+      }
+    },
+    "%@ · fixed from here, so your totals stay comparable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · fixed from here, so your totals stay comparable"
+          }
+        }
+      }
+    },
+    "A limit for each month, or none yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A limit for each month, or none yet."
+          }
+        }
+      }
+    },
+    "Already use Shadow Accrue on another device? Turn on sync with the same storage, and Shadow Accrue opens with your data instead of setting up again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already use Shadow Accrue on another device? Turn on sync with the same storage, and Shadow Accrue opens with your data instead of setting up again."
+          }
+        }
+      }
+    },
+    "Back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "Chosen once. Spend in another currency keeps its own and converts to this one, and this stays fixed afterwards.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chosen once. Spend in another currency keeps its own and converts to this one, and this stays fixed afterwards."
+          }
+        }
+      }
+    },
+    "Continue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "Currencies": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currencies"
+          }
+        }
+      }
+    },
+    "Enter a limit above zero, or leave it empty for no limit yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a limit above zero, or leave it empty for no limit yet."
+          }
+        }
+      }
+    },
+    "Home budget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home budget"
+          }
+        }
+      }
+    },
+    "Home currency": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home currency"
+          }
+        }
+      }
+    },
+    "Lowering the limit applies to this month at once; raising it waits for the next month.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowering the limit applies to this month at once; raising it waits for the next month."
+          }
+        }
+      }
+    },
+    "Shadow Accrue opens with it as soon as sync finishes, so there may be nothing to set up here. Wait a moment before creating anything.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow Accrue opens with it as soon as sync finishes, so there may be nothing to set up here. Wait a moment before creating anything."
+          }
+        }
+      }
+    },
+    "Monthly limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly limit"
+          }
+        }
+      }
+    },
+    "None": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
+    "Nothing is saved until the last step.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is saved until the last step."
+          }
+        }
+      }
+    },
+    "Nothing was changed. Go back to check the details, then create it again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was changed. Go back to check the details, then create it again."
+          }
+        }
+      }
+    },
+    "Offered when you add an expense, beside your home currency. Settings can change them later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offered when you add an expense, beside your home currency. Settings can change them later."
+          }
+        }
+      }
+    },
+    "Other currencies": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other currencies"
+          }
+        }
+      }
+    },
+    "Ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        }
+      }
+    },
+    "Restore from an Export…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore from an Export…"
+          }
+        }
+      }
+    },
+    "Review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review"
+          }
+        }
+      }
+    },
+    "Set Up Sync": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Up Sync"
+          }
+        }
+      }
+    },
+    "Set Up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Up"
+          }
+        }
+      }
+    },
+    "Setup wasn’t saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setup wasn’t saved"
+          }
+        }
+      }
+    },
+    "Spend in another currency keeps its own and converts to your home currency.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spend in another currency keeps its own and converts to your home currency."
+          }
+        }
+      }
+    },
+    "Step %lld of %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld of %lld"
+          }
+        }
+      }
+    },
+    "Sync": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync"
+          }
+        }
+      }
+    },
+    "This device is waiting for your data’s key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device is waiting for your data’s key"
+          }
+        }
+      }
+    },
+    "Time Zone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time Zone"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        }
+      }
+    },
+    "Your Home budget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Home budget"
+          }
+        }
+      }
+    },
+    "Your other device’s data is still arriving": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your other device’s data is still arriving"
+          }
+        }
+      }
+    },
+    "Your other device’s data is still arriving. Finish adding this device in Sync, and Shadow Accrue opens with your data instead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your other device’s data is still arriving. Finish adding this device in Sync, and Shadow Accrue opens with your data instead."
+          }
+        }
+      }
+    },
+    "Welcome to Shadow Accrue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Shadow Accrue"
+          }
+        }
+      }
+    },
+    "Get Started": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get Started"
+          }
+        }
+      }
+    },
+    "Try the Demo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try the Demo"
+          }
+        }
+      }
+    },
+    "You can restore an export once sync has checked your storage and found nothing there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can restore an export once sync has checked your storage and found nothing there."
+          }
+        }
+      }
+    },
+    "Log what you spend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log what you spend"
+          }
+        }
+      }
+    },
+    "One tap for what you buy often, a photo for a receipt, and any currency you travel with.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One tap for what you buy often, a photo for a receipt, and any currency you travel with."
+          }
+        }
+      }
+    },
+    "See the month before it ends": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the month before it ends"
+          }
+        }
+      }
+    },
+    "Budgets show your pace, and subscriptions say what is due next.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budgets show your pace, and subscriptions say what is due next."
+          }
+        }
+      }
+    },
+    "Save toward something": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save toward something"
+          }
+        }
+      }
+    },
+    "What a budget leaves unspent fills the goals you name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What a budget leaves unspent fills the goals you name."
+          }
+        }
+      }
+    },
+    "No account, no ads and no tracking.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No account, no ads and no tracking."
+          }
+        }
+      }
+    },
+    "Your money basics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your money basics"
+          }
+        }
+      }
+    },
+    "The currency you count in, and where your days begin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The currency you count in, and where your days begin."
+          }
+        }
+      }
+    },
+    "Check it once, then start logging.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check it once, then start logging."
+          }
+        }
+      }
+    },
+    "Everything except your home currency can be changed later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything except your home currency can be changed later."
+          }
+        }
+      }
+    },
+    "Shadow Accrue keeps every total in one home currency, and still shows what you spent in any other.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow Accrue keeps every total in one home currency, and still shows what you spent in any other."
+          }
+        }
+      }
+    },
+    "Detected from this device. It decides which day an expense falls on; travel will not move it unless you change it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detected from this device. It decides which day an expense falls on; travel will not move it unless you change it."
+          }
+        }
+      }
+    },
+    "This device is set to %@. Travel will not move your days unless you change it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device is set to %@. Travel will not move your days unless you change it."
+          }
+        }
+      }
+    },
+    "Home is your monthly budget in %@. Set a limit for each month now, or leave it empty and set one in Budgets whenever you like.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home is your monthly budget in %@. Set a limit for each month now, or leave it empty and set one in Budgets whenever you like."
+          }
+        }
+      }
+    },
+    "Subscriptions, trips, savings goals and receipts are all there whenever you first reach for them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscriptions, trips, savings goals and receipts are all there whenever you first reach for them."
+          }
+        }
+      }
+    },
+    "No limit yet · set one in Budgets whenever you like": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No limit yet · set one in Budgets whenever you like"
+          }
+        }
+      }
+    },
+    "Start Using Shadow Accrue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Using Shadow Accrue"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

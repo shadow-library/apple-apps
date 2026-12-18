@@ -6,7 +6,7 @@ readonly REPO_ROOT
 readonly WORKSPACE="$REPO_ROOT/ShadowLibrary.xcworkspace"
 readonly OUTPUT_ROOT="$REPO_ROOT/release-builds"
 readonly ARCHIVES_ROOT="$HOME/Library/Developer/Xcode/Archives"
-readonly SHIPPING_APPS="Reader NovelForge"
+readonly SHIPPING_APPS="Reader Accrue NovelForge"
 readonly DEFAULT_TEAM=FT4G63DT7K
 readonly TEAM_PATTERN='^[A-Z0-9]{10}$'
 readonly VERSION_PATTERN='^[0-9]+(\.[0-9]+){0,2}$'
@@ -21,6 +21,7 @@ register_device=false
 allow_dirty=false
 dry_run=false
 generated=false
+bank_message_pilot=0
 
 usage() {
   cat <<EOF
@@ -33,7 +34,7 @@ environment you started with, so the development build comes back. The archive g
 exported .ipa goes to release-builds/<App>/<version>-<build>/.
 
 Options:
-  --app <App>                  Reader or NovelForge
+  --app <App>                  Reader, Accrue or NovelForge
   --team <TEAM_ID>             The team that signs the build (default: $DEFAULT_TEAM; TUIST_DEVELOPMENT_TEAM is not read, so a team
                                exported for development builds never signs a store build)
   --version <x.y.z>            Marketing version App Store Connect shows (default: TUIST_MARKETING_VERSION, else 1.0.0)
@@ -42,6 +43,7 @@ Options:
   --encryption true|false      Written as ITSAppUsesNonExemptEncryption (default: TUIST_USES_NON_EXEMPT_ENCRYPTION). Left out, App Store
                                Connect asks the export-compliance question before the build can be tested
   --upload                     Upload to App Store Connect instead of only exporting the .ipa
+  --bank-message-pilot         Include Accrue’s bank message import in an internal-only TestFlight build
   --register-device            First build once for the iPhone connected to this Mac, which registers it with the team. Automatic signing
                                archives with a development profile, which Apple issues only once the team has a registered device
   --allow-dirty                Build even when the checkout has uncommitted changes
@@ -81,6 +83,7 @@ parse() {
     --build) build_number="${2:-}"; shift 2 ;;
     --encryption) encryption="${2:-}"; shift 2 ;;
     --upload) upload=true; shift ;;
+    --bank-message-pilot) bank_message_pilot=1; shift ;;
     --register-device) register_device=true; shift ;;
     --allow-dirty) allow_dirty=true; shift ;;
     --dry-run) dry_run=true; shift ;;
@@ -93,6 +96,7 @@ parse() {
 validate() {
   [[ -n "$app" ]] || fail "--app is required: one of $SHIPPING_APPS"
   [[ " $SHIPPING_APPS " == *" $app "* ]] || fail "--app must be one of $SHIPPING_APPS, not '$app'"
+  [[ "$bank_message_pilot" == 0 || "$app" == Accrue ]] || fail "--bank-message-pilot requires --app Accrue"
   [[ "$team" =~ $TEAM_PATTERN ]] || fail "--team must be ten capital letters and digits, not '$team'"
   [[ -n "$build_number" ]] || build_number="$(date -u +%Y%m%d).$((10#$(date -u +%H) * 60 + 10#$(date -u +%M)))"
   [[ "$marketing_version" =~ $VERSION_PATTERN ]] || fail "--version must be one to three period-separated integers, not '$marketing_version'"
@@ -145,7 +149,7 @@ generate() {
   run mkdir -p "$output_dir"
   $dry_run || generated=true
   local variables=(TUIST_DEVELOPMENT_TEAM="$team" TUIST_MARKETING_VERSION="$marketing_version" TUIST_BUILD_NUMBER="$build_number"
-    TUIST_USES_NON_EXEMPT_ENCRYPTION="$encryption" TUIST_UNRESTRICTED=)
+    TUIST_USES_NON_EXEMPT_ENCRYPTION="$encryption" TUIST_UNRESTRICTED= TUIST_ACCRUE_BANK_MESSAGES="$bank_message_pilot")
   logged "$output_dir/generate.log" env "${variables[@]}" tuist install
   logged "$output_dir/generate.log" env "${variables[@]}" tuist generate --no-open
 }
@@ -245,6 +249,8 @@ export_archive() {
   $upload && destination=upload
   step "Exporting for App Store Connect ($destination)"
   local options="$output_dir/ExportOptions.plist"
+  local internal_only=false
+  [[ "$bank_message_pilot" == 0 ]] || internal_only=true
   if ! $dry_run; then
     cat >"$options" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -253,6 +259,8 @@ export_archive() {
 <dict>
   <key>method</key>
   <string>app-store-connect</string>
+  <key>testFlightInternalTestingOnly</key>
+  <$internal_only/>
   <key>destination</key>
   <string>$destination</string>
   <key>teamID</key>

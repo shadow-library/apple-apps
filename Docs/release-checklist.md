@@ -1,8 +1,8 @@
-# Release checklist: Novel Forge, Memoir and Shadow Reader
+# Release checklist: Novel Forge, Shadow Accrue and Shadow Reader
 
 What a store release needs from the owner, in the order it is done. The code builds and tests without any of it; every item here is a decision,
 an account step or a check on real devices that no agent can make. Tick each item and note the answer given, so the next release can reuse it.
-Sections 1 to 4 were written for Novel Forge and Memoir; section 5 adds what Shadow Reader needs on top of them.
+Sections 1 to 4 were written for Novel Forge and Shadow Accrue; section 5 adds what Shadow Reader needs on top of them.
 
 | Run | Value |
 | --- | ----- |
@@ -18,11 +18,12 @@ apps, and a variable left out on the next generation goes back to its developmen
 
 | Variable | Store value | Notes |
 | -------- | ----------- | ----- |
-| `TUIST_DEVELOPMENT_TEAM` | the team id | Without it the iCloud, push, keychain-sharing and HealthKit capabilities are not emitted |
+| `TUIST_DEVELOPMENT_TEAM` | the team id | Without it the iCloud, push and keychain-sharing capabilities are not emitted |
 | `TUIST_MARKETING_VERSION` | e.g. `1.0.0` | The version App Store Connect shows |
 | `TUIST_BUILD_NUMBER` | one higher than the last upload of that version | App Store Connect refuses a build number it has seen |
 | `TUIST_USES_NON_EXEMPT_ENCRYPTION` | `true` or `false`, from section 3 | Unset, every upload stops to ask the export-compliance question |
 | `TUIST_UNRESTRICTED` | unset | Set to `1` only for a Novel Forge build App Review has accepted with unrestricted writing (section 3) |
+| `TUIST_ACCRUE_BANK_MESSAGES` | unset | Set to `1` only for the internal bank message pilot of Shadow Accrue (README) |
 
 - [ ] Generate and check the options:
 
@@ -48,7 +49,7 @@ apps, and a variable left out on the next generation goes back to its developmen
     -exportPath ~/Archives/NovelForge-iOS -allowProvisioningUpdates
   ```
 
-  Repeat with `-scheme Memoir`. `ExportOptions.plist` (kept outside the repository) sets `method` to `app-store-connect`, `destination` to
+  Repeat with `-scheme Accrue`. `ExportOptions.plist` (kept outside the repository) sets `method` to `app-store-connect`, `destination` to
   `upload` (or `export` to upload by hand) and `teamID`.
 - [ ] Check the push entitlement of an exported build. Every configuration carries `aps-environment` `development`, so development-signed Release
   builds work; export re-signs with the distribution profile, which must turn it into `production`:
@@ -57,10 +58,10 @@ apps, and a variable left out on the next generation goes back to its developmen
 
 ## 2. Apple Developer and App Store Connect
 
-- [ ] App IDs: `com.shadow.apps.novelforge` and `com.shadow.apps.memoir`, one App ID each for iPhone, iPad and Mac (one target builds all three,
+- [ ] App IDs: `com.shadow.apps.novelforge` and `com.shadow.apps.accrue`, one App ID each for iPhone, iPad and Mac (one target builds all three,
   so one App Store Connect record per app carries both the iOS and the macOS platform). Automatic signing registers the App IDs; check that each
-  has iCloud with CloudKit, Push Notifications and, for Memoir, HealthKit.
-- [ ] iCloud containers `iCloud.com.shadow.apps.novelforge` and `iCloud.com.shadow.apps.memoir`, assigned to their App IDs. The keychain group
+  has iCloud with CloudKit and Push Notifications.
+- [ ] iCloud containers `iCloud.com.shadow.apps.novelforge` and `iCloud.com.shadow.apps.accrue`, assigned to their App IDs. The keychain group
   `<team id>.com.shadow.apps.shared` needs no registration.
 - [ ] CloudKit schema, by hand, before any store build syncs. No build ever writes to the Development environment of the `iCloud.com.…`
   containers (Debug runs in `iCloud.dev.…`, store builds in Production, which creates nothing), so in CloudKit Console open each container's
@@ -68,9 +69,8 @@ apps, and a variable left out on the next generation goes back to its developmen
   save, deploy the schema to Production and check that Production lists it. Without it every save is refused as CloudKit error 12 (Invalid
   Arguments) and sync reports "iCloud refused the request." The layout is frozen once deployed (`CloudKitRecordLayout`).
 - [ ] App Store Connect records: one per app, with the bundle id above, the name, the primary language, the SKU and both platforms.
-- [ ] Display names. Set: "Novel Forge" and "Memoir", from `Project.app(displayName:)` (Novel Forge passes it in `Apps/NovelForge/Project.swift`,
-  Memoir keeps its project name), written as `CFBundleDisplayName` (home screen) and `CFBundleName` (the Mac's menu bar) and checked by
-  `mise run check:build-options`. Check that the App Store Connect names match. The Mac's bundle file stays `NovelForge.app`.
+- [ ] Display names. Set: "Novel Forge" and "Shadow Accrue", from `Project.app(displayName:)` in each app's `Project.swift`, written as `CFBundleDisplayName` (home screen) and `CFBundleName` (the Mac's menu bar) and checked by
+  `mise run check:build-options`. Check that the App Store Connect names match. The Mac's bundle file stays `NovelForge.app` or `Accrue.app`.
 - [ ] TestFlight groups per app: an internal group for the team (no review), and an external group whose first build goes through Beta App Review.
   Both apps reach Mac testers through TestFlight for Mac.
 
@@ -84,11 +84,11 @@ what the apps do:
 
 - Neither app has an account, analytics, advertising, crash reporting or a server of the developer's. Nothing reaches the developer.
 - AI requests go from the owner's device to the provider the owner chose (Anthropic or OpenRouter), under the owner's own key and only for the
-  kinds of data the owner allowed in AI settings; OpenRouter passes a request on to the company that runs the chosen model. In Memoir that can
-  include journal text, activity and health data, under their own consents. Whether a provider the owner signs up with themselves counts as the
+  kinds of data the owner allowed in AI settings; OpenRouter passes a request on to the company that runs the chosen model. In Shadow Accrue that is
+  the text of a receipt, and expenses, budgets, subscriptions and savings goals, under two consents. Whether a provider the owner signs up with themselves counts as the
   developer's third-party partner is the question the labels turn on.
 - Sync goes, encrypted on the device, to the storage the owner chose (their iCloud private database, an S3 bucket or a local folder).
-- Memoir asks Frankfurter (`api.frankfurter.dev`, which serves the European Central Bank's reference rates and needs no key) for the daily rate of
+- Shadow Accrue asks Frankfurter (`api.frankfurter.dev`, which serves the European Central Bank's reference rates and needs no key) for the daily rate of
   each foreign currency the owner spends in, while the per-device setting "Fetch exchange rates" is on (the default). A request carries only
   currency codes and a date, with a generic user agent and language; Frankfurter sees the device's network address, as any website does. It is not tracking and no data is linked to the
   owner, but the dates and currencies can hint at travel; decide whether the labels mention it.
@@ -96,7 +96,7 @@ what the apps do:
   or keys. If the owner asks people to send it to a support address, decide whether that is collection.
 
 - [ ] Labels answered for Novel Forge.
-- [ ] Labels answered for Memoir.
+- [ ] Labels answered for Shadow Accrue.
 
 ### Age rating
 
@@ -104,8 +104,8 @@ what the apps do:
   screen. Answer the questionnaire for AI-generated fiction the author steers.
 - [ ] Novel Forge, unrestricted build (only if one ships): the plan asks for the highest rating, the declared-age gate (`AdultConfirmationModel`,
   off by default), a published contact address and the hard line as the filtering method.
-- [ ] Memoir: it reads Health (steps, active energy, water, weight, resting heart rate, waist, sleep, workouts), never writes to it, and logs meals,
-  money and journal entries. Answer the questionnaire's health and wellness questions accordingly.
+- [ ] Shadow Accrue: it records spending, budgets and savings the owner types in, moves no money and connects to no bank. Its answers come from the
+  owner's own model provider and are not financial advice; answer the questionnaire's AI questions accordingly.
 
 ### Export compliance
 
@@ -115,17 +115,18 @@ what the apps do:
 
 ### Pages, contact, icons and categories
 
-- [ ] A privacy policy URL and a support URL for each app (App Store Connect requires the privacy policy; Memoir's Health access does too) and a
+- [ ] A privacy policy URL and a support URL for each app (App Store Connect requires the privacy policy) and a
   contact address. Set them in App Store Connect and in each app's `AppIdentity` (`privacyPolicyURL`, `supportURL`, `contactAddress` in
-  `NovelForgeIdentity.swift` and `MemoirIdentity.swift`); About shows a row only for a value that is set. The policy must agree with the About
+  `NovelForgeIdentity.swift` and `AccrueIdentity.swift`); About shows a row only for a value that is set. The policy must agree with the About
   screen's "What leaves this device" and with the App Privacy labels.
-- [x] Icons, approved 2026-12-07: `mise run icons` draws every app's set from `Scripts/generate-app-icons.swift` on one indigo (Novel Forge a
-  quill with an ember, Memoir a summit with a flag, Reader a shelf of books, Catalog design tiles). The iOS light icon is opaque; the dark and
+- [ ] Shadow Accrue's icon, rising stacks of coins, awaits approval.
+- [x] The other icons, approved 2026-12-07: `mise run icons` draws every app's set from `Scripts/generate-app-icons.swift` on one indigo (Novel Forge a
+  quill with an ember, Reader a shelf of books, Catalog design tiles). The iOS light icon is opaque; the dark and
   tinted ones and the Mac sizes have transparency.
 - [ ] Icons on hardware: each app's icon on an iPhone home screen in light, dark and tinted, and in the Mac's Dock and Finder.
 - [ ] Categories: the App Store primary and secondary category in App Store Connect, and the Mac's `LSApplicationCategoryType` through
-  `Project.app(category:)` (now Novel Forge Productivity, Memoir Lifestyle, both provisional).
-- [ ] Purpose strings: the camera wording of both apps and Memoir's Health wording in their `Project.swift` are drafts.
+  `Project.app(category:)` (now Novel Forge Productivity, provisional, and Shadow Accrue Finance).
+- [ ] Purpose strings: the camera wording of both apps in their `Project.swift` is a draft.
 
 ### Notes for App Review
 
@@ -139,16 +140,16 @@ anywhere, and the owner's own data untouched. Draft for the review notes, to adj
 > sent. Answers come from a script on the device: no account or key is needed and nothing leaves the device. **Leave Demo** at the top deletes
 > everything made in the demo and returns to the empty library.
 >
-> **Memoir.** On first launch Memoir shows a welcome. Tap **Try the Demo** there; nothing needs to be set up
+> **Shadow Accrue.** On first launch it shows a welcome. Tap **Try the Demo** there; nothing needs to be set up
 > first. (Settings and Ask offer it too once set up, and on the Mac the Settings window's AI tab at any time.) A "Demo" badge appears at the top.
-> The demo opens a sample week of quests, journal entries and meals and five months of money (Home's limit with closed months and savings, a foreign trip, a partial refund and a goal); Ask and receipt reading answer from a script on the device, and
-> Health, reminders, sync and closing budget periods are off in it. Nothing is sent anywhere. **Leave Demo** deletes the demo's data and returns to setup, since no data
+> The demo opens five months of money (Home's limit with closed months and savings, a foreign trip, a partial refund and a goal); Ask and receipt
+> reading answer from a script on the device, and reminders, sync and closing budget periods are off in it. Nothing is sent anywhere. **Leave Demo** deletes the demo's data and returns to setup, since no data
 > of your own was made.
 
 The `-ShadowDemo` launch argument enters the demo too, but only for UI tests and local runs; App Review launches the app from the home screen.
 
 - [ ] Notes approved and entered for Novel Forge.
-- [ ] Notes approved and entered for Memoir.
+- [ ] Notes approved and entered for Shadow Accrue.
 
 ### Reviews and device checks still open
 
@@ -162,13 +163,11 @@ The `-ShadowDemo` launch argument enters the demo too, but only for UI tests and
   is a flow in which the owner pastes the returned code, which is not built. Pasting an OpenRouter key works either way.
 - [ ] Consent wording. The disclosures under-name what is sent and await the owner's approval of new wording: Novel Forge's novel-text disclosure
   leaves out parts of the context it sends (story settings, style instructions, plans, canon state, summaries and drafts, check findings);
-  Memoir's journal disclosure implies a reason tag needs journal consent, when it goes under the base insight consent, and its base list leaves
-  out some of what insights read; no disclosure mentions scheduled nightly runs or OpenRouter passing requests on. New wording raises the
+  no disclosure mentions scheduled nightly runs or OpenRouter passing requests on. New wording raises the
   disclosure versions, so owners are asked again.
 - [ ] [`hardware-checklist-phase8.md`](hardware-checklist-phase8.md): continued processing, the Mac worker and hand-off on real devices.
-- [ ] [`hardware-checklist-memoir.md`](hardware-checklist-memoir.md): onboarding with sync, store routes, Health, reminders, receipts, insights,
-  export, restore and deletion. Its "Needs a decision" section holds Memoir's other owner decisions (HealthKit for the team,
-  Health background delivery and more).
+- [ ] [`hardware-checklist-accrue.md`](hardware-checklist-accrue.md): onboarding with sync, the money screens, reminders, receipts, Ask, export,
+  restore and deletion.
 
 ## 4. Known follow-ups that matter for a release
 
@@ -186,10 +185,9 @@ None blocks a TestFlight build; each changes what a reviewer or a first owner ma
 - The Novel Forge app tests cover an isolated draft's summary only while unrestricted writing is unavailable (`AmendSummarizeTests`); add the
   counterpart under `.enabled(if: UnrestrictedWriting.isAvailable)` before an unrestricted build.
 - The known follow-ups of [`hardware-checklist-phase8.md`](hardware-checklist-phase8.md) and
-  [`hardware-checklist-memoir.md`](hardware-checklist-memoir.md), of which these touch a first owner most: a synced Undo of a quest log can delete
-  another device's newer log and grant XP twice; the home currency can be replaced by a later write from another device; tapping a reminder does
-  not open its quest; a vault with Activity or Health routes cannot move to another storage; a job run iOS gave no background time keeps its
-  lease up to 6 minutes after the app is suspended.
+  [`hardware-checklist-accrue.md`](hardware-checklist-accrue.md), of which these touch a first owner most: the home currency can be replaced by a
+  later write from another device set up on its own; a job run iOS gave no background time keeps its lease up to 6 minutes after the app is
+  suspended.
 
 ## 5. Shadow Reader
 
