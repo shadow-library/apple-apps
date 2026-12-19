@@ -413,6 +413,7 @@ struct FlowContextTests {
   @Test("should confirm sheets with the design system's confirm identifier")
   func shouldUseDesignSystemSheetConfirmIdentifier() {
     #expect(FlowContext.sheetConfirmIdentifier == ShadowSheetConfirm.accessibilityIdentifier)
+    #expect(FlowContext.bottomAccessoryIdentifier == ShadowBottomAccessory.accessibilityIdentifier)
   }
 }
 

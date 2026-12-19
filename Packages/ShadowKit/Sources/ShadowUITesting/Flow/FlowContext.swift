@@ -6,6 +6,8 @@ import XCTest
 public final class FlowContext {
   public static let defaultTimeout: TimeInterval = 30
   public static let sheetConfirmIdentifier = "shadow-sheet-confirm"
+  /// An app marks its tab bar accessory with this id, since the accessory floats over the content and the tab bar's frame leaves it out.
+  public static let bottomAccessoryIdentifier = "shadow-bottom-accessory"
 
   public let app: XCUIApplication
   public let device: UITestDevice
@@ -193,7 +195,8 @@ public final class FlowContext {
     (try? element.snapshot())?.frame
   }
 
-  /// On the Mac, the window holding the target below its toolbar, since a Settings window may be open beside the main one.
+  /// On the Mac, the part of the target's scroll view that its window shows below the toolbar, since a Settings window may be open beside the main one and a
+  /// sheet's buttons cover what scrolls beneath them.
   private func uncoveredArea(around identifier: String) -> CGRect {
     #if os(macOS)
       let holding = app.windows.containing(.any, identifier: identifier).firstMatch
@@ -208,11 +211,15 @@ public final class FlowContext {
       area = CGRect(x: area.minX, y: bar.frame.maxY, width: area.width, height: area.maxY - bar.frame.maxY)
     }
     #if os(iOS)
-      for covering in [app.keyboards.firstMatch, app.tabBars.firstMatch] where covering.exists && covering.frame.minY > area.minY && covering.frame.minY < area.maxY {
+      for covering in [app.keyboards.firstMatch, app.tabBars.firstMatch, element(Self.bottomAccessoryIdentifier)]
+      where covering.exists && covering.frame.minY > area.minY && covering.frame.minY < area.maxY {
         area = CGRect(x: area.minX, y: area.minY, width: area.width, height: covering.frame.minY - area.minY)
       }
+      return area
+    #else
+      guard let holding = holdingScrollView(of: identifier, in: area) else { return area }
+      return area.intersection(holding.frame)
     #endif
-    return area
   }
 
   private func scrollDrag(_ direction: RevealDirection, in area: CGRect, towards identifier: String) {
@@ -234,9 +241,15 @@ public final class FlowContext {
     /// A scroll sent to the Mac window moves nothing, so it goes to the largest scroll view holding the target, or the largest on screen while the target is
     /// not in the tree yet. It is aimed at the view's centre, since XCUITest at times finds no hit point for a scroll view and fails the test.
     private func scrollView(holding identifier: String, in area: CGRect) -> XCUIElement {
-      let holding = app.scrollViews.containing(.any, identifier: identifier).allElementsBoundByIndex
-      let candidates = (holding.isEmpty ? app.scrollViews.allElementsBoundByIndex : holding).filter { $0.exists && !$0.frame.intersection(area).isEmpty }
-      return candidates.max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height } ?? app.windows.firstMatch
+      holdingScrollView(of: identifier, in: area) ?? largest(app.scrollViews, in: area) ?? app.windows.firstMatch
+    }
+
+    private func holdingScrollView(of identifier: String, in area: CGRect) -> XCUIElement? {
+      largest(app.scrollViews.containing(.any, identifier: identifier), in: area)
+    }
+
+    private func largest(_ scrollViews: XCUIElementQuery, in area: CGRect) -> XCUIElement? {
+      scrollViews.allElementsBoundByIndex.filter { $0.exists && !$0.frame.intersection(area).isEmpty }.max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
     }
   #endif
 
