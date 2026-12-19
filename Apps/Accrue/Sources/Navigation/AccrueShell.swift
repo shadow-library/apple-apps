@@ -17,6 +17,7 @@ struct AccrueShell: View {
     }
     .onChange(of: AccrueLayout(sizeClass: sizeClass), initial: true) { _, layout in navigator.layout = layout }
     .environment(navigator)
+    .scrollDismissesKeyboard(.immediately)
     .focusedSceneValue(\.accrueNavigator, navigator)
   }
 }

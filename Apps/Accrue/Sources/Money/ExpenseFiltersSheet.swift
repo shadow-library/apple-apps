@@ -29,7 +29,7 @@ struct ExpenseFiltersSheet: View {
             }
           }
         } header: {
-          Text("Currencies", tableName: "Money")
+          Text("Currencies", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
         }
       }
       Section {
@@ -39,9 +39,10 @@ struct ExpenseFiltersSheet: View {
           }
         }
       } header: {
-        Text("Budgets", tableName: "Money")
+        Text("Budgets", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
       } footer: {
-        Text("An expense counts in one budget: the one you chose, a trip covering it, the monthly budget of its currency, or Home.", tableName: "Money")
+        Text("An expense counts in one budget: the one you chose, a trip covering it, the monthly budget of its currency, or Home.", tableName: "Money").foregroundStyle(
+          ShadowColor.textSecondary)
       }
       if !draft.options.categories.isEmpty {
         Section {
@@ -54,7 +55,7 @@ struct ExpenseFiltersSheet: View {
             }
           }
         } header: {
-          Text("Categories", tableName: "Money")
+          Text("Categories", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
         }
       }
       amountSection
@@ -65,7 +66,7 @@ struct ExpenseFiltersSheet: View {
           }
         }
       } header: {
-        Text("Kind", tableName: "Money")
+        Text("Kind", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
       }
       Section {
         Button(role: .destructive) {
@@ -135,7 +136,7 @@ struct ExpenseFiltersSheet: View {
         if let issue = draft.datesIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.expenseFiltersDatesIssue) }
       }
     } header: {
-      Text("Dates", tableName: "Money")
+      Text("Dates", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
     }
   }
 
@@ -158,9 +159,9 @@ struct ExpenseFiltersSheet: View {
         text: $draft.amountText, currency: draft.amountCurrency, issue: draft.amountIssue, identifier: MoneyAccessibilityID.expenseFiltersAmount,
         issueIdentifier: MoneyAccessibilityID.expenseFiltersAmountIssue)
     } header: {
-      Text("Amount", tableName: "Money")
+      Text("Amount", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
     } footer: {
-      Text("Only expenses in this currency are compared. Leave the amount empty to list every amount.", tableName: "Money")
+      Text("Only expenses in this currency are compared. Leave the amount empty to list every amount.", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
     }
   }
 

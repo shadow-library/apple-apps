@@ -22,7 +22,7 @@ struct ReceiptFormSection: View {
         }
         .accessibilityIdentifier(ReceiptsAccessibilityID.formStatus)
       } footer: {
-        Text("A receipt photo can only be added while an expense is first saved.", tableName: "Receipts")
+        Text("A receipt photo can only be added while an expense is first saved.", tableName: "Receipts").foregroundStyle(ShadowColor.textSecondary)
       }
     }
   }
@@ -64,10 +64,11 @@ private struct ReceiptDraftSection: View {
         .accessibilityIdentifier(ReceiptsAccessibilityID.formRemoveFailed)
       }
     } header: {
-      Text("Receipt Photo", tableName: "Receipts")
+      Text("Receipt Photo", tableName: "Receipts").foregroundStyle(ShadowColor.textSecondary)
     } footer: {
       Text(
-        "The photo is kept with this expense once you save it. Reading it fills the form for you to check — nothing is saved until you do.", tableName: "Receipts")
+        "The photo is kept with this expense once you save it. Reading it fills the form for you to check — nothing is saved until you do.", tableName: "Receipts"
+      ).foregroundStyle(ShadowColor.textSecondary)
     }
     .modifier(ReceiptConsentPrompt(draft: draft, services: services))
     if case .read(let reading) = draft.reading {
@@ -201,7 +202,7 @@ private struct ReceiptSuggestionSection: View {
       }
       .buttonStyle(.borderless)
     } header: {
-      Text("Receipt review", tableName: "Receipts")
+      Text("Receipt review", tableName: "Receipts").foregroundStyle(ShadowColor.textSecondary)
     } footer: {
       suggestion.needsReview
         ? Text("Read from the photo, nothing saved yet. The reading is unsure — check every value before you save.", tableName: "Receipts")

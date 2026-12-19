@@ -69,7 +69,7 @@ private struct ExpensePresetsList: View {
               Button(role: .destructive) {
                 deleting = entry
               } label: {
-                Text("Delete preset", tableName: "Money")
+                Text("Delete Preset", tableName: "Money")
               }
               .accessibilityIdentifier(MoneyAccessibilityID.presetRowSwipeDelete(entry.id))
             }
@@ -77,7 +77,8 @@ private struct ExpensePresetsList: View {
         .onMove { sources, destination in Task { await model.move(from: sources, to: destination) } }
       } footer: {
         if !model.canAdd {
-          Text("Shadow Accrue keeps up to \(ExpensePresetEdits.maximumPresets) presets.", tableName: "Money").accessibilityIdentifier(MoneyAccessibilityID.presetsLimit)
+          Text("Shadow Accrue keeps up to \(ExpensePresetEdits.maximumPresets) presets.", tableName: "Money").listFooter().accessibilityIdentifier(
+            MoneyAccessibilityID.presetsLimit)
         }
       }
     }
@@ -89,7 +90,7 @@ private struct ExpensePresetsList: View {
       Button(role: .destructive) {
         Task { await model.delete(entry.id) }
       } label: {
-        Text("Delete preset", tableName: "Money")
+        Text("Delete Preset", tableName: "Money")
       }
       .shadowDestructiveDialogAction()
       .accessibilityIdentifier(MoneyAccessibilityID.presetsDeleteConfirm)
@@ -125,7 +126,7 @@ private struct ExpensePresetsList: View {
     Button(role: .destructive) {
       deleting = entry
     } label: {
-      Text("Delete preset", tableName: "Money")
+      Text("Delete Preset", tableName: "Money")
     }
     .accessibilityIdentifier(MoneyAccessibilityID.presetRowDelete(entry.id))
   }

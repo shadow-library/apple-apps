@@ -18,8 +18,8 @@ struct SubscriptionsView: View {
         content(overview)
       } else {
         ShadowContentUnavailable(
-          Text("No base currency yet", tableName: "Money"), systemImage: "repeat",
-          message: Text("Money totals are kept in your base currency. Choose it in Settings, under Money.", tableName: "Money"),
+          Text("No home currency yet", tableName: "Money"), systemImage: "repeat",
+          message: Text("Money totals are kept in your home currency. Choose it in Settings, under Money.", tableName: "Money"),
           identifier: MoneyAccessibilityID.subscriptionsNoCurrency)
       }
     }
@@ -62,7 +62,7 @@ struct SubscriptionsView: View {
             identifier: MoneyAccessibilityID.subscriptionsNotice
           )
         }
-        ShadowAdaptiveColumns {
+        ShadowAdaptiveColumns(minColumnWidth: MoneyLayout.columnMinWidth) {
           MoneyCard(Text("Recurring charges", tableName: "Money")) {
             if overview.items.isEmpty {
               MoneyProse(Text("Add one and Shadow Accrue will prepare its expense for you to confirm when the cycle comes due.", tableName: "Money"))
@@ -88,6 +88,7 @@ struct SubscriptionsView: View {
         }
       }
       .padding(Spacing.space4)
+      .frame(maxWidth: .infinity)
     }
   }
 
@@ -139,6 +140,7 @@ private struct SubscriptionRow: View {
   let home: CurrencyCode
   let model: SubscriptionsModel
   @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     let subscription = standing.subscription
@@ -147,7 +149,7 @@ private struct SubscriptionRow: View {
         ShadowListRow(
           title: Text(verbatim: subscription.name), subtitle: Text(verbatim: meta), caption: badges, accessory: .chevron
         ) {
-          ShadowSymbolTile(systemImage: MoneyLabels.categorySymbol(subscription.category))
+          if !dynamicTypeSize.isAccessibilitySize { ShadowSymbolTile(systemImage: MoneyLabels.categorySymbol(subscription.category)) }
         } trailing: {
           VStack(alignment: .trailing, spacing: Spacing.space05) {
             Text(verbatim: MoneyText.formatted(subscription.amountMinor, subscription.currency, locale: locale)).shadowFont(.body).monospacedDigit()
@@ -159,6 +161,7 @@ private struct SubscriptionRow: View {
       .buttonStyle(.plain)
       .accessibilityIdentifier(MoneyAccessibilityID.subscriptionRow(subscription.id))
       HStack(spacing: Spacing.space2) {
+        Spacer(minLength: 0)
         if standing.dueState == .due || standing.dueState == .overdue {
           Button {
             Task { await model.confirm(standing, locale: locale) }
@@ -177,7 +180,6 @@ private struct SubscriptionRow: View {
         .accessibilityIdentifier(MoneyAccessibilityID.subscriptionRowPause(subscription.id))
       }
       .disabled(model.working.contains(subscription.id))
-      .padding(.leading, Spacing.space4)
     }
   }
 
@@ -198,13 +200,14 @@ private struct SubscriptionRow: View {
         String(localized: "Renews \(day)", table: "Money")
       }
     let category = MoneyLabels.categoryName(subscription.category)
-    let equivalent: String =
+    let equivalent: String? =
       switch standing.monthlyInHome {
+      case .converted where subscription.currency == home && subscription.frequency == .known(.monthly): nil
       case .converted(let minor) where subscription.currency == home:
         String(localized: "\(MoneyText.formatted(minor, home, locale: locale)) a month", table: "Money")
       case .converted(let minor): String(localized: "≈ \(MoneyText.formatted(minor, home, locale: locale)) a month", table: "Money")
       case .awaitingRate, .unconvertible: String(localized: "no \(subscription.currency.code) rate yet", table: "Money")
       }
-    return [category, due, equivalent].joined(separator: " · ")
+    return [category, due, equivalent].compactMap(\.self).joined(separator: " · ")
   }
 }

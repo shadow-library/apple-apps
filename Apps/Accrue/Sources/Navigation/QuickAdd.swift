@@ -70,6 +70,22 @@ private struct QuickAddPresenter: ViewModifier {
 }
 
 #if os(iOS)
+  /// The bar keeps its height at every text size, so the largest ones leave room for the symbol only.
+  private struct QuickAddLabelStyle: LabelStyle {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func makeBody(configuration: Configuration) -> some View {
+      if dynamicTypeSize.isAccessibilitySize {
+        configuration.icon
+      } else {
+        HStack(spacing: Spacing.space2) {
+          configuration.icon
+          configuration.title.fixedSize()
+        }
+      }
+    }
+  }
+
   private struct QuickAddBar: View {
     let entries: [ExpensePresetEntry]
     let logger: ExpensePresetLogger
@@ -82,7 +98,9 @@ private struct QuickAddPresenter: ViewModifier {
       HStack(spacing: Spacing.space3) {
         Button(action: add) {
           Label(title: { Text("Add Expense", tableName: "Navigation") }, icon: { Image(systemName: "plus.circle.fill") }).shadowFont(.headline)
+            .labelStyle(QuickAddLabelStyle())
         }
+        .accessibilityLabel(Text("Add Expense", tableName: "Navigation"))
         .accessibilityIdentifier(NavigationAccessibilityID.quickAddExpense)
         if placement != .inline, !entries.isEmpty {
           ScrollView(.horizontal, showsIndicators: false) {
@@ -95,6 +113,7 @@ private struct QuickAddPresenter: ViewModifier {
         }
       }
       .padding(.horizontal, Spacing.space4)
+      .shadowBottomAccessory()
     }
   }
 #endif

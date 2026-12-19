@@ -26,8 +26,8 @@ struct BudgetFormScreen: View {
           identifier: MoneyAccessibilityID.budgetFormGone)
       } else if noCurrency {
         ShadowContentUnavailable(
-          Text("No base currency yet", tableName: "Money"), systemImage: "chart.pie",
-          message: Text("Money totals are kept in your base currency. Choose it in Settings, under Money.", tableName: "Money"),
+          Text("No home currency yet", tableName: "Money"), systemImage: "chart.pie",
+          message: Text("Money totals are kept in your home currency. Choose it in Settings, under Money.", tableName: "Money"),
           identifier: MoneyAccessibilityID.budgetFormNoCurrency)
       } else if let loadFailure {
         ShadowContentUnavailable(
@@ -104,8 +104,10 @@ private struct BudgetFormFields: View {
           }
         } else {
           VStack(alignment: .leading, spacing: Spacing.space1) {
-            TextField(text: $form.name, prompt: namePrompt) { Text("Name", tableName: "Money") }
-              .accessibilityIdentifier(MoneyAccessibilityID.budgetFormName)
+            MoneyFieldRow(label: Text("Name", tableName: "Money")) {
+              TextField(text: $form.name, prompt: namePrompt) { Text("Name", tableName: "Money") }
+                .accessibilityIdentifier(MoneyAccessibilityID.budgetFormName)
+            }
             if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.budgetFormNameIssue) }
           }
         }
@@ -139,7 +141,7 @@ private struct BudgetFormFields: View {
             title: Text("Last day", tableName: "Money"), identifier: MoneyAccessibilityID.budgetFormThrough, date: $form.through, earliest: form.from, latest: nil)
           if let issue = form.datesIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.budgetFormDatesIssue) }
         } header: {
-          Text("Dates", tableName: "Money")
+          Text("Dates", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
         } footer: {
           if form.isStartFixed {
             Text("The trip has started, so it keeps its first day.", tableName: "Money")
@@ -160,7 +162,7 @@ private struct BudgetFormFields: View {
             .accessibilityIdentifier(Self.identifier(of: note.kind))
         }
       } header: {
-        Text("Limit", tableName: "Money")
+        Text("Limit", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
       } footer: {
         limitFooter
       }
@@ -179,7 +181,7 @@ private struct BudgetFormFields: View {
               .accessibilityIdentifier(MoneyAccessibilityID.budgetFormReduction)
           }
         } footer: {
-          Text("In a month with trips, the limit shrinks by the share of days you’re away.", tableName: "Money")
+          Text("In a month with trips, the limit shrinks by the share of days you’re away.", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
         }
       }
       Section {
@@ -190,7 +192,7 @@ private struct BudgetFormFields: View {
           Text(verbatim: note).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(MoneyAccessibilityID.budgetFormThresholdNote)
         }
       } header: {
-        Text("One-off purchases", tableName: "Money")
+        Text("One-off purchases", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
       } footer: {
         if let current = form.currentThreshold {
           Text("A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now \(current).", tableName: "Money")
@@ -254,7 +256,7 @@ private struct BudgetFormFields: View {
     } message: {
       Text("Its expenses go back to counting in Home or the monthly budget of their currency, months not yet closed included.", tableName: "Money")
     }
-    .navigationBarBackButtonHidden(dismissGuard.hasUnsavedChanges)
+    .navigationBarBackButtonHidden()
     .shadowDismissGuard(
       $dismissGuard, title: Text("Discard your changes?", tableName: "Money"), discardTitle: Text("Discard", tableName: "Money"),
       keepEditingTitle: Text("Keep Editing", tableName: "Money"), onDiscard: { dismiss() }

@@ -629,6 +629,7 @@ nonisolated enum MoneyAccessibilityID {
   static func savingsMonth(_ month: String) -> String { "accrue.money.savings.month.row.\(key(month))" }
 
   static func overviewDueConfirm(_ id: UUID) -> String { "accrue.money.overview.due.row.\(key(id)).confirm" }
+  static func expensesSort(_ sort: String) -> String { "accrue.money.expenses.sort.row.\(key(sort))" }
   static func expensesMenuLink(_ destination: String) -> String { "accrue.money.expenses.menu.row.\(key(destination))" }
 
   static func rows(id: UUID) -> [String] {
@@ -645,7 +646,7 @@ nonisolated enum MoneyAccessibilityID {
       overviewCategory(text), overviewSpentTotal(text), expenseHistoryLine(text), expenseRefundLine(text), categoryRowMenu(text), categoryRowEssential(text),
       categoryRowDefault(text), subscriptionCollision(text),
       categoryRowArchive(text), goalFormSymbol(text), savingsMonth(text), expensesChip(text), expensesSection(text),
-      expenseFiltersCurrency(text), expenseFiltersCategory(text), expenseFiltersKind(text), expensesMenuLink(text),
+      expenseFiltersCurrency(text), expenseFiltersCategory(text), expenseFiltersKind(text), expensesMenuLink(text), expensesSort(text),
     ]
   }
 

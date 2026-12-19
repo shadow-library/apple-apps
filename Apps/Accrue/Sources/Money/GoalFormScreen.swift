@@ -87,13 +87,15 @@ private struct GoalFormFields: View {
         Section { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.goalFormFailure) }
       }
       Section {
-        TextField(text: $form.name, prompt: Text("New bike", tableName: "Money")) { Text("Name", tableName: "Money") }
-          .accessibilityIdentifier(MoneyAccessibilityID.goalFormName)
+        MoneyFieldRow(label: Text("Name", tableName: "Money")) {
+          TextField(text: $form.name, prompt: Text("New bike", tableName: "Money")) { Text("Name", tableName: "Money") }
+            .accessibilityIdentifier(MoneyAccessibilityID.goalFormName)
+        }
       }
       Section {
         GoalSymbolPicker(symbols: form.symbols, selection: $form.symbol)
       } header: {
-        Text("Symbol", tableName: "Money")
+        Text("Symbol", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
       }
       Section {
         MoneyAmountField(
@@ -106,7 +108,7 @@ private struct GoalFormFields: View {
             title: Text("By", tableName: "Money"), identifier: MoneyAccessibilityID.goalFormDate, date: $form.targetDate, earliest: form.today, latest: nil)
         }
       } header: {
-        Text("Target", tableName: "Money")
+        Text("Target", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
       } footer: {
         if form.canChangeTarget {
           Text(
@@ -141,7 +143,7 @@ private struct GoalFormFields: View {
         .accessibilityIdentifier(MoneyAccessibilityID.goalFormSave)
       }
     }
-    .navigationBarBackButtonHidden(dismissGuard.hasUnsavedChanges)
+    .navigationBarBackButtonHidden()
     .shadowDismissGuard(
       $dismissGuard, title: Text("Discard your changes?", tableName: "Money"), discardTitle: Text("Discard", tableName: "Money"),
       keepEditingTitle: Text("Keep Editing", tableName: "Money"), onDiscard: { dismiss() }

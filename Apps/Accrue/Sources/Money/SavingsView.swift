@@ -40,8 +40,8 @@ struct SavingsView: View {
 struct SavingsNoCurrency: View {
   var body: some View {
     ShadowContentUnavailable(
-      Text("No base currency yet", tableName: "Money"), systemImage: "target",
-      message: Text("Savings are kept in your base currency. Choose it in Settings, under Money.", tableName: "Money"),
+      Text("No home currency yet", tableName: "Money"), systemImage: "target",
+      message: Text("Savings are kept in your home currency. Choose it in Settings, under Money.", tableName: "Money"),
       identifier: MoneyAccessibilityID.goalsNoCurrency)
   }
 }
@@ -78,9 +78,9 @@ private struct SavingsList: View {
         }
         .onMove { sources, destination in Task { await model.move(from: sources, to: destination) } }
       } header: {
-        Text("Goals filling now", tableName: "Money")
+        Text("Goals filling now", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
       } footer: {
-        Text(verbatim: GoalCopy.limit(SavingsRules.maximumActiveGoals))
+        Text(verbatim: GoalCopy.limit(SavingsRules.maximumActiveGoals)).listFooter()
       }
       if !snapshot.otherCurrencyActive.isEmpty {
         Section {
@@ -88,11 +88,12 @@ private struct SavingsList: View {
             SettledGoalRow(goal: goal, home: snapshot.home)
           }
         } header: {
-          Text("In another currency", tableName: "Money")
+          Text("In another currency", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
         } footer: {
           Text(
             "Made in another currency while two devices disagreed on yours, so it doesn’t fill. It still counts as one of your goals; buy it or set it aside.",
-            tableName: "Money")
+            tableName: "Money"
+          ).listFooter()
         }
       }
       if !snapshot.settled.isEmpty {
@@ -101,7 +102,7 @@ private struct SavingsList: View {
             SettledGoalRow(goal: goal, home: snapshot.home)
           }
         } header: {
-          Text("Done and set aside", tableName: "Money")
+          Text("Done and set aside", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
         }
       }
     }
@@ -133,11 +134,15 @@ private struct GoalRow: View {
   let share: GoalShare
   let snapshot: SavingsSnapshot
   @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2)) : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.space3))
     let forecast = snapshot.overview.forecast(of: share.id)
     NavigationLink(value: AccrueRoute.money(.goal(share.id))) {
-      HStack(alignment: .top, spacing: Spacing.space3) {
+      layout {
         GoalRing(symbol: share.goal.symbol, thousandths: share.progressThousandths)
         VStack(alignment: .leading, spacing: Spacing.space05) {
           Text(verbatim: share.goal.name).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)

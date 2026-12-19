@@ -72,8 +72,10 @@ private struct SubscriptionFormFields: View {
       }
       Section {
         VStack(alignment: .leading, spacing: Spacing.space1) {
-          TextField(text: $form.name, prompt: Text("Streaming, gym, cloud storage…", tableName: "Money")) { Text("Name", tableName: "Money") }
-            .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormName)
+          MoneyFieldRow(label: Text("Name", tableName: "Money")) {
+            TextField(text: $form.name, prompt: Text("Streaming, gym, cloud storage…", tableName: "Money")) { Text("Name", tableName: "Money") }
+              .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormName)
+          }
           if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.subscriptionFormNameIssue) }
         }
         MoneyAmountField(
@@ -131,7 +133,7 @@ private struct SubscriptionFormFields: View {
           .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormReminderLead)
         }
       } footer: {
-        Text("Nothing is ever charged for you — each cycle waits for your confirmation.", tableName: "Money")
+        Text("Nothing is ever charged for you — each cycle waits for your confirmation.", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
       }
       .disabled(form.isReadOnly)
       if form.isEditing {
@@ -185,7 +187,7 @@ private struct SubscriptionFormFields: View {
     } message: {
       Text("Its confirmed charges stay as expenses.", tableName: "Money")
     }
-    .navigationBarBackButtonHidden(dismissGuard.hasUnsavedChanges)
+    .navigationBarBackButtonHidden()
     .shadowDismissGuard(
       $dismissGuard, title: Text("Discard your changes?", tableName: "Money"), discardTitle: Text("Discard", tableName: "Money"),
       keepEditingTitle: Text("Keep Editing", tableName: "Money"), onDiscard: { dismiss() }

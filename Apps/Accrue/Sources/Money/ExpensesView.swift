@@ -9,6 +9,7 @@ struct ExpensesView: View {
   @State private var list: ExpenseListModel
   @State private var isEditingFilters = false
   @Environment(\.locale) private var locale
+  @Environment(AccrueNavigator.self) private var navigator: AccrueNavigator?
   private let isRoot: Bool
   #if os(iOS) && SHADOW_ACCRUE_BANK_MESSAGES
     @AppStorage(BankMessagePilot.preference, store: AccrueDeviceDefaults.suite) private var bankMessagesEnabled = false
@@ -43,7 +44,7 @@ struct ExpensesView: View {
       .frame(maxWidth: .infinity)
     }
     .navigationTitle(Text(AccrueDestination.expenses.title))
-    .searchable(text: $list.search, prompt: Text("Search notes and merchants", tableName: "Money"))
+    .searchable(text: $list.search, placement: Self.searchPlacement, prompt: Text("Search notes and merchants", tableName: "Money"))
     .toolbar {
       #if os(iOS) && SHADOW_ACCRUE_BANK_MESSAGES
         if isRoot, bankMessagesEnabled, !list.context.isDemo, hasCurrency {
@@ -88,24 +89,34 @@ struct ExpensesView: View {
     .task { await list.run() }
   }
 
+  private static var searchPlacement: SearchFieldPlacement {
+    #if os(iOS)
+      .navigationBarDrawer(displayMode: .always)
+    #else
+      .automatic
+    #endif
+  }
+
   private var hasCurrency: Bool { (list.options.state.value ?? nil) != nil }
 
   private var menu: some View {
-    @Bindable var list = list
-    return Menu {
-      Picker(selection: $list.sort) {
-        ForEach(ExpenseSort.allCases, id: \.self) { sort in Text(verbatim: ExpenseFilterCopy.sort(sort)).tag(sort) }
-      } label: {
-        Text("Sort", tableName: "Money")
+    Menu {
+      ForEach(ExpenseSort.allCases, id: \.self) { sort in
+        ShadowMenuChoice(isSelected: list.sort == sort, identifier: MoneyAccessibilityID.expensesSort(sort.rawValue)) {
+          list.sort = sort
+        } title: {
+          Text(verbatim: ExpenseFilterCopy.sort(sort))
+        }
       }
       if isRoot {
-        Section {
-          ForEach([AccrueDestination.categories, .presets]) { destination in
-            NavigationLink(value: AccrueRoute.destination(destination)) {
-              Label(title: { Text(destination.title) }, icon: { Image(systemName: destination.systemImage) })
-            }
-            .accessibilityIdentifier(MoneyAccessibilityID.expensesMenuLink(destination.rawValue))
+        Divider()
+        ForEach([AccrueDestination.categories, .presets]) { destination in
+          Button {
+            navigator?.push(.destination(destination))
+          } label: {
+            Label(title: { Text(destination.title) }, icon: { Image(systemName: destination.systemImage) })
           }
+          .accessibilityIdentifier(MoneyAccessibilityID.expensesMenuLink(destination.rawValue))
         }
       }
     } label: {
@@ -203,8 +214,13 @@ private struct ExpenseSectionView: View {
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isHeader)
       .accessibilityIdentifier(MoneyAccessibilityID.expensesSection(ExpenseSectionCopy.stableKey(section.key)))
-      ExpenseRowList(rows: section.rows, context: context, locale: locale)
+      ExpenseRowList(rows: section.rows, context: context, locale: locale, showsDate: !isDay)
     }
+  }
+
+  private var isDay: Bool {
+    guard case .day = section.key else { return false }
+    return true
   }
 
   private var title: some View {

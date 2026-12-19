@@ -2665,17 +2665,6 @@
         }
       }
     },
-    "Delete preset": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete preset"
-          }
-        }
-      }
-    },
     "Delete this budget?": {
       "extractionState": "manual",
       "localizations": {
@@ -3623,17 +3612,6 @@
         }
       }
     },
-    "Largest first": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Largest first"
-          }
-        }
-      }
-    },
     "Last 12 months": {
       "extractionState": "manual",
       "localizations": {
@@ -3975,17 +3953,6 @@
         }
       }
     },
-    "Newest first": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Newest first"
-          }
-        }
-      }
-    },
     "Next 30 days": {
       "extractionState": "manual",
       "localizations": {
@@ -4015,17 +3982,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Next due date"
-          }
-        }
-      }
-    },
-    "No base currency yet": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No base currency yet"
           }
         }
       }
@@ -4301,17 +4257,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing was left under budget in recent months, so there’s no estimate yet. The next month that is starts it moving."
-          }
-        }
-      }
-    },
-    "Oldest first": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oldest first"
           }
         }
       }
@@ -5247,17 +5192,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Something special"
-          }
-        }
-      }
-    },
-    "Sort": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sort"
           }
         }
       }
@@ -6675,17 +6609,6 @@
         }
       }
     },
-    "Money totals are kept in your base currency. Choose it in Settings, under Money.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Money totals are kept in your base currency. Choose it in Settings, under Money."
-          }
-        }
-      }
-    },
     "Open": {
       "extractionState": "manual",
       "localizations": {
@@ -6715,17 +6638,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archived. It is hidden from new entries and kept in your history."
-          }
-        }
-      }
-    },
-    "Savings are kept in your base currency. Choose it in Settings, under Money.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Savings are kept in your base currency. Choose it in Settings, under Money."
           }
         }
       }
@@ -6869,6 +6781,83 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$@ on %3$@ leaves your expenses, budgets and totals, and its edit history goes with it."
+          }
+        }
+      }
+    },
+    "No home currency yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No home currency yet"
+          }
+        }
+      }
+    },
+    "Money totals are kept in your home currency. Choose it in Settings, under Money.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money totals are kept in your home currency. Choose it in Settings, under Money."
+          }
+        }
+      }
+    },
+    "Newest First": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Newest First"
+          }
+        }
+      }
+    },
+    "Oldest First": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oldest First"
+          }
+        }
+      }
+    },
+    "Largest First": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Largest First"
+          }
+        }
+      }
+    },
+    "Savings are kept in your home currency. Choose it in Settings, under Money.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Savings are kept in your home currency. Choose it in Settings, under Money."
+          }
+        }
+      }
+    },
+    "Delete Preset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Preset"
           }
         }
       }

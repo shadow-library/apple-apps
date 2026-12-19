@@ -58,7 +58,7 @@ struct SavingsDrawSection: View {
       .pickerStyle(.menu)
       .accessibilityIdentifier(MoneyAccessibilityID.expenseFormGoal)
     } header: {
-      Text("Pay part from savings", tableName: "Money")
+      Text("Pay part from savings", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
     } footer: {
       VStack(alignment: .leading, spacing: Spacing.space1) {
         ForEach(form.savingsNoteEntries(locale: locale), id: \.self) { note in

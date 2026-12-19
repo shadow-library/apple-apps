@@ -37,7 +37,7 @@ struct CategoriesView: View {
         } else if let notice = model.notice {
           ShadowCallout(Text(verbatim: notice), intent: .success, identifier: MoneyAccessibilityID.categoriesNotice)
         }
-        ShadowAdaptiveColumns {
+        ShadowAdaptiveColumns(minColumnWidth: MoneyLayout.columnMinWidth) {
           MoneyCard(Text("Every category", tableName: "Money")) {
             ForEach(overview.categories, id: \.key) { entry in
               row(entry)
@@ -62,6 +62,7 @@ struct CategoriesView: View {
         }
       }
       .padding(Spacing.space4)
+      .frame(maxWidth: .infinity)
     }
   }
 

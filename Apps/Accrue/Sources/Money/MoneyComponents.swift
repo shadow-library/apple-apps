@@ -56,6 +56,11 @@ struct MoneyProse: View {
 }
 
 /// What a loading or failed read shows in place of a screen.
+enum MoneyLayout {
+  /// An iPhone's content width, which every card is drawn for, so an iPad in landscape fits two columns beside the sidebar.
+  static let columnMinWidth: CGFloat = 360
+}
+
 struct MoneyLoadState<Value: Sendable & Equatable, Content: View>: View {
   let state: Loadable<Value>
   let content: (Value) -> Content
@@ -122,6 +127,7 @@ struct ExpenseRowContent: Equatable {
 
 struct ExpenseRowView: View {
   let content: ExpenseRowContent
+  var showsDate = true
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
@@ -130,7 +136,7 @@ struct ExpenseRowView: View {
     } else {
       ShadowListRow(
         title: Text(verbatim: content.title),
-        subtitle: Text(verbatim: [content.category, content.date].joined(separator: " · ")),
+        subtitle: Text(verbatim: subtitle),
         caption: content.hasReceipt ? Text("Receipt attached", tableName: "Money") : nil,
         accessory: .chevron
       ) {
@@ -151,16 +157,16 @@ struct ExpenseRowView: View {
     }
   }
 
+  private var subtitle: String { showsDate ? "\(content.category) · \(content.date)" : content.category }
+
   private var stacked: some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       ShadowListRow(
         title: Text(verbatim: content.title),
-        subtitle: Text(verbatim: [content.category, content.date].joined(separator: " · ")),
+        subtitle: Text(verbatim: subtitle),
         caption: content.hasReceipt ? Text("Receipt attached", tableName: "Money") : nil,
         accessory: .chevron
-      ) {
-        ShadowSymbolTile(systemImage: content.symbol)
-      }
+      )
       Text(verbatim: content.amount).shadowFont(.headline).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
       if let refund = content.refund {
         ShadowBadge(Text(verbatim: refund))
@@ -214,6 +220,50 @@ struct LocalDatePicker: View {
 }
 
 /// The amount field: what was typed, read in the owner's locale, with the refusal under it.
+/// A number typed at the trailing edge of its form row. A tap selects all of it, since iOS may put the caret before a trailing-aligned number, where typing
+/// 3000 over 20 makes 300020.
+struct MoneyNumberRow: View {
+  @Binding var text: String
+  let prompt: Text
+  let label: Text
+  let identifier: String
+  var hint = Text(verbatim: "")
+  @State private var selection: TextSelection?
+  @FocusState private var isFocused: Bool
+
+  var body: some View {
+    MoneyFieldRow(label: label) {
+      TextField(text: $text, selection: $selection, prompt: prompt) { label }
+        .monospacedDigit()
+        .autocorrectionDisabled()
+        #if os(iOS)
+          .keyboardType(.decimalPad)
+        #endif
+        .accessibilityHint(hint)
+        .accessibilityIdentifier(identifier)
+        .focused($isFocused)
+        .onChange(of: isFocused) { _, focused in
+          guard focused, !text.isEmpty else { return }
+          Task { selection = TextSelection(range: text.startIndex..<text.endIndex) }
+        }
+    }
+  }
+}
+
+/// A form row naming its field, since on iPhone a text field in a form shows only what it holds.
+struct MoneyFieldRow<Field: View>: View {
+  let label: Text
+  @ViewBuilder let field: Field
+
+  var body: some View {
+    LabeledContent {
+      field.labelsHidden().multilineTextAlignment(.trailing)
+    } label: {
+      label
+    }
+  }
+}
+
 struct MoneyAmountField: View {
   @Binding var text: String
   let currency: CurrencyCode
@@ -224,14 +274,7 @@ struct MoneyAmountField: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
-      TextField(text: $text, prompt: Text(verbatim: "0")) { label }
-        .monospacedDigit()
-        .autocorrectionDisabled()
-        #if os(iOS)
-          .keyboardType(.decimalPad)
-        #endif
-        .accessibilityHint(Text(verbatim: currency.code))
-        .accessibilityIdentifier(identifier)
+      MoneyNumberRow(text: $text, prompt: Text(verbatim: "0"), label: label, identifier: identifier, hint: Text(verbatim: currency.code))
       if let issue { ShadowValidationMessage(Text(verbatim: issue), identifier: issueIdentifier) }
     }
   }
@@ -248,19 +291,7 @@ struct MoneyRateField: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
-      LabeledContent {
-        TextField(text: $text, prompt: Text("Reference rate", tableName: "Money")) { label }
-          .labelsHidden()
-          .multilineTextAlignment(.trailing)
-          .monospacedDigit()
-          .autocorrectionDisabled()
-          .accessibilityIdentifier(identifier)
-          #if os(iOS)
-            .keyboardType(.decimalPad)
-          #endif
-      } label: {
-        label
-      }
+      MoneyNumberRow(text: $text, prompt: Text("Reference rate", tableName: "Money"), label: label, identifier: identifier)
       if let issue { ShadowValidationMessage(Text(verbatim: issue), identifier: issueIdentifier) }
     }
   }

@@ -19,8 +19,8 @@ struct BudgetsView: View {
         content(standings)
       } else {
         ShadowContentUnavailable(
-          Text("No base currency yet", tableName: "Money"), systemImage: "chart.pie",
-          message: Text("Money totals are kept in your base currency. Choose it in Settings, under Money.", tableName: "Money"),
+          Text("No home currency yet", tableName: "Money"), systemImage: "chart.pie",
+          message: Text("Money totals are kept in your home currency. Choose it in Settings, under Money.", tableName: "Money"),
           identifier: MoneyAccessibilityID.budgetsNoCurrency)
       }
     }
@@ -62,7 +62,7 @@ struct BudgetsView: View {
             intent: .neutral, systemImage: "info.circle", identifier: MoneyAccessibilityID.budgetsHomeCurrencyNote
           )
         }
-        ShadowAdaptiveColumns {
+        ShadowAdaptiveColumns(minColumnWidth: MoneyLayout.columnMinWidth) {
           MoneyCard(Text("Your budgets", tableName: "Money")) {
             ForEach(standings.running) { standing in
               BudgetLink(content: BudgetRowContent(standing, locale: locale), isHome: standing.budget.isHome) { await model.delete(standing.id) }
@@ -95,6 +95,7 @@ struct BudgetsView: View {
         }
       }
       .padding(Spacing.space4)
+      .frame(maxWidth: .infinity)
     }
   }
 }
@@ -194,7 +195,7 @@ struct BudgetRowView: View {
       }
       Text(verbatim: content.amount).shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
       if let progress = content.progress {
-        ProgressView(value: progress).progressViewStyle(.shadowLinear)
+        ProgressView(value: progress).progressViewStyle(.shadowMeter).tint(content.tone.meterTint)
       }
       if !content.details.isEmpty {
         Text(verbatim: content.details.joined(separator: " · ")).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
@@ -246,6 +247,14 @@ struct ConsolidatedView: View {
 }
 
 extension BudgetTone {
+  var meterTint: Color {
+    switch self {
+    case .neutral, .success: ShadowColor.accent
+    case .warning: ShadowColor.warningSolid
+    case .danger: ShadowColor.dangerSolid
+    }
+  }
+
   var badgeIntent: ShadowBadgeIntent {
     switch self {
     case .neutral: .neutral

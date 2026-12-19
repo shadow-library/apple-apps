@@ -83,8 +83,8 @@ struct OverviewView: View {
 private struct OverviewNoCurrency: View {
   var body: some View {
     ShadowContentUnavailable(
-      Text("No base currency yet", tableName: "Money"), systemImage: "banknote",
-      message: Text("Money totals are kept in your base currency. Choose it in Settings, under Money.", tableName: "Money"),
+      Text("No home currency yet", tableName: "Money"), systemImage: "banknote",
+      message: Text("Money totals are kept in your home currency. Choose it in Settings, under Money.", tableName: "Money"),
       identifier: MoneyAccessibilityID.overviewNoCurrency
     ) {
       NavigationLink(value: AccrueRoute.destination(.settings)) { Text("Open Settings", tableName: "Money") }
@@ -138,7 +138,7 @@ private struct OverviewContent: View {
           )
           .accessibilityIdentifier(MoneyAccessibilityID.overviewAverageDay)
         }
-        ShadowAdaptiveColumns {
+        ShadowAdaptiveColumns(minColumnWidth: MoneyLayout.columnMinWidth) {
           DueChargesCard(model: model.subscriptions)
           if let presets { PresetsCard(presets: presets) }
           BudgetsRail(model: model, budgets: period.budgets)
@@ -248,8 +248,9 @@ private struct SpentStatistic: View {
       Text(verbatim: MoneyLabels.comparison(spend)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         .accessibilityIdentifier(MoneyAccessibilityID.overviewSpentComparison)
       if spend.currencies.contains(where: { $0.currency != home }) {
-        Toggle(isOn: $model.showsSpentInHome) { Text("Show total in \(home.code)", tableName: "Money") }
+        Toggle(isOn: $model.showsSpentInHome) { Text("In \(home.code)", tableName: "Money") }
           .shadowFont(.footnote)
+          .accessibilityLabel(Text("Show total in \(home.code)", tableName: "Money"))
           .accessibilityIdentifier(MoneyAccessibilityID.overviewSpentHomeToggle)
         if model.showsSpentInHome {
           Text(verbatim: String(localized: "≈ \(MoneyText.formatted(spend.spent.totalMinor, home, locale: locale))", table: "Money"))
@@ -401,7 +402,7 @@ private struct BreakdownCard: View {
           Spacer()
           Text(verbatim: MoneyText.formatted(slice.totalMinor, currency, locale: locale)).shadowFont(.subheadline).monospacedDigit()
         }
-        ProgressView(value: Double(slice.totalMinor > 0 ? max(slice.percentOfLargest, 2) : 0), total: 100).progressViewStyle(.shadowLinear)
+        ProgressView(value: Double(slice.totalMinor > 0 ? max(slice.percentOfLargest, 2) : 0), total: 100).progressViewStyle(.shadowMeter)
           .accessibilityHidden(true)
       }
       .foregroundStyle(ShadowColor.textPrimary)

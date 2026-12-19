@@ -111,7 +111,7 @@ private struct ExpenseFormFields: View {
         Section {
           ExpensePresetChips(entries: presets, chipID: MoneyAccessibilityID.expenseFormPresetChip, mode: .fills { form.fill($0) })
         } header: {
-          Text("Your presets", tableName: "Money").accessibilityIdentifier(MoneyAccessibilityID.expenseFormPresetsHeading)
+          Text("Your presets", tableName: "Money").foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(MoneyAccessibilityID.expenseFormPresetsHeading)
         }
       }
       Section {
@@ -151,10 +151,11 @@ private struct ExpenseFormFields: View {
             .accessibilityIdentifier(MoneyAccessibilityID.expenseFormUseOwnRate)
           }
         } header: {
-          Text("Exchange rate", tableName: "Money")
+          Text("Exchange rate", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
         } footer: {
           Text(
-            "The European Central Bank’s rate for the expense’s date is used once it’s published. A rate you enter converts this expense only.", tableName: "Money")
+            "The European Central Bank’s rate for the expense’s date is used once it’s published. A rate you enter converts this expense only.", tableName: "Money"
+          ).foregroundStyle(ShadowColor.textSecondary)
         }
       }
       Section {
@@ -180,10 +181,14 @@ private struct ExpenseFormFields: View {
         SavingsDrawSection(form: form)
       }
       Section {
-        TextField(text: $form.note, prompt: Text("What was it for?", tableName: "Money")) { Text("Note", tableName: "Money") }
-          .accessibilityIdentifier(MoneyAccessibilityID.expenseFormNote)
-        TextField(text: $form.merchant, prompt: Text("Optional", tableName: "Money")) { Text("Merchant", tableName: "Money") }
-          .accessibilityIdentifier(MoneyAccessibilityID.expenseFormMerchant)
+        MoneyFieldRow(label: Text("Note", tableName: "Money")) {
+          TextField(text: $form.note, prompt: Text("What was it for?", tableName: "Money")) { Text("Note", tableName: "Money") }
+            .accessibilityIdentifier(MoneyAccessibilityID.expenseFormNote)
+        }
+        MoneyFieldRow(label: Text("Merchant", tableName: "Money")) {
+          TextField(text: $form.merchant, prompt: Text("Optional", tableName: "Money")) { Text("Merchant", tableName: "Money") }
+            .accessibilityIdentifier(MoneyAccessibilityID.expenseFormMerchant)
+        }
       }
       ReceiptFormSection(form: form)
     }
@@ -210,7 +215,7 @@ private struct ExpenseFormFields: View {
         .accessibilityIdentifier(MoneyAccessibilityID.expenseFormSave)
       }
     }
-    .navigationBarBackButtonHidden(dismissGuard.hasUnsavedChanges)
+    .navigationBarBackButtonHidden()
     .shadowDismissGuard(
       $dismissGuard, title: Text("Discard this expense?", tableName: "Money"), discardTitle: Text("Discard", tableName: "Money"),
       keepEditingTitle: Text("Keep Editing", tableName: "Money"), onDiscard: { dismiss() }

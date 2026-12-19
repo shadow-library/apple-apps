@@ -93,7 +93,7 @@ private struct GoalDetail: View {
         } else if let notice = model.notice {
           ShadowCallout(Text(verbatim: GoalCopy.notice(notice)), intent: .success, identifier: GoalCopy.identifier(of: notice))
         }
-        ShadowAdaptiveColumns {
+        ShadowAdaptiveColumns(minColumnWidth: MoneyLayout.columnMinWidth) {
           MoneyCard(Text("Progress", tableName: "Money")) { progress }
           if let forecast {
             MoneyCard(Text("Forecast", tableName: "Money")) {
@@ -109,6 +109,7 @@ private struct GoalDetail: View {
         }
       }
       .padding(Spacing.space4)
+      .frame(maxWidth: .infinity)
     }
     .disabled(model.working.contains(goal.id))
     .confirmationDialog(confirmationTitle, isPresented: isConfirming, titleVisibility: .visible, presenting: confirming) { confirmation in
@@ -171,8 +172,8 @@ private struct GoalDetail: View {
 
   @ViewBuilder
   private var actions: some View {
-    MoneyCard(Text("Buying it", tableName: "Money")) {
-      if isActive {
+    if isActive {
+      MoneyCard(Text("Buying it", tableName: "Money")) {
         MoneyProse(
           Text(
             "When you buy it, add the purchase as an expense and pick this goal on it, paying what you like from savings; goal purchases needn’t be one-offs. Then mark it bought here.",
@@ -182,14 +183,14 @@ private struct GoalDetail: View {
           VStack(alignment: .leading, spacing: Spacing.space2) { buyingButtons }
         }
       }
-      Button(role: .destructive) {
-        confirming = .delete
-      } label: {
-        Text("Delete Goal", tableName: "Money")
-      }
-      .buttonStyle(.shadowPlain)
-      .accessibilityIdentifier(MoneyAccessibilityID.goalDelete)
     }
+    Button(role: .destructive) {
+      confirming = .delete
+    } label: {
+      Text("Delete Goal", tableName: "Money").frame(maxWidth: .infinity)
+    }
+    .buttonStyle(.shadowPlain)
+    .accessibilityIdentifier(MoneyAccessibilityID.goalDelete)
   }
 
   @ViewBuilder

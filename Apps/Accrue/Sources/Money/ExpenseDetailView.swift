@@ -122,7 +122,7 @@ struct ExpenseDetailView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let failure = model.failure { MoneyFailureMessage(failure: failure, identifier: MoneyAccessibilityID.expenseFailure) }
-        ShadowAdaptiveColumns {
+        ShadowAdaptiveColumns(minColumnWidth: MoneyLayout.columnMinWidth) {
           summary(expense)
           details(expense)
           if case .converted = model.inBudget?.amount {
@@ -137,6 +137,7 @@ struct ExpenseDetailView: View {
         }
       }
       .padding(Spacing.space4)
+      .frame(maxWidth: .infinity)
     }
   }
 

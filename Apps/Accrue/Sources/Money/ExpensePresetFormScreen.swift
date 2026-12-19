@@ -79,8 +79,10 @@ private struct ExpensePresetFormFields: View {
       }
       Section {
         VStack(alignment: .leading, spacing: Spacing.space1) {
-          TextField(text: $form.name, prompt: Text("Coffee, milk, shawarma…", tableName: "Money")) { Text("Name", tableName: "Money") }
-            .accessibilityIdentifier(MoneyAccessibilityID.presetFormName)
+          MoneyFieldRow(label: Text("Name", tableName: "Money")) {
+            TextField(text: $form.name, prompt: Text("Coffee, milk, shawarma…", tableName: "Money")) { Text("Name", tableName: "Money") }
+              .accessibilityIdentifier(MoneyAccessibilityID.presetFormName)
+          }
           if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.presetFormNameIssue) }
         }
         MoneyAmountField(
@@ -99,8 +101,10 @@ private struct ExpensePresetFormFields: View {
           Text("Category", tableName: "Money")
         }
         .accessibilityIdentifier(MoneyAccessibilityID.presetFormCategory)
-        TextField(text: $form.merchant, prompt: Text("Optional", tableName: "Money")) { Text("Merchant", tableName: "Money") }
-          .accessibilityIdentifier(MoneyAccessibilityID.presetFormMerchant)
+        MoneyFieldRow(label: Text("Merchant", tableName: "Money")) {
+          TextField(text: $form.merchant, prompt: Text("Optional", tableName: "Money")) { Text("Merchant", tableName: "Money") }
+            .accessibilityIdentifier(MoneyAccessibilityID.presetFormMerchant)
+        }
       } footer: {
         if form.isEditing { Text("A preset keeps the currency it was made in.", tableName: "Money") }
       }
@@ -109,7 +113,7 @@ private struct ExpensePresetFormFields: View {
         Toggle(isOn: $form.asksQuantity) { Text("Ask how many", tableName: "Money") }
           .accessibilityIdentifier(MoneyAccessibilityID.presetFormAsksQuantity)
       } footer: {
-        Text("Tapping the preset asks how many to log first, for things you buy in numbers.", tableName: "Money")
+        Text("Tapping the preset asks how many to log first, for things you buy in numbers.", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
       }
       .disabled(form.isReadOnly)
     }
@@ -136,7 +140,7 @@ private struct ExpensePresetFormFields: View {
         .accessibilityIdentifier(MoneyAccessibilityID.presetFormSave)
       }
     }
-    .navigationBarBackButtonHidden(dismissGuard.hasUnsavedChanges)
+    .navigationBarBackButtonHidden()
     .shadowDismissGuard(
       $dismissGuard, title: Text("Discard your changes?", tableName: "Money"), discardTitle: Text("Discard", tableName: "Money"),
       keepEditingTitle: Text("Keep Editing", tableName: "Money"), onDiscard: { dismiss() }

@@ -24,16 +24,17 @@ struct ExpenseRowList: View {
   let rows: [ExpenseRow]
   let context: AccrueScreenContext
   let locale: Locale
+  var showsDate = true
   @State private var rateEntry: ExpenseRecord?
   @State private var refunding: ExpenseRecord?
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
-    VStack(spacing: 0) {
+    VStack(spacing: Spacing.space2) {
       ForEach(rows, id: \.expense.id) { row in
         let content = ExpenseRowContent(row, categoryName: { MoneyLabels.categoryName($0) }, locale: locale)
         let key = row.expense.id
-        let link = NavigationLink(value: AccrueRoute.money(.expense(row.expense.id))) { ExpenseRowView(content: content) }
+        let link = NavigationLink(value: AccrueRoute.money(.expense(row.expense.id))) { ExpenseRowView(content: content, showsDate: showsDate) }
           .buttonStyle(.plain)
           .accessibilityLabel(Text(verbatim: content.spoken))
           .accessibilityIdentifier(MoneyAccessibilityID.expenseRow(key))

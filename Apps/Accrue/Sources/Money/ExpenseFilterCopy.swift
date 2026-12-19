@@ -5,9 +5,9 @@ import Foundation
 enum ExpenseFilterCopy {
   static func sort(_ sort: ExpenseSort) -> String {
     switch sort {
-    case .newest: String(localized: "Newest first", table: "Money")
-    case .oldest: String(localized: "Oldest first", table: "Money")
-    case .largest: String(localized: "Largest first", table: "Money")
+    case .newest: String(localized: "Newest First", table: "Money")
+    case .oldest: String(localized: "Oldest First", table: "Money")
+    case .largest: String(localized: "Largest First", table: "Money")
     }
   }
 
