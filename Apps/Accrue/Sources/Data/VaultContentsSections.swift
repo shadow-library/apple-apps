@@ -27,7 +27,7 @@ struct VaultContentsSections: View {
           .accessibilityIdentifier(DataAccessibilityID.contentsItem(String(describing: item)))
         }
       } header: {
-        Text("What it holds", tableName: "Data")
+        Text("What it holds", tableName: "Data").foregroundStyle(ShadowColor.textSecondary)
       }
     }
   }

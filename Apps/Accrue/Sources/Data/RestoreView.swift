@@ -87,7 +87,7 @@ private struct PreviewSections: View {
         Text("By Shadow Accrue", tableName: "Data")
       }
     } header: {
-      Text("This export", tableName: "Data")
+      Text("This export", tableName: "Data").foregroundStyle(ShadowColor.textSecondary)
     }
     Section {
       LabeledContent {
@@ -108,7 +108,7 @@ private struct PreviewSections: View {
         }
       }
     } header: {
-      Text("Receipts", tableName: "Data")
+      Text("Receipts", tableName: "Data").foregroundStyle(ShadowColor.textSecondary)
     }
     VaultContentsSections(load: .loaded(preview.vaultContents))
   }

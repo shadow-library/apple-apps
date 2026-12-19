@@ -27,7 +27,7 @@ struct EnabledCurrenciesView: View {
             .accessibilityIdentifier(SettingsAccessibilityID.currenciesToggle(currency.code))
           }
         } footer: {
-          Text("Your home currency is always on. Spend in another currency keeps its own and converts to your home currency.", tableName: "Settings")
+          Text("Your home currency is always on. Spend in another currency keeps its own and converts to your home currency.", tableName: "Settings").listFooter()
         }
         if let error = model.failure(for: .currencies) {
           Section { ShadowValidationMessage(error.text, identifier: SettingsAccessibilityID.currenciesFailure) }

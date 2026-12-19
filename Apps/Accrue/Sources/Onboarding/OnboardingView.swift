@@ -48,6 +48,7 @@ struct OnboardingView: View {
         .frame(maxWidth: 640)
         .frame(maxWidth: .infinity)
       }
+      .scrollDismissesKeyboard(.immediately)
       .background(ShadowColor.surfaceApp)
       .navigationTitle(Text("Set Up", tableName: "Onboarding"))
       .shadowScreen(.root)

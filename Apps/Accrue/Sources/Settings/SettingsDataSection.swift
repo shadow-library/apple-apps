@@ -9,7 +9,7 @@ struct SettingsDataSection: View {
         .foregroundStyle(ShadowColor.textSecondary)
       DataSettingsRows()
     } header: {
-      Text("Data and privacy", tableName: "Settings")
+      Text("Data and privacy", tableName: "Settings").foregroundStyle(ShadowColor.textSecondary)
     }
   }
 }

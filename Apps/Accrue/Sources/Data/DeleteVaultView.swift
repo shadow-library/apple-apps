@@ -50,7 +50,7 @@ struct DeleteVaultView: View {
         guard let deletion else { return }
         Task { await model.delete { () throws(VaultDeletionError) in try await deletion.delete() } }
       } label: {
-        Text("Delete everything", tableName: "Data")
+        Text("Delete Everything", tableName: "Data")
       }
       .shadowDestructiveDialogAction()
       .accessibilityIdentifier(DataAccessibilityID.deleteDialogDelete)
@@ -112,10 +112,10 @@ struct DeleteVaultView: View {
       .accessibilityAddTraits(.isButton)
       .accessibilityIdentifier(DataAccessibilityID.deleteExportFirst)
     } header: {
-      Text("How it works", tableName: "Data")
+      Text("How it works", tableName: "Data").foregroundStyle(ShadowColor.textSecondary)
     } footer: {
       if !model.canContinue {
-        Text("Both statements need to be true before anything goes further.", tableName: "Data")
+        Text("Both statements need to be true before anything goes further.", tableName: "Data").listFooter()
       }
     }
   }
@@ -140,7 +140,7 @@ struct DeleteVaultView: View {
         typing = false
         model.askToDelete()
       } label: {
-        Text("Delete everything…", tableName: "Data")
+        Text("Delete Everything…", tableName: "Data")
       }
       .disabled(!model.canDelete || deletion == nil)
       .accessibilityIdentifier(DataAccessibilityID.deleteConfirm)
@@ -151,7 +151,7 @@ struct DeleteVaultView: View {
       }
       .accessibilityIdentifier(DataAccessibilityID.deleteStop)
     } header: {
-      Text("Confirm the deletion", tableName: "Data")
+      Text("Confirm the deletion", tableName: "Data").foregroundStyle(ShadowColor.textSecondary)
     }
   }
 
@@ -164,7 +164,7 @@ struct DeleteVaultView: View {
         title: Text("Turn off AI and reminders", tableName: "Data"),
         message: Text("If it is the answers or the reminders you want gone, both are switches rather than a deletion.", tableName: "Data"))
     } header: {
-      Text("Lighter options", tableName: "Data")
+      Text("Lighter options", tableName: "Data").foregroundStyle(ShadowColor.textSecondary)
     }
   }
 }
@@ -190,7 +190,7 @@ private struct DeleteVaultStays: View {
         title: Text("Archives you exported", tableName: "Data"),
         message: Text("They stay wherever you saved or shared them.", tableName: "Data"))
     } header: {
-      Text("What stays", tableName: "Data")
+      Text("What stays", tableName: "Data").foregroundStyle(ShadowColor.textSecondary)
     }
   }
 }

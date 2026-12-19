@@ -33,7 +33,7 @@ struct ExportView: View {
         .shadowFont(.footnote)
         .foregroundStyle(ShadowColor.textSecondary)
       } header: {
-        Text("Where the archive goes", tableName: "Data")
+        Text("Where the archive goes", tableName: "Data").foregroundStyle(ShadowColor.textSecondary)
       }
     }
     .navigationTitle(Text("Data Export", tableName: "Data"))
@@ -66,7 +66,7 @@ struct ExportView: View {
         prepareButton(Text("Try Again", tableName: "Data"), id: DataAccessibilityID.exportTryAgain)
       }
     } header: {
-      Text("Export Everything", tableName: "Data")
+      Text("Export everything", tableName: "Data").foregroundStyle(ShadowColor.textSecondary)
     }
   }
 

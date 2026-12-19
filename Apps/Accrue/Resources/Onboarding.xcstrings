@@ -320,17 +320,6 @@
         }
       }
     },
-    "Time Zone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Time Zone"
-          }
-        }
-      }
-    },
     "Try Again": {
       "extractionState": "manual",
       "localizations": {
@@ -609,6 +598,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start Using Shadow Accrue"
+          }
+        }
+      }
+    },
+    "Your time zone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your time zone"
           }
         }
       }

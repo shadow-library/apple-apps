@@ -40,7 +40,7 @@ struct OnboardingBasicsStep: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier(OnboardingAccessibilityID.basicsOtherCurrencies)
       }
-      OnboardingField(label: Text("Time Zone", tableName: "Onboarding"), helper: zoneHelper) {
+      OnboardingField(label: Text("Your time zone", tableName: "Onboarding"), helper: zoneHelper) {
         NavigationLink {
           TimeZoneList(selected: model.draft.timeZone, deviceZone: model.deviceZone) { identifier in
             model.draft.timeZone = identifier
@@ -94,7 +94,7 @@ struct OnboardingCurrencyList: View {
           .accessibilityIdentifier(OnboardingAccessibilityID.currencyOther(currency.code))
         }
       } footer: {
-        Text("Spend in another currency keeps its own and converts to your home currency.", tableName: "Onboarding")
+        Text("Spend in another currency keeps its own and converts to your home currency.", tableName: "Onboarding").listFooter()
       }
     }
     .navigationTitle(Text("Currencies", tableName: "Onboarding"))
@@ -157,7 +157,7 @@ struct OnboardingReadyStep: View {
             Text("Other currencies", tableName: "Onboarding"), Text(verbatim: draft.enabledCurrencies.dropFirst().map(\.code).joined(separator: ", ")),
             id: OnboardingAccessibilityID.readyOtherCurrencies)
         }
-        row(Text("Time Zone", tableName: "Onboarding"), Text(verbatim: SettingsCopy.zone(draft.timeZone)), id: OnboardingAccessibilityID.readyTimeZone)
+        row(Text("Your time zone", tableName: "Onboarding"), Text(verbatim: SettingsCopy.zone(draft.timeZone)), id: OnboardingAccessibilityID.readyTimeZone)
         row(Text("Home budget", tableName: "Onboarding"), budget, id: OnboardingAccessibilityID.readyHomeBudget)
       }
       Text("Subscriptions, trips, savings goals and receipts are all there whenever you first reach for them.", tableName: "Onboarding")

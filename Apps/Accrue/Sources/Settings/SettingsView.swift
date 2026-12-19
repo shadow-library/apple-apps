@@ -45,7 +45,7 @@ struct SettingsView: View {
         }
         .accessibilityIdentifier(SettingsAccessibilityID.rootAbout)
       } header: {
-        Text("About", tableName: "Settings")
+        Text("About", tableName: "Settings").foregroundStyle(ShadowColor.textSecondary)
       }
     }
     .navigationTitle(Text(AccrueDestination.settings.title))
@@ -63,11 +63,12 @@ struct SettingsView: View {
         Toggle(isOn: $enabled) { Text("Import bank messages", tableName: "Settings") }
           .accessibilityIdentifier(SettingsAccessibilityID.bankMessageToggle)
       } header: {
-        Text("Experimental features", tableName: "Settings")
+        Text("Experimental features", tableName: "Settings").foregroundStyle(ShadowColor.textSecondary)
       } footer: {
         Text(
           "Paste a supported bank alert in Expenses to review an expense. Shadow Accrue reads the message on this device and keeps only the expense you save.",
-          tableName: "Settings")
+          tableName: "Settings"
+        ).listFooter()
       }
     }
   }
@@ -82,7 +83,7 @@ private struct SettingsDemoSection: View {
         .foregroundStyle(ShadowColor.textSecondary)
       TryDemoButton().accessibilityIdentifier(SettingsAccessibilityID.rootTryDemo)
     } header: {
-      Text("Try the Demo", tableName: "Demo")
+      Text("Try the Demo", tableName: "Demo").foregroundStyle(ShadowColor.textSecondary)
     }
   }
 }
@@ -120,11 +121,12 @@ private struct SettingsMoneySection: View {
       }
       SettingsRatesRow()
     } header: {
-      Text("Money", tableName: "Settings")
+      Text("Money", tableName: "Settings").foregroundStyle(ShadowColor.textSecondary)
     } footer: {
       Text(
         "Your home currency is fixed when you set up, so the totals in your history stay comparable. Spend in another currency keeps its own and converts to this one.",
-        tableName: "Settings")
+        tableName: "Settings"
+      ).listFooter()
     }
   }
 
@@ -140,12 +142,12 @@ private struct SettingsMoneySection: View {
         LabeledContent {
           zone
         } label: {
-          Text("Time Zone", tableName: "Settings")
+          Text("Your time zone", tableName: "Settings")
         }
         help.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
     }
-    .accessibilityLabel(Text("Time Zone", tableName: "Settings"))
+    .accessibilityLabel(Text("Your time zone", tableName: "Settings"))
     .accessibilityValue(zone)
     .accessibilityHint(help)
     .accessibilityAddTraits(.isButton)

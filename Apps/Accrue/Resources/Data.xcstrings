@@ -144,28 +144,6 @@
         }
       }
     },
-    "Delete everything": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete everything"
-          }
-        }
-      }
-    },
-    "Delete everything…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete everything…"
-          }
-        }
-      }
-    },
     "Delete Your Data": {
       "extractionState": "manual",
       "localizations": {
@@ -294,17 +272,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Export and keep your data"
-          }
-        }
-      }
-    },
-    "Export Everything": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Export Everything"
           }
         }
       }
@@ -1174,6 +1141,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "I understand my expenses, budgets, subscriptions and savings are erased from this device permanently and cannot be restored from it."
+          }
+        }
+      }
+    },
+    "Export everything": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export everything"
+          }
+        }
+      }
+    },
+    "Delete Everything": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Everything"
+          }
+        }
+      }
+    },
+    "Delete Everything…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Everything…"
           }
         }
       }
