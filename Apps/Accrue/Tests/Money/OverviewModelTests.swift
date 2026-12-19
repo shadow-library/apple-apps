@@ -62,7 +62,7 @@ struct OverviewModelTests {
     #expect(Set(listing.rows.items.compactMap(\.expense.note)) == ["Before", "While away"])
   }
 
-  @Test("should show nothing to total before the vault has a base currency")
+  @Test("should show nothing to total before the vault has a home currency")
   func waitsForABaseCurrency() async throws {
     let context = try await MoneyFixture.context(home: nil)
     let model = OverviewModel(context: context)
@@ -236,8 +236,8 @@ struct OverviewModelTests {
     form.nextDue = TestClock.day(3)
     #expect(await form.save() != nil)
     let model = OverviewModel(context: context)
-    let running = Task { await model.run() }
-    defer { running.cancel() }
+    let running = [Task { await model.run() }, Task { await model.subscriptions.run() }]
+    defer { for task in running { task.cancel() } }
 
     let overview = try #require(try await MoneyFixture.loaded(model.overview, "the overview") { $0?.subscriptions.activeCount == 1 })
     _ = try await MoneyFixture.loaded(model.subscriptions.overview, "the subscriptions") { $0?.items.count == 1 }

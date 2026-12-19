@@ -7,7 +7,7 @@
   /// Debug builds only: under a UI test, onboarding's "Restore from an Export…" hands `RestoreModel` an archive the app exports from a seeded scenario into
   /// its own temporary folder, since a flow cannot drive the system's file picker.
   nonisolated enum AccrueUITestRestoreSource {
-    static let scenario = AccrueUITestScenario.everythingDefault
+    static let scenario = AccrueUITestScenario.moneyHistory
 
     static var directory: URL {
       FileManager.default.temporaryDirectory.appending(path: "\(AppIdentity.accrue.id)\(UITestMode.defaultsSuffix).restore-source", directoryHint: .isDirectory)

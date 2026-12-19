@@ -58,10 +58,13 @@ struct RestoreTests {
     let runtimes = target.runtimes
     model.syncSettled = { await RestoreModel.settled(runtimes) }
 
-    await model.refresh()
-    #expect(model.isOffered, "sync is up to date with storage that brought nothing")
+    try await TestClock.until("sync is up to date with storage that brought nothing") {
+      await model.refresh()
+      return model.isOffered
+    }
     await model.picked(.success(archive.url))
-    #expect(try await model.confirm())
+    try await TestClock.until("sync is settled for the restore") { await RestoreModel.settled(runtimes) }
+    #expect(await model.confirm())
 
     try await TestClock.until("the restored store is uploaded") { try await AccrueSyncWorld.isUploaded(restored.store) }
   }

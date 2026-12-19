@@ -27,7 +27,8 @@ struct AccrueExporterTests {
     #expect(decoded == file)
     #expect(file.format == "com.shadow.apps.accrue.export" && file.version == 1 && file.registryVersion == AccrueSchema.version)
     #expect(file.generatedAt == "1970-01-01T00:00:00.000Z")
-    #expect(Set(file.kinds.map(\.kind)) == Set(AccrueKind.allCases.map(\.entityKind.rawValue)), "every kind of the vault, sync's bookkeeping left out")
+    #expect(
+      Set(file.kinds.map(\.kind)) == Set(AccrueSchema.registry.schemas.map(\.kind.rawValue).filter { !$0.hasPrefix("_") }), "every kind of the vault, sync's bookkeeping left out")
     let expense = try #require(entries(of: "ac_expense", in: decoded).first { $0.key == fill.expense.uuidString.lowercased() })
     #expect(expense.fields?["amount_minor"] == .int(DataWorld.amountMinor))
     let removed = try #require(entries(of: "ac_expense", in: decoded).first { $0.key == fill.removedExpense.uuidString.lowercased() })

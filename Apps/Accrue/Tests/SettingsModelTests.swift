@@ -66,7 +66,7 @@ struct SettingsModelTests {
 
     await model.setHomeCurrency(gbp)
 
-    #expect(try await world.record() == AccountSettingsRecord(defaultCurrency: gbp, enabledCurrencies: [gbp], timeZone: "UTC"))
+    #expect(try await world.record() == AccountSettingsRecord(defaultCurrency: gbp, enabledCurrencies: [gbp], timeZone: TestClock.utc.identifier))
     #expect(try await world.homeBudget()?.currency == gbp)
     try await until("the saved currency") { model.account != nil }
 
