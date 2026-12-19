@@ -134,7 +134,9 @@ final class AskModel {
   private func apply(_ read: AskMainRead, isCurrent: () -> Bool = { true }) async throws {
     let results = try await InsightResults.listing(in: context.store)
     guard isCurrent() else { return }
-    board = .loaded(AskBoard(requests: read.listing.requests, results: results, schedule: read.schedule))
+    let next = AskBoard(requests: read.listing.requests, results: results, schedule: read.schedule)
+    if notice == .queued, next.active == nil, !next.results.isEmpty { notice = nil }
+    board = .loaded(next)
     rereadWhenALeaseLapses(read.listing.changesAt)
     await refreshSpend()
   }

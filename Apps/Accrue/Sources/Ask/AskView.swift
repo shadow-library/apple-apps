@@ -80,8 +80,8 @@ struct AskScreen: View {
         AskComposer(model: model)
         if let notice = model.notice { AskNoticeView(notice: notice) { model.notice = nil } }
         if let active = board.active { AskActiveCard(request: active, model: model) }
-        if let spend = model.spend { AskSpendCard(spend: spend) }
         ForEach(board.results, id: \.id) { result in AskResultCard(result: result, request: board.request(for: result)) }
+        if let spend = model.spend { AskSpendCard(spend: spend) }
         if !board.requests.isEmpty { AskHistoryCard(requests: board.requests) }
         AskScheduleCard(schedule: board.schedule, model: model)
         AskGuidance()
