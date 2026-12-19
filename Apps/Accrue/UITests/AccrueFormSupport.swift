@@ -8,16 +8,22 @@ extension FlowContext {
     try type(text, into: identifier, file: file, line: line)
   }
 
-  /// A click on the Mac puts the caret where it lands, so the Mac selects the whole field first.
+  /// A tap puts the caret where it lands: the Mac selects the whole field first, and the phone taps at a trailing-aligned text's end, again if iOS put the caret before it.
   func clearAndEnter(_ text: String, into identifier: String, file: StaticString = #filePath, line: UInt = #line) throws {
     let field = try reveal(identifier, file: file, line: line)
-    try tap(identifier, file: file, line: line)
     #if os(macOS)
+      try tap(identifier, file: file, line: line)
       field.typeKey("a", modifierFlags: .command)
       field.typeText(text)
     #else
       let typed = (field.value as? String) ?? ""
-      field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count + 2) + text)
+      for _ in 0..<3 {
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count + 2))
+        let left = (field.value as? String) ?? ""
+        if left.isEmpty || left == field.placeholderValue { break }
+      }
+      field.typeText(text)
     #endif
   }
 

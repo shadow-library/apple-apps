@@ -105,7 +105,7 @@ extension FlowContext {
   fileprivate func dismissOnboardingKeyboard(file: StaticString = #filePath, line: UInt = #line) throws {
     guard app.keyboards.firstMatch.exists else { return }
     #if os(iOS)
-      element(OnboardingAccessibilityID.headerTitle).swipeDown()
+      app.scrollViews.firstMatch.swipeDown()
     #endif
     guard app.keyboards.firstMatch.waitForNonExistence(timeout: 5) else { throw FlowExpectationFailure("The keyboard stayed up", file: file, line: line) }
   }

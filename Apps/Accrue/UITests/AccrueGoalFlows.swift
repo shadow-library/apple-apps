@@ -94,6 +94,9 @@ nonisolated final class AccrueGoalFlows: XCTestCase {
     ).run(in: self)
   }
 
+  /// Xcode's accessibility audit crashes testmanagerd on this scenario's Savings screen, every run; other flows audit Savings.
+  private static let savingsAudit = StepAudit.skip
+
   @MainActor
   func testShouldBuyAGoalAfterCoolingOff() throws {
     let bike = ScenarioRecord.id(.goal, "goal-ready", "bike")
@@ -103,7 +106,7 @@ nonisolated final class AccrueGoalFlows: XCTestCase {
       id: "accrue.goals.bought", title: "A goal named on an expense after the cooling-off is marked bought", app: "Accrue",
       tags: ["money", "goals"], launch: AccrueLaunch.goalReady, coverageExemptions: .datePickerParts,
       steps: [
-        Step("Read savings", expected: "Savings show what the closed months left, less what the bike's purchase drew.") { context in
+        Step("Read savings", expected: "Savings show what the closed months left, less what the bike's purchase drew.", audit: Self.savingsAudit) { context in
           try context.open(.savings)
         } assertions: { context in
           savings.text = try context.labelText(of: MoneyAccessibilityID.savingsStanding)
@@ -132,7 +135,7 @@ nonisolated final class AccrueGoalFlows: XCTestCase {
         } assertions: { context in
           try context.expectLabel(MoneyAccessibilityID.goalProgress, contains: ["€104.00"])
         },
-        Step("Read savings again", expected: "Marking a goal bought moves no money: savings are what they were.") { context in
+        Step("Read savings again", expected: "Marking a goal bought moves no money: savings are what they were.", audit: Self.savingsAudit) { context in
           try context.open(.savings)
         } assertions: { context in
           try context.expectChange(of: MoneyAccessibilityID.savingsStanding, from: savings.text, by: 0)

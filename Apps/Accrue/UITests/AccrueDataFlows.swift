@@ -59,7 +59,7 @@ nonisolated final class AccrueDataFlows: XCTestCase {
         } assertions: { context in
           XCTAssertFalse(context.element(DataAccessibilityID.deleteContinue).isEnabled, "Continue waits for both statements")
         },
-        Step("Tick both statements and continue", expected: "The typed-word confirmation appears, with Delete everything disabled.") { context in
+        Step("Tick both statements and continue", expected: "The typed-word confirmation appears, with Delete Everything disabled.") { context in
           try context.flip(DataAccessibilityID.deleteAcknowledge("permanent"))
           XCTAssertFalse(context.element(DataAccessibilityID.deleteContinue).isEnabled, "one statement is not enough")
           try context.flip(DataAccessibilityID.deleteAcknowledge("exported"))
@@ -68,7 +68,7 @@ nonisolated final class AccrueDataFlows: XCTestCase {
         } assertions: { context in
           XCTAssertFalse(context.element(DataAccessibilityID.deleteConfirm).isEnabled, "nothing is typed yet")
         },
-        Step("Type most of the word", expected: "Delete everything stays disabled while the word is incomplete.") { context in
+        Step("Type most of the word", expected: "Delete Everything stays disabled while the word is incomplete.") { context in
           try context.type(String(Self.typedWord.dropLast()), into: DataAccessibilityID.deleteTyped)
         } assertions: { context in
           XCTAssertFalse(context.element(DataAccessibilityID.deleteConfirm).isEnabled, "an incomplete word does not confirm")
@@ -135,14 +135,16 @@ nonisolated final class AccrueDataFlows: XCTestCase {
           try context.requirePresent(OnboardingAccessibilityID.welcomeRestore, because: "cancelling restores nothing")
           try context.requirePresent(OnboardingAccessibilityID.welcomeTitle, because: "the vault is still empty")
         },
-        Step("Restore the export", expected: "The records come back, onboarding gives way to the app and Budgets lists the restored budgets.") { context in
+        Step("Restore the export", expected: "The records come back, onboarding gives way to the app, and Budgets and Savings show the restored months.") { context in
           try context.tap(OnboardingAccessibilityID.welcomeRestore)
           try context.tap(DataAccessibilityID.restoreConfirm)
           try context.waitForAbsence(OnboardingAccessibilityID.welcomeRestore)
           try context.open(.budgets)
         } assertions: { context in
           try context.expectLabel(MoneyAccessibilityID.budgetRow(ScenarioRecord.home), contains: ["€1,500.00"])
-          try context.expectLabel(MoneyAccessibilityID.budgetRow(ScenarioRecord.id(.budget, "everything-default", "kroner")), contains: ["Danish kroner", "DKK 4,000.00"])
+          try context.expectLabel(MoneyAccessibilityID.budgetRow(ScenarioRecord.id(.budget, "money-history", "trip")), contains: ["Copenhagen weekend"])
+          try context.open(.savings)
+          try context.expectLabel(MoneyAccessibilityID.savingsStanding, contains: ["€584.00"])
           try context.requireAbsent(OnboardingAccessibilityID.welcomeTitle, because: "the vault holds the export, and this device was welcomed")
           try context.requireAbsent(DataAccessibilityID.restoreFailed, because: "the restore finished")
         },

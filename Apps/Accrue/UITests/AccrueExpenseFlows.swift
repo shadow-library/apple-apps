@@ -64,7 +64,7 @@ nonisolated final class AccrueExpenseFlows: XCTestCase {
           try context.expectLabel(MoneyAccessibilityID.expensesSummary, contains: ["€32.00"], excludes: ["DKK"])
         },
         Step("Remove the chip", expected: "Every expense is counted again.") { context in
-          try context.press(MoneyAccessibilityID.expensesChip("category-pets"))
+          try context.removeChip("category-pets")
         } assertions: { context in
           try context.waitForAbsence(MoneyAccessibilityID.expensesChip("category-pets"))
           try context.expectLabel(MoneyAccessibilityID.expensesSummary, contains: ["€5,627.50", "DKK 522.00"])
@@ -105,7 +105,7 @@ nonisolated final class AccrueExpenseFlows: XCTestCase {
           try context.expectLabel(MoneyAccessibilityID.expensesSummary, contains: ["€537.50", "DKK 522.00"])
         },
         Step("Remove the dates", expected: "The earlier months are counted too.") { context in
-          try context.press(MoneyAccessibilityID.expensesChip("dates"))
+          try context.removeChip("dates")
         } assertions: { context in
           try context.expectLabel(MoneyAccessibilityID.expensesSummary, contains: ["€5,627.50"])
         },
@@ -174,5 +174,12 @@ extension FlowContext {
     try choose()
     try tap(MoneyAccessibilityID.expenseFiltersApply, file: file, line: line)
     try waitForAbsence(MoneyAccessibilityID.expenseFiltersApply, file: file, line: line)
+  }
+}
+
+extension FlowContext {
+  /// Only a chip's cross removes it, under the id its tag derives from the chip's own.
+  fileprivate func removeChip(_ chip: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    try press("\(MoneyAccessibilityID.expensesChip(chip)).remove", file: file, line: line)
   }
 }

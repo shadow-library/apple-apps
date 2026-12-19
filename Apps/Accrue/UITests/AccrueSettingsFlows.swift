@@ -48,15 +48,15 @@ nonisolated final class AccrueSettingsFlows: XCTestCase {
           try context.reveal(SettingsAccessibilityID.moneyFetchRates)
           try context.requireValue(SettingsAccessibilityID.moneyFetchRates, before == "1" ? "0" : "1", because: "the switch was flipped")
         },
-        Step("Turn reminders on", expected: "The choice stays on after the screen is left and opened again.") { context in
+        Step("Turn reminders off", expected: "An iPhone reminds until told otherwise, and the choice stays off after the screen is left and opened again.") { context in
           try context.press(SettingsAccessibilityID.rootReminders)
-          try context.requireValue(RemindersAccessibilityID.settingsToggle, "0", because: "reminders are off until the owner turns them on")
+          try context.requireValue(RemindersAccessibilityID.settingsToggle, "1", because: "an iPhone reminds unless it is turned off here")
           try context.flip(RemindersAccessibilityID.settingsToggle)
-          try context.requireValue(RemindersAccessibilityID.settingsToggle, "1", because: "reminders were turned on")
+          try context.requireValue(RemindersAccessibilityID.settingsToggle, "0", because: "reminders were turned off")
           try context.goBack()
           try context.press(SettingsAccessibilityID.rootReminders)
         } assertions: { context in
-          try context.requireValue(RemindersAccessibilityID.settingsToggle, "1", because: "the choice belongs to this device")
+          try context.requireValue(RemindersAccessibilityID.settingsToggle, "0", because: "the choice belongs to this device")
         },
       ]
     ).run(in: self)
