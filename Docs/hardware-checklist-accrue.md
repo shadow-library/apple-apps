@@ -37,7 +37,7 @@ type (see `release-checklist.md`), and two devices on one Apple Account.
 | # | Step | Expected | Result |
 | - | ---- | -------- | ------ |
 | 2.1 | Launch, read the welcome, tap Try the Demo, then Leave Demo. | The demo opens sample months; leaving returns to setup with nothing kept. | |
-| 2.2 | Set up: home currency, another currency, time zone, a monthly limit. | Overview opens with Home at that limit. | |
+| 2.2 | Set up: a currency, time zone, a monthly limit. | Overview opens with that currency's budget at that limit. | |
 | 2.3 | Relaunch. | Setup does not come back. | |
 
 ## 3. Money

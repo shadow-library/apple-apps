@@ -6,9 +6,7 @@ Catalog uses no listed API and ships none.
 
 The three manifests (Novel Forge, Accrue, Reader) set `NSPrivacyTracking` to false with no tracking domains and leave `NSPrivacyCollectedDataTypes` empty: the developer collects
 nothing. Writing and model requests go only to the provider the owner configured, under the owner's key, and the vault syncs only to a location the
-owner chose. Accrue also asks Frankfurter (`api.frankfurter.dev`) for the European Central Bank's daily exchange rates while "Fetch exchange
-rates" is on, sending only currency codes and a date under a generic user agent; that is neither tracking nor a tracking domain, so it adds no `NSPrivacyTrackingDomains`
-entry, and `URLSession` is not a required-reason API. Reader asks only the catalogs the owner added for their static files (`api.github.com` for one kept in a GitHub repository), with a generic user agent
+owner chose. Reader asks only the catalogs the owner added for their static files (`api.github.com` for one kept in a GitHub repository), with a generic user agent
 and language, no device details and, for a private catalog, that catalog's own token or a signature made with its S3 keys; a catalog is the owner's choice of source, not a tracking
 domain, so it adds none either. The App Privacy answers in App Store Connect are the owner's to give and must agree with
 these files.

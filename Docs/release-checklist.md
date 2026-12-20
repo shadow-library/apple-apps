@@ -88,10 +88,6 @@ what the apps do:
   the text of a receipt, and expenses, budgets, subscriptions and savings goals, under two consents. Whether a provider the owner signs up with themselves counts as the
   developer's third-party partner is the question the labels turn on.
 - Sync goes, encrypted on the device, to the storage the owner chose (their iCloud private database, an S3 bucket or a local folder).
-- Shadow Accrue asks Frankfurter (`api.frankfurter.dev`, which serves the European Central Bank's reference rates and needs no key) for the daily rate of
-  each foreign currency the owner spends in, while the per-device setting "Fetch exchange rates" is on (the default). A request carries only
-  currency codes and a date, with a generic user agent and language; Frankfurter sees the device's network address, as any website does. It is not tracking and no data is linked to the
-  owner, but the dates and currencies can hint at travel; decide whether the labels mention it.
 - Share Diagnostics hands a zip to the share sheet only when the owner taps it; it holds counts, flags, codes and scrubbed log lines, never content
   or keys. If the owner asks people to send it to a support address, decide whether that is collection.
 
@@ -185,8 +181,7 @@ None blocks a TestFlight build; each changes what a reviewer or a first owner ma
 - The Novel Forge app tests cover an isolated draft's summary only while unrestricted writing is unavailable (`AmendSummarizeTests`); add the
   counterpart under `.enabled(if: UnrestrictedWriting.isAvailable)` before an unrestricted build.
 - The known follow-ups of [`hardware-checklist-phase8.md`](hardware-checklist-phase8.md) and
-  [`hardware-checklist-accrue.md`](hardware-checklist-accrue.md), of which these touch a first owner most: the home currency can be replaced by a
-  later write from another device set up on its own; a job run iOS gave no background time keeps its lease up to 6 minutes after the app is
+  [`hardware-checklist-accrue.md`](hardware-checklist-accrue.md), of which this touches a first owner most: a job run iOS gave no background time keeps its lease up to 6 minutes after the app is
   suspended.
 
 ## 5. Shadow Reader

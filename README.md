@@ -30,7 +30,7 @@ Apps/                         one folder per app, each with its own Project.swif
   Reader/                     Shadow Reader for iPhone, iPad and Mac (`.phoneAndMac`): Library, Updates, Browse, Search, Settings and the reading screen
 Packages/
   ShadowKit/                  the shared Swift package (one library product per module), with the app shell every app reuses (`ShadowAppShell`)
-  AccrueKit/                  Shadow Accrue's core (`AccrueCore`): expenses, budgets, subscriptions, savings, exchange rates, Ask; no UI
+  AccrueKit/                  Shadow Accrue's core (`AccrueCore`): expenses, budgets, subscriptions, savings, expense import, Ask; no UI
   NovelForgeKit/              Novel Forge's core (`NovelForgeCore`): domain rules, pipelines, retrieval; no UI
   ReaderKit/                  Shadow Reader's core (`ReaderCore`): records, `.shadownovel` import, reading logic, search, catalog client, updates, read models; no UI
 Scripts/catalog/              the Bun catalog publisher and checker for Shadow Reader (`mise run catalog:*`)
@@ -386,9 +386,10 @@ A vault that cannot be opened before the device's first unlock (`FirstUnlockProb
 
 `Packages/AccrueKit` holds the core (`AccrueCore`, no UI) and `Apps/Accrue` the app for iPhone, iPad and Mac. It began as the money half of Memoir, whose last version is on the `archive/memoir` branch; it reads none of Memoir's data.
 
-- **Store.** One `VaultStore` of plain records under `AccrueSchema` (version 1): account settings, categories, expenses, subscriptions and their cycles, budgets with limits by month, budget closes, savings deposits, goals, presets, exchange rates and Ask's questions and answers. Every write goes through one of the core's writers inside `AccrueWriter.write`, which passes the `EditMoment`: the instant and the account's day in its own time zone.
-- **Money.** Amounts are Int64 minor units with checked arithmetic and an ISO 4217 exponent table (`ISO4217`). `HomeConversion` converts exactly from the rate's decimal text and rounds half up. An expense keeps its own currency; totals are in the home currency, which is fixed at setup. Rates come from Frankfurter (`AccrueRates`, European Central Bank, off with "Fetch exchange rates") or from the owner.
-- **Budgets and savings.** An expense counts in one budget, chosen by the owner or by the assignment rules. When a period ends, `BudgetPeriodCloser` closes it through `BudgetCloses`: what the budget left unspent becomes a savings deposit, once, whichever device gets there first. Goals fill from savings in order.
+- **Store.** One `VaultStore` of plain records under `AccrueSchema` (version 1): account settings, categories, expenses, subscriptions and their cycles, budgets with limits by month, budget closes, savings deposits, goals, presets and Ask's questions and answers. Every write goes through one of the core's writers inside `AccrueWriter.write`, which passes the `EditMoment`: the instant and the account's day in its own time zone.
+- **Money.** Amounts are Int64 minor units with checked arithmetic and an ISO 4217 exponent table (`ISO4217`). Nothing is converted and no total mixes currencies: a budget is in the currency of the account the money leaves, and an expense is logged, as that account was charged, in a currency a budget counts on its date. Overview, Savings and the lists show one currency at a time or each on its own.
+- **Import.** `ExpenseImporter` reads the JSON file a coding agent makes from the owner's statements ([`Docs/accrue-expense-import.md`](Docs/accrue-expense-import.md)): the app hands out the instructions, shows what a file holds before writing, skips what it already has and can undo the import.
+- **Budgets and savings.** A currency has at most one monthly budget, and trips have their own. An expense counts in one budget of its currency, chosen by the owner or by the assignment rules. When a period ends, `BudgetPeriodCloser` closes it through `BudgetCloses`: what the budget left unspent becomes a savings deposit, once, whichever device gets there first. Each currency has its own savings, and goals fill from them in order.
 - **Days.** `AccountDays` streams the account's day and yields again at its midnight, on a time zone change and on a clock change; every screen that depends on today observes it.
 - **Navigation.** An iPhone shows five tabs (Overview, Expenses, Budgets, Subscriptions, Savings) with Categories, Presets, Ask and Settings reached from them, and the quick-add bar (Add Expense and the first presets) above the tab bar at a tab's root. An iPad and a Mac show every destination in a sidebar. `AccrueNavigator` keeps the place when the layout changes.
 - **AI.** Receipt reading sends the text recognized on the device, never the photo. Ask answers one question at a time, or one standing question a night, from expenses, merchants, budgets, subscriptions and goals; notes and receipts are never sent. Each has its own consent.
@@ -579,7 +580,7 @@ Run it with `mise run uitest -- --app Example --device phone`. Three things to k
 
 Novel Forge, Accrue and Reader each ship `Resources/PrivacyInfo.xcprivacy`: no tracking, no tracking domains, no collected data types, and the
 required-reason APIs their own code and the statically linked ShadowKit, NovelForgeKit, AccrueKit and ReaderKit call (UserDefaults CA92.1 and FileTimestamp
-3B52.1 in all three, DiskSpace E174.1 in Reader for the free space an update needs). GRDB brings its own manifest in `GRDB_GRDB.bundle`. Accrue's exchange-rate requests to Frankfurter and Reader's requests to the catalogs the owner added are not tracking and add no tracking domain. A new call to a listed API
+3B52.1 in all three, DiskSpace E174.1 in Reader for the free space an update needs). GRDB brings its own manifest in `GRDB_GRDB.bundle`. Reader's requests to the catalogs the owner added are not tracking and add no tracking domain. A new call to a listed API
 needs an entry in the manifest of every app that links it; `mise run privacy:check` finds the gap. Reasons, evidence and the guard's limits are in
 [`Docs/privacy-manifests.md`](Docs/privacy-manifests.md).
 
