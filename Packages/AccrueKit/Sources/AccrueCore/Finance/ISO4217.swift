@@ -1,5 +1,5 @@
 /// ISO 4217 currencies with minor units and their exponent: the number of decimal places a minor-unit amount carries. Funds and metals without minor
-/// units (XAU, XDR, XTS, XXX, ...) are left out. Codes withdrawn recently (ANG, BGN, CUC, HRK, SLL, ZWL) stay so old expenses still convert.
+/// units (XAU, XDR, XTS, XXX, ...) are left out. Codes withdrawn recently (ANG, BGN, CUC, HRK, SLL, ZWL) stay so old expenses still read.
 public enum ISO4217 {
   public static let exponents: [String: Int] = {
     var table = [String: Int]()

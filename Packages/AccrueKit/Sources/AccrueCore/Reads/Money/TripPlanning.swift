@@ -10,7 +10,7 @@ public struct TripLimitSuggestion: Sendable, Hashable {
   public let limitMinor: Int64
 }
 
-/// What planning a trip starts from: whether to offer it, the days and currency a new trip starts with, and the limit the last trip suggests.
+/// What planning a trip starts from: whether to offer it, the days a new trip starts with, and the limit the last trip suggests.
 public enum TripPlanning {
   /// A trip starting within this many days, or one under way, is already planned.
   public static let horizonDays = 30
@@ -32,13 +32,6 @@ public enum TripPlanning {
   public static func defaultDates(today: LocalDate) -> DateSpan? {
     guard let first = today.adding(days: 1), let last = first.adding(days: defaultDays - 1) else { return nil }
     return DateSpan(start: first, end: last)
-  }
-
-  /// The first offered currency other than the one most used in the 30 days up to `today` (home when nothing was), so a trip starts away from home;
-  /// home when every offered currency is that one.
-  public static func currency(_ defaults: ExpenseDefaults, today: LocalDate, offered: [CurrencyCode]) -> CurrencyCode {
-    let usual = defaults.mostUsed(through: today) ?? defaults.home
-    return offered.first { $0 != usual } ?? defaults.home
   }
 
   /// Nil without an ended trip in `currency` that counted an expense, for dates that do not read, or for a limit past what a budget may hold.

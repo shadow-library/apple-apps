@@ -71,13 +71,13 @@ public struct StagedAmount: Hashable, Sendable, StoredValue {
 }
 
 /// A named spending limit in its own currency. The currency and the day it was created are written once; the name, the limit, a raise staged for a
-/// later period and the owner's one-off threshold are registers. The name and the limit may be absent, so a device that only makes sure Home exists
-/// writes no register that could undo a limit another device set. `reducesForTrips` (a monthly budget's limit shrinks by the share of a month's days on a
-/// trip, `BudgetLimit`) is written only while on and read as off when absent, so making sure Home exists never turns it off.
+/// later period and the owner's one-off threshold are registers. A monthly budget may go without a name or a limit. `reducesForTrips` (a monthly budget's limit shrinks by the share of a month's days on a
+/// trip, `BudgetLimit`) is written only while on and read as off when absent.
 public struct BudgetRecord: IdentifiedRecord, RemovableAccrueRecord, Hashable {
   public static let kind = AccrueKind.budget
-  public static let homeIDDomain = "com.shadow.library.accruecore.home-budget"
-  public static let homeID = derivedID(homeIDDomain, "home")
+  public static let monthlyIDDomain = "com.shadow.library.accruecore.monthly-budget"
+
+  public static func monthlyID(for currency: CurrencyCode) -> UUID { derivedID(monthlyIDDomain, currency.code) }
 
   public let id: UUID
   public var name: String?
@@ -113,8 +113,6 @@ public struct BudgetRecord: IdentifiedRecord, RemovableAccrueRecord, Hashable {
       stagedOneOff: try reader.optional(.stagedOneOff), createdOn: try reader.required(.createdOn), reducesForTrips: try reader.optional(.reducesForTrips) ?? false)
   }
 
-  public var isHome: Bool { id == Self.homeID }
-
   public var members: RecordMembers<BudgetField> {
     var members = RecordMembers<BudgetField>()
     members.put(.name, name)
@@ -140,27 +138,22 @@ public struct PeriodCloseKey: Sendable, Hashable {
   }
 }
 
-/// What a budget's close put into savings, in the home currency (zero when it put nothing in), with the rate a foreign budget converted at, and the
-/// period's spending, limit and median single expense (nil without a positive one) in the budget's currency as the close judged them, which every later
-/// read of the period takes instead of the expenses as they stand.
+/// What a budget's close put into savings (zero when it put nothing in), and the period's spending, limit and median single expense (nil without a
+/// positive one) as the close judged them, all in the budget's currency, which every later read of the period takes instead of the expenses as they
+/// stand.
 public struct PeriodClose: Hashable, Sendable, StoredValue {
   public let depositedMinor: Int64
   public let currency: CurrencyCode
-  /// The price of one unit of the budget's currency in home that converted the deposit: the newest recorded on or before `closedOn`; nil for a budget in
-  /// the home currency or a close that deposited nothing.
-  public let rate: DecimalText?
   public let closedOn: LocalDate
   public let spentMinor: Int64
   public let limitMinor: Int64?
   public let medianExpenseMinor: Int64?
 
   public init(
-    depositedMinor: Int64, currency: CurrencyCode, rate: DecimalText? = nil, closedOn: LocalDate, spentMinor: Int64, limitMinor: Int64?,
-    medianExpenseMinor: Int64?
+    depositedMinor: Int64, currency: CurrencyCode, closedOn: LocalDate, spentMinor: Int64, limitMinor: Int64?, medianExpenseMinor: Int64?
   ) {
     self.depositedMinor = depositedMinor
     self.currency = currency
-    self.rate = rate
     self.closedOn = closedOn
     self.spentMinor = spentMinor
     self.limitMinor = limitMinor
@@ -173,7 +166,7 @@ public struct PeriodClose: Hashable, Sendable, StoredValue {
         stored,
         { reader throws(AccrueUnreadable) in
           PeriodClose(
-            depositedMinor: try reader.required(.depositedMinor), currency: try reader.required(.currency), rate: try reader.optional(.rate),
+            depositedMinor: try reader.required(.depositedMinor), currency: try reader.required(.currency),
             closedOn: try reader.required(.closedOn), spentMinor: try reader.required(.spentMinor),
             limitMinor: try reader.optional(.limitMinor), medianExpenseMinor: try reader.optional(.medianExpenseMinor))
         })
@@ -185,7 +178,6 @@ public struct PeriodClose: Hashable, Sendable, StoredValue {
     var members = RecordMembers<PeriodCloseMember>()
     members.put(.depositedMinor, depositedMinor)
     members.put(.currency, currency)
-    members.put(.rate, rate)
     members.put(.closedOn, closedOn)
     members.put(.spentMinor, spentMinor)
     members.put(.limitMinor, limitMinor)
@@ -230,7 +222,7 @@ public enum SavingsGoalState: String, CaseIterable, Hashable, Sendable {
   case abandoned
 }
 
-/// Something the owner saves towards, in the home currency, which is written once with the day the goal was created.
+/// Something the owner saves towards out of the savings in one currency, which is written once with the day the goal was created.
 public struct SavingsGoalRecord: IdentifiedRecord, RemovableAccrueRecord, Hashable {
   public static let kind = AccrueKind.savingsGoal
 

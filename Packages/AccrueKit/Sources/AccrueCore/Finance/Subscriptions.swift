@@ -114,7 +114,8 @@ public enum SubscriptionCycles {
     }
     _ = try BillingTerms(subscription)
     guard existing == nil else { return nil }
-    let written = try self.expense(for: confirmation, of: subscription, loggedAtMillis: loggedAtMillis).capturingVaultRate(from: transaction)
+    guard try Budgets.live(in: transaction).currencies.contains(subscription.currency) else { throw .currencyNotBudgeted(subscription.currency) }
+    let written = self.expense(for: confirmation, of: subscription, loggedAtMillis: loggedAtMillis)
     do throws(AccrueRecordError) {
       try written.createKeepingRemovalAndEdits(in: &transaction)
     } catch {

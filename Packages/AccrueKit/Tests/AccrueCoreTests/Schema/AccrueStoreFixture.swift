@@ -36,11 +36,6 @@ enum AccrueStoreFixture {
     return date
   }
 
-  static func decimal(_ text: String) throws -> DecimalText {
-    guard let value = DecimalText(text) else { throw AccrueFixtureError(description: "\(text) is not a canonical decimal") }
-    return value
-  }
-
   static func currency(_ text: String) throws -> CurrencyCode {
     guard let code = CurrencyCode(text) else { throw AccrueFixtureError(description: "\(text) is not a currency code") }
     return code

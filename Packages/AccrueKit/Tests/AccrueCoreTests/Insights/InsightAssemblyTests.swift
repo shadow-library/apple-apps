@@ -36,19 +36,19 @@ struct InsightAssemblyTests {
   @Test func shouldDescribeEachExpenseWithItsAmountsAsDecimals() async throws {
     let assembly = try await assemble(try InsightHarness.records())
     let expenses = try rows("expenses", in: assembly)
-    let home = HomeBudget.id.lowercasedString
+    let main = MoneyReadsFixture.mainID.lowercasedString
     #expect(
       expenses.map(\.jsonText) == [
-        #"{"date":"2026-11-19","amount":"12.50","currency":"USD","homeAmount":null,"categoryId":"food","category":"food","merchant":null,"budgetId":"\#(home)"}"#,
-        #"{"date":"2026-11-20","amount":"20.00","currency":"EUR","homeAmount":"20.00","categoryId":"pets","category":"Cat things","merchant":"Corner Shop","budgetId":"\#(home)"}"#,
-      ], "oldest first; an amount without a rate has no home amount")
-    #expect(assembly.context.objectValue?["profile"]?.jsonText == #"{"today":"2026-11-21","homeCurrency":"EUR","expensesFrom":null}"#)
+        #"{"date":"2026-11-19","amount":"12.50","currency":"USD","categoryId":"food","category":"food","merchant":null,"budgetId":null}"#,
+        #"{"date":"2026-11-20","amount":"20.00","currency":"EUR","categoryId":"pets","category":"Cat things","merchant":"Corner Shop","budgetId":"\#(main)"}"#,
+      ], "oldest first; the dollars are in no budget")
+    #expect(assembly.context.objectValue?["profile"]?.jsonText == #"{"today":"2026-11-21","expensesFrom":null}"#)
   }
 
   @Test func shouldSendBudgetsSubscriptionsAndSavingsAsTheScreensShowThem() async throws {
     let assembly = try await assemble(try InsightHarness.records())
     let budgets = try rows("budgets", in: assembly)
-    #expect(budgets.map { $0.objectValue?["name"]?.stringValue } == ["Home", "Lisbon"])
+    #expect(budgets.map { $0.objectValue?["name"]?.stringValue } == ["EUR", "Lisbon"])
     #expect(budgets.map { $0.objectValue?["kind"]?.stringValue } == ["monthly", "trip"])
     #expect(budgets.first?.objectValue?["spent"] == .string("20.00") && budgets.first?.objectValue?["left"] == .string("980.00"))
     #expect(
@@ -67,7 +67,7 @@ struct InsightAssemblyTests {
     var bought = SavingsFixture.goal(9, target: 1_000, rank: "k", state: .bought)
     bought.name = "Bought"
     let assembly = try await assemble(try InsightHarness.records() + [bought])
-    #expect(assembly.targets[.adjustBudget] == [HomeBudget.id.lowercasedString, InsightHarness.trip.lowercasedString])
+    #expect(assembly.targets[.adjustBudget] == [MoneyReadsFixture.mainID.lowercasedString, InsightHarness.trip.lowercasedString])
     #expect(assembly.targets[.reviewSubscription] == [InsightHarness.subscription.lowercasedString])
     #expect(assembly.targets[.adjustGoal] == [InsightHarness.goal.lowercasedString], "a bought goal is no target, nor is it sent")
     #expect(!prompt(assembly).contains("Bought"))
@@ -89,7 +89,7 @@ struct InsightAssemblyTests {
 
   @Test func shouldNarrowTheWindowUntilThePromptFitsTheBudget() async throws {
     let expenses = (0..<400).map { day in MoneyReadsFixture.expense(1_000 + day, 420, "EUR", on: InsightHarness.day("2026-11-21", plus: -day).isoString) }
-    let records: [any AccrueRecord] = [MoneyReadsFixture.settings()] + expenses
+    let records: [any AccrueRecord] = [AccountSettingsRecord()] + expenses
     let whole = try await assemble(records)
     #expect(whole.windowStart == nil)
     #expect(try rows("expenses", in: whole).count == 400)
@@ -108,7 +108,7 @@ struct InsightAssemblyTests {
       (123_456, "EUR", "1234.56"), (5, "EUR", "0.05"), (50, "EUR", "0.50"), (1_500, "JPY", "1500"), (1_500, "KWD", "1.500"), (7, "KWD", "0.007"), (700, "ZZZ", "700"),
     ]
     let expenses = amounts.enumerated().map { index, amount in MoneyReadsFixture.expense(index + 1, amount.minor, amount.code, on: "2026-11-\(10 + index)") }
-    let assembly = try await assemble([MoneyReadsFixture.settings()] + expenses)
+    let assembly = try await assemble([AccountSettingsRecord()] + expenses)
     #expect(try rows("expenses", in: assembly).map { $0.objectValue?["amount"] } == amounts.map { .string($0.text) })
   }
 }

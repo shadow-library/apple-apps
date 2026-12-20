@@ -17,7 +17,7 @@ struct TripPlanningTests {
   }
 
   private static func standings(budgets: [BudgetRecord], expenses: [ExpenseRecord] = []) throws -> BudgetStandings {
-    try F.standings(F.book(budgets: [F.home()] + budgets, expenses: expenses))
+    try F.standings(F.book(budgets: [F.main()] + budgets, expenses: expenses))
   }
 
   private static func suggestion(_ standings: BudgetStandings, _ currency: CurrencyCode = inr, from: String = "2026-11-22", through: String = "2026-11-28")
@@ -73,15 +73,8 @@ struct TripPlanningTests {
     #expect(TripPlanning.offers(try Self.standings(budgets: [Self.trip(3, Self.inr, from: "2026-12-22", through: "2026-12-25")])), "31 days away")
   }
 
-  @Test func shouldStartANewTripTomorrowForAWeekAwayFromTheUsualCurrency() throws {
+  @Test func shouldStartANewTripTomorrowForAWeek() throws {
     #expect(TripPlanning.defaultDates(today: F.today) == DateSpan(start: MoneyReadsFixture.date("2026-11-22"), end: MoneyReadsFixture.date("2026-11-28")))
-    let budgets = Budgets(AccrueListing(entries: [], unreadable: 0), settings: nil)
-    let inDubai = ExpenseDefaults(
-      home: Self.inr, budgets: budgets, expenses: [F.expense(1, 100, Self.aed, on: "2026-11-20"), F.expense(2, 100, Self.aed, on: "2026-11-19")])
-    #expect(TripPlanning.currency(inDubai, today: F.today, offered: [Self.inr, Self.aed]) == Self.inr, "living on dirhams, a trip starts in rupees")
-    let atHome = ExpenseDefaults(home: Self.inr, budgets: budgets, expenses: [])
-    #expect(TripPlanning.currency(atHome, today: F.today, offered: [Self.inr, Self.aed]) == Self.aed, "with nothing recent, home is the usual currency")
-    #expect(TripPlanning.currency(atHome, today: F.today, offered: [Self.inr]) == Self.inr, "home when it is all there is")
   }
 
   @Test func shouldGiveTheDailyAverageSoFarOfATripUnderWay() throws {

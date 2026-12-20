@@ -1,7 +1,8 @@
-import AccrueCore
 import Foundation
 import ShadowCore
 import ShadowStore
+
+@testable import AccrueCore
 
 enum BudgetFixture {
   static func id(_ number: Int) -> UUID {
@@ -31,9 +32,13 @@ enum BudgetFixture {
     BudgetDraft(name: name, currency: currency, limitMinor: limitMinor, period: .trip(from: date(from), through: date(through)))
   }
 
-  static func store(home: CurrencyCode = eur, budgetMinor: Int64? = 50_000, wallClock: @escaping @Sendable () -> Date = { Date() }) async throws -> VaultStore {
+  /// A vault with the main budget, in euros and created on 2026-11-01.
+  static func store(limitMinor: Int64? = 50_000, wallClock: @escaping @Sendable () -> Date = { Date() }) async throws -> VaultStore {
     let store = try AccrueStore.openInMemory(wallClock: wallClock)
-    _ = try await store.write { transaction in try FinanceFixture.settings(home: home, budgetMinor: budgetMinor).create(in: &transaction) }
+    _ = try await store.write { transaction in
+      try AccountSettingsRecord().create(in: &transaction)
+      try MoneyReadsFixture.main(limitMinor: limitMinor, createdOn: "2026-11-01").create(in: &transaction)
+    }
     return store
   }
 

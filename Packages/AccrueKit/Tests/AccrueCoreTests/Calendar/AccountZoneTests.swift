@@ -28,7 +28,7 @@ struct AccountZoneTests {
     let before = try await store.write { transaction in try EditMoment.read(instant, device: .gmt, in: transaction) }
     #expect(before == MoneyReadsFixture.moment(on: FinanceFixture.today, hour: 20))
 
-    var settings = MoneyReadsFixture.settings()
+    var settings = AccountSettingsRecord()
     settings.timeZone = "Asia/Tokyo"
     try await MoneyReadsFixture.seed(store, [settings])
     #expect(try await AccountZone.load(from: store) == AccountZone(identifier: "Asia/Tokyo"))

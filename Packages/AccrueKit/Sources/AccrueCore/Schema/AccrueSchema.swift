@@ -3,6 +3,8 @@ import ShadowJobs
 import ShadowStore
 import ShadowSync
 
+/// Version 1 is frozen, so what no longer has a reader stays declared: `ac_fx_rate`, an expense's `rate` and `manual_rate`, a close's `rate` and the
+/// account's currency settings, all from when amounts were converted.
 public enum AccrueSchema {
   public static let version = 1
   /// The registry version below which a build stops syncing the vault (`SyncedVault.schemaFloor`): raised on purpose, only when an older build would

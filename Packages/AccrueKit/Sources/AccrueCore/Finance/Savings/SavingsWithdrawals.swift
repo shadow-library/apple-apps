@@ -6,12 +6,11 @@ import ShadowStore
 /// account's day. They run when the expense is written, never against an earlier day's thresholds.
 ///
 /// - The part is above zero and at most the amount, checked whenever either moves.
-/// - A goal named afresh, or one whose purchase draws more, must be active and out of its cooling-off: created at least `SavingsRules.coolingOffDays`
+/// - A goal named afresh, or one whose purchase draws more, must be in the expense's currency, active and out of its cooling-off: created at least `SavingsRules.coolingOffDays`
 ///   before both the expense's date and today, so dating the purchase ahead does not shorten it.
-/// - A new or larger draw that buys no goal must be a one-off: the whole amount, in its budget's currency, at least
-///   `BudgetBook.oneOffThreshold(of:on:today:)`; an amount still waiting for a rate, or a budget without a threshold, is refused.
-/// - A new or larger draw must fit what savings have available, its own earlier draw put back first, in home. A draw whose home amount waits for a rate is
-///   refused until the rate is recorded, since savings cannot know what it takes.
+/// - A new or larger draw that buys no goal must be a one-off: the whole amount at least `BudgetBook.oneOffThreshold(of:on:today:)`; a budget without a
+///   threshold is refused.
+/// - A new or larger draw must fit what the savings in its currency have available, its own earlier draw put back first.
 ///
 /// A draw that stays or falls, with the goal unchanged (a refund, an edit of the note), is checked no further, so an expense that drew in an earlier
 /// month never becomes unsaveable.
@@ -31,7 +30,7 @@ enum SavingsWithdrawals {
       (try SavingsBook.load(from: source), try subscriptions(in: source))
     }
     if checksGoal, let goal = edited.goal {
-      try checkGoal(goal, buyingOn: edited.occurredOn, today: today, book: book)
+      try checkGoal(goal, currency: edited.currency, buyingOn: edited.occurredOn, today: today, book: book)
     } else if draw > 0 {
       try checkOneOff(edited, today: today, book: book, subscriptions: subscriptions)
     }
@@ -46,40 +45,25 @@ enum SavingsWithdrawals {
     }
   }
 
-  private static func checkGoal(_ id: UUID, buyingOn date: LocalDate, today: LocalDate, book: SavingsBook) throws(FinanceError) {
+  private static func checkGoal(_ id: UUID, currency: CurrencyCode, buyingOn date: LocalDate, today: LocalDate, book: SavingsBook) throws(FinanceError) {
     guard let goal = book.goals.first(where: { $0.id == id }) else { throw .goalAbsent(id) }
+    guard goal.currency == currency else { throw .currencyMismatch(currency, goal.currency) }
     guard goal.state == .known(.active) else { throw .goalNotActive(id) }
     guard let buyFrom = goal.createdOn.adding(days: SavingsRules.coolingOffDays) else { throw .dateOutOfRange }
     guard min(date, today) >= buyFrom else { throw .coolingOffNotMet(buyFrom: buyFrom) }
   }
 
   private static func checkOneOff(_ expense: ExpenseRecord, today: LocalDate, book: SavingsBook, subscriptions: [UUID: SubscriptionRecord]) throws(FinanceError) {
-    guard let converter = book.converter else { throw .settingsAbsent }
-    let assigned = BudgetAssignment.assign(expense, subscriptions: subscriptions, among: book.budgets.assignments.budgets)
-    guard let budget = book.budgets.liveBudgets(today: today).first(where: { $0.id == assigned.budget }) else { throw .budgetAbsent(assigned.budget) }
-    let threshold = book.budgets.oneOffThreshold(of: budget, on: expense.occurredOn, today: today).minor
-    switch converter.amount(of: expense, in: budget) {
-    case .converted(let minor):
-      guard let threshold, minor >= threshold else { throw .notOneOff(thresholdMinor: threshold) }
-    case .awaitingRate:
-      throw .savingsAwaitingRate
-    case .unconvertible(let error):
-      throw error
+    let budgets = book.budgets.assignments.budgets
+    guard let assigned = BudgetAssignment.assign(expense, subscriptions: subscriptions, among: budgets), let budget = budgets.budget(assigned.budget) else {
+      throw .currencyNotBudgeted(expense.currency)
     }
+    let threshold = book.budgets.oneOffThreshold(of: budget, on: expense.occurredOn, today: today).minor
+    guard let threshold, expense.amountMinor >= threshold else { throw .notOneOff(thresholdMinor: threshold) }
   }
 
   private static func checkAvailable(_ expense: ExpenseRecord, draw: Int64, today: LocalDate, book: SavingsBook) throws(FinanceError) {
-    guard let converter = book.converter else { throw .settingsAbsent }
-    var portion = expense
-    portion.amountMinor = draw
-    let available = SavingsBalance.make(book, converter: converter, today: today, excluding: expense.id)
-    switch converter.homeConverter.homeAmount(of: portion) {
-    case .converted(let minor):
-      guard Int128(minor) <= available.headroom else { throw .savingsInsufficient(availableMinor: available.availableMinor) }
-    case .awaitingRate:
-      throw .savingsAwaitingRate
-    case .unconvertible(let error):
-      throw error
-    }
+    let available = SavingsBalance.make(book, currency: expense.currency, today: today, excluding: expense.id)
+    guard Int128(draw) <= available.headroom else { throw .savingsInsufficient(availableMinor: available.availableMinor) }
   }
 }

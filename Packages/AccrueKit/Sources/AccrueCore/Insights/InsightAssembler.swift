@@ -53,7 +53,6 @@ public struct InsightAssembler: Sendable {
 
 private struct InsightRows: Sendable {
   let today: LocalDate
-  let home: CurrencyCode?
   let expenses: [(date: LocalDate, row: OrderedJSON)]
   let sections: [InsightReadClass: [OrderedJSON]]
   let targets: [InsightSuggestionKind: Set<String>]
@@ -61,8 +60,8 @@ private struct InsightRows: Sendable {
   init(_ transaction: ReadTransaction, today: LocalDate) throws(AccrueReadError) {
     let money = try MoneyBook.load(from: transaction)
     let savings = try SavingsBook.load(from: transaction)
-    let budgets: BudgetStandings?
-    let overview: SavingsOverview?
+    let budgets: BudgetStandings
+    let overview: SavingsOverview
     do throws(FinanceError) {
       budgets = try BudgetStandings.make(savings.budgets, today: today)
       overview = try SavingsOverview.make(savings, today: today)
@@ -72,21 +71,19 @@ private struct InsightRows: Sendable {
     let goals = savings.goals.filter { $0.state == .known(.active) }
     let labels = Dictionary(money.categoryRecords.map { ($0.categoryKey, $0.label) }) { first, _ in first }
     self.today = today
-    home = money.home
     expenses = money.expenses.sorted { ($0.occurredOn, $0.loggedAtMillis) < ($1.occurredOn, $1.loggedAtMillis) }.map { expense in
       let category = money.category(of: expense)
       let row = JSONRow().put("date", expense.occurredOn.isoString).put("amount", Self.amount(expense.amountMinor, expense.currency)).put("currency", expense.currency.code)
-        .put("homeAmount", money.home.flatMap { home in money.converter?.homeAmount(of: expense).minor.map { Self.amount($0, home) } })
         .put("categoryId", category.key).put("category", labels[category] ?? category.key).put("merchant", expense.merchant)
         .put("budgetId", savings.budgets.assignments.assignments[expense.id]?.budget.lowercasedString)
       return (expense.occurredOn, .object(row.object))
     }
     sections = [
-      .budgets: (budgets?.budgets ?? []).map(Self.budget), .subscriptions: money.subscriptions.map { Self.subscription($0, confirmations: money.confirmations) },
-      .savings: overview.map { [Self.savings($0)] + goals.map(Self.goal) } ?? [],
+      .budgets: budgets.budgets.map(Self.budget), .subscriptions: money.subscriptions.map { Self.subscription($0, confirmations: money.confirmations) },
+      .savings: overview.pots.map(Self.savings) + goals.map(Self.goal),
     ]
     targets = [
-      .adjustBudget: Set((budgets?.budgets ?? []).map { $0.id.lowercasedString }), .reviewSubscription: Set(money.subscriptions.map { $0.id.lowercasedString }),
+      .adjustBudget: Set(budgets.budgets.map { $0.id.lowercasedString }), .reviewSubscription: Set(money.subscriptions.map { $0.id.lowercasedString }),
       .adjustGoal: Set(goals.map { $0.id.lowercasedString }), .reviewCategory: Set(money.categoryKeys.map(\.key)),
     ]
   }
@@ -94,7 +91,7 @@ private struct InsightRows: Sendable {
   func assembly(from start: LocalDate?) -> InsightAssembly {
     var rows = sections
     rows[.expenses] = expenses.filter { expense in start.map { expense.date >= $0 } ?? true }.map(\.row)
-    let profile = JSONRow().put("today", today.isoString).put("homeCurrency", home?.code).put("expensesFrom", start?.isoString).object
+    let profile = JSONRow().put("today", today.isoString).put("expensesFrom", start?.isoString).object
     let present = InsightReadClass.allCases.filter { rows[$0]?.isEmpty == false }
     return InsightAssembly(
       context: .object(OrderedJSONObject([(key: "profile", value: .object(profile))] + present.map { (key: $0.rawValue, value: .array(rows[$0] ?? [])) })),
@@ -105,7 +102,7 @@ private struct InsightRows: Sendable {
     let currency = standing.budget.currency
     let isTrip = standing.budget.record.period != .monthly
     return .object(
-      JSONRow().put("id", standing.id.lowercasedString).put("name", standing.budget.isHome ? "Home" : standing.budget.record.name).put("kind", isTrip ? "trip" : "monthly")
+      JSONRow().put("id", standing.id.lowercasedString).put("name", standing.budget.record.name ?? currency.code).put("kind", isTrip ? "trip" : "monthly")
         .put("currency", currency.code).put("from", standing.period.start.isoString).put("through", standing.period.end.isoString)
         .put("limit", standing.limitMinor.map { amount($0, currency) }).put("spent", amount(standing.spend.spentMinor, currency))
         .put("left", standing.leftMinor.map { amount($0, currency) }).put("projected", standing.projectedMinor.map { amount($0, currency) }).object)
@@ -119,8 +116,8 @@ private struct InsightRows: Sendable {
         .put("categoryId", subscription.category.key).put("active", subscription.active).put("nextDue", next?.isoString).object)
   }
 
-  private static func savings(_ overview: SavingsOverview) -> OrderedJSON {
-    .object(JSONRow().put("entity", "balance").put("amount", amount(overview.balance.balanceMinor, overview.home)).put("currency", overview.home.code).object)
+  private static func savings(_ pot: SavingsPot) -> OrderedJSON {
+    .object(JSONRow().put("entity", "balance").put("amount", amount(pot.balance.balanceMinor, pot.currency)).put("currency", pot.currency.code).object)
   }
 
   private static func goal(_ goal: SavingsGoalRecord) -> OrderedJSON {

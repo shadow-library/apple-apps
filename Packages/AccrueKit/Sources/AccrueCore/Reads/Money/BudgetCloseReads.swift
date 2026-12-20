@@ -13,27 +13,19 @@ public enum CloseDepositSkip: String, Sendable, Hashable {
   /// The budget has fewer complete months than `BudgetThresholds.calibrationMonths` before the period.
   case calibrating
   case over
-  /// Spending reached the deposit reference (`BudgetPeriodStanding.depositReferenceMinor`), or what was left of it rounds to nothing in home.
+  /// Spending reached the deposit reference (`BudgetPeriodStanding.depositReferenceMinor`).
   case reachedReference = "reached_reference"
-  /// The budget's currency had no recorded rate on or before the close day once the pending hold ended.
-  case rateMissing = "rate_missing"
-  case unconvertible
 }
 
-/// What a close puts into savings, in the home currency.
+/// What a close puts into the savings in the budget's currency.
 public enum CloseDeposit: Sendable, Hashable {
-  /// Above zero; `rate` is the price of one unit of the budget's currency in home that converted it, nil for a budget in the home currency.
-  case amount(Int64, rate: DecimalText?)
+  /// Above zero.
+  case amount(Int64)
   case skipped(CloseDepositSkip)
 
   public var amountMinor: Int64 {
-    guard case .amount(let minor, _) = self else { return 0 }
+    guard case .amount(let minor) = self else { return 0 }
     return minor
-  }
-
-  var rate: DecimalText? {
-    guard case .amount(_, let rate) = self else { return nil }
-    return rate
   }
 }
 
@@ -47,10 +39,7 @@ public struct ClosablePeriod: Sendable, Hashable, Identifiable {
   /// `BudgetLimit.minor`, reduced for the days on a trip when the budget says so.
   public let limitMinor: Int64
   public let medianExpenseMinor: Int64?
-  /// Expenses left out of `spentMinor` because they still wait for a rate after the hold, or cannot convert.
-  public let excluded: PendingConversions
   public let deposit: CloseDeposit
-  public let home: CurrencyCode
   /// The account's day and instant the period was judged at; the close writes what the vault reads at this moment.
   public let judged: EditMoment
 
@@ -59,7 +48,7 @@ public struct ClosablePeriod: Sendable, Hashable, Identifiable {
 
   var close: PeriodClose {
     PeriodClose(
-      depositedMinor: deposit.amountMinor, currency: home, rate: deposit.rate, closedOn: judged.today, spentMinor: spentMinor, limitMinor: limitMinor,
+      depositedMinor: deposit.amountMinor, currency: budget.currency, closedOn: judged.today, spentMinor: spentMinor, limitMinor: limitMinor,
       medianExpenseMinor: medianExpenseMinor)
   }
 }
@@ -94,11 +83,9 @@ public struct BudgetCloseState: Sendable, Hashable {
 /// Which budget periods can close, and how each would close.
 ///
 /// A period closes once it has ended and its earliest close moment (`BudgetBook.earliestCloseMillis`, the moment its history stops counting newly logged
-/// expenses) has passed. While an expense of the period waits for a rate, or a foreign budget's deposit has no rate to convert at, it waits until
-/// `BudgetThresholds.pendingHoldDays` days after that moment, then closes without them: the expenses are left out and the deposit is zero. An expense that
-/// cannot convert never holds a close.
+/// expenses) has passed.
 ///
-/// Only live budgets with a limit close, and only a period with at least one expense counted: a month nothing was logged in, Home's included, would
+/// Only live budgets with a limit close, and only a period with at least one expense counted: a month nothing was logged in would
 /// otherwise put a whole month's budget into savings that nobody saved. A monthly budget closes the months starting on or after the day it was created; a
 /// trip closes once, when it starts at most `BudgetEdits.tripBackdatingDays` before that day.
 public enum BudgetCloseReads {
@@ -108,11 +95,10 @@ public enum BudgetCloseReads {
   }
 
   static func closable(_ book: BudgetBook, at moment: EditMoment) -> [ClosablePeriod] {
-    guard let converter = book.converter else { return [] }
     var found = [(order: Int, period: ClosablePeriod)]()
-    for (order, budget) in book.liveBudgets(today: moment.today).enumerated() {
+    for (order, budget) in book.budgets.live.enumerated() {
       for period in candidates(of: budget, today: moment.today) {
-        guard let closable = evaluate(budget, period: period, book: book, converter: converter, at: moment) else { continue }
+        guard let closable = evaluate(budget, period: period, book: book, at: moment) else { continue }
         found.append((order, closable))
       }
     }
@@ -124,15 +110,13 @@ public enum BudgetCloseReads {
   /// `awaiting` holds, for each budget, the ended periods that are not closed and will close once their time comes.
   public static func state(_ book: BudgetBook, today: LocalDate) -> BudgetCloseState {
     let closed = Set(book.closes.keys)
-    let budgets = book.liveBudgets(today: today)
+    let budgets = book.budgets.live
     let monthly = Set(budgets.filter { $0.record.period == .monthly }.map(\.id))
     let someday = EditMoment(instantMillis: .max, today: today)
     var awaiting = [UUID: [BudgetPeriod]]()
-    if let converter = book.converter {
-      for budget in budgets {
-        let periods = candidates(of: budget, today: today).filter { evaluate(budget, period: $0, book: book, converter: converter, at: someday) != nil }
-        if !periods.isEmpty { awaiting[budget.id] = periods }
-      }
+    for budget in budgets {
+      let periods = candidates(of: budget, today: today).filter { evaluate(budget, period: $0, book: book, at: someday) != nil }
+      if !periods.isEmpty { awaiting[budget.id] = periods }
     }
     var tripDays = [LocalDate: Int]()
     for (budget, periods) in awaiting where monthly.contains(budget) {
@@ -167,41 +151,27 @@ public enum BudgetCloseReads {
     }
   }
 
-  /// How `period` would close at `moment`; nil once closed, before its earliest close moment, during a hold, without a limit or with no expense counted.
-  static func evaluate(_ budget: LiveBudget, period: BudgetPeriod, book: BudgetBook, converter: BudgetConverter, at moment: EditMoment) -> ClosablePeriod? {
+  /// How `period` would close at `moment`; nil once closed, before its earliest close moment, without a limit or with no expense counted.
+  static func evaluate(_ budget: LiveBudget, period: BudgetPeriod, book: BudgetBook, at moment: EditMoment) -> ClosablePeriod? {
     let key = PeriodCloseKey(budget: budget.id, periodStart: period.start)
     guard book.closes[key] == nil, let earliest = book.earliestCloseMillis(of: period), moment.instantMillis >= earliest else { return nil }
-    let logged = book.logged(budget, in: period, converter: converter)
+    let logged = book.logged(budget, in: period)
     guard logged.spend.counted > 0, let limit = book.limit(of: budget, for: period, counting: logged.expenses)?.minor else { return nil }
     let spent = logged.spend.spentMinor
     let outcome: BudgetCloseOutcome = spent > limit ? .over : .within
-    let history = BudgetHistory.make(budget: budget, before: period, today: moment.today, book: book, converter: converter)
-    let deposit = deposit(budget, outcome: outcome, spentMinor: spent, limitMinor: limit, history: history, converter: converter, today: moment.today)
-    if logged.spend.pending.awaitingRate > 0 || deposit == .skipped(.rateMissing) {
-      guard let held = book.earliestCloseDay(of: period)?.adding(days: BudgetThresholds.pendingHoldDays).flatMap(book.startMillis(of:)), moment.instantMillis >= held
-      else { return nil }
-    }
+    let history = BudgetHistory.make(budget: budget, before: period, today: moment.today, book: book)
     return ClosablePeriod(
       budget: budget, period: period, outcome: outcome, spentMinor: spent, limitMinor: limit, medianExpenseMinor: logged.medianExpenseMinor,
-      excluded: logged.spend.pending, deposit: deposit, home: converter.home, judged: moment)
+      deposit: deposit(budget, outcome: outcome, spentMinor: spent, limitMinor: limit, history: history), judged: moment)
   }
 
-  /// A monthly budget within its limit and past calibration deposits its reference less what it spent, converted into home at its currency's newest
-  /// recorded rate on or before the close day, halves up.
-  private static func deposit(
-    _ budget: LiveBudget, outcome: BudgetCloseOutcome, spentMinor: Int64, limitMinor: Int64, history: BudgetHistory?, converter: BudgetConverter, today: LocalDate
-  ) -> CloseDeposit {
-    guard budget.record.period == .monthly else { return .skipped(.trip) }
+  /// A monthly budget within its limit and past calibration deposits its reference less what it spent.
+  private static func deposit(_ budget: LiveBudget, outcome: BudgetCloseOutcome, spentMinor: Int64, limitMinor: Int64, history: BudgetHistory?) -> CloseDeposit {
+    guard budget.isMonthly else { return .skipped(.trip) }
     guard outcome == .within else { return .skipped(.over) }
     guard let reference = BudgetPeriodStanding.depositReference(limitMinor: limitMinor, history: history) else { return .skipped(.calibrating) }
     let left = Int64(clamping: Int128(reference) - Int128(spentMinor))
-    guard left > 0 else { return .skipped(.reachedReference) }
-    let rate = budget.currency == converter.home ? nil : converter.latestRate(of: budget.currency, onOrBefore: today)?.rate
-    switch HomeConverter.convert(MoneyAmount(amountMinor: left, currency: budget.currency), home: converter.home, rate: rate) {
-    case .converted(let minor): return minor > 0 ? .amount(minor, rate: rate) : .skipped(.reachedReference)
-    case .awaitingRate: return .skipped(.rateMissing)
-    case .unconvertible: return .skipped(.unconvertible)
-    }
+    return left > 0 ? .amount(left) : .skipped(.reachedReference)
   }
 
   private static func firstMonth(onOrAfter date: LocalDate) -> LocalDate? {

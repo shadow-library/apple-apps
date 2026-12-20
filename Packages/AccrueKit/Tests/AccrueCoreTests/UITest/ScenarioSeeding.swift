@@ -31,13 +31,12 @@ struct SeededScenario {
   func expectClosesAgreeWithTheRules() async throws {
     let clock = DayClock(timeZone: scenario.timeZone)
     let book = try await store.read { transaction in try BudgetBook.load(from: transaction) }
-    let converter = try #require(book.converter)
 
     for (key, close) in book.closes {
-      let budget = try #require(book.liveBudgets(today: today).first { $0.id == key.budget })
+      let budget = try #require(book.budgets.budget(key.budget))
       let period = try #require(BudgetPeriod.containing(key.periodStart, of: budget.record.period))
       let logged = book.expenses(of: budget.id, in: period)
-      let spend = BudgetSpend.tally(logged) { converter.amount(of: $0, in: budget.currency) }
+      let spend = BudgetSpend.tally(logged)
       let instant = try clock.resolve(minuteOfDay: UITestMoney.closeMinute, on: close.closedOn).instantMillis
 
       #expect(instant >= (try #require(book.earliestCloseMillis(of: period))))
@@ -49,14 +48,11 @@ struct SeededScenario {
       var typical: Int64?
       if budget.record.period == .monthly, case .known(let month, _)? = book.history(of: budget, before: period, today: today)?.typical { typical = month }
       guard let typical, let limit = close.limitMinor, close.spentMinor <= limit else {
-        #expect(close.depositedMinor == 0 && close.rate == nil)
+        #expect(close.depositedMinor == 0)
         continue
       }
       let reference = min(limit, Int64(Exact.roundHalfUp(Int128(typical) * Int128(SavingsRules.referenceThousandths), 1000)))
-      let rate = budget.currency == converter.home ? nil : converter.latestRate(of: budget.currency, onOrBefore: close.closedOn)?.rate
-      let left = HomeConverter.convert(MoneyAmount(amountMinor: max(0, reference - close.spentMinor), currency: budget.currency), home: converter.home, rate: rate)
-      #expect(close.depositedMinor == (left.minor ?? 0))
-      #expect(close.rate == (close.depositedMinor > 0 ? rate : nil))
+      #expect(close.depositedMinor == max(0, reference - close.spentMinor) && close.currency == budget.currency)
     }
   }
 

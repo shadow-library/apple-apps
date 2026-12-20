@@ -11,7 +11,7 @@ struct ExpensePresetEditsTests {
 
   private static func store(_ records: [any AccrueRecord] = []) async throws -> VaultStore {
     let store = try AccrueStore.openInMemory()
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.settings()] + records)
+    try await MoneyReadsFixture.seed(store, [AccountSettingsRecord()] + records)
     return store
   }
 
@@ -160,7 +160,7 @@ struct ExpensePresetLogTests {
 
   private static func store(_ records: [any AccrueRecord]) async throws -> VaultStore {
     let store = try AccrueStore.openInMemory()
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.settings(), SavingsFixture.home()] + records)
+    try await MoneyReadsFixture.seed(store, [AccountSettingsRecord(), SavingsFixture.main()] + records)
     return store
   }
 
@@ -221,7 +221,7 @@ struct ExpensePresetLogTests {
     #expect(expense.amountMinor == 3_600 && expense.currency == MoneyReadsFixture.currency("EUR") && expense.category == MoneyReadsFixture.category("groceries"))
     #expect(expense.merchant == "Corner" && expense.note == "3 × Preset 1")
     #expect(expense.occurredOn == Self.deviceDay && expense.loggedZone == "Asia/Dubai" && expense.loggedAtMillis == Self.loggedAt)
-    #expect(expense.budget == nil && expense.goal == nil && expense.fromSavingsMinor == nil && expense.manualRate == nil && expense.receipt == nil && expense.cycle == nil)
+    #expect(expense.budget == nil && expense.goal == nil && expense.fromSavingsMinor == nil && expense.receipt == nil && expense.cycle == nil)
     #expect(logged == expense)
   }
 

@@ -2,12 +2,11 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-/// The scenarios other than the large vault. Home's months spend on the same eight days the demo uses.
+/// The scenarios other than the large vault. The main budget's months spend on the same eight days the demo uses.
 enum UITestContent {
   static let euro = currency("EUR")
   static let kroner = currency("DKK")
-  static let homeLimitMinor: Int64 = 150_000
-  static let kronerRate = "0.1341"
+  static let mainLimitMinor: Int64 = 150_000
 
   private struct Slot {
     let day: Int
@@ -29,11 +28,10 @@ enum UITestContent {
   ]
 
   static func everythingDefault(today: LocalDate, ids: UITestIDs, into timeline: inout SeedTimeline) throws(CalendarError) {
-    var money = UITestMoney(home: euro, homeLimitMinor: homeLimitMinor, start: today)
+    var money = UITestMoney(main: euro, mainLimitMinor: mainLimitMinor, start: today)
     money.addDefaultPresets(ids)
     money.budgets.append(
       UITestBudget(id: ids.record(.budget, "kroner"), name: "Danish kroner", currency: kroner, limitMinor: 400_000, period: .monthly, createdOn: today))
-    money.rate(kroner, on: today, kronerRate)
     money.add(to: &timeline, ids: ids)
   }
 
@@ -42,7 +40,7 @@ enum UITestContent {
     let trip = UITestBudget(
       id: ids.record(.budget, "trip"), name: "Copenhagen weekend", currency: kroner, limitMinor: 250_000,
       period: .trip(from: try date(2026, 6, 12), through: try date(2026, 6, 18)), createdOn: try date(2026, 6, 10))
-    var money = try homeMonths(start: start, spends: [118_000, 104_000, 96_000, 99_000, 92_000], openSpendMinor: 100_000, today: today, skipping: trip)
+    var money = try mainMonths(start: start, spends: [118_000, 104_000, 96_000, 99_000, 92_000], openSpendMinor: 100_000, today: today, skipping: trip)
     money.addDefaultPresets(ids)
     money.budgets.append(trip)
     money.refund("home-2026-06-02", 1_250)
@@ -60,47 +58,46 @@ enum UITestContent {
       expense("trip-2026-06-14-food", try date(2026, 6, 14), 1230, 14_500, kroner, category("food"), merchant: "Smørrebrød lunch"),
       expense("trip-2026-06-15-food", try date(2026, 6, 15), 540, 4_800, kroner, category("food"), merchant: "Bakery"),
     ]
-    for day in 12...15 { money.rate(kroner, on: try date(2026, 6, day), kronerRate) }
     money.goals += [
       UITestGoal(
         id: ids.record(.goal, "lisbon"),
-        draft: GoalDraft(name: "Weekend in Lisbon", symbol: "airplane", targetMinor: 80_000, targetDate: try date(2026, 12, 1)), createdOn: try date(2026, 6, 5)),
+        draft: GoalDraft(name: "Weekend in Lisbon", symbol: "airplane", targetMinor: 80_000, currency: euro, targetDate: try date(2026, 12, 1)), createdOn: try date(2026, 6, 5)),
       UITestGoal(
-        id: ids.record(.goal, "headphones"), draft: GoalDraft(name: "Headphones", symbol: "headphones", targetMinor: 50_000), createdOn: try date(2026, 6, 6)),
+        id: ids.record(.goal, "headphones"), draft: GoalDraft(name: "Headphones", symbol: "headphones", targetMinor: 50_000, currency: euro), createdOn: try date(2026, 6, 6)),
     ]
     money.subscriptions += [
       subscription(ids.record(.subscription, "music"), "Music streaming", 1_099, .monthly, due: try date(2026, 6, 14), category("subs"), reminds: true),
       subscription(ids.record(.subscription, "cloud"), "Cloud storage", 299, .monthly, due: try date(2026, 6, 20), category("subs")),
       subscription(ids.record(.subscription, "gym"), "Climbing gym", 14_400, .quarterly, due: try date(2026, 8, 1), hobbies),
     ]
-    try money.closeHome(through: try date(2026, 5, 1))
+    try money.closeMain(through: try date(2026, 5, 1))
     money.add(to: &timeline, ids: ids)
   }
 
   static func goalReady(today: LocalDate, ids: UITestIDs, into timeline: inout SeedTimeline) throws(CalendarError) {
-    var money = try homeMonths(start: try date(2026, 1, 1), spends: [118_000, 104_000, 96_000, 99_000, 92_000], openSpendMinor: 100_000, today: today)
+    var money = try mainMonths(start: try date(2026, 1, 1), spends: [118_000, 104_000, 96_000, 99_000, 92_000], openSpendMinor: 100_000, today: today)
     money.addDefaultPresets(ids)
     let bike = ids.record(.goal, "bike")
     money.goals.append(
-      UITestGoal(id: bike, draft: GoalDraft(name: "New bike", symbol: "bicycle", targetMinor: 50_000), createdOn: try date(2026, 6, 5)))
+      UITestGoal(id: bike, draft: GoalDraft(name: "New bike", symbol: "bicycle", targetMinor: 50_000, currency: euro), createdOn: try date(2026, 6, 5)))
     var purchase = expense("bike-shop", try date(2026, 6, 12), 1100, 48_000, euro, category("shopping"), merchant: "Bike shop")
     purchase.fromSavingsMinor = 48_000
     purchase.goal = bike
     money.expenses.append(purchase)
-    try money.closeHome(through: try date(2026, 5, 1))
+    try money.closeMain(through: try date(2026, 5, 1))
     money.add(to: &timeline, ids: ids)
   }
 
   static func periodDue(today: LocalDate, ids: UITestIDs, into timeline: inout SeedTimeline) throws(CalendarError) {
-    var money = try homeMonths(start: try date(2026, 2, 1), spends: [104_000, 97_000, 101_000, 94_000], openSpendMinor: 100_000, today: today)
+    var money = try mainMonths(start: try date(2026, 2, 1), spends: [104_000, 97_000, 101_000, 94_000], openSpendMinor: 100_000, today: today)
     money.addDefaultPresets(ids)
-    try money.closeHome(through: try date(2026, 4, 1))
+    try money.closeMain(through: try date(2026, 4, 1))
     money.add(to: &timeline, ids: ids)
   }
 
   static func dayTurn(today: LocalDate, ids: UITestIDs, into timeline: inout SeedTimeline) throws(CalendarError) {
     let start = try day(today, -7)
-    var money = UITestMoney(home: euro, homeLimitMinor: homeLimitMinor, start: start)
+    var money = UITestMoney(main: euro, mainLimitMinor: mainLimitMinor, start: start)
     money.expenses += [
       expense("groceries-1", try day(today, -6), 1100, 5_640, euro, category("groceries"), merchant: "Market Hall"),
       expense("food-1", try day(today, -3), 1230, 1_450, euro, category("food"), merchant: "Corner Café"),
@@ -109,12 +106,12 @@ enum UITestContent {
     money.add(to: &timeline, ids: ids)
   }
 
-  /// Home's complete months from `start`, one per spend, then the month holding `today` up to yesterday at `openSpendMinor` a month; no Home expense
+  /// The main budget's complete months from `start`, one per spend, then the month holding `today` up to yesterday at `openSpendMinor` a month; no other expense
   /// falls on a day of `trip`, which takes every expense of its dates.
-  private static func homeMonths(start: LocalDate, spends: [Int64], openSpendMinor: Int64, today: LocalDate, skipping trip: UITestBudget? = nil) throws(CalendarError)
+  private static func mainMonths(start: LocalDate, spends: [Int64], openSpendMinor: Int64, today: LocalDate, skipping trip: UITestBudget? = nil) throws(CalendarError)
     -> UITestMoney
   {
-    var money = UITestMoney(home: euro, homeLimitMinor: homeLimitMinor, start: start)
+    var money = UITestMoney(main: euro, mainLimitMinor: mainLimitMinor, start: start)
     let onTrip: (LocalDate) -> Bool = { date in
       guard case .trip(let from, let through)? = trip?.period else { return false }
       return from <= date && date <= through

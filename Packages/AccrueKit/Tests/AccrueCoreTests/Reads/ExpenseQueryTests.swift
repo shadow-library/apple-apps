@@ -25,7 +25,7 @@ struct ExpenseQueryTests {
     return expense
   }
 
-  /// EUR home, a pound trip on November 18 to 20 and a dollar monthly budget. Expense 4 has a receipt and a refund of 2.00, 5 is a subscription's
+  /// A euro budget, a pound trip on November 18 to 20 and a dollar monthly budget. Expense 4 has a receipt and a refund of 2.00, 5 is a subscription's
   /// charge, 6 drew 1.00 on savings, and 8 names a category the vault does not know.
   private static let expenses: [ExpenseRecord] = {
     var receipted = expense(4, 800, F.eur, on: "2026-11-02", category: "groceries")
@@ -41,13 +41,11 @@ struct ExpenseQueryTests {
     ]
   }()
 
-  private static let rates = [MoneyReadsFixture.rate("USD", "EUR", on: "2026-11-19", "0.9"), MoneyReadsFixture.rate("GBP", "EUR", on: "2026-11-19", "1.15")]
-
-  private static func books(_ expenses: [ExpenseRecord] = expenses, rates: [FxRateRecord] = rates) -> (MoneyBook, BudgetBook) {
-    let book = MoneyBook(settings: MoneyReadsFixture.settings(), expenses: expenses, rates: rates, refundedMinor: [MoneyReadsFixture.id(4): 200])
+  private static func books(_ expenses: [ExpenseRecord] = expenses) -> (MoneyBook, BudgetBook) {
+    let book = MoneyBook(settings: AccountSettingsRecord(), expenses: expenses, refundedMinor: [MoneyReadsFixture.id(4): 200])
     let budgets = F.book(
-      budgets: [F.home(), F.trip(3, F.gbp, limitMinor: 50_000, from: "2026-11-18", through: "2026-11-20"), F.monthly(4, F.usd, limitMinor: 100_000)],
-      expenses: expenses, rates: rates)
+      budgets: [F.main(createdOn: "2026-10-01"), F.trip(3, F.gbp, limitMinor: 50_000, from: "2026-11-18", through: "2026-11-20"), F.monthly(4, F.usd, limitMinor: 100_000)],
+      expenses: expenses)
     return (book, budgets)
   }
 
@@ -75,15 +73,15 @@ struct ExpenseQueryTests {
     #expect(try Self.ids(ExpenseFilter(dates: .span(Self.november))) == Self.numbers(1, 7, 3, 2, 5, 8, 4))
     #expect(try Self.ids(ExpenseFilter(dates: .trip(Self.tripID))) == Self.numbers(1, 7, 3, 2), "every expense dated in the trip, in any currency")
     #expect(try Self.ids(ExpenseFilter(dates: .trip(F.id(99)))).isEmpty, "a trip that is gone lists nothing rather than everything")
-    #expect(try Self.ids(ExpenseFilter(dates: .trip(HomeBudget.id))).isEmpty, "a monthly budget has no dates of its own")
+    #expect(try Self.ids(ExpenseFilter(dates: .trip(MoneyReadsFixture.mainID))).isEmpty, "a monthly budget has no dates of its own")
   }
 
   @Test func shouldAdmitAnyOfSeveralCurrenciesBudgetsAndCategories() throws {
     #expect(try Self.ids(ExpenseFilter(currencies: [F.gbp, F.usd])) == Self.numbers(7, 3, 2))
     #expect(try Self.ids(ExpenseFilter(budgets: [Self.tripID])) == Self.numbers(7, 3), "a trip counts only its own currency")
     #expect(try Self.ids(ExpenseFilter(budgets: [Self.dollarsID])) == Self.numbers(2))
-    #expect(try Self.ids(ExpenseFilter(budgets: [HomeBudget.id])) == Self.numbers(1, 5, 8, 4, 6), "Home by its fixed id, written or not")
-    #expect(try Self.ids(ExpenseFilter(budgets: [HomeBudget.id, Self.dollarsID])) == Self.numbers(1, 2, 5, 8, 4, 6))
+    #expect(try Self.ids(ExpenseFilter(budgets: [MoneyReadsFixture.mainID])) == Self.numbers(1, 5, 8, 4, 6), "everything in euros")
+    #expect(try Self.ids(ExpenseFilter(budgets: [MoneyReadsFixture.mainID, Self.dollarsID])) == Self.numbers(1, 2, 5, 8, 4, 6))
     #expect(try Self.ids(ExpenseFilter(categories: [MoneyReadsFixture.category("transport"), MoneyReadsFixture.category("groceries")])) == Self.numbers(3, 4))
     #expect(try Self.ids(ExpenseFilter(categories: [MoneyBook.uncategorised!])) == Self.numbers(8), "a category the vault does not know counts as uncategorized")
   }
@@ -108,7 +106,7 @@ struct ExpenseQueryTests {
 
   @Test func shouldListOnlyWhatEveryDimensionAdmits() throws {
     let filter = ExpenseFilter(
-      dates: .span(Self.november), currencies: [F.eur, F.gbp], budgets: [HomeBudget.id, Self.tripID], categories: [MoneyReadsFixture.category("food")],
+      dates: .span(Self.november), currencies: [F.eur, F.gbp], budgets: [MoneyReadsFixture.mainID, Self.tripID], categories: [MoneyReadsFixture.category("food")],
       amount: ExpenseAmountBound(currency: F.gbp, comparison: .atLeast, minor: 1_000), kinds: [.oneTime])
     #expect(try Self.ids(filter) == Self.numbers(7))
     #expect(!filter.narrowsOnlyByDate)
@@ -127,17 +125,10 @@ struct ExpenseQueryTests {
   @Test func shouldSortOldestFirstAndLargestWithinEachCurrency() throws {
     #expect(try Self.ids(ExpenseFilter(), sort: .oldest) == Self.numbers(6, 4, 8, 5, 2, 3, 7, 1))
     let largest = try Self.listing(sort: .largest)
-    #expect(largest.summary.currencies.map(\.currency.code) == ["GBP", "USD", "EUR"], "£320.00 is €368.00, $50.00 is €45.00, then €36.99")
-    #expect(largest.rows.items.map(\.expense.id) == Self.numbers(3, 7, 2, 1, 5, 4, 6, 8))
-    #expect(largest.sections.map(\.key) == [.currency(F.gbp), .currency(F.usd), .currency(F.eur)])
-    #expect(largest.sections.first?.totals.map(\.totalMinor) == [32_000])
-  }
-
-  @Test func shouldOrderTheCurrenciesByCodeWhileOneWaitsForARate() throws {
-    let (book, budgets) = Self.books(rates: [MoneyReadsFixture.rate("USD", "EUR", on: "2026-11-19", "0.9")])
-    let listing = try ExpenseListing.make(book, budgets: budgets, query: ExpenseQuery(sort: .largest))
-    #expect(listing.summary.currencies.map(\.currency.code) == ["EUR", "GBP", "USD"])
-    #expect(listing.rows.items.first?.expense.id == MoneyReadsFixture.id(1))
+    #expect(largest.summary.currencies.map(\.currency.code) == ["EUR", "USD", "GBP"], "the monthly budgets' order, then by code; amounts are never compared across currencies")
+    #expect(largest.rows.items.map(\.expense.id) == Self.numbers(1, 5, 4, 6, 8, 2, 3, 7))
+    #expect(largest.sections.map(\.key) == [.currency(F.eur), .currency(F.usd), .currency(F.gbp)])
+    #expect(largest.sections.last?.totals.map(\.totalMinor) == [32_000])
   }
 
   @Test func shouldGroupThePageByDayWithEachWholeDaysTotalsPerCurrency() throws {
@@ -145,56 +136,44 @@ struct ExpenseQueryTests {
     #expect(all.sections.map(\.key) == ["2026-11-20", "2026-11-19", "2026-11-05", "2026-11-03", "2026-11-02", "2026-10-15"].map { .day(MoneyReadsFixture.date($0)) })
     let nineteenth = try #require(all.sections.first { $0.key == .day(MoneyReadsFixture.date("2026-11-19")) })
     #expect(nineteenth.rows.map(\.expense.id) == Self.numbers(7, 3, 2))
-    #expect(nineteenth.totals.map(\.currency.code) == ["GBP", "USD"])
-    #expect(nineteenth.totals.map(\.totalMinor) == [32_000, 5_000])
-    #expect(nineteenth.totals.map(\.count) == [2, 1])
+    #expect(nineteenth.totals.map(\.currency.code) == ["USD", "GBP"])
+    #expect(nineteenth.totals.map(\.totalMinor) == [5_000, 32_000])
+    #expect(nineteenth.totals.map(\.count) == [1, 2])
 
     let first = try Self.listing(page: try PageRequest(offset: 0, limit: 2))
     #expect(first.rows.items.map(\.expense.id) == Self.numbers(1, 7))
     #expect(first.sections.map(\.rows.count) == [1, 1])
-    #expect(first.sections.last?.totals.map(\.totalMinor) == [32_000, 5_000], "a header totals its whole day, rows on later pages included")
+    #expect(first.sections.last?.totals.map(\.totalMinor) == [5_000, 32_000], "a header totals its whole day, rows on later pages included")
     let second = try Self.listing(page: try PageRequest(offset: 2, limit: 2))
     #expect(second.sections.first?.key == .day(MoneyReadsFixture.date("2026-11-19")), "the day goes on under its header on the next page")
   }
 
-  @Test func shouldSummariseTheWholeFilteredSetWithTheHomeTotalApart() throws {
-    let summary = try Self.listing(ExpenseFilter(dates: .span(Self.november)), page: try PageRequest(offset: 0, limit: 1)).summary
-    #expect(summary.count == 7, "the summary counts every match, not the page")
-    #expect(summary.currencies.map(\.currency.code) == ["GBP", "USD", "EUR"])
-    #expect(summary.currencies.map(\.totalMinor) == [32_000, 5_000, 3_299])
-    #expect(summary.inHome?.totalMinor == Int64(36_800 + 4_500 + 3_299))
-    #expect(summary.inHome?.pending == PendingConversions.none)
-
-    let (book, budgets) = Self.books(rates: [])
-    let waiting = try ExpenseListing.make(book, budgets: budgets, query: ExpenseQuery(filter: ExpenseFilter(dates: .span(Self.november))))
-    #expect(waiting.summary.inHome?.totalMinor == 3_299)
-    #expect(waiting.summary.inHome?.pending.awaitingRate == 3)
-    #expect(waiting.summary.currencies.map(\.totalMinor) == [3_299, 32_000, 5_000], "own-currency totals need no rate")
-
-    let empty = try Self.listing(ExpenseFilter(currencies: [F.jpy])).summary
-    #expect(empty.count == 0 && empty.currencies.isEmpty && empty.inHome?.totalMinor == 0)
-  }
-
-  @Test func shouldSummariseNothingInHomeBeforeTheVaultHasSettings() throws {
-    let book = MoneyBook(settings: nil, expenses: Self.expenses, rates: Self.rates)
-    let listing = try ExpenseListing.make(book, budgets: F.book(expenses: Self.expenses), query: ExpenseQuery())
-    #expect(listing.summary.count == 8)
-    #expect(listing.summary.inHome == nil && listing.summary.currencies.isEmpty)
-    #expect(listing.sections.allSatisfy { $0.totals.isEmpty })
-  }
-
   @Test func shouldOfferTheCurrenciesCategoriesBudgetsAndMonthsThereAreExpensesFor() throws {
     let (book, budgets) = Self.books()
-    let options = try #require(try ExpenseFilterOptions.make(book, budgets: budgets, today: F.today))
-    #expect(options.currencies.map(\.code) == ["EUR", "GBP", "USD"], "home first, then by code")
+    let options = try ExpenseFilterOptions.make(book, budgets: budgets, today: F.today)
+    #expect(options.currencies.map(\.code) == ["EUR", "USD", "GBP"], "the monthly budgets' order, then by code")
     #expect(options.categories.map(\.key.key) == ["food", "groceries", "transport", "shopping", "subs", "uncat"], "in the categories' own order")
-    #expect(options.budgets.map(\.id) == [HomeBudget.id, Self.tripID, Self.dollarsID])
+    #expect(options.budgets.map(\.id) == [MoneyReadsFixture.mainID, Self.tripID, Self.dollarsID])
     #expect(options.trips.map(\.id) == [Self.tripID])
     #expect(options.months.map(\.start) == [MoneyReadsFixture.date("2026-11-01"), MoneyReadsFixture.date("2026-10-01")], "newest first, back to the earliest expense")
 
-    let foreign = MoneyBook(settings: MoneyReadsFixture.settings(), expenses: [Self.expense(1, 100, F.usd, on: "2026-11-02")], rates: [])
-    let only = try #require(try ExpenseFilterOptions.make(foreign, budgets: F.book(), today: F.today))
-    #expect(only.currencies == [F.usd], "home only once something was spent in it")
+    let foreign = MoneyBook(settings: AccountSettingsRecord(), expenses: [Self.expense(1, 100, F.usd, on: "2026-11-02")])
+    let only = try ExpenseFilterOptions.make(foreign, budgets: F.book(), today: F.today)
+    #expect(only.currencies == [F.usd], "a budget's currency only once something was spent in it")
     #expect(only.months.count == 1)
+  }
+
+  @Test func shouldSummariseTheWholeFilteredSetPerCurrency() throws {
+    let summary = try Self.listing(ExpenseFilter(dates: .span(Self.november)), page: try PageRequest(offset: 0, limit: 1)).summary
+    #expect(summary.count == 7, "the summary counts every match, not the page")
+    #expect(summary.currencies.map(\.currency.code) == ["EUR", "USD", "GBP"])
+    #expect(summary.currencies.map(\.totalMinor) == [3_299, 5_000, 32_000])
+    #expect(try Self.listing(ExpenseFilter(currencies: [F.jpy])).summary == ExpenseSummary(count: 0, currencies: []))
+  }
+
+  @Test func shouldListExpensesNoBudgetCountsWithTheirTotals() throws {
+    let listing = try ExpenseListing.make(MoneyBook(settings: nil, expenses: Self.expenses), budgets: F.book(budgets: [], expenses: Self.expenses), query: ExpenseQuery())
+    #expect(listing.rows.items.count == 8 && listing.rows.items.allSatisfy { $0.budget == nil })
+    #expect(listing.summary.currencies.map(\.currency.code) == ["EUR", "GBP", "USD"])
   }
 }

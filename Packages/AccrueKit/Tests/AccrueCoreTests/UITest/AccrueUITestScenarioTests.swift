@@ -58,19 +58,17 @@ struct AccrueUITestScenarioTests {
     }
   }
 
-  @Test("should set up the euro, Home with its limit and a monthly kroner budget that converts")
+  @Test("should set up a euro budget with its limit and a monthly kroner budget")
   func shouldSetUpEverythingByDefault() async throws {
     let seeded = try await SeededScenario.seed(.everythingDefault)
     let book = try await seeded.store.read { transaction in try MoneyBook.load(from: transaction) }
     let settings = try #require(book.settings)
-    let standings = try #require(try await MoneyReads.budgetStandings(in: seeded.store, today: seeded.today))
+    let standings = try await MoneyReads.budgetStandings(in: seeded.store, today: seeded.today)
     let kroner = try #require(standings.standing(of: AccrueUITestScenario.everythingDefault.recordID(.budget, "kroner")))
 
-    #expect(settings.defaultCurrency == UITestContent.euro)
     #expect(settings.timeZone == AccrueUITestScenario.timeZoneIdentifier)
-    #expect(standings.homeBudget?.limitMinor == UITestContent.homeLimitMinor)
+    #expect(standings.standing(of: AccrueUITestScenario.mainBudgetID)?.limitMinor == UITestContent.mainLimitMinor)
     #expect(kroner.budget.currency == UITestContent.kroner && kroner.budget.record.period == .monthly && kroner.limitMinor == 400_000)
-    #expect(standings.consolidated.limitsPending == .none)
     #expect(try await seeded.closable(at: AccrueUITestScenario.everythingDefault.anchor).isEmpty)
   }
 
@@ -82,15 +80,14 @@ struct AccrueUITestScenarioTests {
     let budgets = try await seeded.store.read { transaction in try BudgetBook.load(from: transaction) }
     let closes = budgets.closes.sorted { $0.key.periodStart < $1.key.periodStart }
 
-    #expect(closes.map(\.key.budget) == Array(repeating: HomeBudget.id, count: 5))
+    #expect(closes.map(\.key.budget) == Array(repeating: AccrueUITestScenario.mainBudgetID, count: 5))
     #expect(closes.map { $0.value.depositedMinor > 0 } == [false, false, true, true, true])
     #expect(try await seeded.closable(at: scenario.anchor).isEmpty)
 
-    let standings = try #require(try await MoneyReads.budgetStandings(in: seeded.store, today: seeded.today))
+    let standings = try await MoneyReads.budgetStandings(in: seeded.store, today: seeded.today)
     let trip = try #require(standings.standing(of: scenario.recordID(.budget, "trip")))
     #expect(trip.budget.currency == UITestContent.kroner)
     #expect(trip.spend.spentMinor == 8_500 + 22_000 + 2_400 + 14_500 + 4_800)
-    #expect(trip.spend.pending == .none)
 
     let refunded = scenario.recordID(.expense, "home-2026-06-02")
     let history = try await MoneyReads.history(of: refunded, in: seeded.store)
@@ -100,7 +97,7 @@ struct AccrueUITestScenarioTests {
         return from - to == 1_250 && to > 0
       })
 
-    let overview = try #require(try await SavingsReads.overview(in: seeded.store, today: seeded.today))
+    let overview = try #require(try await SavingsReads.overview(in: seeded.store, today: seeded.today).pot(in: UITestContent.euro))
     #expect(overview.forecasts.map(\.goal) == [scenario.recordID(.goal, "lisbon"), scenario.recordID(.goal, "headphones")])
     #expect(overview.balance.balanceMinor == closes.reduce(0) { $0 + $1.value.depositedMinor })
 
@@ -121,7 +118,7 @@ struct AccrueUITestScenarioTests {
     let seeded = try await SeededScenario.seed(scenario)
     try await seeded.expectClosesAgreeWithTheRules()
     let bike = scenario.recordID(.goal, "bike")
-    let overview = try #require(try await SavingsReads.overview(in: seeded.store, today: seeded.today))
+    let overview = try #require(try await SavingsReads.overview(in: seeded.store, today: seeded.today).pot(in: UITestContent.euro))
 
     guard case .reached(let buyFrom) = overview.forecast(of: bike)?.state else {
       Issue.record("the goal is reached, not \(String(describing: overview.forecast(of: bike)?.state))")
@@ -137,7 +134,7 @@ struct AccrueUITestScenarioTests {
     #expect(goal?.state == .known(.bought))
   }
 
-  @Test("should leave Home's ended month closable from three days and an hour after it ended, and nothing an hour before the earliest close")
+  @Test("should leave the main budget's ended month closable from three days and an hour after it ended, and nothing an hour before the earliest close")
   func shouldLeaveAPeriodDue() async throws {
     let scenario = AccrueUITestScenario.periodDue
     let seeded = try await SeededScenario.seed(scenario)
@@ -146,7 +143,7 @@ struct AccrueUITestScenarioTests {
     let may = try UITestContent.date(2026, 5, 1)
 
     #expect(seeded.today == (try UITestContent.date(2026, 6, 4)))
-    #expect(closable.map(\.key) == [PeriodCloseKey(budget: HomeBudget.id, periodStart: may)])
+    #expect(closable.map(\.key) == [PeriodCloseKey(budget: AccrueUITestScenario.mainBudgetID, periodStart: may)])
     let due = try #require(closable.first)
     #expect(due.outcome == .within)
     #expect(due.deposit.amountMinor > 0)

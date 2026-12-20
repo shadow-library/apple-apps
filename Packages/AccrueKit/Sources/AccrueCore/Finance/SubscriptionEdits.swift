@@ -4,7 +4,7 @@ import ShadowStore
 /// The only writer of subscriptions, in the caller's write; `SubscriptionCycles` writes the expense of a confirmed cycle.
 public enum SubscriptionEdits {
   public static func create(_ subscription: SubscriptionRecord, in transaction: inout WriteTransaction) throws(FinanceError) {
-    try check(subscription, replacing: nil)
+    try check(subscription, replacing: nil, in: transaction)
     try written { () throws(AccrueRecordError) in _ = try subscription.create(in: &transaction) }
   }
 
@@ -15,7 +15,7 @@ public enum SubscriptionEdits {
     var edited = current
     change(&edited)
     guard edited != current else { return false }
-    try check(edited, replacing: current)
+    try check(edited, replacing: current, in: transaction)
     let updated = edited
     try written { () throws(AccrueRecordError) in try SubscriptionRecord.edit(id: id, in: &transaction) { $0 = updated } }
     return true
@@ -30,9 +30,13 @@ public enum SubscriptionEdits {
     }
   }
 
-  private static func check(_ subscription: SubscriptionRecord, replacing current: SubscriptionRecord?) throws(FinanceError) {
+  private static func check(_ subscription: SubscriptionRecord, replacing current: SubscriptionRecord?, in transaction: borrowing WriteTransaction)
+    throws(FinanceError)
+  {
     _ = try BillingTerms(subscription)
     if subscription.amountMinor != current?.amountMinor { try AmountLimits.check(subscription.amountMinor, currency: subscription.currency, requiresPositive: true) }
+    guard subscription.currency != current?.currency else { return }
+    guard try Budgets.live(in: transaction).currencies.contains(subscription.currency) else { throw .currencyNotBudgeted(subscription.currency) }
   }
 
   static func present(_ id: UUID, in transaction: borrowing WriteTransaction) throws(FinanceError) -> SubscriptionRecord {

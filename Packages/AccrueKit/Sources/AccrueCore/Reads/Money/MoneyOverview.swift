@@ -1,93 +1,104 @@
 import Foundation
 import ShadowStore
 
+/// One currency's spending in a period.
+public struct CurrencySpend: Sendable, Hashable, Identifiable {
+  public let currency: CurrencyCode
+  public let count: Int
+  public let totalMinor: Int64
+  /// The part dated in the days `RangeSpend.comparison` is set against: up to today for the current period, all of it for a past one.
+  public let soFarMinor: Int64
+  public let previousMinor: Int64
+  public let delta: Fraction?
+  /// The total over the days that hold an expense in the currency, halves up; zero when none does.
+  public let averagePerDayMinor: Int64
+  public let daysLogged: Int
+  /// Categories with at least one expense, largest first.
+  public let categories: [CategorySlice]
+
+  public var id: CurrencyCode { currency }
+}
+
 public struct RangeSpend: Sendable, Hashable {
   public let range: FinanceRange
   public let period: DateSpan
   /// The period holds today: its delta compares the days up to today with the same stretch of the previous period. A past period compares in whole
   /// with the whole period before it.
   public let isCurrent: Bool
-  public let spent: HomeTotal
-  /// The days of the period that `comparison` is set against: up to today for the current period, all of them for a past one.
-  public let spentSoFarMinor: Int64
   public let comparison: DateSpan?
-  public let previousMinor: Int64
-  public let delta: Fraction?
-  /// `spent` over the days that hold an expense, halves up; zero when none does.
-  public let averagePerDayMinor: Int64
-  public let daysLogged: Int
-  /// Categories with at least one expense, largest first.
-  public let categories: [CategorySlice]
-  /// Each currency spent in, largest first in the home currency when every one converts, else by code.
-  public let currencies: [CurrencyTotal]
-  /// Each currency's own categories, exactly as spent, in the order of `currencies`.
-  public let breakdowns: [CurrencyBreakdown]
+  /// Every monthly budget's currency, spent in or not, then any other the period spent in.
+  public let currencies: [CurrencySpend]
 
-  static func make(_ range: FinanceRange, period: DateSpan, book: MoneyBook, converter: HomeConverter, today: LocalDate) throws(FinanceError) -> RangeSpend {
+  public func spend(in currency: CurrencyCode?) -> CurrencySpend? {
+    currencies.first { $0.currency == currency }
+  }
+
+  static func make(_ range: FinanceRange, period: DateSpan, book: MoneyBook, budgets: Budgets, today: LocalDate) throws(FinanceError) -> RangeSpend {
     let isCurrent = period.contains(today)
-    let inRange = book.expenses.filter { period.contains($0.occurredOn) }
-    let spent = try HomeTotal(home: converter.home, expenses: inRange, converter: converter)
-    let soFar = isCurrent ? try HomeTotal(home: converter.home, expenses: inRange.filter { $0.occurredOn <= today }, converter: converter) : spent
     let comparison = isCurrent ? range.previousStretch(before: today) : range.period(-1, from: period.start)
-    let previous = try comparison.map { span throws(FinanceError) in
-      try HomeTotal(home: converter.home, expenses: book.expenses.filter { span.contains($0.occurredOn) }, converter: converter).totalMinor
+    let inRange = book.expenses.filter { period.contains($0.occurredOn) }
+    let before = book.expenses.filter { comparison?.contains($0.occurredOn) == true }
+    let currencies = try budgets.ordered(budgets.currencies + inRange.map(\.currency)).map { currency throws(FinanceError) in
+      let own = inRange.filter { $0.currency == currency }
+      let total = try MoneyAmount.sum(of: own, in: currency)
+      let soFar = isCurrent ? try MoneyAmount.sum(of: own.filter { $0.occurredOn <= today }, in: currency) : total
+      let previous = try MoneyAmount.sum(of: before.filter { $0.currency == currency }, in: currency)
+      let days = Set(own.map(\.occurredOn)).count
+      return CurrencySpend(
+        currency: currency, count: own.count, totalMinor: total, soFarMinor: soFar, previousMinor: previous, delta: SpendDelta.fraction(current: soFar, previous: previous),
+        averagePerDayMinor: days > 0 ? Int64(clamping: Exact.roundHalfUp(Int128(total), Int128(days))) : 0, daysLogged: days,
+        categories: try book.breakdown(own, in: currency).filter { $0.count > 0 })
     }
-    let daysLogged = Set(inRange.map(\.occurredOn)).count
-    let average = daysLogged > 0 ? Int64(clamping: Exact.roundHalfUp(Int128(spent.totalMinor), Int128(daysLogged))) : 0
-    let currencies = try book.currencyTotals(inRange, converter: converter)
-    return RangeSpend(
-      range: range, period: period, isCurrent: isCurrent, spent: spent, spentSoFarMinor: soFar.totalMinor, comparison: comparison, previousMinor: previous ?? 0,
-      delta: SpendDelta.fraction(current: soFar.totalMinor, previous: previous ?? 0), averagePerDayMinor: average, daysLogged: daysLogged,
-      categories: try book.breakdown(inRange, converter: converter).filter { $0.count > 0 }, currencies: currencies,
-      breakdowns: try currencies.map { total throws(FinanceError) in
-        CurrencyBreakdown(currency: total.currency, categories: try book.breakdown(inRange, in: total.currency).filter { $0.count > 0 })
-      })
+    return RangeSpend(range: range, period: period, isCurrent: isCurrent, comparison: comparison, currencies: currencies)
   }
 }
 
-/// What the Money screen shows as it stands now, whatever period is browsed: the subscriptions' monthly cost, which one needs the owner next, and
-/// the money records this build cannot read.
+/// What the Money screen shows as it stands now, whatever period is browsed: the subscriptions' cost and which one needs the owner next, the monthly budgets'
+/// currency most used lately, and the money records this build cannot read.
 public struct MoneyOverview: Sendable, Hashable {
-  public let home: CurrencyCode
-  public let subscriptions: SubscriptionTotals
-  public let highlight: SubscriptionHighlight?
+  public let subscriptions: [SubscriptionTotals]
+  /// Nil without a monthly budget.
+  public let usualCurrency: CurrencyCode?
   public let unreadable: Int
 
-  /// `nil` until the vault has its settings, which name the home currency.
-  public static func make(_ book: MoneyBook, today: LocalDate) throws(FinanceError) -> MoneyOverview? {
-    guard let settings = book.settings else { return nil }
-    let subscriptions = try SubscriptionsOverview.make(book, today: today)
+  public func subscriptions(in currency: CurrencyCode) -> SubscriptionTotals {
+    subscriptions.first { $0.currency == currency } ?? .none(in: currency)
+  }
+
+  static func make(_ source: OverviewSource, today: LocalDate) throws(FinanceError) -> MoneyOverview {
+    let subscriptions = try SubscriptionsOverview.make(source.book, budgets: source.budgets.budgets, today: today)
+    let defaults = ExpenseDefaults(budgets: source.budgets.budgets, expenses: source.book.expenses)
     return MoneyOverview(
-      home: settings.defaultCurrency, subscriptions: subscriptions?.totals ?? .empty, highlight: subscriptions?.highlight, unreadable: book.unreadable)
+      subscriptions: subscriptions.totals, usualCurrency: defaults.monthlyCurrency(on: today), unreadable: source.book.unreadable)
   }
 }
 
 public enum MoneyReads {
-  public static func overview(in store: VaultStore, today: LocalDate) async throws(AccrueReadError) -> MoneyOverview? {
-    try await read(store) { book throws(FinanceError) in try MoneyOverview.make(book, today: today) }
+  public static func overview(in store: VaultStore, today: LocalDate) async throws(AccrueReadError) -> MoneyOverview {
+    try await read(store, OverviewSource.load) { source throws(FinanceError) in try MoneyOverview.make(source, today: today) }
   }
 
-  public static func observeOverview(in store: VaultStore, today: LocalDate) -> AsyncThrowingStream<MoneyOverview?, any Error> {
-    observe(store) { book throws(FinanceError) in try MoneyOverview.make(book, today: today) }
+  public static func observeOverview(in store: VaultStore, today: LocalDate) -> AsyncThrowingStream<MoneyOverview, any Error> {
+    observe(store, OverviewSource.load) { source throws(FinanceError) in try MoneyOverview.make(source, today: today) }
   }
 
-  public static func period(in store: VaultStore, range: FinanceRange, anchor: LocalDate?, today: LocalDate) async throws(AccrueReadError) -> MoneyPeriod? {
+  public static func period(in store: VaultStore, range: FinanceRange, anchor: LocalDate?, today: LocalDate) async throws(AccrueReadError) -> MoneyPeriod {
     try await read(store, OverviewSource.load) { source throws(FinanceError) in
       try MoneyPeriod.make(source.book, budgets: source.budgets, range: range, anchor: anchor, today: today)
     }
   }
 
-  public static func observePeriod(in store: VaultStore, range: FinanceRange, anchor: LocalDate?, today: LocalDate) -> AsyncThrowingStream<MoneyPeriod?, any Error> {
+  public static func observePeriod(in store: VaultStore, range: FinanceRange, anchor: LocalDate?, today: LocalDate) -> AsyncThrowingStream<MoneyPeriod, any Error> {
     observe(store, OverviewSource.load) { source throws(FinanceError) in
       try MoneyPeriod.make(source.book, budgets: source.budgets, range: range, anchor: anchor, today: today)
     }
   }
 
-  public static func budgetStandings(in store: VaultStore, today: LocalDate) async throws(AccrueReadError) -> BudgetStandings? {
+  public static func budgetStandings(in store: VaultStore, today: LocalDate) async throws(AccrueReadError) -> BudgetStandings {
     try await read(store, BudgetBook.load) { book throws(FinanceError) in try BudgetStandings.make(book, today: today) }
   }
 
-  public static func observeBudgetStandings(in store: VaultStore, today: LocalDate) -> AsyncThrowingStream<BudgetStandings?, any Error> {
+  public static func observeBudgetStandings(in store: VaultStore, today: LocalDate) -> AsyncThrowingStream<BudgetStandings, any Error> {
     observe(store, BudgetBook.load) { book throws(FinanceError) in try BudgetStandings.make(book, today: today) }
   }
 
@@ -99,15 +110,15 @@ public enum MoneyReads {
     observe(store, OverviewSource.load) { source throws(FinanceError) in try ExpenseListing.make(source.book, budgets: source.budgets, query: query) }
   }
 
-  public static func expenseFilterOptions(in store: VaultStore, today: LocalDate) async throws(AccrueReadError) -> ExpenseFilterOptions? {
+  public static func expenseFilterOptions(in store: VaultStore, today: LocalDate) async throws(AccrueReadError) -> ExpenseFilterOptions {
     try await read(store, OverviewSource.load) { source throws(FinanceError) in try ExpenseFilterOptions.make(source.book, budgets: source.budgets, today: today) }
   }
 
-  public static func observeExpenseFilterOptions(in store: VaultStore, today: LocalDate) -> AsyncThrowingStream<ExpenseFilterOptions?, any Error> {
+  public static func observeExpenseFilterOptions(in store: VaultStore, today: LocalDate) -> AsyncThrowingStream<ExpenseFilterOptions, any Error> {
     observe(store, OverviewSource.load) { source throws(FinanceError) in try ExpenseFilterOptions.make(source.book, budgets: source.budgets, today: today) }
   }
 
-  /// The last twelve months of `budget`, or of Home when it is not a live monthly budget.
+  /// The last twelve months of `budget`, or of the first monthly budget when it is not a live one; nil without any.
   public static func trend(of budget: UUID?, in store: VaultStore, today: LocalDate) async throws(AccrueReadError) -> BudgetTrend? {
     try await read(store, BudgetBook.load) { book throws(FinanceError) in try BudgetTrend.make(book, budget: budget, today: today) }
   }
@@ -116,16 +127,16 @@ public enum MoneyReads {
     observe(store, BudgetBook.load) { book throws(FinanceError) in try BudgetTrend.make(book, budget: budget, today: today) }
   }
 
-  public static func subscriptions(in store: VaultStore, today: LocalDate) async throws(AccrueReadError) -> SubscriptionsOverview? {
-    try await read(store) { book throws(FinanceError) in try SubscriptionsOverview.make(book, today: today) }
+  public static func subscriptions(in store: VaultStore, today: LocalDate) async throws(AccrueReadError) -> SubscriptionsOverview {
+    try await read(store, OverviewSource.load) { source throws(FinanceError) in try SubscriptionsOverview.make(source.book, budgets: source.budgets.budgets, today: today) }
   }
 
-  public static func observeSubscriptions(in store: VaultStore, today: LocalDate) -> AsyncThrowingStream<SubscriptionsOverview?, any Error> {
-    observe(store) { book throws(FinanceError) in try SubscriptionsOverview.make(book, today: today) }
+  public static func observeSubscriptions(in store: VaultStore, today: LocalDate) -> AsyncThrowingStream<SubscriptionsOverview, any Error> {
+    observe(store, OverviewSource.load) { source throws(FinanceError) in try SubscriptionsOverview.make(source.book, budgets: source.budgets.budgets, today: today) }
   }
 
   public static func categories(in store: VaultStore, today: LocalDate) async throws(AccrueReadError) -> CategoriesOverview {
-    try await read(store) { book throws(FinanceError) in try CategoriesOverview.make(book, today: today) }
+    try await read(store, OverviewSource.load) { source throws(FinanceError) in try CategoriesOverview.make(source.book, budgets: source.budgets.budgets, today: today) }
   }
 
   public static func history(of expense: UUID, in store: VaultStore) async throws(AccrueReadError) -> ExpenseHistory {
@@ -136,24 +147,12 @@ public enum MoneyReads {
     ReadObservation.observe(store, { transaction in try ExpenseHistory.read(expense, in: transaction) }, build: { $0 })
   }
 
-  private static func read<Value: Sendable>(_ store: VaultStore, _ make: @escaping @Sendable (MoneyBook) throws(FinanceError) -> Value) async throws(AccrueReadError)
-    -> Value
-  {
-    try await read(store, MoneyBook.load, make)
-  }
-
   private static func read<Source, Value: Sendable>(
     _ store: VaultStore, _ load: @escaping @Sendable (ReadTransaction) throws(AccrueReadError) -> Source, _ make: @escaping @Sendable (Source) throws(FinanceError) -> Value
   ) async throws(AccrueReadError) -> Value {
     try await readCall { () async throws(StoreError) in
       try await store.read { transaction in try build(try load(transaction), make) }
     }
-  }
-
-  private static func observe<Value: Sendable & Equatable>(_ store: VaultStore, _ make: @escaping @Sendable (MoneyBook) throws(FinanceError) -> Value)
-    -> AsyncThrowingStream<Value, any Error>
-  {
-    observe(store, MoneyBook.load, make)
   }
 
   private static func observe<Source: Sendable & Equatable, Value: Sendable & Equatable>(

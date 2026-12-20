@@ -30,15 +30,15 @@ struct BudgetPropertyTests {
       id: F.id(number), name: "Budget \(number)", currency: generator.pick(from: currencies), limitMinor: 1, period: period, createdOn: day(&generator))
   }
 
-  @Test func shouldCountEveryExpenseInExactlyOneLiveBudgetThatHoldsItsDate() throws {
+  @Test func shouldCountEveryExpenseInOneLiveBudgetOfItsCurrencyThatHoldsItsDateOrInNone() throws {
     let category = try AccrueStoreFixture.category("food")
     try forAll(iterations: 300) { generator in
       var records = [(BudgetRecord, removed: Bool)]()
       if generator.chance(0.9) {
-        records.append((BudgetRecord(id: HomeBudget.id, currency: F.eur, period: .monthly, createdOn: Self.firstDay), removed: generator.chance(0.1)))
+        records.append((BudgetRecord(id: MoneyReadsFixture.mainID, currency: F.eur, period: .monthly, createdOn: Self.firstDay), removed: generator.chance(0.1)))
       }
       for number in 0..<generator.int(in: 0...6) { records.append((Self.randomBudget(number, &generator), removed: generator.chance(0.25))) }
-      let candidates = records.map(\.0.id) + [HomeBudget.id, F.id(99)]
+      let candidates = records.map(\.0.id) + [MoneyReadsFixture.mainID, F.id(99)]
       let subscriptions = Dictionary(
         uniqueKeysWithValues: (0..<3).map { number in
           (
@@ -56,30 +56,31 @@ struct BudgetPropertyTests {
           budget: generator.chance(0.4) ? generator.pick(from: candidates) : nil,
           cycle: subscription.map { ExpenseCycleSeed(subscription: $0, amountMinor: 1, occurredOn: date, category: category) }, loggedAtMillis: 1)
       }
-      let settings = generator.chance(0.8) ? FinanceFixture.settings(home: F.eur) : nil
-      let budgets = Budgets(F.entries(records), settings: settings)
-      let shuffled = Budgets(F.entries(generator.shuffled(records)), settings: settings)
+      let budgets = Budgets(F.entries(records))
+      let shuffled = Budgets(F.entries(generator.shuffled(records)))
       let assignments = BudgetAssignments(budgets: budgets, expenses: expenses, subscriptions: subscriptions)
       #expect(BudgetAssignments(budgets: shuffled, expenses: expenses, subscriptions: subscriptions).assignments == assignments.assignments)
       for expense in expenses {
-        let assigned = try #require(assignments.assignments[expense.id])
-        let live = budgets.budget(assigned.budget)
-        #expect(assigned.budget == HomeBudget.id || live?.covers(expense.occurredOn) == true, "\(assigned) for \(expense.occurredOn)")
-        #expect(records.contains { $0.0.id == assigned.budget && $0.removed && !$0.0.isHome } == false, "a deleted budget counts nothing")
-        if let own = expense.budget, own == HomeBudget.id || budgets.budget(own)?.covers(expense.occurredOn) == true {
-          #expect(assigned == BudgetAssignment(budget: own, reason: .expenseOverride))
+        guard let assigned = assignments.assignments[expense.id] else {
+          #expect(budgets.monthly(in: expense.currency) == nil, "only a currency without a monthly budget leaves an expense in none")
+          continue
         }
-        if assigned.reason == .currency { #expect(live?.currency == expense.currency && live?.record.period == .monthly) }
+        let live = try #require(budgets.budget(assigned.budget), "a deleted budget counts nothing")
+        #expect(live.currency == expense.currency && live.covers(expense.occurredOn), "\(assigned) for \(expense.occurredOn)")
+        if let own = expense.budget.flatMap(budgets.budget), own.currency == expense.currency, own.covers(expense.occurredOn) {
+          #expect(assigned == BudgetAssignment(budget: own.id, reason: .expenseOverride))
+        }
+        if assigned.reason == .monthly { #expect(live.isMonthly) }
         if assigned.reason == .trip {
-          #expect(expense.cycle == nil && live?.currency == expense.currency && live?.record.period != .monthly, "a trip takes only its currency, never a charge")
+          #expect(expense.cycle == nil && !live.isMonthly, "a trip never takes a charge")
         }
-        if assigned.reason == .home, expense.cycle == nil {
-          let trip = budgets.live.contains { !$0.isHome && $0.record.period != .monthly && $0.currency == expense.currency && $0.covers(expense.occurredOn) }
+        if assigned.reason == .monthly, expense.cycle == nil {
+          let trip = budgets.live.contains { !$0.isMonthly && $0.currency == expense.currency && $0.covers(expense.occurredOn) }
           #expect(trip == false, "no trip in its currency held the date")
         }
       }
       let counted = Set(assignments.assignments.values.map(\.budget)).reduce(0) { $0 + assignments.expenses(assignedTo: $1).count }
-      #expect(counted == expenses.count, "every expense is counted once")
+      #expect(counted == assignments.assignments.count, "an expense is counted once at most")
     }
   }
 
@@ -133,13 +134,13 @@ struct BudgetPropertyTests {
         var awaiting = [BudgetPeriod]()
         var month = Self.firstDay
         while let span = DateSpan.month(of: month), span.end < day {
-          if ended[month] == nil { ended[month] = LiveBudget(record: record, settings: nil).limitMinor(on: span.end) }
+          if ended[month] == nil { ended[month] = LiveBudget(record: record).limitMinor(on: span.end) }
           if !closed.contains(month) {
             if generator.chance(0.3) { closed.insert(month) } else { awaiting.append(BudgetPeriod(span: span)) }
           }
           month = try #require(month.adding(months: 1))
         }
-        let budget = LiveBudget(record: record, settings: nil)
+        let budget = LiveBudget(record: record)
         var draft = BudgetDraft(budget, on: day)
         draft.limitMinor = Int64(generator.int(in: 0...10_000))
         let closes = BudgetCloseState(awaiting: [record.id: awaiting], closed: [], closedMonths: [])
@@ -152,7 +153,7 @@ struct BudgetPropertyTests {
           }
           #expect(awaiting.contains { $0.start == start })
         }
-        let edited = LiveBudget(record: record, settings: nil)
+        let edited = LiveBudget(record: record)
         for period in awaiting {
           #expect(edited.limitMinor(for: period) == ended[period.start] ?? nil, "an ended month still to close keeps the limit it ended with")
         }
@@ -183,39 +184,12 @@ struct BudgetPropertyTests {
     }
   }
 
-  @Test func shouldKeepAnotherDevicesHomeLimitThroughALaggingDevicesEnsure() async throws {
-    try await forAll(iterations: 12) { generator in
-      let replicas = try await CausalReplicas(CausalReplicaSetup(count: 2, registry: AccrueSchema.registry, seed: generator.next()))
-      _ = try await replicas.write(0) { transaction in try FinanceFixture.settings(home: F.eur, budgetMinor: 50_000).create(in: &transaction) }
-      try await replicas.settle()
-      _ = try await replicas.write(0) { transaction in
-        try BudgetEdits.update(HomeBudget.id, today: F.date("2026-10-15"), in: &transaction) { $0.limitMinor = 40_000 }
-        try BudgetEdits.update(HomeBudget.id, today: Self.today, in: &transaction) { $0.limitMinor = 30_000 }
-        try BudgetEdits.update(HomeBudget.id, today: Self.today, in: &transaction) { $0.oneOffFromMinor = 9_000 }
-      }
-      await replicas.advanceClock(of: 1, by: .seconds(Int64(generator.int(in: 1...5))))
-      let lagging = try await replicas.write(1) { transaction in try HomeBudget.ensure(on: F.date("2026-11-25"), in: &transaction) }
-      #expect(lagging == .created(BudgetRecord(id: HomeBudget.id, currency: F.eur, period: .monthly, createdOn: F.date("2026-11-25"))))
-      while try await replicas.step(using: &generator) {}
-      try await replicas.settle()
-      for index in 0..<2 {
-        let home = try #require(try await F.budgets(in: replicas.store(index)).home)
-        #expect(home.record.createdOn == F.date("2026-10-15"), "the first device's creation day stays")
-        #expect(home.record.limitMinor == 40_000, "the lagging ensure wrote no limit that could undo the other device's")
-        #expect(home.limitMinor(on: Self.today) == 30_000)
-        #expect(home.limitMinor(on: F.date("2026-10-31")) == 40_000)
-        #expect(home.limitMinor(on: F.date("2026-09-30")) == 40_000, "a written limit no longer falls back to the account's")
-        #expect(home.record.stagedOneOff?.amountMinor == 9_000)
-      }
-    }
-  }
-
   @Test func shouldAgreeOnEveryAssignmentWhenTwoDevicesCreateBudgetsThatCollide() async throws {
     let category = try AccrueStoreFixture.category("food")
     try await forAll(iterations: 12) { generator in
       let replicas = try await CausalReplicas(CausalReplicaSetup(count: 2, registry: AccrueSchema.registry, seed: generator.next()))
       _ = try await replicas.write(0) { transaction in
-        try FinanceFixture.settings(home: F.eur).create(in: &transaction)
+        try AccountSettingsRecord().create(in: &transaction)
         for (number, date, currency) in [(1, "2026-12-12", F.eur), (2, "2026-12-18", F.eur), (3, "2026-12-24", F.eur), (4, "2026-11-30", F.usd)] {
           try ExpenseRecord(id: FinanceFixture.expenseID(number), amountMinor: 1, currency: currency, occurredOn: F.date(date), category: category, loggedAtMillis: 1)
             .create(in: &transaction)
@@ -238,7 +212,7 @@ struct BudgetPropertyTests {
       let first = try await replicas.store(0).read { transaction in try BudgetAssignments.load(from: transaction) }
       let second = try await replicas.store(1).read { transaction in try BudgetAssignments.load(from: transaction) }
       #expect(first == second)
-      #expect(first.budgets.live.count == 5)
+      #expect(first.budgets.live.count == 4)
       #expect(first.assignments[FinanceFixture.expenseID(1)]?.budget == F.id(0))
       #expect(first.assignments[FinanceFixture.expenseID(2)]?.budget == F.id(0), "the trip created first takes the days both hold")
       #expect(first.assignments[FinanceFixture.expenseID(3)]?.budget == F.id(10))

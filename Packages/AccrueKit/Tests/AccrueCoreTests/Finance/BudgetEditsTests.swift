@@ -1,6 +1,7 @@
 import Foundation
 import ShadowCore
 import ShadowStore
+import ShadowTestSupport
 import Testing
 
 @testable import AccrueCore
@@ -13,6 +14,7 @@ struct BudgetEditsTests {
   private static let dollars = F.id(1)
   private static let trip = F.id(2)
   private static let other = F.id(3)
+  private static let december = BudgetPeriodKind.trip(from: F.date("2026-12-01"), through: F.date("2026-12-05"))
 
   private static func create(_ draft: BudgetDraft, _ id: UUID, on day: LocalDate = today, in store: VaultStore) async throws {
     _ = try await store.write { transaction in try BudgetEdits.create(draft, id: id, today: day, in: &transaction) }
@@ -29,27 +31,14 @@ struct BudgetEditsTests {
     try #require(try await F.budgets(in: store).budget(id))
   }
 
-  @Test func shouldCreateABudgetAndMakeSureHomeExistsInTheSameWrite() async throws {
-    let store = try await F.store()
-    try await Self.create(F.monthly(" Dollars ", F.usd, limitMinor: 30_000), Self.dollars, in: store)
-
-    let budgets = try await F.budgets(in: store)
-    #expect(budgets.live.map(\.id) == [HomeBudget.id, Self.dollars])
-    #expect(budgets.homeCurrency == F.eur)
-    let dollars = try #require(budgets.budget(Self.dollars))
-    #expect(dollars.record == BudgetRecord(id: Self.dollars, name: "Dollars", currency: F.usd, limitMinor: 30_000, period: .monthly, createdOn: Self.today))
-    #expect(try await F.record(HomeBudget.id, in: store) == BudgetRecord(id: HomeBudget.id, currency: F.eur, period: .monthly, createdOn: Self.today))
-    #expect(budgets.home?.limitMinor(on: Self.today) == 50_000, "Home's limit is the account's monthly budget until one is written")
-  }
-
   @Test func shouldRefuseEveryBudgetThatBreaksARule() async throws {
     let store = try await F.store()
     try await Self.create(F.monthly("Dollars", F.usd, limitMinor: 30_000), Self.dollars, in: store)
     try await Self.create(F.trip("Lisbon", F.eur, limitMinor: 90_000, from: "2026-12-10", through: "2026-12-20"), Self.trip, in: store)
     let cases: [(BudgetDraft, UUID, FinanceError)] = [
-      (BudgetDraft(currency: F.gbp, limitMinor: 1, period: .monthly), Self.other, .budgetNameRequired),
-      (BudgetDraft(name: " \n", currency: F.gbp, limitMinor: 1, period: .monthly), Self.other, .budgetNameRequired),
-      (BudgetDraft(name: "Pounds", currency: F.gbp, period: .monthly), Self.other, .budgetLimitRequired),
+      (BudgetDraft(currency: F.gbp, limitMinor: 1, period: Self.december), Self.other, .budgetNameRequired),
+      (BudgetDraft(name: " \n", currency: F.gbp, limitMinor: 1, period: Self.december), Self.other, .budgetNameRequired),
+      (BudgetDraft(name: "London", currency: F.gbp, period: Self.december), Self.other, .budgetLimitRequired),
       (F.monthly("Pounds", F.gbp, limitMinor: -1), Self.other, .negativeLimit(-1)),
       (F.monthly("Pounds", F.gbp, limitMinor: 1, oneOffFromMinor: -5), Self.other, .negativeLimit(-5)),
       (F.monthly("Gold", F.currency("XAU"), limitMinor: 1), Self.other, .unknownCurrency(F.currency("XAU"))),
@@ -58,13 +47,12 @@ struct BudgetEditsTests {
       (F.monthly("More dollars", F.usd, limitMinor: 1), Self.other, .currencyTaken(F.usd)),
       (F.trip("Porto", F.eur, limitMinor: 1, from: "2026-12-20", through: "2026-12-22"), Self.other, .tripsOverlap(Self.trip)),
       (F.monthly("Pounds", F.gbp, limitMinor: 1), Self.dollars, .budgetExists(Self.dollars)),
-      (F.monthly("Home", F.gbp, limitMinor: 1), HomeBudget.id, .homeBudgetFixed),
     ]
     for (draft, id, expected) in cases {
       let refused = try await F.refusal(in: store) { transaction throws(FinanceError) in _ = try BudgetEdits.create(draft, id: id, today: Self.today, in: &transaction) }
       #expect(refused == expected, "\(draft)")
     }
-    #expect(try await F.budgets(in: store).live.map(\.id) == [HomeBudget.id, Self.dollars, Self.trip])
+    #expect(try await F.budgets(in: store).live.map(\.id) == [MoneyReadsFixture.mainID, Self.dollars, Self.trip])
   }
 
   @Test func shouldTreatTripsSharingAnEndDayAsOverlappingAndAdjacentTripsAsApart() async throws {
@@ -83,22 +71,7 @@ struct BudgetEditsTests {
     #expect(try await F.budgets(in: store).live.count == 4, "a deleted trip holds no dates")
   }
 
-  @Test func shouldKeepHomesNameCurrencyAndPeriodAndRefuseDeletingIt() async throws {
-    let store = try await F.store()
-    let changes: [@Sendable (inout BudgetDraft) -> Void] = [
-      { $0.name = "Everyday" }, { $0.currency = F.usd }, { $0.period = .trip(from: Self.today, through: Self.today) },
-    ]
-    for change in changes {
-      let refused = try await F.refusal(in: store) { transaction throws(FinanceError) in _ = try BudgetEdits.update(HomeBudget.id, today: Self.today, in: &transaction, change) }
-      #expect(refused == .homeBudgetFixed)
-    }
-    #expect(try await F.refusal(in: store) { transaction throws(FinanceError) in try BudgetEdits.delete(HomeBudget.id, today: Self.today, in: &transaction) } == .homeBudgetFixed)
-    #expect(
-      try await F.refusal(in: store) { transaction throws(FinanceError) in _ = try BudgetEdits.update(HomeBudget.id, today: Self.today, in: &transaction) { $0.limitMinor = nil } }
-        == .budgetLimitRequired)
-  }
-
-  @Test func shouldKeepAnotherBudgetsCurrencyAndKindAndRequireItsNameAndLimit() async throws {
+  @Test func shouldKeepABudgetsCurrencyAndKindATripsNameAndAnyLimitOnceSet() async throws {
     let store = try await F.store()
     try await Self.create(F.monthly("Dollars", F.usd, limitMinor: 30_000), Self.dollars, in: store)
     try await Self.create(F.trip("Lisbon", F.eur, limitMinor: 1, from: "2026-12-10", through: "2026-12-20"), Self.trip, in: store)
@@ -106,8 +79,8 @@ struct BudgetEditsTests {
       (Self.dollars, { $0.currency = F.gbp }, .budgetFieldFixed("currency")),
       (Self.dollars, { $0.period = .trip(from: Self.today, through: Self.today) }, .budgetFieldFixed("period")),
       (Self.trip, { $0.period = .monthly }, .budgetFieldFixed("period")),
-      (Self.dollars, { $0.name = "" }, .budgetNameRequired),
-      (Self.dollars, { $0.name = nil }, .budgetNameRequired),
+      (Self.trip, { $0.name = "" }, .budgetNameRequired),
+      (Self.trip, { $0.name = nil }, .budgetNameRequired),
       (Self.dollars, { $0.limitMinor = nil }, .budgetLimitRequired),
       (Self.dollars, { $0.limitMinor = -1 }, .negativeLimit(-1)),
       (Self.dollars, { $0.oneOffFromMinor = -1 }, .negativeLimit(-1)),
@@ -231,15 +204,6 @@ struct BudgetEditsTests {
     #expect(try await Self.live(Self.dollars, in: store).limitMinor(on: F.date("2026-12-31")) == 30_000, "the lowering dropped the raise to 45 000")
   }
 
-  @Test func shouldKeepAHomeLimitFromTheAccountAsTheOpeningLimitWhenRestoring() async throws {
-    let store = try await F.store()
-    _ = try await store.write { transaction in try HomeBudget.ensure(on: Self.today, in: &transaction) }
-    try await Self.update(HomeBudget.id, in: store) { $0.limitMinor = 1_000 }
-    let restored = try await Self.update(HomeBudget.id, in: store) { $0.limitMinor = 50_000 }
-    #expect(restored?.limitMinor == 50_000)
-    #expect(restored?.stagedLimit == nil, "Home's opening limit is the account's monthly budget")
-  }
-
   @Test func shouldRefuseARaiseThatWouldLiftLastMonthsLimitBeforeItCloses() async throws {
     let store = try await F.store()
     try await Self.create(F.monthly("Dollars", F.usd, limitMinor: 30_000), Self.dollars, in: store)
@@ -348,67 +312,64 @@ struct BudgetEditsTests {
     try await Self.create(F.monthly("Dollars", F.usd, limitMinor: 30_000), Self.dollars, in: store)
     #expect(try await Self.update(Self.dollars, in: store) { _ in } == nil)
     #expect(try await Self.update(Self.dollars, in: store) { $0.name = "  Dollars " } == nil)
-    #expect(try await Self.update(HomeBudget.id, in: store) { $0.limitMinor = 50_000 } == nil, "Home's draft shows the account's limit it falls back to")
+    #expect(try await Self.update(MoneyReadsFixture.mainID, in: store) { $0.limitMinor = 50_000 } == nil)
     let renamed = try await Self.update(Self.dollars, in: store) { $0.name = "USD" }
     #expect(renamed?.name == "USD")
   }
 
-  @Test func shouldFallBackToTheAccountsMonthlyBudgetUntilHomesLimitIsWritten() async throws {
+  @Test func shouldCreateAMonthlyBudgetWithOrWithoutANameAndALimit() async throws {
     let store = try await F.store()
-    _ = try await store.write { transaction in try HomeBudget.ensure(on: Self.today, in: &transaction) }
-    #expect(try await F.budgets(in: store).home?.limitMinor(on: Self.today) == 50_000)
+    try await Self.create(F.monthly(" Dollars ", F.usd, limitMinor: 30_000), Self.dollars, in: store)
+    try await Self.create(BudgetDraft(name: " ", currency: F.gbp, period: .monthly), Self.other, in: store)
 
-    _ = try await store.write { transaction in
-      try AccountSettingsRecord.edit(AccrueKey.accountSettings.ref, in: &transaction) { $0.monthlyBudget = MoneyAmount(amountMinor: 70_000, currency: F.usd) }
-    }
-    #expect(try await F.budgets(in: store).home?.limitMinor(on: Self.today) == nil, "an account budget in another currency is not Home's")
-
-    _ = try await store.write { transaction in
-      try AccountSettingsRecord.edit(AccrueKey.accountSettings.ref, in: &transaction) { $0.monthlyBudget = MoneyAmount(amountMinor: 60_000, currency: F.eur) }
-    }
-    let lowered = try await Self.update(HomeBudget.id, in: store) { $0.limitMinor = 45_000 }
-    #expect(lowered?.limitMinor == 60_000)
-    #expect(lowered?.stagedLimit == StagedAmount(amountMinor: 45_000, from: F.date("2026-11-01")))
-    _ = try await store.write { transaction in
-      try AccountSettingsRecord.edit(AccrueKey.accountSettings.ref, in: &transaction) { $0.monthlyBudget = MoneyAmount(amountMinor: 10, currency: F.eur) }
-    }
-    let home = try #require(try await F.budgets(in: store).home)
-    #expect(home.limitMinor(on: Self.today) == 45_000, "once written, Home's limit no longer follows the account")
-    #expect(home.limitMinor(on: F.date("2026-10-31")) == 60_000)
-    let settings = try await store.read { transaction in try AccountSettingsRecord.read(key: .accountSettings, in: transaction) }.entry?.record
-    #expect(settings?.monthlyBudget?.amountMinor == 10, "Home's limit is never written back to the account")
-  }
-
-  @Test func shouldEnsureHomeOnceAndLeaveItWhenTheDefaultCurrencyMoves() async throws {
-    let bare = try AccrueStore.openInMemory()
-    #expect(try await bare.write { transaction in try HomeBudget.ensure(on: Self.today, in: &transaction) } == .waitingForSettings)
-    #expect(try await F.record(HomeBudget.id, in: bare) == nil)
-
-    let store = try await F.store()
-    let home = BudgetRecord(id: HomeBudget.id, currency: F.eur, period: .monthly, createdOn: Self.today)
-    #expect(try await store.write { transaction in try HomeBudget.ensure(on: Self.today, in: &transaction) } == .created(home))
-    let later = F.date("2026-12-01")
-    let logged = try await store.pendingChanges(limit: Int.max).count
-    #expect(try await store.write { transaction in try HomeBudget.ensure(on: later, in: &transaction) } == .present(home))
-    #expect(try await store.pendingChanges(limit: Int.max).count == logged, "a second ensure writes nothing")
-
-    var moved = try #require(try await store.read { transaction in try AccountSettingsRecord.read(key: .accountSettings, in: transaction) }.entry?.record)
-    try moved.changeDefaultCurrency(to: F.gbp)
-    let changed = moved
-    _ = try await store.write { transaction in try AccountSettingsRecord.edit(AccrueKey.accountSettings.ref, in: &transaction) { $0 = changed } }
-    #expect(try await store.write { transaction in try HomeBudget.ensure(on: later, in: &transaction) } == .currencyDiffers(home, account: F.gbp))
     let budgets = try await F.budgets(in: store)
-    #expect(budgets.home?.currency == F.eur)
-    #expect(budgets.homeCurrency == F.eur)
-    #expect(budgets.home?.limitMinor(on: later) == nil, "the cleared account budget leaves Home without a limit")
+    #expect(budgets.live.map(\.id) == [MoneyReadsFixture.mainID, Self.dollars, Self.other])
+    #expect(budgets.currencies == [F.eur, F.usd, F.gbp])
+    #expect(budgets.budget(Self.dollars)?.record == BudgetRecord(id: Self.dollars, name: "Dollars", currency: F.usd, limitMinor: 30_000, period: .monthly, createdOn: Self.today))
+    #expect(budgets.budget(Self.other)?.record == BudgetRecord(id: Self.other, currency: F.gbp, period: .monthly, createdOn: Self.today))
+    #expect(budgets.budget(Self.other)?.limitMinor(on: Self.today) == nil)
+    #expect(try await Self.update(Self.dollars, in: store) { $0.name = "" }?.name == nil, "a monthly budget can lose its name again")
   }
 
-  @Test func shouldRefuseAMonthlyBudgetInTheHomeCurrencyEvenBeforeHomeIsWritten() async throws {
+  @Test func shouldApplyABudgetsFirstLimitToTheWholeMonthAndRestoreItAsTheOpeningLimit() async throws {
+    let store = try await F.store(limitMinor: nil)
+    let first = try await Self.update(MoneyReadsFixture.mainID, in: store) { $0.limitMinor = 50_000 }
+    #expect(first?.limitMinor == nil && first?.stagedLimit == StagedAmount(amountMinor: 50_000, from: F.date("2026-11-01")))
+    let budget = try await Self.live(MoneyReadsFixture.mainID, in: store)
+    #expect(budget.limitMinor(on: Self.today) == 50_000)
+    #expect(budget.limitMinor(on: F.date("2026-10-31")) == nil, "last month had no limit")
+  }
+
+  @Test func shouldDeleteAnyBudgetTheLastIncludedAndLeaveItsExpensesInNone() async throws {
     let store = try await F.store()
-    #expect(try await F.record(HomeBudget.id, in: store) == nil)
-    let refused = try await F.refusal(in: store) { transaction throws(FinanceError) in
-      _ = try BudgetEdits.create(F.monthly("Euros", F.eur, limitMinor: 1), id: Self.other, today: Self.today, in: &transaction)
+    let expense = MoneyReadsFixture.expense(1, 500, "EUR", on: "2026-11-20")
+    try await MoneyReadsFixture.seed(store, [expense])
+    _ = try await store.write { transaction in try BudgetEdits.delete(MoneyReadsFixture.mainID, today: Self.today, in: &transaction) }
+    let left = try await store.read { transaction in try BudgetAssignments.load(from: transaction) }
+    #expect(left.budgets.live.isEmpty && left.expenses.map(\.id) == [expense.id] && left.assignments.isEmpty)
+
+    let id = try await store.write { transaction in
+      let id = try BudgetEdits.monthlyID(for: F.eur, in: transaction)
+      try BudgetEdits.create(BudgetDraft(currency: F.eur, period: .monthly), id: id, today: Self.today, in: &transaction)
+      return id
     }
-    #expect(refused == .currencyTaken(F.eur))
+    #expect(id != MoneyReadsFixture.mainID, "the deleted budget keeps its own id")
+    let again = try await store.read { transaction in try BudgetAssignments.load(from: transaction) }
+    #expect(again.assignments[expense.id] == BudgetAssignment(budget: id, reason: .monthly), "the new budget pulls the expense in")
+  }
+
+  @Test func shouldMakeOneBudgetWhenTwoDevicesSetUpTheSameCurrencyApart() async throws {
+    let replicas = try await CausalReplicas(CausalReplicaSetup(count: 2, registry: AccrueSchema.registry))
+    for index in 0..<2 {
+      await replicas.advanceClock(of: index, by: .seconds(index + 1))
+      _ = try await replicas.write(index) { transaction in
+        let id = try BudgetEdits.monthlyID(for: F.usd, in: transaction)
+        try BudgetEdits.create(BudgetDraft(currency: F.usd, limitMinor: Int64(1_000 * (index + 1)), period: .monthly), id: id, today: Self.today, in: &transaction)
+      }
+    }
+    try await replicas.settle()
+    let first = try await F.budgets(in: replicas.store(0))
+    #expect(try await F.budgets(in: replicas.store(1)) == first)
+    #expect(first.live.map(\.id) == [BudgetRecord.monthlyID(for: F.usd)] && first.live.first?.record.limitMinor == 2_000)
   }
 }

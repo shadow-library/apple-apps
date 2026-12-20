@@ -72,49 +72,22 @@ struct MeasuredDays: Sendable, Hashable {
   }
 }
 
-/// A period's spending in the budget's currency. Each expense counts without the part it drew on savings (`fromSavingsMinor`, clamped to the amount, as
-/// a merge can leave it above a lowered amount), and only that part is converted. Expenses still waiting for a rate, and those that cannot convert or
-/// would carry the sum past `Int64`, add nothing and are counted apart.
+/// A period's spending. Each expense counts without the part it drew on savings (`fromSavingsMinor`, clamped to the amount, as a merge can leave it
+/// above a lowered amount).
 public struct BudgetSpend: Sendable, Hashable {
-  public static let none = BudgetSpend(spentMinor: 0, counted: 0, pending: .none, drewOnSavings: false)
+  public static let none = BudgetSpend(spentMinor: 0, counted: 0, drewOnSavings: false)
 
   public let spentMinor: Int64
-  /// The expenses whose amount is in `spentMinor`.
+  /// The expenses with an amount in `spentMinor`.
   public let counted: Int
-  public let pending: PendingConversions
   /// Whether any of the period's expenses drew on savings.
   public let drewOnSavings: Bool
 
-  static func tally(_ expenses: [ExpenseRecord], amount: (ExpenseRecord) -> BudgetAmount) -> BudgetSpend {
-    var total: Int64 = 0
-    var counted = 0
-    var awaiting = 0
-    var unconvertible = 0
-    var currencies = Set<String>()
-    var drew = false
-    for expense in expenses {
-      if expense.savingsPortionMinor > 0 { drew = true }
-      let portion = expense.budgetPortion
-      guard portion.amountMinor != 0 else { continue }
-      switch amount(portion) {
-      case .converted(let minor):
-        let (sum, overflow) = total.addingReportingOverflow(minor)
-        if overflow {
-          unconvertible += 1
-        } else {
-          total = sum
-          counted += 1
-        }
-      case .awaitingRate:
-        awaiting += 1
-        currencies.insert(expense.currency.code)
-      case .unconvertible:
-        unconvertible += 1
-      }
-    }
+  static func tally(_ expenses: [ExpenseRecord]) -> BudgetSpend {
+    let portions = expenses.map(\.budgetPortionMinor).filter { $0 != 0 }
     return BudgetSpend(
-      spentMinor: total, counted: counted,
-      pending: PendingConversions(awaitingRate: awaiting, unconvertible: unconvertible, currencies: currencies.sorted().compactMap(CurrencyCode.init)), drewOnSavings: drew)
+      spentMinor: Int64(clamping: portions.reduce(Int128(0)) { $0 + Int128($1) }), counted: portions.count,
+      drewOnSavings: expenses.contains { $0.savingsPortionMinor > 0 })
   }
 }
 
@@ -124,8 +97,8 @@ public struct BudgetPeriodStanding: Sendable, Hashable, Identifiable {
   public let budget: LiveBudget
   public let period: BudgetPeriod
   public let phase: BudgetPeriodPhase
-  /// What the period is measured against (`BudgetLimit.minor`): the limit in force on its last day (`LiveBudget.limitMinor(for:)`), Home's falling back
-  /// to the account's monthly budget, reduced for the days on a trip when the budget says so; nil without one.
+  /// What the period is measured against (`BudgetLimit.minor`): the limit in force on its last day (`LiveBudget.limitMinor(for:)`),
+  /// reduced for the days on a trip when the budget says so; nil without one.
   public let limitMinor: Int64?
   /// The full limit and the days on a trip it was reduced for; nil without a limit.
   public let limit: BudgetLimit?
@@ -150,12 +123,12 @@ public struct BudgetPeriodStanding: Sendable, Hashable, Identifiable {
 
   public var id: UUID { budget.id }
 
-  init(budget: LiveBudget, period: BudgetPeriod, today: LocalDate, book: BudgetBook, converter: BudgetConverter) {
+  init(budget: LiveBudget, period: BudgetPeriod, today: LocalDate, book: BudgetBook) {
     let phase = BudgetPeriodPhase.of(period, today: today)
     let limit = book.limit(of: budget, for: period)
     let days = MeasuredDays(period, phase: phase, today: today, limit: limit, budgets: book.assignments.budgets)
-    let spend = BudgetSpend.tally(book.expenses(of: budget.id, in: period)) { converter.amount(of: $0, in: budget.currency) }
-    let history = BudgetHistory.make(budget: budget, before: period, today: today, book: book, converter: converter)
+    let spend = BudgetSpend.tally(book.expenses(of: budget.id, in: period))
+    let history = BudgetHistory.make(budget: budget, before: period, today: today, book: book)
     self.budget = budget
     self.period = period
     self.phase = phase
@@ -181,33 +154,23 @@ public struct BudgetPeriodStanding: Sendable, Hashable, Identifiable {
   }
 }
 
-/// Every live budget's current period, Home first and then by the day each was created, with the consolidated view.
+/// Every live budget's current period, by the day each was created.
 public struct BudgetStandings: Sendable, Hashable {
   public let today: LocalDate
-  /// The account's default currency, which the consolidated view totals in.
-  public let home: CurrencyCode
   public let budgets: [BudgetPeriodStanding]
-  public let consolidated: ConsolidatedStanding
   /// Budget records this version cannot read.
   public let unreadableBudgets: Int
-
-  public var homeBudget: BudgetPeriodStanding? { budgets.first { $0.budget.isHome } }
 
   public func standing(of budget: UUID) -> BudgetPeriodStanding? {
     budgets.first { $0.id == budget }
   }
 
-  /// Nil until the vault has its settings, which name the home currency.
-  public static func make(_ book: BudgetBook, today: LocalDate) throws(FinanceError) -> BudgetStandings? {
-    guard let converter = book.converter else { return nil }
-    var standings = [BudgetPeriodStanding]()
-    for budget in book.liveBudgets(today: today) {
+  public static func make(_ book: BudgetBook, today: LocalDate) throws(FinanceError) -> BudgetStandings {
+    let standings = try book.budgets.live.map { budget throws(FinanceError) in
       guard let period = currentPeriod(of: budget, today: today) else { throw .dateOutOfRange }
-      standings.append(BudgetPeriodStanding(budget: budget, period: period, today: today, book: book, converter: converter))
+      return BudgetPeriodStanding(budget: budget, period: period, today: today, book: book)
     }
-    return BudgetStandings(
-      today: today, home: converter.home, budgets: standings, consolidated: ConsolidatedStanding.make(standings, book: book, converter: converter, today: today),
-      unreadableBudgets: book.assignments.budgets.unreadable)
+    return BudgetStandings(today: today, budgets: standings, unreadableBudgets: book.budgets.unreadable)
   }
 
   static func currentPeriod(of budget: LiveBudget, today: LocalDate) -> BudgetPeriod? {
@@ -224,10 +187,6 @@ extension ExpenseRecord {
     min(max(fromSavingsMinor ?? 0, 0), max(amountMinor, 0))
   }
 
-  /// The expense as its budget counts it: without the part drawn on savings.
-  var budgetPortion: ExpenseRecord {
-    var portion = self
-    portion.amountMinor = amountMinor - savingsPortionMinor
-    return portion
-  }
+  /// What its budget counts: the amount without the part drawn on savings.
+  var budgetPortionMinor: Int64 { amountMinor - savingsPortionMinor }
 }

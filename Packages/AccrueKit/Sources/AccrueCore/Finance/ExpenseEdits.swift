@@ -16,10 +16,10 @@ public enum ExpenseEdits {
     return try create(expense, today: today, keepingRemoval: true, in: &transaction)
   }
 
-  /// Creates the expense with its rate captured, refusing an amount of zero or past `AmountLimits` (an id held as a deleted expense comes back as it was, zero
-  /// included), a typed rate past them, and a part paid from savings or a goal `SavingsWithdrawals` does not admit. An id already held as a
-  /// deleted expense is created again: its fields take the new values, but the currency must be the one it was first written with, and it keeps its first
-  /// rate, logging time and zone and cycle seed, which never change. It comes back without the receipt it had: the deletion purged that receipt's record.
+  /// Creates the expense, refusing an amount of zero or past `AmountLimits` (an id held as a deleted expense comes back as it was, zero included), a
+  /// currency no live budget counts on its date, and a part paid from savings or a goal `SavingsWithdrawals` does not admit. An id already held as a
+  /// deleted expense is created again, whatever budgets are left: its fields take the new values, but the currency must be the one it was first written
+  /// with, and it keeps its first logging time and zone and cycle seed, which never change. It comes back without the receipt it had: the deletion purged that receipt's record.
   @discardableResult
   public static func create(_ expense: ExpenseRecord, today: LocalDate, in transaction: inout WriteTransaction) throws(FinanceError) -> ExpenseRecord {
     try create(expense, today: today, keepingRemoval: false, in: &transaction)
@@ -34,7 +34,11 @@ public enum ExpenseEdits {
     switch try reading(expense.id, in: transaction) {
     case .absent:
       try checkLimits(of: expense, replacing: nil, requiresPositive: true)
-      written = try expense.createCapturingRate(keepingRemoval: keepingRemoval, in: &transaction)
+      try checkBudgeted(expense, in: transaction)
+      try record { () throws(AccrueRecordError) in
+        if keepingRemoval { try expense.createKeepingRemoval(in: &transaction) } else { try expense.create(in: &transaction) }
+      }
+      written = expense
     case .unreadable:
       throw .unreadable(ref)
     case .readable(let entry):
@@ -42,7 +46,6 @@ public enum ExpenseEdits {
       guard entry.record.currency == expense.currency else { throw .expenseFieldFixed(ExpenseField.currency.rawValue) }
       try checkLimits(of: expense, replacing: nil, requiresPositive: false)
       var recreated = expense
-      recreated.rate = entry.record.rate
       recreated.loggedAtMillis = entry.record.loggedAtMillis
       recreated.loggedZone = entry.record.loggedZone
       recreated.cycle = entry.record.cycle
@@ -128,21 +131,26 @@ public enum ExpenseEdits {
     }
   }
 
-  /// Refuses, as `update` does, an edit that would make the expense count in another budget period that has closed; `subscriptionOverride` is the budget
+  /// Refuses, as `update` does, an edit that would take the expense out of every budget or into another budget period that has closed; `subscriptionOverride` is the budget
   /// its subscription names, for a cycle's expense. Moving within one period, or out of a closed one, is allowed: a close froze what it counted.
   public static func checkPeriod(
     of edited: ExpenseRecord, replacing current: ExpenseRecord, subscriptionOverride: UUID?, budgets: Budgets, closed: Set<PeriodCloseKey>
   ) throws(FinanceError) {
-    guard let target = closeKey(of: edited, subscriptionOverride: subscriptionOverride, budgets: budgets) else { throw .dateOutOfRange }
-    guard closed.contains(target), target != closeKey(of: current, subscriptionOverride: subscriptionOverride, budgets: budgets) else { return }
+    let before = try closeKey(of: current, subscriptionOverride: subscriptionOverride, budgets: budgets)
+    guard let target = try closeKey(of: edited, subscriptionOverride: subscriptionOverride, budgets: budgets) else {
+      guard before == nil else { throw .currencyNotBudgeted(edited.currency) }
+      return
+    }
+    guard closed.contains(target), target != before else { return }
     throw .periodClosed(periodStart: target.periodStart)
   }
 
-  private static func closeKey(of expense: ExpenseRecord, subscriptionOverride: UUID?, budgets: Budgets) -> PeriodCloseKey? {
+  private static func closeKey(of expense: ExpenseRecord, subscriptionOverride: UUID?, budgets: Budgets) throws(FinanceError) -> PeriodCloseKey? {
     let spending = BudgetAssignment.Spending(expense, subscriptionOverride: subscriptionOverride)
-    let budget = BudgetAssignment.assign(currency: expense.currency, occurredOn: expense.occurredOn, spending: spending, override: expense.budget, among: budgets).budget
-    let period = BudgetPeriod.containing(expense.occurredOn, of: budgets.budget(budget)?.record.period ?? .monthly)
-    return period.map { PeriodCloseKey(budget: budget, periodStart: $0.start) }
+    let assigned = BudgetAssignment.assign(currency: expense.currency, occurredOn: expense.occurredOn, spending: spending, override: expense.budget, among: budgets)
+    guard let assigned else { return nil }
+    guard let period = budgets.budget(assigned.budget)?.period(containing: expense.occurredOn) else { throw .dateOutOfRange }
+    return PeriodCloseKey(budget: assigned.budget, periodStart: period.start)
   }
 
   private static func checkPeriodMove(from current: ExpenseRecord, to edited: ExpenseRecord, in transaction: borrowing WriteTransaction) throws(FinanceError) {
@@ -153,12 +161,14 @@ public enum ExpenseEdits {
 
   private static func checkLimits(of expense: ExpenseRecord, replacing current: ExpenseRecord?, requiresPositive: Bool) throws(FinanceError) {
     if expense.amountMinor != current?.amountMinor { try AmountLimits.check(expense.amountMinor, currency: expense.currency, requiresPositive: requiresPositive) }
-    if let manual = expense.manualRate, manual != current?.manualRate { try AmountLimits.check(rate: manual.rate) }
+  }
+
+  private static func checkBudgeted(_ expense: ExpenseRecord, in transaction: borrowing WriteTransaction) throws(FinanceError) {
+    guard try Budgets.live(in: transaction).currencies(on: expense.occurredOn).contains(expense.currency) else { throw .currencyNotBudgeted(expense.currency) }
   }
 
   private static func fixedField(moved before: ExpenseRecord, to after: ExpenseRecord) -> ExpenseField? {
     if before.currency != after.currency { return .currency }
-    if before.rate != after.rate { return .rate }
     if before.receipt != after.receipt { return .receipt }
     if before.loggedAtMillis != after.loggedAtMillis { return .loggedAtMillis }
     if before.loggedZone != after.loggedZone { return .loggedZone }

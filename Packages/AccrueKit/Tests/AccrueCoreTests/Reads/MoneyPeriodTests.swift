@@ -20,11 +20,11 @@ struct MoneyPeriodTests {
   }
 
   private static func period(
-    _ expenses: [ExpenseRecord], rates: [FxRateRecord] = [], range: FinanceRange = .month, anchor: String? = nil, today: LocalDate = F.today
+    _ expenses: [ExpenseRecord], range: FinanceRange = .month, anchor: String? = nil, today: LocalDate = F.today
   ) throws -> MoneyPeriod {
-    let book = MoneyBook(settings: MoneyReadsFixture.settings(), expenses: expenses, rates: rates)
-    let budgets = F.book(expenses: expenses, rates: rates)
-    return try #require(try MoneyPeriod.make(book, budgets: budgets, range: range, anchor: anchor.map(MoneyReadsFixture.date), today: today))
+    let book = MoneyBook(settings: AccountSettingsRecord(), expenses: expenses)
+    let budgets = F.book(expenses: expenses)
+    return try MoneyPeriod.make(book, budgets: budgets, range: range, anchor: anchor.map(MoneyReadsFixture.date), today: today)
   }
 
   @Test func shouldStepWeeksMonthsAndYearsAcrossTheirBoundaries() {
@@ -67,68 +67,61 @@ struct MoneyPeriodTests {
       Self.expense(1, 1000, on: "2026-10-05"), Self.expense(2, 2000, on: "2026-10-28"), Self.expense(3, 1500, on: "2026-09-25"), Self.expense(4, 500, on: "2026-11-20"),
     ]
 
-    let october = try Self.period(expenses, anchor: "2026-10-31").spend
-    #expect(!october.isCurrent)
-    #expect(october.spent.totalMinor == 3000)
-    #expect(october.spentSoFarMinor == 3000, "a past period is compared in whole")
-    #expect(october.comparison == Self.span("2026-09-01", "2026-09-30"))
+    let whole = try Self.period(expenses, anchor: "2026-10-31").spend
+    let october = try #require(whole.spend(in: F.eur))
+    #expect(!whole.isCurrent)
+    #expect(october.totalMinor == 3000)
+    #expect(october.soFarMinor == 3000, "a past period is compared in whole")
+    #expect(whole.comparison == Self.span("2026-09-01", "2026-09-30"))
     #expect(october.previousMinor == 1500)
     #expect(october.delta == Fraction.exactly(1500, 1500))
 
     let november = try Self.period(expenses).spend
     #expect(november.isCurrent)
     #expect(november.comparison == Self.span("2026-10-01", "2026-10-21"), "the current period keeps the same days of the one before")
-    #expect(november.previousMinor == 1000)
+    #expect(november.spend(in: F.eur)?.previousMinor == 1000)
 
     let week = try Self.period(expenses, range: .week, anchor: "2026-10-28").spend
     #expect(week.comparison == Self.span("2026-10-19", "2026-10-25"))
-    #expect(week.delta == nil, "nothing the week before")
+    #expect(week.spend(in: F.eur)?.delta == nil, "nothing the week before")
   }
 
-  @Test func shouldTotalEachCurrencyLargestFirstInHomeOnlyWhenEveryOneConverts() throws {
-    let rates = [MoneyReadsFixture.rate("USD", "EUR", on: "2026-11-10", "0.9"), MoneyReadsFixture.rate("GBP", "EUR", on: "2026-11-11", "1.15")]
-    let converted = [Self.expense(1, 1000, on: "2026-11-09"), Self.expense(2, 5000, "USD", on: "2026-11-10"), Self.expense(3, 2000, "GBP", on: "2026-11-11")]
+  @Test func shouldListEveryBudgetsCurrencyFirstThenTheOthersByCode() throws {
+    let expenses = [Self.expense(1, 1000, on: "2026-11-09"), Self.expense(2, 5000, "USD", on: "2026-11-10"), Self.expense(3, 2000, "GBP", on: "2026-11-11")]
+    let currencies = try Self.period(expenses).spend.currencies
+    #expect(currencies.map(\.currency.code) == ["EUR", "GBP", "USD"])
+    #expect(currencies.map(\.totalMinor) == [1000, 2000, 5000], "each total exactly as spent")
 
-    let currencies = try Self.period(converted, rates: rates).spend.currencies
-    #expect(currencies.map(\.currency.code) == ["USD", "GBP", "EUR"], "€45.00, €23.00, then €10.00")
-    #expect(currencies.map(\.totalMinor) == [5000, 2000, 1000], "each total exactly as spent")
-
-    let pending = try Self.period(converted + [Self.expense(4, 1000, "JPY", on: "2026-11-12")], rates: rates).spend.currencies
-    #expect(pending.map(\.currency.code) == ["EUR", "GBP", "JPY", "USD"], "one waiting for a rate orders them by code")
-    #expect(pending.first { $0.currency.code == "JPY" }?.home.pending.awaitingRate == 1)
+    let quiet = try Self.period([]).spend.currencies
+    #expect(quiet.map(\.currency.code) == ["EUR"] && quiet.first?.totalMinor == 0, "a budget's currency shows before anything is spent in it")
   }
 
   @Test func shouldBreakEachCurrencyDownByCategoryAsSpent() throws {
     let expenses = [
       Self.expense(1, 1000, on: "2026-11-09"), Self.expense(2, 300, on: "2026-11-10", category: "transport"),
       Self.expense(3, 5000, "USD", on: "2026-11-10", category: "shopping"), Self.expense(4, 700, "USD", on: "2026-11-11"),
-      Self.expense(5, 900, "JPY", on: "2026-11-11"),
     ]
     let spend = try Self.period(expenses).spend
-
-    #expect(spend.breakdowns.map(\.currency.code) == spend.currencies.map(\.currency.code))
-    let dollars = try #require(spend.breakdowns.first { $0.currency.code == "USD" })
+    let dollars = try #require(spend.spend(in: F.usd))
     #expect(dollars.categories.map(\.category.key) == ["shopping", "food"])
-    #expect(dollars.categories.map(\.totalMinor) == [5000, 700], "no rate is needed to add one currency up")
+    #expect(dollars.categories.map(\.totalMinor) == [5000, 700])
     #expect(dollars.categories.map(\.percentOfLargest) == [100, 14])
-    #expect(dollars.categories.allSatisfy { $0.pending == .none })
-    let euros = try #require(spend.breakdowns.first { $0.currency.code == "EUR" })
+    let euros = try #require(spend.spend(in: F.eur))
     #expect(euros.categories.map(\.category.key) == ["food", "transport"])
     #expect(euros.categories.map(\.count) == [1, 1])
-    #expect(spend.breakdowns.first { $0.currency.code == "JPY" }?.categories.map(\.totalMinor) == [900])
   }
 
   @Test func shouldReadTheBudgetsOfAPastMonthFromTheirCloseOrTheirLoggedExpenses() throws {
-    var home = F.home(createdOn: "2026-09-01")
-    home.reducesForTrips = true
+    var main = F.main(createdOn: "2026-09-01")
+    main.reducesForTrips = true
     let usd = F.monthly(4, F.usd, limitMinor: 50_000, createdOn: "2026-09-15")
     let later = F.monthly(2, F.gbp, limitMinor: 10_000, createdOn: "2026-11-01")
     let budgets = [
-      home, usd, later, F.trip(3, F.eur, limitMinor: 30_000, from: "2026-10-01", through: "2026-10-10"),
+      main, usd, later, F.trip(3, F.eur, limitMinor: 30_000, from: "2026-10-01", through: "2026-10-10"),
       F.trip(5, F.eur, limitMinor: 30_000, from: "2026-11-05", through: "2026-11-08"),
     ]
     let expenses = [F.expense(1, 40_000, on: "2026-10-20"), F.expense(2, 60_000, F.usd, on: "2026-10-12")]
-    let key = PeriodCloseKey(budget: HomeBudget.id, periodStart: Self.october.start)
+    let key = PeriodCloseKey(budget: MoneyReadsFixture.mainID, periodStart: Self.october.start)
     let close = { (limit: Int64) in
       PeriodClose(
         depositedMinor: 0, currency: F.eur, closedOn: MoneyReadsFixture.date("2026-11-04"), spentMinor: 40_000, limitMinor: limit, medianExpenseMinor: nil)
@@ -141,7 +134,7 @@ struct MoneyPeriodTests {
     }
 
     let october = try month(F.book(budgets: budgets, expenses: expenses, closes: [key: close(67_742)]))
-    #expect(october.monthly.map(\.id) == [HomeBudget.id, usd.id], "a monthly budget created after the month is left out")
+    #expect(october.monthly.map(\.id) == [MoneyReadsFixture.mainID, usd.id], "a monthly budget created after the month is left out")
     #expect(october.trips.map(\.id) == [F.id(3)], "only the trips overlapping the month")
     #expect(october.trips.first?.phase == .ended)
 
@@ -167,7 +160,12 @@ struct MoneyPeriodTests {
     let lastOfOctober = try PeriodBudgets.make(book, range: .week, period: #require(Self.span("2026-10-19", "2026-10-25")), today: F.today)
     guard case .month(let month) = lastOfOctober else { throw AccrueFixtureError(description: "the week ends in October") }
     #expect(month.period.span == Self.october)
-    #expect(month.monthly.map(\.id) == [HomeBudget.id], "Home stands in every month")
+    #expect(month.monthly.isEmpty, "the budget was created in November")
+    let imported = F.book(expenses: [F.expense(1, 900, on: "2026-09-30", loggedOn: "2026-11-20"), F.expense(2, 100, on: "2026-10-02", loggedOn: "2026-11-20")])
+    guard case .month(let earlier) = try PeriodBudgets.make(imported, range: .month, period: Self.october, today: F.today) else {
+      throw AccrueFixtureError(description: "October has ended")
+    }
+    #expect(earlier.monthly.map(\.month.spentMinor) == [100], "unless an expense was imported into it or before")
 
     let intoNovember = try PeriodBudgets.make(book, range: .week, period: #require(Self.span("2026-10-26", "2026-11-01")), today: F.today)
     #expect(intoNovember == .current(try F.standings(book)), "a week ending this month shows the budgets as they stand")
@@ -179,14 +177,14 @@ struct MoneyPeriodTests {
   @Test func shouldReadAPeriodFromTheStore() async throws {
     let store = try AccrueStore.openInMemory()
     try await MoneyReadsFixture.seed(
-      store, [MoneyReadsFixture.settings(budgetMinor: 20_000), Self.expense(1, 1200, on: "2026-10-20"), Self.expense(2, 800, on: "2026-11-02")])
-    let october = try #require(try await MoneyReads.period(in: store, range: .month, anchor: MoneyReadsFixture.date("2026-10-31"), today: F.today))
+      store, [AccountSettingsRecord(), MoneyReadsFixture.main(), Self.expense(1, 1200, on: "2026-10-20"), Self.expense(2, 800, on: "2026-11-02")])
+    let october = try await MoneyReads.period(in: store, range: .month, anchor: MoneyReadsFixture.date("2026-10-31"), today: F.today)
     #expect(october.period == Self.october)
     #expect(october.spend.currencies.map(\.totalMinor) == [1200])
     guard case .month(let month) = october.budgets else { throw AccrueFixtureError(description: "October has ended") }
     #expect(month.monthly.first?.month.spentMinor == 1200)
     let streamed = try await MoneyReadsFixture.first(MoneyReads.observePeriod(in: store, range: .month, anchor: nil, today: F.today))
-    #expect(streamed?.isCurrent == true)
+    #expect(streamed.isCurrent)
   }
 }
 
@@ -195,13 +193,12 @@ struct ExpenseDefaultsTests {
   private static let inr = MoneyReadsFixture.currency("INR")
   private static let aed = MoneyReadsFixture.currency("AED")
   private static let usd = MoneyReadsFixture.currency("USD")
-  private static let offered = [inr, aed, usd]
   private static let day = MoneyReadsFixture.date("2026-12-08")
+  private static let monthly = [MoneyReadsFixture.monthly("INR", createdOn: "2026-01-01"), MoneyReadsFixture.monthly("AED", createdOn: "2026-01-02")]
 
-  private static func budgets(_ records: [BudgetRecord] = [], removed: [BudgetRecord] = []) -> Budgets {
-    let listing = AccrueListing(
-      entries: records.map { AccrueEntry(record: $0, isRemoved: false) } + removed.map { AccrueEntry(record: $0, isRemoved: true) }, unreadable: 0)
-    return Budgets(listing, settings: MoneyReadsFixture.settings(home: "INR"))
+  private static func budgets(_ records: [BudgetRecord], removed: [BudgetRecord] = []) -> Budgets {
+    Budgets(
+      AccrueListing(entries: records.map { AccrueEntry(record: $0, isRemoved: false) } + removed.map { AccrueEntry(record: $0, isRemoved: true) }, unreadable: 0))
   }
 
   private static func spent(_ number: Int, _ currency: CurrencyCode, on date: String, cycle: Bool = false) -> ExpenseRecord {
@@ -213,48 +210,41 @@ struct ExpenseDefaultsTests {
     return expense
   }
 
-  private static func defaults(_ budgets: Budgets = budgets(), _ expenses: [ExpenseRecord] = []) -> ExpenseDefaults {
-    ExpenseDefaults(home: inr, budgets: budgets, expenses: expenses)
+  private static func defaults(_ records: [BudgetRecord] = monthly, removed: [BudgetRecord] = [], _ expenses: [ExpenseRecord] = []) -> ExpenseDefaults {
+    ExpenseDefaults(budgets: budgets(records, removed: removed), expenses: expenses)
   }
 
-  private static func trip(_ currency: CurrencyCode, from: String, through: String) -> BudgetRecord {
-    BudgetRecord(
-      id: MoneyReadsFixture.id(70), name: "Trip", currency: currency, limitMinor: 1000,
-      period: .trip(from: MoneyReadsFixture.date(from), through: MoneyReadsFixture.date(through)), createdOn: MoneyReadsFixture.date("2026-12-01"))
-  }
+  private static let dollarTrip = BudgetRecord(
+    id: MoneyReadsFixture.id(70), name: "Trip", currency: usd, limitMinor: 1000,
+    period: .trip(from: MoneyReadsFixture.date("2026-12-05"), through: MoneyReadsFixture.date("2026-12-10")), createdOn: MoneyReadsFixture.date("2026-12-01"))
 
   @Test func shouldTakeTheCurrencyOfATripCoveringTheDate() {
-    let defaults = Self.defaults(Self.budgets([Self.trip(Self.usd, from: "2026-12-05", through: "2026-12-10")]), [Self.spent(1, Self.aed, on: "2026-12-07")])
-    #expect(defaults.currency(on: Self.day, offered: Self.offered) == Self.usd, "the trip comes before the recent expenses")
-    #expect(defaults.currency(on: MoneyReadsFixture.date("2026-12-11"), offered: Self.offered) == Self.aed, "a day after the trip")
-    #expect(defaults.currency(on: Self.day, offered: [Self.inr, Self.aed]) == Self.inr, "a trip currency not offered gives home")
-    let deleted = Self.defaults(Self.budgets(removed: [Self.trip(Self.usd, from: "2026-12-05", through: "2026-12-10")]))
-    #expect(deleted.currency(on: Self.day, offered: Self.offered) == Self.inr, "a deleted trip counts for nothing")
+    let defaults = Self.defaults(Self.monthly + [Self.dollarTrip], [Self.spent(1, Self.aed, on: "2026-12-07")])
+    #expect(defaults.currency(on: Self.day) == Self.usd, "the trip comes before the recent expenses")
+    #expect(defaults.monthlyCurrency(on: Self.day) == Self.aed, "a trip leaves the monthly currency as it was")
+    #expect(defaults.currency(on: MoneyReadsFixture.date("2026-12-11")) == Self.aed, "a day after the trip")
+    #expect(Self.defaults(removed: [Self.dollarTrip]).currency(on: Self.day) == Self.inr, "a deleted trip counts for nothing")
+    #expect(Self.defaults([Self.dollarTrip]).currency(on: MoneyReadsFixture.date("2026-12-11")) == nil, "no budget covers the day")
   }
 
-  @Test func shouldTakeTheCurrencyMostUsedInTheThirtyDaysUpToTheDate() {
+  @Test func shouldTakeTheBudgetedCurrencyMostUsedInTheThirtyDaysUpToTheDate() {
     let expenses = [
       Self.spent(1, Self.aed, on: "2026-12-01"), Self.spent(2, Self.aed, on: "2026-11-15"), Self.spent(3, Self.aed, on: "2026-11-09"),
       Self.spent(4, Self.inr, on: "2026-12-02"), Self.spent(5, Self.inr, on: "2026-12-03"),
       Self.spent(6, Self.inr, on: "2026-11-08"), Self.spent(7, Self.inr, on: "2026-12-09"),
     ]
-    #expect(Self.defaults(Self.budgets(), expenses).currency(on: Self.day, offered: Self.offered) == Self.aed, "three dirhams to two rupees within the window")
-
+    #expect(Self.defaults(Self.monthly, expenses).currency(on: Self.day) == Self.aed, "three dirhams to two rupees within the window")
     let subscriptions = (10..<15).map { Self.spent($0, Self.inr, on: "2026-12-05", cycle: true) }
-    #expect(Self.defaults(Self.budgets(), expenses + subscriptions).currency(on: Self.day, offered: Self.offered) == Self.aed, "subscription charges are left out")
-    #expect(Self.defaults(Self.budgets(), expenses).currency(on: Self.day, offered: [Self.inr, Self.usd]) == Self.inr, "a currency not offered gives home")
+    #expect(Self.defaults(Self.monthly, expenses + subscriptions).currency(on: Self.day) == Self.aed, "subscription charges are left out")
+    let dollars = (20..<30).map { Self.spent($0, Self.usd, on: "2026-12-05") }
+    #expect(Self.defaults(Self.monthly, expenses + dollars).currency(on: Self.day) == Self.aed, "dollars have no monthly budget, however many were spent")
   }
 
-  @Test func shouldBreakTiesTowardHomeThenByCode() {
-    let homeTie = [Self.spent(1, Self.aed, on: "2026-12-01"), Self.spent(2, Self.inr, on: "2026-12-02")]
-    #expect(Self.defaults(Self.budgets(), homeTie).currency(on: Self.day, offered: Self.offered) == Self.inr)
-    let foreignTie = [Self.spent(1, Self.usd, on: "2026-12-01"), Self.spent(2, Self.aed, on: "2026-12-02")]
-    #expect(Self.defaults(Self.budgets(), foreignTie).currency(on: Self.day, offered: Self.offered) == Self.aed)
-  }
-
-  @Test func shouldFallBackToHomeWithNothingRecent() {
-    #expect(Self.defaults().currency(on: Self.day, offered: Self.offered) == Self.inr)
-    let old = [Self.spent(1, Self.aed, on: "2026-10-01")]
-    #expect(Self.defaults(Self.budgets(), old).currency(on: Self.day, offered: Self.offered) == Self.inr)
+  @Test func shouldBreakTiesAndFallBackToTheFirstBudget() {
+    let tie = [Self.spent(1, Self.aed, on: "2026-12-01"), Self.spent(2, Self.inr, on: "2026-12-02")]
+    #expect(Self.defaults(Self.monthly, tie).currency(on: Self.day) == Self.inr)
+    #expect(Self.defaults().currency(on: Self.day) == Self.inr)
+    #expect(Self.defaults(Self.monthly, [Self.spent(1, Self.aed, on: "2026-10-01")]).currency(on: Self.day) == Self.inr, "nothing recent")
+    #expect(Self.defaults([]).currency(on: Self.day) == nil)
   }
 }

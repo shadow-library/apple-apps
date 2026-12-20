@@ -59,7 +59,6 @@ struct AccrueSchemaTests {
     let date = try AccrueStoreFixture.date("2026-11-20")
     let keys: [(AccrueKey, String)] = [
       (.expenseCategory(try AccrueStoreFixture.category("groceries")), "n:dcf6028a259e223934bbc306a989b4fc04901cee"),
-      (.fxRate(base: try AccrueStoreFixture.currency("JPY"), quote: try AccrueStoreFixture.currency("EUR"), date: date), "n:e113b84fb6437aff31c73183733b594929d25932"),
       (.accountSettings, "n:4e4e12064bb292a0432041b90fa4dc38147e7aa0"),
       (.insightSchedule, "n:3c9d05cf35b0d73cd0ee3d2e6a0e951fc4697d35"),
       (.periodClose(budget: AccrueStoreFixture.budget, periodStart: date), "n:36e26df4aabee9af2a9f8b5193d20efb59fa9dbd"),

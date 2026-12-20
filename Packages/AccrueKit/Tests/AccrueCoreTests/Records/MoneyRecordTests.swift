@@ -31,7 +31,7 @@ struct MoneyRecordTests {
     let december = try AccrueStoreFixture.date("2026-12-01")
     try await roundTrip(
       BudgetRecord(
-        id: BudgetRecord.homeID, name: "Home", currency: eur, limitMinor: 150_000, period: .monthly, stagedLimit: StagedAmount(amountMinor: 180_000, from: december),
+        id: MoneyReadsFixture.mainID, name: "Living", currency: eur, limitMinor: 150_000, period: .monthly, stagedLimit: StagedAmount(amountMinor: 180_000, from: december),
         oneOffFromMinor: 40_000, stagedOneOff: StagedAmount(amountMinor: 30_000, from: december), createdOn: day), in: store)
     try await roundTrip(
       BudgetRecord(
@@ -42,11 +42,11 @@ struct MoneyRecordTests {
       PeriodCloseRecord(
         budget: Self.budget, periodStart: december,
         close: PeriodClose(
-          depositedMinor: 1_250, currency: eur, rate: try AccrueStoreFixture.decimal("0.0061"), closedOn: day, spentMinor: 8_000_000, limitMinor: 9_000_000,
+          depositedMinor: 1_250, currency: jpy, closedOn: day, spentMinor: 8_000_000, limitMinor: 9_000_000,
           medianExpenseMinor: 450_000)), in: store)
     try await roundTrip(
       PeriodCloseRecord(
-        budget: BudgetRecord.homeID, periodStart: december,
+        budget: MoneyReadsFixture.mainID, periodStart: december,
         close: PeriodClose(depositedMinor: 0, currency: eur, closedOn: day, spentMinor: 210_000, limitMinor: nil, medianExpenseMinor: nil)), in: store)
     try await roundTrip(
       SavingsGoalRecord(
@@ -71,9 +71,7 @@ struct MoneyRecordTests {
         id: Self.id, name: "Music", amountMinor: 999, currency: eur, frequency: .known(.monthly), billingDay: 3, anchorOn: day, category: groceries, budget: Self.budget),
       in: store)
     try await roundTrip(ExpenseCategoryRecord(key: groceries, label: "Groceries", essential: false), in: store)
-    try await roundTrip(
-      AccountSettingsRecord(
-        defaultCurrency: eur, enabledCurrencies: [eur], monthlyBudget: MoneyAmount(amountMinor: 150_000, currency: eur), timeZone: "Europe/Oslo"), in: store)
+    try await roundTrip(AccountSettingsRecord(timeZone: "Europe/Oslo"), in: store)
     let change = ExpenseChangeRecord(
       id: Self.change, expense: Self.id, atMillis: 7,
       changes: [.amount(from: 999, to: 0), .budget(from: nil, to: Self.budget), .fromSavings(from: 400, to: nil), .goal(from: Self.goal, to: nil)],
@@ -131,7 +129,7 @@ struct MoneyRecordTests {
     let category = try await store.read { transaction in try ExpenseCategoryRecord.read(key: .expenseCategory(groceries), in: transaction) }.entry?.record
     #expect(category.map { $0.essential == nil } == true)
     let settings = try #require(try await store.read { transaction in try AccountSettingsRecord.read(key: .accountSettings, in: transaction) }.entry?.record)
-    #expect(settings.monthlyBudget == nil && settings.timeZone == nil)
+    #expect(settings.timeZone == nil, "settings an earlier build wrote with a default currency still read")
     #expect(AccountZone(settings: settings) == .unset)
     let changeRead = try await store.read { transaction in try ExpenseChangeRecord.read(id: Self.change, in: transaction) }.entry?.record
     #expect(changeRead == ExpenseChangeRecord(id: Self.change, expense: Self.id, atMillis: 7, changes: [.amount(from: 999, to: 500)]))
@@ -146,38 +144,16 @@ struct MoneyRecordTests {
     let closedOn = try AccrueStoreFixture.date("2026-12-04")
     let earlier = PeriodClose(depositedMinor: 1_000, currency: eur, closedOn: closedOn, spentMinor: 40_000, limitMinor: 50_000, medianExpenseMinor: 2_500)
     let later = PeriodClose(
-      depositedMinor: 2_000, currency: eur, rate: try AccrueStoreFixture.decimal("0.0061"), closedOn: closedOn, spentMinor: 30_000, limitMinor: 60_000, medianExpenseMinor: 1_500)
+      depositedMinor: 2_000, currency: eur, closedOn: closedOn, spentMinor: 30_000, limitMinor: 60_000, medianExpenseMinor: 1_500)
     _ = try await second.write { transaction in try PeriodCloseRecord(budget: Self.budget, periodStart: periodStart, close: earlier).create(in: &transaction) }
     clock.advance()
     _ = try await first.write { transaction in try PeriodCloseRecord(budget: Self.budget, periodStart: periodStart, close: later).create(in: &transaction) }
     try await AccrueStoreFixture.exchange(first, second)
     for store in [first, second] {
       let read = try await store.read { transaction in try PeriodCloseRecord.read(key: .periodClose(budget: Self.budget, periodStart: periodStart), in: transaction) }
-      #expect(read.entry?.record.close == earlier, "the later close's rate must not fill the first close")
+      #expect(read.entry?.record.close == earlier, "no field of the later close replaces the first")
     }
     #expect(AccrueSchema.isRemovable(.periodClose) == false)
-  }
-
-  @Test func shouldKeepAnotherDevicesHomeLimitThroughALaterWriteThatOnlyEnsuresHome() async throws {
-    let clock = AccrueTestClock()
-    let first = try AccrueStore.openInMemory(wallClock: clock.function)
-    let lagging = try AccrueStore.openInMemory(wallClock: clock.function)
-    let eur = try AccrueStoreFixture.currency("EUR")
-    let created = try AccrueStoreFixture.date("2026-11-20")
-    let home = BudgetRecord(id: BudgetRecord.homeID, name: "Home", currency: eur, limitMinor: 150_000, period: .monthly, createdOn: created)
-    _ = try await first.write { transaction in try home.create(in: &transaction) }
-    clock.advance()
-    _ = try await first.write { transaction in try BudgetRecord.edit(id: BudgetRecord.homeID, in: &transaction) { $0.limitMinor = 100_000 } }
-    clock.advance()
-    let ensured = BudgetRecord(id: BudgetRecord.homeID, currency: eur, period: .monthly, createdOn: try AccrueStoreFixture.date("2026-11-25"))
-    let written = try await lagging.write { transaction in try ensured.create(in: &transaction) }
-    #expect(written.first.map { Set($0.fields.keys) } == ["currency", "period", "created_on", "removed"])
-    try await AccrueStoreFixture.exchange(first, lagging)
-    var expected = home
-    expected.limitMinor = 100_000
-    for store in [first, lagging] {
-      #expect(try await store.read { transaction in try BudgetRecord.read(id: BudgetRecord.homeID, in: transaction) } == .readable(AccrueEntry(record: expected, isRemoved: false)))
-    }
   }
 
   @Test func shouldRefuseMovingABudgetsOrGoalsFirstWriterFields() async throws {
@@ -185,7 +161,7 @@ struct MoneyRecordTests {
     let eur = try AccrueStoreFixture.currency("EUR")
     let usd = try AccrueStoreFixture.currency("USD")
     let day = try AccrueStoreFixture.date("2026-11-20")
-    let budget = BudgetRecord(id: Self.budget, name: "Home", currency: eur, limitMinor: 100, period: .monthly, createdOn: day)
+    let budget = BudgetRecord(id: Self.budget, name: "Living", currency: eur, limitMinor: 100, period: .monthly, createdOn: day)
     let goal = SavingsGoalRecord(id: Self.goal, name: "Bike", symbol: "bicycle", targetMinor: 100, currency: eur, rank: try rank("V"), createdOn: day)
     _ = try await store.write { transaction in
       try budget.create(in: &transaction)
@@ -255,12 +231,9 @@ struct MoneyRecordTests {
     #expect(ListRank(String(repeating: "a", count: ListRank.maximumLength)) != nil)
   }
 
-  @Test func shouldPinTheHomeBudgetIDSoEveryDeviceCreatesTheSameHome() throws {
-    #expect(BudgetRecord.homeID == derivedID("com.shadow.library.accruecore.home-budget", "home"))
-    #expect(BudgetRecord.homeID.lowercasedString == "084bdce5-5470-8e92-a4c8-38efebcd7a45")
+  @Test func shouldDeriveOneMonthlyBudgetIDPerCurrencyTheSameOnEveryDevice() throws {
     let eur = try AccrueStoreFixture.currency("EUR")
-    let day = try AccrueStoreFixture.date("2026-11-20")
-    #expect(BudgetRecord(id: BudgetRecord.homeID, currency: eur, period: .monthly, createdOn: day).isHome)
-    #expect(!BudgetRecord(id: Self.budget, currency: eur, period: .monthly, createdOn: day).isHome)
+    #expect(BudgetRecord.monthlyID(for: eur) == derivedID("com.shadow.library.accruecore.monthly-budget", "EUR"))
+    #expect(BudgetRecord.monthlyID(for: eur) != BudgetRecord.monthlyID(for: try AccrueStoreFixture.currency("USD")))
   }
 }

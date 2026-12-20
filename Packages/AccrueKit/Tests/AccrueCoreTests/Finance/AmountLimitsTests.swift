@@ -16,7 +16,7 @@ struct AmountLimitsTests {
 
   private static func store(_ records: [any AccrueRecord] = []) async throws -> VaultStore {
     let store = try AccrueStore.openInMemory()
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.settings(budgetMinor: 100_000)] + records)
+    try await MoneyReadsFixture.seed(store, [AccountSettingsRecord()] + ["EUR", "JPY", "KWD"].map { MoneyReadsFixture.monthly($0) } + records)
     return store
   }
 
@@ -32,17 +32,15 @@ struct AmountLimitsTests {
     }
   }
 
-  private static func goal(_ target: Int64) -> GoalDraft { GoalDraft(name: "Bike", symbol: "bicycle", targetMinor: target) }
+  private static func goal(_ target: Int64) -> GoalDraft { GoalDraft(name: "Bike", symbol: "bicycle", targetMinor: target, currency: MoneyReadsFixture.currency("EUR")) }
 
   private static func budget(limit: Int64, oneOff: Int64? = nil) -> BudgetDraft {
     BudgetDraft(name: "Pounds", currency: MoneyReadsFixture.currency("GBP"), limitMinor: limit, period: .monthly, oneOffFromMinor: oneOff)
   }
 
-  private static func create(_ amount: Int64, currency: String = "EUR", manualRate: String? = nil, in store: VaultStore) async -> FinanceError? {
-    var expense = MoneyReadsFixture.expense(1, amount, currency, on: "2026-11-20")
-    expense.manualRate = manualRate.map { ManualRate(rate: MoneyReadsFixture.decimal($0), quote: MoneyReadsFixture.currency("EUR")) }
-    let written = expense
-    return await refusal(in: store) { transaction in _ = try ExpenseEdits.create(written, today: moment().today, in: &transaction) }
+  private static func create(_ amount: Int64, currency: String = "EUR", in store: VaultStore) async -> FinanceError? {
+    let expense = MoneyReadsFixture.expense(1, amount, currency, on: "2026-11-20")
+    return await refusal(in: store) { transaction in _ = try ExpenseEdits.create(expense, today: moment().today, in: &transaction) }
   }
 
   @Test func shouldRefuseANewExpenseOfZeroOrPastTheCeiling() async throws {
@@ -52,12 +50,6 @@ struct AmountLimitsTests {
     #expect(await Self.create(10_000_000_000, currency: "JPY", in: store) == .amountAboveMaximum(maximumMinor: 9_999_999_999))
     #expect(await Self.create(10_000_000_000_000, currency: "KWD", in: store) == .amountAboveMaximum(maximumMinor: 9_999_999_999_999))
     #expect(await Self.create(Self.eurCeiling, in: store) == nil)
-  }
-
-  @Test func shouldRefuseATypedRateAboveSixWholeDigits() async throws {
-    let store = try await Self.store()
-    #expect(await Self.create(1_500, currency: "JPY", manualRate: "1000000", in: store) == .rateAboveMaximum(MoneyReadsFixture.decimal("1000000")))
-    #expect(await Self.create(1_500, currency: "JPY", manualRate: "999999.99999999", in: store) == nil)
   }
 
   @Test func shouldBringADeletedExpenseBackAsItWasEvenAtZero() async throws {
@@ -85,7 +77,7 @@ struct AmountLimitsTests {
   }
 
   @Test func shouldRefuseAGoalTargetPastTheCeilingAndKeepRefusingZero() async throws {
-    let store = try await Self.store([SavingsFixture.home()])
+    let store = try await Self.store()
     let today = SavingsFixture.today
     #expect(
       await Self.refusal(in: store) { transaction in _ = try GoalEdits.create(Self.goal(0), id: MoneyReadsFixture.id(1), today: today, in: &transaction) }

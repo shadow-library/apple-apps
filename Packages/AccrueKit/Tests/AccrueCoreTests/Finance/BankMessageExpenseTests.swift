@@ -55,6 +55,7 @@ struct BankMessageExpenseTests {
     let expense = try referencedExpense()
     let store = try AccrueStore.openInMemory()
     let day = expense.occurredOn
+    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.monthly("INR")])
     let created = try await store.write { transaction in
       try ExpenseEdits.createIfAbsent(expense, today: day, in: &transaction)
     }
@@ -78,11 +79,15 @@ struct BankMessageExpenseTests {
     let replicas = try await CausalReplicas(CausalReplicaSetup(count: 2, registry: AccrueSchema.registry))
     let day = expense.occurredOn
     _ = try await replicas.write(0) { transaction in
+      try MoneyReadsFixture.monthly("INR").create(in: &transaction)
       _ = try ExpenseEdits.createIfAbsent(expense, today: day, in: &transaction)
       try ExpenseEdits.delete(expense.id, in: &transaction)
     }
     await replicas.advanceClock(of: 1, by: .seconds(60))
-    _ = try await replicas.write(1) { transaction in try ExpenseEdits.createIfAbsent(expense, today: day, in: &transaction) }
+    _ = try await replicas.write(1) { transaction in
+      try MoneyReadsFixture.monthly("INR").create(in: &transaction)
+      _ = try ExpenseEdits.createIfAbsent(expense, today: day, in: &transaction)
+    }
     try await replicas.settle()
     for index in 0..<2 {
       let entry = try await replicas.store(index).read { transaction in try ExpenseRecord.read(id: expense.id, in: transaction).entry }

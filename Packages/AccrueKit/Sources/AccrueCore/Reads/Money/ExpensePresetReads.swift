@@ -3,7 +3,7 @@ import ShadowStore
 
 /// Why a tap on a preset opens the filled-in expense form instead of logging.
 public enum ExpensePresetStaleness: Hashable, Sendable {
-  /// Its currency is neither the home currency nor an enabled one, or the vault has no home currency yet.
+  /// No live budget keeps its currency.
   case currencyNotOffered
   /// Its category is archived, or one this vault does not know.
   case categoryUnavailable
@@ -33,16 +33,15 @@ public enum ExpensePresetReads {
   }
 
   static func entries(from transaction: ReadTransaction) throws(AccrueReadError) -> [ExpensePresetEntry] {
-    let settings: AccountSettingsRecord?
+    let offered: Set<CurrencyCode>
     do throws(FinanceError) {
-      settings = try FinanceLedger.settings(in: transaction)
+      offered = Set(try Budgets.live(in: transaction).live.map(\.currency))
     } catch {
       throw .finance(error)
     }
     do throws(StoreError) {
       let presets = try ExpensePresetRecord.listing(in: transaction).entries.filter { !$0.isRemoved }.map(\.record).sorted(by: ExpensePresetRecord.precedes)
       let categories = try ExpenseCategoryRecord.listing(in: transaction).entries.map(\.record)
-      let offered = settings.map { Set([$0.defaultCurrency] + $0.enabledCurrencies) } ?? []
       let available = Set(MoneyBook.builtInCategories).union(categories.map(\.categoryKey)).subtracting(categories.filter(\.archived).map(\.categoryKey))
       return presets.map { preset in ExpensePresetEntry(preset: preset, readiness: readiness(of: preset, offered: offered, available: available)) }
     } catch {

@@ -11,10 +11,6 @@ struct AmountBoundsTests {
     try AmountInput.boundedMinorUnits(text, currency: MoneyReadsFixture.currency(currency), format: english, allowsZero: allowsZero)
   }
 
-  private static func rate(_ text: String) throws(RateInputRefusal) -> String {
-    try RateInput.rate(text, format: english).text.text
-  }
-
   @Test func shouldScaleTheCeilingByTheCurrencysExponent() throws {
     #expect(try AmountInput.maximumMinorUnits(of: MoneyReadsFixture.currency("JPY")) == 9_999_999_999)
     #expect(try AmountInput.maximumMinorUnits(of: MoneyReadsFixture.currency("EUR")) == 999_999_999_999)
@@ -50,14 +46,5 @@ struct AmountBoundsTests {
     #expect(throws: AmountInputRefusal.tooPrecise(allowedPlaces: 0)) { try Self.bounded("12.5", "JPY") }
     #expect(throws: AmountInputRefusal.unexpectedCharacter("\u{00A0}")) { try Self.bounded("1\u{00A0}234", "EUR") }
     #expect(throws: AmountInputRefusal.unexpectedCharacter("\u{2009}")) { try Self.bounded("1\u{2009}234", "EUR") }
-  }
-
-  @Test func shouldHoldARateToSixDigitsBeforeTheSeparator() throws {
-    #expect(try Self.rate("999999.99999999") == "999999.99999999")
-    #expect(try Self.rate("0.00001234") == "0.00001234")
-    #expect(throws: RateInputRefusal.aboveMaximum) { try Self.rate("1000000") }
-    #expect(throws: RateInputRefusal.aboveMaximum) { try Self.rate("99999999999") }
-    #expect(throws: RateInputRefusal.notPositive) { try Self.rate("0") }
-    #expect(throws: RateInputRefusal.unreadable(.unexpectedCharacter("\u{00A0}"))) { try Self.rate("1\u{00A0}000") }
   }
 }

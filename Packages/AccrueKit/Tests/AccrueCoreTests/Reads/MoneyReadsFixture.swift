@@ -11,11 +11,6 @@ enum MoneyReadsFixture {
     return date
   }
 
-  static func decimal(_ text: String) -> DecimalText {
-    guard let value = DecimalText(text) else { preconditionFailure("\(text) is a canonical decimal") }
-    return value
-  }
-
   static func currency(_ text: String) -> CurrencyCode {
     guard let code = CurrencyCode(text) else { preconditionFailure("\(text) is a currency code") }
     return code
@@ -48,9 +43,15 @@ enum MoneyReadsFixture {
     try await store.write { transaction in try body(&transaction) }
   }
 
-  static func settings(home: String = "EUR", budgetMinor: Int64? = nil) -> AccountSettingsRecord {
-    let home = currency(home)
-    return AccountSettingsRecord(defaultCurrency: home, enabledCurrencies: [home], monthlyBudget: budgetMinor.map { MoneyAmount(amountMinor: $0, currency: home) })
+  /// The id every device gives its first monthly budget in euros, the one most tests spend from.
+  static let mainID = BudgetRecord.monthlyID(for: currency("EUR"))
+
+  static func main(limitMinor: Int64? = nil, createdOn: String = "2026-01-01") -> BudgetRecord {
+    BudgetRecord(id: mainID, currency: currency("EUR"), limitMinor: limitMinor, period: .monthly, createdOn: date(createdOn))
+  }
+
+  static func monthly(_ code: String, createdOn: String = "2026-01-02") -> BudgetRecord {
+    BudgetRecord(id: BudgetRecord.monthlyID(for: currency(code)), currency: currency(code), period: .monthly, createdOn: date(createdOn))
   }
 
   static func expense(
@@ -60,10 +61,6 @@ enum MoneyReadsFixture {
     ExpenseRecord(
       id: id(number), amountMinor: amountMinor, currency: self.currency(currency), occurredOn: self.date(date), category: self.category(category), merchant: merchant,
       note: note, loggedAtMillis: millis(self.date(date), hour: hour))
-  }
-
-  static func rate(_ base: String, _ quote: String, on date: String, _ rate: String) -> FxRateRecord {
-    FxRateRecord(base: currency(base), quote: currency(quote), date: self.date(date), rate: decimal(rate))
   }
 
   /// Seeds `store` with records through their typed writes.

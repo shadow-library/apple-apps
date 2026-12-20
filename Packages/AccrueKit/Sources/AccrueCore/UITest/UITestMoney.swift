@@ -49,26 +49,25 @@ struct UITestCategory: Sendable {
 /// A close as `BudgetCloses.close` would write it on the first day the period may close.
 struct UITestClose: Sendable {
   let budget: UUID
+  let currency: CurrencyCode
   let period: BudgetPeriod
   let day: LocalDate
   let depositedMinor: Int64
-  let rate: DecimalText?
   let spentMinor: Int64
   let limitMinor: Int64
   let medianExpenseMinor: Int64?
 }
 
-/// A scenario's money, planned in full before it is written: the account opens on `start` with Home's limit, and every other record is written at its
+/// A scenario's money, planned in full before it is written: the account opens on `start` with its main budget, and every other record is written at its
 /// own minute. Closes are judged from the plan by the rules `BudgetCloseReads` applies, so the seed holds a close for every period that may close by the
 /// anchor and the closer finds only what the scenario leaves open on purpose.
 struct UITestMoney: Sendable {
   static let closeMinute = 600
 
-  let home: CurrencyCode
-  let homeLimitMinor: Int64
+  let main: CurrencyCode
+  let mainLimitMinor: Int64
   let start: LocalDate
   var expenses = [UITestExpense]()
-  var rates = [FxRateRecord]()
   var budgets = [UITestBudget]()
   var goals = [UITestGoal]()
   var presets = [UITestPreset]()
@@ -76,23 +75,20 @@ struct UITestMoney: Sendable {
   var subscriptions = [SubscriptionRecord]()
   var closes = [UITestClose]()
 
-  init(home: CurrencyCode, homeLimitMinor: Int64, start: LocalDate) {
-    self.home = home
-    self.homeLimitMinor = homeLimitMinor
+  init(main: CurrencyCode, mainLimitMinor: Int64, start: LocalDate) {
+    self.main = main
+    self.mainLimitMinor = mainLimitMinor
     self.start = start
   }
 
-  mutating func rate(_ base: CurrencyCode, on date: LocalDate, _ text: String) {
-    guard let rate = DecimalText(text) else { preconditionFailure("\(text) is a canonical decimal") }
-    rates.append(FxRateRecord(base: base, quote: home, date: date, rate: rate))
-  }
+  var mainID: UUID { BudgetRecord.monthlyID(for: main) }
 
   mutating func addDefaultPresets(_ ids: UITestIDs) {
     guard let food = CategoryKey("food") else { preconditionFailure("food is a built-in category") }
     presets += [
-      UITestPreset(id: ids.record(.preset, "coffee"), draft: ExpensePresetDraft(name: "Coffee", unitMinor: 350, currency: home, category: food, tap: .known(.logNow))),
+      UITestPreset(id: ids.record(.preset, "coffee"), draft: ExpensePresetDraft(name: "Coffee", unitMinor: 350, currency: main, category: food, tap: .known(.logNow))),
       UITestPreset(
-        id: ids.record(.preset, "shawarma"), draft: ExpensePresetDraft(name: "Shawarma", unitMinor: 800, currency: home, category: food, tap: .known(.asksQuantity))),
+        id: ids.record(.preset, "shawarma"), draft: ExpensePresetDraft(name: "Shawarma", unitMinor: 800, currency: main, category: food, tap: .known(.asksQuantity))),
     ]
   }
 
@@ -101,8 +97,8 @@ struct UITestMoney: Sendable {
     expenses[index].refundedMinor = minor
   }
 
-  /// The budget each expense counts in, as `BudgetAssignment` derives it without overrides: a trip in its currency holding its date, a monthly budget in
-  /// its currency, else Home.
+  /// The budget each expense counts in, as `BudgetAssignment` derives it without overrides: a trip in its currency holding its date, else the monthly
+  /// budget in its currency.
   func countsIn(_ expense: UITestExpense) -> UUID {
     if let trip = budgets.first(where: { budget in
       guard case .trip(let from, let through) = budget.period else { return false }
@@ -110,8 +106,11 @@ struct UITestMoney: Sendable {
     }) {
       return trip.id
     }
-    if expense.currency != home, let monthly = budgets.first(where: { $0.period == .monthly && $0.currency == expense.currency }) { return monthly.id }
-    return HomeBudget.id
+    if expense.currency == main { return mainID }
+    guard let monthly = budgets.first(where: { $0.period == .monthly && $0.currency == expense.currency }) else {
+      preconditionFailure("a scenario's expenses each have a budget to count in")
+    }
+    return monthly.id
   }
 
   /// Closes the months from `first` through `last` of a monthly budget, oldest first; the budget must have been created on `first`.
@@ -127,8 +126,8 @@ struct UITestMoney: Sendable {
     }
   }
 
-  mutating func closeHome(through last: LocalDate) throws(CalendarError) {
-    try closeMonths(of: HomeBudget.id, currency: home, limitMinor: homeLimitMinor, from: start, through: last)
+  mutating func closeMain(through last: LocalDate) throws(CalendarError) {
+    try closeMonths(of: mainID, currency: main, limitMinor: mainLimitMinor, from: start, through: last)
   }
 
   mutating func closeTrip(_ trip: UITestBudget) throws(CalendarError) {
@@ -140,38 +139,25 @@ struct UITestMoney: Sendable {
   private func judge(_ budget: UUID, currency: CurrencyCode, limitMinor: Int64, period: BudgetPeriod, prior: [Int64]?) throws(CalendarError) -> UITestClose {
     guard let day = period.end.adding(days: BudgetThresholds.closeGraceDays + 1) else { throw .dateOutOfRange }
     let counted = expenses.filter { period.span.contains($0.date) && countsIn($0) == budget }
-    precondition(counted.allSatisfy { $0.currency == currency }, "a scenario's expenses are in the currency of the budget they count in")
     let spent = counted.reduce(Int64(0)) { $0 + $1.netMinor }
     let typical = prior.flatMap { $0.count >= BudgetThresholds.calibrationMonths ? BudgetHistory.median(Array($0.suffix(BudgetThresholds.typicalMonths))) : nil }
     var amount: Int64 = 0
-    var rate: DecimalText?
     if spent <= limitMinor, let typical {
       let reference = min(limitMinor, Int64(clamping: Exact.roundHalfUp(Int128(typical) * Int128(SavingsRules.referenceThousandths), 1000)))
-      let used = currency == home ? nil : rates.filter { $0.base == currency && $0.date <= day }.max { $0.date < $1.date }?.rate
-      if reference > spent, case .converted(let minor) = HomeConverter.convert(MoneyAmount(amountMinor: reference - spent, currency: currency), home: home, rate: used),
-        minor > 0
-      {
-        amount = minor
-        rate = used
-      }
+      amount = max(0, reference - spent)
     }
     return UITestClose(
-      budget: budget, period: period, day: day, depositedMinor: amount, rate: rate, spentMinor: spent, limitMinor: limitMinor,
+      budget: budget, currency: currency, period: period, day: day, depositedMinor: amount, spentMinor: spent, limitMinor: limitMinor,
       medianExpenseMinor: BudgetHistory.median(counted.map(\.netMinor).filter { $0 > 0 }))
   }
 
   /// Opens the account as onboarding does, then adds every other step to `timeline`.
   func add(to timeline: inout SeedTimeline, ids: UITestIDs) {
-    let home = home
-    let limit = homeLimitMinor
+    let main = BudgetDraft(currency: main, limitMinor: mainLimitMinor, period: .monthly)
     timeline.at(start, 420) { moment, transaction in
-      let settings = AccountSettingsRecord(
-        defaultCurrency: home, enabledCurrencies: [home, UITestContent.kroner], timeZone: AccrueUITestScenario.timeZoneIdentifier)
-      try settings.create(in: &transaction)
-      try HomeBudget.ensure(on: moment.today, in: &transaction)
-      try BudgetEdits.update(HomeBudget.id, today: moment.today, in: &transaction) { $0.limitMinor = limit }
+      try AccountSettingsRecord(timeZone: AccrueUITestScenario.timeZoneIdentifier).create(in: &transaction)
+      try BudgetEdits.create(main, id: BudgetRecord.monthlyID(for: main.currency), today: moment.today, in: &transaction)
     }
-    for rate in rates { timeline.at(rate.date, 300) { _, transaction in try rate.create(in: &transaction) } }
     for budget in budgets {
       timeline.at(budget.createdOn, 425) { moment, transaction in
         let draft = BudgetDraft(name: budget.name, currency: budget.currency, limitMinor: budget.limitMinor, period: budget.period)
@@ -190,7 +176,7 @@ struct UITestMoney: Sendable {
     for close in closes {
       timeline.at(close.day, Self.closeMinute) { _, transaction in
         let frozen = PeriodClose(
-          depositedMinor: close.depositedMinor, currency: home, rate: close.rate, closedOn: close.day, spentMinor: close.spentMinor, limitMinor: close.limitMinor,
+          depositedMinor: close.depositedMinor, currency: close.currency, closedOn: close.day, spentMinor: close.spentMinor, limitMinor: close.limitMinor,
           medianExpenseMinor: close.medianExpenseMinor)
         try PeriodCloseRecord(budget: close.budget, periodStart: close.period.start, close: frozen).create(in: &transaction)
       }

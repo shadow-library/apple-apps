@@ -1,6 +1,6 @@
 /// The thresholds of savings and goals, from the approved plan.
 public enum SavingsRules {
-  /// At most this many goals are active at once; two devices creating at the same time can leave more, which every read still orders.
+  /// At most this many goals are active at once in one currency; two devices creating at the same time can leave more, which every read still orders.
   public static let maximumActiveGoals = 3
   /// A goal can be bought from this many days after the day it was created.
   public static let coolingOffDays = 3

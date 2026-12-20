@@ -11,6 +11,9 @@ public struct AmountFormat: Sendable, Hashable {
     self.groupingSeparator = groupingSeparator == decimalSeparator ? nil : groupingSeparator.map(Self.normalized)
   }
 
+  /// The spelling files use, whatever the owner's locale: digits with "." before the decimals and no grouping.
+  public static let plain = AmountFormat(decimalSeparator: ".", groupingSeparator: nil)
+
   public init(locale: Locale) {
     self.init(
       decimalSeparator: Self.single(locale.decimalSeparator) ?? ".", groupingSeparator: Self.single(locale.groupingSeparator))
@@ -29,7 +32,7 @@ public struct AmountFormat: Sendable, Hashable {
   }
 }
 
-public enum AmountInputRefusal: ShadowError, Equatable {
+public enum AmountInputRefusal: ShadowError, Hashable {
   case empty
   case negative
   case unexpectedCharacter(Character)
@@ -73,8 +76,8 @@ public enum AmountInputRefusal: ShadowError, Equatable {
 }
 
 public enum AmountInput {
-  /// The most whole currency units a typed amount may hold, in every currency: far past any expense, budget or goal, and low enough that no sum or
-  /// conversion nears `Int64`.
+  /// The most whole currency units a typed amount may hold, in every currency: far past any expense, budget or goal, and low enough that no sum
+  /// nears `Int64`.
   public static let maximumWholeUnits: Int64 = 9_999_999_999
 
   public static func maximumMinorUnits(of currency: CurrencyCode) throws(AmountInputRefusal) -> Int64 {

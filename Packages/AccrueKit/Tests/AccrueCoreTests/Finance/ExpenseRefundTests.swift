@@ -18,7 +18,7 @@ struct ExpenseRefundTests {
     let store = try AccrueStore.openInMemory()
     var expense = MoneyReadsFixture.expense(1, amountMinor, "EUR", on: "2026-11-20", merchant: "Café", note: "Lunch")
     expense.fromSavingsMinor = fromSavingsMinor
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.settings(), expense])
+    try await MoneyReadsFixture.seed(store, [AccountSettingsRecord(), MoneyReadsFixture.main(), expense])
     return store
   }
 
@@ -160,7 +160,7 @@ struct ExpenseRefundTests {
     let anchor = try AccrueStoreFixture.date("2026-01-31")
     let trial = try FinanceFixture.subscription(frequency: .monthly, billingDay: 31, anchorOn: anchor, amountMinor: 0, currency: eur)
     let cycle = CycleConfirmation(subscription: trial.id, billingDate: anchor)
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.settings(), MoneyReadsFixture.expense(1, 0, "EUR", on: "2026-11-20"), trial])
+    try await MoneyReadsFixture.seed(store, [AccountSettingsRecord(), MoneyReadsFixture.main(), MoneyReadsFixture.expense(1, 0, "EUR", on: "2026-11-20"), trial])
     _ = try await store.write { transaction in try SubscriptionCycles.confirm(cycle, loggedAtMillis: 1, in: &transaction) }
     let listing = try await MoneyReads.expenses(in: store, matching: ExpenseQuery())
     #expect(listing.rows.items.count == 2 && listing.rows.items.allSatisfy { $0.refund == nil && $0.expense.amountMinor == 0 })
@@ -227,7 +227,8 @@ struct ExpenseRefundTests {
     let replicas = try await CausalReplicas(CausalReplicaSetup(count: 2, registry: AccrueSchema.registry, seed: 7))
     let moment = MoneyReadsFixture.moment(on: FinanceFixture.today)
     _ = try await replicas.write(0) { transaction in
-      try MoneyReadsFixture.settings().create(in: &transaction)
+      try AccountSettingsRecord().create(in: &transaction)
+      try MoneyReadsFixture.main().create(in: &transaction)
       try MoneyReadsFixture.expense(1, 2_000, "EUR", on: "2026-11-20").create(in: &transaction)
     }
     try await replicas.settle()
@@ -247,7 +248,8 @@ struct ExpenseRefundTests {
     let moment = MoneyReadsFixture.moment(on: FinanceFixture.today)
     let replicas = try await CausalReplicas(CausalReplicaSetup(count: 3, registry: AccrueSchema.registry, seed: 11))
     _ = try await replicas.write(0) { transaction in
-      try FinanceFixture.settings(home: eur).create(in: &transaction)
+      try AccountSettingsRecord().create(in: &transaction)
+      try MoneyReadsFixture.main().create(in: &transaction)
       try subscription.create(in: &transaction)
     }
     try await replicas.settle()

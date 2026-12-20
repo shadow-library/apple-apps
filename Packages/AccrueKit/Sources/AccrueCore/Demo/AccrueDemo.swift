@@ -33,16 +33,17 @@ public enum AccrueDemo {
   /// A question holding one of these is answered about saving; none of them occurs in what the prompt carries around the question.
   static let savingPhrases = ["save more", "saving for", "cut down", "spend less"]
 
-  public static func insightRules(limitationNote: String = demoLimitation) -> [DemoRule] {
-    let replies = insightReplies(limitationNote: limitationNote)
+  /// `budget` is the one the saving answer suggests adjusting, the demo's own when nil.
+  public static func insightRules(limitationNote: String = demoLimitation, budget: UUID? = nil) -> [DemoRule] {
+    let replies = insightReplies(limitationNote: limitationNote, budget: budget ?? DemoMoney.mainID)
     return savingPhrases.map { DemoRule(DemoMatch(schema: InsightPrompt.schemaName, phrase: $0), replies: [.json(replies[1])]) }
       + [DemoRule(DemoMatch(schema: InsightPrompt.schemaName), replies: [.json(replies[0])])]
   }
 
-  static func insightReplies(limitationNote: String = demoLimitation) -> [JSONValue] {
+  static func insightReplies(limitationNote: String = demoLimitation, budget: UUID = DemoMoney.mainID) -> [JSONValue] {
     [
       [
-        "answer": "Groceries are the largest share of your spending, at close to half of a usual month. Every closed month ended within the Home limit.",
+        "answer": "Groceries are the largest share of your spending, at close to half of a usual month. Every closed month ended within its limit.",
         "patterns": ["Groceries are bought in three larger shops a month.", "Meals out are smaller and steady."],
         "suggestions": [["kind": "review_category", "targetId": "groceries", "text": "Look at which of the three monthly shops could be smaller."]],
         "limitationNote": .string(limitationNote),
@@ -52,8 +53,8 @@ public enum AccrueDemo {
         "patterns": ["Shopping is one larger purchase a month."],
         "suggestions": [
           [
-            "kind": "adjust_budget", "targetId": .string(HomeBudget.id.lowercasedString),
-            "text": "A slightly lower Home limit would put more into savings when each month closes.",
+            "kind": "adjust_budget", "targetId": .string(budget.lowercasedString),
+            "text": "A slightly lower monthly limit would put more into savings when each month closes.",
           ]
         ],
         "limitationNote": .string(limitationNote),
@@ -89,6 +90,6 @@ public enum AccrueDemo {
     guard let millis = Int64(exactly: (now.timeIntervalSince1970 * 1000).rounded(.down)) else { throw .dateOutOfRange }
     let today = try clock.localDate(at: millis)
     guard let first = today.adding(days: -days) else { throw .dateOutOfRange }
-    return try DemoMoney(first: first, home: currency).timeline(clock: clock, today: today)
+    return try DemoMoney(first: first, main: currency).timeline(clock: clock, today: today)
   }
 }

@@ -37,23 +37,22 @@ public enum AccrueUITestRecord: String, CaseIterable, Sendable {
   case subscription
 }
 
-/// The fixed vaults UI tests launch into, each written as its days would have happened, through the typed writers, with ids derived from its name and
-/// exchange rates written directly. Nothing reads the device's clock, the network or a model.
+/// The fixed vaults UI tests launch into, each written as its days would have happened, through the typed writers, with ids derived from its name. Nothing reads the device's clock, the network or a model.
 public enum AccrueUITestScenario: String, CaseIterable, Sendable {
   /// Nothing written: onboarding shows.
   case fresh
-  /// The euro at home, Home with a limit and a monthly budget in Danish kroner, as onboarding and one budget leave a vault.
+  /// Monthly budgets in euros and Danish kroner, as onboarding and one more budget leave a vault.
   case everythingDefault = "everything-default"
   /// Five closed months with their deposits, a trip in kroner under way, a partial refund, two goals, two categories of the
   /// owner's, one essential, and three subscriptions, one of them overdue.
   case moneyHistory = "money-history"
   /// Savings past a goal's target, the goal out of its cooling-off and an expense naming it, so it can be marked bought.
   case goalReady = "goal-ready"
-  /// May ended three days and an hour ago, with spending and three closed months before it: Home's May is closable on the first foreground.
+  /// May ended three days and an hour ago, with spending and three closed months before it: May is closable on the first foreground.
   case periodDue = "period-due"
   /// Ten seconds before midnight with an expense logged today, the clock running into the next day.
   case dayTurn = "day-turn"
-  /// Two years of daily expenses across Home, a kroner budget and five trips, every ended period closed, and three goals.
+  /// Two years of daily expenses across a euro budget, a kroner budget and five trips, every ended period closed, and three goals.
   case largeVault = "large-vault"
 
   public static let timeZoneIdentifier = "Europe/Berlin"
@@ -85,6 +84,9 @@ public enum AccrueUITestScenario: String, CaseIterable, Sendable {
   public func recordID(_ record: AccrueUITestRecord, _ key: String) -> UUID {
     UITestIDs(scenario: rawValue).record(record, key)
   }
+
+  /// The euro budget every scenario but `fresh` opens with.
+  public static let mainBudgetID = BudgetRecord.monthlyID(for: UITestContent.euro)
 
   public static func isSeeded(_ store: VaultStore) async throws(AccrueUITestScenarioError) -> Bool {
     do {

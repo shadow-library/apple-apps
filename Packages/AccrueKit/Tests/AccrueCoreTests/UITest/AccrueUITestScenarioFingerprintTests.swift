@@ -43,7 +43,7 @@ struct AccrueUITestScenarioFingerprintTests {
     #expect(try await ScenarioFingerprint.sha256(of: seeded.store) != before)
   }
 
-  @Test("should hold two years of daily expenses across Home, kroner and five trips, every ended period closed by the rules, and three goals")
+  @Test("should hold two years of daily expenses across euros, kroner and five trips, every ended period closed by the rules, and three goals")
   func shouldHoldALargeVault() async throws {
     let scenario = AccrueUITestScenario.largeVault
     let seeded = try await SeededScenario.seed(scenario)
@@ -55,13 +55,13 @@ struct AccrueUITestScenarioFingerprintTests {
 
     #expect(expenses.count > 1_500)
     #expect(days.count == seeded.today.days(since: try UITestContent.date(2024, 6, 1)))
-    #expect(book.liveBudgets(today: seeded.today).count == 7)
+    #expect(book.budgets.live.count == 7)
     #expect(book.closes.count == 24 + 24 + 4)
-    #expect(book.closes.values.contains { $0.rate != nil })
+    #expect(Set(book.closes.values.filter { $0.depositedMinor > 0 }.map(\.currency)) == [UITestContent.euro, UITestContent.kroner])
     #expect(book.closes.values.contains { close in close.limitMinor.map { close.spentMinor > $0 } == true })
     #expect(try await seeded.closable(at: scenario.anchor).isEmpty)
-    let overview = try #require(try await SavingsReads.overview(in: seeded.store, today: seeded.today))
-    #expect(overview.forecasts.count == 3)
-    #expect(overview.balance.balanceMinor > 0)
+    let pots = try await SavingsReads.overview(in: seeded.store, today: seeded.today).pots
+    #expect(pots.map(\.forecasts.count).reduce(0, +) == 3)
+    #expect(pots.count == 2 && pots.allSatisfy { $0.balance.balanceMinor > 0 })
   }
 }

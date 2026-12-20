@@ -8,7 +8,6 @@ public enum ExpenseFieldChange: Sendable, Hashable {
   case category(from: CategoryKey, to: CategoryKey)
   case merchant(from: String?, to: String?)
   case note(from: String?, to: String?)
-  case manualRate(from: ManualRate?, to: ManualRate?)
   case budget(from: UUID?, to: UUID?)
   case fromSavings(from: Int64?, to: Int64?)
   case goal(from: UUID?, to: UUID?)
@@ -20,7 +19,6 @@ public enum ExpenseFieldChange: Sendable, Hashable {
     if before.category != after.category { changes.append(.category(from: before.category, to: after.category)) }
     if text(before.note) != text(after.note) { changes.append(.note(from: text(before.note), to: text(after.note))) }
     if text(before.merchant) != text(after.merchant) { changes.append(.merchant(from: text(before.merchant), to: text(after.merchant))) }
-    if before.manualRate != after.manualRate { changes.append(.manualRate(from: before.manualRate, to: after.manualRate)) }
     if before.budget != after.budget { changes.append(.budget(from: before.budget, to: after.budget)) }
     if before.fromSavingsMinor != after.fromSavingsMinor { changes.append(.fromSavings(from: before.fromSavingsMinor, to: after.fromSavingsMinor)) }
     if before.goal != after.goal { changes.append(.goal(from: before.goal, to: after.goal)) }
@@ -40,7 +38,6 @@ extension ExpenseFieldChange: StoredValue {
     case category
     case merchant
     case note
-    case manualRate = "manual_rate"
     case budget
     case fromSavings = "from_savings_minor"
     case goal
@@ -58,7 +55,6 @@ extension ExpenseFieldChange: StoredValue {
           case .category: return .category(from: try reader.required(.from), to: try reader.required(.to))
           case .merchant: return .merchant(from: try reader.optional(.from), to: try reader.optional(.to))
           case .note: return .note(from: try reader.optional(.from), to: try reader.optional(.to))
-          case .manualRate: return .manualRate(from: try reader.optional(.from), to: try reader.optional(.to))
           case .budget: return .budget(from: try reader.optional(.from), to: try reader.optional(.to))
           case .fromSavings: return .fromSavings(from: try reader.optional(.from), to: try reader.optional(.to))
           case .goal: return .goal(from: try reader.optional(.from), to: try reader.optional(.to))
@@ -77,7 +73,6 @@ extension ExpenseFieldChange: StoredValue {
     case .category(let from, let to): Self.put(&members, .category, from, to)
     case .merchant(let from, let to): Self.put(&members, .merchant, from, to)
     case .note(let from, let to): Self.put(&members, .note, from, to)
-    case .manualRate(let from, let to): Self.put(&members, .manualRate, from, to)
     case .budget(let from, let to): Self.put(&members, .budget, from, to)
     case .fromSavings(let from, let to): Self.put(&members, .fromSavings, from, to)
     case .goal(let from, let to): Self.put(&members, .goal, from, to)

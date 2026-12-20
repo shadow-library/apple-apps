@@ -2,43 +2,46 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-/// A savings goal as the owner edits it; the target is in the home currency.
+/// A savings goal as the owner edits it. Its currency, that of the savings it fills from, is kept from the first write.
 public struct GoalDraft: Hashable, Sendable {
   public var name: String
   public var symbol: String
   public var targetMinor: Int64
+  public var currency: CurrencyCode
   public var targetDate: LocalDate?
 
-  public init(name: String, symbol: String, targetMinor: Int64, targetDate: LocalDate? = nil) {
+  public init(name: String, symbol: String, targetMinor: Int64, currency: CurrencyCode, targetDate: LocalDate? = nil) {
     self.name = name
     self.symbol = symbol
     self.targetMinor = targetMinor
+    self.currency = currency
     self.targetDate = targetDate
   }
 
   public init(_ goal: SavingsGoalRecord) {
-    self.init(name: goal.name, symbol: goal.symbol, targetMinor: goal.targetMinor, targetDate: goal.targetDate)
+    self.init(name: goal.name, symbol: goal.symbol, targetMinor: goal.targetMinor, currency: goal.currency, targetDate: goal.targetDate)
   }
 }
 
 /// The only writer of savings goals, in the caller's write. `today` is the account's day.
 public enum GoalEdits {
-  /// A new goal joins after the last active one, the goals already active keeping their ranks.
+  /// A new goal joins after the last active one, the goals already active keeping their ranks. Its currency must have a monthly budget, the only thing
+  /// that puts anything into savings; each currency holds its own `SavingsRules.maximumActiveGoals`.
   @discardableResult
   public static func create(_ draft: GoalDraft, id: UUID, today: LocalDate, in transaction: inout WriteTransaction) throws(FinanceError) -> SavingsGoalRecord {
-    guard let settings = try FinanceLedger.settings(in: transaction) else { throw .settingsAbsent }
     let name = try required(draft.name, else: .goalNameRequired)
     let symbol = try required(draft.symbol, else: .goalSymbolRequired)
-    try checkTarget(draft.targetMinor, currency: settings.defaultCurrency)
+    try checkTarget(draft.targetMinor, currency: draft.currency)
+    guard try Budgets.live(in: transaction).currencies.contains(draft.currency) else { throw .currencyNotBudgeted(draft.currency) }
     if let date = draft.targetDate { try checkTargetDate(date, today: today) }
     guard case .absent = try reading(id, in: transaction) else { throw .goalExists(id) }
     let active = try activeGoals(in: transaction)
-    guard active.count < SavingsRules.maximumActiveGoals else { throw .goalLimitReached(maximum: SavingsRules.maximumActiveGoals) }
+    guard active.count(where: { $0.currency == draft.currency }) < SavingsRules.maximumActiveGoals else { throw .goalLimitReached(maximum: SavingsRules.maximumActiveGoals) }
     var rank = ListRank.between(active.last?.rank, nil)
     if rank == nil { rank = try respread(active, in: &transaction, count: active.count + 1).last }
     guard let rank else { preconditionFailure("spreading ranks for one goal or more gives one for the last") }
     let goal = SavingsGoalRecord(
-      id: id, name: name, symbol: symbol, targetMinor: draft.targetMinor, currency: settings.defaultCurrency, targetDate: draft.targetDate, rank: rank, createdOn: today)
+      id: id, name: name, symbol: symbol, targetMinor: draft.targetMinor, currency: draft.currency, targetDate: draft.targetDate, rank: rank, createdOn: today)
     try written { () throws(AccrueRecordError) in try goal.create(in: &transaction) }
     return goal
   }
@@ -54,6 +57,7 @@ public enum GoalEdits {
     var draft = opening
     change(&draft)
     guard draft != opening else { return nil }
+    guard draft.currency == opening.currency else { throw .goalCurrencyFixed }
     var updated = current
     updated.name = try required(draft.name, else: .goalNameRequired)
     updated.symbol = try required(draft.symbol, else: .goalSymbolRequired)
@@ -79,7 +83,7 @@ public enum GoalEdits {
   }
 
   /// Moves an active goal right after `previous` in the fill order of the active goals, or first when it is nil, as `reorder(_:toIndex:)` does: a screen
-  /// that lists only some of the active goals (those in the home currency, say) places the goal by its neighbour, whatever lies between. Refused when
+  /// that lists only some of the active goals (those in one currency, say) places the goal by its neighbour, whatever lies between. Refused when
   /// `previous` is not another active goal.
   @discardableResult
   public static func reorder(_ id: UUID, after previous: UUID?, in transaction: inout WriteTransaction) throws(FinanceError) -> SavingsGoalRecord? {

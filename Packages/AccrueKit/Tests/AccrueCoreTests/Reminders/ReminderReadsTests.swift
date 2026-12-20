@@ -33,7 +33,7 @@ struct ReminderReadsTests {
 
   private static func seeded(_ records: [any AccrueRecord]) async throws -> VaultStore {
     let store = try AccrueStore.openInMemory()
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.settings()] + records)
+    try await MoneyReadsFixture.seed(store, [AccountSettingsRecord(), MoneyReadsFixture.main()] + records)
     return store
   }
 
@@ -105,7 +105,7 @@ struct ReminderReadsTests {
     let store = try AccrueStore.openInMemory()
     try await MoneyReadsFixture.seed(store, [Self.subscription(1, "Music")])
     _ = try await store.write { transaction in
-      try transaction.set(AccrueKey.accountSettings.ref, ["natural_key": AccrueKey.accountSettings.stored, "default_currency": 7])
+      try transaction.set(AccrueKey.accountSettings.ref, ["natural_key": AccrueKey.accountSettings.stored, "time_zone": 7])
       try transaction.set(SubscriptionRecord.ref(MoneyReadsFixture.id(9)), ["name": 7, "reminder_enabled": true])
     }
     let plan = try await ReminderReads.plan(in: store, query: try Self.query(), now: Self.date(0, hour: 10))

@@ -22,11 +22,10 @@ struct SavingsPropertyTests {
       for number in 0..<generator.int(in: 0...4) {
         let goal = goals.isEmpty || generator.chance(0.4) ? nil : generator.pick(from: goals).id
         withdrawals.append(
-          SavingsWithdrawal(
-            expense: MoneyReadsFixture.id(number), occurredOn: S.today, goal: goal, currency: S.eur, amount: .converted(Int64(generator.int(in: 1...40_000)))))
+          SavingsWithdrawal(expense: MoneyReadsFixture.id(number), occurredOn: S.today, goal: goal, minor: Int64(generator.int(in: 1...40_000))))
       }
-      let balance = deposited - withdrawals.reduce(0) { $0 + ($1.amount.minor ?? 0) }
-      let allocation = SavingsAllocation.make(balanceMinor: balance, goals: goals, home: S.eur, withdrawals: withdrawals)
+      let balance = deposited - withdrawals.reduce(0) { $0 + $1.minor }
+      let allocation = SavingsAllocation.make(balanceMinor: balance, goals: goals, currency: S.eur, withdrawals: withdrawals)
 
       #expect(allocation.active.reduce(0) { $0 + $1.shareMinor } + allocation.unallocatedMinor == max(0, balance))
       #expect(allocation.owedMinor == max(0, -balance))
@@ -57,7 +56,7 @@ struct SavingsPropertyTests {
       let book = S.book(
         expenses: expenses, deposits: S.steadyDeposits, goals: [S.goal(1, target: Int64(generator.int(in: 31_000...200_000)), rank: "V")], categories: owner)
       let essentials = CategoryEssentials(records: owner)
-      for forecast in try S.overview(book).forecasts {
+      for forecast in try S.pot(book).forecasts {
         guard let lever = forecast.lever else { continue }
         #expect(!essentials.isEssential(lever.category), "\(lever.category.key) is essential")
         #expect(lever.category.key != "uncat")

@@ -1,16 +1,15 @@
 import Foundation
 import ShadowStore
 
-/// The one budget an expense counts in, derived when read, so a budget created later pulls in the expenses it now covers. An override counts only
-/// while its budget is live and holds the expense's date; Home is always there to fall back on. A trip catches only expenses in its own currency and
-/// never a subscription's charge, so spending at home in another currency, and charges that run all year, keep counting where they would without it.
+/// The one budget an expense counts in, always one of its own currency, derived when read, so a budget created later pulls in the expenses it now
+/// covers. An override counts only while its budget is live, in that currency and holding the expense's date. A trip never catches a subscription's
+/// charge, so charges that run all year keep counting in their month. An expense no budget covers, as when its budget was deleted, counts in none.
 public struct BudgetAssignment: Hashable, Sendable {
   public enum Reason: String, Hashable, Sendable {
     case expenseOverride = "expense_override"
     case subscriptionOverride = "subscription_override"
     case trip
-    case currency
-    case home
+    case monthly
   }
 
   /// What is being counted: an expense the owner logged, or a subscription's charge with the budget its subscription names.
@@ -32,28 +31,25 @@ public struct BudgetAssignment: Hashable, Sendable {
     self.reason = reason
   }
 
-  public static func assign(currency: CurrencyCode, occurredOn date: LocalDate, spending: Spending, override: UUID? = nil, among budgets: Budgets) -> BudgetAssignment {
-    if let override, budgets.holds(override, on: date) { return BudgetAssignment(budget: override, reason: .expenseOverride) }
-    if case .subscriptionCharge(let subscriptionOverride?) = spending, budgets.holds(subscriptionOverride, on: date) {
+  public static func assign(currency: CurrencyCode, occurredOn date: LocalDate, spending: Spending, override: UUID? = nil, among budgets: Budgets) -> BudgetAssignment? {
+    if let override, budgets.holds(override, currency: currency, on: date) { return BudgetAssignment(budget: override, reason: .expenseOverride) }
+    if case .subscriptionCharge(let subscriptionOverride?) = spending, budgets.holds(subscriptionOverride, currency: currency, on: date) {
       return BudgetAssignment(budget: subscriptionOverride, reason: .subscriptionOverride)
     }
-    if spending == .expense, let trip = budgets.live.first(where: { $0.record.period != .monthly && $0.currency == currency && $0.covers(date) }) {
+    if spending == .expense, let trip = budgets.live.first(where: { !$0.isMonthly && $0.currency == currency && $0.covers(date) }) {
       return BudgetAssignment(budget: trip.id, reason: .trip)
     }
-    if currency != budgets.homeCurrency, let monthly = budgets.live.first(where: { !$0.isHome && $0.record.period == .monthly && $0.currency == currency }) {
-      return BudgetAssignment(budget: monthly.id, reason: .currency)
-    }
-    return BudgetAssignment(budget: HomeBudget.id, reason: .home)
+    return budgets.monthly(in: currency).map { BudgetAssignment(budget: $0.id, reason: .monthly) }
   }
 
   /// A subscription cycle's expense without an override of its own counts where its subscription's override says, even once the subscription is deleted.
-  public static func assign(_ expense: ExpenseRecord, subscriptions: [UUID: SubscriptionRecord], among budgets: Budgets) -> BudgetAssignment {
+  public static func assign(_ expense: ExpenseRecord, subscriptions: [UUID: SubscriptionRecord], among budgets: Budgets) -> BudgetAssignment? {
     let spending = Spending(expense, subscriptionOverride: expense.cycle.flatMap { subscriptions[$0.subscription]?.budget })
     return assign(currency: expense.currency, occurredOn: expense.occurredOn, spending: spending, override: expense.budget, among: budgets)
   }
 }
 
-/// The live expenses with the budget each counts in, read in one transaction.
+/// The live expenses with the budget each counts in, if any, read in one transaction.
 public struct BudgetAssignments: Equatable, Sendable {
   public let budgets: Budgets
   public let expenses: [ExpenseRecord]
@@ -64,7 +60,9 @@ public struct BudgetAssignments: Equatable, Sendable {
     self.budgets = budgets
     self.expenses = expenses
     self.subscriptions = subscriptions
-    assignments = Dictionary(expenses.map { ($0.id, BudgetAssignment.assign($0, subscriptions: subscriptions, among: budgets)) }) { first, _ in first }
+    assignments = Dictionary(
+      expenses.compactMap { expense in BudgetAssignment.assign(expense, subscriptions: subscriptions, among: budgets).map { (expense.id, $0) } }
+    ) { first, _ in first }
   }
 
   public static func load<Source: RecordSource & ~Copyable>(from source: borrowing Source) throws(FinanceError) -> BudgetAssignments {
@@ -87,7 +85,7 @@ public struct BudgetAssignments: Equatable, Sendable {
 }
 
 extension Budgets {
-  func holds(_ id: UUID, on date: LocalDate) -> Bool {
-    id == HomeBudget.id || budget(id)?.covers(date) == true
+  public func holds(_ id: UUID, currency: CurrencyCode, on date: LocalDate) -> Bool {
+    budget(id).map { $0.currency == currency && $0.covers(date) } ?? false
   }
 }

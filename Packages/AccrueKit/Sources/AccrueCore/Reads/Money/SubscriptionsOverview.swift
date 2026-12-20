@@ -32,11 +32,8 @@ public struct SubscriptionStanding: Sendable, Equatable {
   /// The day the reminder fires, for an active subscription with a reminder on whose cycle is not yet confirmed.
   public let reminderOn: LocalDate?
   public let monthlyEquivalent: MoneyAmount
-  public let monthlyInHome: HomeAmount
 
-  init(_ subscription: SubscriptionRecord, schedule: SubscriptionSchedule, today: LocalDate, home: CurrencyCode, rates: [CurrencyCode: DecimalText])
-    throws(FinanceError)
-  {
+  init(_ subscription: SubscriptionRecord, schedule: SubscriptionSchedule, today: LocalDate) throws(FinanceError) {
     self.subscription = subscription
     nextDue = schedule.nextDue
     lastConfirmed = schedule.lastConfirmed
@@ -47,7 +44,6 @@ public struct SubscriptionStanding: Sendable, Equatable {
     dueState = Self.dueState(active: subscription.active, confirmed: confirmed, daysUntilDue: daysUntilDue, window: upcomingWindowDays)
     reminderOn = subscription.active && !confirmed ? lead.flatMap { schedule.nextDue.adding(days: -$0) } : nil
     monthlyEquivalent = try subscription.monthlyEquivalent()
-    monthlyInHome = HomeConverter.convert(monthlyEquivalent, home: home, rate: rates[subscription.currency])
   }
 
   static func dueState(active: Bool, confirmed: Bool, daysUntilDue: Int, window: Int) -> SubscriptionDueState {
@@ -63,26 +59,29 @@ public struct UpcomingCharge: Sendable, Hashable {
   public let subscription: UUID
   public let dueOn: LocalDate
   public let amount: MoneyAmount
-  public let inHome: HomeAmount
 }
 
 public struct SubscriptionCollision: Sendable, Hashable {
   public let date: LocalDate
   public let subscriptions: [UUID]
-  /// The charges that converted, in the home currency; `nil` when none did.
-  public let totalMinor: Int64?
-  /// The charges that did not convert, in their own currency, never folded into the total as zero.
-  public let unconverted: [MoneyAmount]
+  /// What the day charges, one total per currency, in the budgets' order.
+  public let totals: [MoneyAmount]
 }
 
-public struct SubscriptionTotals: Sendable, Hashable {
-  public static let empty = SubscriptionTotals(activeCount: 0, monthlyMinor: 0, yearlyMinor: 0, pending: .none)
-
+/// The active subscriptions in one currency.
+public struct SubscriptionTotals: Sendable, Hashable, Identifiable {
+  public let currency: CurrencyCode
   public let activeCount: Int
-  /// The active subscriptions' monthly equivalents that converted, in the home currency.
   public let monthlyMinor: Int64
   public let yearlyMinor: Int64
-  public let pending: PendingConversions
+  /// The one that needs the owner next.
+  public let highlight: SubscriptionHighlight?
+
+  public var id: CurrencyCode { currency }
+
+  static func none(in currency: CurrencyCode) -> SubscriptionTotals {
+    SubscriptionTotals(currency: currency, activeCount: 0, monthlyMinor: 0, yearlyMinor: 0, highlight: nil)
+  }
 }
 
 public enum SubscriptionHighlight: Sendable, Hashable {
@@ -93,25 +92,22 @@ public enum SubscriptionHighlight: Sendable, Hashable {
 public struct SubscriptionsOverview: Sendable, Equatable {
   public static let upcomingWindowDays = 30
 
-  public let home: CurrencyCode
   /// Every subscription, active or not, by next due date.
   public let items: [SubscriptionStanding]
-  public let totals: SubscriptionTotals
+  /// One per currency an active subscription charges in, in the budgets' order.
+  public let totals: [SubscriptionTotals]
   public let upcoming: [UpcomingCharge]
   public let collisions: [SubscriptionCollision]
-  public let highlight: SubscriptionHighlight?
   /// Subscriptions whose terms this version cannot read (a frequency from a newer app), left out of everything else.
   public let unreadable: Int
 
-  public static func make(_ book: MoneyBook, today: LocalDate) throws(FinanceError) -> SubscriptionsOverview? {
-    guard let home = book.home else { return nil }
-    let rates = book.latestRates(home: home, today: today)
+  public static func make(_ book: MoneyBook, budgets: Budgets, today: LocalDate) throws(FinanceError) -> SubscriptionsOverview {
     var items = [SubscriptionStanding]()
     var unreadable = 0
     for subscription in book.subscriptions {
       do throws(FinanceError) {
         let schedule = try SubscriptionSchedule(subscription: subscription, confirmations: book.confirmations)
-        items.append(try SubscriptionStanding(subscription, schedule: schedule, today: today, home: home, rates: rates))
+        items.append(try SubscriptionStanding(subscription, schedule: schedule, today: today))
       } catch {
         if error == .overflow { throw error }
         unreadable += 1
@@ -119,33 +115,35 @@ public struct SubscriptionsOverview: Sendable, Equatable {
     }
     items.sort { ($0.nextDue, $0.subscription.id.uuidString) < ($1.nextDue, $1.subscription.id.uuidString) }
     let active = items.filter(\.subscription.active)
-    let monthly = try HomeTotal(home: home, amounts: active.map { ($0.subscription.currency, $0.monthlyInHome) })
-    let (yearly, overflow) = monthly.totalMinor.multipliedReportingOverflow(by: 12)
-    guard !overflow else { throw .overflow }
     let upcoming = active.filter { (0...upcomingWindowDays).contains($0.daysUntilDue) }.map { standing in
-      let amount = MoneyAmount(amountMinor: standing.subscription.amountMinor, currency: standing.subscription.currency)
-      return UpcomingCharge(
-        subscription: standing.subscription.id, dueOn: standing.nextDue, amount: amount,
-        inHome: HomeConverter.convert(amount, home: home, rate: rates[amount.currency]))
+      UpcomingCharge(
+        subscription: standing.subscription.id, dueOn: standing.nextDue,
+        amount: MoneyAmount(amountMinor: standing.subscription.amountMinor, currency: standing.subscription.currency))
     }
     return SubscriptionsOverview(
-      home: home, items: items, totals: SubscriptionTotals(activeCount: active.count, monthlyMinor: monthly.totalMinor, yearlyMinor: yearly, pending: monthly.pending),
-      upcoming: upcoming, collisions: try collisions(upcoming, home: home), highlight: highlight(active, today: today), unreadable: unreadable + book.unreadable)
+      items: items, totals: try totals(active, budgets: budgets, today: today), upcoming: upcoming, collisions: try collisions(upcoming, budgets: budgets),
+      unreadable: unreadable + book.unreadable)
   }
 
-  private static func collisions(_ upcoming: [UpcomingCharge], home: CurrencyCode) throws(FinanceError) -> [SubscriptionCollision] {
-    let byDate = Dictionary(grouping: upcoming, by: \.dueOn)
-    var collisions = [SubscriptionCollision]()
-    for date in byDate.keys.sorted() {
-      guard let charges = byDate[date], charges.count > 1 else { continue }
-      let total = try HomeTotal(home: home, amounts: charges.map { ($0.amount.currency, $0.inHome) })
-      let converted = charges.contains { $0.inHome.minor != nil }
-      collisions.append(
-        SubscriptionCollision(
-          date: date, subscriptions: charges.map(\.subscription), totalMinor: converted ? total.totalMinor : nil,
-          unconverted: charges.filter { $0.inHome.minor == nil }.map(\.amount)))
+  private static func totals(_ active: [SubscriptionStanding], budgets: Budgets, today: LocalDate) throws(FinanceError) -> [SubscriptionTotals] {
+    try budgets.ordered(active.map(\.subscription.currency)).map { currency throws(FinanceError) in
+      let own = active.filter { $0.subscription.currency == currency }
+      let monthly = try MoneyAmount.sum(own.map(\.monthlyEquivalent), in: currency).amountMinor
+      return SubscriptionTotals(
+        currency: currency, activeCount: own.count, monthlyMinor: monthly, yearlyMinor: try MoneyAmount.checked(monthly.multipliedReportingOverflow(by: 12)),
+        highlight: highlight(own, today: today))
     }
-    return collisions
+  }
+
+  private static func collisions(_ upcoming: [UpcomingCharge], budgets: Budgets) throws(FinanceError) -> [SubscriptionCollision] {
+    let byDate = Dictionary(grouping: upcoming, by: \.dueOn).filter { $0.value.count > 1 }
+    return try byDate.sorted { $0.key < $1.key }.map { date, charges throws(FinanceError) in
+      SubscriptionCollision(
+        date: date, subscriptions: charges.map(\.subscription),
+        totals: try budgets.ordered(charges.map(\.amount.currency)).map { currency throws(FinanceError) in
+          try MoneyAmount.sum(charges.map(\.amount).filter { $0.currency == currency }, in: currency)
+        })
+    }
   }
 
   private static func highlight(_ active: [SubscriptionStanding], today: LocalDate) -> SubscriptionHighlight? {

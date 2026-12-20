@@ -116,14 +116,14 @@ struct InsightHarness {
     }
   }
 
-  /// Home at EUR 1,000 with 20.00 spent, a euro trip, a monthly plan in dollars, a goal, a dollar expense waiting for its rate and an expense with a
+  /// A euro budget of 1,000 with 20.00 spent, a euro trip, a monthly plan in dollars, a goal, a dollar expense no budget counts and an expense with a
   /// merchant, a note and a receipt.
   static func records() throws -> [any AccrueRecord] {
     let eur = MoneyReadsFixture.currency("EUR")
     var lunch = MoneyReadsFixture.expense(1, 2_000, "EUR", on: "2026-11-20", category: "pets", merchant: "Corner Shop", note: expenseNote)
     lunch.receipt = receipt
     return [
-      MoneyReadsFixture.settings(), BudgetStandingsFixture.home(), ExpenseCategoryRecord(key: MoneyReadsFixture.category("pets"), label: "Cat things"),
+      AccountSettingsRecord(), MoneyReadsFixture.main(limitMinor: 100_000), ExpenseCategoryRecord(key: MoneyReadsFixture.category("pets"), label: "Cat things"),
       BudgetRecord(
         id: trip, name: "Lisbon", currency: eur, limitMinor: 50_000, period: .trip(from: day("2026-11-25"), through: day("2026-11-28")), createdOn: day("2026-11-01")),
       SubscriptionRecord(

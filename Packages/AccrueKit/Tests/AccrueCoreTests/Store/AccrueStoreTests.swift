@@ -55,7 +55,7 @@ struct AccrueStoreTests {
   @Test func shouldStampWritesWithTheWallClockItIsGiven() async throws {
     let clock = AccrueTestClock()
     let store = try AccrueStore.openInMemory(wallClock: clock.function)
-    let changes = try await store.write { transaction in try MoneyReadsFixture.settings().create(in: &transaction) }
+    let changes = try await store.write { transaction in try AccountSettingsRecord().create(in: &transaction) }
     #expect(changes.first?.clock.wallMillis == Int64(clock.function().timeIntervalSince1970 * 1000))
   }
 

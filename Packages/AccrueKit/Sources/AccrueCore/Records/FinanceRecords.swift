@@ -30,65 +30,6 @@ public struct MoneyAmount: Hashable, Sendable, StoredValue {
   }
 }
 
-/// The rate an expense was converted at, with the date it is for and the currency it converts into; written once, in one field, and never changed.
-public struct ExpenseRate: Hashable, Sendable, StoredValue {
-  public let rate: DecimalText
-  public let date: LocalDate
-  public let quote: CurrencyCode
-
-  public init(rate: DecimalText, date: LocalDate, quote: CurrencyCode) {
-    self.rate = rate
-    self.date = date
-    self.quote = quote
-  }
-
-  public init?(stored: JSONValue) {
-    guard
-      let rate = MemberReader<ExpenseRateMember>.nested(
-        stored,
-        { reader throws(AccrueUnreadable) in
-          ExpenseRate(rate: try reader.required(.rate), date: try reader.required(.date), quote: try reader.required(.quote))
-        })
-    else { return nil }
-    self = rate
-  }
-
-  public var stored: JSONValue {
-    var members = RecordMembers<ExpenseRateMember>()
-    members.put(.rate, rate)
-    members.put(.date, date)
-    members.put(.quote, quote)
-    return members.json
-  }
-}
-
-/// A rate the owner typed for one expense, into the currency it names. It converts that expense ahead of any recorded or locked rate, applies to no other
-/// expense, and can be changed or cleared, so it is kept apart from the locked rate, which is written once.
-public struct ManualRate: Hashable, Sendable, StoredValue {
-  public let rate: DecimalText
-  public let quote: CurrencyCode
-
-  public init(rate: DecimalText, quote: CurrencyCode) {
-    self.rate = rate
-    self.quote = quote
-  }
-
-  public init?(stored: JSONValue) {
-    guard
-      let rate = MemberReader<ManualRateMember>.nested(
-        stored, { reader throws(AccrueUnreadable) in ManualRate(rate: try reader.required(.rate), quote: try reader.required(.quote)) })
-    else { return nil }
-    self = rate
-  }
-
-  public var stored: JSONValue {
-    var members = RecordMembers<ManualRateMember>()
-    members.put(.rate, rate)
-    members.put(.quote, quote)
-    return members.json
-  }
-}
-
 /// The values a subscription cycle's expense was first written with, and the subscription that wrote it, kept whole in one first-writer field so every
 /// device seeds the expense alike. It holds none of the owner's words: a first-writer value outlives the expense's deletion.
 public struct ExpenseCycleSeed: Hashable, Sendable, StoredValue {
@@ -140,8 +81,6 @@ public struct ExpenseRecord: IdentifiedRecord, RemovableAccrueRecord {
   public var merchant: String?
   public var note: String?
   public var receipt: UUID?
-  public var rate: ExpenseRate?
-  public var manualRate: ManualRate?
   public var budget: UUID?
   public var fromSavingsMinor: Int64?
   public var goal: UUID?
@@ -151,7 +90,7 @@ public struct ExpenseRecord: IdentifiedRecord, RemovableAccrueRecord {
 
   public init(
     id: UUID, amountMinor: Int64, currency: CurrencyCode, occurredOn: LocalDate, category: CategoryKey, merchant: String? = nil, note: String? = nil, receipt: UUID? = nil,
-    rate: ExpenseRate? = nil, manualRate: ManualRate? = nil, budget: UUID? = nil, fromSavingsMinor: Int64? = nil, goal: UUID? = nil, cycle: ExpenseCycleSeed? = nil,
+    budget: UUID? = nil, fromSavingsMinor: Int64? = nil, goal: UUID? = nil, cycle: ExpenseCycleSeed? = nil,
     loggedAtMillis: Int64, loggedZone: String? = nil
   ) {
     self.id = id
@@ -162,8 +101,6 @@ public struct ExpenseRecord: IdentifiedRecord, RemovableAccrueRecord {
     self.merchant = merchant
     self.note = note
     self.receipt = receipt
-    self.rate = rate
-    self.manualRate = manualRate
     self.budget = budget
     self.fromSavingsMinor = fromSavingsMinor
     self.goal = goal
@@ -179,7 +116,7 @@ public struct ExpenseRecord: IdentifiedRecord, RemovableAccrueRecord {
       id: id, amountMinor: try reader.required(.amountMinor, seed: cycle?.amountMinor), currency: try reader.required(.currency),
       occurredOn: try reader.required(.occurredOn, seed: cycle?.occurredOn), category: try reader.required(.category, seed: cycle?.category),
       merchant: try reader.optional(.merchant), note: try reader.optional(.note), receipt: try reader.optional(.receipt),
-      rate: try reader.optional(.rate), manualRate: try reader.optional(.manualRate), budget: try reader.optional(.budget),
+      budget: try reader.optional(.budget),
       fromSavingsMinor: try reader.optional(.fromSavingsMinor), goal: try reader.optional(.goal), cycle: cycle, loggedAtMillis: try reader.required(.loggedAtMillis),
       loggedZone: try reader.optional(.loggedZone))
   }
@@ -193,8 +130,6 @@ public struct ExpenseRecord: IdentifiedRecord, RemovableAccrueRecord {
     members.put(.merchant, merchant)
     members.put(.note, note)
     members.put(.receipt, receipt)
-    members.put(.rate, rate)
-    members.put(.manualRate, manualRate)
     members.put(.budget, budget)
     members.put(.fromSavingsMinor, fromSavingsMinor)
     members.put(.goal, goal)
@@ -362,65 +297,25 @@ public struct ReceiptRecord: IdentifiedRecord, RemovableAccrueRecord {
   }
 }
 
-/// One rate per pair and day; the first device to record it wins, so every device converts with the same number.
-public struct FxRateRecord: NaturalKeyRecord {
-  public static let kind = AccrueKind.fxRate
-
-  public let base: CurrencyCode
-  public let quote: CurrencyCode
-  public let date: LocalDate
-  public let rate: DecimalText
-
-  public init(base: CurrencyCode, quote: CurrencyCode, date: LocalDate, rate: DecimalText) {
-    self.base = base
-    self.quote = quote
-    self.date = date
-    self.rate = rate
-  }
-
-  public init(key: AccrueKey, reading reader: MemberReader<FxRateField>) throws(AccrueUnreadable) {
-    guard case .fxRate(let base, let quote, let date) = key else { throw .identity(key.ref) }
-    self.init(base: base, quote: quote, date: date, rate: try reader.required(.rate))
-  }
-
-  public var key: AccrueKey { .fxRate(base: base, quote: quote, date: date) }
-
-  public var members: RecordMembers<FxRateField> {
-    var members = RecordMembers<FxRateField>()
-    members.put(.rate, rate)
-    return members
-  }
-}
-
+/// Its presence is what says the account is set up.
 public struct AccountSettingsRecord: NaturalKeyRecord {
   public static let kind = AccrueKind.accountSettings
 
-  public var defaultCurrency: CurrencyCode
-  public var enabledCurrencies: [CurrencyCode]
-  public var monthlyBudget: MoneyAmount?
   public var timeZone: String?
 
-  public init(defaultCurrency: CurrencyCode, enabledCurrencies: [CurrencyCode], monthlyBudget: MoneyAmount? = nil, timeZone: String? = nil) {
-    self.defaultCurrency = defaultCurrency
-    self.enabledCurrencies = enabledCurrencies
-    self.monthlyBudget = monthlyBudget
+  public init(timeZone: String? = nil) {
     self.timeZone = timeZone
   }
 
   public init(key: AccrueKey, reading reader: MemberReader<AccountSettingsField>) throws(AccrueUnreadable) {
     guard case .accountSettings = key else { throw .identity(key.ref) }
-    self.init(
-      defaultCurrency: try reader.required(.defaultCurrency), enabledCurrencies: try reader.required(.enabledCurrencies), monthlyBudget: try reader.optional(.monthlyBudget),
-      timeZone: try reader.optional(.timeZone))
+    self.init(timeZone: try reader.optional(.timeZone))
   }
 
   public var key: AccrueKey { .accountSettings }
 
   public var members: RecordMembers<AccountSettingsField> {
     var members = RecordMembers<AccountSettingsField>()
-    members.put(.defaultCurrency, defaultCurrency)
-    members.put(.enabledCurrencies, enabledCurrencies)
-    members.put(.monthlyBudget, monthlyBudget)
     members.put(.timeZone, timeZone)
     return members
   }

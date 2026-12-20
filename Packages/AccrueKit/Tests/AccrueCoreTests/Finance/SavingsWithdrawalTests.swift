@@ -9,10 +9,10 @@ import Testing
 struct SavingsWithdrawalTests {
   private typealias S = SavingsFixture
 
-  /// Savings hold 30 000 and Home's limit lets them go 100 000 below zero; the typical single expense is 2 000, so a one-off is 20 000 or more.
+  /// Savings hold 30 000 and the budget's limit lets them go 100 000 below zero; the typical single expense is 2 000, so a one-off is 20 000 or more.
   private static func store(_ records: [any AccrueRecord] = []) async throws -> VaultStore {
     let store = try AccrueStore.openInMemory()
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.settings(budgetMinor: 100_000), S.home()] + S.steadyDeposits + records)
+    try await MoneyReadsFixture.seed(store, [AccountSettingsRecord(), S.main()] + S.steadyDeposits + records)
     return store
   }
 
@@ -40,8 +40,8 @@ struct SavingsWithdrawalTests {
     }
   }
 
-  private static func balance(in store: VaultStore) async throws -> SavingsBalance {
-    try #require(try await SavingsReads.overview(in: store, today: S.today)).balance
+  private static func balance(of currency: CurrencyCode = S.eur, in store: VaultStore) async throws -> SavingsBalance {
+    try #require(try await SavingsReads.overview(in: store, today: S.today).pot(in: currency)).balance
   }
 
   @Test func shouldRefuseAPartFromSavingsThatIsNotAboveZeroOrIsAboveTheAmount() async throws {
@@ -63,7 +63,7 @@ struct SavingsWithdrawalTests {
 
   @Test func shouldRefuseADrawWhenTheBudgetHasNoOneOffThreshold() async throws {
     let store = try AccrueStore.openInMemory()
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.settings(), S.home(limitMinor: nil, createdOn: "2026-11-01")])
+    try await MoneyReadsFixture.seed(store, [AccountSettingsRecord(), S.main(limitMinor: nil, createdOn: "2026-11-01")])
     #expect(await Self.refusal(creating: S.expense(1, 90_000, on: "2026-11-20", fromSavingsMinor: 1), in: store) == .notOneOff(thresholdMinor: nil))
   }
 
@@ -89,17 +89,6 @@ struct SavingsWithdrawalTests {
       try ExpenseEdits.update(MoneyReadsFixture.id(1), at: Self.moment, in: &transaction) { $0.fromSavingsMinor = 70_000 }
     }
     #expect(try await Self.balance(in: store).balanceMinor == -120_000, "lowering a draw is always allowed")
-  }
-
-  @Test func shouldWaitForARateBeforeDrawingForAForeignExpense() async throws {
-    let store = try await Self.store([S.goal(1, target: 50_000, rank: "V")])
-    #expect(await Self.refusal(creating: S.expense(1, 50_000, S.usd, on: "2026-11-20", fromSavingsMinor: 25_000), in: store) == .savingsAwaitingRate)
-    #expect(
-      await Self.refusal(creating: S.expense(1, 5_000, S.usd, on: "2026-11-20", fromSavingsMinor: 5_000, goal: S.goalID(1)), in: store) == .savingsAwaitingRate,
-      "a goal purchase skips the one-off rule but still needs its amount in home")
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.rate("USD", "EUR", on: "2026-11-20", "0.9")])
-    try await Self.create(S.expense(1, 50_000, S.usd, on: "2026-11-20", fromSavingsMinor: 25_000), in: store)
-    #expect(try await Self.balance(in: store).withdrawnMinor == 22_500)
   }
 
   @Test func shouldLetAGoalPurchaseDrawWithoutBeingAOneOff() async throws {
@@ -165,5 +154,22 @@ struct SavingsWithdrawalTests {
     try await Self.create(S.expense(1, 25_000, on: "2026-11-20", fromSavingsMinor: 25_000), in: store)
     _ = try await store.write { transaction in try ExpenseEdits.refund(MoneyReadsFixture.id(1), amount: .partial(10_000), at: Self.moment, in: &transaction) }
     #expect(try await Self.balance(in: store).withdrawnMinor == 15_000, "the refund returns what no longer fits to savings")
+  }
+
+  @Test func shouldDrawOnlyOnTheSavingsOfTheExpensesOwnCurrency() async throws {
+    var dollars = MoneyReadsFixture.monthly("USD")
+    dollars.limitMinor = 10_000
+    dollars.oneOffFromMinor = 20_000
+    let store = try await Self.store([dollars, S.deposit("2026-10", 5_000, budget: dollars.id, currency: S.usd), S.goal(1, target: 50_000, rank: "V")])
+    #expect(
+      await Self.refusal(creating: S.expense(1, 50_000, S.usd, on: "2026-11-20", fromSavingsMinor: 15_001), in: store) == .savingsInsufficient(availableMinor: 15_000),
+      "the euros saved lend nothing to dollars")
+    #expect(
+      await Self.refusal(creating: S.expense(1, 5_000, S.usd, on: "2026-11-20", goal: S.goalID(1)), in: store) == .currencyMismatch(S.usd, S.eur),
+      "a goal is bought in its own currency")
+    try await Self.create(S.expense(1, 50_000, S.usd, on: "2026-11-20", fromSavingsMinor: 15_000), in: store)
+    #expect(try await Self.balance(of: S.usd, in: store).balanceMinor == -10_000)
+    let euros = try await Self.balance(in: store)
+    #expect(euros.withdrawnMinor == 0 && euros.balanceMinor == 30_000)
   }
 }

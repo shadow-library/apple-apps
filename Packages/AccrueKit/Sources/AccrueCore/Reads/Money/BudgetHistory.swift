@@ -6,7 +6,8 @@ import ShadowStore
 public enum RecordedMonthSource: Sendable, Hashable {
   /// The close, which froze what the close judged, so no later edit of the month's expenses changes it.
   case close(PeriodClose)
-  /// The expenses logged (`loggedAtMillis`) before `cutoffMillis`: the end of the last grace day.
+  /// The expenses logged (`loggedAtMillis`) before `cutoffMillis`, the end of the last grace day, or all of them without one
+  /// (`BudgetBook.recorded(_:in:)`).
   /// Everything else is current state, so a deletion, a refund or an override moving an expense out after the cutoff lowers the month, and an override
   /// moving in an expense logged before it raises it.
   case logged(cutoffMillis: Int64?, spend: BudgetSpend)
@@ -28,15 +29,15 @@ public struct RecordedMonth: Sendable, Hashable {
 }
 
 extension RecordedMonth {
-  /// A month of a monthly budget from its close's snapshot, else from the expenses logged before its cutoff, with the limit read then (nil for a snapshot,
+  /// A month of a monthly budget from its close's snapshot, else from its expenses (`BudgetBook.recorded(_:in:)`), with the limit read then (nil for a snapshot,
   /// which keeps only the limit it froze).
-  static func read(_ budget: LiveBudget, month: BudgetPeriod, book: BudgetBook, converter: BudgetConverter) -> (month: RecordedMonth, limit: BudgetLimit?) {
+  static func read(_ budget: LiveBudget, month: BudgetPeriod, book: BudgetBook) -> (month: RecordedMonth, limit: BudgetLimit?) {
     if let close = book.closes[PeriodCloseKey(budget: budget.id, periodStart: month.start)] {
       let recorded = RecordedMonth(
         period: month, isClosed: true, source: .close(close), spentMinor: close.spentMinor, limitMinor: close.limitMinor, medianExpenseMinor: close.medianExpenseMinor)
       return (recorded, nil)
     }
-    let logged = book.logged(budget, in: month, converter: converter)
+    let logged = book.recorded(budget, in: month)
     let limit = book.limit(of: budget, for: month, counting: logged.expenses)
     let recorded = RecordedMonth(
       period: month, isClosed: false, source: .logged(cutoffMillis: logged.cutoffMillis, spend: logged.spend), spentMinor: logged.spend.spentMinor,
@@ -59,13 +60,13 @@ public struct BudgetHistory: Sendable, Hashable {
   public let months: [RecordedMonth]
   public let typical: BudgetTypical
 
-  static func make(budget: LiveBudget, before period: BudgetPeriod, today: LocalDate, book: BudgetBook, converter: BudgetConverter) -> BudgetHistory? {
+  static func make(budget: LiveBudget, before period: BudgetPeriod, today: LocalDate, book: BudgetBook) -> BudgetHistory? {
     guard budget.record.period == .monthly else { return nil }
     var months = [RecordedMonth]()
     let before = min(period.start, today)
     var start = LocalDate(year: before.year, month: before.month, day: 1)?.adding(months: -1)
     while months.count < BudgetThresholds.typicalMonths, let monthStart = start, monthStart >= budget.record.createdOn, let span = DateSpan.month(of: monthStart) {
-      months.append(RecordedMonth.read(budget, month: BudgetPeriod(span: span), book: book, converter: converter).month)
+      months.append(RecordedMonth.read(budget, month: BudgetPeriod(span: span), book: book).month)
       start = monthStart.adding(months: -1)
     }
     months.reverse()
@@ -112,13 +113,12 @@ public enum OneOffThreshold: Sendable, Hashable {
 }
 
 extension BudgetBook {
-  /// The complete months of a monthly budget before `period` (the month a close judges, say) that ended before `today`; nil for a trip or before the vault
-  /// has settings.
+  /// The complete months of a monthly budget before `period` (the month a close judges, say) that ended before `today`; nil for a trip.
   public func history(of budget: LiveBudget, before period: BudgetPeriod, today: LocalDate) -> BudgetHistory? {
-    converter.flatMap { BudgetHistory.make(budget: budget, before: period, today: today, book: self, converter: $0) }
+    BudgetHistory.make(budget: budget, before: period, today: today, book: self)
   }
 
-  /// The one-off threshold for an expense of `budget` dated `date`; unavailable outside a trip's dates or before the vault has settings.
+  /// The one-off threshold for an expense of `budget` dated `date`; unavailable outside a trip's dates.
   public func oneOffThreshold(of budget: LiveBudget, on date: LocalDate, today: LocalDate) -> OneOffThreshold {
     guard let period = budget.period(containing: date) else { return .unavailable }
     return OneOffThreshold.resolve(budget: budget, period: period, on: date, today: today, history: history(of: budget, before: period, today: today))

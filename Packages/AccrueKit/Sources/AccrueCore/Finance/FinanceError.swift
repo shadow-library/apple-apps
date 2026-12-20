@@ -5,13 +5,11 @@ import ShadowStore
 public enum FinanceError: ShadowError, Equatable, Hashable {
   case unknownCurrency(CurrencyCode)
   case currencyMismatch(CurrencyCode, CurrencyCode)
+  /// No live budget counts this currency: a monthly one, or for an expense a trip covering its date.
+  case currencyNotBudgeted(CurrencyCode)
   case overflow
-  case rateNotPositive(DecimalText)
-  case rateOutOfRange(DecimalText)
-  case negativeBudget(Int64)
   case amountNotPositive(Int64)
   case amountAboveMaximum(maximumMinor: Int64)
-  case rateAboveMaximum(DecimalText)
   case unknownFrequency(String)
   case customIntervalNotPositive(Int)
   case billingDayOutOfRange(Int)
@@ -26,7 +24,6 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
   case nothingToRefund(UUID)
   case budgetAbsent(UUID)
   case budgetExists(UUID)
-  case homeBudgetFixed
   case budgetFieldFixed(String)
   case budgetNameRequired
   case budgetLimitRequired
@@ -44,13 +41,13 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
   /// The trip's end would move across days of a period that has already closed, the trip's own included.
   case tripDaysClosed(periodStart: LocalDate)
   case currencyTaken(CurrencyCode)
-  case settingsAbsent
   case goalAbsent(UUID)
   case goalExists(UUID)
   case goalNameRequired
   case goalSymbolRequired
   case goalTargetNotPositive(Int64)
   case goalTargetDatePassed(earliest: LocalDate)
+  case goalCurrencyFixed
   case goalLimitReached(maximum: Int)
   case goalNotActive(UUID)
   case goalNotPurchased(UUID)
@@ -65,7 +62,6 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
   case savingsExceedsAmount(savings: Int64, amount: Int64)
   case notOneOff(thresholdMinor: Int64?)
   case savingsInsufficient(availableMinor: Int64)
-  case savingsAwaitingRate
   case unreadable(EntityRef)
   case store(String)
   case recordWrite(String)
@@ -74,13 +70,10 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     switch self {
     case .unknownCurrency: "accrue_finance.unknown_currency"
     case .currencyMismatch: "accrue_finance.currency_mismatch"
+    case .currencyNotBudgeted: "accrue_finance.currency_not_budgeted"
     case .overflow: "accrue_finance.overflow"
-    case .rateNotPositive: "accrue_finance.rate_not_positive"
-    case .rateOutOfRange: "accrue_finance.rate_out_of_range"
-    case .negativeBudget: "accrue_finance.negative_budget"
     case .amountNotPositive: "accrue_finance.amount_not_positive"
     case .amountAboveMaximum: "accrue_finance.amount_above_maximum"
-    case .rateAboveMaximum: "accrue_finance.rate_above_maximum"
     case .unknownFrequency: "accrue_finance.unknown_frequency"
     case .customIntervalNotPositive: "accrue_finance.custom_interval_not_positive"
     case .billingDayOutOfRange: "accrue_finance.billing_day_out_of_range"
@@ -95,7 +88,6 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .nothingToRefund: "accrue_finance.nothing_to_refund"
     case .budgetAbsent: "accrue_finance.budget_absent"
     case .budgetExists: "accrue_finance.budget_exists"
-    case .homeBudgetFixed: "accrue_finance.home_budget_fixed"
     case .budgetFieldFixed: "accrue_finance.budget_field_fixed"
     case .budgetNameRequired: "accrue_finance.budget_name_required"
     case .budgetLimitRequired: "accrue_finance.budget_limit_required"
@@ -110,13 +102,13 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .periodClosed: "accrue_finance.period_closed"
     case .tripDaysClosed: "accrue_finance.trip_days_closed"
     case .currencyTaken: "accrue_finance.currency_taken"
-    case .settingsAbsent: "accrue_finance.settings_absent"
     case .goalAbsent: "accrue_finance.goal_absent"
     case .goalExists: "accrue_finance.goal_exists"
     case .goalNameRequired: "accrue_finance.goal_name_required"
     case .goalSymbolRequired: "accrue_finance.goal_symbol_required"
     case .goalTargetNotPositive: "accrue_finance.goal_target_not_positive"
     case .goalTargetDatePassed: "accrue_finance.goal_target_date_passed"
+    case .goalCurrencyFixed: "accrue_finance.goal_currency_fixed"
     case .goalLimitReached: "accrue_finance.goal_limit_reached"
     case .goalNotActive: "accrue_finance.goal_not_active"
     case .goalNotPurchased: "accrue_finance.goal_not_purchased"
@@ -131,7 +123,6 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .savingsExceedsAmount: "accrue_finance.savings_exceeds_amount"
     case .notOneOff: "accrue_finance.not_one_off"
     case .savingsInsufficient: "accrue_finance.savings_insufficient"
-    case .savingsAwaitingRate: "accrue_finance.savings_awaiting_rate"
     case .unreadable: "accrue_finance.unreadable"
     case .store: "accrue_finance.store"
     case .recordWrite: "accrue_finance.record_write"
@@ -141,15 +132,11 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
   public var errorDescription: String? {
     switch self {
     case .unknownCurrency(let code): "\(code) is not an ISO 4217 currency with minor units."
-    case .currencyMismatch(let first, let second): "\(first) and \(second) amounts cannot be added without a conversion."
+    case .currencyMismatch(let first, let second): "\(first) and \(second) amounts cannot be combined."
+    case .currencyNotBudgeted(let code): "There is no budget in \(code) to count this in."
     case .overflow: "The amount does not fit in 64-bit minor units."
-    case .rateNotPositive(let rate): "An exchange rate must be above zero, not \(rate)."
-    case .rateOutOfRange(let rate):
-      "The exchange rate \(rate) needs more than \(ExchangeRate.maximumScale) decimal places or 18 significant digits."
-    case .negativeBudget(let amount): "A monthly budget is zero or more, not \(amount)."
     case .amountNotPositive(let amount): "An amount is above zero, not \(amount)."
     case .amountAboveMaximum(let maximum): "An amount is at most \(maximum) minor units."
-    case .rateAboveMaximum(let rate): "The exchange rate \(rate) has more than \(RateInput.maximumWholeDigits) digits before the decimal separator."
     case .unknownFrequency(let frequency): "\"\(frequency)\" is not a billing frequency this version knows."
     case .customIntervalNotPositive(let days): "A custom billing interval is one day or more, not \(days)."
     case .billingDayOutOfRange(let day): "Billing day \(day) is not between 1 and 31."
@@ -164,10 +151,9 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .nothingToRefund(let id): "Expense \(id.lowercasedString) has nothing left to refund."
     case .budgetAbsent(let id): "Budget \(id.lowercasedString) is not in the vault."
     case .budgetExists(let id): "Budget \(id.lowercasedString) already exists."
-    case .homeBudgetFixed: "Home is always kept, monthly and in the currency it was created in; it cannot be deleted, renamed or moved."
     case .budgetFieldFixed(let field): "A budget's \(field) cannot change after it is created."
-    case .budgetNameRequired: "A budget other than Home needs a name."
-    case .budgetLimitRequired: "A budget needs a limit."
+    case .budgetNameRequired: "A trip needs a name."
+    case .budgetLimitRequired: "A trip needs a limit, and a limit once set can be changed but not taken away."
     case .negativeLimit(let amount): "A budget's limit and one-off threshold are zero or more, not \(amount)."
     case .invalidTripDates: "A trip ends on or after the day it starts."
     case .tripsOverlap(let id): "The trip shares a day with trip \(id.lowercasedString)."
@@ -179,14 +165,14 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .periodClosed(let start): "The period from \(start) has closed; an expense cannot move into it."
     case .tripDaysClosed(let start): "A trip cannot take in or give back days of the period from \(start), which has closed."
     case .currencyTaken(let code): "There is already a monthly budget in \(code)."
-    case .settingsAbsent: "The vault has no account settings yet, so it has no home currency."
     case .goalAbsent(let id): "Savings goal \(id.lowercasedString) is not in the vault."
     case .goalExists(let id): "Savings goal \(id.lowercasedString) already exists."
     case .goalNameRequired: "A savings goal needs a name."
     case .goalSymbolRequired: "A savings goal needs a symbol."
     case .goalTargetNotPositive(let amount): "A savings goal's target is above zero, not \(amount)."
     case .goalTargetDatePassed(let earliest): "A savings goal's target date is \(earliest) or later."
-    case .goalLimitReached(let maximum): "At most \(maximum) savings goals can be active at once."
+    case .goalCurrencyFixed: "A savings goal keeps the currency it was created in."
+    case .goalLimitReached(let maximum): "At most \(maximum) savings goals can be active at once in one currency."
     case .goalNotActive(let id): "Savings goal \(id.lowercasedString) is no longer active."
     case .goalNotPurchased(let id): "No expense buys savings goal \(id.lowercasedString) yet."
     case .coolingOffNotMet(let buyFrom): "A savings goal can be bought from \(buyFrom), once its cooling-off has passed."
@@ -201,7 +187,6 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .notOneOff(let threshold?): "Only a one-off of at least \(threshold) can be paid from savings."
     case .notOneOff(nil): "Only a one-off can be paid from savings, and this budget has no one-off threshold yet."
     case .savingsInsufficient(let available): "Savings can cover at most \(available) now."
-    case .savingsAwaitingRate: "The amount paid from savings waits for an exchange rate."
     case .unreadable(let ref): "\(ref.kind)/\(ref.key) cannot be read."
     case .store(let reason): "The store failed: \(reason)"
     case .recordWrite(let reason): "The record write was refused: \(reason)"

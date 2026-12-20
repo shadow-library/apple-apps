@@ -2,8 +2,8 @@ import Foundation
 import ShadowCore
 import ShadowText
 
-/// The order an expense list takes. `largest` never compares amounts across currencies: it groups the expenses by currency, the currencies in the order
-/// the summary gives them, and lists each currency's largest first, so the order rests on no exchange rate.
+/// The order an expense list takes. `largest` never compares amounts across currencies: it groups the expenses by currency, the currencies in the budgets'
+/// order, and lists each currency's largest first.
 public enum ExpenseSort: String, Sendable, Hashable, CaseIterable {
   case newest
   case oldest
@@ -62,9 +62,8 @@ public enum ExpenseRefundState: Sendable, Hashable {
 
 public struct ExpenseRow: Sendable, Equatable {
   public let expense: ExpenseRecord
-  public let inHome: HomeAmount
-  /// Nil when the expense is in its budget's currency.
-  public let inBudget: ExpenseInBudget?
+  /// The budget the expense counts in; nil when none covers it.
+  public let budget: UUID?
   public let refund: ExpenseRefundState?
 }
 
@@ -77,26 +76,20 @@ public struct ExpenseSection: Sendable, Equatable, Identifiable {
   }
 
   public let key: Key
-  /// Each currency's total as spent, ordered as `ExpenseSummary.currencies`; empty before the vault has its settings.
+  /// In the budgets' order.
   public let totals: [CurrencyTotal]
   public let rows: [ExpenseRow]
 
   public var id: Key { key }
 }
 
-/// The whole matching set, whatever page is shown: how many expenses, each currency's total as spent and, for the owner who asks, all of it in the home
-/// currency with what could not convert counted apart.
+/// The whole matching set, whatever page is shown: how many expenses and each currency's total, in the budgets' order.
 public struct ExpenseSummary: Sendable, Equatable {
   public let count: Int
-  /// Largest first in the home currency when every one converts, else by code; empty before the vault has its settings.
   public let currencies: [CurrencyTotal]
-  /// Nil before the vault has its settings.
-  public let inHome: HomeTotal?
 }
 
 public struct ExpenseListing: Sendable, Equatable {
-  /// `nil` until the vault has its settings, and then every row is `.awaitingRate`.
-  public let home: CurrencyCode?
   public let rows: ReadPage<ExpenseRow>
   /// The page's rows under their headers, in the listing's order.
   public let sections: [ExpenseSection]
@@ -105,16 +98,11 @@ public struct ExpenseListing: Sendable, Equatable {
 
   public static func make(_ book: MoneyBook, budgets: BudgetBook, query: ExpenseQuery) throws(FinanceError) -> ExpenseListing {
     let matched = query.filter.matching(book.expenses, book: book, budgets: budgets, search: query.search)
-    let converter = book.converter
-    let totals = { (expenses: [ExpenseRecord]) throws(FinanceError) -> [CurrencyTotal] in
-      try converter.map { converter throws(FinanceError) in try book.currencyTotals(expenses, converter: converter) } ?? []
-    }
-    let currencies = try totals(matched)
-    let ordered = order(matched, by: query.sort, currencies: currencies.map(\.currency))
-    let rows = ordered.map {
+    let currencies = try budgets.budgets.totals(matched)
+    let rows = order(matched, by: query.sort, currencies: currencies.map(\.currency)).map { expense in
       ExpenseRow(
-        expense: $0, inHome: converter?.homeAmount(of: $0) ?? .awaitingRate, inBudget: budgets.inBudget($0),
-        refund: ExpenseRefundState($0, refundedMinor: book.refundedMinor[$0.id]))
+        expense: expense, budget: budgets.assignments.assignments[expense.id]?.budget,
+        refund: ExpenseRefundState(expense, refundedMinor: book.refundedMinor[expense.id]))
     }
     let page = ReadPage(rows, page: query.page)
     let groups = Dictionary(grouping: matched) { section(of: $0, sort: query.sort) }
@@ -125,13 +113,10 @@ public struct ExpenseListing: Sendable, Equatable {
         let last = sections.removeLast()
         sections.append(ExpenseSection(key: key, totals: last.totals, rows: last.rows + [row]))
       } else {
-        sections.append(ExpenseSection(key: key, totals: try totals(groups[key] ?? []), rows: [row]))
+        sections.append(ExpenseSection(key: key, totals: try budgets.budgets.totals(groups[key] ?? []), rows: [row]))
       }
     }
-    let inHome = try converter.map { converter throws(FinanceError) in try HomeTotal(home: converter.home, expenses: matched, converter: converter) }
-    return ExpenseListing(
-      home: book.home, rows: page, sections: sections, summary: ExpenseSummary(count: matched.count, currencies: currencies, inHome: inHome),
-      unreadable: book.unreadable)
+    return ExpenseListing(rows: page, sections: sections, summary: ExpenseSummary(count: matched.count, currencies: currencies), unreadable: book.unreadable)
   }
 
   private static func section(of expense: ExpenseRecord, sort: ExpenseSort) -> ExpenseSection.Key {

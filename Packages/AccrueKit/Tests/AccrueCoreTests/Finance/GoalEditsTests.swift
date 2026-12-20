@@ -11,12 +11,12 @@ struct GoalEditsTests {
 
   private static func store(_ records: [any AccrueRecord] = []) async throws -> VaultStore {
     let store = try AccrueStore.openInMemory()
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.settings(budgetMinor: 100_000), S.home()] + records)
+    try await MoneyReadsFixture.seed(store, [AccountSettingsRecord(), S.main()] + records)
     return store
   }
 
-  private static func draft(_ name: String = "Bike", target: Int64 = 50_000, date: String? = nil) -> GoalDraft {
-    GoalDraft(name: name, symbol: "bicycle", targetMinor: target, targetDate: date.map(S.date))
+  private static func draft(_ name: String = "Bike", target: Int64 = 50_000, currency: CurrencyCode = S.eur, date: String? = nil) -> GoalDraft {
+    GoalDraft(name: name, symbol: "bicycle", targetMinor: target, currency: currency, targetDate: date.map(S.date))
   }
 
   @discardableResult
@@ -44,7 +44,7 @@ struct GoalEditsTests {
     try #require(try await goals(in: store).first { $0.id == S.goalID(number) })
   }
 
-  @Test func shouldCreateAGoalInTheHomeCurrencyAfterTheLastActiveOne() async throws {
+  @Test func shouldCreateAGoalInItsCurrencyAfterTheLastActiveOne() async throws {
     let store = try await Self.store()
     let first = try await Self.create(1, Self.draft("  Bike  ", date: "2027-03-01"), in: store)
     let second = try await Self.create(2, Self.draft("Laptop"), in: store)
@@ -57,9 +57,9 @@ struct GoalEditsTests {
   @Test func shouldRefuseAGoalWithoutItsDetails() async throws {
     let store = try await Self.store()
     let cases: [(GoalDraft, FinanceError)] = [
-      (Self.draft("   "), .goalNameRequired), (GoalDraft(name: "Bike", symbol: " ", targetMinor: 1), .goalSymbolRequired),
+      (Self.draft("   "), .goalNameRequired), (GoalDraft(name: "Bike", symbol: " ", targetMinor: 1, currency: S.eur), .goalSymbolRequired),
       (Self.draft(target: 0), .goalTargetNotPositive(0)), (Self.draft(target: -5), .goalTargetNotPositive(-5)),
-      (Self.draft(date: "2026-11-20"), .goalTargetDatePassed(earliest: S.today)),
+      (Self.draft(date: "2026-11-20"), .goalTargetDatePassed(earliest: S.today)), (Self.draft(currency: S.usd), .currencyNotBudgeted(S.usd)),
     ]
     for (draft, expected) in cases {
       let refused = await Self.refusal(in: store) { transaction in try GoalEdits.create(draft, id: S.goalID(1), today: S.today, in: &transaction) }
@@ -70,7 +70,7 @@ struct GoalEditsTests {
     #expect(try await Self.goals(in: store).count == 1, "a target date of today is allowed and refusals write nothing")
 
     let bare = try AccrueStore.openInMemory()
-    #expect(await Self.refusal(in: bare) { transaction in try GoalEdits.create(Self.draft(), id: S.goalID(1), today: S.today, in: &transaction) } == .settingsAbsent)
+    #expect(await Self.refusal(in: bare) { transaction in try GoalEdits.create(Self.draft(), id: S.goalID(1), today: S.today, in: &transaction) } == .currencyNotBudgeted(S.eur))
   }
 
   @Test func shouldKeepAtMostThreeGoalsActive() async throws {
@@ -167,7 +167,7 @@ struct GoalEditsTests {
     #expect(try await Self.goal(2, in: store).state == .known(.bought), "a purchase far over its target still buys it")
 
     try await store.write { transaction in try GoalEdits.markBought(S.goalID(3), in: &transaction) }
-    #expect(try await Self.goal(3, in: store).state == .known(.bought), "a purchase waiting for its rate still buys it")
+    #expect(try await Self.goal(3, in: store).state == .known(.bought), "a purchase merged in another currency still buys it")
     #expect(await Self.refusal(in: store) { transaction in try GoalEdits.markBought(S.goalID(9), in: &transaction) } == .goalAbsent(S.goalID(9)))
   }
 
@@ -183,7 +183,7 @@ struct GoalEditsTests {
       S.deposit("2026-10", 30_000), S.goal(1, target: 20_000, rank: "F"), S.goal(2, target: 20_000, rank: "V"), S.goal(3, target: 20_000, rank: "k"),
     ])
     func shares() async throws -> [Int64] {
-      try #require(try await SavingsReads.overview(in: store, today: S.today)).allocation.active.map(\.shareMinor)
+      try #require(try await SavingsReads.overview(in: store, today: S.today).pot(in: S.eur)).allocation.active.map(\.shareMinor)
     }
     #expect(try await shares() == [20_000, 10_000, 0])
     let abandoned = try await store.write { transaction in try GoalEdits.abandon(S.goalID(1), in: &transaction) }
@@ -194,5 +194,24 @@ struct GoalEditsTests {
     #expect(try await shares() == [20_000])
     try await store.write { transaction in try GoalEdits.delete(S.goalID(1), in: &transaction) }
     #expect(await Self.refusal(in: store) { transaction in try GoalEdits.delete(S.goalID(1), in: &transaction) } == .goalAbsent(S.goalID(1)))
+  }
+
+  @Test func shouldHoldThreeActiveGoalsPerCurrencyAndKeepAGoalsCurrency() async throws {
+    let store = try await Self.store([MoneyReadsFixture.monthly("USD")])
+    for number in 1...3 { try await Self.create(number, in: store) }
+    let dollars = try await Self.create(4, Self.draft(currency: S.usd), in: store)
+    #expect(dollars.currency == S.usd, "three euro goals leave room for a dollar one")
+    #expect(
+      await Self.refusal(in: store) { transaction in try GoalEdits.create(Self.draft(), id: S.goalID(5), today: S.today, in: &transaction) }
+        == .goalLimitReached(maximum: SavingsRules.maximumActiveGoals))
+    #expect(
+      await Self.refusal(in: store) { transaction in try GoalEdits.update(S.goalID(4), today: S.today, in: &transaction) { $0.currency = S.eur } } == .goalCurrencyFixed)
+  }
+
+  @Test func shouldNeedAMonthlyBudgetAndNotJustATripInTheGoalsCurrency() async throws {
+    let store = try await Self.store([BudgetStandingsFixture.trip(1, S.usd, limitMinor: 100, from: "2026-11-01", through: "2026-11-30")])
+    #expect(
+      await Self.refusal(in: store) { transaction in try GoalEdits.create(Self.draft(currency: S.usd), id: S.goalID(1), today: S.today, in: &transaction) }
+        == .currencyNotBudgeted(S.usd))
   }
 }

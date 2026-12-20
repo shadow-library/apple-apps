@@ -11,13 +11,13 @@ struct BudgetClosesTests {
   private typealias F = BudgetStandingsFixture
 
   private static let october = MoneyReadsFixture.date("2026-10-01")
-  private static let key = PeriodCloseKey(budget: HomeBudget.id, periodStart: october)
+  private static let key = PeriodCloseKey(budget: MoneyReadsFixture.mainID, periodStart: october)
   private static let usd = F.monthly(1, F.usd, limitMinor: 50_000, createdOn: "2026-10-01")
 
-  /// Home from July with a 60 000 typical month and 50 000 spent in October, closing within its limit and depositing 16 000; a dollar budget from October
+  /// The main budget from July with a 60 000 typical month and 50 000 spent in October, closing within its limit and depositing 16 000; a dollar budget from October
   /// with ten dollars spent.
   private static let seed: [any AccrueRecord] = [
-    MoneyReadsFixture.settings(), F.home(createdOn: "2026-07-01"), usd, F.expense(101, 50_000, on: "2026-07-10"), F.expense(102, 60_000, on: "2026-08-10"),
+    AccountSettingsRecord(), F.main(createdOn: "2026-07-01"), usd, F.expense(101, 50_000, on: "2026-07-10"), F.expense(102, 60_000, on: "2026-08-10"),
     F.expense(103, 70_000, on: "2026-09-10"), F.expense(1, 50_000, on: "2026-10-05"), F.expense(2, 1_000, F.usd, on: "2026-10-07"),
   ]
 
@@ -31,7 +31,7 @@ struct BudgetClosesTests {
     try await store.read { transaction in try BudgetCloseReads.closable(in: transaction, at: MoneyReadsFixture.moment(on: date)) }
   }
 
-  private static func october(in store: VaultStore, budget: UUID = HomeBudget.id, on date: LocalDate = F.today) async throws -> ClosablePeriod {
+  private static func october(in store: VaultStore, budget: UUID = MoneyReadsFixture.mainID, on date: LocalDate = F.today) async throws -> ClosablePeriod {
     try #require(try await closable(in: store, on: date).first { $0.key == PeriodCloseKey(budget: budget, periodStart: october) })
   }
 
@@ -48,7 +48,7 @@ struct BudgetClosesTests {
   @Test func shouldWriteTheCloseThePeriodWasJudgedAtOnce() async throws {
     let store = try await Self.store()
     let period = try await Self.october(in: store)
-    #expect(period.outcome == .within && period.deposit == .amount(16_000, rate: nil))
+    #expect(period.outcome == .within && period.deposit == .amount(16_000))
     let expected = PeriodClose(
       depositedMinor: 16_000, currency: F.eur, closedOn: F.today, spentMinor: 50_000, limitMinor: 100_000, medianExpenseMinor: 50_000)
 
@@ -56,9 +56,9 @@ struct BudgetClosesTests {
     #expect(try await Self.recorded(in: store) == expected)
     #expect(try await Self.closable(in: store).allSatisfy { $0.key != Self.key })
 
-    let standings = try #require(try await MoneyReads.budgetStandings(in: store, today: F.today))
-    #expect(standings.homeBudget?.history?.months.last?.source == .close(expected))
-    #expect(try await SavingsReads.overview(in: store, today: F.today)?.balance.depositedMinor == 16_000)
+    let standings = try await MoneyReads.budgetStandings(in: store, today: F.today)
+    #expect(standings.standing(of: MoneyReadsFixture.mainID)?.history?.months.last?.source == .close(expected))
+    #expect(try await SavingsReads.overview(in: store, today: F.today).pot(in: F.eur)?.balance.depositedMinor == 16_000)
     let logged = try await store.pendingChanges(limit: Int.max).count
     #expect(try await Self.close(period, in: store) == .alreadyClosed)
     #expect(try await store.pendingChanges(limit: Int.max).count == logged, "a second close writes nothing")
@@ -69,7 +69,7 @@ struct BudgetClosesTests {
     let period = try await Self.october(in: store)
     let theirs = PeriodClose(
       depositedMinor: 4_000, currency: F.eur, closedOn: MoneyReadsFixture.date("2026-11-20"), spentMinor: 62_000, limitMinor: 100_000, medianExpenseMinor: 31_000)
-    try await MoneyReadsFixture.seed(store, [PeriodCloseRecord(budget: HomeBudget.id, periodStart: Self.october, close: theirs)])
+    try await MoneyReadsFixture.seed(store, [PeriodCloseRecord(budget: MoneyReadsFixture.mainID, periodStart: Self.october, close: theirs)])
 
     #expect(try await Self.close(period, in: store) == .alreadyClosed)
     #expect(try await Self.recorded(in: store) == theirs)
@@ -116,7 +116,7 @@ struct BudgetClosesTests {
       let store = await replicas.store(index)
       #expect(try await Self.recorded(in: store) == written[0], "the earlier write wins whole on replica \(index)")
       #expect(try await Self.closable(in: store).allSatisfy { $0.key != Self.key })
-      #expect(try await SavingsReads.overview(in: store, today: F.today)?.balance.depositedMinor == 16_000, "savings count the one deposit")
+      #expect(try await SavingsReads.overview(in: store, today: F.today).pot(in: F.eur)?.balance.depositedMinor == 16_000, "savings count the one deposit")
     }
   }
 }

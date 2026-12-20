@@ -26,24 +26,22 @@ struct DemoMoneyTests {
     try await store.read { transaction in try BudgetBook.load(from: transaction) }.closes.sorted { $0.key.periodStart < $1.key.periodStart }.map { ($0.key, $0.value) }
   }
 
-  @Test("should show Home on track with its closed months, a trip in another currency and no pending conversion")
+  @Test("should show the main budget on track with its closed months and a trip in another currency")
   func shouldShowTheBudgets() async throws {
     let seeded = try await Self.seeded()
-    let standings = try #require(try await MoneyReads.budgetStandings(in: seeded.store, today: seeded.today))
+    let standings = try await MoneyReads.budgetStandings(in: seeded.store, today: seeded.today)
 
-    let home = try #require(standings.homeBudget)
-    #expect(home.limitMinor == DemoMoney.homeLimitMinor)
-    #expect(home.pace == .onTrack)
-    guard case .known = home.history?.typical else {
-      Issue.record("Home's typical month is known")
+    let main = try #require(standings.standing(of: DemoMoney.mainID))
+    #expect(main.limitMinor == DemoMoney.mainLimitMinor)
+    #expect(main.pace == .onTrack)
+    guard case .known = main.history?.typical else {
+      Issue.record("the main budget's typical month is known")
       return
     }
     let trip = try #require(standings.standing(of: DemoMoney.tripID))
     #expect(trip.budget.currency != Self.euro)
     #expect(trip.spend.spentMinor == 640 + 1_850 + 1_490 + 920 + 2_130)
-    #expect(trip.spend.pending == .none)
     #expect(trip.pace == .onTrack)
-    #expect(standings.consolidated.spend.pending == .none && standings.consolidated.limitsPending == .none)
   }
 
   @Test("should keep three deposits after two calibration months, the first closes depositing nothing")
@@ -53,8 +51,8 @@ struct DemoMoneyTests {
 
     #expect(closes.count == 5)
     #expect(closes.map { $0.close.depositedMinor > 0 } == [false, false, true, true, true])
-    #expect(closes.allSatisfy { $0.close.limitMinor == DemoMoney.homeLimitMinor && $0.close.currency == Self.euro })
-    let overview = try #require(try await SavingsReads.overview(in: seeded.store, today: seeded.today))
+    #expect(closes.allSatisfy { $0.close.limitMinor == DemoMoney.mainLimitMinor && $0.close.currency == Self.euro })
+    let overview = try #require(try await SavingsReads.overview(in: seeded.store, today: seeded.today).pot(in: Self.euro))
     #expect(overview.balance.balanceMinor == closes.reduce(0) { $0 + $1.close.depositedMinor })
     #expect(overview.pace.perMonthMinor.map { $0 > 0 } == true)
   }
@@ -62,7 +60,7 @@ struct DemoMoneyTests {
   @Test("should forecast the goal as arriving on time")
   func shouldForecastTheGoal() async throws {
     let seeded = try await Self.seeded()
-    let overview = try #require(try await SavingsReads.overview(in: seeded.store, today: seeded.today))
+    let overview = try #require(try await SavingsReads.overview(in: seeded.store, today: seeded.today).pot(in: Self.euro))
     let forecast = try #require(overview.forecast(of: DemoMoney.goalID))
 
     guard case .aheadOfTarget(let eta, let target) = forecast.state else {
@@ -111,28 +109,27 @@ struct DemoMoneyTests {
 
   private static func expectCloses(of seeded: Seeded) async throws {
     let book = try await seeded.store.read { transaction in try BudgetBook.load(from: transaction) }
-    let home = try #require(book.liveBudgets(today: seeded.today).first { $0.isHome })
-    let converter = try #require(book.converter)
+    let main = try #require(book.budgets.budget(DemoMoney.mainID))
     let periods = book.closes.keys.map(\.periodStart).sorted()
 
     #expect(periods.count == 5)
     for period in periods.dropFirst(2) {
-      let close = try #require(book.closes[PeriodCloseKey(budget: HomeBudget.id, periodStart: period)])
+      let close = try #require(book.closes[PeriodCloseKey(budget: DemoMoney.mainID, periodStart: period)])
       let span = try #require(DateSpan.month(of: period))
-      let history = try #require(book.history(of: home, before: BudgetPeriod(span: span), today: seeded.today))
+      let history = try #require(book.history(of: main, before: BudgetPeriod(span: span), today: seeded.today))
       guard case .known(let typical, _) = history.typical else {
         Issue.record("the typical month is known")
         return
       }
-      let reference = min(DemoMoney.homeLimitMinor, Int64(Exact.roundHalfUp(Int128(typical) * Int128(SavingsRules.referenceThousandths), 1000)))
-      let logged = book.expenses(of: HomeBudget.id, in: BudgetPeriod(span: span))
-      #expect(close.spentMinor == BudgetSpend.tally(logged) { converter.amount(of: $0, in: home.currency) }.spentMinor)
+      let reference = min(DemoMoney.mainLimitMinor, Int64(Exact.roundHalfUp(Int128(typical) * Int128(SavingsRules.referenceThousandths), 1000)))
+      let logged = book.expenses(of: DemoMoney.mainID, in: BudgetPeriod(span: span))
+      #expect(close.spentMinor == BudgetSpend.tally(logged).spentMinor)
       #expect(close.medianExpenseMinor == BudgetHistory.median(logged.map(\.amountMinor).filter { $0 > 0 }))
       #expect(close.depositedMinor == max(0, reference - close.spentMinor))
     }
   }
 
-  @Test("should agree with the savings rules on every seeded deposit, whichever day and home currency the demo opens in")
+  @Test("should agree with the savings rules on every seeded deposit, whichever day and currency the demo opens in")
   func shouldDepositWhatTheRulesSay() async throws {
     let days = [(2026, 11, 18), (2026, 12, 29), (2027, 1, 1), (2027, 1, 3), (2027, 2, 2), (2027, 2, 28), (2027, 3, 1), (2028, 2, 29), (2027, 5, 31), (2027, 7, 15)]
     for (year, month, day) in days {
@@ -147,7 +144,7 @@ struct DemoMoneyTests {
     let now = Self.now.addingTimeInterval(Double(offset) * 86_400 - 20 * 86_400)
     let seeded = try await Self.seeded(now: now)
     let book = try await seeded.store.read { transaction in try BudgetBook.load(from: transaction) }
-    let overview = try #require(try await SavingsReads.overview(in: seeded.store, today: seeded.today))
+    let overview = try #require(try await SavingsReads.overview(in: seeded.store, today: seeded.today).pot(in: Self.euro))
 
     let instant = try DayClock(timeZone: Self.zone).resolve(minuteOfDay: 720, on: seeded.today).instantMillis
     #expect(BudgetCloseReads.closable(book, at: EditMoment(instantMillis: instant, today: seeded.today)).isEmpty)
@@ -163,14 +160,15 @@ struct DemoMoneyTests {
     #expect(subscriptions.map { $0.anchorOn.days(since: seeded.today) }.sorted() == [0, 5, 21])
   }
 
-  @Test("should convert the trip into a home currency other than the euro")
-  func shouldSeedAnotherHomeCurrency() async throws {
+  @Test("should seed the main budget in another currency, the trip apart from it and every expense in one of them")
+  func shouldSeedAnotherMainCurrency() async throws {
     for code in ["USD", "GBP", "JPY"] {
       let seeded = try await Self.seeded(currency: try #require(CurrencyCode(code)))
-      let standings = try #require(try await MoneyReads.budgetStandings(in: seeded.store, today: seeded.today))
+      let book = try await seeded.store.read { transaction in try BudgetBook.load(from: transaction) }
 
-      #expect(standings.consolidated.spend.pending == .none && standings.consolidated.limitsPending == .none)
-      #expect(standings.standing(of: DemoMoney.tripID)?.budget.currency.code != code)
+      #expect(book.budgets.budget(DemoMoney.mainID)?.currency.code == code)
+      #expect(book.budgets.budget(DemoMoney.tripID).map { $0.currency.code != code } == true)
+      #expect(book.assignments.assignments.count == book.assignments.expenses.count)
     }
   }
 }

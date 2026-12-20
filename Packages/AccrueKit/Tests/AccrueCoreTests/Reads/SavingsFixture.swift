@@ -7,7 +7,7 @@ import ShadowStore
 enum SavingsFixture {
   private typealias F = BudgetStandingsFixture
 
-  /// A Saturday in November 2026; Home was created in January, so its months from March on can deposit.
+  /// A Saturday in November 2026; the main budget was created in January, so its months from March on can deposit.
   static let today = F.today
   static let eur = F.eur
   static let usd = F.usd
@@ -20,12 +20,12 @@ enum SavingsFixture {
     MoneyReadsFixture.date(text)
   }
 
-  static func home(limitMinor: Int64? = 100_000, currency: CurrencyCode = eur, createdOn: String = "2026-01-01") -> BudgetRecord {
-    F.home(limitMinor: limitMinor, currency: currency, createdOn: createdOn)
+  static func main(limitMinor: Int64? = 100_000, currency: CurrencyCode = eur, createdOn: String = "2026-01-01") -> BudgetRecord {
+    F.main(limitMinor: limitMinor, currency: currency, createdOn: createdOn)
   }
 
   static func deposit(
-    _ month: String, _ amountMinor: Int64, budget: UUID = HomeBudget.id, currency: CurrencyCode = eur, spentMinor: Int64 = 50_000, limitMinor: Int64? = 100_000
+    _ month: String, _ amountMinor: Int64, budget: UUID = MoneyReadsFixture.mainID, currency: CurrencyCode = eur, spentMinor: Int64 = 50_000, limitMinor: Int64? = 100_000
   ) -> PeriodCloseRecord {
     let start = date(month + "-01")
     return PeriodCloseRecord(
@@ -54,19 +54,23 @@ enum SavingsFixture {
   }
 
   static func book(
-    budgets: [BudgetRecord] = [home()], expenses: [ExpenseRecord] = [], rates: [FxRateRecord] = [], deposits: [PeriodCloseRecord] = [],
-    goals: [SavingsGoalRecord] = [], categories: [ExpenseCategoryRecord] = [], settings: AccountSettingsRecord = MoneyReadsFixture.settings()
+    budgets: [BudgetRecord] = [main()], expenses: [ExpenseRecord] = [], deposits: [PeriodCloseRecord] = [],
+    goals: [SavingsGoalRecord] = [], categories: [ExpenseCategoryRecord] = [], settings: AccountSettingsRecord = AccountSettingsRecord()
   ) -> SavingsBook {
     let budgetBook = F.book(
-      budgets: budgets, expenses: expenses, rates: rates,
+      budgets: budgets, expenses: expenses,
       closes: Dictionary(deposits.map { ($0.closeKey, $0.close) }) { first, _ in first },
       settings: settings)
     return SavingsBook(budgets: budgetBook, budgetRecords: budgets, goals: goals, essentials: CategoryEssentials(records: categories))
   }
 
   static func overview(_ book: SavingsBook, today: LocalDate = today) throws -> SavingsOverview {
-    guard let overview = try SavingsOverview.make(book, today: today) else { throw AccrueFixtureError(description: "the book has settings") }
-    return overview
+    try SavingsOverview.make(book, today: today)
+  }
+
+  static func pot(_ book: SavingsBook, currency: CurrencyCode = eur, today: LocalDate = today) throws -> SavingsPot {
+    guard let pot = try overview(book, today: today).pot(in: currency) else { throw AccrueFixtureError(description: "\(currency) has a pot") }
+    return pot
   }
 
   /// Three closed months, August to October, depositing 10 000 each, the pace of every forecast test unless it says otherwise.

@@ -13,7 +13,7 @@ struct CategoryEditsTests {
 
   private static func store(_ records: [any AccrueRecord] = []) async throws -> VaultStore {
     let store = try AccrueStore.openInMemory()
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.settings()] + records)
+    try await MoneyReadsFixture.seed(store, [AccountSettingsRecord()] + records)
     return store
   }
 

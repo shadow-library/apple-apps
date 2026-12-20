@@ -2,7 +2,7 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-/// What savings and goals are computed from, read in one transaction: the budget book (expenses, rates, closes), every
+/// What savings and goals are computed from, read in one transaction: the budget book (expenses, closes), every
 /// readable budget record with the deleted ones, whose deposits still count, the goals not deleted, and which categories are essential.
 public struct SavingsBook: Sendable, Equatable {
   public let budgets: BudgetBook
@@ -39,21 +39,18 @@ public struct SavingsBook: Sendable, Equatable {
     }
   }
 
-  /// Into the account's default currency, the home currency of savings; nil before the vault has settings.
-  public var converter: BudgetConverter? { budgets.converter }
-
-  /// Every live expense that drew on savings, the part it drew converted into home on its own, exactly as `HomeConverter` converts an amount.
-  func withdrawals(converter: BudgetConverter) -> [SavingsWithdrawal] {
-    budgets.assignments.expenses.filter { $0.savingsPortionMinor > 0 }.map { expense in
-      var portion = expense
-      portion.amountMinor = expense.savingsPortionMinor
-      return SavingsWithdrawal(
-        expense: expense.id, occurredOn: expense.occurredOn, goal: expense.goal, currency: expense.currency, amount: converter.homeConverter.homeAmount(of: portion))
-    }
+  /// The currencies savings are kept in: the monthly budgets', then those a close, a withdrawal or a goal still holds after its budget was deleted.
+  public var currencies: [CurrencyCode] {
+    let deposited = budgets.closes.values.filter { $0.depositedMinor > 0 }.map(\.currency)
+    let withdrawn = budgets.assignments.expenses.filter { $0.savingsPortionMinor > 0 }.map(\.currency)
+    return budgets.budgets.ordered(budgets.budgets.currencies + deposited + withdrawn + goals.map(\.currency))
   }
 
-  func activeGoals(home: CurrencyCode) -> [SavingsGoalRecord] {
-    goals.filter { $0.state == .known(.active) && $0.currency == home }.sorted(by: SavingsGoalRecord.precedes)
+  /// Every live expense in `currency` that drew on savings.
+  func withdrawals(in currency: CurrencyCode) -> [SavingsWithdrawal] {
+    budgets.assignments.expenses.filter { $0.currency == currency && $0.savingsPortionMinor > 0 }.map { expense in
+      SavingsWithdrawal(expense: expense.id, occurredOn: expense.occurredOn, goal: expense.goal, minor: expense.savingsPortionMinor)
+    }
   }
 }
 
@@ -64,26 +61,12 @@ extension SavingsGoalRecord {
   }
 }
 
-/// The part of one expense paid from savings, in the home currency.
+/// The part of one expense paid from savings.
 public struct SavingsWithdrawal: Sendable, Hashable {
   public let expense: UUID
   public let occurredOn: LocalDate
   public let goal: UUID?
-  public let currency: CurrencyCode
-  public let amount: HomeAmount
-}
-
-/// How far below zero savings may go: the limit Home holds for the current month, in the home currency; none while Home has no limit or its limit cannot
-/// convert, and none while a foreign Home waits for its rate.
-public enum BorrowingLimit: Sendable, Hashable {
-  case noLimit
-  case limit(Int64)
-  case awaitingRate
-
-  public var minor: Int64 {
-    guard case .limit(let minor) = self else { return 0 }
-    return minor
-  }
+  public let minor: Int64
 }
 
 public enum SavingsStanding: Sendable, Hashable {
@@ -92,73 +75,36 @@ public enum SavingsStanding: Sendable, Hashable {
   case repaying(owedMinor: Int64)
 }
 
-/// Savings in the home currency: every deposit in the home currency less every withdrawal that converted. A withdrawal still waiting for a rate, or one that
-/// cannot convert, is counted apart and never in the balance; a deposit in another currency (written while two devices disagreed on the home currency) is
-/// set aside, never converted, since nothing records a rate for it. Two devices can each draw within what is available and leave the balance below the
-/// floor once both arrive: it is shown as it is and nothing more can be drawn until deposits bring it back.
+/// Savings in one currency: every deposit in it less every withdrawal in it. Two devices can each draw within what is available and leave the balance
+/// below the floor once both arrive: it is shown as it is and nothing more can be drawn until deposits bring it back.
 public struct SavingsBalance: Sendable, Hashable {
-  public let home: CurrencyCode
+  public let currency: CurrencyCode
   public let depositedMinor: Int64
   public let withdrawnMinor: Int64
   public let balanceMinor: Int64
-  public let borrowing: BorrowingLimit
-  /// The balance less the floor (`-borrowing.minor`), never below zero.
+  /// How far below zero savings may go: this month's limit of the monthly budget in the currency; nil without one.
+  public let borrowingMinor: Int64?
+  /// The balance less the floor (`-borrowingMinor`), never below zero.
   public let availableMinor: Int64
   public let standing: SavingsStanding
-  public let pendingWithdrawals: PendingConversions
-  public let depositsInOtherCurrencies: Int
 
   /// The balance less the floor, below zero once draws from two devices went past it.
   let headroom: Int128
 
-  static func make(_ book: SavingsBook, converter: BudgetConverter, today: LocalDate, excluding expense: UUID? = nil) -> SavingsBalance {
-    let home = converter.home
-    var deposited = Int128(0)
-    var otherCurrencies = 0
-    for close in book.budgets.closes.values {
-      guard close.currency == home else {
-        otherCurrencies += 1
-        continue
-      }
-      deposited += Int128(max(0, close.depositedMinor))
-    }
-    var withdrawn = Int128(0)
-    var awaiting = 0
-    var unconvertible = 0
-    var currencies = Set<String>()
-    for withdrawal in book.withdrawals(converter: converter) where withdrawal.expense != expense {
-      switch withdrawal.amount {
-      case .converted(let minor): withdrawn += Int128(minor)
-      case .awaitingRate:
-        awaiting += 1
-        currencies.insert(withdrawal.currency.code)
-      case .unconvertible: unconvertible += 1
-      }
-    }
-    let borrowing = Self.borrowing(book, converter: converter, today: today)
+  static func make(_ book: SavingsBook, currency: CurrencyCode, today: LocalDate, excluding expense: UUID? = nil) -> SavingsBalance {
+    let deposited = book.budgets.closes.values.filter { $0.currency == currency }.reduce(Int128(0)) { $0 + Int128(max(0, $1.depositedMinor)) }
+    let withdrawn = book.withdrawals(in: currency).filter { $0.expense != expense }.reduce(Int128(0)) { $0 + Int128($1.minor) }
+    let borrowing = DateSpan.month(of: today).flatMap { book.budgets.budgets.monthly(in: currency)?.limitMinor(for: BudgetPeriod(span: $0)) }
     let balance = deposited - withdrawn
-    let headroom = balance + Int128(borrowing.minor)
+    let headroom = balance + Int128(borrowing ?? 0)
     return SavingsBalance(
-      home: home, depositedMinor: Int64(clamping: deposited), withdrawnMinor: Int64(clamping: withdrawn), balanceMinor: Int64(clamping: balance), borrowing: borrowing,
-      availableMinor: Int64(clamping: max(0, headroom)), standing: balance < 0 ? .repaying(owedMinor: Int64(clamping: -balance)) : .saving,
-      pendingWithdrawals: PendingConversions(awaitingRate: awaiting, unconvertible: unconvertible, currencies: currencies.sorted().compactMap(CurrencyCode.init)),
-      depositsInOtherCurrencies: otherCurrencies, headroom: headroom)
-  }
-
-  private static func borrowing(_ book: SavingsBook, converter: BudgetConverter, today: LocalDate) -> BorrowingLimit {
-    guard let home = book.budgets.liveBudgets(today: today).first(where: \.isHome), let month = DateSpan.month(of: today),
-      let limit = home.limitMinor(for: BudgetPeriod(span: month))
-    else { return .noLimit }
-    let rate = home.currency == converter.home ? nil : converter.latestRate(of: home.currency, onOrBefore: today)?.rate
-    switch HomeConverter.convert(MoneyAmount(amountMinor: limit, currency: home.currency), home: converter.home, rate: rate) {
-    case .converted(let minor): return .limit(minor)
-    case .awaitingRate: return .awaitingRate
-    case .unconvertible: return .noLimit
-    }
+      currency: currency, depositedMinor: Int64(clamping: deposited), withdrawnMinor: Int64(clamping: withdrawn), balanceMinor: Int64(clamping: balance),
+      borrowingMinor: borrowing, availableMinor: Int64(clamping: max(0, headroom)),
+      standing: balance < 0 ? .repaying(owedMinor: Int64(clamping: -balance)) : .saving, headroom: headroom)
   }
 }
 
-/// The deposits of the closes of periods starting in one calendar month, in the home currency.
+/// The deposits in one currency of the closes of periods starting in one calendar month.
 public struct SavingsMonth: Sendable, Hashable {
   /// The month's first day.
   public let month: LocalDate
@@ -166,13 +112,13 @@ public struct SavingsMonth: Sendable, Hashable {
   /// The closes recorded for the month, those that put nothing in included.
   public let closes: Int
 
-  static func history(_ book: SavingsBook, home: CurrencyCode) -> [SavingsMonth] {
+  static func history(_ book: SavingsBook, currency: CurrencyCode) -> [SavingsMonth] {
     var totals = [LocalDate: (deposited: Int128, closes: Int)]()
-    for (key, close) in book.budgets.closes {
+    for (key, close) in book.budgets.closes where close.currency == currency {
       guard let month = LocalDate(year: key.periodStart.year, month: key.periodStart.month, day: 1) else { continue }
       var entry = totals[month] ?? (0, 0)
       entry.closes += 1
-      if close.currency == home { entry.deposited += Int128(max(0, close.depositedMinor)) }
+      entry.deposited += Int128(max(0, close.depositedMinor))
       totals[month] = entry
     }
     return totals.sorted { $0.key < $1.key }.map { SavingsMonth(month: $0.key, depositedMinor: Int64(clamping: $0.value.deposited), closes: $0.value.closes) }

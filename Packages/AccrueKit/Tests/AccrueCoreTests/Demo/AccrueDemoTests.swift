@@ -29,7 +29,7 @@ struct AccrueDemoTests {
     return store
   }
 
-  @Test("should seed months of money in the home currency and the account's zone, with nothing logged today")
+  @Test("should seed months of money in its currency and the account's zone, with nothing logged today")
   func shouldSeedMonthsOfMoney() async throws {
     let store = try await Self.seeded()
     let today = try Self.today
@@ -37,14 +37,14 @@ struct AccrueDemoTests {
 
     #expect(book.expenses.count > 40)
     #expect(book.expenses.allSatisfy { $0.occurredOn < today })
-    #expect(book.settings?.defaultCurrency == Self.euro)
+    #expect(budgets.budgets.currencies == [Self.euro])
     #expect(book.settings?.timeZone == Self.zone.identifier)
-    let month = try #require(try MoneyPeriod.make(book, budgets: budgets, range: .month, anchor: nil, today: today))
-    let week = try #require(try MoneyPeriod.make(book, budgets: budgets, range: .week, anchor: nil, today: today))
-    #expect(month.spend.spentSoFarMinor > 0 || week.spend.spentSoFarMinor > 0)
+    let month = try MoneyPeriod.make(book, budgets: budgets, range: .month, anchor: nil, today: today)
+    let week = try MoneyPeriod.make(book, budgets: budgets, range: .week, anchor: nil, today: today)
+    #expect([month, week].contains { ($0.spend.spend(in: Self.euro)?.soFarMinor ?? 0) > 0 })
   }
 
-  @Test("should seed Coffee and Shawarma as the demo's two expense presets in its home currency")
+  @Test("should seed Coffee and Shawarma as the demo's two expense presets in its currency")
   func shouldSeedTwoExpensePresets() async throws {
     let store = try await Self.seeded()
     let presets = try await store.read { transaction in
@@ -62,7 +62,7 @@ struct AccrueDemoTests {
   func shouldLeaveASetUpVaultAlone() async throws {
     let store = try AccrueStore.openInMemory()
     #expect(try await !AccrueDemo.isSeeded(store))
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.settings()])
+    try await MoneyReadsFixture.seed(store, [AccountSettingsRecord()])
     let count = try await store.pendingChanges(limit: Int.max).count
 
     try await AccrueDemo.seed(store, now: Self.now, zone: Self.zone, currency: Self.euro)

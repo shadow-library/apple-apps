@@ -4,7 +4,6 @@ import ShadowStore
 
 /// One week, month or year of spending, the one holding today or an earlier one Money browses back to, with the budgets of that period.
 public struct MoneyPeriod: Sendable, Hashable {
-  public let home: CurrencyCode
   public let today: LocalDate
   public let spend: RangeSpend
   public let budgets: PeriodBudgets
@@ -17,16 +16,15 @@ public struct MoneyPeriod: Sendable, Hashable {
   public var period: DateSpan { spend.period }
   public var isCurrent: Bool { spend.isCurrent }
 
-  /// The period of `range` holding `anchor`, or today when there is none or it lies after today; nil until the vault has its settings.
-  public static func make(_ book: MoneyBook, budgets: BudgetBook, range: FinanceRange, anchor: LocalDate?, today: LocalDate) throws(FinanceError) -> MoneyPeriod? {
-    guard let home = book.home, let converter = book.converter else { return nil }
+  /// The period of `range` holding `anchor`, or today when there is none or it lies after today.
+  public static func make(_ book: MoneyBook, budgets: BudgetBook, range: FinanceRange, anchor: LocalDate?, today: LocalDate) throws(FinanceError) -> MoneyPeriod {
     guard let period = range.period(containing: min(anchor ?? today, today)) else { throw .dateOutOfRange }
-    guard let periodBudgets = try PeriodBudgets.make(budgets, range: range, period: period, today: today) else { return nil }
     let earliest = book.expenses.map(\.occurredOn).min()
     let previous = earliest.flatMap { $0 < period.start ? range.period(-1, from: period.start) : nil }
     let next = period.end < today ? range.period(1, from: period.start) : nil
     return MoneyPeriod(
-      home: home, today: today, spend: try RangeSpend.make(range, period: period, book: book, converter: converter, today: today), budgets: periodBudgets,
+      today: today, spend: try RangeSpend.make(range, period: period, book: book, budgets: budgets.budgets, today: today),
+      budgets: try PeriodBudgets.make(budgets, range: range, period: period, today: today),
       previousAnchor: previous.map { min($0.end, today) }, nextAnchor: next.map { min($0.end, today) })
   }
 }
@@ -40,12 +38,11 @@ public enum PeriodBudgets: Sendable, Hashable {
   /// A year that has ended; budgets are kept by month.
   case pastYear
 
-  static func make(_ book: BudgetBook, range: FinanceRange, period: DateSpan, today: LocalDate) throws(FinanceError) -> PeriodBudgets? {
-    guard let converter = book.converter else { return nil }
+  static func make(_ book: BudgetBook, range: FinanceRange, period: DateSpan, today: LocalDate) throws(FinanceError) -> PeriodBudgets {
     if range == .year && !period.contains(today) { return .pastYear }
     guard let month = DateSpan.month(of: min(period.end, today)) else { throw .dateOutOfRange }
-    if month.contains(today) { return try BudgetStandings.make(book, today: today).map(PeriodBudgets.current) }
-    return .month(BudgetMonth.make(book, month: BudgetPeriod(span: month), today: today, converter: converter))
+    if month.contains(today) { return .current(try BudgetStandings.make(book, today: today)) }
+    return .month(BudgetMonth.make(book, month: BudgetPeriod(span: month), today: today))
   }
 }
 
@@ -53,22 +50,22 @@ public enum PeriodBudgets: Sendable, Hashable {
 /// whose dates overlap the month, as it stands today.
 public struct BudgetMonth: Sendable, Hashable {
   public let period: BudgetPeriod
-  /// Home first, then by the day each was created; a budget other than Home only once it was created on or before the month's last day.
+  /// By the day each was created, from its first day on (`BudgetBook.firstDay(of:)`).
   public let monthly: [BudgetMonthStanding]
   /// By their first day.
   public let trips: [BudgetPeriodStanding]
 
-  static func make(_ book: BudgetBook, month: BudgetPeriod, today: LocalDate, converter: BudgetConverter) -> BudgetMonth {
+  static func make(_ book: BudgetBook, month: BudgetPeriod, today: LocalDate) -> BudgetMonth {
     var monthly = [BudgetMonthStanding]()
     var trips = [BudgetPeriodStanding]()
-    for budget in book.liveBudgets(today: today) {
+    for budget in book.budgets.live {
       switch budget.record.period {
       case .monthly:
-        guard budget.isHome || budget.record.createdOn <= month.end else { continue }
-        monthly.append(BudgetMonthStanding(budget: budget, month: month, book: book, converter: converter))
+        guard book.firstDay(of: budget) <= month.end else { continue }
+        monthly.append(BudgetMonthStanding(budget: budget, month: month, book: book))
       case .trip(let from, let through):
         guard from <= month.end, through >= month.start, let span = DateSpan(start: from, end: through) else { continue }
-        trips.append(BudgetPeriodStanding(budget: budget, period: BudgetPeriod(span: span), today: today, book: book, converter: converter))
+        trips.append(BudgetPeriodStanding(budget: budget, period: BudgetPeriod(span: span), today: today, book: book))
       }
     }
     return BudgetMonth(period: month, monthly: monthly, trips: trips.sorted { $0.period.start < $1.period.start })
@@ -91,20 +88,14 @@ public struct BudgetMonthStanding: Sendable, Hashable, Identifiable {
     month.limitMinor.map { Int64(clamping: Int128($0) - Int128(month.spentMinor)) }
   }
 
-  /// The expenses left out of the spending for want of a rate; none once a close froze it.
-  public var pending: PendingConversions {
-    guard case .logged(_, let spend) = month.source else { return .none }
-    return spend.pending
-  }
-
-  init(budget: LiveBudget, month period: BudgetPeriod, book: BudgetBook, converter: BudgetConverter) {
-    let (recorded, logged) = RecordedMonth.read(budget, month: period, book: book, converter: converter)
+  init(budget: LiveBudget, month period: BudgetPeriod, book: BudgetBook) {
+    let (recorded, logged) = RecordedMonth.read(budget, month: period, book: book)
     self.budget = budget
     month = recorded
     if let logged {
       limit = logged
     } else {
-      let current = book.limit(of: budget, for: period, counting: book.logged(budget, in: period, converter: converter).expenses)
+      let current = book.limit(of: budget, for: period, counting: book.recorded(budget, in: period).expenses)
       limit = current?.minor == recorded.limitMinor ? current : nil
     }
   }

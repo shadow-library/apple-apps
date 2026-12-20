@@ -41,35 +41,41 @@ public enum BudgetEdits {
   /// How many days before today a trip may start, so a trip made afterwards cannot take days already spent out of a month about to close.
   public static let tripBackdatingDays = 3
 
+  /// The id a new monthly budget takes: the same on every device for its currency, so two devices setting up one currency apart make one budget. A
+  /// currency whose first budget was deleted gets a fresh id, since a deleted record keeps its own.
+  public static func monthlyID(for currency: CurrencyCode, in transaction: borrowing WriteTransaction) throws(FinanceError) -> UUID {
+    let id = BudgetRecord.monthlyID(for: currency)
+    guard case .absent = try reading(id, in: transaction) else { return UUID() }
+    return id
+  }
+
+  /// A monthly budget may go without a name, shown under its currency's, and without a limit; a trip needs both.
   @discardableResult
   public static func create(_ draft: BudgetDraft, id: UUID, today: LocalDate, in transaction: inout WriteTransaction) throws(FinanceError) -> BudgetRecord {
-    guard id != HomeBudget.id else { throw .homeBudgetFixed }
     _ = try ISO4217.exponent(of: draft.currency)
-    let name = try requiredName(draft.name)
-    guard let limit = draft.limitMinor else { throw .budgetLimitRequired }
-    try checkAmount(limit, currency: draft.currency)
+    let name = try name(draft)
+    guard draft.limitMinor != nil || draft.period == .monthly else { throw .budgetLimitRequired }
+    if let limit = draft.limitMinor { try checkAmount(limit, currency: draft.currency) }
     if let threshold = draft.oneOffFromMinor { try checkAmount(threshold, currency: draft.currency) }
     try checkDates(draft.period)
     try checkStart(draft.period, today: today)
     guard case .absent = try reading(id, in: transaction) else { throw .budgetExists(id) }
     if case .trip = draft.period { try checkTripDays(from: nil, to: draft.period, closes: try closeState(today: today, in: transaction)) }
-    try HomeBudget.ensure(on: today, in: &transaction)
     try checkConflicts(of: id, currency: draft.currency, period: draft.period, in: transaction)
     let record = BudgetRecord(
-      id: id, name: name, currency: draft.currency, limitMinor: limit, period: draft.period, oneOffFromMinor: draft.oneOffFromMinor, createdOn: today,
+      id: id, name: name, currency: draft.currency, limitMinor: draft.limitMinor, period: draft.period, oneOffFromMinor: draft.oneOffFromMinor, createdOn: today,
       reducesForTrips: draft.period == .monthly && draft.reducesForTrips)
     try written { () throws(AccrueRecordError) in try record.create(in: &transaction) }
     return record
   }
 
-  /// `nil`, writing nothing, when the change moves nothing. Home keeps its name, currency and period; another budget keeps its currency and kind.
+  /// `nil`, writing nothing, when the change moves nothing. A budget keeps its currency and kind.
   @discardableResult
   public static func update(_ id: UUID, today: LocalDate, in transaction: inout WriteTransaction, _ change: (inout BudgetDraft) -> Void) throws(FinanceError)
     -> BudgetRecord?
   {
-    if id == HomeBudget.id { try HomeBudget.ensure(on: today, in: &transaction) }
     let current = try present(id, in: transaction)
-    let budget = LiveBudget(record: current, settings: current.isHome ? try FinanceLedger.settings(in: transaction) : nil)
+    let budget = LiveBudget(record: current)
     let opening = BudgetDraft(budget, on: today)
     var draft = opening
     change(&draft)
@@ -91,10 +97,9 @@ public enum BudgetEdits {
     let current = budget.record
     let opening = BudgetDraft(budget, on: today)
     guard draft != opening else { return nil }
-    if current.isHome, draft.name != opening.name || draft.currency != opening.currency || draft.period != opening.period { throw .homeBudgetFixed }
     guard draft.currency == opening.currency else { throw .budgetFieldFixed(BudgetField.currency.rawValue) }
     var updated = current
-    if !current.isHome { updated.name = try requiredName(draft.name) }
+    updated.name = try name(draft)
     if draft.period != opening.period {
       try checkPeriodMove(from: opening.period, to: draft.period, today: today)
       try checkTripEnd(of: budget.id, from: opening.period, to: draft.period, closes: closes)
@@ -135,18 +140,17 @@ public enum BudgetEdits {
     return BudgetEditPreview(record: updated, limit: limitChange, oneOff: oneOffChange)
   }
 
-  /// Expenses and subscriptions that named the budget count by the assignment rule again; nothing else is written. Refused as `previewDelete` says.
+  /// Expenses and subscriptions that named the budget count by the assignment rule again, in no budget once none is left in their currency; nothing else
+  /// is written. Refused as `previewDelete` says.
   public static func delete(_ id: UUID, today: LocalDate, in transaction: inout WriteTransaction) throws(FinanceError) {
-    guard id != HomeBudget.id else { throw .homeBudgetFixed }
     let current = try present(id, in: transaction)
     if case .trip = current.period { try checkTripDays(from: current.period, to: nil, closes: try closeState(today: today, in: transaction)) }
     try written { () throws(AccrueRecordError) in _ = try BudgetRecord.remove(BudgetRecord.ref(id), in: &transaction) }
   }
 
-  /// Why `delete` would refuse `budget`, without reading the store: Home is never deleted, and a trip keeps its days in every month a budget reducing for
+  /// Why `delete` would refuse `budget`, without reading the store: a trip keeps its days in every month a budget reducing for
   /// trips measures (`checkTripDays`).
   public static func previewDelete(_ budget: LiveBudget, closes: BudgetCloseState) throws(FinanceError) {
-    guard !budget.isHome else { throw .homeBudgetFixed }
     try checkTripDays(from: budget.record.period, to: nil, closes: closes)
   }
 
@@ -165,9 +169,10 @@ public enum BudgetEdits {
     return DateSpan(start: max(from, month.start), end: min(through, month.end))
   }
 
-  private static func requiredName(_ name: String?) throws(FinanceError) -> String {
-    guard let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { throw .budgetNameRequired }
-    return trimmed
+  private static func name(_ draft: BudgetDraft) throws(FinanceError) -> String? {
+    if let trimmed = draft.name?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty { return trimmed }
+    guard draft.period == .monthly else { throw .budgetNameRequired }
+    return nil
   }
 
   private static func checkAmount(_ amount: Int64, currency: CurrencyCode) throws(FinanceError) {
@@ -225,7 +230,7 @@ public enum BudgetEdits {
 
   private static func present(_ id: UUID, in transaction: borrowing WriteTransaction) throws(FinanceError) -> BudgetRecord {
     switch try reading(id, in: transaction) {
-    case .readable(let entry) where !entry.isRemoved || entry.record.isHome: return entry.record
+    case .readable(let entry) where !entry.isRemoved: return entry.record
     case .readable, .absent: throw .budgetAbsent(id)
     case .unreadable: throw .unreadable(BudgetRecord.ref(id))
     }

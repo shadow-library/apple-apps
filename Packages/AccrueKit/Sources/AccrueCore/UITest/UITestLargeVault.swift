@@ -2,10 +2,10 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-/// Two years of a household's money for timing the screens: an expense or more every day in Home, kroner on Sundays, five trips (the last under way),
-/// one month over Home's limit, every period that may close by the anchor closed, and three goals made after the last close.
+/// Two years of a household's money for timing the screens: an expense or more every day in euros, kroner on Sundays, five trips (the last under way),
+/// one month over its limit, every period that may close by the anchor closed, and three goals made after the last close.
 enum UITestLargeVault {
-  static let homeLimitMinor: Int64 = 180_000
+  static let mainLimitMinor: Int64 = 180_000
   static let kronerLimitMinor: Int64 = 200_000
 
   private struct Trip {
@@ -14,7 +14,6 @@ enum UITestLargeVault {
     let currency: CurrencyCode
     let from: LocalDate
     let through: LocalDate
-    let rate: String
     let limitMinor: Int64
     let scale: Int64
 
@@ -32,7 +31,7 @@ enum UITestLargeVault {
     let lastClosed = try UITestContent.date(2026, 5, 1)
     let overspent = try UITestContent.date(2024, 11, 20)
     let trips = try plannedTrips()
-    var money = UITestMoney(home: euro, homeLimitMinor: homeLimitMinor, start: start)
+    var money = UITestMoney(main: euro, mainLimitMinor: mainLimitMinor, start: start)
     let kronerBudget = UITestBudget(
       id: ids.record(.budget, "kroner"), name: "Danish kroner", currency: kroner, limitMinor: kronerLimitMinor, period: .monthly, createdOn: start)
     let tripBudgets = try trips.map { trip throws(CalendarError) in
@@ -49,7 +48,6 @@ enum UITestLargeVault {
       if let trip = trips.first(where: { $0.covers(date) }) {
         let food = UITestContent.category("food")
         let other = UITestContent.category(offset.isMultiple(of: 2) ? "shopping" : "transport")
-        money.rate(trip.currency, on: date, trip.rate)
         money.expenses += [
           UITestContent.expense(
             "trip-\(key)-food", date, 760, draws.amount(1_500...4_500) * trip.scale, trip.currency, food, merchant: tripMerchants[offset % tripMerchants.count]),
@@ -76,7 +74,6 @@ enum UITestLargeVault {
         money.expenses.append(shopping)
         saturdays += 1
       case .sunday:
-        money.rate(kroner, on: date, UITestContent.kronerRate)
         money.expenses.append(
           UITestContent.expense("kroner-\(key)", date, 1300, draws.amount(9_000...32_000), kroner, UITestContent.category("food"), merchant: "Ferry café"))
       }
@@ -88,7 +85,7 @@ enum UITestLargeVault {
           UITestContent.expense("repair-\(key)", date, 960, 85_000, euro, UITestContent.category("shopping"), merchant: "Laptop repair", note: "New screen"))
       }
     }
-    try money.closeMonths(of: HomeBudget.id, currency: euro, limitMinor: homeLimitMinor, from: start, through: lastClosed)
+    try money.closeMonths(of: money.mainID, currency: euro, limitMinor: mainLimitMinor, from: start, through: lastClosed)
     try money.closeMonths(of: kronerBudget.id, currency: kroner, limitMinor: kronerLimitMinor, from: start, through: lastClosed)
     for trip in tripBudgets {
       guard case .trip(_, let through) = trip.period, let closeDay = through.adding(days: BudgetThresholds.closeGraceDays + 1), closeDay <= today else { continue }
@@ -97,13 +94,13 @@ enum UITestLargeVault {
     money.goals += [
       UITestGoal(
         id: ids.record(.goal, "kitchen"),
-        draft: GoalDraft(name: "Kitchen renovation", symbol: "hammer", targetMinor: 600_000, targetDate: try UITestContent.date(2027, 6, 1)),
+        draft: GoalDraft(name: "Kitchen renovation", symbol: "hammer", targetMinor: 600_000, currency: euro, targetDate: try UITestContent.date(2027, 6, 1)),
         createdOn: try UITestContent.date(2026, 6, 5)),
       UITestGoal(
-        id: ids.record(.goal, "road-bike"), draft: GoalDraft(name: "Road bike", symbol: "bicycle", targetMinor: 150_000),
+        id: ids.record(.goal, "road-bike"), draft: GoalDraft(name: "Road bike", symbol: "bicycle", targetMinor: 150_000, currency: euro),
         createdOn: try UITestContent.date(2026, 6, 6)),
       UITestGoal(
-        id: ids.record(.goal, "buffer"), draft: GoalDraft(name: "Emergency buffer", symbol: "umbrella", targetMinor: 300_000),
+        id: ids.record(.goal, "buffer"), draft: GoalDraft(name: "Emergency buffer", symbol: "umbrella", targetMinor: 300_000, currency: euro),
         createdOn: try UITestContent.date(2026, 6, 7)),
     ]
     money.add(to: &timeline, ids: ids)
@@ -113,19 +110,19 @@ enum UITestLargeVault {
     let date = UITestContent.date
     return [
       Trip(
-        key: "london", name: "London", currency: UITestContent.currency("GBP"), from: try date(2024, 8, 10), through: try date(2024, 8, 17), rate: "1.18",
+        key: "london", name: "London", currency: UITestContent.currency("GBP"), from: try date(2024, 8, 10), through: try date(2024, 8, 17),
         limitMinor: 120_000, scale: 1),
       Trip(
-        key: "zermatt", name: "Zermatt", currency: UITestContent.currency("CHF"), from: try date(2025, 2, 14), through: try date(2025, 2, 19), rate: "1.06",
+        key: "zermatt", name: "Zermatt", currency: UITestContent.currency("CHF"), from: try date(2025, 2, 14), through: try date(2025, 2, 19),
         limitMinor: 150_000, scale: 1),
       Trip(
-        key: "new-york", name: "New York", currency: UITestContent.currency("USD"), from: try date(2025, 7, 5), through: try date(2025, 7, 18), rate: "0.92",
+        key: "new-york", name: "New York", currency: UITestContent.currency("USD"), from: try date(2025, 7, 5), through: try date(2025, 7, 18),
         limitMinor: 300_000, scale: 1),
       Trip(
-        key: "stockholm", name: "Stockholm", currency: UITestContent.currency("SEK"), from: try date(2025, 12, 27), through: try date(2026, 1, 3), rate: "0.0871",
+        key: "stockholm", name: "Stockholm", currency: UITestContent.currency("SEK"), from: try date(2025, 12, 27), through: try date(2026, 1, 3),
         limitMinor: 1_500_000, scale: 11),
       Trip(
-        key: "edinburgh", name: "Edinburgh", currency: UITestContent.currency("GBP"), from: try date(2026, 6, 12), through: try date(2026, 6, 18), rate: "1.17",
+        key: "edinburgh", name: "Edinburgh", currency: UITestContent.currency("GBP"), from: try date(2026, 6, 12), through: try date(2026, 6, 18),
         limitMinor: 100_000, scale: 1),
     ]
   }

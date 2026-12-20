@@ -1,46 +1,40 @@
 import Foundation
 
-/// The currency a new expense starts in: a live trip's covering its date, else the one most used by the expenses that are not a subscription's charge
-/// dated in the `recentDays` up to it (ties going to home, then by code), else home; one not offered gives home.
+/// The currency a new expense starts in: a trip's covering its date, else `monthlyCurrency(on:)`. Always one a budget counts on that date.
 public struct ExpenseDefaults: Sendable, Equatable {
   public static let recentDays = 30
-
-  struct Trip: Sendable, Equatable {
-    let span: DateSpan
-    let currency: CurrencyCode
-  }
 
   struct Use: Sendable, Equatable {
     let date: LocalDate
     let currency: CurrencyCode
   }
 
-  let home: CurrencyCode
-  let trips: [Trip]
+  let budgets: Budgets
   let uses: [Use]
 
-  public init(home: CurrencyCode, budgets: Budgets, expenses: [ExpenseRecord]) {
-    self.home = home
-    trips = budgets.live.compactMap { budget in
-      guard case .trip(let from, let through) = budget.record.period, let span = DateSpan(start: from, end: through) else { return nil }
-      return Trip(span: span, currency: budget.currency)
-    }
+  public init(budgets: Budgets, expenses: [ExpenseRecord]) {
+    self.budgets = budgets
     uses = expenses.filter { $0.cycle == nil }.map { Use(date: $0.occurredOn, currency: $0.currency) }
   }
 
-  public func currency(on date: LocalDate, offered: [CurrencyCode]) -> CurrencyCode {
-    let chosen = trips.first { $0.span.contains(date) }?.currency ?? mostUsed(through: date) ?? home
-    return offered.contains(chosen) ? chosen : home
+  /// Nil when no budget covers `date`.
+  public func currency(on date: LocalDate) -> CurrencyCode? {
+    if let trip = budgets.live.first(where: { !$0.isMonthly && $0.covers(date) }) { return trip.currency }
+    return monthlyCurrency(on: date)
   }
 
-  func mostUsed(through date: LocalDate) -> CurrencyCode? {
+  /// The monthly budgets' currency most used by the expenses that are not a subscription's charge dated in the `recentDays` up to `date` (ties going to the
+  /// budget created first), else the first one's. A trip doesn't change it.
+  public func monthlyCurrency(on date: LocalDate) -> CurrencyCode? {
+    mostUsed(through: date) ?? budgets.currencies.first
+  }
+
+  private func mostUsed(through date: LocalDate) -> CurrencyCode? {
     guard let window = DateSpan.trailing(Self.recentDays, endingOn: date) else { return nil }
-    var counts = [CurrencyCode: Int]()
-    for use in uses where window.contains(use.date) { counts[use.currency, default: 0] += 1 }
-    return counts.max { first, second in
-      if first.value != second.value { return first.value < second.value }
-      if (first.key == home) != (second.key == home) { return second.key == home }
-      return first.key.code > second.key.code
-    }?.key
+    let counts = Dictionary(uses.filter { window.contains($0.date) }.map { ($0.currency, 1) }, uniquingKeysWith: +)
+    return budgets.currencies.enumerated().filter { counts[$0.element] != nil }.max { first, second in
+      let (a, b) = (counts[first.element, default: 0], counts[second.element, default: 0])
+      return a != b ? a < b : first.offset > second.offset
+    }?.element
   }
 }

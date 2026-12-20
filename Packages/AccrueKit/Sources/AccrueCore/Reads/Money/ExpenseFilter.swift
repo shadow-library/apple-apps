@@ -20,7 +20,7 @@ public enum ExpenseKind: String, Sendable, Hashable, CaseIterable {
   case withReceipt = "with_receipt"
 }
 
-/// An amount an expense must reach or stay within, in one currency: only expenses in that currency are compared, so the bound needs no rate.
+/// An amount an expense must reach or stay within, in one currency: only expenses in that currency are compared.
 public struct ExpenseAmountBound: Sendable, Hashable {
   public enum Comparison: String, Sendable, Hashable, CaseIterable {
     case atLeast = "at_least"
@@ -51,7 +51,7 @@ public struct ExpenseAmountBound: Sendable, Hashable {
 public struct ExpenseFilter: Sendable, Hashable {
   public var dates: ExpenseDates
   public var currencies: Set<CurrencyCode>
-  /// The budget each expense counts in (`BudgetAssignment`), Home by `HomeBudget.id`.
+  /// The budget each expense counts in (`BudgetAssignment`).
   public var budgets: Set<UUID>
   /// Matched as the lists show categories: one the vault no longer knows counts as uncategorized.
   public var categories: Set<CategoryKey>
@@ -114,22 +114,18 @@ public struct ExpenseFilter: Sendable, Hashable {
 /// What the expense filters can pick from: the currencies and categories the live expenses use, the live budgets, and the months from the earliest
 /// expense's to today's.
 public struct ExpenseFilterOptions: Sendable, Equatable {
-  public let home: CurrencyCode
-  /// Home first, then by code.
+  /// In the budgets' order, then by code.
   public let currencies: [CurrencyCode]
   /// In the categories' own order.
   public let categories: [CategoryEntry]
-  /// Home first, then by the day each was created; Home stood in for until it is written.
+  /// By the day each was created.
   public let budgets: [LiveBudget]
   /// Newest first, the month holding today always among them.
   public let months: [DateSpan]
 
   public var trips: [LiveBudget] { budgets.filter { $0.record.period != .monthly }.sorted { Self.start(of: $0) > Self.start(of: $1) } }
 
-  /// Nil until the vault has its settings.
-  public static func make(_ book: MoneyBook, budgets: BudgetBook, today: LocalDate) throws(FinanceError) -> ExpenseFilterOptions? {
-    guard let home = book.home else { return nil }
-    let used = Set(book.expenses.map(\.currency))
+  public static func make(_ book: MoneyBook, budgets: BudgetBook, today: LocalDate) throws(FinanceError) -> ExpenseFilterOptions {
     let categories = Set(book.expenses.map(book.category(of:)))
     guard let current = DateSpan.month(of: today) else { throw .dateOutOfRange }
     var months = [current]
@@ -137,10 +133,9 @@ public struct ExpenseFilterOptions: Sendable, Equatable {
     while let last = months.last, last.start > earliest, let previous = last.start.adding(days: -1).flatMap(DateSpan.month(of:)) {
       months.append(previous)
     }
-    let currencies = (used.contains(home) ? [home] : []) + used.subtracting([home]).sorted { $0.code < $1.code }
     return ExpenseFilterOptions(
-      home: home, currencies: currencies, categories: book.categoryEntries.filter { categories.contains($0.key) }, budgets: budgets.liveBudgets(today: today),
-      months: months)
+      currencies: budgets.budgets.ordered(book.expenses.map(\.currency)), categories: book.categoryEntries.filter { categories.contains($0.key) },
+      budgets: budgets.budgets.live, months: months)
   }
 
   private static func start(of budget: LiveBudget) -> LocalDate {

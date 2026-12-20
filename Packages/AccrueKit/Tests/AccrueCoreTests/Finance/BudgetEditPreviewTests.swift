@@ -18,8 +18,7 @@ struct BudgetEditPreviewTests {
     LiveBudget(
       record: BudgetRecord(
         id: dollars, name: "Dollars", currency: F.usd, limitMinor: limitMinor, period: .monthly, stagedLimit: staged, oneOffFromMinor: oneOff,
-        stagedOneOff: stagedOneOff, createdOn: F.date("2026-10-01")),
-      settings: nil)
+        stagedOneOff: stagedOneOff, createdOn: F.date("2026-10-01")))
   }
 
   private static func preview(_ budget: LiveBudget, _ change: (inout BudgetDraft) -> Void) throws(FinanceError) -> BudgetEditPreview? {
@@ -57,24 +56,21 @@ struct BudgetEditPreviewTests {
     #expect(throws: FinanceError.limitChangedThisMonth) { try Self.preview(lowered) { $0.limitMinor = 30_001 } }
   }
 
-  @Test func shouldApplyHomesFirstLimitToThisMonthAndThenRefuseARaise() throws {
-    let settings = FinanceFixture.settings(home: F.eur)
-    let home = LiveBudget(record: BudgetRecord(id: HomeBudget.id, currency: F.eur, period: .monthly, createdOn: F.date("2026-10-01")), settings: settings)
-    let first = try #require(try Self.preview(home) { $0.limitMinor = 100_000 })
+  @Test func shouldApplyAFirstLimitToThisMonthAndThenRefuseARaise() throws {
+    let first = try #require(try Self.preview(Self.monthly(limitMinor: nil)) { $0.limitMinor = 100_000 })
     #expect(first.limit == .applies(dropping: nil))
     #expect(first.record.limitMinor == nil && first.record.stagedLimit == StagedAmount(amountMinor: 100_000, from: F.date("2026-11-01")))
 
-    let limited = LiveBudget(record: first.record, settings: settings)
+    let limited = LiveBudget(record: first.record)
     #expect(throws: FinanceError.limitChangedThisMonth) { try Self.preview(limited) { $0.limitMinor = 150_000 } }
-    #expect(throws: FinanceError.homeBudgetFixed) { try Self.preview(limited) { $0.name = "Elsewhere" } }
+    #expect(throws: FinanceError.budgetLimitRequired) { try Self.preview(limited) { $0.limitMinor = nil } }
   }
 
   @Test func shouldLetATripLimitOnlyGoDownOnceItHasStarted() throws {
     let started = LiveBudget(
       record: BudgetRecord(
         id: Self.trip, name: "Lisbon", currency: F.eur, limitMinor: 50_000, period: .trip(from: F.date("2026-11-20"), through: F.date("2026-11-25")),
-        createdOn: F.date("2026-11-18")),
-      settings: nil)
+        createdOn: F.date("2026-11-18")))
     #expect(throws: FinanceError.tripLimitLocked) { try Self.preview(started) { $0.limitMinor = 60_000 } }
     #expect(try Self.preview(started) { $0.limitMinor = 40_000 }?.limit == .applies(dropping: nil))
     #expect(throws: FinanceError.tripStartFixed) { try Self.preview(started) { $0.period = .trip(from: F.date("2026-11-21"), through: F.date("2026-11-25")) } }
@@ -116,8 +112,7 @@ struct BudgetEditPreviewTests {
     let trip = LiveBudget(
       record: BudgetRecord(
         id: Self.trip, name: "Lisbon", currency: F.eur, limitMinor: 90_000, period: .trip(from: F.date("2026-12-10"), through: F.date("2026-12-20")),
-        createdOn: Self.today),
-      settings: nil)
+        createdOn: Self.today))
     #expect(try Self.preview(trip) { $0.reducesForTrips = true } == nil, "a trip is never reduced, so turning it on moves nothing")
   }
 
@@ -161,8 +156,7 @@ struct BudgetEditPreviewTests {
     let trip = LiveBudget(
       record: BudgetRecord(
         id: Self.trip, name: "Goa", currency: F.eur, limitMinor: 90_000, period: .trip(from: F.date("2026-10-28"), through: F.date("2026-11-10")),
-        createdOn: F.date("2026-10-27")),
-      settings: nil)
+        createdOn: F.date("2026-10-27")))
     let moved = { (through: String) throws(FinanceError) in
       var draft = BudgetDraft(trip, on: Self.today)
       draft.period = .trip(from: F.date("2026-10-28"), through: F.date(through))
@@ -180,7 +174,5 @@ struct BudgetEditPreviewTests {
 
     let unreduced = BudgetCloseState(awaiting: [:], closed: [], closedMonths: [])
     try BudgetEdits.previewDelete(trip, closes: unreduced)
-    let home = LiveBudget(record: BudgetRecord(id: HomeBudget.id, currency: F.eur, period: .monthly, createdOn: Self.today), settings: nil)
-    #expect(throws: FinanceError.homeBudgetFixed) { try BudgetEdits.previewDelete(home, closes: unreduced) }
   }
 }

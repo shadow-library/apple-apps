@@ -5,7 +5,7 @@ import ShadowStore
 public enum BudgetCloseWrite: Sendable, Equatable {
   case closed(PeriodClose)
   case alreadyClosed
-  /// The period no longer closes as the write reads the vault (a limit removed, the budget deleted, an expense waiting for a rate again).
+  /// The period no longer closes as the write reads the vault (the budget or its expenses deleted).
   case notClosable
 }
 

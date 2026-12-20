@@ -45,12 +45,13 @@ struct DemoMoney: Sendable {
   static let goalDomain = "com.shadow.library.accruecore.demo-goal"
   static let subscriptionDomain = "com.shadow.library.accruecore.demo-subscription"
   static let presetDomain = "com.shadow.library.accruecore.demo-preset"
-  static let homeLimitMinor: Int64 = 150_000
+  static let mainLimitMinor: Int64 = 150_000
   static let monthlySpendMinor: [Int64] = [121_000, 113_500, 116_000, 109_000, 112_000]
   static let openMonthMinor: Int64 = 115_000
   static let goalTargetMinor: Int64 = 100_000
   static let tripLimitMinor: Int64 = 15_000
   static let goalMonthsAhead = 6
+  static let mainID = derivedID(budgetDomain, "main")
   static let tripID = derivedID(budgetDomain, "trip")
   static let goalID = derivedID(goalDomain, "bike")
   static let coffeePresetID = derivedID(presetDomain, "coffee")
@@ -77,15 +78,8 @@ struct DemoMoney: Sendable {
     Slot(dayOfMonth: 26, minute: 1110, category: "groceries", merchant: "Market Hall", permille: 150),
   ]
 
-  /// What one unit of a currency is worth, in ten-thousandths of a US dollar: the demo's own rough table, so the sample trip converts at a believable rate.
-  private static let reference: [String: Int64] = [
-    "USD": 10_000, "EUR": 10_800, "GBP": 12_700, "CHF": 11_200, "JPY": 65, "CAD": 7_300, "AUD": 6_500, "NZD": 6_000, "SEK": 950, "NOK": 940, "DKK": 1_450,
-    "PLN": 2_500, "CZK": 430, "INR": 120, "BRL": 1_800, "MXN": 560, "SGD": 7_400, "CNY": 1_400,
-  ]
-
-  let home: CurrencyCode
+  let main: CurrencyCode
   let trip: CurrencyCode
-  let tripRate: DecimalText
   let start: LocalDate
   let tripFrom: LocalDate
   let tripThrough: LocalDate
@@ -96,10 +90,8 @@ struct DemoMoney: Sendable {
   let expenses: [DemoExpense]
   let closes: [DemoClose]
 
-  var rateDates: [LocalDate] { Set(expenses.filter { $0.currency == trip }.map(\.date)).sorted() }
-
-  init(first: LocalDate, home: CurrencyCode) throws(CalendarError) {
-    guard let lastLogged = first.adding(days: AccrueDemo.days - 1), let trip = Self.tripCurrency(for: home), let rate = Self.rate(from: trip, to: home) else {
+  init(first: LocalDate, main: CurrencyCode) throws(CalendarError) {
+    guard let lastLogged = first.adding(days: AccrueDemo.days - 1), let trip = Self.tripCurrency(for: main) else {
       throw .dateOutOfRange
     }
     guard let today = lastLogged.adding(days: 1) else { throw .dateOutOfRange }
@@ -107,16 +99,15 @@ struct DemoMoney: Sendable {
     guard let start = months.first, let tripFrom = first.adding(days: 4), let tripThrough = first.adding(days: 8), let tripCreatedOn = first.adding(days: 3) else {
       throw .dateOutOfRange
     }
-    let week = try Self.week(first: first, home: home, trip: trip)
-    let history = try Self.history(months: months, first: first, home: home, week: week.filter { $0.currency == home })
+    let week = try Self.week(first: first, main: main, trip: trip)
+    let history = try Self.history(months: months, first: first, main: main, week: week.filter { $0.currency == main })
     let expenses = history + week
-    let closes = try Self.closes(months: months, expenses: expenses.filter { $0.currency == home }, home: home)
+    let closes = try Self.closes(months: months, expenses: expenses.filter { $0.currency == main }, main: main)
     guard let deposited = closes.dropFirst(2).first, let goalCreatedOn = deposited.day.adding(days: 1), let target = Self.targetDate(first: first) else {
       throw .dateOutOfRange
     }
-    self.home = home
+    self.main = main
     self.trip = trip
-    self.tripRate = rate
     self.start = start
     self.tripFrom = tripFrom
     self.tripThrough = tripThrough
@@ -128,19 +119,8 @@ struct DemoMoney: Sendable {
     self.closes = closes
   }
 
-  private static func tripCurrency(for home: CurrencyCode) -> CurrencyCode? {
-    ["GBP", "USD", "EUR"].lazy.filter { $0 != home.code }.compactMap(CurrencyCode.init).first
-  }
-
-  private static func rate(from trip: CurrencyCode, to home: CurrencyCode) -> DecimalText? {
-    let tripValue = Int128(reference[trip.code] ?? 10_000)
-    let homeValue = Int128(reference[home.code] ?? 10_000)
-    let scaled = Exact.roundHalfUp(tripValue * 1_000_000, homeValue)
-    let whole = scaled / 1_000_000
-    var fraction = String(scaled % 1_000_000)
-    fraction = String(repeating: "0", count: 6 - fraction.count) + fraction
-    while fraction.hasSuffix("0") { fraction.removeLast() }
-    return DecimalText(fraction.isEmpty ? "\(whole)" : "\(whole).\(fraction)")
+  private static func tripCurrency(for main: CurrencyCode) -> CurrencyCode? {
+    ["GBP", "USD", "EUR"].lazy.filter { $0 != main.code }.compactMap(CurrencyCode.init).first
   }
 
   private static func monthEnd(_ month: LocalDate) throws(CalendarError) -> LocalDate {
@@ -181,10 +161,10 @@ struct DemoMoney: Sendable {
     return category
   }
 
-  private static func week(first: LocalDate, home: CurrencyCode, trip: CurrencyCode) throws(CalendarError) -> [DemoExpense] {
+  private static func week(first: LocalDate, main: CurrencyCode, trip: CurrencyCode) throws(CalendarError) -> [DemoExpense] {
     let samples: [(day: Int, minute: Int, minor: Int64, currency: CurrencyCode, category: String, merchant: String?, note: String?, refunded: Int64)] = [
-      (1, 1110, 4_235, home, "groceries", "Market Hall", nil, 650), (2, 750, 1_250, home, "food", "Corner Café", nil, 0),
-      (3, 520, 2_800, home, "transport", nil, "Train tickets", 0), (4, 650, 640, trip, "food", "Harbour Café", nil, 0),
+      (1, 1110, 4_235, main, "groceries", "Market Hall", nil, 650), (2, 750, 1_250, main, "food", "Corner Café", nil, 0),
+      (3, 520, 2_800, main, "transport", nil, "Train tickets", 0), (4, 650, 640, trip, "food", "Harbour Café", nil, 0),
       (4, 1140, 1_850, trip, "shopping", "Old Town Bookshop", nil, 0), (5, 1230, 1_490, trip, "food", "Fish Bar", nil, 0),
       (5, 1000, 920, trip, "transport", "Bus day pass", nil, 0), (6, 1100, 2_130, trip, "groceries", "Corner Grocer", nil, 0),
     ]
@@ -196,7 +176,7 @@ struct DemoMoney: Sendable {
     }
   }
 
-  private static func history(months: [LocalDate], first: LocalDate, home: CurrencyCode, week: [DemoExpense]) throws(CalendarError) -> [DemoExpense] {
+  private static func history(months: [LocalDate], first: LocalDate, main: CurrencyCode, week: [DemoExpense]) throws(CalendarError) -> [DemoExpense] {
     var expenses = [DemoExpense]()
     var month = try monthStart(of: months[0])
     let last = try monthStart(of: first)
@@ -220,7 +200,7 @@ struct DemoMoney: Sendable {
         }
         expenses.append(
           DemoExpense(
-            key: "history-\(entry.date.isoString)", date: entry.date, minute: entry.slot.minute, amountMinor: amount, currency: home,
+            key: "history-\(entry.date.isoString)", date: entry.date, minute: entry.slot.minute, amountMinor: amount, currency: main,
             category: try category(entry.slot.category), merchant: entry.slot.merchant))
       }
       guard let next = month.adding(months: 1) else { throw .dateOutOfRange }
@@ -229,7 +209,7 @@ struct DemoMoney: Sendable {
     return expenses
   }
 
-  private static func closes(months: [LocalDate], expenses: [DemoExpense], home: CurrencyCode) throws(CalendarError) -> [DemoClose] {
+  private static func closes(months: [LocalDate], expenses: [DemoExpense], main: CurrencyCode) throws(CalendarError) -> [DemoClose] {
     var closes = [DemoClose]()
     var spends = [Int64]()
     for month in months {
@@ -240,7 +220,7 @@ struct DemoMoney: Sendable {
       let prior = Array(spends.suffix(BudgetThresholds.typicalMonths))
       var amount: Int64 = 0
       if prior.count >= BudgetThresholds.calibrationMonths, let typical = BudgetHistory.median(prior) {
-        let reference = min(homeLimitMinor, Int64(Exact.roundHalfUp(Int128(typical) * Int128(SavingsRules.referenceThousandths), 1000)))
+        let reference = min(mainLimitMinor, Int64(Exact.roundHalfUp(Int128(typical) * Int128(SavingsRules.referenceThousandths), 1000)))
         amount = max(0, reference - spent)
       }
       closes.append(
@@ -255,23 +235,19 @@ extension DemoMoney {
   /// Writes `today` as nothing yet: the history ends yesterday.
   func timeline(clock: DayClock, today: LocalDate) throws(CalendarError) -> SeedTimeline {
     var timeline = SeedTimeline(clock: clock)
-    let settings = AccountSettingsRecord(defaultCurrency: home, enabledCurrencies: [home, trip], timeZone: clock.timeZone.identifier)
+    let draft = BudgetDraft(currency: main, limitMinor: Self.mainLimitMinor, period: .monthly)
     timeline.at(start, 420) { moment, transaction in
-      try settings.create(in: &transaction)
-      try BudgetEdits.update(HomeBudget.id, today: moment.today, in: &transaction) { $0.limitMinor = Self.homeLimitMinor }
-    }
-    for date in rateDates {
-      let rate = FxRateRecord(base: trip, quote: home, date: date, rate: tripRate)
-      timeline.at(date, 300) { _, transaction in try rate.create(in: &transaction) }
+      try AccountSettingsRecord(timeZone: clock.timeZone.identifier).create(in: &transaction)
+      try BudgetEdits.create(draft, id: Self.mainID, today: moment.today, in: &transaction)
     }
     for expense in expenses { try add(expense, to: &timeline) }
     let tripDraft = BudgetDraft(name: "Coast weekend", currency: trip, limitMinor: Self.tripLimitMinor, period: .trip(from: tripFrom, through: tripThrough))
     timeline.at(tripCreatedOn, 1300) { moment, transaction in try BudgetEdits.create(tripDraft, id: Self.tripID, today: moment.today, in: &transaction) }
-    let goal = GoalDraft(name: "New bike", symbol: "bicycle", targetMinor: Self.goalTargetMinor, targetDate: goalTargetDate)
+    let goal = GoalDraft(name: "New bike", symbol: "bicycle", targetMinor: Self.goalTargetMinor, currency: main, targetDate: goalTargetDate)
     timeline.at(goalCreatedOn, 1200) { moment, transaction in try GoalEdits.create(goal, id: Self.goalID, today: moment.today, in: &transaction) }
     let food = try Self.category("food")
-    let coffee = ExpensePresetDraft(name: "Coffee", unitMinor: Self.coffeeUnitMinor, currency: home, category: food, tap: .known(.logNow))
-    let shawarma = ExpensePresetDraft(name: "Shawarma", unitMinor: Self.shawarmaUnitMinor, currency: home, category: food, tap: .known(.asksQuantity))
+    let coffee = ExpensePresetDraft(name: "Coffee", unitMinor: Self.coffeeUnitMinor, currency: main, category: food, tap: .known(.logNow))
+    let shawarma = ExpensePresetDraft(name: "Shawarma", unitMinor: Self.shawarmaUnitMinor, currency: main, category: food, tap: .known(.asksQuantity))
     timeline.at(goalCreatedOn, 1210) { _, transaction in
       try ExpensePresetEdits.create(coffee, id: Self.coffeePresetID, in: &transaction)
       try ExpensePresetEdits.create(shawarma, id: Self.shawarmaPresetID, in: &transaction)
@@ -279,10 +255,10 @@ extension DemoMoney {
     for subscription in try subscriptions(today: today) { timeline.at(goalCreatedOn, 1220) { _, transaction in try subscription.create(in: &transaction) } }
     for close in closes {
       let frozen = PeriodClose(
-        depositedMinor: close.depositedMinor, currency: home, closedOn: close.day, spentMinor: close.spentMinor, limitMinor: Self.homeLimitMinor,
+        depositedMinor: close.depositedMinor, currency: main, closedOn: close.day, spentMinor: close.spentMinor, limitMinor: Self.mainLimitMinor,
         medianExpenseMinor: close.medianExpenseMinor)
       timeline.at(close.day, 600) { _, transaction in
-        try PeriodCloseRecord(budget: HomeBudget.id, periodStart: close.period, close: frozen).create(in: &transaction)
+        try PeriodCloseRecord(budget: Self.mainID, periodStart: close.period, close: frozen).create(in: &transaction)
       }
     }
     return timeline
@@ -310,7 +286,7 @@ extension DemoMoney {
     return try samples.map { sample throws(CalendarError) in
       guard let due = today.adding(days: sample.dueIn) else { throw .dateOutOfRange }
       return SubscriptionRecord(
-        id: derivedID(Self.subscriptionDomain, sample.key), name: sample.name, amountMinor: sample.minor, currency: home, frequency: .known(sample.frequency),
+        id: derivedID(Self.subscriptionDomain, sample.key), name: sample.name, amountMinor: sample.minor, currency: main, frequency: .known(sample.frequency),
         billingDay: due.day, anchorOn: due, category: try Self.category(sample.category))
     }
   }

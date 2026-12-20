@@ -14,8 +14,8 @@ Expected outputs the Shadow Accrue core is checked against.
 
 ## finance
 
-- `conversion.json` holds conversions over edge pairs, amounts and rates, and scripted provider answers for `RateFiller`. `currencies.json` holds the accepted codes and exponents.
-- `monthly-equivalent.json`, `cycle.json` and `budget.json` hold subscriptions' monthly equivalents, sequences of confirmed cycles, and standings against the account's monthly budget.
+- `currencies.json` holds the accepted codes and exponents.
+- `monthly-equivalent.json`, `cycle.json` and `budget.json` hold subscriptions' monthly equivalents, sequences of confirmed cycles, and standings of a monthly budget, whose expenses in other currencies never count.
 - `divergences.json` lists every case where the recorded output differs from the exact model, with its reason. The tests assert the exact value for each.
 
 ## schema

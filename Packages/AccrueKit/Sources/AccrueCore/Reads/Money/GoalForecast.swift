@@ -2,16 +2,16 @@ import Foundation
 import ShadowCore
 
 public enum SavingsPaceState: Sendable, Hashable {
-  /// Fewer than `SavingsRules.paceCalibrationMonths` months have closed since the vault's first deposit-capable close; `monthsLeft` counts the closes
+  /// Fewer than `SavingsRules.paceCalibrationMonths` months have closed since the currency's first deposit-capable close; `monthsLeft` counts the closes
   /// still to come, those of months a monthly budget is still calibrating in included.
   case calibrating(monthsLeft: Int)
   /// The mean of the counted months' deposits, halves up; zero when none put anything in.
   case known(perMonthMinor: Int64)
 }
 
-/// What savings gain in a month, from the last `SavingsRules.paceMonths` closed months before the current one. A month is closed once any monthly budget's
+/// What the savings in one currency gain in a month, from the last `SavingsRules.paceMonths` closed months before the current one. A month is closed once any monthly budget's
 /// close for it is recorded, and it counts with the deposits of every budget's closes of periods starting in it, zero when they put nothing in. Months count
-/// only from the vault's first deposit-capable close: the close of a monthly budget's month past its calibration (the budget had
+/// only from the currency's first deposit-capable close: the close of a monthly budget's month past its calibration (the budget had
 /// `BudgetThresholds.calibrationMonths` complete months before it), since a calibrating month never deposits and would read as a month that saved nothing.
 public struct SavingsPace: Sendable, Hashable {
   public let months: [SavingsMonth]
@@ -22,11 +22,11 @@ public struct SavingsPace: Sendable, Hashable {
     return minor
   }
 
-  static func make(_ book: SavingsBook, history: [SavingsMonth], today: LocalDate) -> SavingsPace {
+  static func make(_ book: SavingsBook, currency: CurrencyCode, history: [SavingsMonth], today: LocalDate) -> SavingsPace {
     guard let current = LocalDate(year: today.year, month: today.month, day: 1) else { return SavingsPace(months: [], state: .calibrating(monthsLeft: 0)) }
-    let live = book.budgets.liveBudgets(today: today).map(\.record)
-    let records = Dictionary((book.budgetRecords + live).map { ($0.id, $0) }) { first, _ in first }
-    let monthlyCloses = book.budgets.closes.keys.filter { records[$0.budget]?.period == .monthly }
+    let live = book.budgets.budgets.live.map(\.record).filter { $0.currency == currency }
+    let records = Dictionary(book.budgetRecords.map { ($0.id, $0) }) { first, _ in first }
+    let monthlyCloses = book.budgets.closes.filter { key, close in close.currency == currency && records[key.budget]?.period == .monthly }.map(\.key)
     let start = monthlyCloses.filter { key in records[key.budget].flatMap(capableFrom).map { key.periodStart >= $0 } ?? false }.map(\.periodStart).min()
     let calibration = SavingsRules.paceCalibrationMonths
     guard let start else {
@@ -54,7 +54,7 @@ public struct SavingsPace: Sendable, Hashable {
 /// A non-essential category whose spending, `SavingsRules.leverThousandths` lower, would bring a goal at least a month sooner.
 public struct GoalLever: Sendable, Hashable {
   public let category: CategoryKey
-  /// The saving a month, in the home currency: the share of the category's mean monthly spending over the last `SavingsRules.leverMonths` complete months.
+  /// The saving a month: the share of the category's mean monthly spending over the last `SavingsRules.leverMonths` complete months.
   public let savingPerMonthMinor: Int64
   public let monthsSooner: Int
   public let eta: LocalDate

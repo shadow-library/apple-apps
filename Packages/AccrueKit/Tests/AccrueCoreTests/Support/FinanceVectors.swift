@@ -73,20 +73,6 @@ extension FixtureValue {
     }
   }
 
-  var decimal: DecimalText {
-    get throws {
-      guard let text = DecimalText(try string) else { throw FixtureError.malformed("\(self) is not a canonical decimal") }
-      return text
-    }
-  }
-
-  var optionalDecimal: DecimalText? {
-    get throws {
-      if case .null = self { return nil }
-      return try decimal
-    }
-  }
-
   static func minor(_ value: Int64?) -> FixtureValue {
     value.map { .int(Int($0)) } ?? .null
   }

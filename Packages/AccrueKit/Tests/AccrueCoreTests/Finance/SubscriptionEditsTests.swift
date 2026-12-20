@@ -10,16 +10,16 @@ struct SubscriptionEditsTests {
   private static let id = AccrueStoreFixture.subscription
 
   private static func films(
-    amountMinor: Int64 = 1_499, frequency: StoredChoice<SubscriptionFrequency> = .known(.monthly), customIntervalDays: Int? = nil, billingDay: Int = 24
+    amountMinor: Int64 = 1_499, frequency: StoredChoice<SubscriptionFrequency> = .known(.monthly), customIntervalDays: Int? = nil, billingDay: Int = 24, currency: String = "EUR"
   ) -> SubscriptionRecord {
     SubscriptionRecord(
-      id: id, name: "Films", note: "shared upstairs", amountMinor: amountMinor, currency: MoneyReadsFixture.currency("EUR"), frequency: frequency,
+      id: id, name: "Films", note: "shared upstairs", amountMinor: amountMinor, currency: MoneyReadsFixture.currency(currency), frequency: frequency,
       customIntervalDays: customIntervalDays, billingDay: billingDay, anchorOn: MoneyReadsFixture.date("2026-11-24"), category: MoneyReadsFixture.category("subs"))
   }
 
   private static func store(_ records: [any AccrueRecord] = []) async throws -> VaultStore {
     let store = try AccrueStore.openInMemory()
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.settings()] + records)
+    try await MoneyReadsFixture.seed(store, [AccountSettingsRecord(), MoneyReadsFixture.main()] + records)
     return store
   }
 
@@ -112,5 +112,31 @@ struct SubscriptionEditsTests {
     #expect(try await Self.refusal(in: store) { transaction in try SubscriptionEdits.delete(Self.id, in: &transaction) } == .subscriptionAbsent(Self.id))
     #expect(try await Self.refusal(in: store) { transaction in try SubscriptionEdits.update(Self.id, in: &transaction) { $0.name = "x" } } == .subscriptionAbsent(Self.id))
     #expect(try await Self.refusal(in: store) { transaction in try SubscriptionEdits.delete(missing, in: &transaction) } == .subscriptionAbsent(missing))
+  }
+
+  @Test func shouldKeepASubscriptionInACurrencyWithAMonthlyBudget() async throws {
+    let usd = MoneyReadsFixture.currency("USD")
+    let trip = BudgetStandingsFixture.trip(1, usd, limitMinor: 100, from: "2026-11-01", through: "2026-11-30")
+    let store = try await Self.store([trip])
+    #expect(try await Self.refusal(in: store) { transaction in try SubscriptionEdits.create(Self.films(currency: "USD"), in: &transaction) } == .currencyNotBudgeted(usd))
+    try await store.write { transaction in try SubscriptionEdits.create(Self.films(), in: &transaction) }
+    #expect(
+      try await Self.refusal(in: store) { transaction in try SubscriptionEdits.update(Self.id, in: &transaction) { $0.currency = usd } } == .currencyNotBudgeted(usd),
+      "a trip is not enough for a charge that runs all year")
+    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.monthly("USD")])
+    try await store.write { transaction in try SubscriptionEdits.update(Self.id, in: &transaction) { $0.currency = usd } }
+    #expect(try await Self.entry(in: store)?.record.currency == usd)
+  }
+
+  @Test func shouldRefuseConfirmingACycleOnceItsCurrencyHasNoMonthlyBudget() async throws {
+    let store = try await Self.store([Self.films()])
+    let cycle = CycleConfirmation(subscription: Self.id, billingDate: MoneyReadsFixture.date("2026-11-24"))
+    try await store.write { transaction in
+      _ = try BudgetEdits.delete(MoneyReadsFixture.mainID, today: MoneyReadsFixture.date("2026-11-24"), in: &transaction)
+      let renamed = try SubscriptionEdits.update(Self.id, in: &transaction) { $0.name = "Cinema" }
+      #expect(renamed, "an edit that leaves the currency alone is still allowed")
+    }
+    let refused = try await Self.refusal(in: store) { transaction in try SubscriptionCycles.confirm(cycle, loggedAtMillis: 1, in: &transaction) }
+    #expect(refused == .currencyNotBudgeted(MoneyReadsFixture.currency("EUR")))
   }
 }

@@ -10,71 +10,59 @@ import Testing
 struct MoneyReadsTests {
   private static let today = MoneyReadsFixture.date("2026-11-21")
 
-  /// EUR home; this week: 12.00 EUR food, 50.00 USD with its rate, 1,000 JPY and 1.500 KWD without one; earlier this month 8.00 EUR groceries.
+  /// Monthly budgets in EUR and USD; this week: 12.00 EUR food, 50.00 USD, and 1,000 JPY and 1.500 KWD no budget counts; earlier this month 8.00 EUR groceries.
   private static func seeded() async throws -> VaultStore {
     let store = try AccrueStore.openInMemory()
     try await MoneyReadsFixture.seed(
       store,
       [
-        MoneyReadsFixture.settings(budgetMinor: 20_000),
+        AccountSettingsRecord(), MoneyReadsFixture.main(limitMinor: 20_000), MoneyReadsFixture.monthly("USD"),
         MoneyReadsFixture.expense(1, 1200, "EUR", on: "2026-11-20", merchant: "Café Rot", note: "Lunch"),
         MoneyReadsFixture.expense(2, 5000, "USD", on: "2026-11-19", category: "shopping", merchant: "Books"),
         MoneyReadsFixture.expense(3, 1000, "JPY", on: "2026-11-19", category: "transport"),
         MoneyReadsFixture.expense(4, 1500, "KWD", on: "2026-11-17", category: "transport"),
         MoneyReadsFixture.expense(5, 800, "EUR", on: "2026-11-02", category: "groceries"),
         MoneyReadsFixture.expense(6, 400, "EUR", on: "2026-10-15", category: "food"),
-        MoneyReadsFixture.rate("USD", "EUR", on: "2026-11-19", "0.9"),
       ])
     return store
   }
 
   private static func current(_ range: FinanceRange, in store: VaultStore) async throws -> MoneyPeriod {
-    try #require(try await MoneyReads.period(in: store, range: range, anchor: nil, today: today))
+    try await MoneyReads.period(in: store, range: range, anchor: nil, today: today)
   }
 
-  @Test func shouldLeaveExpensesWaitingForARateOutOfHomeTotalsAndCountThem() async throws {
+  @Test func shouldTotalEachCurrencyApartBudgetedOnesFirstAndStandOnlyOnTheBudgetsOwn() async throws {
     let store = try await Self.seeded()
-    let overview = try #require(try await MoneyReads.overview(in: store, today: Self.today))
-    #expect(overview.home == MoneyReadsFixture.currency("EUR"))
+    let overview = try await MoneyReads.overview(in: store, today: Self.today)
+    #expect(overview.usualCurrency == MoneyReadsFixture.currency("EUR"))
     let week = try await Self.current(.week, in: store).spend
-    #expect(week.spent.totalMinor == 1200 + 4500, "12.00 EUR plus 50.00 USD at 0.9")
-    #expect(week.spent.pending == PendingConversions(awaitingRate: 2, unconvertible: 0, currencies: [MoneyReadsFixture.currency("JPY"), MoneyReadsFixture.currency("KWD")]))
+    #expect(week.currencies.map(\.currency.code) == ["EUR", "USD", "JPY", "KWD"], "the budgets' currencies in their order, then the others by code")
+    #expect(week.currencies.map(\.totalMinor) == [1200, 5000, 1000, 1500], "each in its own minor units")
+
     let month = try await Self.current(.month, in: store)
-    #expect(month.spend.spent.totalMinor == 1200 + 4500 + 800)
-    #expect(month.spend.daysLogged == 4, "days with an expense, waiting ones included, as the web counts them")
-    #expect(month.spend.averagePerDayMinor == 1625, "6,500 over four days")
+    let euros = try #require(month.spend.spend(in: MoneyReadsFixture.currency("EUR")))
+    #expect(euros.totalMinor == 2000 && euros.count == 2)
+    #expect(euros.daysLogged == 2 && euros.averagePerDayMinor == 1000)
     #expect(month.spend.comparison == DateSpan(start: MoneyReadsFixture.date("2026-10-01"), end: MoneyReadsFixture.date("2026-10-21")))
-    #expect(month.spend.previousMinor == 400)
-    #expect(month.spend.delta == Fraction.exactly(6500 - 400, 400))
+    #expect(euros.previousMinor == 400 && euros.delta == Fraction.exactly(2000 - 400, 400))
+    #expect(month.spend.spend(in: MoneyReadsFixture.currency("USD"))?.delta == nil, "no dollars the month before")
+
     guard case .current(let standings) = month.budgets else { throw AccrueFixtureError(description: "the month holding today shows the standings") }
-    #expect(standings.homeBudget?.spend.spentMinor == 6500)
-    #expect(standings.homeBudget?.spend.pending.awaitingRate == 2)
-    #expect(standings.homeBudget?.leftMinor == 13_500)
-    #expect(standings.homeBudget?.phase.daysLeft == 10)
-
-    let currencies = week.currencies
-    #expect(currencies.map(\.currency.code) == ["EUR", "JPY", "KWD", "USD"])
-    #expect(currencies.first { $0.currency.code == "JPY" }?.totalMinor == 1000, "own-currency totals keep each currency's minor units")
-    #expect(currencies.first { $0.currency.code == "KWD" }?.home.pending.awaitingRate == 1)
-    #expect(currencies.first { $0.currency.code == "USD" }?.home.totalMinor == 4500)
+    #expect(standings.budgets.map(\.spend.spentMinor) == [2000, 5000], "yen and dinars no budget counts are in none")
+    #expect(standings.main?.leftMinor == 18_000)
+    #expect(standings.main?.phase.daysLeft == 10)
   }
 
-  @Test func shouldBreakSpendingDownByCategoryAgainstTheLargest() async throws {
+  @Test func shouldBreakEachCurrencyDownByCategoryAgainstItsLargest() async throws {
     let store = try await Self.seeded()
-    let slices = try await Self.current(.month, in: store).spend.categories
-    #expect(slices.map(\.category.key) == ["shopping", "food", "groceries", "transport"])
-    #expect(slices.map(\.percentOfLargest) == [100, 27, 18, 0])
-    #expect(slices.last?.count == 2 && slices.last?.pending.awaitingRate == 2, "a category whose expenses all wait is listed with a zero total")
-  }
-
-  /// With the rates recorded, JPY (exponent 0) and KWD (exponent 3) convert with their exponents applied (decision 7).
-  @Test func shouldConvertZeroAndThreeDecimalCurrenciesWithTheirExponents() async throws {
-    let store = try await Self.seeded()
-    try await MoneyReadsFixture.seed(
-      store, [MoneyReadsFixture.rate("JPY", "EUR", on: "2026-11-19", "0.0062"), MoneyReadsFixture.rate("KWD", "EUR", on: "2026-11-17", "2.95")])
-    let transport = try #require(try await Self.current(.week, in: store).spend.categories.first { $0.category.key == "transport" })
-    #expect(transport.totalMinor == 620 + 443, "¥1,000 at 0.0062 is €6.20; KWD 1.500 at 2.95 is €4.425, halves up to €4.43")
-    #expect(transport.pending == .none)
+    let month = try await Self.current(.month, in: store).spend
+    let slices = try #require(month.spend(in: MoneyReadsFixture.currency("EUR"))).categories
+    #expect(slices.map(\.category.key) == ["food", "groceries"])
+    #expect(slices.map(\.percentOfLargest) == [100, 67])
+    for (code, minor) in [("JPY", Int64(1000)), ("KWD", 1500)] {
+      let transport = try #require(month.spend(in: MoneyReadsFixture.currency(code))).categories
+      #expect(transport.map(\.category.key) == ["transport"] && transport.map(\.totalMinor) == [minor])
+    }
   }
 
   @Test func shouldListExpensesNewestFirstFilteredSearchedAndPaged() async throws {
@@ -82,7 +70,7 @@ struct MoneyReadsTests {
     let month = DateSpan.month(of: Self.today)
     let all = try await MoneyReads.expenses(in: store, matching: ExpenseQuery(filter: ExpenseFilter(dates: try #require(month.map(ExpenseDates.span)))))
     #expect(all.rows.items.map(\.expense.id) == [1, 3, 2, 4, 5].map(MoneyReadsFixture.id), "by date, then logged time, then id, all descending")
-    #expect(all.rows.items.first { $0.expense.currency.code == "JPY" }?.inHome == .awaitingRate)
+    #expect(all.rows.items.map(\.budget) == [MoneyReadsFixture.mainID, nil, BudgetRecord.monthlyID(for: MoneyReadsFixture.currency("USD")), nil, MoneyReadsFixture.mainID])
     let searched = try await MoneyReads.expenses(in: store, matching: ExpenseQuery(search: "  café "))
     #expect(searched.rows.items.map(\.expense.id) == [MoneyReadsFixture.id(1)], "the note and merchant are matched, case-insensitively")
     let byCategory = try await MoneyReads.expenses(in: store, matching: ExpenseQuery(filter: ExpenseFilter(categories: [MoneyReadsFixture.category("transport")])))
@@ -95,14 +83,16 @@ struct MoneyReadsTests {
     #expect(throws: AccrueReadError.self) { try PageRequest(offset: 0, limit: 0) }
   }
 
-  @Test func shouldReadNothingButDefaultsBeforeTheVaultHasSettings() async throws {
+  @Test func shouldReadAVaultWithoutBudgets() async throws {
     let store = try AccrueStore.openInMemory()
     try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.expense(1, 100, "USD", on: "2026-11-20")])
-    #expect(try await MoneyReads.subscriptions(in: store, today: Self.today) == nil)
+    #expect(try await MoneyReads.subscriptions(in: store, today: Self.today).items.isEmpty)
     let listing = try await MoneyReads.expenses(in: store, matching: ExpenseQuery())
-    #expect(listing.home == nil)
-    #expect(listing.rows.items.map(\.inHome) == [.awaitingRate])
-    #expect(try await MoneyReads.categories(in: store, today: Self.today).thisMonth == nil)
+    #expect(listing.rows.items.map(\.budget) == [nil])
+    #expect(listing.summary.currencies.map(\.totalMinor) == [100])
+    #expect(try await MoneyReads.overview(in: store, today: Self.today).usualCurrency == nil)
+    #expect(try await MoneyReads.budgetStandings(in: store, today: Self.today).budgets.isEmpty)
+    #expect(try await MoneyReads.trend(of: nil, in: store, today: Self.today) == nil)
   }
 
   @Test func shouldListSubscriptionsWithDueStatesTotalsUpcomingAndCollisions() async throws {
@@ -119,8 +109,12 @@ struct MoneyReadsTests {
     let paused = SubscriptionRecord(
       id: MoneyReadsFixture.id(13), name: "Paused", amountMinor: 500, currency: MoneyReadsFixture.currency("EUR"), frequency: .known(.monthly), billingDay: 1,
       anchorOn: MoneyReadsFixture.date("2026-11-01"), category: MoneyReadsFixture.category("subs"), active: false)
-    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.settings(), gym, music, paper, paused, MoneyReadsFixture.rate("USD", "EUR", on: "2026-11-01", "0.9")])
-    var overview = try #require(try await MoneyReads.subscriptions(in: store, today: Self.today))
+    try await MoneyReadsFixture.seed(
+      store,
+      [
+        AccountSettingsRecord(), MoneyReadsFixture.main(), MoneyReadsFixture.monthly("USD"), MoneyReadsFixture.monthly("JPY", createdOn: "2026-01-03"), gym, music, paper, paused,
+      ])
+    var overview = try await MoneyReads.subscriptions(in: store, today: Self.today)
     #expect(overview.items.map(\.subscription.name) == ["Paused", "Paper", "Gym", "Music"])
     let byName = Dictionary(uniqueKeysWithValues: overview.items.map { ($0.subscription.name, $0) })
     #expect(byName["Gym"]?.dueState == SubscriptionDueState.none, "four days out, past a three-day reminder lead")
@@ -128,27 +122,31 @@ struct MoneyReadsTests {
     #expect(byName["Music"]?.dueState == .upcoming, "no reminder: the seven-day default window")
     #expect(byName["Paper"]?.dueState == .overdue)
     #expect(byName["Paused"]?.dueState == SubscriptionDueState.none)
-    #expect(overview.totals.activeCount == 3)
-    #expect(overview.totals.monthlyMinor == 3000 + 900, "EUR 30 and USD 120 a year, 10 a month at 0.9; the yen paper waits for a rate")
-    #expect(overview.totals.yearlyMinor == 12 * 3900)
-    #expect(overview.totals.pending.currencies == [MoneyReadsFixture.currency("JPY")])
+    #expect(overview.totals.map(\.currency.code) == ["EUR", "USD", "JPY"])
+    #expect(overview.totals.map(\.activeCount) == [1, 1, 1], "the paused one costs nothing")
+    #expect(overview.totals.map(\.monthlyMinor) == [3000, 1000, 4333])
+    #expect(overview.totals.map(\.yearlyMinor) == [36_000, 12_000, 51_996])
     #expect(byName["Paper"]?.monthlyEquivalent.amountMinor == 4333, "weekly: ×52/12, truncated as the reference's BigInt")
-    #expect(overview.highlight == .overdue(subscription: paper.id, dueOn: MoneyReadsFixture.date("2026-11-18"), count: 1))
+    #expect(
+      overview.totals.map(\.highlight) == [
+        .next(subscription: gym.id, dueOn: MoneyReadsFixture.date("2026-11-25")), .next(subscription: music.id, dueOn: MoneyReadsFixture.date("2026-11-25")),
+        .overdue(subscription: paper.id, dueOn: MoneyReadsFixture.date("2026-11-18"), count: 1),
+      ], "each currency has its own")
     #expect(overview.upcoming.map(\.subscription) == [gym.id, music.id])
     let collision = try #require(overview.collisions.first)
     #expect(collision.date == MoneyReadsFixture.date("2026-11-25"))
-    #expect(collision.totalMinor == Int64(3000 + 10_800))
+    #expect(collision.totals.map(\.amountMinor) == [3000, 12_000], "never added up across currencies")
 
     try await MoneyReadsFixture.write(store) { transaction in
       _ = try SubscriptionCycles.confirm(
         CycleConfirmation(subscription: paper.id, billingDate: MoneyReadsFixture.date("2026-11-18")), loggedAtMillis: MoneyReadsFixture.millis(Self.today), in: &transaction)
     }
-    overview = try #require(try await MoneyReads.subscriptions(in: store, today: Self.today))
+    overview = try await MoneyReads.subscriptions(in: store, today: Self.today)
     let confirmed = try #require(overview.items.first { $0.subscription.id == paper.id })
     #expect(confirmed.lastConfirmed == MoneyReadsFixture.date("2026-11-18"))
     #expect(confirmed.nextDue == MoneyReadsFixture.date("2026-11-25"))
-    #expect(overview.highlight == .next(subscription: gym.id, dueOn: MoneyReadsFixture.date("2026-11-25")), "three renew that day; the first by id")
-    #expect(overview.collisions.first?.unconverted == [MoneyAmount(amountMinor: 1000, currency: MoneyReadsFixture.currency("JPY"))])
+    #expect(overview.totals.last?.highlight == .next(subscription: paper.id, dueOn: MoneyReadsFixture.date("2026-11-25")))
+    #expect(overview.collisions.first?.totals.map(\.currency.code) == ["EUR", "USD", "JPY"])
   }
 
   @Test func shouldListCategoriesWithTheirArchivedState() async throws {
@@ -164,8 +162,8 @@ struct MoneyReadsTests {
     #expect(overview.categories.first { $0.key.key == "home" }?.isArchived == true)
     #expect(overview.categories.first { $0.key.key == "uncat" }?.isPermanent == true)
     #expect(overview.categories.first { $0.key.key == "pets" }?.isBuiltIn == false)
-    #expect(overview.thisMonth?.count == 10, "every category, spent on or not")
-    #expect(overview.uncategorised?.count == 0)
+    #expect(overview.thisMonth.map(\.currency.code) == ["EUR", "USD", "JPY", "KWD"])
+    #expect(overview.thisMonth.first?.categories.count == 10, "every category, spent on or not")
   }
 
   private static func refusal(_ body: @escaping @Sendable (inout WriteTransaction) throws -> Void, in store: VaultStore) async -> FinanceError? {
@@ -186,8 +184,14 @@ struct MoneyReadsTests {
     MoneyReadsFixture.moment(on: MoneyReadsFixture.date(day), hour: hour)
   }
 
-  @Test func shouldReadAnExpensesHistoryAsTypedDiffsFromItsChanges() async throws {
+  private static func budgeted() async throws -> VaultStore {
     let store = try AccrueStore.openInMemory()
+    try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.main()])
+    return store
+  }
+
+  @Test func shouldReadAnExpensesHistoryAsTypedDiffsFromItsChanges() async throws {
+    let store = try await Self.budgeted()
     let id = MoneyReadsFixture.id(1)
     let created = MoneyReadsFixture.expense(1, 1250, "EUR", on: "2026-11-20", merchant: "Café")
     try await MoneyReadsFixture.write(store) { transaction in try ExpenseEdits.create(created, today: Self.moment(hour: 9, on: "2026-11-20").today, in: &transaction) }
@@ -280,7 +284,7 @@ struct MoneyReadsTests {
   }
 
   @Test func shouldLeaveNoNoteOrMerchantOfADeletedExpenseInTheMainStore() async throws {
-    let store = try AccrueStore.openInMemory()
+    let store = try await Self.budgeted()
     let expense = MoneyReadsFixture.expense(1, 1250, "EUR", on: "2026-11-20", merchant: "Zebrabakery", note: "Quokkalunch")
     try await MoneyReadsFixture.write(store) { transaction in try ExpenseEdits.create(expense, today: Self.moment(hour: 9).today, in: &transaction) }
     try await MoneyReadsFixture.write(store) { transaction in
@@ -303,7 +307,7 @@ struct MoneyReadsTests {
   }
 
   @Test func shouldPurgeAChangeRecordThisVersionCannotRead() async throws {
-    let store = try AccrueStore.openInMemory()
+    let store = try await Self.budgeted()
     let id = MoneyReadsFixture.id(1)
     try await MoneyReadsFixture.write(store) { transaction in
       try ExpenseEdits.create(MoneyReadsFixture.expense(1, 100, "EUR", on: "2026-11-20"), today: Self.moment(hour: 9).today, in: &transaction)
@@ -321,7 +325,7 @@ struct MoneyReadsTests {
   }
 
   @Test func shouldPurgeTheReceiptOfADeletedExpenseAndKeepAnotherExpensesReceipt() async throws {
-    let store = try AccrueStore.openInMemory()
+    let store = try await Self.budgeted()
     let blob = try #require(BlobName(String(repeating: "ab", count: 32)))
     let kept = try #require(BlobName(String(repeating: "cd", count: 32)))
     let receipt = ReceiptRecord(id: AccrueStoreFixture.uniqueID(31), blob: blob, contentType: "image/jpeg", byteCount: 1200)
@@ -359,7 +363,7 @@ struct MoneyReadsTests {
   }
 
   @Test func shouldPurgeTheReceiptOfADeletedExpenseBeforeItsRecordArrives() async throws {
-    let store = try AccrueStore.openInMemory()
+    let store = try await Self.budgeted()
     let expense = Self.expense(1, receipt: AccrueStoreFixture.uniqueID(33))
     try await MoneyReadsFixture.write(store) { transaction in try ExpenseEdits.create(expense, today: Self.moment(hour: 9).today, in: &transaction) }
 
@@ -373,7 +377,7 @@ struct MoneyReadsTests {
   }
 
   @Test func shouldBringBackADeletedExpenseWithoutTheReceiptItsDeletionPurged() async throws {
-    let store = try AccrueStore.openInMemory()
+    let store = try await Self.budgeted()
     let blob = try #require(BlobName(String(repeating: "ef", count: 32)))
     let receipt = ReceiptRecord(id: AccrueStoreFixture.uniqueID(34), blob: blob, contentType: "image/jpeg", byteCount: 10)
     let expense = Self.expense(1, receipt: receipt.id)
@@ -400,10 +404,10 @@ struct MoneyReadsTests {
   @Test func shouldReEmitThePeriodWhenAnExpenseIsWritten() async throws {
     let store = try await Self.seeded()
     var iterator = MoneyReads.observePeriod(in: store, range: .week, anchor: nil, today: Self.today).makeAsyncIterator()
-    let first = try #require(try await iterator.next() ?? nil)
-    #expect(first.spend.spent.totalMinor == 5700)
+    let first = try #require(try await iterator.next())
+    #expect(first.spend.spend(in: MoneyReadsFixture.currency("EUR"))?.totalMinor == 1200)
     try await MoneyReadsFixture.seed(store, [MoneyReadsFixture.expense(7, 300, "EUR", on: "2026-11-21")])
-    let second = try #require(try await iterator.next() ?? nil)
-    #expect(second.spend.spent.totalMinor == 6000)
+    let second = try #require(try await iterator.next())
+    #expect(second.spend.spend(in: MoneyReadsFixture.currency("EUR"))?.totalMinor == 1500)
   }
 }

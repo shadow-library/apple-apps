@@ -12,16 +12,17 @@ public struct CategoryEntry: Sendable, Hashable {
 
 public struct CategoriesOverview: Sendable, Hashable {
   public let categories: [CategoryEntry]
-  /// `nil` until the vault has its settings; otherwise every category, largest first.
-  public let thisMonth: [CategorySlice]?
-  public let uncategorised: CategorySlice?
+  /// This month's spending by category in each currency it spent in, in the budgets' order, every category listed.
+  public let thisMonth: [CurrencyBreakdown]
 
-  public static func make(_ book: MoneyBook, today: LocalDate) throws(FinanceError) -> CategoriesOverview {
-    let entries = book.categoryEntries
-    guard let converter = book.converter else { return CategoriesOverview(categories: entries, thisMonth: nil, uncategorised: nil) }
+  public static func make(_ book: MoneyBook, budgets: Budgets, today: LocalDate) throws(FinanceError) -> CategoriesOverview {
     guard let month = DateSpan.month(of: today) else { throw .dateOutOfRange }
-    let slices = try book.breakdown(book.expenses.filter { month.contains($0.occurredOn) }, converter: converter)
-    return CategoriesOverview(categories: entries, thisMonth: slices, uncategorised: slices.first { $0.category == MoneyBook.uncategorised })
+    let expenses = book.expenses.filter { month.contains($0.occurredOn) }
+    return CategoriesOverview(
+      categories: book.categoryEntries,
+      thisMonth: try budgets.ordered(expenses.map(\.currency)).map { currency throws(FinanceError) in
+        CurrencyBreakdown(currency: currency, categories: try book.breakdown(expenses, in: currency))
+      })
   }
 }
 
