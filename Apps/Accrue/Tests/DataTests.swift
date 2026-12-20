@@ -171,7 +171,6 @@ struct AccrueVaultDeletionTests {
       world.defaults.set("x", forKey: "com.shadow.apps.accrue.\(key)")
     }
     world.defaults.set("x", forKey: "other.app.key")
-    world.rates.setFetching(false)
     _ = try await AccrueExporter.archive(of: opened.store, at: Date(), appVersion: "1", into: world.exports)
     let uploaded = try await world.storage.listAll(prefix: "").count
 
@@ -194,7 +193,6 @@ struct AccrueVaultDeletionTests {
     }
     let kept = world.defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("com.shadow.apps.accrue.") || $0 == "other.app.key" }.sorted()
     #expect(kept == ["com.shadow.apps.accrue.ai.settings.v1", "com.shadow.apps.accrue.sync.recovery-recipient.v", "other.app.key"])
-    #expect(world.rates.isFetching, "\"Fetch exchange rates\" is back to its default with the cleared defaults")
 
     let gate = OnboardingGate()
     let task = Task { await gate.run(store: reopened.store) }

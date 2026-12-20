@@ -11,19 +11,19 @@ import Testing
 struct OverviewModelTests {
   @Test("should load the period and emit again when an expense is written")
   func loadsAndReemits() async throws {
-    let context = try await MoneyFixture.context(budgetMinor: 50_000)
+    let context = try await MoneyFixture.context(limitMinor: 50_000)
     let model = OverviewModel(context: context)
     let running = Task { await model.run() }
     defer { running.cancel() }
 
-    let empty = try await MoneyFixture.loaded(model.period, "the empty month") { $0 != nil }
-    #expect(empty?.spend.spent.totalMinor == 0)
-    #expect(empty?.standings?.homeBudget?.leftMinor == 50_000)
+    let empty = try await MoneyFixture.loaded(model.period, "the empty month")
+    #expect(empty.spend.currencies.map(\.totalMinor) == [0, 0], "every budgeted currency shows, spent in or not")
+    #expect(empty.standings?.standing(of: MoneyFixture.main)?.leftMinor == 50_000)
 
     try await MoneyFixture.expense(context, 1840, note: "Lunch")
-    let spent = try await MoneyFixture.loaded(model.period, "the month with the lunch") { $0?.spend.spent.totalMinor == 1840 }
-    #expect(spent?.standings?.homeBudget?.leftMinor == 48_160)
-    #expect(spent?.spend.daysLogged == 1)
+    let spent = try await MoneyFixture.loaded(model.period, "the month with the lunch") { $0.spend.spend(in: MoneyFixture.euro)?.totalMinor == 1840 }
+    #expect(spent.standings?.standing(of: MoneyFixture.main)?.leftMinor == 48_160)
+    #expect(spent.spend.spend(in: MoneyFixture.euro)?.daysLogged == 1)
     let listing = try await MoneyFixture.loaded(model.list.listing, "the list with the lunch") { $0.rows.total == 1 }
     #expect(listing.rows.items.map(\.expense.note) == ["Lunch"])
   }
@@ -62,59 +62,33 @@ struct OverviewModelTests {
     #expect(Set(listing.rows.items.compactMap(\.expense.note)) == ["Before", "While away"])
   }
 
-  @Test("should show nothing to total before the vault has a home currency")
-  func waitsForABaseCurrency() async throws {
-    let context = try await MoneyFixture.context(home: nil)
+  @Test("should show no currency and offer none for a new expense without a budget")
+  func showsNothingWithoutABudget() async throws {
+    let context = try await MoneyFixture.context(budgets: [])
     let model = OverviewModel(context: context)
     let running = Task { await model.run() }
     defer { running.cancel() }
 
-    try await TestClock.until("the overview") { model.overview.state.value != nil }
-    #expect(model.overview.state == .loaded(nil))
+    let overview = try await MoneyFixture.loaded(model.overview, "the overview")
+    #expect(overview.usualCurrency == nil && overview.subscriptions.isEmpty)
+    let month = try await MoneyFixture.loaded(model.period, "the month")
+    #expect(month.spend.currencies.isEmpty && month.standings?.budgets.isEmpty == true)
+    #expect(model.currency(in: month.spend) == nil)
     let options = try await MoneyFixture.options(context)
-    #expect(options.home == nil)
-    #expect(options.currencies(including: nil).first == MoneyFixture.euro, "the list still offers its currencies")
+    #expect(options.defaultCurrency(on: TestClock.day0) == nil)
+    #expect(options.currencies(on: TestClock.day0, including: nil).isEmpty && options.monthlyCurrencies(including: nil).isEmpty)
   }
 
-  @Test("should offer only the home currency and the enabled ones, and keep a saved expense's own")
-  func offersOnlyEnabledCurrencies() async throws {
-    let options = try await MoneyFixture.options(try await MoneyFixture.context(home: MoneyFixture.euro, enabled: [MoneyFixture.euro, MoneyFixture.krone]))
-
-    #expect(options.currencies(including: nil) == [MoneyFixture.euro, MoneyFixture.krone])
-    #expect(options.currencies(including: MoneyFixture.yen) == [MoneyFixture.yen, MoneyFixture.euro, MoneyFixture.krone])
-  }
-
-  @Test("should leave an expense waiting for a rate out of the totals, count it, and show its rate as pending")
-  func leavesRatePendingExpensesOut() async throws {
+  @Test("should offer the currencies with a budget on the date, and keep a saved expense's own")
+  func offersBudgetedCurrencies() async throws {
     let context = try await MoneyFixture.context()
-    try await MoneyFixture.expense(context, 1000)
-    try await MoneyFixture.expense(context, 29_900, MoneyFixture.krone, note: "Train")
-    let model = OverviewModel(context: context)
-    let running = Task { await model.run() }
-    defer { running.cancel() }
+    _ = try await BudgetFixture.create(context, BudgetFixture.trip("Tokyo", from: 2, through: 4, currency: MoneyFixture.yen))
+    let options = try await MoneyFixture.options(context)
 
-    let month = try #require(try await MoneyFixture.loaded(model.period, "the month") { $0 != nil })
-    #expect(month.spend.spent.totalMinor == 1000)
-    #expect(month.spend.spent.pending.awaitingRate == 1)
-    #expect(month.spend.spent.pending.currencies == [MoneyFixture.krone])
-    let note = try #require(MoneyNotes.pending(month.spend.spent.pending))
-    #expect(note.contains("1"))
-    #expect(MoneyNotes.pending(.none) == nil)
-    #expect(month.standings?.homeBudget?.limitMinor == nil)
-    #expect(month.spend.categories.first { $0.category == MoneyFixture.food }?.pending.awaitingRate == 1)
-    #expect(MoneyNotes.leftOut(month.spend.spent.pending) == [String(localized: "\(1) rate pending", table: "Money")])
-
-    let listing = try await MoneyFixture.loaded(model.list.listing, "both rows") { $0.rows.total == 2 }
-    let train = try #require(listing.rows.items.first { $0.expense.note == "Train" })
-    let content = ExpenseRowContent(train, categoryName: { MoneyLabels.categoryName($0) }, locale: MoneyFixture.english)
-    #expect(content.isRatePending)
-    #expect(content.secondary == String(localized: "Rate pending", table: "Money"))
-    #expect(content.amount == MoneyText.formatted(29_900, MoneyFixture.krone, locale: MoneyFixture.english))
-
-    let rate = FxRateRecord(base: MoneyFixture.krone, quote: MoneyFixture.euro, date: TestClock.day0, rate: try #require(DecimalText("0.1")))
-    try await context.writer.write { _, transaction in _ = try rate.create(in: &transaction) }
-    let converted = try await MoneyFixture.loaded(model.period, "the month with the rate") { $0?.spend.spent.totalMinor == 3990 }
-    #expect(converted?.spend.spent.pending == PendingConversions.none)
+    #expect(Set(options.currencies(on: TestClock.day0, including: nil)) == [MoneyFixture.euro, MoneyFixture.krone])
+    #expect(options.currencies(on: TestClock.day(3), including: nil).last == MoneyFixture.yen, "the trip covers the date")
+    let kept = options.currencies(on: TestClock.day0, including: MoneyFixture.dinar)
+    #expect(kept.first == MoneyFixture.dinar && Set(kept) == [MoneyFixture.dinar, MoneyFixture.euro, MoneyFixture.krone])
   }
 
   @Test("should page, search and filter the list, and restart it when the range changes")
@@ -171,87 +145,109 @@ struct OverviewModelTests {
     defer { running.cancel() }
     let february = try #require(LocalDate(isoString: "2026-02-01"))
 
-    _ = try await MoneyFixture.loaded(model.period, "this month") { $0?.isCurrent == true }
+    _ = try await MoneyFixture.loaded(model.period, "this month") { $0.isCurrent == true }
     #expect(model.anchor == nil)
     #expect(model.canStepBack && !model.canStepForward, "forward stops at the month holding today")
 
     model.stepBack()
-    let last = try #require(try await MoneyFixture.loaded(model.period, "February") { $0?.period.start == february })
+    let last = try await MoneyFixture.loaded(model.period, "February") { $0.period.start == february }
     #expect(model.anchor == LocalDate(isoString: "2026-02-28"))
     #expect(!model.canStepBack, "back stops at the month holding the earliest expense")
     #expect(model.canStepForward)
-    #expect(last.spend.currencies.map(\.totalMinor) == [800])
+    #expect(last.spend.currencies.map(\.totalMinor) == [800, 0])
     #expect(!last.isCurrent)
     let listing = try await MoneyFixture.loaded(model.list.listing, "February's expenses") { $0.rows.total == 1 }
     #expect(listing.rows.items.map(\.expense.note) == ["Last month"])
     #expect(model.list.scope.filter.dates == .span(try #require(DateSpan.month(of: february))), "See All opens the same period")
 
     model.select(.week)
-    _ = try await MoneyFixture.loaded(model.period, "the week holding February 28") { $0?.period.start == LocalDate(isoString: "2026-02-23") }
+    _ = try await MoneyFixture.loaded(model.period, "the week holding February 28") { $0.period.start == LocalDate(isoString: "2026-02-23") }
     #expect(model.anchor == LocalDate(isoString: "2026-02-28"), "the day browsed to is kept across ranges")
 
     model.select(.year)
-    _ = try await MoneyFixture.loaded(model.period, "this year") { $0?.range == .year && $0?.isCurrent == true }
+    _ = try await MoneyFixture.loaded(model.period, "this year") { $0.range == .year && $0.isCurrent == true }
     #expect(model.anchor == nil, "a period holding today follows the account's day")
 
     model.select(.month)
-    _ = try await MoneyFixture.loaded(model.period, "this month again") { $0?.range == .month && $0?.isCurrent == true }
+    _ = try await MoneyFixture.loaded(model.period, "this month again") { $0.range == .month && $0.isCurrent == true }
     model.stepBack()
-    _ = try await MoneyFixture.loaded(model.period, "February again") { $0?.period.start == february }
+    _ = try await MoneyFixture.loaded(model.period, "February again") { $0.period.start == february }
     model.stepForward()
-    _ = try await MoneyFixture.loaded(model.period, "back to this month") { $0?.isCurrent == true }
+    _ = try await MoneyFixture.loaded(model.period, "back to this month") { $0.isCurrent == true }
     #expect(model.anchor == nil)
     #expect(try await MoneyFixture.loaded(model.list.listing, "this month's expenses") { $0.rows.total == 1 }.rows.items.first?.expense.note == "This month")
   }
 
-  @Test("should total each currency as spent and break the one picked down by category")
-  func totalsEachCurrency() async throws {
+  @Test("should start on the currency used most, show the one picked while the period has it, and total each apart")
+  func focusesOnOneCurrency() async throws {
     let context = try await MoneyFixture.context()
     try await MoneyFixture.expense(context, 1000)
     try await MoneyFixture.expense(context, 29_900, MoneyFixture.krone, category: MoneyFixture.transport, note: "Train")
+    try await MoneyFixture.expense(context, 5_000, MoneyFixture.krone, note: "Lunch")
     let model = OverviewModel(context: context)
     let running = Task { await model.run() }
     defer { running.cancel() }
 
-    let period = try #require(try await MoneyFixture.loaded(model.period, "both currencies") { $0?.spend.currencies.count == 2 })
-    let totals = SpentTotal.all(period.spend, home: period.home)
-    #expect(totals.map(\.currency) == [MoneyFixture.euro, MoneyFixture.krone], "a krone total waiting for a rate orders them by code")
-    #expect(
-      totals.map { $0.text(locale: MoneyFixture.english) }
-        == [MoneyText.formatted(1000, MoneyFixture.euro, locale: MoneyFixture.english), MoneyText.formatted(29_900, MoneyFixture.krone, locale: MoneyFixture.english)])
-    #expect(model.breakdown(of: period.spend)?.currency == MoneyFixture.euro)
-    model.breakdownCurrency = MoneyFixture.krone
-    #expect(model.breakdown(of: period.spend)?.categories.map(\.totalMinor) == [29_900])
-    model.breakdownCurrency = MoneyFixture.yen
-    #expect(model.breakdown(of: period.spend)?.currency == MoneyFixture.euro, "a currency the period has none of falls back to the first")
+    let overview = try await MoneyFixture.loaded(model.overview, "the currency used most") { $0.usualCurrency == MoneyFixture.krone }
+    #expect(overview.usualCurrency == MoneyFixture.krone)
+    let spend = try await MoneyFixture.loaded(model.period, "all three expenses") { $0.spend.currencies.map(\.count).reduce(0, +) == 3 }.spend
+    #expect(spend.spend(in: MoneyFixture.euro)?.totalMinor == 1000)
+    #expect(spend.spend(in: MoneyFixture.krone)?.categories.map(\.totalMinor) == [29_900, 5_000])
+    #expect(model.chosenCurrency == nil && model.currency(in: spend) == MoneyFixture.krone)
+
+    model.select(MoneyFixture.euro)
+    #expect(model.currency(in: spend) == MoneyFixture.euro)
+    model.select(MoneyFixture.yen)
+    #expect(model.currency(in: spend) == MoneyFixture.krone, "a currency the period has none of falls back to the one used most")
   }
 
-  @Test("should name the next subscription in the subscriptions note and count unconverted ones")
+  @Test("should keep the list to the currency shown while there is more than one, and to none with a single budget")
+  func filtersTheListByCurrency() async throws {
+    let context = try await MoneyFixture.context()
+    try await MoneyFixture.expense(context, 1000, note: "Lunch")
+    try await MoneyFixture.expense(context, 29_900, MoneyFixture.krone, note: "Train")
+    let model = OverviewModel(context: context)
+    let running = Task { await model.run() }
+    defer { running.cancel() }
+    let spend = try await MoneyFixture.loaded(model.period, "both expenses") { $0.spend.currencies.map(\.count).reduce(0, +) == 2 }.spend
+
+    model.show(MoneyFixture.krone, in: spend)
+    let kroner = try await MoneyFixture.loaded(model.list.listing, "the kroner") { $0.rows.total == 1 }
+    #expect(kroner.rows.items.map(\.expense.note) == ["Train"])
+    #expect(model.list.scope.filter.currencies == [MoneyFixture.krone], "See All opens the same currency")
+    model.show(MoneyFixture.euro, in: spend)
+    _ = try await MoneyFixture.loaded(model.list.listing, "the euros") { $0.rows.items.map(\.expense.note) == ["Lunch"] }
+
+    let single = OverviewModel(context: try await MoneyFixture.context(budgets: [MoneyFixture.euro]))
+    let following = Task { await single.run() }
+    defer { following.cancel() }
+    let alone = try await MoneyFixture.loaded(single.period, "the one budget").spend
+    single.show(single.currency(in: alone), in: alone)
+    #expect(single.list.filter.currencies.isEmpty)
+  }
+
+  @Test("should name the next subscription in the note and count and total only the shown currency's")
   func describesSubscriptions() async throws {
     let context = try await MoneyFixture.context()
     let options = try await MoneyFixture.options(context)
-    let form = SubscriptionForm(options: options, context: context, locale: MoneyFixture.english)
-    form.name = "Music"
-    form.amountText = "11.99"
-    form.nextDue = TestClock.day(3)
-    #expect(await form.save() != nil)
+    for (name, amount, currency, day) in [("Music", "11.99", MoneyFixture.euro, 3), ("Cloud", "99", MoneyFixture.krone, 9)] {
+      let form = SubscriptionForm(options: options, context: context, locale: MoneyFixture.english)
+      form.name = name
+      form.amountText = amount
+      form.currency = currency
+      form.nextDue = TestClock.day(day)
+      #expect(await form.save() != nil)
+    }
     let model = OverviewModel(context: context)
     let running = [Task { await model.run() }, Task { await model.subscriptions.run() }]
     defer { for task in running { task.cancel() } }
 
-    let overview = try #require(try await MoneyFixture.loaded(model.overview, "the overview") { $0?.subscriptions.activeCount == 1 })
-    _ = try await MoneyFixture.loaded(model.subscriptions.overview, "the subscriptions") { $0?.items.count == 1 }
-    let note = MoneyNotes.subscriptions(overview, name: model.subscriptions.name, locale: MoneyFixture.english)
-    #expect(note.contains("Music"))
-    #expect(overview.subscriptions.monthlyMinor == 1199)
-
-    let cloud = SubscriptionForm(options: options, context: context, locale: MoneyFixture.english)
-    cloud.name = "Cloud"
-    cloud.amountText = "99"
-    cloud.currency = MoneyFixture.krone
-    #expect(await cloud.save() != nil)
-    let unconverted = try #require(try await MoneyFixture.loaded(model.overview, "the krone subscription") { $0?.subscriptions.pending.count == 1 })
-    #expect(unconverted.subscriptions.monthlyMinor == 1199, "the krone subscription has no rate and adds nothing")
-    #expect(MoneyNotes.subscriptions(unconverted, name: model.subscriptions.name, locale: MoneyFixture.english).contains("NOK"))
+    let overview = try await MoneyFixture.loaded(model.overview, "the overview") { $0.subscriptions.map(\.activeCount).reduce(0, +) == 2 }
+    _ = try await MoneyFixture.loaded(model.subscriptions.overview, "the subscriptions") { $0.items.count == 2 }
+    #expect(overview.subscriptions(in: MoneyFixture.euro).monthlyMinor == 1199)
+    #expect(overview.subscriptions(in: MoneyFixture.krone).monthlyMinor == 9900)
+    #expect(overview.subscriptions(in: MoneyFixture.yen).activeCount == 0)
+    let note = MoneyNotes.subscriptions(overview, in: MoneyFixture.euro, name: model.subscriptions.name, locale: MoneyFixture.english)
+    #expect(note.hasPrefix("1 active") && note.contains("Music"))
   }
 }

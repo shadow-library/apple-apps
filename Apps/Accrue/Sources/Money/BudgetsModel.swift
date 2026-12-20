@@ -3,14 +3,14 @@ import Foundation
 import Observation
 import ShadowAppShell
 
-/// Every live budget's current period for the account's day, followed as expenses, budgets and rates change; a monthly
-/// budget's last twelve months, and any budget but Home deleted from its row.
+/// Every live budget's current period for the account's day, followed as expenses and budgets change; a monthly budget's last twelve
+/// months, and a budget deleted from its row.
 @MainActor
 @Observable
 final class BudgetsModel {
-  let standings = MoneyFeed<BudgetStandings?>()
+  let standings = MoneyFeed<BudgetStandings>()
   let trend = MoneyFeed<BudgetTrend?>()
-  /// The monthly budget the trend shows; nil for Home.
+  /// The monthly budget the trend shows; nil for the first one.
   var trendBudget: UUID? {
     didSet { if trendBudget != oldValue { followTrend() } }
   }
@@ -43,14 +43,8 @@ final class BudgetsModel {
     }
   }
 
-  /// Home's currency, when it is not the account's: two devices set the vault up in different currencies, and Home kept the first.
-  var homeCurrencyDiffers: CurrencyCode? {
-    guard let standings = standings.state.value ?? nil, let home = standings.homeBudget, home.budget.currency != standings.home else { return nil }
-    return home.budget.currency
-  }
-
   func delete(_ id: UUID) async -> Bool {
-    guard id != HomeBudget.id, !working.contains(id) else { return false }
+    guard !working.contains(id) else { return false }
     working.insert(id)
     failure = nil
     defer { working.remove(id) }

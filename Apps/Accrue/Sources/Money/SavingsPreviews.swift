@@ -6,7 +6,7 @@
   import ShadowStore
   import SwiftUI
 
-  /// In-memory stores holding the demo's sample months: Home with five closed months, three of them depositing, and the "New bike" goal.
+  /// In-memory stores holding the demo's sample months: a monthly budget with five closed months, three of them depositing, and the "New bike" goal.
   private struct SavingsPreviewHost<Content: View>: View {
     @ViewBuilder let content: (AccrueScreenContext, SavingsSnapshot?) -> Content
     @State private var loaded: (context: AccrueScreenContext, snapshot: SavingsSnapshot?)?
@@ -24,7 +24,7 @@
         try? await AccrueDemo.seed(context.store, now: context.clock.now(), zone: context.clock.deviceZone(), currency: euro)
         guard let today = try? await context.today().date else { return }
         let snapshot = try? await context.store.read { transaction in try SavingsSnapshot.load(in: transaction, today: today) }
-        loaded = (context, snapshot ?? nil)
+        loaded = (context, snapshot)
       }
     }
   }
@@ -36,10 +36,10 @@
   #Preview("Savings glance") {
     SavingsPreviewHost { _, snapshot in
       ScrollView {
-        if let snapshot {
+        if let pot = snapshot?.pot(in: nil) {
           VStack(spacing: Spacing.space4) {
-            SavingsGlanceCard(snapshot: snapshot)
-            SavingsSummary(overview: snapshot.overview)
+            SavingsGlanceCard(pot: pot, canAddGoal: true)
+            SavingsSummary(pot: pot)
           }
           .padding(Spacing.space4)
         }
@@ -54,7 +54,7 @@
 
   #Preview("Goal") {
     SavingsPreviewHost { context, snapshot in
-      if let goal = snapshot?.active.first { GoalView(id: goal.id, context: context) }
+      if let goal = snapshot?.pot(in: nil)?.allocation.active.first { GoalView(id: goal.id, context: context) }
     }
     .shadowTheme()
   }

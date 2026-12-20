@@ -91,9 +91,9 @@ nonisolated enum MoneyLabels {
     }
   }
 
-  static func comparison(_ spend: RangeSpend) -> String {
-    guard spend.isCurrent else { return wholeComparison(spend) }
-    guard let delta = spend.delta else { return String(localized: "Nothing earlier to compare with yet", table: "Money") }
+  static func comparison(_ delta: Fraction?, in spend: RangeSpend) -> String {
+    guard spend.isCurrent else { return wholeComparison(delta, in: spend) }
+    guard let delta else { return String(localized: "Nothing earlier to compare with yet", table: "Money") }
     let percent = MoneyText.percent(delta)
     let percentText = percent.formatted(.percent)
     switch (spend.range, percent == 0, delta.numerator < 0) {
@@ -110,8 +110,8 @@ nonisolated enum MoneyLabels {
   }
 
   /// A past period against the whole period before it.
-  private static func wholeComparison(_ spend: RangeSpend) -> String {
-    guard let delta = spend.delta else { return String(localized: "Nothing in the period before to compare with", table: "Money") }
+  private static func wholeComparison(_ delta: Fraction?, in spend: RangeSpend) -> String {
+    guard let delta else { return String(localized: "Nothing in the period before to compare with", table: "Money") }
     let percent = MoneyText.percent(delta)
     let percentText = percent.formatted(.percent)
     switch (spend.range, percent == 0, delta.numerator < 0) {
@@ -174,22 +174,6 @@ nonisolated enum MoneyLabels {
     case .tooPrecise(let places): String(localized: "\(currency.code) amounts have at most \(places) decimal places.", table: "Money")
     case .outOfRange: String(localized: "That amount is too large.", table: "Money")
     case .unknownCurrency: String(localized: "\(currency.code) can’t be used for an amount.", table: "Money")
-    }
-  }
-
-  static func rateIssue(_ refusal: RateInputRefusal, format: AmountFormat) -> String {
-    let example = "0\(format.decimalSeparator)0934"
-    return switch refusal {
-    case .unreadable(.negative), .notPositive: String(localized: "Enter a rate above zero.", table: "Money")
-    case .unreadable(.unexpectedCharacter(let character)) where character.isWhitespace:
-      String(localized: "A rate can’t contain a space. Remove it and type the digits together.", table: "Money")
-    case .unreadable(.unexpectedCharacter(let character)) where character.isInvisible:
-      String(localized: "A rate can’t contain a hidden character. Retype it.", table: "Money")
-    case .unreadable(.unexpectedCharacter(let character)): String(localized: "“\(String(character))” can’t be part of a rate.", table: "Money")
-    case .aboveMaximum: String(localized: "A rate has at most \(RateInput.maximumWholeDigits) digits before the decimal separator.", table: "Money")
-    case .unreadable(.repeatedDecimalSeparator): String(localized: "A rate has only one decimal separator.", table: "Money")
-    case .tooPrecise(let places): String(localized: "A rate has at most \(places) decimal places.", table: "Money")
-    case .unreadable, .outOfRange: String(localized: "Enter a rate such as \(example).", table: "Money")
     }
   }
 }

@@ -13,18 +13,17 @@ final class SettingsWorld {
   let context: AccrueScreenContext
   private var tasks: [Task<Void, Never>] = []
 
-  init(zone: String? = "UTC", currency: String? = "EUR", clock: AccrueClock? = nil) async throws {
+  init(zone: String? = "UTC", hasSettings: Bool = true, clock: AccrueClock? = nil) async throws {
     let testClock = TestClock(day: 0, minute: 720)
     self.clock = testClock
     opened = try await AccrueVaultOpener.open(.inMemory, clock: clock ?? testClock.accrue(deviceZone: TestClock.utc))
     context = AccrueScreenContext(opened)
-    if let currency { try await createSettings(currency, zone: zone) }
+    if hasSettings { try await createSettings(zone: zone) }
   }
 
-  func createSettings(_ currency: String, zone: String? = nil) async throws {
-    let code = try #require(CurrencyCode(currency))
+  func createSettings(zone: String? = nil) async throws {
     try await context.writer.write { _, transaction in
-      _ = try AccountSettingsRecord(defaultCurrency: code, enabledCurrencies: [code], timeZone: zone).create(in: &transaction)
+      _ = try AccountSettingsRecord(timeZone: zone).create(in: &transaction)
     }
   }
 
@@ -51,7 +50,7 @@ final class SettingsWorld {
     try await context.store.read { transaction in try AccountSettingsRecord.read(key: .accountSettings, in: transaction).entry?.record }
   }
 
-  func homeBudget() async throws -> BudgetRecord? {
-    try await context.store.read { transaction in try BudgetRecord.read(id: HomeBudget.id, in: transaction).entry?.record }
+  func budgets() async throws -> [LiveBudget] {
+    try await context.store.read { transaction in try Budgets.live(in: transaction).live }
   }
 }

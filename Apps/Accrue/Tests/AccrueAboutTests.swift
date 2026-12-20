@@ -11,11 +11,10 @@ struct AccrueAboutTests {
   func shouldSayWhatLeavesTheDeviceWithAccruesOwnLinesBetweenTheShells() {
     let lines = AboutDisclosure.accrue
 
-    #expect(lines.map(\.id) == ["model-provider", "receipts", "exchange-rates", "sync", "keychain", "nothing-else"])
+    #expect(lines.map(\.id) == ["model-provider", "receipts", "sync", "keychain", "nothing-else"])
     for line in lines { #expect(line.text.isInCatalog, "\(line.id)") }
     #expect(String(localized: lines[1].text).hasPrefix("The text of a receipt goes to your AI provider only after you allow it"))
-    #expect(String(localized: lines[2].text).contains("Only the currency codes and a date are sent"))
-    #expect(String(localized: lines[3].text).contains("your vault is encrypted on this device"))
+    #expect(String(localized: lines[2].text).contains("your vault is encrypted on this device"))
   }
 
   @Test("should find the About row's words in the Settings catalog")

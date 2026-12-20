@@ -9,7 +9,7 @@
 
   /// Debug builds only: a UI-test launch (`UITestMode`) as Shadow Accrue's seams take it. The clock and the zone are the launch's, or its scenario's when the
   /// launch fixes none; the vault opens in the run's directory or in memory and is seeded once; device choices go to the `.uitest` suite; AI is a
-  /// scripted route of the owner's, not the demo; rates are never fetched and reminders are never scheduled. Every other gate
+  /// scripted route of the owner's, not the demo; reminders are never scheduled. Every other gate
   /// takes the vault for the owner's, so budget closes run and Settings shows what the owner sees.
   nonisolated struct AccrueUITestMode: Sendable {
     /// Read at launch, so a launch naming a scenario Shadow Accrue does not have stops there.
@@ -218,7 +218,8 @@
 
   extension DemoScript {
     nonisolated static let accrueUITest = DemoScript(
-      rules: AccrueDemo.insightRules(limitationNote: "The answer is scripted, so it supports only rough patterns.") + [.accrueReceipt],
+      rules: AccrueDemo.insightRules(
+        limitationNote: "The answer is scripted, so it supports only rough patterns.", budget: AccrueUITestScenario.mainBudgetID) + [.accrueReceipt],
       fallback: "This answer comes from a script on this device rather than from a model.")
   }
 
@@ -227,19 +228,6 @@
     static func accrueApp(in mode: AccrueUITestMode?, defaults: UserDefaults? = nil) -> AIServices {
       guard let mode else { return accrue(defaults: defaults) }
       return scripted(identity: .accrue, script: .accrueUITest, disclosures: ConsentDisclosure.accrue, requestGuard: { _ in nil }, defaults: defaults ?? mode.defaults())
-    }
-  }
-
-  extension AccrueRates {
-    /// A UI test's rates come from its scenario; it fetches none.
-    nonisolated static func liveClient(in mode: AccrueUITestMode?) -> any RatesClient {
-      mode == nil ? FrankfurterRatesClient() : UITestRatesClient()
-    }
-  }
-
-  nonisolated struct UITestRatesClient: RatesClient {
-    func rates(for pairs: Set<CurrencyPair>, on date: LocalDate) async throws(RatesClientError) -> [CurrencyPair: DecimalText] {
-      throw .unavailable("a UI test fetches no exchange rates")
     }
   }
 

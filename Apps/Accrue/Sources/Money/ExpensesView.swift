@@ -28,7 +28,7 @@ struct ExpensesView: View {
       VStack(alignment: .leading, spacing: Spacing.space4) {
         ExpenseFilterBar(list: list, isEditingFilters: $isEditingFilters)
         MoneyLoadState(list.listing.state) { listing in
-          ExpenseSummaryView(listing: listing, list: list)
+          ExpenseSummaryView(listing: listing)
           if listing.rows.items.isEmpty {
             ExpenseListEmpty(list: list)
           } else {
@@ -47,7 +47,7 @@ struct ExpensesView: View {
     .searchable(text: $list.search, placement: Self.searchPlacement, prompt: Text("Search notes and merchants", tableName: "Money"))
     .toolbar {
       #if os(iOS) && SHADOW_ACCRUE_BANK_MESSAGES
-        if isRoot, bankMessagesEnabled, !list.context.isDemo, hasCurrency {
+        if isRoot, bankMessagesEnabled, !list.context.isDemo {
           ToolbarItem {
             Button {
               importingBankMessage = true
@@ -65,14 +65,13 @@ struct ExpensesView: View {
           NavigationLink(value: AccrueRoute.money(.newExpense)) {
             Label(title: { Text("Add Expense", tableName: "Money") }, icon: { Image(systemName: "plus") })
           }
-          .disabled(!hasCurrency)
           .shadowBarItem()
           .accessibilityIdentifier(MoneyAccessibilityID.expensesAdd)
         }
       }
     }
     .sheet(isPresented: $isEditingFilters) {
-      if let options = list.options.state.value ?? nil, let today = list.today {
+      if let options = list.options.state.value, let today = list.today {
         NavigationStack {
           ExpenseFiltersSheet(filter: list.filter, options: options, today: today, locale: locale) { list.filter = $0 }
         }
@@ -97,8 +96,6 @@ struct ExpensesView: View {
     #endif
   }
 
-  private var hasCurrency: Bool { (list.options.state.value ?? nil) != nil }
-
   private var menu: some View {
     Menu {
       ForEach(ExpenseSort.allCases, id: \.self) { sort in
@@ -117,6 +114,15 @@ struct ExpensesView: View {
             Label(title: { Text(destination.title) }, icon: { Image(systemName: destination.systemImage) })
           }
           .accessibilityIdentifier(MoneyAccessibilityID.expensesMenuLink(destination.rawValue))
+        }
+        if !list.context.isDemo {
+          Divider()
+          Button {
+            navigator?.push(.settings(.importExpenses))
+          } label: {
+            Label(title: { Text("Import Expenses…", tableName: "Money") }, icon: { Image(systemName: "square.and.arrow.down") })
+          }
+          .accessibilityIdentifier(MoneyAccessibilityID.expensesMenuImport)
         }
       }
     } label: {
@@ -159,10 +165,9 @@ private struct ExpenseFilterBar: View {
   }
 }
 
-/// How many expenses match and each currency's total as spent, with all of it in the home currency only when the owner asks.
+/// How many expenses match and each currency's total as spent.
 private struct ExpenseSummaryView: View {
   let listing: ExpenseListing
-  @Bindable var list: ExpenseListModel
   @Environment(\.locale) private var locale
 
   var body: some View {
@@ -171,20 +176,6 @@ private struct ExpenseSummaryView: View {
       Text(verbatim: ExpenseSectionCopy.summary(summary, locale: locale))
         .shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textPrimary).fixedSize(horizontal: false, vertical: true)
         .accessibilityIdentifier(MoneyAccessibilityID.expensesSummary)
-      if let home = listing.home, let inHome = summary.inHome, summary.currencies.contains(where: { $0.currency != home }) {
-        Toggle(isOn: $list.showsHomeTotal) { Text("Show total in \(home.code)", tableName: "Money") }
-          .shadowFont(.footnote)
-          .accessibilityIdentifier(MoneyAccessibilityID.expensesSummaryHomeToggle)
-        if list.showsHomeTotal {
-          Text(verbatim: String(localized: "≈ \(MoneyText.formatted(inHome.totalMinor, home, locale: locale))", table: "Money"))
-            .shadowFont(.headline).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
-            .accessibilityIdentifier(MoneyAccessibilityID.expensesSummaryHomeTotal)
-          if let note = MoneyNotes.pending(inHome.pending) {
-            Text(verbatim: note).shadowFont(.caption).foregroundStyle(ShadowColor.warningText).fixedSize(horizontal: false, vertical: true)
-              .accessibilityIdentifier(MoneyAccessibilityID.expensesPendingNote)
-          }
-        }
-      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .shadowCard()

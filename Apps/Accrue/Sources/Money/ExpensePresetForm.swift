@@ -32,7 +32,7 @@ final class ExpensePresetForm {
     let format = AmountFormat(locale: locale)
     self.format = format
     let start = preset.map(ExpensePresetDraft.init) ?? initial
-    let currency = start?.currency ?? options.defaultCurrency
+    let currency = start?.currency ?? options.defaultMonthlyCurrency
     let fields = Fields(
       name: start?.name ?? "", priceText: start.map { MoneyText.editable($0.unitMinor, $0.currency, format: format) } ?? "", currency: currency,
       category: start?.category ?? MoneyBook.uncategorised ?? MoneyBook.builtInCategories[0], merchant: start?.merchant ?? "",
@@ -54,7 +54,7 @@ final class ExpensePresetForm {
     return editing.tap.known == nil
   }
 
-  var currencies: [CurrencyCode] { options.currencies(including: currency) }
+  var currencies: [CurrencyCode] { options.monthlyCurrencies(including: currency) }
 
   var categories: [CategoryKey] {
     let offered = options.categories(including: category).map(\.key)
@@ -133,10 +133,6 @@ final class ExpensePresetForm {
     let merchant: String
     let asksQuantity: Bool
   }
-}
-
-extension MoneyOptions {
-  nonisolated var defaultCurrency: CurrencyCode { home ?? currencies(including: nil).first ?? SettingsCurrencies.supported[0] }
 }
 
 extension ExpensePresetDraft {

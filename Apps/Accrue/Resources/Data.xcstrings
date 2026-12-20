@@ -45,6 +45,17 @@
         }
       }
     },
+    "Bring in expenses from a file an AI agent makes from your bank statements.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring in expenses from a file an AI agent makes from your bank statements."
+          }
+        }
+      }
+    },
     "By Shadow Accrue": {
       "extractionState": "manual",
       "localizations": {
@@ -327,6 +338,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "I have exported anything I want to keep, or I do not want to keep any of it."
+          }
+        }
+      }
+    },
+    "Import Expenses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Expenses"
           }
         }
       }

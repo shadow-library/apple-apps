@@ -73,7 +73,7 @@ struct ReceiptReadingTests {
 
   @Test("should say why a total is left out: unreadable or missing, above what Shadow Accrue tracks, too precise for its currency, or in a currency it can't use")
   func namesWhyATotalIsLeftOut() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.yen])
+    let context = try await MoneyFixture.context(budgets: [MoneyFixture.euro, MoneyFixture.yen])
     try await ReceiptFixture.grant(context.store)
     let provider = ScriptedModelProvider()
     provider.enqueueReply(#"{"amount":null,"merchant":"Rema 1000","date":"2026-03-01","confidence":0.95}"#)
@@ -195,7 +195,7 @@ struct ReceiptReadingTests {
 
   @Test("should leave out what the form cannot take: a future date, an archived or unknown category, decimals the currency lacks")
   func filtersTheSuggestion() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.yen])
+    let context = try await MoneyFixture.context(budgets: [MoneyFixture.euro, MoneyFixture.yen])
     let form = try await Self.form(context, reader: nil)
     let reading = ReceiptReading(total: .read("12.50"), currency: MoneyFixture.yen, merchant: nil, category: nil, date: TestClock.day(3), confidence: 0.3)
 

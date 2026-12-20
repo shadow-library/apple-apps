@@ -248,8 +248,11 @@ final class ReminderWorld {
     let accrue = AccrueClock(now: clock.now, deviceZone: { zone.value }, waitUntil: HeldWaits().wait)
     opened = try await AccrueVaultOpener.open(.inMemory, clock: accrue)
     context = AccrueScreenContext(opened)
-    let settings = AccountSettingsRecord(defaultCurrency: MoneyFixture.euro, enabledCurrencies: [MoneyFixture.euro], timeZone: setsAccountZone ? "UTC" : nil)
-    try await context.writer.write { _, transaction in _ = try settings.create(in: &transaction) }
+    let settings = AccountSettingsRecord(timeZone: setsAccountZone ? "UTC" : nil)
+    try await context.writer.write { moment, transaction in
+      try settings.create(in: &transaction)
+      try BudgetEdits.create(BudgetDraft(currency: MoneyFixture.euro, period: .monthly), id: MoneyFixture.main, today: moment.today, in: &transaction)
+    }
     scheduler = ReminderScheduler(
       notifications: fake, setting: ReminderDeviceSetting(defaults: defaults.defaults, remindsByDefault: remindsByDefault), limit: limit, center: center,
       restartOn: [Self.zoneChanged, Self.activated])

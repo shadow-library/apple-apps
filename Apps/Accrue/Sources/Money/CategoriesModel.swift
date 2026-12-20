@@ -7,9 +7,7 @@ import ShadowStore
 @MainActor
 @Observable
 final class CategoriesModel {
-  /// `MoneyReads.categories` with the home currency its totals are in, from the same read.
   nonisolated struct Snapshot: Sendable, Equatable {
-    let home: CurrencyCode?
     let overview: CategoriesOverview
     /// The month `overview.thisMonth` totals.
     let month: DateSpan?
@@ -36,7 +34,7 @@ final class CategoriesModel {
         overview.follow {
           store.observeReads { transaction in
             let book = try MoneyBook.load(from: transaction)
-            return Snapshot(home: book.home, overview: try CategoriesOverview.make(book, today: date), month: DateSpan.month(of: date))
+            return Snapshot(overview: try CategoriesOverview.make(book, budgets: try Budgets.live(in: transaction), today: date), month: DateSpan.month(of: date))
           }
         }
       }
@@ -45,14 +43,20 @@ final class CategoriesModel {
     }
   }
 
-  func slice(of key: CategoryKey) -> CategorySlice? {
-    overview.state.value?.overview.thisMonth?.first { $0.category == key }
+  /// How many of this month's expenses are in a category, whatever their currency.
+  func count(of key: CategoryKey) -> Int {
+    slices(of: key).reduce(0) { $0 + $1.slice.count }
   }
 
-  /// This month's total of a category in the home currency; nothing before the vault has one.
-  func amount(of slice: CategorySlice?, locale: Locale) -> String {
-    guard let home = overview.state.value?.home else { return "" }
-    return MoneyText.formatted(slice?.totalMinor ?? 0, home, locale: locale)
+  /// This month's total of a category in each currency it was spent in.
+  func amounts(of key: CategoryKey, locale: Locale) -> [String] {
+    slices(of: key).filter { $0.slice.count > 0 }.map { MoneyText.formatted($0.slice.totalMinor, $0.currency, locale: locale) }
+  }
+
+  private func slices(of key: CategoryKey) -> [(currency: CurrencyCode, slice: CategorySlice)] {
+    (overview.state.value?.overview.thisMonth ?? []).compactMap { month in
+      month.categories.first { $0.category == key }.map { (month.currency, $0) }
+    }
   }
 
   func setArchived(_ key: CategoryKey, _ archived: Bool) async {

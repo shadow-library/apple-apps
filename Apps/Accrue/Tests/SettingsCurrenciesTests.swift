@@ -28,14 +28,6 @@ struct SettingsCurrenciesTests {
     #expect(SettingsCurrencies.supported.allSatisfy { MoneyText.exponent(of: $0) != nil })
   }
 
-  @Test("should order the home currency first and the three-decimal ones in the offered order")
-  func ordersOffered() throws {
-    let home = try #require(CurrencyCode("EUR"))
-    let kuwaiti = try #require(CurrencyCode("KWD"))
-    let bahraini = try #require(CurrencyCode("BHD"))
-    #expect(SettingsCurrencies.ordered([home, bahraini, kuwaiti], home: home) == [home, kuwaiti, bahraini])
-  }
-
   @Test("should start the time zone list at the chosen zone, else the device's, and nowhere when neither is listed")
   func startsAtTheSelection() {
     let zones = TimeZoneList.matching("", including: ["Europe/Berlin", "Asia/Kolkata"])

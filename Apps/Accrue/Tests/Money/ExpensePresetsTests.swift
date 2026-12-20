@@ -158,7 +158,7 @@ struct ExpensePresetsTests {
 
   @Test("should offer a currency or category the preset holds that the vault no longer offers, and keep the currency")
   func keepsStoredValues() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro])
+    let context = try await MoneyFixture.context(budgets: [MoneyFixture.euro])
     let gone = CategoryKey("vanished")!
     let stored = ExpensePresetDraft(name: "Ramen", unitMinor: 900, currency: MoneyFixture.yen, category: gone)
     try await Self.seed(context, [(Self.coffee, stored)])

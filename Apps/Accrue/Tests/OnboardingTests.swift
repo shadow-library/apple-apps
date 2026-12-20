@@ -1,5 +1,6 @@
 import AccrueCore
 import Foundation
+import ShadowAppShell
 import ShadowStore
 import ShadowSyncRuntime
 import Testing
@@ -15,12 +16,12 @@ struct OnboardingDraftTests {
     OnboardingDraft(currency: MoneyFixture.euro, timeZone: "UTC", format: format)
   }
 
-  @Test("should read Home's limit exactly in the home currency, and leave it unset when the field is empty")
+  @Test("should read the budget's limit exactly in its currency, and leave it unset when the field is empty")
   func readsTheLimit() {
     var draft = draft(format: Self.german)
-    #expect(draft.budgetLimit == .success(nil) && draft.homeLimitMinor == nil && draft.problem(at: .budget) == nil)
+    #expect(draft.budgetLimit == .success(nil) && draft.limitMinor == nil && draft.problem(at: .budget) == nil)
     draft.budgetText = "  1.500,5 "
-    #expect(draft.homeLimitMinor == 150_050)
+    #expect(draft.limitMinor == 150_050)
     draft.budgetText = "0"
     #expect(draft.problem(at: .budget) == .budgetZero)
     draft.budgetText = "-5"
@@ -31,7 +32,7 @@ struct OnboardingDraftTests {
     draft.budgetText = "12,50"
     #expect(draft.problem(at: .budget) == .budgetAmount(.tooPrecise(allowedPlaces: 0)), "a currency changed after the limit was typed")
     draft.budgetText = "1500"
-    #expect(draft.homeLimitMinor == 1_500)
+    #expect(draft.limitMinor == 1_500)
   }
 
   @Test("should be complete only while no step has a problem, and find one only at the budget")
@@ -43,15 +44,15 @@ struct OnboardingDraftTests {
     #expect(OnboardingStep.allCases.filter { draft.problem(at: $0) != nil } == [.budget])
   }
 
-  @Test("should enable the home currency first, then the others in the order offered, each once")
-  func ordersCurrencies() {
+  @Test("should hold the settings and one monthly budget in the chosen currency, named by it")
+  func holdsTheBudget() {
     var draft = draft()
-    draft.otherCurrencies = ["GBP", "EUR", "USD"].compactMap(CurrencyCode.init).reduce(into: []) { $0.insert($1) }
-    #expect(draft.enabledCurrencies == ["EUR", "USD", "GBP"].compactMap(CurrencyCode.init))
-    #expect(draft.settings == AccountSettingsRecord(defaultCurrency: MoneyFixture.euro, enabledCurrencies: draft.enabledCurrencies, timeZone: "UTC"))
+    draft.budgetText = "1,500"
+    #expect(draft.settings == AccountSettingsRecord(timeZone: "UTC"))
+    #expect(draft.budget == BudgetDraft(currency: MoneyFixture.euro, limitMinor: 150_000, period: .monthly))
   }
 
-  @Test("should default the home currency to the locale's when it is offered, else to the euro")
+  @Test("should default the budget's currency to the locale's when it is offered, else to the euro")
   func picksTheStandardCurrency() {
     #expect(SettingsCurrencies.standard(for: Locale(identifier: "en_GB")) == CurrencyCode("GBP"))
     #expect(SettingsCurrencies.standard(for: Locale(identifier: "es_AR")) == CurrencyCode("EUR"), "the peso is not offered")
@@ -95,9 +96,9 @@ struct OnboardingModelTests {
     }
   }
 
-  @Test("should create the settings, Home and its limit in one write, on the chosen zone's day")
+  @Test("should create the settings and the first monthly budget with its limit in one write, on the chosen zone's day")
   func createsTheVault() async throws {
-    let world = try await SettingsWorld(currency: nil)
+    let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
     let model = model(world)
     #expect(model.draft.currency == CurrencyCode("USD"))
@@ -105,7 +106,6 @@ struct OnboardingModelTests {
     let pound = try #require(CurrencyCode("GBP"))
     model.draft.timeZone = "Europe/Berlin"
     model.draft.currency = pound
-    model.draft.otherCurrencies = [MoneyFixture.euro]
     model.setBudgetText("1,250.50")
     walk(model)
     let store = world.context.store
@@ -116,15 +116,17 @@ struct OnboardingModelTests {
 
     #expect(await model.finish())
 
-    #expect(try await world.record() == AccountSettingsRecord(defaultCurrency: pound, enabledCurrencies: [pound, MoneyFixture.euro], timeZone: "Europe/Berlin"))
-    let home = try #require(try await world.home())
-    #expect(home.currency == pound && home.record.createdOn == TestClock.day0 && home.record.period == .monthly)
-    #expect(home.limitMinor(on: TestClock.day0) == 125_050, "the first limit holds from this month on")
-    #expect(home.pendingLimit(on: TestClock.day0) == nil)
+    #expect(try await world.record() == AccountSettingsRecord(timeZone: "Europe/Berlin"))
+    let budgets = try await world.budgets()
+    let budget = try #require(budgets.first)
+    #expect(budgets.count == 1 && budget.id == BudgetRecord.monthlyID(for: pound), "another device setting up the same currency makes the same budget")
+    #expect(budget.currency == pound && budget.record.createdOn == TestClock.day0 && budget.record.period == .monthly && budget.record.name == nil)
+    #expect(budget.limitMinor(on: TestClock.day0) == 125_050, "the first limit holds from this month on")
+    #expect(budget.pendingLimit(on: TestClock.day0) == nil)
     #expect(model.failure == nil)
     try await until("the vault set up") { seen.values.last?.hasSettings == true }
     let whole = [SetUp(hasSettings: false, limits: []), SetUp(hasSettings: true, limits: [125_050])]
-    #expect(seen.values.allSatisfy(whole.contains), "no reader sees settings without Home and its limit")
+    #expect(seen.values.allSatisfy(whole.contains), "no reader sees settings without the budget and its limit")
   }
 
   nonisolated private struct SetUp: Equatable, Sendable {
@@ -135,26 +137,26 @@ struct OnboardingModelTests {
     static func read(_ transaction: ReadTransaction) throws -> SetUp {
       SetUp(
         hasSettings: try !OnboardingStanding.isNeeded(in: transaction),
-        limits: try Budgets.live(in: transaction).home.map { [$0.limitMinor(on: TestClock.day0)] } ?? [])
+        limits: try Budgets.live(in: transaction).live.map { $0.limitMinor(on: TestClock.day0) })
     }
   }
 
-  @Test("should write Home without a limit when the limit is skipped")
+  @Test("should write the budget without a limit when the limit is skipped")
   func skipsTheLimit() async throws {
-    let world = try await SettingsWorld(currency: nil)
+    let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
     let model = model(world)
     walk(model)
 
     #expect(await model.finish())
 
-    let home = try #require(try await world.home())
-    #expect(home.currency == CurrencyCode("USD") && home.limitMinor(on: TestClock.day0) == nil)
+    let budget = try #require(try await world.budgets().first)
+    #expect(budget.currency == CurrencyCode("USD") && budget.limitMinor(on: TestClock.day0) == nil)
   }
 
-  @Test("should start Home on the chosen zone's day across the date line")
+  @Test("should start the budget on the chosen zone's day across the date line")
   func startsOnTheZonesDay() async throws {
-    let world = try await SettingsWorld(currency: nil)
+    let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
     let model = model(world)
     model.draft.timeZone = "Pacific/Kiritimati"
@@ -162,12 +164,12 @@ struct OnboardingModelTests {
 
     #expect(await model.finish())
 
-    #expect(try await world.home()?.record.createdOn == TestClock.day(1), "noon in UTC is two in the morning of the next day at UTC+14")
+    #expect(try await world.budgets().first?.record.createdOn == TestClock.day(1), "noon in UTC is two in the morning of the next day at UTC+14")
   }
 
   @Test("should open on the welcome, walk the three steps, and come back to the welcome from the first")
   func walksTheSteps() async throws {
-    let world = try await SettingsWorld(currency: nil)
+    let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
     let model = OnboardingModel(context: world.context)
     #expect(model.isWelcoming && model.step == .basics)
@@ -186,7 +188,7 @@ struct OnboardingModelTests {
 
   @Test("should hold the limit until it is an amount above zero, without calling a half-typed one wrong")
   func holdsTheLimit() async throws {
-    let world = try await SettingsWorld(currency: nil)
+    let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
     let model = model(world)
     model.advance()
@@ -211,7 +213,7 @@ struct OnboardingModelTests {
 
   @Test("should hold the last step while sync brings another device's data or waits for its key")
   func waitsForSync() async throws {
-    let world = try await SettingsWorld(currency: nil)
+    let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
     let model = model(world)
     walk(model)
@@ -235,17 +237,17 @@ struct OnboardingModelTests {
 
   @Test("should write nothing and give way when the vault was set up meanwhile")
   func givesWayToSyncedData() async throws {
-    let world = try await SettingsWorld(currency: nil)
+    let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
     let model = model(world)
     model.setBudgetText("100")
     walk(model)
-    try await world.createSettings("EUR", zone: "UTC")
+    try await world.createSettings(zone: "UTC")
     let before = try await world.record()
 
     #expect(await model.finish())
 
-    #expect(try await world.homeBudget() == nil)
+    #expect(try await world.budgets().isEmpty)
     #expect(try await world.record() == before)
     #expect(model.failure == nil)
   }
@@ -255,7 +257,7 @@ struct OnboardingModelTests {
     let farFuture = Flag()
     let clock = TestClock(day: 0, minute: 720)
     let broken = AccrueClock(now: { farFuture.isSet ? Date(timeIntervalSince1970: 1e12) : clock.now() }, deviceZone: { TestClock.utc })
-    let world = try await SettingsWorld(currency: nil, clock: broken)
+    let world = try await SettingsWorld(hasSettings: false, clock: broken)
     defer { world.stop() }
     let model = model(world)
     walk(model)
@@ -265,18 +267,17 @@ struct OnboardingModelTests {
 
     #expect(model.failure != nil)
     #expect(try await world.record() == nil)
-    #expect(try await world.homeBudget() == nil)
+    #expect(try await world.budgets().isEmpty)
   }
 
-  @Test("should roll the whole write back when Home's limit is refused after the settings were written")
+  @Test("should roll the whole write back when the budget is refused after the settings were written")
   func rollsBack() async throws {
-    let world = try await SettingsWorld(currency: nil)
+    let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
-    let march = try #require(LocalDate(isoString: "2026-03-01"))
-    let home = BudgetRecord(
-      id: HomeBudget.id, currency: MoneyFixture.euro, limitMinor: 10_000, period: .monthly, stagedLimit: StagedAmount(amountMinor: 20_000, from: march),
-      createdOn: TestClock.day(-40))
-    _ = try await world.context.writer.write { _, transaction in try home.create(in: &transaction) }
+    try await world.context.writer.write { _, transaction in
+      _ = try BudgetEdits.create(BudgetDraft(currency: MoneyFixture.euro, limitMinor: 10_000, period: .monthly), id: MoneyFixture.main, today: TestClock.day0, in: &transaction)
+    }
+    let before = try await world.budgets()
     let model = model(world)
     model.draft.currency = MoneyFixture.euro
     model.setBudgetText("300")
@@ -284,9 +285,9 @@ struct OnboardingModelTests {
 
     #expect(await model.finish() == false)
 
-    #expect(model.failure != nil, "this month's limit already changed, so a raise is refused")
+    #expect(model.failure?.detail == FinanceError.currencyTaken(MoneyFixture.euro).code)
     #expect(try await world.record() == nil)
-    #expect(try await world.homeBudget() == home)
+    #expect(try await world.budgets() == before)
   }
 }
 
@@ -295,7 +296,7 @@ struct OnboardingModelTests {
 struct OnboardingGateTests {
   @Test("should ask to set up an empty vault")
   func asksForAnEmptyVault() async throws {
-    let world = try await SettingsWorld(currency: nil)
+    let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
     #expect(try await world.gate().state == .needed)
   }
@@ -309,12 +310,12 @@ struct OnboardingGateTests {
 
   @Test("should give way once another device's data arrives, and stay out of the way")
   func givesWayToArrivingData() async throws {
-    let world = try await SettingsWorld(currency: nil)
+    let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
     let gate = try await world.gate()
     #expect(gate.state == .needed)
 
-    try await world.createSettings("EUR")
+    try await world.createSettings()
 
     try await until("the app") { gate.state == .done }
     await gate.run(store: world.context.store)
@@ -323,7 +324,7 @@ struct OnboardingGateTests {
 
   @Test("should show the app once onboarding finishes")
   func opensAfterOnboarding() async throws {
-    let world = try await SettingsWorld(currency: nil)
+    let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
     let gate = try await world.gate()
     let model = OnboardingModel(context: world.context)
@@ -343,11 +344,5 @@ struct OnboardingGateTests {
     record.markSeen()
     #expect(AccrueWelcomeRecord(defaults: scratch.defaults).isSeen)
     #expect(AccrueDeviceDefaults(defaults: scratch.defaults).forget() == [AccrueWelcomeRecord.key], "deleting the vault welcomes the owner again")
-  }
-}
-
-extension SettingsWorld {
-  func home() async throws -> LiveBudget? {
-    try await context.store.read { transaction in try Budgets.live(in: transaction).home }
   }
 }

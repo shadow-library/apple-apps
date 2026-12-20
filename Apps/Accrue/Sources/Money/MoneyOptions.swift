@@ -2,12 +2,10 @@ import AccrueCore
 import Foundation
 import ShadowStore
 
-/// What the expense and subscription forms offer, read once when a form opens: the home currency, the currencies to pick from, the categories, and the
-/// live budgets with each subscription's override, which the budget chip assigns from, savings, which an expense may draw on, and the budget periods
+/// What the expense and subscription forms offer, read once when a form opens: the categories, and the live budgets, which decide the currencies to
+/// pick from, with each subscription's override, which the budget chip assigns from, savings, which an expense may draw on, and the budget periods
 /// that have settled, which a saved expense never moves into.
 nonisolated struct MoneyOptions: Sendable, Equatable {
-  let home: CurrencyCode?
-  let enabled: [CurrencyCode]
   let categories: [CategoryEntry]
   let today: LocalDate
   /// The day it is where this device is now, which a new expense is dated by default, since it is logged where it was spent.
@@ -15,13 +13,11 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
   let budgets: Budgets
   /// Each subscription's budget override, deleted subscriptions included, since their cycle expenses keep counting where it says.
   let subscriptionBudgets: [UUID: UUID]
-  /// Nil before the vault has settings.
-  let savings: SavingsDrawOptions?
+  let savings: SavingsDrawOptions
   let closedPeriods: Set<PeriodCloseKey>
   /// What every refunded expense was refunded in all, as `MoneyBook` totals it.
   let refundedMinor: [UUID: Int64]
-  /// Nil before the vault has settings.
-  let expenseDefaults: ExpenseDefaults?
+  let expenseDefaults: ExpenseDefaults
 
   static func load(_ context: AccrueScreenContext) async throws -> MoneyOptions {
     let today = try await context.today().date
@@ -33,36 +29,41 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
         try SavingsDrawOptions.load(in: transaction, today: today), Set(try BudgetBook.load(from: transaction).closes.keys)
       )
     }
-    let categories = try CategoriesOverview.make(book, today: today).categories
+    let categories = try CategoriesOverview.make(book, budgets: budgets, today: today).categories
     var overrides = [UUID: UUID]()
     for subscription in subscriptions { overrides[subscription.id] = subscription.budget }
     return MoneyOptions(
-      home: book.settings?.defaultCurrency, enabled: book.settings?.enabledCurrencies ?? [], categories: categories, today: today, deviceToday: deviceToday,
-      budgets: budgets,
-      subscriptionBudgets: overrides, savings: savings, closedPeriods: closed,
-      refundedMinor: book.refundedMinor, expenseDefaults: book.home.map { ExpenseDefaults(home: $0, budgets: budgets, expenses: book.expenses) })
+      categories: categories, today: today, deviceToday: deviceToday, budgets: budgets, subscriptionBudgets: overrides, savings: savings, closedPeriods: closed,
+      refundedMinor: book.refundedMinor, expenseDefaults: ExpenseDefaults(budgets: budgets, expenses: book.expenses))
   }
 
   static func budgets(in store: VaultStore) async throws -> Budgets {
     try await store.read { transaction in try Budgets.live(in: transaction) }
   }
 
-  /// The home currency and the ones enabled in Settings, with `current` first when an expense already holds another; every supported currency only
-  /// before the vault has a home currency.
-  func currencies(including current: CurrencyCode?) -> [CurrencyCode] {
-    let offered = home.map { [$0] + enabled } ?? SettingsCurrencies.supported
-    var ordered = [CurrencyCode]()
-    for code in offered where !ordered.contains(code) && MoneyText.exponent(of: code) != nil {
-      ordered.append(code)
-    }
-    guard let current, !ordered.contains(current) else { return ordered }
-    return [current] + ordered
+  /// The currencies a budget counts on `date`, with `current` first when an expense already holds another.
+  func currencies(on date: LocalDate, including current: CurrencyCode?) -> [CurrencyCode] {
+    Self.including(current, in: budgets.currencies(on: date))
   }
 
-  /// The currency a new expense dated `date` starts in: one the form offers, home before anything else.
-  func defaultCurrency(on date: LocalDate) -> CurrencyCode {
-    let offered = currencies(including: nil)
-    return expenseDefaults?.currency(on: date, offered: offered) ?? home ?? offered.first ?? SettingsCurrencies.supported[0]
+  /// The monthly budgets' currencies, which are what a subscription or a goal can be in.
+  func monthlyCurrencies(including current: CurrencyCode?) -> [CurrencyCode] {
+    Self.including(current, in: budgets.currencies)
+  }
+
+  private static func including(_ current: CurrencyCode?, in offered: [CurrencyCode]) -> [CurrencyCode] {
+    guard let current, !offered.contains(current) else { return offered }
+    return [current] + offered
+  }
+
+  /// The currency a new expense dated `date` starts in; nil when no budget covers the date.
+  func defaultCurrency(on date: LocalDate) -> CurrencyCode? {
+    expenseDefaults.currency(on: date)
+  }
+
+  /// The currency a new subscription or preset starts in.
+  var defaultMonthlyCurrency: CurrencyCode {
+    expenseDefaults.monthlyCurrency(on: today) ?? SettingsCurrencies.supported[0]
   }
 
   func categories(including selected: CategoryKey?) -> [CategoryEntry] {

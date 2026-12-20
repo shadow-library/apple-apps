@@ -25,7 +25,6 @@ final class DataWorld {
   let runtimes: SyncRuntimes
   let notifications = FakeReminderNotifications()
   let reminders: ReminderScheduler
-  let rates: AccrueRates
   let insights: AccrueInsights
   let closer = BudgetPeriodCloser()
   let suite: String
@@ -64,7 +63,6 @@ final class DataWorld {
     suite = "AccrueDataTests-\(UUID().uuidString)"
     defaults = try #require(UserDefaults(suiteName: suite))
     reminders = ReminderScheduler(notifications: notifications, setting: ReminderDeviceSetting(defaults: defaults, remindsByDefault: true), restartOn: [])
-    rates = AccrueRates(client: RecordingRatesClient(), setting: RatesDeviceSetting(defaults: defaults))
     insights = AccrueInsights(ai: AIServices.accrue(defaults: defaults), trustedClock: nil)
     exports = AccrueExports(directory: directory.appending(path: "Exports", directoryHint: .isDirectory))
   }
@@ -72,7 +70,7 @@ final class DataWorld {
   func deletion(location: (@Sendable () throws(AccrueVaultOpenError) -> AccrueVaultLocation)? = nil) -> AccrueVaultDeletion {
     let fixed = self.location
     return AccrueVaultDeletion(
-      vault: vault, sync: runtimes, reminders: reminders, insights: insights, rates: rates, closer: closer, location: location ?? { fixed }, defaults: defaults,
+      vault: vault, sync: runtimes, reminders: reminders, insights: insights, closer: closer, location: location ?? { fixed }, defaults: defaults,
       exports: exports
     ) { [weak self] in await self?.vaultChanged() }
   }

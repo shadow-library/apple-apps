@@ -23,16 +23,13 @@ struct OverviewView: View {
 
   var body: some View {
     MoneyLoadState(model.overview.state) { overview in
-      if let overview {
-        MoneyLoadState(model.period.state) { period in
-          if let period {
-            OverviewContent(model: model, savings: savings.value, presets: shownPresets, overview: overview, period: period)
-          } else {
-            OverviewNoCurrency()
-          }
+      MoneyLoadState(model.period.state) { period in
+        if let currency = model.currency(in: period.spend), let spend = period.spend.spend(in: currency) {
+          OverviewContent(model: model, savings: savings.value, presets: shownPresets, overview: overview, period: period, spend: spend)
+            .onChange(of: model.currency(in: period.spend), initial: true) { _, currency in model.show(currency, in: period.spend) }
+        } else {
+          NoBudgetsYet(identifier: MoneyAccessibilityID.overviewNoBudget, actionIdentifier: MoneyAccessibilityID.overviewAddBudget)
         }
-      } else {
-        OverviewNoCurrency()
       }
     }
     .navigationTitle(Text(AccrueDestination.overview.title))
@@ -43,7 +40,6 @@ struct OverviewView: View {
           NavigationLink(value: AccrueRoute.money(.newExpense)) {
             Label(title: { Text("Add Expense", tableName: "Money") }, icon: { Image(systemName: "plus") })
           }
-          .disabled(model.overview.state.value == .some(nil))
           .shadowBarItem()
           .accessibilityIdentifier(MoneyAccessibilityID.overviewAddExpense)
         }
@@ -72,26 +68,11 @@ struct OverviewView: View {
   }
 
   private var subtitle: Text {
-    guard !dynamicTypeSize.isAccessibilitySize, let period = model.period.state.value ?? nil else { return Text(verbatim: "") }
-    let name = MoneyLabels.periodName(period.range, period.period, today: period.today, locale: locale)
-    let spent = SpentTotal.all(period.spend, home: period.home).map { $0.text(locale: locale) }.joined(separator: " · ")
-    return Text("\(name) · \(spent)", tableName: "Money")
-  }
-}
-
-/// Before the vault has settings there is no home currency to total in.
-private struct OverviewNoCurrency: View {
-  var body: some View {
-    ShadowContentUnavailable(
-      Text("No home currency yet", tableName: "Money"), systemImage: "banknote",
-      message: Text("Money totals are kept in your home currency. Choose it in Settings, under Money.", tableName: "Money"),
-      identifier: MoneyAccessibilityID.overviewNoCurrency
-    ) {
-      NavigationLink(value: AccrueRoute.destination(.settings)) { Text("Open Settings", tableName: "Money") }
-        .buttonStyle(.borderedProminent)
-        .accessibilityIdentifier(MoneyAccessibilityID.overviewOpenSettings)
+    guard !dynamicTypeSize.isAccessibilitySize, let period = model.period.state.value, let spend = period.spend.spend(in: model.currency(in: period.spend)) else {
+      return Text(verbatim: "")
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    let name = MoneyLabels.periodName(period.range, period.period, today: period.today, locale: locale)
+    return Text("\(name) · \(MoneyText.formatted(spend.totalMinor, spend.currency, locale: locale))", tableName: "Money")
   }
 }
 
@@ -107,10 +88,12 @@ private struct OverviewContent: View {
   let presets: OverviewPresets?
   let overview: MoneyOverview
   let period: MoneyPeriod
+  let spend: CurrencySpend
   @Environment(\.locale) private var locale
 
   var body: some View {
-    let spend = period.spend
+    let currency = spend.currency
+    let subscriptions = overview.subscriptions(in: currency)
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if overview.unreadable > 0 {
@@ -120,32 +103,39 @@ private struct OverviewContent: View {
             identifier: MoneyAccessibilityID.overviewUnreadableNote
           )
         }
-        PeriodBar(model: model, period: period)
+        VStack(alignment: .leading, spacing: Spacing.space3) {
+          PeriodBar(model: model, period: period)
+          if period.spend.currencies.count > 1 {
+            CurrencyPicker(
+              currencies: period.spend.currencies.map(\.currency), selection: Binding(get: { currency }, set: { model.select($0) }),
+              identifier: MoneyAccessibilityID.overviewCurrency)
+          }
+        }
         ShadowStatisticGrid {
-          SpentStatistic(model: model, spend: spend, home: period.home)
+          SpentStatistic(period: period.spend, spend: spend)
           if let summary = BudgetSummary(period.budgets) {
             ShadowStatistic(Text("Budgets", tableName: "Money"), value: Text(verbatim: summary.value), caption: Text(verbatim: summary.caption))
               .accessibilityIdentifier(MoneyAccessibilityID.overviewBudgetsSummary)
           }
           ShadowStatistic(
-            Text("Subscriptions a month", tableName: "Money"), value: money(overview.subscriptions.monthlyMinor),
-            caption: Text(verbatim: MoneyNotes.subscriptions(overview, name: model.subscriptions.name(of:), locale: locale))
+            Text("Subscriptions a month", tableName: "Money"), value: money(subscriptions.monthlyMinor),
+            caption: Text(verbatim: MoneyNotes.subscriptions(overview, in: currency, name: model.subscriptions.name(of:), locale: locale))
           )
           .accessibilityIdentifier(MoneyAccessibilityID.overviewSubscriptionsMonthly)
           ShadowStatistic(
             Text("Average day", tableName: "Money"), value: money(spend.averagePerDayMinor),
-            caption: Text(verbatim: ([MoneyNotes.daysLogged(spend.daysLogged)] + MoneyNotes.leftOut(spend.spent.pending)).joined(separator: " · "))
+            caption: Text(verbatim: MoneyNotes.daysLogged(spend.daysLogged))
           )
           .accessibilityIdentifier(MoneyAccessibilityID.overviewAverageDay)
         }
         ShadowAdaptiveColumns(minColumnWidth: MoneyLayout.columnMinWidth) {
           DueChargesCard(model: model.subscriptions)
           if let presets { PresetsCard(presets: presets) }
-          BudgetsRail(model: model, budgets: period.budgets)
+          BudgetsRail(budgets: period.budgets)
           ExpensesCard(list: model.list)
-          BreakdownCard(model: model, spend: spend)
-          if let savings { SavingsGlanceCard(snapshot: savings) }
-          UpcomingCard(model: model.subscriptions, overview: overview)
+          BreakdownCard(period: period.spend, spend: spend)
+          if let savings, let pot = savings.overview.pot(in: currency) { SavingsGlanceCard(pot: pot, canAddGoal: savings.canAddGoal(in: currency)) }
+          UpcomingCard(model: model.subscriptions, currency: currency, activeCount: subscriptions.activeCount)
         }
       }
       .padding(Spacing.space4)
@@ -153,7 +143,7 @@ private struct OverviewContent: View {
   }
 
   private func money(_ minor: Int64) -> Text {
-    Text(verbatim: MoneyText.formatted(minor, overview.home, locale: locale)).monospacedDigit()
+    Text(verbatim: MoneyText.formatted(minor, spend.currency, locale: locale)).monospacedDigit()
   }
 }
 
@@ -213,55 +203,20 @@ private struct PeriodBar: View {
   }
 }
 
-/// One currency's spending in a period, as spent; the home currency's zero when nothing was.
-struct SpentTotal: Equatable, Identifiable {
-  let currency: CurrencyCode
-  let minor: Int64
-
-  var id: String { currency.code }
-
-  func text(locale: Locale) -> String {
-    MoneyText.formatted(minor, currency, locale: locale)
-  }
-
-  static func all(_ spend: RangeSpend, home: CurrencyCode) -> [SpentTotal] {
-    guard !spend.currencies.isEmpty else { return [SpentTotal(currency: home, minor: 0)] }
-    return spend.currencies.map { SpentTotal(currency: $0.currency, minor: $0.totalMinor) }
-  }
-}
-
-/// What a period spent, one exact total per currency, with the whole of it in the home currency on demand.
+/// What a period spent in the currency shown.
 private struct SpentStatistic: View {
-  @Bindable var model: OverviewModel
-  let spend: RangeSpend
-  let home: CurrencyCode
+  let period: RangeSpend
+  let spend: CurrencySpend
   @Environment(\.locale) private var locale
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space05) {
-      Text(verbatim: MoneyLabels.spentTitle(spend)).shadowFont(.footnote).fontWeight(.medium).foregroundStyle(ShadowColor.textSecondary)
-      ForEach(SpentTotal.all(spend, home: home)) { total in
-        Text(verbatim: total.text(locale: locale))
-          .shadowFont(.title).monospacedDigit().foregroundStyle(ShadowColor.textPrimary).lineLimit(1).minimumScaleFactor(0.6)
-          .accessibilityIdentifier(MoneyAccessibilityID.overviewSpentTotal(total.currency.code))
-      }
-      Text(verbatim: MoneyLabels.comparison(spend)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+      Text(verbatim: MoneyLabels.spentTitle(period)).shadowFont(.footnote).fontWeight(.medium).foregroundStyle(ShadowColor.textSecondary)
+      Text(verbatim: MoneyText.formatted(spend.totalMinor, spend.currency, locale: locale))
+        .shadowFont(.title).monospacedDigit().foregroundStyle(ShadowColor.textPrimary).lineLimit(1).minimumScaleFactor(0.6)
+        .accessibilityIdentifier(MoneyAccessibilityID.overviewSpentTotal(spend.currency.code))
+      Text(verbatim: MoneyLabels.comparison(spend.delta, in: period)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         .accessibilityIdentifier(MoneyAccessibilityID.overviewSpentComparison)
-      if spend.currencies.contains(where: { $0.currency != home }) {
-        Toggle(isOn: $model.showsSpentInHome) { Text("In \(home.code)", tableName: "Money") }
-          .shadowFont(.footnote)
-          .accessibilityLabel(Text("Show total in \(home.code)", tableName: "Money"))
-          .accessibilityIdentifier(MoneyAccessibilityID.overviewSpentHomeToggle)
-        if model.showsSpentInHome {
-          Text(verbatim: String(localized: "≈ \(MoneyText.formatted(spend.spent.totalMinor, home, locale: locale))", table: "Money"))
-            .shadowFont(.headline).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
-            .accessibilityIdentifier(MoneyAccessibilityID.overviewSpentHomeTotal)
-          if let note = MoneyNotes.pending(spend.spent.pending) {
-            Text(verbatim: note).shadowFont(.caption).foregroundStyle(ShadowColor.warningText).fixedSize(horizontal: false, vertical: true)
-              .accessibilityIdentifier(MoneyAccessibilityID.overviewPendingNote)
-          }
-        }
-      }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .shadowCard()
@@ -272,7 +227,6 @@ private struct SpentStatistic: View {
 
 /// The period's budgets: each one's standing while the period's month holds today, a past month's as it closed or was logged, and none for a past year.
 private struct BudgetsRail: View {
-  @Bindable var model: OverviewModel
   let budgets: PeriodBudgets
   @Environment(\.locale) private var locale
 
@@ -306,17 +260,7 @@ private struct BudgetsRail: View {
       Text("Some budgets can’t be read until Shadow Accrue is updated.", tableName: "Money").shadowFont(.caption).foregroundStyle(ShadowColor.warningText)
         .accessibilityIdentifier(MoneyAccessibilityID.overviewBudgetsUnreadable)
     }
-    if standings.offersConsolidated {
-      Toggle(isOn: $model.showsConsolidated) { Text("Add up in \(standings.home.code)", tableName: "Money") }
-        .accessibilityIdentifier(MoneyAccessibilityID.overviewConsolidatedToggle)
-    }
-    if model.showsConsolidated && standings.offersConsolidated {
-      ConsolidatedView(
-        content: ConsolidatedContent(standings.consolidated, locale: locale),
-        identifier: standings.consolidated.isApproximate ? MoneyAccessibilityID.overviewConsolidatedApproximate : MoneyAccessibilityID.overviewConsolidated)
-    } else {
-      ForEach(standings.shownOnRail) { standing in link(standing.id, BudgetRowContent(standing, locale: locale)) }
-    }
+    ForEach(standings.shownOnRail) { standing in link(standing.id, BudgetRowContent(standing, locale: locale)) }
   }
 
   private func link(_ id: UUID, _ content: BudgetRowContent) -> some View {
@@ -364,10 +308,10 @@ private struct ExpensesCard: View {
   }
 }
 
-/// The period's categories in one currency, exactly as spent, with a picker of the period's currencies when it spent in more than one.
+/// The period's categories in the currency shown.
 private struct BreakdownCard: View {
-  @Bindable var model: OverviewModel
-  let spend: RangeSpend
+  let period: RangeSpend
+  let spend: CurrencySpend
   @Environment(\.locale) private var locale
 
   var body: some View {
@@ -375,32 +319,22 @@ private struct BreakdownCard: View {
       NavigationLink(value: AccrueRoute.destination(.categories)) { Text("Manage Categories", tableName: "Money") }
         .accessibilityIdentifier(MoneyAccessibilityID.overviewCategoriesManage)
     } content: {
-      let shown = model.breakdown(of: spend)
-      if spend.breakdowns.count > 1, let shown {
-        Picker(selection: Binding(get: { shown.currency }, set: { model.breakdownCurrency = $0 })) {
-          ForEach(spend.breakdowns, id: \.currency) { breakdown in Text(verbatim: breakdown.currency.code).tag(breakdown.currency) }
-        } label: {
-          Text("Currency", tableName: "Money")
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .accessibilityIdentifier(MoneyAccessibilityID.overviewBreakdownCurrency)
-      }
-      if let shown {
-        ForEach(shown.categories, id: \.category) { slice in row(slice, currency: shown.currency) }
-      } else {
+      if spend.categories.isEmpty {
         MoneyProse(Text("Nothing logged in this range yet.", tableName: "Money"))
       }
+      ForEach(spend.categories, id: \.category) { slice in row(slice) }
     }
   }
 
-  private func row(_ slice: CategorySlice, currency: CurrencyCode) -> some View {
-    NavigationLink(value: AccrueRoute.money(.expenses(ExpenseListScope(filter: ExpenseFilter(dates: .span(spend.period), categories: [slice.category]))))) {
+  private func row(_ slice: CategorySlice) -> some View {
+    let currencies: Set<CurrencyCode> = period.currencies.count > 1 ? [spend.currency] : []
+    let filter = ExpenseFilter(dates: .span(period.period), currencies: currencies, categories: [slice.category])
+    return NavigationLink(value: AccrueRoute.money(.expenses(ExpenseListScope(filter: filter)))) {
       VStack(alignment: .leading, spacing: Spacing.space1) {
         HStack(alignment: .firstTextBaseline) {
           Text(verbatim: "\(MoneyLabels.categoryName(slice.category)) · \(slice.count.formatted())").shadowFont(.subheadline)
           Spacer()
-          Text(verbatim: MoneyText.formatted(slice.totalMinor, currency, locale: locale)).shadowFont(.subheadline).monospacedDigit()
+          Text(verbatim: MoneyText.formatted(slice.totalMinor, spend.currency, locale: locale)).shadowFont(.subheadline).monospacedDigit()
         }
         ProgressView(value: Double(slice.totalMinor > 0 ? max(slice.percentOfLargest, 2) : 0), total: 100).progressViewStyle(.shadowMeter)
           .accessibilityHidden(true)
@@ -419,7 +353,7 @@ private struct DueChargesCard: View {
   @Environment(\.locale) private var locale
 
   var body: some View {
-    let due = (model.overview.state.value ?? nil)?.awaitingConfirmation ?? []
+    let due = model.overview.state.value?.awaitingConfirmation ?? []
     if !due.isEmpty || model.failure != nil || model.notice != nil {
       MoneyCard(Text("Waiting for you", tableName: "Money"), identifier: MoneyAccessibilityID.overviewDueHeading) {
         if let failure = model.failure {
@@ -470,21 +404,21 @@ private struct DueChargesCard: View {
   }
 }
 
-/// The next few renewals, with the way to every subscription.
+/// The next few renewals in the currency shown, with the way to every subscription.
 private struct UpcomingCard: View {
   private static let shown = 3
 
   let model: SubscriptionsModel
-  let overview: MoneyOverview
-  @Environment(\.locale) private var locale
+  let currency: CurrencyCode
+  let activeCount: Int
 
   var body: some View {
     MoneyCard(Text("Coming up", tableName: "Money")) {
-      NavigationLink(value: AccrueRoute.destination(.subscriptions)) { Text("All \(overview.subscriptions.activeCount)", tableName: "Money") }
+      NavigationLink(value: AccrueRoute.destination(.subscriptions)) { Text("All \(activeCount)", tableName: "Money") }
         .accessibilityLabel(Text("All Subscriptions", tableName: "Money"))
         .accessibilityIdentifier(MoneyAccessibilityID.overviewSubscriptionsAll)
     } content: {
-      let upcoming = (model.overview.state.value ?? nil)?.upcoming ?? []
+      let upcoming = (model.overview.state.value?.upcoming ?? []).filter { $0.amount.currency == currency }
       if upcoming.isEmpty {
         MoneyProse(Text("Nothing renews in the next month.", tableName: "Money"))
       }

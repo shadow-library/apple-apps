@@ -23,7 +23,7 @@ struct AccountDaysTests {
 
   private func context(zone: String? = "UTC") async throws -> AccrueScreenContext {
     let context = try AccrueScreenContext.inMemory(clock: clock.accrue(deviceZone: TestClock.berlin))
-    let settings = AccountSettingsRecord(defaultCurrency: MoneyFixture.euro, enabledCurrencies: [MoneyFixture.euro], timeZone: zone)
+    let settings = AccountSettingsRecord(timeZone: zone)
     try await context.writer.write { _, transaction in _ = try settings.create(in: &transaction) }
     return context
   }
@@ -67,15 +67,15 @@ struct AccountDaysTests {
     #expect(waited.values == [1, 2, 3].map { TestClock.date(day: $0, minute: 0) })
   }
 
-  @Test("should follow the account to its new zone's day and midnight, and say nothing when another setting changes")
+  @Test("should follow the account to its new zone's day and midnight, and say nothing when something else is written")
   func followsTheZone() async throws {
     let context = try await context()
     let observing = observe(context.store)
     defer { observing.cancel() }
     try await TestClock.until("today") { waits.deadlines.count == 1 && days.values.count == 1 }
 
-    _ = try await context.writer.write { _, transaction in
-      try AccountSettingsRecord.edit(AccrueKey.accountSettings.ref, in: &transaction) { $0.enabledCurrencies = [MoneyFixture.euro, MoneyFixture.krone] }
+    try await context.writer.write { moment, transaction in
+      _ = try BudgetEdits.create(BudgetDraft(currency: MoneyFixture.euro, period: .monthly), id: MoneyFixture.main, today: moment.today, in: &transaction)
     }
     try await MoneyFixture.setZone(context, Self.kiritimati)
 

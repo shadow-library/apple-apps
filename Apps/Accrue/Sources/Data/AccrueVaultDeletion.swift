@@ -52,7 +52,6 @@ final class AccrueVaultDeletion {
   @ObservationIgnored private let sync: SyncRuntimes
   @ObservationIgnored private let reminders: ReminderScheduler
   @ObservationIgnored private let insights: AccrueInsights
-  @ObservationIgnored private let rates: AccrueRates?
   @ObservationIgnored private let closer: BudgetPeriodCloser?
   @ObservationIgnored private let location: @Sendable () throws(AccrueVaultOpenError) -> AccrueVaultLocation
   @ObservationIgnored private let defaults: AccrueDeviceDefaults
@@ -61,7 +60,7 @@ final class AccrueVaultDeletion {
   @ObservationIgnored private var running: Task<Result<Void, VaultDeletionError>, Never>?
 
   init(
-    vault: AccrueVaultModel, sync: SyncRuntimes, reminders: ReminderScheduler, insights: AccrueInsights, rates: AccrueRates? = nil, closer: BudgetPeriodCloser? = nil,
+    vault: AccrueVaultModel, sync: SyncRuntimes, reminders: ReminderScheduler, insights: AccrueInsights, closer: BudgetPeriodCloser? = nil,
     location: @escaping @Sendable () throws(AccrueVaultOpenError) -> AccrueVaultLocation = AccrueVaultOpener.appLocation,
     defaults: UserDefaults = AccrueDeviceDefaults.suite, exports: AccrueExports = .live, vaultChanged: @escaping @MainActor () async -> Void
   ) {
@@ -69,7 +68,6 @@ final class AccrueVaultDeletion {
     self.sync = sync
     self.reminders = reminders
     self.insights = insights
-    self.rates = rates
     self.closer = closer
     self.location = location
     self.defaults = AccrueDeviceDefaults(defaults: defaults)
@@ -105,7 +103,6 @@ final class AccrueVaultDeletion {
     await sync.shutDown()
     reminders.withdrawAll()
     await insights.follow(nil)
-    rates?.follow(nil)
     await closer?.stop()
     do {
       let exports = exports
@@ -120,7 +117,6 @@ final class AccrueVaultDeletion {
       notice = .incomplete(code: error.code)
     }
     reminders.deviceSettingCleared()
-    rates?.deviceSettingCleared()
     await vaultChanged()
     return .success(())
   }

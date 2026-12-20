@@ -5,14 +5,15 @@ import ShadowAppShell
 import ShadowCore
 import ShadowStore
 
-/// Creates a savings goal or edits one: its name, symbol, target in the home currency read through `AmountInput`, and an optional target date. A bought
-/// or set-aside goal keeps its target and date. Writes go only through `GoalEdits`, which refuses as the plan says.
+/// Creates a savings goal or edits one: its name, symbol, currency (chosen once), target read through `AmountInput`, and an optional target date. A
+/// bought or set-aside goal keeps its target and date. Writes go only through `GoalEdits`, which refuses as the plan says.
 @MainActor
 @Observable
 final class GoalForm {
   let editing: SavingsGoalRecord?
-  /// The goal's own currency when editing (the home one unless two devices disagreed on it), the home currency otherwise.
-  let currency: CurrencyCode
+  /// The currencies to choose from; only the goal's own when editing.
+  let currencies: [CurrencyCode]
+  var currency: CurrencyCode
   let today: LocalDate
   let format: AmountFormat
   let locale: Locale
@@ -26,9 +27,18 @@ final class GoalForm {
   @ObservationIgnored private let opening: GoalDraft?
   @ObservationIgnored private let context: AccrueScreenContext
 
-  init(editing goal: SavingsGoalRecord? = nil, home: CurrencyCode, today: LocalDate, context: AccrueScreenContext, locale: Locale) {
+  convenience init(currency: CurrencyCode, from currencies: [CurrencyCode], today: LocalDate, context: AccrueScreenContext, locale: Locale) {
+    self.init(goal: nil, currency: currency, currencies: currencies, today: today, context: context, locale: locale)
+  }
+
+  convenience init(editing goal: SavingsGoalRecord, today: LocalDate, context: AccrueScreenContext, locale: Locale) {
+    self.init(goal: goal, currency: goal.currency, currencies: [goal.currency], today: today, context: context, locale: locale)
+  }
+
+  private init(goal: SavingsGoalRecord?, currency: CurrencyCode, currencies: [CurrencyCode], today: LocalDate, context: AccrueScreenContext, locale: Locale) {
     editing = goal
-    currency = goal?.currency ?? home
+    self.currency = currency
+    self.currencies = currencies
     self.today = today
     self.context = context
     self.locale = locale
@@ -65,7 +75,7 @@ final class GoalForm {
 
   var draft: GoalDraft? {
     guard case .success(let minor) = target else { return nil }
-    return GoalDraft(name: name, symbol: symbol, targetMinor: minor, targetDate: hasTargetDate ? targetDate : nil)
+    return GoalDraft(name: name, symbol: symbol, targetMinor: minor, currency: currency, targetDate: hasTargetDate ? targetDate : nil)
   }
 
   var hasChanges: Bool {

@@ -58,11 +58,16 @@ struct AccrueDemoTests {
   func shouldNeverTouchTheOwnersVault() async throws {
     defer { try? FileManager.default.removeItem(at: root) }
     let owner = try await owner()
+    try await AccrueScreenContext(owner).writer.write { moment, transaction in
+      _ = try BudgetEdits.create(BudgetDraft(currency: MoneyFixture.euro, period: .monthly), id: MoneyFixture.main, today: moment.today, in: &transaction)
+    }
     try await MoneyFixture.expense(AccrueScreenContext(owner), 1_840, merchant: "The owner's lighthouse")
     let before = try snapshot(ownerDirectory)
 
     let (session, _, opened) = try await entered()
-    try await MoneyFixture.expense(AccrueScreenContext(opened), 500, merchant: "The demo's harbour")
+    let demo = AccrueScreenContext(opened)
+    let currency = try #require(try await MoneyFixture.options(demo).budgets.currencies.first)
+    try await MoneyFixture.expense(demo, 500, currency, merchant: "The demo's harbour")
     try await grant(InsightConsent.call, in: opened.store)
     try await grant(ReceiptStructuring.consent, in: opened.store)
     await session.leave()
@@ -218,7 +223,7 @@ struct AccrueWindowRuntimesTests {
     await windows.demo.enter()
     let demo = try #require(windows.demo.active)
     #expect(windows.isDemo && windows.active.vault === demo.vault)
-    #expect(windows.active.closer == nil && windows.active.rates == nil, "the demo closes no period and fetches no rate")
+    #expect(windows.active.closer == nil, "the demo closes no period")
     await windows.activeVaultChanged()
     let demoVault = try #require(demo.vault.opened)
 

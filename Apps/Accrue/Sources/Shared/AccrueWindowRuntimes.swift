@@ -1,18 +1,16 @@
 import ShadowAppShell
 import SwiftUI
 
-/// One vault and what serves its screens: its AI services, sync, insights and, for the owner's vault only, exchange rates and budget closes.
+/// One vault and what serves its screens: its AI services, sync, insights and, for the owner's vault only, budget closes.
 @MainActor
 struct AccrueRuntimeSet {
   let vault: AccrueVaultModel
   let ai: AIServices
   let sync: SyncRuntimes
   let insights: AccrueInsights
-  var rates: AccrueRates?
   var closer: BudgetPeriodCloser?
 
   func phaseChanged(_ phase: ScenePhase) async {
-    rates?.phaseChanged(isActive: phase == .active)
     closer?.phaseChanged(isActive: phase == .active)
     async let syncing: Void = sync.phaseChanged(phase)
     async let asking: Void = insights.phaseChanged(isActive: phase == .active)

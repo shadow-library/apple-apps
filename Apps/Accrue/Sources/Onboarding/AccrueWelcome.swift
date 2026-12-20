@@ -26,7 +26,7 @@ struct AccrueWelcome<Actions: View>: View {
       features: [
         ShadowWelcomeFeature(
           id: "expenses", systemImage: "creditcard", title: Text("Log what you spend", tableName: "Onboarding"),
-          message: Text("One tap for what you buy often, a photo for a receipt, and any currency you travel with.", tableName: "Onboarding")),
+          message: Text("One tap for what you buy often, a photo for a receipt, and a budget for each currency you bank in.", tableName: "Onboarding")),
         ShadowWelcomeFeature(
           id: "budgets", systemImage: "chart.pie", title: Text("See the month before it ends", tableName: "Onboarding"),
           message: Text("Budgets show your pace, and subscriptions say what is due next.", tableName: "Onboarding")),

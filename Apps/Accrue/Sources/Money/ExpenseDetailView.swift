@@ -125,14 +125,6 @@ struct ExpenseDetailView: View {
         ShadowAdaptiveColumns(minColumnWidth: MoneyLayout.columnMinWidth) {
           summary(expense)
           details(expense)
-          if case .converted = model.inBudget?.amount {
-            MoneyCard(Text("The rate does not move", tableName: "Money")) {
-              MoneyProse(
-                Text(
-                  "A foreign expense keeps the amount you entered and the rate it converts at. Reports convert with that rate for good — a past month never re-prices itself.",
-                  tableName: "Money"))
-            }
-          }
           history
         }
       }
@@ -147,8 +139,8 @@ struct ExpenseDetailView: View {
       Text(verbatim: typed).shadowFont(.largeTitle).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
         .accessibilityLabel(Text(verbatim: MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)))
         .accessibilityIdentifier(MoneyAccessibilityID.expenseSummary)
-      if let inBudget = model.inBudget {
-        MoneyProse(Text(verbatim: rateLine(expense, typed: typed, in: inBudget))).accessibilityIdentifier(MoneyAccessibilityID.expenseRateLine)
+      if model.isUnbudgeted {
+        MoneyProse(Text(verbatim: BudgetCopy.missingBudget(expense.currency))).accessibilityIdentifier(MoneyAccessibilityID.expenseUnbudgeted)
       }
       if let refund = model.refund {
         ShadowBadge(Text(verbatim: RefundLabels.badge(refund, currency: expense.currency, locale: locale)), systemImage: "arrow.uturn.backward")
@@ -159,15 +151,6 @@ struct ExpenseDetailView: View {
         } else {
           MoneyProse(Text("The amount was edited after the refund.", tableName: "Money")).accessibilityIdentifier(MoneyAccessibilityID.expenseRefundNote)
         }
-      }
-      if model.offersRateEntry(today: model.deviceToday) {
-        Button {
-          isEditing = true
-        } label: {
-          Label(title: { Text("Enter the Rate", tableName: "Money") }, icon: { Image(systemName: "arrow.left.arrow.right") })
-        }
-        .buttonStyle(.bordered)
-        .accessibilityIdentifier(MoneyAccessibilityID.expenseEnterRate)
       }
       ShadowFlowLayout {
         ShadowTag(Text(verbatim: model.categoryName(expense.category)), systemImage: MoneyLabels.categorySymbol(expense.category), identifier: MoneyAccessibilityID.expenseCategory)
@@ -208,23 +191,11 @@ struct ExpenseDetailView: View {
       }
       .accessibilityIdentifier(MoneyAccessibilityID.expenseLogged)
       LabeledContent {
-        Text(verbatim: MoneyText.formatted(expense.amountMinor, expense.currency, locale: locale)).monospacedDigit()
+        if let assignment = model.assignment { Text(verbatim: model.budgetName(assignment.budget)) } else { Text(verbatim: "—") }
       } label: {
-        Text("Amount as entered", tableName: "Money")
+        Text("Budget", tableName: "Money")
       }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(Text("Amount as entered", tableName: "Money"))
-      .accessibilityValue(Text(verbatim: MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)))
-      .accessibilityAddTraits(.isStaticText)
-      .accessibilityIdentifier(MoneyAccessibilityID.expenseAmount)
-      if let inBudget = model.inBudget {
-        LabeledContent {
-          Text(verbatim: counted(expense, in: inBudget))
-        } label: {
-          Text("In \(model.budgetName(inBudget.budget))", tableName: "Money")
-        }
-        .accessibilityIdentifier(MoneyAccessibilityID.expenseConverted)
-      }
+      .accessibilityIdentifier(MoneyAccessibilityID.expenseBudget)
     }
   }
 
@@ -270,47 +241,6 @@ struct ExpenseDetailView: View {
         }
         .accessibilityIdentifier(MoneyAccessibilityID.expenseBack)
       }
-    }
-  }
-
-  private func rateLine(_ expense: ExpenseRecord, typed: String, in inBudget: ExpenseInBudget) -> String {
-    let budget = model.budgetName(inBudget.budget)
-    let day = MoneyDates.text(expense.occurredOn, locale: locale)
-    switch inBudget.amount {
-    case .converted(let minor):
-      let counted = MoneyText.formatted(minor, inBudget.currency, locale: locale)
-      guard let rate = model.rate, inBudget.currency == model.home else { return String(localized: "\(typed) counts as \(counted) in \(budget).", table: "Money") }
-      let rateText = MoneyText.rate(rate, locale: locale)
-      if model.isManualRate { return String(localized: "\(typed) counts as \(counted) in \(budget) at \(rateText), the rate you entered.", table: "Money") }
-      let rateDay = MoneyDates.text(expense.rate?.date ?? expense.occurredOn, locale: locale)
-      return String(localized: "\(typed) counts as \(counted) in \(budget) at \(rateText), the rate on \(rateDay).", table: "Money")
-    case .estimated(let minor):
-      let estimate = MoneyText.formatted(minor, inBudget.currency, locale: locale)
-      return String(localized: "\(typed) is about \(estimate) in \(budget) at the latest published rate.", table: "Money") + " " + publication(of: expense, day: day)
-    case .awaitingRate:
-      return String(localized: "\(typed) counts in \(budget) in \(inBudget.currency.code).", table: "Money") + " " + publication(of: expense, day: day)
-    case .unconvertible:
-      return String(localized: "\(typed) can’t be converted to \(inBudget.currency.code) for \(budget).", table: "Money")
-    }
-  }
-
-  /// When the day's rate should come: the bank publishes a working day's in the afternoon in Frankfurt.
-  private func publication(of expense: ExpenseRecord, day: String) -> String {
-    guard let published = FrankfurterRatesClient.publication(of: expense.occurredOn), published > model.context.clock.now() else {
-      return String(localized: "The final amount follows once the rate for \(day) is published.", table: "Money")
-    }
-    let time = published.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
-    return String(localized: "The final amount follows once the rate for \(day) is published, around \(time).", table: "Money")
-  }
-
-  private func counted(_ expense: ExpenseRecord, in inBudget: ExpenseInBudget) -> String {
-    switch inBudget.amount {
-    case .converted(let minor) where model.isManualRate:
-      return String(localized: "\(MoneyText.formatted(minor, inBudget.currency, locale: locale)) · at the rate you entered", table: "Money")
-    case .converted(let minor): return MoneyText.formatted(minor, inBudget.currency, locale: locale)
-    case .estimated(let minor): return String(localized: "About \(MoneyText.formatted(minor, inBudget.currency, locale: locale)) until the rate is published", table: "Money")
-    case .awaitingRate: return String(localized: "Waiting for the rate for \(MoneyDates.text(expense.occurredOn, locale: locale))", table: "Money")
-    case .unconvertible: return String(localized: "Can’t be converted to \(inBudget.currency.code).", table: "Money")
     }
   }
 

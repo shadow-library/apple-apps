@@ -103,38 +103,23 @@ private struct SettingsMoneySection: View {
         )
         .accessibilityIdentifier(SettingsAccessibilityID.moneyUnreadable)
       }
-      homeCurrency
-      if let account = model.account {
-        NavigationLink(value: AccrueRoute.settings(.currencies)) {
-          LabeledContent {
-            Text(verbatim: account.enabledCurrencies.map(\.code).joined(separator: ", "))
-          } label: {
-            Text("Currencies", tableName: "Settings")
-          }
-        }
-        .accessibilityLabel(Text("Currencies", tableName: "Settings"))
-        .accessibilityValue(Text(verbatim: account.enabledCurrencies.map(\.code).joined(separator: ", ")))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier(SettingsAccessibilityID.moneyCurrencies)
-        SettingsFailureRow(error: model.failure(for: .currencies), id: SettingsAccessibilityID.failureCurrencies)
-        timeZone(account)
-      }
-      SettingsRatesRow()
+      if snapshot != .unreadable { timeZone }
     } header: {
       Text("Money", tableName: "Settings").foregroundStyle(ShadowColor.textSecondary)
     } footer: {
       Text(
-        "Your home currency is fixed when you set up, so the totals in your history stay comparable. Spend in another currency keeps its own and converts to this one.",
+        "You log expenses in the currencies you have budgets in. To use another one, add a budget for it.",
         tableName: "Settings"
       ).listFooter()
     }
   }
 
   @ViewBuilder
-  private func timeZone(_ account: AccountSettingsRecord) -> some View {
-    let zone = Text(verbatim: SettingsCopy.zone(account.timeZone ?? model.deviceZone))
+  private var timeZone: some View {
+    let chosen = snapshot.record?.timeZone
+    let zone = Text(verbatim: SettingsCopy.zone(chosen ?? model.deviceZone))
     let help =
-      account.timeZone == nil
+      chosen == nil
       ? Text("Not set yet, so your days follow this device’s time zone until you choose one.", tableName: "Settings")
       : Text("Decides which day an expense falls on. Travel does not move it unless you change it here.", tableName: "Settings")
     NavigationLink(value: AccrueRoute.settings(.timeZone)) {
@@ -154,47 +139,6 @@ private struct SettingsMoneySection: View {
     .accessibilityIdentifier(SettingsAccessibilityID.moneyTimeZone)
     SettingsFailureRow(error: model.failure(for: .timeZone), id: SettingsAccessibilityID.failureTimeZone)
   }
-
-  @ViewBuilder
-  private var homeCurrency: some View {
-    switch snapshot {
-    case .set(let account):
-      LabeledContent {
-        Text(verbatim: SettingsCurrencies.label(account.defaultCurrency))
-      } label: {
-        Text("Home currency", tableName: "Settings")
-      }
-      .accessibilityIdentifier(SettingsAccessibilityID.moneyHomeCurrency)
-    case .unset:
-      HomeCurrencyPicker(isSaving: model.saving.contains(.homeCurrency)) { code in Task { await model.setHomeCurrency(code) } }
-        .accessibilityIdentifier(SettingsAccessibilityID.moneyHomeCurrency)
-      SettingsFailureRow(error: model.failure(for: .homeCurrency), id: SettingsAccessibilityID.failureHomeCurrency)
-    case .unreadable:
-      EmptyView()
-    }
-  }
-}
-
-/// "Fetch exchange rates", for the owner's vault only: the demo has no `AccrueRates`.
-private struct SettingsRatesRow: View {
-  @Environment(AccrueRates.self) private var rates: AccrueRates?
-
-  var body: some View {
-    if let rates {
-      Toggle(isOn: Binding(get: { rates.isFetching }, set: { rates.setFetching($0) })) {
-        VStack(alignment: .leading, spacing: Spacing.space1) {
-          Text("Fetch exchange rates", tableName: "Settings")
-          Text(
-            "Asks Frankfurter for the European Central Bank’s daily rate of each currency you spend in, sending only the currencies and the date. A rate you enter on an expense is never replaced. This choice is kept on this device.",
-            tableName: "Settings"
-          )
-          .shadowFont(.footnote)
-          .foregroundStyle(ShadowColor.textSecondary)
-        }
-      }
-      .accessibilityIdentifier(SettingsAccessibilityID.moneyFetchRates)
-    }
-  }
 }
 
 private struct SettingsUnknownZone: View {
@@ -207,27 +151,6 @@ private struct SettingsUnknownZone: View {
       intent: .neutral, systemImage: "globe"
     )
     .accessibilityIdentifier(SettingsAccessibilityID.moneyUnknownZone)
-  }
-}
-
-/// The home currency of a vault without settings, chosen once.
-struct HomeCurrencyPicker: View {
-  let isSaving: Bool
-  let choose: (CurrencyCode) -> Void
-
-  var body: some View {
-    Picker(selection: Binding(get: { CurrencyCode?.none }, set: { code in if let code { choose(code) } })) {
-      Text("Choose…", tableName: "Settings").tag(CurrencyCode?.none)
-      ForEach(SettingsCurrencies.supported, id: \.self) { code in Text(verbatim: SettingsCurrencies.label(code)).tag(Optional(code)) }
-    } label: {
-      VStack(alignment: .leading, spacing: Spacing.space1) {
-        Text("Home currency", tableName: "Settings")
-        Text("Choose it once to start your budgets. It stays fixed afterwards.", tableName: "Settings")
-          .shadowFont(.footnote)
-          .foregroundStyle(ShadowColor.textSecondary)
-      }
-    }
-    .disabled(isSaving)
   }
 }
 

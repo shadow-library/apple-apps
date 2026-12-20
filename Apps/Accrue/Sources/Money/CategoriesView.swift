@@ -52,7 +52,7 @@ struct CategoriesView: View {
           MoneyCard(Text("Archive safely", tableName: "Money")) {
             MoneyProse(Text("Archiving hides a category from new entries. Its past expenses keep it, and your totals keep counting them.", tableName: "Money"))
           }
-          if let uncategorised = overview.uncategorised, uncategorised.count > 0 {
+          if let uncategorised = MoneyBook.uncategorised, model.count(of: uncategorised) > 0 {
             MoneyCard(Text("Uncategorized", tableName: "Money")) {
               MoneyProse(Text(verbatim: uncategorisedText(uncategorised)))
               NavigationLink(value: AccrueRoute.money(.expenses(uncategorisedScope(uncategorised)))) { Text("Categorize Now", tableName: "Money") }
@@ -67,11 +67,9 @@ struct CategoriesView: View {
   }
 
   private func row(_ entry: CategoryEntry) -> some View {
-    let slice = model.slice(of: entry.key)
     let name = MoneyLabels.categoryName(entry.key, label: entry.label)
-    let count = String(localized: "\(slice?.count ?? 0) this month", table: "Money")
-    let pending = slice.map { MoneyNotes.leftOut($0.pending) } ?? []
-    let meta = ([MoneyLabels.categoryHint(entry.key), count].compactMap(\.self) + pending).joined(separator: " · ")
+    let count = String(localized: "\(model.count(of: entry.key)) this month", table: "Money")
+    let meta = [MoneyLabels.categoryHint(entry.key), count].compactMap(\.self).joined(separator: " · ")
     let caption = [entry.isArchived ? String(localized: "Archived", table: "Money") : nil, CategoryCopy.essential(entry)].compactMap(\.self)
     return ShadowListRow(
       title: Text(verbatim: name), subtitle: Text(verbatim: meta), caption: caption.isEmpty ? nil : Text(verbatim: caption.joined(separator: " · "))
@@ -79,7 +77,9 @@ struct CategoriesView: View {
       ShadowSymbolTile(systemImage: MoneyLabels.categorySymbol(entry.key), tint: entry.isArchived ? .neutral : .accent)
     } trailing: {
       HStack(spacing: Spacing.space2) {
-        Text(verbatim: model.amount(of: slice, locale: locale)).shadowFont(.subheadline).monospacedDigit()
+        VStack(alignment: .trailing, spacing: Spacing.space05) {
+          ForEach(model.amounts(of: entry.key, locale: locale), id: \.self) { amount in Text(verbatim: amount).shadowFont(.subheadline).monospacedDigit() }
+        }
         if !entry.isPermanent || CategoryCopy.offersEssential(entry) {
           Menu {
             if CategoryCopy.offersEssential(entry) {
@@ -118,15 +118,15 @@ struct CategoriesView: View {
     .accessibilityIdentifier(MoneyAccessibilityID.categoryRowEssentialState(entry.key.key, CategoryCopy.essentialState(entry)))
   }
 
-  private func uncategorisedScope(_ slice: CategorySlice) -> ExpenseListScope {
+  private func uncategorisedScope(_ key: CategoryKey) -> ExpenseListScope {
     let month = model.overview.state.value?.month.map(ExpenseDates.span) ?? .any
-    return ExpenseListScope(filter: ExpenseFilter(dates: month, categories: [slice.category]))
+    return ExpenseListScope(filter: ExpenseFilter(dates: month, categories: [key]))
   }
 
-  private func uncategorisedText(_ slice: CategorySlice) -> String {
-    let total = model.amount(of: slice, locale: locale)
+  private func uncategorisedText(_ key: CategoryKey) -> String {
+    let total = model.amounts(of: key, locale: locale).formatted(.list(type: .and).locale(locale))
     return String(
-      localized: "\(slice.count) expenses, \(total) this month. Categorizing them takes about twenty seconds.", table: "Money")
+      localized: "\(model.count(of: key)) expenses, \(total) this month. Categorizing them takes about twenty seconds.", table: "Money")
   }
 }
 

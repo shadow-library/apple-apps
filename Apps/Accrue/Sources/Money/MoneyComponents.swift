@@ -90,8 +90,8 @@ struct ExpenseRowContent: Equatable {
   let symbol: String
   let date: String
   let amount: String
-  let secondary: String?
-  let isRatePending: Bool
+  /// Said only when no budget counts the expense.
+  let warning: String?
   let hasReceipt: Bool
   let refund: String?
   let spoken: String
@@ -105,23 +105,10 @@ struct ExpenseRowContent: Equatable {
     hasReceipt = expense.receipt != nil
     refund = row.refund.map { RefundLabels.badge($0, currency: expense.currency, locale: locale) }
     amount = MoneyText.formatted(expense.amountMinor, expense.currency, locale: locale)
-    switch row.inBudget?.amount {
-    case nil, .converted:
-      secondary = nil
-      isRatePending = false
-    case .estimated(let minor):
-      secondary = String(localized: "≈ \(MoneyText.formatted(minor, row.inBudget?.currency ?? expense.currency, locale: locale))", table: "Money")
-      isRatePending = false
-    case .awaitingRate:
-      secondary = String(localized: "Rate pending", table: "Money")
-      isRatePending = true
-    case .unconvertible:
-      secondary = String(localized: "Can’t be converted", table: "Money")
-      isRatePending = false
-    }
+    warning = row.budget == nil ? String(localized: "In no budget", table: "Money") : nil
     let spokenAmount = MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)
     let receiptNote = hasReceipt ? String(localized: "Receipt attached", table: "Money") : nil
-    spoken = [title, title == category ? nil : category, date, spokenAmount, refund, secondary, receiptNote].compactMap(\.self).joined(separator: ", ")
+    spoken = [title, title == category ? nil : category, date, spokenAmount, refund, warning, receiptNote].compactMap(\.self).joined(separator: ", ")
   }
 }
 
@@ -147,9 +134,8 @@ struct ExpenseRowView: View {
           if let refund = content.refund {
             ShadowBadge(Text(verbatim: refund))
           }
-          if let secondary = content.secondary {
-            Text(verbatim: secondary).shadowFont(.caption).monospacedDigit()
-              .foregroundStyle(content.isRatePending ? ShadowColor.warningText : ShadowColor.textSecondary)
+          if let warning = content.warning {
+            Text(verbatim: warning).shadowFont(.caption).foregroundStyle(ShadowColor.warningText)
           }
         }
       }
@@ -171,9 +157,8 @@ struct ExpenseRowView: View {
       if let refund = content.refund {
         ShadowBadge(Text(verbatim: refund))
       }
-      if let secondary = content.secondary {
-        Text(verbatim: secondary).shadowFont(.subheadline).monospacedDigit()
-          .foregroundStyle(content.isRatePending ? ShadowColor.warningText : ShadowColor.textSecondary)
+      if let warning = content.warning {
+        Text(verbatim: warning).shadowFont(.subheadline).foregroundStyle(ShadowColor.warningText)
       }
     }
     .padding(.vertical, Spacing.space2)
@@ -216,6 +201,33 @@ struct LocalDatePicker: View {
     let lower = earliest.map(MoneyDates.pickerDate) ?? .distantPast
     let upper = latest.map(MoneyDates.pickerDate) ?? .distantFuture
     return min(lower, upper)...max(lower, upper)
+  }
+}
+
+/// Switches a screen between the currencies the owner has money in: segments while they are few, a menu once they are not.
+struct CurrencyPicker: View {
+  private static let mostSegments = 4
+
+  let currencies: [CurrencyCode]
+  @Binding var selection: CurrencyCode
+  let identifier: String
+
+  var body: some View {
+    if currencies.count <= Self.mostSegments {
+      picker.pickerStyle(.segmented)
+    } else {
+      picker.pickerStyle(.menu)
+    }
+  }
+
+  private var picker: some View {
+    Picker(selection: $selection) {
+      ForEach(currencies, id: \.self) { currency in Text(verbatim: currency.code).tag(currency) }
+    } label: {
+      Text("Currency", tableName: "Money")
+    }
+    .labelsHidden()
+    .accessibilityIdentifier(identifier)
   }
 }
 

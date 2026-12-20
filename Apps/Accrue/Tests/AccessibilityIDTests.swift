@@ -8,6 +8,7 @@ struct AccessibilityIDTests {
   private static let areas: [(type: String, area: String, fixed: [String])] = [
     ("AskAccessibilityID", "ask", AskAccessibilityID.fixed),
     ("DataAccessibilityID", "data", DataAccessibilityID.fixed),
+    ("ImportAccessibilityID", "import", ImportAccessibilityID.fixed),
     ("MoneyAccessibilityID", "money", MoneyAccessibilityID.fixed),
     ("NavigationAccessibilityID", "navigation", NavigationAccessibilityID.fixed),
     ("OnboardingAccessibilityID", "onboarding", OnboardingAccessibilityID.fixed),
@@ -29,8 +30,8 @@ struct AccessibilityIDTests {
       DataAccessibilityID.deleteAcknowledge("permanent"), DataAccessibilityID.contentsItem("closedPeriods"),
       NavigationAccessibilityID.tab("overview"), NavigationAccessibilityID.sidebarRow("subscriptions"), NavigationAccessibilityID.toolbarLink("settings"),
       NavigationAccessibilityID.quickAddPreset(uuid),
-      OnboardingAccessibilityID.currencyOther("EUR"),
-      SettingsAccessibilityID.currenciesToggle("EUR"), SettingsAccessibilityID.timeZoneRow("Europe/Berlin"),
+      ImportAccessibilityID.reviewTotal("EUR"), ImportAccessibilityID.reviewBudget("EUR"),
+      SettingsAccessibilityID.timeZoneRow("Europe/Berlin"),
     ] + sampleIDs.flatMap { MoneyAccessibilityID.rows(id: $0) } + sampleKeys.flatMap { MoneyAccessibilityID.rows(key: $0) }
     + sampleKeys.flatMap { key in ["essential", "not-essential"].map { MoneyAccessibilityID.categoryRowEssentialState(key, $0) } }
 

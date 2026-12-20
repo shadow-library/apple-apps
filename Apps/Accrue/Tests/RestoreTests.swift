@@ -144,7 +144,7 @@ struct RestoreTests {
     await model.refresh()
     await model.picked(.success(archive.url))
     let euro = try #require(CurrencyCode("EUR"))
-    let budget = BudgetRecord(id: HomeBudget.id, currency: euro, period: .monthly, createdOn: DataWorld.day)
+    let budget = BudgetRecord(id: MoneyFixture.main, currency: euro, period: .monthly, createdOn: DataWorld.day)
     try await restored.store.write { transaction in _ = try budget.create(in: &transaction) }
     let before = try await VaultContents.read(restored.store)
 

@@ -31,12 +31,6 @@ struct MoneyFormatTests {
     }
   }
 
-  @Test("should show a rate's exact digits with the locale's decimal separator")
-  func formatsRates() throws {
-    #expect(MoneyText.rate(try #require(DecimalText("0.0862")), locale: MoneyFixture.german) == "0,0862")
-    #expect(MoneyText.rate(try #require(DecimalText("1234.12345678")), locale: MoneyFixture.english) == "1234.12345678")
-  }
-
   @Test("should round a change to a whole percentage, halves up")
   func roundsPercentages() throws {
     #expect(MoneyText.percent(try #require(SpendDelta.fraction(current: 201, previous: 200))) == 1)

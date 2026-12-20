@@ -37,7 +37,7 @@ struct SavingsDrawTests {
     let form = try await world.form()
     form.amountText = "50"
     form.fromSavingsText = "50"
-    #expect(form.savingsNotes(locale: W.english).first == "Only a one-off can be paid from savings: in Home, €200.00 or more.")
+    #expect(form.savingsNotes(locale: W.english).first == "Only a one-off can be paid from savings: in \(BudgetCopy.monthlyName(MoneyFixture.euro)), €200.00 or more.")
     #expect(form.savingsNotes(locale: W.english).contains("Available to draw: €1,400.00"))
     #expect(await form.save() == nil)
     let threshold = MoneyText.formatted(W.oneOff, MoneyFixture.euro, locale: current)
@@ -68,16 +68,19 @@ struct SavingsDrawTests {
     #expect(form.failure?.headline == String(localized: "This goal can be bought from \(day), a few days after it was made.", table: "Writing"))
   }
 
-  @Test("should say a draw in another currency waits for its rate")
-  func waitsForARate() async throws {
+  @Test("should draw only on the savings kept in the expense's currency")
+  func drawsOnItsOwnCurrency() async throws {
     let world = try await W()
+    try await BudgetFixture.create(world.context, BudgetDraft(currency: MoneyFixture.krone, period: .monthly))
     let form = try await world.form()
     form.select(MoneyFixture.krone)
-    form.amountText = "5000"
-    form.fromSavingsText = "3000"
-    #expect(form.savingsNotes(locale: W.english).last?.hasPrefix("A part from savings in NOK needs a rate") == true)
-    #expect(await form.save() == nil)
-    #expect(form.failure?.headline == String(localized: "This needs an exchange rate before it can be paid from savings.", table: "Writing"))
+    #expect(form.savingsPot?.balance.balanceMinor == 0)
+    #expect(form.goalChoices.isEmpty, "the bike fills from the euros")
+    #expect(form.savingsNotes(locale: W.english).last == "Available to draw: \(MoneyText.formatted(0, MoneyFixture.krone, locale: W.english))")
+
+    form.select(MoneyFixture.euro)
+    #expect(form.savingsPot?.balance.balanceMinor == 40_000)
+    #expect(form.goalChoices.map(\.id) == [W.bike])
   }
 
   @Test("should read the part from savings in the owner's locale, and mark one that does not read")
@@ -111,17 +114,16 @@ struct SavingsDrawTests {
     #expect(saved.goal == W.bike && saved.fromSavingsMinor == 10_000 && saved.note == "Bike, second hand")
   }
 
-  @Test("should name the savings refusals with the form's currencies, and fall back without them")
+  @Test("should name the savings refusals with the expense's currency, and fall back without it")
   func presentsSavingsRefusals() {
-    let amounts = SavingsAmounts(budget: MoneyFixture.krone, home: MoneyFixture.euro)
     let notOneOff = AccrueWriteError.finance(.notOneOff(thresholdMinor: 50_000))
-    let named = WritingErrors.presented(notOneOff, savings: amounts)
+    let named = WritingErrors.presented(notOneOff, savingsIn: MoneyFixture.krone)
     #expect(named?.headline.contains(MoneyText.formatted(50_000, MoneyFixture.krone, locale: current)) == true)
     #expect(named?.detail == "accrue_finance.not_one_off")
     let plain = String(localized: "Savings are for one-off purchases, and this expense is below this budget’s one-off amount.", table: "Writing")
     #expect(WritingErrors.presented(notOneOff)?.headline == plain)
-    #expect(WritingErrors.presented(AccrueWriteError.finance(.notOneOff(thresholdMinor: nil)), savings: amounts)?.headline == plain)
-    #expect(WritingErrors.presented(AccrueWriteError.cancelled, savings: amounts) == nil)
+    #expect(WritingErrors.presented(AccrueWriteError.finance(.notOneOff(thresholdMinor: nil)), savingsIn: MoneyFixture.krone)?.headline == plain)
+    #expect(WritingErrors.presented(AccrueWriteError.cancelled, savingsIn: MoneyFixture.krone) == nil)
   }
 }
 

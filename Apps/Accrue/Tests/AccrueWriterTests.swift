@@ -15,7 +15,7 @@ struct AccrueWriterTests {
   }
 
   private static func createSettings(_ context: AccrueScreenContext, zone: String) async throws {
-    let settings = AccountSettingsRecord(defaultCurrency: MoneyFixture.euro, enabledCurrencies: [MoneyFixture.euro], timeZone: zone)
+    let settings = AccountSettingsRecord(timeZone: zone)
     try await context.writer.write { _, transaction in _ = try settings.create(in: &transaction) }
   }
 
@@ -79,7 +79,7 @@ struct AccrueWriterTests {
   @Test("should report a write from a cancelled task as cancelled, with nothing written")
   func reportsCancelledWrites() async throws {
     let context = try await Self.open(TestClock(day: 0, minute: 720))
-    let settings = AccountSettingsRecord(defaultCurrency: MoneyFixture.euro, enabledCurrencies: [MoneyFixture.euro])
+    let settings = AccountSettingsRecord(timeZone: nil)
 
     let outcome = await Task { () async -> AccrueWriteError? in
       withUnsafeCurrentTask { $0?.cancel() }

@@ -7,7 +7,7 @@ import ShadowStore
 @MainActor
 @Observable
 final class ExpenseDetailModel {
-  /// What was deleted on this screen, kept so undo can write it again: the core re-creates a deleted id with the currency, rate and logging time of its
+  /// What was deleted on this screen, kept so undo can write it again: the core re-creates a deleted id with the currency and logging time of its
   /// first write (`ExpenseEdits.create`), and the note and merchant the deletion cleared come from here.
   struct Deletion: Equatable {
     let snapshot: ExpenseRecord
@@ -24,7 +24,7 @@ final class ExpenseDetailModel {
   let id: UUID
   let history = MoneyFeed<ExpenseHistory>()
   let book = MoneyFeed<MoneyBook>()
-  let budgetBook = MoneyFeed<BudgetBook>()
+  let assignments = MoneyFeed<BudgetAssignments>()
   /// Every budget record, deleted ones included, so a change of budget in the history names the budget it left.
   let budgets = MoneyFeed<[BudgetRecord]>()
   private var recordedDeletion: Deletion?
@@ -44,8 +44,8 @@ final class ExpenseDetailModel {
     async let expense: Void = history.consume(MoneyReads.observeHistory(of: id, in: store)) { [weak self] history in self?.settle(history) }
     async let money: Void = book.consume(store.observeReads { transaction in try MoneyBook.load(from: transaction) })
     async let budgetRecords: Void = budgets.consume(store.observeReads { transaction in try BudgetRecord.listing(in: transaction).entries.map(\.record) })
-    async let standings: Void = budgetBook.consume(store.observeReads { transaction in try BudgetBook.load(from: transaction) })
-    _ = await (expense, money, budgetRecords, standings)
+    async let counted: Void = assignments.consume(store.observeReads { transaction in try BudgetBook.load(from: transaction).assignments })
+    _ = await (expense, money, budgetRecords, counted)
   }
 
   /// The deletion made here, until the read shows the expense again, so neither the delete nor its undo flashes "no longer here".
@@ -62,38 +62,11 @@ final class ExpenseDetailModel {
     return expense == nil && recordedDeletion == nil && !history.expense.isUnreadable
   }
 
-  var home: CurrencyCode? { book.state.value?.home }
+  /// The budget the expense counts in; nil while loading.
+  var assignment: BudgetAssignment? { assignments.state.value?.assignments[id] }
 
-  /// The rate the expense converts at, when it converts into the home currency through one.
-  var rate: DecimalText? {
-    guard let expense, let book = book.state.value, let home = book.home, expense.currency != home else { return nil }
-    return HomeConverter(home: home, rates: book.rates).rate(for: expense)
-  }
-
-  /// The expense converts at a rate the owner entered for it.
-  var isManualRate: Bool {
-    guard let expense, let home else { return false }
-    return expense.currency != home && expense.manualRate?.quote == home
-  }
-
-  /// The expense against the budget it counts in; nil when it is in that budget's currency, so no rate concerns it.
-  var inBudget: ExpenseInBudget? {
-    guard let expense else { return nil }
-    return budgetBook.state.value?.inBudget(expense)
-  }
-
-  /// Still waiting for a rate its budget needs, which the owner can enter by hand once the bank's would have been published.
-  func offersRateEntry(today: LocalDate) -> Bool {
-    guard let expense, inBudget?.isAwaitingRate == true else { return false }
-    return expense.occurredOn < today.adding(days: -Self.rateGraceDays) ?? today
-  }
-
-  var deviceToday: LocalDate {
-    MoneyDates.localDate(millis: AccrueClock.millis(context.clock.now()), in: context.clock.deviceZone()) ?? .earliest
-  }
-
-  /// The bank publishes a working day's rate that afternoon; a holiday's comes as the next working day's, so two days pass before the rate is late.
-  static let rateGraceDays = 2
+  /// No budget counts the expense, as when its budget was deleted.
+  var isUnbudgeted: Bool { expense != nil && assignments.state.value != nil && assignment == nil }
 
   /// A confirmed subscription cycle's expense, under its derived id.
   var isCycleExpense: Bool {
@@ -210,9 +183,6 @@ final class ExpenseDetailModel {
     case .category(let from, let to): return Self.moved(String(localized: "Category", table: "Money"), categoryName(from), categoryName(to))
     case .note(let from, let to): return Self.moved(String(localized: "Note", table: "Money"), from.map(quoted), to.map(quoted))
     case .merchant(let from, let to): return Self.moved(String(localized: "Merchant", table: "Money"), from.map(quoted), to.map(quoted))
-    case .manualRate(let from, let to):
-      let rate = { (manual: ManualRate) in MoneyText.rate(manual.rate, locale: locale) }
-      return Self.moved(String(localized: "Rate you entered", table: "Money"), from.map(rate), to.map(rate))
     case .budget(let from, let to): return Self.moved(String(localized: "Budget", table: "Money"), from.map(budgetName), to.map(budgetName))
     case .fromSavings(let from, let to): return Self.moved(String(localized: "From savings", table: "Money"), from.map(amount), to.map(amount))
     case .goal: return Self.moved(String(localized: "Savings goal", table: "Money"), nil, nil)
@@ -220,10 +190,8 @@ final class ExpenseDetailModel {
   }
 
   func budgetName(_ id: UUID) -> String {
-    guard let record = budgets.state.value?.first(where: { $0.id == id }) else {
-      return id == HomeBudget.id ? BudgetCopy.home : String(localized: "A budget not on this device", table: "Money")
-    }
-    return BudgetCopy.name(id: id, stored: record.name)
+    guard let record = budgets.state.value?.first(where: { $0.id == id }) else { return String(localized: "A budget not on this device", table: "Money") }
+    return BudgetCopy.name(of: record)
   }
 
   private static func moved(_ field: String, _ from: String?, _ to: String?) -> String {

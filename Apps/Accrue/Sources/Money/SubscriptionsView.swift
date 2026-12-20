@@ -14,14 +14,7 @@ struct SubscriptionsView: View {
 
   var body: some View {
     MoneyLoadState(model.overview.state) { overview in
-      if let overview {
-        content(overview)
-      } else {
-        ShadowContentUnavailable(
-          Text("No home currency yet", tableName: "Money"), systemImage: "repeat",
-          message: Text("Money totals are kept in your home currency. Choose it in Settings, under Money.", tableName: "Money"),
-          identifier: MoneyAccessibilityID.subscriptionsNoCurrency)
-      }
+      content(overview)
     }
     .navigationTitle(Text(AccrueDestination.subscriptions.title))
     .navigationSubtitle(subtitle)
@@ -30,7 +23,6 @@ struct SubscriptionsView: View {
         NavigationLink(value: AccrueRoute.money(.newSubscription)) {
           Label(title: { Text("Add Subscription", tableName: "Money") }, icon: { Image(systemName: "plus") })
         }
-        .disabled(model.overview.state.value == .some(nil))
         .shadowBarItem()
         .accessibilityIdentifier(MoneyAccessibilityID.subscriptionsAdd)
       }
@@ -40,18 +32,17 @@ struct SubscriptionsView: View {
   }
 
   private var subtitle: Text {
-    guard let overview = model.overview.state.value ?? nil else { return Text(verbatim: "") }
-    let monthly = MoneyText.formatted(overview.totals.monthlyMinor, overview.home, locale: locale)
-    let yearly = MoneyText.formatted(overview.totals.yearlyMinor, overview.home, locale: locale)
-    return Text("\(overview.totals.activeCount) active · \(monthly) a month · \(yearly) a year", tableName: "Money")
+    guard let totals = model.overview.state.value?.totals, let first = totals.first else { return Text(verbatim: "") }
+    let active = totals.reduce(0) { $0 + $1.activeCount }
+    let monthly = totals.map { MoneyText.formatted($0.monthlyMinor, $0.currency, locale: locale) }.joined(separator: " + ")
+    guard totals.count == 1 else { return Text("\(active) active · \(monthly) a month", tableName: "Money") }
+    let yearly = MoneyText.formatted(first.yearlyMinor, first.currency, locale: locale)
+    return Text("\(active) active · \(monthly) a month · \(yearly) a year", tableName: "Money")
   }
 
   private func content(_ overview: SubscriptionsOverview) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
-        if let note = MoneyNotes.unconvertedSubscriptions(overview.totals.pending) {
-          ShadowCallout(Text(verbatim: note), intent: .warning, identifier: MoneyAccessibilityID.subscriptionsUnconvertedNote)
-        }
         if let failure = model.failure {
           ShadowCallout(
             Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger,
@@ -70,13 +61,13 @@ struct SubscriptionsView: View {
                 .accessibilityIdentifier(MoneyAccessibilityID.subscriptionsAddEmpty)
             }
             ForEach(overview.items, id: \.subscription.id) { standing in
-              SubscriptionRow(standing: standing, home: overview.home, model: model)
+              SubscriptionRow(standing: standing, model: model)
             }
           }
           upcoming(overview)
           ForEach(overview.collisions, id: \.date) { collision in
             ShadowCallout(
-              Text("Two renewals land on the same day", tableName: "Money"), message: Text(verbatim: collisionText(collision, home: overview.home)),
+              Text("Two renewals land on the same day", tableName: "Money"), message: Text(verbatim: collisionText(collision)),
               identifier: MoneyAccessibilityID.subscriptionCollision(String(collision.date.daysSinceEpoch)))
           }
           MoneyCard(Text("Nothing is charged for you", tableName: "Money")) {
@@ -103,16 +94,10 @@ struct SubscriptionsView: View {
     }
   }
 
-  private func collisionText(_ collision: SubscriptionCollision, home: CurrencyCode) -> String {
+  private func collisionText(_ collision: SubscriptionCollision) -> String {
     let names = collision.subscriptions.compactMap(model.name(of:)).formatted(.list(type: .and).locale(locale))
     let day = MoneyDates.text(collision.date, locale: locale)
-    let amounts =
-      [collision.totalMinor.map { MoneyText.formatted($0, home, locale: locale) }].compactMap(\.self)
-      + collision.unconverted.map { String(localized: "plus \(MoneyText.formatted($0, locale: locale))", table: "Money") }
-    guard !amounts.isEmpty else {
-      return String(localized: "\(names) renew on \(day). Nothing is wrong — it is worth knowing before the day.", table: "Money")
-    }
-    let together = amounts.joined(separator: " ")
+    let together = collision.totals.map { MoneyText.formatted($0, locale: locale) }.formatted(.list(type: .and).locale(locale))
     return String(localized: "\(names) renew on \(day), \(together) together. Nothing is wrong — it is worth knowing before the day.", table: "Money")
   }
 }
@@ -137,7 +122,6 @@ struct UpcomingChargeRow: View {
 
 private struct SubscriptionRow: View {
   let standing: SubscriptionStanding
-  let home: CurrencyCode
   let model: SubscriptionsModel
   @Environment(\.locale) private var locale
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -200,14 +184,9 @@ private struct SubscriptionRow: View {
         String(localized: "Renews \(day)", table: "Money")
       }
     let category = MoneyLabels.categoryName(subscription.category)
-    let equivalent: String? =
-      switch standing.monthlyInHome {
-      case .converted where subscription.currency == home && subscription.frequency == .known(.monthly): nil
-      case .converted(let minor) where subscription.currency == home:
-        String(localized: "\(MoneyText.formatted(minor, home, locale: locale)) a month", table: "Money")
-      case .converted(let minor): String(localized: "≈ \(MoneyText.formatted(minor, home, locale: locale)) a month", table: "Money")
-      case .awaitingRate, .unconvertible: String(localized: "no \(subscription.currency.code) rate yet", table: "Money")
-      }
+    let equivalent =
+      subscription.frequency == .known(.monthly)
+      ? nil : String(localized: "\(MoneyText.formatted(standing.monthlyEquivalent, locale: locale)) a month", table: "Money")
     return [category, due, equivalent].compactMap(\.self).joined(separator: " · ")
   }
 }

@@ -12,17 +12,6 @@
         }
       }
     },
-    "%@ · fixed from here, so your totals stay comparable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · fixed from here, so your totals stay comparable"
-          }
-        }
-      }
-    },
     "A limit for each month, or none yet.": {
       "extractionState": "manual",
       "localizations": {
@@ -56,17 +45,6 @@
         }
       }
     },
-    "Chosen once. Spend in another currency keeps its own and converts to this one, and this stays fixed afterwards.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chosen once. Spend in another currency keeps its own and converts to this one, and this stays fixed afterwards."
-          }
-        }
-      }
-    },
     "Continue": {
       "extractionState": "manual",
       "localizations": {
@@ -78,13 +56,24 @@
         }
       }
     },
-    "Currencies": {
+    "Currency": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Currencies"
+            "value": "Currency"
+          }
+        }
+      }
+    },
+    "Each budget is in one currency, the one your bank account is in. Start with the account you use most.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each budget is in one currency, the one your bank account is in. Start with the account you use most."
           }
         }
       }
@@ -100,24 +89,24 @@
         }
       }
     },
-    "Home budget": {
+    "Have accounts in other currencies? Add a budget for each in Budgets, any time.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Home budget"
+            "value": "Have accounts in other currencies? Add a budget for each in Budgets, any time."
           }
         }
       }
     },
-    "Home currency": {
+    "Its currency, and where your days begin.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Home currency"
+            "value": "Its currency, and where your days begin."
           }
         }
       }
@@ -129,6 +118,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lowering the limit applies to this month at once; raising it waits for the next month."
+          }
+        }
+      }
+    },
+    "Monthly budget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly budget"
+          }
+        }
+      }
+    },
+    "One tap for what you buy often, a photo for a receipt, and a budget for each currency you bank in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One tap for what you buy often, a photo for a receipt, and a budget for each currency you bank in."
           }
         }
       }
@@ -155,17 +166,6 @@
         }
       }
     },
-    "None": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "None"
-          }
-        }
-      }
-    },
     "Nothing is saved until the last step.": {
       "extractionState": "manual",
       "localizations": {
@@ -184,28 +184,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing was changed. Go back to check the details, then create it again."
-          }
-        }
-      }
-    },
-    "Offered when you add an expense, beside your home currency. Settings can change them later.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Offered when you add an expense, beside your home currency. Settings can change them later."
-          }
-        }
-      }
-    },
-    "Other currencies": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Other currencies"
           }
         }
       }
@@ -276,17 +254,6 @@
         }
       }
     },
-    "Spend in another currency keeps its own and converts to your home currency.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spend in another currency keeps its own and converts to your home currency."
-          }
-        }
-      }
-    },
     "Step %lld of %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -320,6 +287,17 @@
         }
       }
     },
+    "This is your monthly budget in %@. Set a limit now, or leave it empty and set one in Budgets whenever you like.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is your monthly budget in %@. Set a limit now, or leave it empty and set one in Budgets whenever you like."
+          }
+        }
+      }
+    },
     "Try Again": {
       "extractionState": "manual",
       "localizations": {
@@ -331,13 +309,35 @@
         }
       }
     },
-    "Your Home budget": {
+    "You can add budgets and change your limit later.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your Home budget"
+            "value": "You can add budgets and change your limit later."
+          }
+        }
+      }
+    },
+    "Your first budget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your first budget"
+          }
+        }
+      }
+    },
+    "Your monthly budget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your monthly budget"
           }
         }
       }
@@ -415,17 +415,6 @@
         }
       }
     },
-    "One tap for what you buy often, a photo for a receipt, and any currency you travel with.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One tap for what you buy often, a photo for a receipt, and any currency you travel with."
-          }
-        }
-      }
-    },
     "See the month before it ends": {
       "extractionState": "manual",
       "localizations": {
@@ -481,28 +470,6 @@
         }
       }
     },
-    "Your money basics": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your money basics"
-          }
-        }
-      }
-    },
-    "The currency you count in, and where your days begin.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The currency you count in, and where your days begin."
-          }
-        }
-      }
-    },
     "Check it once, then start logging.": {
       "extractionState": "manual",
       "localizations": {
@@ -510,28 +477,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check it once, then start logging."
-          }
-        }
-      }
-    },
-    "Everything except your home currency can be changed later.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Everything except your home currency can be changed later."
-          }
-        }
-      }
-    },
-    "Shadow Accrue keeps every total in one home currency, and still shows what you spent in any other.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shadow Accrue keeps every total in one home currency, and still shows what you spent in any other."
           }
         }
       }
@@ -554,17 +499,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "This device is set to %@. Travel will not move your days unless you change it."
-          }
-        }
-      }
-    },
-    "Home is your monthly budget in %@. Set a limit for each month now, or leave it empty and set one in Budgets whenever you like.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home is your monthly budget in %@. Set a limit for each month now, or leave it empty and set one in Budgets whenever you like."
           }
         }
       }

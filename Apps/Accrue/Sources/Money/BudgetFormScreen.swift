@@ -12,7 +12,6 @@ struct BudgetFormScreen: View {
   @State private var form: BudgetForm?
   @State private var loadFailure: PresentedError?
   @State private var isGone = false
-  @State private var noCurrency = false
   @Environment(\.locale) private var locale
 
   var body: some View {
@@ -24,11 +23,6 @@ struct BudgetFormScreen: View {
           Text("That budget is no longer here", tableName: "Money"), systemImage: "chart.pie",
           message: Text("It may have been deleted on another device.", tableName: "Money"),
           identifier: MoneyAccessibilityID.budgetFormGone)
-      } else if noCurrency {
-        ShadowContentUnavailable(
-          Text("No home currency yet", tableName: "Money"), systemImage: "chart.pie",
-          message: Text("Money totals are kept in your home currency. Choose it in Settings, under Money.", tableName: "Money"),
-          identifier: MoneyAccessibilityID.budgetFormNoCurrency)
       } else if let loadFailure {
         ShadowContentUnavailable(
           Text(verbatim: loadFailure.headline), kind: .error, message: loadFailure.detail.map { Text(verbatim: $0) }, identifier: MoneyAccessibilityID.budgetFormLoadFailure)
@@ -50,10 +44,7 @@ struct BudgetFormScreen: View {
   private func load() async {
     guard form == nil else { return }
     do {
-      guard let options = try await BudgetFormOptions.load(context) else {
-        noCurrency = true
-        return
-      }
+      let options = try await BudgetFormOptions.load(context)
       guard let editing else {
         form = BudgetForm(plansTrip: plansTrip, options: options, context: context, locale: locale)
         return
@@ -84,8 +75,8 @@ private struct BudgetFormFields: View {
       if form.canChangeKindAndCurrency {
         Section {
           Picker(selection: $form.kind) {
-            Text("Trip", tableName: "Money").tag(BudgetForm.Kind.trip)
             Text("Monthly", tableName: "Money").tag(BudgetForm.Kind.monthly)
+            Text("Trip", tableName: "Money").tag(BudgetForm.Kind.trip)
           } label: {
             Text("Kind", tableName: "Money")
           }
@@ -96,39 +87,28 @@ private struct BudgetFormFields: View {
         }
       }
       Section {
-        if form.isHome {
-          LabeledContent {
-            Text(verbatim: BudgetCopy.home)
-          } label: {
-            Text("Name", tableName: "Money")
-          }
-        } else {
-          VStack(alignment: .leading, spacing: Spacing.space1) {
-            MoneyFieldRow(label: Text("Name", tableName: "Money")) {
-              TextField(text: $form.name, prompt: namePrompt) { Text("Name", tableName: "Money") }
-                .accessibilityIdentifier(MoneyAccessibilityID.budgetFormName)
-            }
-            if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.budgetFormNameIssue) }
-          }
+        Picker(selection: Binding(get: { form.currency }, set: { form.select($0) })) {
+          ForEach(form.currencies, id: \.self) { code in Text(verbatim: MoneyText.currencyName(code, locale: locale)).tag(code) }
+        } label: {
+          Text("Currency", tableName: "Money")
         }
-        if form.isMonthlyUnavailable {
-          NavigationLink(value: AccrueRoute.settings(.currencies)) { Text("Turn On Another Currency", tableName: "Money") }
-            .accessibilityIdentifier(MoneyAccessibilityID.budgetFormTurnOnCurrency)
-        } else {
-          Picker(selection: Binding(get: { form.currency }, set: { form.select($0) })) {
-            ForEach(form.currencies, id: \.self) { code in Text(verbatim: MoneyText.currencyName(code, locale: locale)).tag(code) }
-          } label: {
-            Text("Currency", tableName: "Money")
+        .disabled(!form.canChangeKindAndCurrency)
+        .accessibilityHint(
+          Text("A budget keeps its currency and kind. To use another, add a new budget.", tableName: "Money"), when: !form.canChangeKindAndCurrency
+        )
+        .accessibilityIdentifier(MoneyAccessibilityID.budgetFormCurrency)
+        VStack(alignment: .leading, spacing: Spacing.space1) {
+          MoneyFieldRow(label: Text("Name", tableName: "Money")) {
+            TextField(text: $form.name, prompt: namePrompt) { Text("Name", tableName: "Money") }
+              .accessibilityIdentifier(MoneyAccessibilityID.budgetFormName)
           }
-          .disabled(!form.canChangeKindAndCurrency)
-          .accessibilityHint(
-            Text("A budget keeps its currency and kind. To use another, add a new budget.", tableName: "Money"), when: !form.canChangeKindAndCurrency
-          )
-          .accessibilityIdentifier(MoneyAccessibilityID.budgetFormCurrency)
+          if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.budgetFormNameIssue) }
         }
       } footer: {
         if !form.canChangeKindAndCurrency {
           Text("A budget keeps its currency and kind. To use another, add a new budget.", tableName: "Money")
+        } else if form.kind == .monthly {
+          Text("Without a name, the budget goes by its currency.", tableName: "Money")
         }
       }
       if form.kind == .trip {
@@ -200,7 +180,7 @@ private struct BudgetFormFields: View {
           Text("A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold.", tableName: "Money")
         }
       }
-      if form.isEditing && !form.isHome {
+      if form.isEditing {
         Section {
           Button(role: .destructive) {
             isConfirmingDelete = true
@@ -254,7 +234,7 @@ private struct BudgetFormFields: View {
       .shadowDialogCancelAction()
       .accessibilityIdentifier(MoneyAccessibilityID.budgetFormDeleteCancel)
     } message: {
-      Text("Its expenses go back to counting in Home or the monthly budget of their currency, months not yet closed included.", tableName: "Money")
+      Text("Its expenses stay. They count in another budget of the same currency that covers their date, or in none until you add one.", tableName: "Money")
     }
     .navigationBarBackButtonHidden()
     .shadowDismissGuard(
@@ -269,30 +249,26 @@ private struct BudgetFormFields: View {
   }
 
   private var namePrompt: Text {
-    form.kind == .trip ? Text("Lisbon in May", tableName: "Money") : Text("Spending in kroner", tableName: "Money")
+    form.kind == .trip ? Text("Lisbon in May", tableName: "Money") : Text(verbatim: BudgetCopy.monthlyName(form.currency, locale: locale))
   }
 
   @ViewBuilder
   private var kindFooter: some View {
     switch form.kind {
     case .trip:
-      Text("Expenses in its currency dated within the trip count here. Other currencies and subscription charges count where they always do.", tableName: "Money")
-    case .monthly where form.isMonthlyUnavailable:
-      Text("Every currency you use already has a monthly budget. Turn on another currency in Settings to add one.", tableName: "Money")
+      Text("Expenses in its currency dated within the trip count here. Subscription charges stay in the monthly budget.", tableName: "Money")
     case .monthly:
-      Text("Expenses in its currency count here every month. Home counts everything else.", tableName: "Money")
+      Text("Use the currency of the account you pay from. Each currency has one monthly budget, and its expenses count here every month.", tableName: "Money")
     }
   }
 
   @ViewBuilder
   private var limitFooter: some View {
     switch form.kind {
+    case .monthly where form.editing?.record.limitMinor == nil:
+      Text("Leave it empty to follow your spending without a limit.", tableName: "Money")
     case .monthly:
       Text("Lowering a limit counts at once. Raising it waits for next month, unless it goes back up to the limit the month started with.", tableName: "Money")
-    case .trip where form.currency != form.options.home:
-      Text(
-        "Spending in another currency you move here converts through \(form.options.home.code) at each day’s rate; until a rate is known, it’s counted apart.",
-        tableName: "Money")
     case .trip:
       Text("Once the trip has started, its limit can only go down.", tableName: "Money")
     }

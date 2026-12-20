@@ -5,9 +5,10 @@ import ShadowDesignSystem
 import ShadowStore
 import SwiftUI
 
-/// Adds a goal or edits one, once savings have been read for the home currency and the account's day.
+/// Adds a goal or edits one, once savings have been read for the currencies a goal can be in and the account's day.
 struct GoalFormScreen: View {
   let editing: UUID?
+  var currency: CurrencyCode?
   let context: AccrueScreenContext
   @State private var form: GoalForm?
   @State private var standing = Standing.loading
@@ -15,7 +16,7 @@ struct GoalFormScreen: View {
 
   private enum Standing: Equatable {
     case loading
-    case noCurrency
+    case noBudget
     case gone
     case full
     case failed(PresentedError)
@@ -28,7 +29,8 @@ struct GoalFormScreen: View {
       } else {
         switch standing {
         case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .noCurrency: SavingsNoCurrency()
+        case .noBudget:
+          NoBudgetsYet(identifier: MoneyAccessibilityID.goalFormNoBudget, actionIdentifier: MoneyAccessibilityID.goalFormAddBudget)
         case .gone:
           ShadowContentUnavailable(
             Text("That goal is no longer here", tableName: "Money"), systemImage: "star.circle",
@@ -36,7 +38,7 @@ struct GoalFormScreen: View {
             identifier: MoneyAccessibilityID.goalFormGone)
         case .full:
           ShadowContentUnavailable(
-            Text("Three goals are filling", tableName: "Money"), systemImage: "star.circle",
+            Text("No room for another goal", tableName: "Money"), systemImage: "star.circle",
             message: Text(verbatim: GoalCopy.limit(SavingsRules.maximumActiveGoals)), identifier: MoneyAccessibilityID.goalFormFull)
         case .failed(let error):
           ShadowContentUnavailable(
@@ -53,23 +55,22 @@ struct GoalFormScreen: View {
     guard form == nil else { return }
     do {
       let today = try await context.today().date
-      guard let snapshot = try await context.store.read({ transaction in try SavingsSnapshot.load(in: transaction, today: today) }) else {
-        standing = .noCurrency
-        return
-      }
+      let snapshot = try await context.store.read({ transaction in try SavingsSnapshot.load(in: transaction, today: today) })
       guard let editing else {
-        guard snapshot.canAddGoal else {
-          standing = .full
+        let offered = snapshot.goalCurrencies
+        guard let first = offered.first else {
+          standing = snapshot.budgeted.isEmpty ? .noBudget : .full
           return
         }
-        form = GoalForm(home: snapshot.home, today: snapshot.overview.today, context: context, locale: locale)
+        let chosen = currency.flatMap { offered.contains($0) ? $0 : nil } ?? first
+        form = GoalForm(currency: chosen, from: offered, today: snapshot.overview.today, context: context, locale: locale)
         return
       }
       guard let goal = snapshot.goal(editing) else {
         standing = .gone
         return
       }
-      form = GoalForm(editing: goal, home: snapshot.home, today: snapshot.overview.today, context: context, locale: locale)
+      form = GoalForm(editing: goal, today: snapshot.overview.today, context: context, locale: locale)
     } catch {
       standing = .failed(MoneyErrors.read(error))
     }
@@ -80,6 +81,7 @@ private struct GoalFormFields: View {
   @Bindable var form: GoalForm
   @State private var dismissGuard = ShadowDismissGuard()
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.locale) private var locale
 
   var body: some View {
     Form {
@@ -98,6 +100,14 @@ private struct GoalFormFields: View {
         Text("Symbol", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
       }
       Section {
+        if form.currencies.count > 1 {
+          Picker(selection: $form.currency) {
+            ForEach(form.currencies, id: \.self) { code in Text(verbatim: MoneyText.currencyName(code, locale: locale)).tag(code) }
+          } label: {
+            Text("Currency", tableName: "Money")
+          }
+          .accessibilityIdentifier(MoneyAccessibilityID.goalFormCurrency)
+        }
         MoneyAmountField(
           text: $form.targetText, currency: form.currency, issue: form.targetIssue, identifier: MoneyAccessibilityID.goalFormTarget,
           issueIdentifier: MoneyAccessibilityID.goalFormTargetIssue, label: Text("Target", tableName: "Money"))
@@ -112,7 +122,7 @@ private struct GoalFormFields: View {
       } footer: {
         if form.canChangeTarget {
           Text(
-            "In \(form.currency.code). Savings fill your goals in order, after paying back anything borrowed. A date shows what it needs each month to arrive on time.",
+            "Filled from your \(form.currency.code) savings. They fill your goals in order, after paying back anything borrowed. A date shows what it needs each month to arrive on time.",
             tableName: "Money")
         } else {
           Text("This goal is no longer filling, so its target and date stay as they were.", tableName: "Money")

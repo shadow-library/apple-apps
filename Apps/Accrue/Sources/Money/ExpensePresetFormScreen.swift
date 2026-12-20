@@ -15,6 +15,7 @@ struct ExpensePresetFormScreen: View {
   private enum Standing: Equatable {
     case loading
     case gone
+    case noBudget
     case failed(PresentedError)
   }
 
@@ -29,6 +30,8 @@ struct ExpensePresetFormScreen: View {
           ShadowContentUnavailable(
             Text("That preset is no longer here", tableName: "Money"), systemImage: "bolt.circle",
             message: Text("It may have been deleted on another device.", tableName: "Money"), identifier: MoneyAccessibilityID.presetFormGone)
+        case .noBudget:
+          NoBudgetsYet(identifier: MoneyAccessibilityID.presetFormNoBudget, actionIdentifier: MoneyAccessibilityID.presetFormAddBudget)
         case .failed(let error):
           ShadowContentUnavailable(
             Text(verbatim: error.headline), kind: .error, message: error.detail.map { Text(verbatim: $0) }, identifier: MoneyAccessibilityID.presetFormLoadFailure)
@@ -45,6 +48,10 @@ struct ExpensePresetFormScreen: View {
     do {
       let options = try await MoneyOptions.load(context)
       guard let editing else {
+        guard !options.budgets.currencies.isEmpty else {
+          standing = .noBudget
+          return
+        }
         form = ExpensePresetForm(initial: initial, options: options, context: context, locale: locale)
         return
       }

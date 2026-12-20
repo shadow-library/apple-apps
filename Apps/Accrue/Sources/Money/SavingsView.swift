@@ -5,7 +5,7 @@ import ShadowDesignSystem
 import SwiftUI
 
 /// What budgets left unspent and the goals it fills: the balance and its pace, then the active goals in fill order, moved by dragging or from a row's
-/// menu, any active in another currency, and the bought and set-aside ones.
+/// menu, and the bought and set-aside ones. Each currency has its own savings, picked at the top once there is more than one.
 struct SavingsView: View {
   @State private var model: GoalsModel
 
@@ -15,19 +15,19 @@ struct SavingsView: View {
 
   var body: some View {
     MoneyLoadState(model.savings.snapshot.state) { snapshot in
-      if let snapshot {
-        SavingsList(model: model, snapshot: snapshot)
+      if let pot = snapshot.pot(in: model.currency) {
+        SavingsList(model: model, snapshot: snapshot, pot: pot)
       } else {
-        SavingsNoCurrency()
+        NoBudgetsYet(identifier: MoneyAccessibilityID.goalsNoBudget, actionIdentifier: MoneyAccessibilityID.goalsAddBudget)
       }
     }
     .navigationTitle(Text(AccrueDestination.savings.title))
     .toolbar {
       ToolbarItem {
-        NavigationLink(value: AccrueRoute.money(.newGoal)) {
+        NavigationLink(value: AccrueRoute.money(shownPot.map { .newGoalIn($0.currency) } ?? .newGoal)) {
           Label(title: { Text("Add Goal", tableName: "Money") }, icon: { Image(systemName: "plus") })
         }
-        .disabled(!(model.savings.value?.canAddGoal ?? false))
+        .disabled(!canAddGoal)
         .shadowBarItem()
         .accessibilityIdentifier(MoneyAccessibilityID.goalsAdd)
       }
@@ -35,20 +35,19 @@ struct SavingsView: View {
     .shadowScreen(.root)
     .task { await model.run() }
   }
-}
 
-struct SavingsNoCurrency: View {
-  var body: some View {
-    ShadowContentUnavailable(
-      Text("No home currency yet", tableName: "Money"), systemImage: "target",
-      message: Text("Savings are kept in your home currency. Choose it in Settings, under Money.", tableName: "Money"),
-      identifier: MoneyAccessibilityID.goalsNoCurrency)
+  private var shownPot: SavingsPot? { model.savings.value?.pot(in: model.currency) }
+
+  private var canAddGoal: Bool {
+    guard let shownPot, let snapshot = model.savings.value else { return false }
+    return snapshot.canAddGoal(in: shownPot.currency)
   }
 }
 
 private struct SavingsList: View {
-  let model: GoalsModel
+  @Bindable var model: GoalsModel
   let snapshot: SavingsSnapshot
+  let pot: SavingsPot
   @Environment(\.locale) private var locale
 
   var body: some View {
@@ -59,19 +58,24 @@ private struct SavingsList: View {
         Section { Text(verbatim: GoalCopy.notice(notice)).foregroundStyle(ShadowColor.successText).accessibilityIdentifier(MoneyAccessibilityID.goalsNotice) }
       }
       Section {
-        SavingsSummary(overview: snapshot.overview)
+        if snapshot.overview.pots.count > 1 {
+          CurrencyPicker(
+            currencies: snapshot.overview.pots.map(\.currency), selection: Binding(get: { pot.currency }, set: { model.currency = $0 }),
+            identifier: MoneyAccessibilityID.savingsCurrency)
+        }
+        SavingsSummary(pot: pot)
       }
       Section {
-        if snapshot.active.isEmpty {
-          Text("Name something to save toward, and what your budgets leave unspent fills it month by month.", tableName: "Money")
+        if pot.allocation.active.isEmpty {
+          Text("Name something to save toward, and what your budget leaves unspent fills it month by month.", tableName: "Money")
             .foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(MoneyAccessibilityID.goalsEmpty)
-          if snapshot.canAddGoal {
-            NavigationLink(value: AccrueRoute.money(.newGoal)) { Text("Add a Goal", tableName: "Money") }
+          if snapshot.canAddGoal(in: pot.currency) {
+            NavigationLink(value: AccrueRoute.money(.newGoalIn(pot.currency))) { Text("Add a Goal", tableName: "Money") }
               .accessibilityIdentifier(MoneyAccessibilityID.goalsAddEmpty)
           }
         }
-        ForEach(Array(snapshot.active.enumerated()), id: \.element.id) { index, share in
-          GoalRow(share: share, snapshot: snapshot)
+        ForEach(Array(pot.allocation.active.enumerated()), id: \.element.id) { index, share in
+          GoalRow(share: share, snapshot: snapshot, pot: pot)
             .contextMenu { moveActions(index) }
             .accessibilityActions { moveActions(index) }
             .disabled(model.working.contains(share.id))
@@ -82,24 +86,10 @@ private struct SavingsList: View {
       } footer: {
         Text(verbatim: GoalCopy.limit(SavingsRules.maximumActiveGoals)).listFooter()
       }
-      if !snapshot.otherCurrencyActive.isEmpty {
+      if !pot.allocation.settled.isEmpty {
         Section {
-          ForEach(snapshot.otherCurrencyActive, id: \.id) { goal in
-            SettledGoalRow(goal: goal, home: snapshot.home)
-          }
-        } header: {
-          Text("In another currency", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
-        } footer: {
-          Text(
-            "Made in another currency while two devices disagreed on yours, so it doesn’t fill. It still counts as one of your goals; buy it or set it aside.",
-            tableName: "Money"
-          ).listFooter()
-        }
-      }
-      if !snapshot.settled.isEmpty {
-        Section {
-          ForEach(snapshot.settled, id: \.id) { goal in
-            SettledGoalRow(goal: goal, home: snapshot.home)
+          ForEach(pot.allocation.settled) { share in
+            SettledGoalRow(goal: share.goal)
           }
         } header: {
           Text("Done and set aside", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
@@ -116,15 +106,15 @@ private struct SavingsList: View {
       } label: {
         Label(title: { Text("Fill Sooner", tableName: "Money") }, icon: { Image(systemName: "arrow.up") })
       }
-      .accessibilityIdentifier(MoneyAccessibilityID.goalRowFillSooner(snapshot.active[index].id))
+      .accessibilityIdentifier(MoneyAccessibilityID.goalRowFillSooner(pot.allocation.active[index].id))
     }
-    if index + 1 < snapshot.active.count {
+    if index + 1 < pot.allocation.active.count {
       Button {
         Task { await model.move(from: [index], to: index + 2) }
       } label: {
         Label(title: { Text("Fill Later", tableName: "Money") }, icon: { Image(systemName: "arrow.down") })
       }
-      .accessibilityIdentifier(MoneyAccessibilityID.goalRowFillLater(snapshot.active[index].id))
+      .accessibilityIdentifier(MoneyAccessibilityID.goalRowFillLater(pot.allocation.active[index].id))
     }
   }
 }
@@ -133,6 +123,7 @@ private struct SavingsList: View {
 private struct GoalRow: View {
   let share: GoalShare
   let snapshot: SavingsSnapshot
+  let pot: SavingsPot
   @Environment(\.locale) private var locale
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -140,7 +131,7 @@ private struct GoalRow: View {
     let layout =
       dynamicTypeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2)) : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.space3))
-    let forecast = snapshot.overview.forecast(of: share.id)
+    let forecast = pot.forecast(of: share.id)
     NavigationLink(value: AccrueRoute.money(.goal(share.id))) {
       layout {
         GoalRing(symbol: share.goal.symbol, thousandths: share.progressThousandths)
@@ -149,7 +140,7 @@ private struct GoalRow: View {
           Text(verbatim: "\(GoalCopy.saved(share, locale: locale)) · \(GoalCopy.amounts(share, locale: locale))")
             .shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textSecondary)
           if let forecast {
-            Text(verbatim: snapshot.forecastLine(forecast, locale: locale)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
+            Text(verbatim: snapshot.forecastLine(forecast, currency: pot.currency, locale: locale)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
           }
         }
@@ -164,12 +155,11 @@ private struct GoalRow: View {
 
 private struct SettledGoalRow: View {
   let goal: SavingsGoalRecord
-  let home: CurrencyCode
 
   var body: some View {
     NavigationLink(value: AccrueRoute.money(.goal(goal.id))) {
       ShadowListRow(
-        title: Text(verbatim: goal.name), subtitle: GoalCopy.state(goal, home: home).map { Text(verbatim: $0) }
+        title: Text(verbatim: goal.name), subtitle: GoalCopy.state(goal).map { Text(verbatim: $0) }
       ) {
         ShadowSymbolTile(systemImage: goal.symbol, tint: .neutral)
       }

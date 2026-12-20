@@ -12,6 +12,7 @@ struct ExpenseFormScreen: View {
   @State private var form: ExpenseForm?
   @State private var presets: [ExpensePresetEntry] = []
   @State private var loadFailure: PresentedError?
+  @State private var hasNoBudget = false
   @State private var possibleBankMessageDuplicate = false
   @Environment(\.locale) private var locale
   @Environment(\.dismiss) private var dismiss
@@ -22,6 +23,8 @@ struct ExpenseFormScreen: View {
     Group {
       if let form {
         ExpenseFormFields(form: form, presets: presets, possibleBankMessageDuplicate: possibleBankMessageDuplicate)
+      } else if hasNoBudget {
+        NoBudgetsYet(identifier: MoneyAccessibilityID.expenseFormNoBudget, actionIdentifier: MoneyAccessibilityID.expenseFormAddBudget)
       } else if let loadFailure {
         ShadowContentUnavailable(
           Text(verbatim: loadFailure.headline), kind: .error, message: loadFailure.detail.map { Text(verbatim: $0) }, identifier: MoneyAccessibilityID.expenseFormLoadFailure)
@@ -47,9 +50,13 @@ struct ExpenseFormScreen: View {
       guard form == nil else { return }
       do {
         let options = try await MoneyOptions.load(context)
+        if editing == nil, options.budgets.currencies(on: options.deviceToday).isEmpty {
+          hasNoBudget = true
+          return
+        }
         if let bankMessage {
-          guard options.currencies(including: nil).contains(bankMessage.currency) else {
-            loadFailure = PresentedError(headline: String(localized: "Enable INR in Settings before importing this alert.", table: "Money"), detail: nil)
+          guard options.budgets.currencies(on: bankMessage.occurredOn).contains(bankMessage.currency) else {
+            loadFailure = PresentedError(headline: String(localized: "Add a budget in INR before importing this alert.", table: "Money"), detail: nil)
             return
           }
           guard bankMessage.occurredOn <= options.deviceToday else {
@@ -90,7 +97,6 @@ private struct ExpenseFormFields: View {
   let presets: [ExpensePresetEntry]
   let possibleBankMessageDuplicate: Bool
   @State private var dismissGuard = ShadowDismissGuard()
-  @State private var usesOwnRate = false
   @Environment(\.dismiss) private var dismiss
   @Environment(\.locale) private var locale
 
@@ -123,39 +129,17 @@ private struct ExpenseFormFields: View {
         } label: {
           Text("Currency", tableName: "Money")
         }
-        .disabled(!form.canChangeCurrency)
+        .disabled(!form.canChangeCurrency || form.currencies.count < 2)
         .accessibilityIdentifier(MoneyAccessibilityID.expenseFormCurrency)
       } footer: {
         if !form.canChangeCurrency {
           Text("A saved expense keeps its currency. To use another, delete it and add it again.", tableName: "Money")
             .accessibilityIdentifier(MoneyAccessibilityID.expenseFormCurrencyLocked)
-        } else if let preview = form.preview(locale: locale) {
-          Text(verbatim: preview).accessibilityIdentifier(MoneyAccessibilityID.expenseFormPreview)
+        } else {
+          Text("Enter what your account was charged. To spend in another currency, add a budget in it.", tableName: "Money")
         }
         if let note = form.refundNote {
           Text(verbatim: note).accessibilityIdentifier(MoneyAccessibilityID.expenseFormRefundNote)
-        }
-      }
-      if form.offersRate, let home = form.options.home {
-        Section {
-          if usesOwnRate || !form.rateText.isEmpty {
-            MoneyRateField(
-              text: $form.rateText, currency: form.currency, home: home, issue: form.rateIssue, identifier: MoneyAccessibilityID.expenseFormRate,
-              issueIdentifier: MoneyAccessibilityID.expenseFormRateIssue)
-          } else {
-            Button {
-              usesOwnRate = true
-            } label: {
-              Text("Use My Own Rate", tableName: "Money")
-            }
-            .accessibilityIdentifier(MoneyAccessibilityID.expenseFormUseOwnRate)
-          }
-        } header: {
-          Text("Exchange rate", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
-        } footer: {
-          Text(
-            "The European Central Bank’s rate for the expense’s date is used once it’s published. A rate you enter converts this expense only.", tableName: "Money"
-          ).foregroundStyle(ShadowColor.textSecondary)
         }
       }
       Section {
@@ -168,16 +152,9 @@ private struct ExpenseFormFields: View {
         LocalDatePicker(
           title: Text("Date", tableName: "Money"), identifier: MoneyAccessibilityID.expenseFormDate, date: $form.occurredOn, earliest: nil, latest: form.latestDate)
         if let issue = form.periodIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.expenseFormPeriodIssue) }
-      } footer: {
-        if form.isEditing, let preview = form.preview(locale: locale) {
-          Text(verbatim: preview).accessibilityIdentifier(MoneyAccessibilityID.expenseFormDatePreview)
-        }
       }
-      if let pick = form.budget {
-        BudgetChipSection(
-          pick: Binding(get: { form.budget ?? pick }, set: { form.budget = $0 }), currency: form.currency, date: form.occurredOn)
-      }
-      if form.options.savings != nil {
+      BudgetChipSection(pick: $form.budget, currency: form.currency, date: form.occurredOn)
+      if form.savingsPot != nil {
         SavingsDrawSection(form: form)
       }
       Section {
@@ -223,7 +200,6 @@ private struct ExpenseFormFields: View {
     .onChange(of: form.hasChanges, initial: true) { dismissGuard.hasUnsavedChanges = form.hasChanges }
     .onChange(of: form.isSaving) { dismissGuard.isBusy = form.isSaving }
     .onChange(of: form.amountText) { form.edited() }
-    .onChange(of: form.rateText) { form.edited() }
     .onChange(of: form.fromSavingsText) { form.edited() }
     .onChange(of: form.goal) { form.edited() }
   }

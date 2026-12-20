@@ -89,7 +89,7 @@ struct ExpensePresetLoggingTests {
 
   @Test("should open the filled-in form for a preset whose currency is no longer offered, whose category is archived, or whose tap is unknown")
   func opensTheForm() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro])
+    let context = try await MoneyFixture.context(budgets: [MoneyFixture.euro])
     let logger = ExpensePresetLogger(context: context)
 
     let krone = try await Self.coffee(context, currency: MoneyFixture.krone)
@@ -145,16 +145,15 @@ struct ExpensePresetLoggingTests {
     #expect(!logger.isLogging)
   }
 
-  @Test("should open a prefilled form unchanged and save it as a new expense, keeping a currency and category no longer offered")
+  @Test("should open a prefilled form unchanged and save it as a new expense, keeping a category no longer offered")
   func savesAPrefilledForm() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro])
+    let context = try await MoneyFixture.context()
     let gone = CategoryKey("vanished")!
     let prefill = ExpensePrefill(amountMinor: 3_600, currency: MoneyFixture.krone, category: gone, merchant: "Grill", note: "3 × Shawarma")
     let form = ExpenseForm(mode: .prefilled(prefill), options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
     #expect(form.amountText == "36.00" && form.currency == MoneyFixture.krone && form.category == gone)
     #expect(form.note == "3 × Shawarma" && form.merchant == "Grill" && form.occurredOn == TestClock.day0)
-    #expect(form.currencies.first == MoneyFixture.krone && form.canChangeCurrency)
-    #expect(form.categories.first == gone)
+    #expect(form.canChangeCurrency && form.categories.first == gone)
     #expect(!form.hasChanges && form.canSave)
 
     form.occurredOn = TestClock.day(-1)
@@ -164,6 +163,19 @@ struct ExpensePresetLoggingTests {
     #expect(expense.amountMinor == 3_600 && expense.currency == MoneyFixture.krone && expense.category == gone)
     #expect(expense.note == "3 × Shawarma" && expense.merchant == "Grill" && expense.occurredOn == TestClock.day(-1))
     #expect(expense.budget == nil && expense.loggedZone == TestClock.utc.identifier)
+  }
+
+  @Test("should show a prefilled currency that lost its budget, and save only once one with a budget is picked")
+  func holdsAPrefillWithoutABudget() async throws {
+    let context = try await MoneyFixture.context(budgets: [MoneyFixture.euro])
+    let prefill = ExpensePrefill(amountMinor: 3_600, currency: MoneyFixture.krone, category: MoneyFixture.food, merchant: nil, note: "Shawarma")
+    let form = ExpenseForm(mode: .prefilled(prefill), options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
+    #expect(form.currencies == [MoneyFixture.krone, MoneyFixture.euro] && form.assignedBudget == nil && !form.canSave)
+
+    form.select(MoneyFixture.euro)
+
+    #expect(form.currencies == [MoneyFixture.euro] && form.canSave)
+    #expect(await form.save() != nil)
   }
 
   @Test("should fill a new expense from a preset over what was typed")

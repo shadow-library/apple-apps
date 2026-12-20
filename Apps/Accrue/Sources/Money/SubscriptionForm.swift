@@ -23,8 +23,7 @@ final class SubscriptionForm {
   var category: CategoryKey
   var reminderEnabled: Bool
   var reminderLead: SubscriptionReminderLead
-  /// Nil before the vault has settings.
-  var budget: BudgetPick?
+  var budget: BudgetPick
   private(set) var isSaving = false
   private(set) var failure: PresentedError?
   @ObservationIgnored let original: SubscriptionRecord?
@@ -51,7 +50,7 @@ final class SubscriptionForm {
       opening = nil
       name = ""
       amountText = ""
-      currency = options.home ?? SettingsCurrencies.supported[0]
+      currency = options.defaultMonthlyCurrency
       frequency = .monthly
       customIntervalDays = SubscriptionCycle.defaultCustomIntervalDays
       nextDue = options.today
@@ -97,7 +96,7 @@ final class SubscriptionForm {
     return original.frequency.known == nil || original.reminderLead.known == nil
   }
 
-  var currencies: [CurrencyCode] { options.currencies(including: currency) }
+  var currencies: [CurrencyCode] { options.monthlyCurrencies(including: currency) }
 
   var categories: [CategoryEntry] { options.categories(including: category) }
 
@@ -133,12 +132,13 @@ final class SubscriptionForm {
   }
 
   var hasChanges: Bool {
-    guard let opening else { return !name.isEmpty || !amountText.isEmpty || budget?.override != nil }
+    guard let opening else { return !name.isEmpty || !amountText.isEmpty || budget.override != nil }
     return terms != opening
   }
 
   var canSave: Bool {
     guard !isSaving, !isReadOnly, !trimmedName.isEmpty, case .success = amount, Self.customDays.contains(customIntervalDays) else { return false }
+    guard options.budgets.monthly(in: currency) != nil || currency == original?.currency else { return false }
     if let earliestDue, nextDue < earliestDue { return false }
     return !isEditing || hasChanges
   }
@@ -149,7 +149,7 @@ final class SubscriptionForm {
     isSaving = true
     failure = nil
     defer { isSaving = false }
-    let moved = budget?.movedOverride
+    let moved = budget.movedOverride
     do {
       if let original, let opening {
         let id = original.id
@@ -167,7 +167,7 @@ final class SubscriptionForm {
       return subscription.id
     } catch {
       failure = WritingErrors.presented(error)
-      if BudgetPick.isAbsentBudget(error), let budgets = try? await MoneyOptions.budgets(in: store) { budget?.refresh(budgets) }
+      if BudgetPick.isAbsentBudget(error), let budgets = try? await MoneyOptions.budgets(in: store) { budget.refresh(budgets) }
       return nil
     }
   }
@@ -194,7 +194,7 @@ final class SubscriptionForm {
     guard case .success(let minor) = amount else { return nil }
     return Terms(
       name: trimmedName, amountMinor: minor, currency: currency, frequency: frequency, customIntervalDays: frequency == .custom ? customIntervalDays : nil,
-      nextDue: nextDue, category: category, reminderEnabled: reminderEnabled, reminderLead: reminderLead, budget: budget.map(\.written) ?? original?.budget)
+      nextDue: nextDue, category: category, reminderEnabled: reminderEnabled, reminderLead: reminderLead, budget: budget.written)
   }
 
   /// What the form edits. An edit writes only the terms the owner moved, so a pause or a note written elsewhere while the form is open stays.

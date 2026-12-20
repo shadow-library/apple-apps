@@ -7,7 +7,7 @@ import ShadowStore
 @MainActor
 @Observable
 final class SubscriptionsModel {
-  let overview = MoneyFeed<SubscriptionsOverview?>()
+  let overview = MoneyFeed<SubscriptionsOverview>()
   private(set) var working: Set<UUID> = []
   private(set) var failure: PresentedError?
   private(set) var notice: String?
@@ -33,7 +33,7 @@ final class SubscriptionsModel {
   }
 
   func name(of id: UUID) -> String? {
-    overview.state.value??.items.first { $0.subscription.id == id }?.subscription.name
+    overview.state.value?.items.first { $0.subscription.id == id }?.subscription.name
   }
 
   /// Confirms the cycle due on `nextDue`: the cycle's expense is written once, however many devices confirm it.

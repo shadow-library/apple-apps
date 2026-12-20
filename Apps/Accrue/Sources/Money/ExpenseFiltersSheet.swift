@@ -41,7 +41,7 @@ struct ExpenseFiltersSheet: View {
       } header: {
         Text("Budgets", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
       } footer: {
-        Text("An expense counts in one budget: the one you chose, a trip covering it, the monthly budget of its currency, or Home.", tableName: "Money").foregroundStyle(
+        Text("An expense counts in one budget: the one you chose, a trip covering it, or the monthly budget of its currency.", tableName: "Money").foregroundStyle(
           ShadowColor.textSecondary)
       }
       if !draft.options.categories.isEmpty {

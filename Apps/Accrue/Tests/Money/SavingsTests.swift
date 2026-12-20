@@ -21,20 +21,21 @@ struct SavingsTests {
     defer { task.cancel() }
     try await TestClock.until("savings are read") { model.value != nil }
     let snapshot = try #require(model.value)
-    let balance = snapshot.overview.balance
+    let pot = try #require(snapshot.pot(in: MoneyFixture.euro))
+    let balance = pot.balance
     #expect(balance.balanceMinor == 40_000)
-    #expect(balance.availableMinor == 140_000, "what is saved and as much again as Home's limit")
+    #expect(balance.availableMinor == 140_000, "what is saved and as much again as the budget's limit")
     #expect(balance.standing == .saving)
     #expect(SavingsCopy.available(balance, locale: english) == String(localized: "Available to draw: €1,400.00", table: "Money"))
-    #expect(snapshot.overview.history.map(\.depositedMinor) == [10_000, 10_000, 10_000, 10_000])
-    #expect(SavingsCopy.pace(snapshot.overview.pace, home: snapshot.home, locale: english).contains("€100.00"))
-    let share = try #require(snapshot.active.first)
+    #expect(pot.history.map(\.depositedMinor) == [10_000, 10_000, 10_000, 10_000])
+    #expect(SavingsCopy.pace(pot.pace, currency: pot.currency, locale: english).contains("€100.00"))
+    let share = try #require(pot.allocation.active.first)
     #expect(share.progressThousandths == 400)
-    #expect(GoalCopy.accessibilityLabel(share, forecast: snapshot.overview.forecast(of: W.bike), locale: english) == "New bike, 40% saved, around September 2026")
+    #expect(GoalCopy.accessibilityLabel(share, forecast: pot.forecast(of: W.bike), locale: english) == "New bike, 40% saved, around September 2026")
 
     _ = try await world.expense(50_000, fromSavings: 50_000, goal: W.bike)
-    try await TestClock.until("the purchase is read") { model.value?.overview.balance.balanceMinor == -10_000 }
-    #expect(model.value?.active.first?.progressThousandths == 500, "a purchase never moves its goal backwards")
+    try await TestClock.until("the purchase is read") { model.value?.pot(in: MoneyFixture.euro)?.balance.balanceMinor == -10_000 }
+    #expect(model.value?.pot(in: MoneyFixture.euro)?.allocation.active.first?.progressThousandths == 500, "a purchase never moves its goal backwards")
   }
 
   @Test("should say savings pay back what they owe first, for the balance and every goal")
@@ -42,28 +43,39 @@ struct SavingsTests {
     let world = try await W(deposits: [10_000], goals: [W.goal(W.bike), W.goal(W.laptop, name: "Laptop", rank: "2")])
     try await world.expense(30_000, fromSavings: 30_000)
     let snapshot = try await world.snapshot()
-    #expect(snapshot.overview.balance.standing == .repaying(owedMinor: 20_000))
-    #expect(snapshot.overview.forecasts.map(\.state) == [.repaying(owedMinor: 20_000), .repaying(owedMinor: 20_000)])
-    #expect(SavingsCopy.repaying(20_000, home: snapshot.home, locale: english) == String(localized: "You’ll pay back €200.00 first", table: "Money"))
-    let line = snapshot.forecastLine(try #require(snapshot.overview.forecasts.first), locale: english)
+    let pot = try #require(snapshot.pot(in: MoneyFixture.euro))
+    #expect(pot.balance.standing == .repaying(owedMinor: 20_000))
+    #expect(pot.forecasts.map(\.state) == [.repaying(owedMinor: 20_000), .repaying(owedMinor: 20_000)])
+    #expect(SavingsCopy.repaying(20_000, currency: pot.currency, locale: english) == String(localized: "You’ll pay back €200.00 first", table: "Money"))
+    let line = snapshot.forecastLine(try #require(pot.forecasts.first), currency: pot.currency, locale: english)
     #expect(line == String(localized: "Savings pay back €200.00 first, then this goal starts filling.", table: "Money"))
   }
 
-  @Test("should name what savings leave out: draws waiting for a rate and deposits in another currency")
-  func notesWhatIsLeftOut() async throws {
+  @Test("should keep savings apart per currency, each with its own deposits, draws and goals")
+  func keepsAPotPerCurrency() async throws {
     let world = try await W()
-    let krone = ExpenseRecord(
-      id: UUID(), amountMinor: 50_000, currency: MoneyFixture.krone, occurredOn: TestClock.day0, category: MoneyFixture.food, fromSavingsMinor: 40_000,
-      loggedAtMillis: 0)
-    let foreign = PeriodCloseRecord(
-      budget: UUID(), periodStart: W.date("2026-02-01"),
-      close: PeriodClose(
-        depositedMinor: 5_000, currency: MoneyFixture.krone, closedOn: TestClock.day0, spentMinor: 0, limitMinor: nil, medianExpenseMinor: nil))
-    try await world.write([krone, foreign])
-    let notes = SavingsCopy.notes(try await world.snapshot().overview.balance)
-    #expect(notes.count == 2)
-    #expect(notes.first == String(localized: "\(1) draws wait for an exchange rate and aren’t counted yet.", table: "Money"))
-    #expect(notes.first?.contains("1 draw waits") == true, "the plural takes the one form")
+    let kroner = MoneyFixture.kroner
+    let krone = MoneyFixture.krone
+    var skis = W.goal(W.laptop, name: "Skis", target: 50_000, rank: "2")
+    skis.currency = krone
+    let close = PeriodClose(depositedMinor: 5_000, currency: krone, closedOn: TestClock.day0, spentMinor: 0, limitMinor: nil, medianExpenseMinor: nil)
+    let draw = ExpenseRecord(
+      id: UUID(), amountMinor: 4_000, currency: krone, occurredOn: TestClock.day0, category: MoneyFixture.food, fromSavingsMinor: 1_000, loggedAtMillis: 0)
+    try await world.write([
+      BudgetRecord(id: kroner, currency: krone, period: .monthly, createdOn: W.date("2026-01-01")),
+      PeriodCloseRecord(budget: kroner, periodStart: W.date("2026-02-01"), close: close),
+      skis, draw,
+    ])
+
+    let snapshot = try await world.snapshot()
+
+    #expect(snapshot.overview.pots.map(\.currency) == [MoneyFixture.euro, krone] && snapshot.budgeted == [MoneyFixture.euro, krone])
+    #expect(snapshot.overview.pots.map(\.balance.balanceMinor) == [40_000, 4_000])
+    #expect(snapshot.overview.pots.map { $0.goals.map(\.id) } == [[W.bike], [W.laptop]])
+    #expect(snapshot.pot(holding: W.laptop)?.currency == krone)
+    #expect(snapshot.pot(in: nil)?.currency == MoneyFixture.euro, "the first until one is picked")
+    let kroneBalance = try #require(snapshot.pot(in: krone)?.balance)
+    #expect(SavingsCopy.available(kroneBalance, locale: english) == "Available to draw: \(MoneyText.formatted(4_000, krone, locale: english))")
   }
 
   @Test("should turn a list move into the index among the other goals")
@@ -79,27 +91,33 @@ struct SavingsTests {
     #expect(GoalsModel.previous(of: 2, to: 1, in: listed) == W.bike)
   }
 
-  @Test("should move goals by their neighbour, a goal in another currency keeping its place, and count it against the limit")
+  @Test("should move goals within the savings shown, one in another currency keeping its place and counting only against its own limit")
   func movesAroundAnotherCurrency() async throws {
+    let usd = CurrencyCode("USD")!
     var dollars = W.goal(W.trip, name: "Trip", rank: "2")
-    dollars.currency = CurrencyCode("USD")!
+    dollars.currency = usd
     let world = try await W(goals: [W.goal(W.bike), dollars, W.goal(W.laptop, name: "Laptop", rank: "3")])
     let snapshot = try await world.snapshot()
-    #expect(snapshot.active.map(\.id) == [W.bike, W.laptop])
-    #expect(snapshot.otherCurrencyActive.map(\.id) == [W.trip])
-    #expect(snapshot.activeCount == 3 && !snapshot.canAddGoal, "the core counts the goal in another currency too")
-    #expect(snapshot.settled.isEmpty)
+    #expect(snapshot.pot(in: MoneyFixture.euro)?.allocation.active.map(\.id) == [W.bike, W.laptop])
+    #expect(snapshot.pot(in: usd)?.allocation.active.map(\.id) == [W.trip])
+    #expect(snapshot.canAddGoal(in: MoneyFixture.euro), "two of three in euros")
+    #expect(!snapshot.canAddGoal(in: usd), "no budget puts dollars aside")
+    #expect(snapshot.goalCurrencies == [MoneyFixture.euro])
 
     let model = GoalsModel(context: world.context)
+    model.currency = MoneyFixture.euro
     let task = Task { await model.run() }
     defer { task.cancel() }
-    try await TestClock.until("the goals are read") { model.savings.value?.active.count == 2 }
+    func shown(_ currency: CurrencyCode) -> [UUID]? { model.savings.value?.pot(in: currency)?.allocation.active.map(\.id) }
+    try await TestClock.until("the goals are read") { shown(MoneyFixture.euro)?.count == 2 }
     #expect(await model.move(from: [1], to: 0))
     #expect(model.failure == nil)
-    try await TestClock.until("the move is read") { model.savings.value?.active.map(\.id) == [W.laptop, W.bike] }
+    try await TestClock.until("the move is read") { shown(MoneyFixture.euro) == [W.laptop, W.bike] }
     #expect(try await world.goal(W.trip).rank == ListRank("2"))
-    #expect(await model.abandon(W.trip), "a goal in another currency can be set aside")
-    #expect(try await world.snapshot().settled.map(\.id) == [W.trip])
+    model.currency = usd
+    #expect(await model.move(from: [1], to: 0) == false, "one goal shows in dollars")
+    #expect(await model.abandon(W.trip))
+    #expect(try await world.snapshot().pot(in: usd)?.allocation.settled.map(\.id) == [W.trip])
   }
 
   @Test("should reorder the active goals, the moved one alone changing rank")
@@ -110,12 +128,12 @@ struct SavingsTests {
     let model = GoalsModel(context: world.context)
     let task = Task { await model.run() }
     defer { task.cancel() }
-    try await TestClock.until("the goals are read") { model.savings.value?.active.count == 3 }
+    try await TestClock.until("the goals are read") { model.savings.value?.pot(in: nil)?.allocation.active.count == 3 }
     #expect(await model.move(from: [0], to: 3))
-    try await TestClock.until("the move is read") { model.savings.value?.active.map(\.id) == [W.laptop, W.trip, W.bike] }
+    try await TestClock.until("the move is read") { model.savings.value?.pot(in: nil)?.allocation.active.map(\.id) == [W.laptop, W.trip, W.bike] }
     #expect(try await world.goal(W.laptop).rank == ListRank("2"), "the goals that did not move keep their ranks")
     #expect(await model.move(from: [2], to: 0))
-    try await TestClock.until("the second move is read") { model.savings.value?.active.map(\.id) == [W.bike, W.laptop, W.trip] }
+    try await TestClock.until("the second move is read") { model.savings.value?.pot(in: nil)?.allocation.active.map(\.id) == [W.bike, W.laptop, W.trip] }
     #expect(model.failure == nil)
   }
 
@@ -139,13 +157,13 @@ struct SavingsTests {
   @Test("should set a goal aside, returning its share, and delete one")
   func abandonsAndDeletes() async throws {
     let world = try await W(goals: [W.goal(W.bike, target: 30_000), W.goal(W.laptop, name: "Laptop", rank: "2")])
-    #expect(try await world.snapshot().active.map(\.shareMinor) == [30_000, 10_000])
+    #expect(try await world.pot().allocation.active.map(\.shareMinor) == [30_000, 10_000])
     let model = GoalsModel(context: world.context)
     #expect(await model.abandon(W.bike))
     #expect(model.notice == .abandoned)
     let snapshot = try await world.snapshot()
-    #expect(snapshot.active.map(\.shareMinor) == [40_000], "the share returns to the goals after it")
-    #expect(GoalCopy.state(try #require(snapshot.goal(W.bike)), home: snapshot.home) == String(localized: "Set Aside", table: "Money"))
+    #expect(try await world.pot().allocation.active.map(\.shareMinor) == [40_000], "the share returns to the goals after it")
+    #expect(GoalCopy.state(try #require(snapshot.goal(W.bike))) == String(localized: "Set Aside", table: "Money"))
     #expect(await model.delete(W.bike))
     #expect(model.notice == .deleted)
     #expect(try await world.snapshot().goal(W.bike) == nil)
@@ -160,13 +178,13 @@ struct SavingsTests {
     ]
     let world = try await W(goals: goals)
     let snapshot = try await world.snapshot()
-    #expect(snapshot.active.count == 4)
-    #expect(!snapshot.canAddGoal)
-    let form = GoalForm(home: snapshot.home, today: TestClock.day0, context: world.context, locale: english)
+    #expect(snapshot.pot(in: MoneyFixture.euro)?.allocation.active.count == 4)
+    #expect(!snapshot.canAddGoal(in: MoneyFixture.euro) && snapshot.goalCurrencies.isEmpty)
+    let form = GoalForm(currency: MoneyFixture.euro, from: [MoneyFixture.euro], today: TestClock.day0, context: world.context, locale: english)
     form.name = "Camera"
     form.targetText = "500"
     #expect(await form.save() == nil)
-    #expect(form.failure?.headline == String(localized: "You can have up to 3 goals at once. Finish or set one aside first.", table: "Writing"))
+    #expect(form.failure?.headline == String(localized: "You can have up to 3 goals at once in one currency. Finish or set one aside first.", table: "Writing"))
   }
 }
 
@@ -175,10 +193,10 @@ struct SavingsTests {
 struct GoalFormTests {
   private typealias W = SavingsWorld
 
-  @Test("should create a goal in the home currency, its target read in the owner's locale and its date optional")
+  @Test("should create a goal in the chosen currency, its target read in the owner's locale and its date optional")
   func creates() async throws {
     let world = try await W(goals: [])
-    let form = GoalForm(home: MoneyFixture.euro, today: TestClock.day0, context: world.context, locale: MoneyFixture.german)
+    let form = GoalForm(currency: MoneyFixture.euro, from: [MoneyFixture.euro], today: TestClock.day0, context: world.context, locale: MoneyFixture.german)
     #expect(!form.canSave)
     form.name = "  Neues Rad  "
     form.symbol = "car.fill"
@@ -192,10 +210,32 @@ struct GoalFormTests {
     #expect(goal.targetDate == W.date("2026-12-01") && goal.createdOn == TestClock.day0 && goal.state == .known(.active))
   }
 
+  @Test("should offer the currencies with a monthly budget, refuse one without, and keep a saved goal's")
+  func choosesACurrency() async throws {
+    let world = try await W(goals: [])
+    try await BudgetFixture.create(world.context, BudgetDraft(currency: MoneyFixture.krone, period: .monthly))
+    let offered = try await world.snapshot().goalCurrencies
+    #expect(offered == [MoneyFixture.euro, MoneyFixture.krone])
+    let form = GoalForm(currency: MoneyFixture.euro, from: offered, today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
+    form.name = "Skis"
+    form.targetText = "2000"
+    form.currency = MoneyFixture.yen
+    #expect(await form.save() == nil)
+    #expect(form.failure?.headline == "You have no budget in JPY. Add one in Budgets first.")
+    form.currency = MoneyFixture.krone
+    let id = try #require(await form.save())
+
+    let goal = try await world.goal(id)
+    #expect(goal.currency == MoneyFixture.krone && goal.targetMinor == 200_000)
+    #expect(try await world.snapshot().pot(holding: id)?.currency == MoneyFixture.krone)
+    let edit = GoalForm(editing: goal, today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
+    #expect(edit.currencies == [MoneyFixture.krone] && edit.currency == MoneyFixture.krone)
+  }
+
   @Test("should show a target that does not read, and save nothing")
   func refusesABadTarget() async throws {
     let world = try await W(goals: [])
-    let form = GoalForm(home: MoneyFixture.euro, today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
+    let form = GoalForm(currency: MoneyFixture.euro, from: [MoneyFixture.euro], today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
     form.name = "Bike"
     form.targetText = "12.345"
     #expect(form.targetIssue != nil)
@@ -212,7 +252,7 @@ struct GoalFormTests {
   func edits() async throws {
     let world = try await W(goals: [W.goal(W.bike), W.goal(W.laptop, name: "Laptop", rank: "2", state: .bought)])
     let bike = try await world.goal(W.bike)
-    let form = GoalForm(editing: bike, home: MoneyFixture.euro, today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
+    let form = GoalForm(editing: bike, today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
     #expect(form.targetText == "1000.00")
     #expect(!form.canSave, "nothing changed yet")
     form.targetText = "1200"
@@ -220,7 +260,7 @@ struct GoalFormTests {
     #expect(await form.save() == W.bike)
     #expect(try await world.goal(W.bike).targetMinor == 120_000)
 
-    let laptop = GoalForm(editing: try await world.goal(W.laptop), home: MoneyFixture.euro, today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
+    let laptop = GoalForm(editing: try await world.goal(W.laptop), today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
     #expect(!laptop.canChangeTarget)
     laptop.name = "Old laptop"
     #expect(await laptop.save() == W.laptop)
@@ -232,7 +272,7 @@ struct GoalFormTests {
     let world = try await W(goals: [])
     var goal = W.goal(W.bike)
     goal.symbol = "circle.hexagongrid"
-    let form = GoalForm(editing: goal, home: MoneyFixture.euro, today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
+    let form = GoalForm(editing: goal, today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
     #expect(form.symbols.first == "circle.hexagongrid" && form.symbols.count == GoalCopy.symbols.count + 1)
     for symbol in GoalCopy.symbols {
       #expect(GoalCopy.symbolName(symbol) != GoalCopy.symbolName("circle.hexagongrid") || symbol == GoalCopy.defaultSymbol, "\(symbol) has its own name")
@@ -249,7 +289,7 @@ struct GoalCopyTests {
 
   private func line(_ state: GoalForecastState, eta: LocalDate? = nil, target: LocalDate? = nil, leverEta: LocalDate? = nil) -> String {
     GoalCopy.forecast(
-      state, eta: eta, target: target, leverEta: leverEta, today: today, home: MoneyFixture.euro, cause: { $0 == cause ? "Concert tickets" : nil },
+      state, eta: eta, target: target, leverEta: leverEta, today: today, currency: MoneyFixture.euro, cause: { $0 == cause ? "Concert tickets" : nil },
       category: { MoneyLabels.categoryName($0) }, locale: locale)
   }
 

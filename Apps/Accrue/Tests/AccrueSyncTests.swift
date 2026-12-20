@@ -82,13 +82,15 @@ struct AccrueSyncTests {
     let world = try AccrueSyncWorld()
     defer { world.remove() }
     let euro = try #require(CurrencyCode("EUR"))
-    try await world.store.write { transaction in _ = try AccountSettingsRecord(defaultCurrency: euro, enabledCurrencies: [euro]).create(in: &transaction) }
+    try await world.store.write { transaction in _ = try AccountSettingsRecord(timeZone: nil).create(in: &transaction) }
 
     try await world.attach()
     #expect(world.runtimes.syncingRoutes.isEmpty)
     #expect(try await !world.storage.listAll(prefix: VaultPath.replicasPrefix).filter { $0.key.rawValue.contains("/seg/") }.isEmpty)
 
-    try await world.store.write { transaction in _ = try HomeBudget.ensure(on: TestClock.day0, in: &transaction) }
+    try await world.store.write { transaction in
+      _ = try BudgetEdits.create(BudgetDraft(currency: euro, period: .monthly), id: MoneyFixture.main, today: TestClock.day0, in: &transaction)
+    }
     try await TestClock.until("the later write is uploaded") { try await AccrueSyncWorld.isUploaded(world.store) }
     await world.runtimes.shutDown()
   }

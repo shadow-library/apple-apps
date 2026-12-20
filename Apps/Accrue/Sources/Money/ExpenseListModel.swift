@@ -19,7 +19,7 @@ final class ExpenseListModel {
   static let searchDelay: Duration = .milliseconds(250)
 
   let listing = MoneyFeed<ExpenseListing>()
-  let options = MoneyFeed<ExpenseFilterOptions?>()
+  let options = MoneyFeed<ExpenseFilterOptions>()
   var filter: ExpenseFilter {
     didSet { if filter != oldValue { restart() } }
   }
@@ -29,8 +29,6 @@ final class ExpenseListModel {
   var sort: ExpenseSort = .newest {
     didSet { if sort != oldValue { restart() } }
   }
-  /// The summary adds the currencies up in the home currency too.
-  var showsHomeTotal = false
   private(set) var limit: Int
   private(set) var today: LocalDate?
   @ObservationIgnored let context: AccrueScreenContext
@@ -54,7 +52,7 @@ final class ExpenseListModel {
 
   /// The filters as removable chips, in the order the Filters sheet lists them.
   func chips(locale: Locale) -> [ExpenseFilterChip] {
-    guard let options = options.state.value ?? nil, let today else { return [] }
+    guard let options = options.state.value, let today else { return [] }
     return ExpenseFilterChip.chips(filter, options: options, today: today, locale: locale)
   }
 

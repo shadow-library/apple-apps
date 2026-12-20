@@ -1,6 +1,7 @@
 import Foundation
 
 nonisolated enum DataAccessibilityID {
+  static let settingsImport = "accrue.data.settings.import"
   static let settingsExport = "accrue.data.settings.export"
   static let settingsDelete = "accrue.data.settings.delete"
   static let exportPrepare = "accrue.data.export.prepare"
@@ -38,6 +39,7 @@ nonisolated enum DataAccessibilityID {
   static func contentsItem(_ key: String) -> String { "accrue.data.contents.item.row.\(SharedAccessibilityID.slug(key))" }
 
   static let fixed: [String] = [
+    settingsImport,
     settingsExport,
     settingsDelete,
     exportPrepare,

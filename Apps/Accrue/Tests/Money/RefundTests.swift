@@ -54,7 +54,7 @@ struct RefundTests {
 
   @Test("should refuse a partial refund of zero, past what is left, and past the currency's places, each with copy before saving")
   func refusesInvalidAmounts() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.yen])
+    let context = try await MoneyFixture.context(budgets: [MoneyFixture.euro, MoneyFixture.yen])
     let expense = try await MoneyFixture.expense(context, 2000)
     let refund = model(expense, context)
     refund.mode = .partial

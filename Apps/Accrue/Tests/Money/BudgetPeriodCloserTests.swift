@@ -27,8 +27,8 @@ private final class CloserWorld {
       })
     context = AccrueScreenContext(opened)
     let euro = MoneyFixture.euro
-    let settings = AccountSettingsRecord(defaultCurrency: euro, enabledCurrencies: [euro], timeZone: "UTC")
-    let home = BudgetRecord(id: HomeBudget.id, currency: euro, limitMinor: 100_000, period: .monthly, createdOn: Self.january)
+    let settings = AccountSettingsRecord(timeZone: "UTC")
+    let budget = BudgetRecord(id: MoneyFixture.main, currency: euro, limitMinor: 100_000, period: .monthly, createdOn: Self.january)
     let expenses = try months.map { month in
       let day = try #require(month.adding(days: 9))
       return ExpenseRecord(
@@ -37,7 +37,7 @@ private final class CloserWorld {
     }
     try await context.writer.write { _, transaction in
       _ = try settings.create(in: &transaction)
-      _ = try home.create(in: &transaction)
+      _ = try budget.create(in: &transaction)
       for expense in expenses { _ = try expense.create(in: &transaction) }
     }
   }
@@ -87,7 +87,7 @@ struct BudgetPeriodCloserTests {
 
     let closes = try await world.closes()
     #expect(closes.map(\.periodStart) == [CloserWorld.january, CloserWorld.february])
-    #expect(closes.allSatisfy { $0.budget == HomeBudget.id && $0.close.closedOn == TestClock.day(2) })
+    #expect(closes.allSatisfy { $0.budget == MoneyFixture.main && $0.close.closedOn == TestClock.day(2) })
     #expect(closes.map(\.close.spentMinor) == [40_000, 40_000] && closes.map(\.close.limitMinor) == [100_000, 100_000])
 
     await world.closer.request()?.value

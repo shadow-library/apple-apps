@@ -20,15 +20,22 @@ enum MoneyFixture {
   nonisolated static let english = Locale(identifier: "en_US")
   nonisolated static let german = Locale(identifier: "de_DE")
 
+  nonisolated static let main = BudgetRecord.monthlyID(for: euro)
+  nonisolated static let kroner = BudgetRecord.monthlyID(for: krone)
+
+  /// A vault with a monthly budget in each currency, the first made a day before the others, so it comes first, and with a limit when one is given.
   static func context(
-    home: CurrencyCode? = euro, enabled: [CurrencyCode] = [euro, krone], budgetMinor: Int64? = nil, deviceZone: TimeZone = TestClock.utc, minute: Int = 720
+    budgets: [CurrencyCode] = [euro, krone], limitMinor: Int64? = nil, deviceZone: TimeZone = TestClock.utc, minute: Int = 720
   ) async throws -> AccrueScreenContext {
     let clock = TestClock(day: 0, minute: minute)
     let context = try AccrueScreenContext.inMemory(clock: clock.accrue(deviceZone: deviceZone))
-    guard let home else { return context }
-    let settings = AccountSettingsRecord(
-      defaultCurrency: home, enabledCurrencies: enabled, monthlyBudget: budgetMinor.map { MoneyAmount(amountMinor: $0, currency: home) })
-    try await context.writer.write { _, transaction in _ = try settings.create(in: &transaction) }
+    try await context.writer.write { moment, transaction in
+      _ = try AccountSettingsRecord(timeZone: nil).create(in: &transaction)
+      for (index, currency) in budgets.enumerated() {
+        let draft = BudgetDraft(name: nil, currency: currency, limitMinor: index == 0 ? limitMinor : nil, period: .monthly)
+        try BudgetEdits.create(draft, id: BudgetRecord.monthlyID(for: currency), today: index == 0 ? moment.today.adding(days: -1)! : moment.today, in: &transaction)
+      }
+    }
     return context
   }
 

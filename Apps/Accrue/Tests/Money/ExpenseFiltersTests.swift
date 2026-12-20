@@ -28,7 +28,7 @@ struct ExpenseFiltersTests {
     let running = Task { await list.run() }
     defer { running.cancel() }
 
-    _ = try await MoneyFixture.loaded(list.options, "the filter options") { $0 != nil }
+    _ = try await MoneyFixture.loaded(list.options, "the filter options") { _ in true }
     let month = try await MoneyFixture.loaded(list.listing, "this month") { $0.rows.total == 2 }
     #expect(month.summary.currencies.map(\.totalMinor).sorted() == [1_200, 29_900])
     #expect(list.chips(locale: MoneyFixture.english).map(\.title) == ["This month"])
@@ -66,7 +66,7 @@ struct ExpenseFiltersTests {
 
     list.sort = .largest
     let largest = try await MoneyFixture.loaded(list.listing, "by size") { $0.sections.first.map { if case .currency = $0.key { true } else { false } } ?? false }
-    #expect(largest.sections.map(\.key) == [.currency(MoneyFixture.euro), .currency(MoneyFixture.krone)], "a krone total waiting for a rate orders them by code")
+    #expect(largest.sections.map(\.key) == [.currency(MoneyFixture.euro), .currency(MoneyFixture.krone)])
     #expect(largest.rows.items.map(\.expense.note) == ["Dinner", "Lunch", "Train"])
     #expect(ExpenseSectionCopy.title(.currency(MoneyFixture.krone), locale: MoneyFixture.english) == MoneyText.currencyName(MoneyFixture.krone, locale: MoneyFixture.english))
     let totals = [MoneyText.formatted(5_200, MoneyFixture.euro, locale: MoneyFixture.english), MoneyText.formatted(29_900, MoneyFixture.krone, locale: MoneyFixture.english)]
@@ -76,7 +76,7 @@ struct ExpenseFiltersTests {
   @Test("should read the dates back as the choice they came from and apply only a filter that reads")
   func draftsTheSheet() async throws {
     let context = try await Self.seeded()
-    let options = try #require(try await MoneyReads.expenseFilterOptions(in: context.store, today: TestClock.day0))
+    let options = try await MoneyReads.expenseFilterOptions(in: context.store, today: TestClock.day0)
     let english = MoneyFixture.english
 
     let current = ExpenseFiltersDraft(ExpenseFilter(dates: .span(try Self.thisMonth())), options: options, today: TestClock.day0, locale: english)
@@ -118,7 +118,7 @@ struct ExpenseFiltersTests {
 @MainActor
 @Suite("Trip planning", TestTimeLimit.standard)
 struct TripPlanningFormTests {
-  @Test("should start a planned trip tomorrow for a week, away from the usual currency, and take the suggested limit in one tap")
+  @Test("should start a planned trip tomorrow for a week in the first budget's currency, and take the suggested limit in one tap")
   func presetsATripAndAcceptsTheHint() async throws {
     let context = try await MoneyFixture.context()
     let bergen = try await BudgetFixture.create(context, BudgetFixture.trip("Bergen", from: -3, through: -1, currency: MoneyFixture.krone, limit: 100_000))
@@ -131,8 +131,9 @@ struct TripPlanningFormTests {
     let form = BudgetForm(plansTrip: true, options: options, context: context, locale: MoneyFixture.english)
     #expect(form.kind == .trip)
     #expect(form.from == TestClock.day(1) && form.through == TestClock.day(7))
-    #expect(form.currency == MoneyFixture.krone, "euros are the usual currency lately, so the trip starts in kroner")
+    #expect(form.currency == MoneyFixture.euro && form.offeredSuggestion == nil, "no earlier trip in euros")
     #expect(!form.hasChanges, "a preset is no change to discard")
+    form.select(MoneyFixture.krone)
 
     let suggestion = try #require(form.offeredSuggestion)
     #expect(suggestion.trip.id == bergen)

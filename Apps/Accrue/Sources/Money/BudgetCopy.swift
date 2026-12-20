@@ -1,17 +1,21 @@
 import AccrueCore
 import Foundation
 
-/// The budgets' words, localized in `Money.xcstrings`. Home's record has no name, so the app names it.
+/// The budgets' words, localized in `Money.xcstrings`.
 enum BudgetCopy {
-  static var home: String { String(localized: "Home", table: "Money") }
+  static var deleted: String { String(localized: "A deleted budget", table: "Money") }
 
   static func name(of budget: LiveBudget) -> String {
-    name(id: budget.id, stored: budget.record.name)
+    name(of: budget.record)
   }
 
-  static func name(id: UUID, stored: String?) -> String {
-    guard id != HomeBudget.id else { return home }
-    return stored ?? String(localized: "Unnamed budget", table: "Money")
+  static func name(of budget: BudgetRecord) -> String {
+    budget.name ?? monthlyName(budget.currency)
+  }
+
+  /// What a monthly budget is called until the owner names it: its currency.
+  static func monthlyName(_ currency: CurrencyCode, locale: Locale = .current) -> String {
+    locale.localizedString(forCurrencyCode: currency.code) ?? currency.code
   }
 
   static func kind(_ period: BudgetPeriodKind, locale: Locale) -> String {
@@ -27,20 +31,18 @@ enum BudgetCopy {
   }
 
   /// Why an expense or a subscription's next charge counts in its budget, as the assignment rule decided.
-  static func reason(_ assignment: BudgetAssignment, of spending: BudgetAssignment.Spending, currency: CurrencyCode, homeCurrency: CurrencyCode?) -> String {
-    let converted = homeCurrency.map { $0 != currency } ?? false
-    return switch (assignment.reason, spending) {
-    case (.expenseOverride, _): String(localized: "You chose this budget.", table: "Money")
-    case (.subscriptionOverride, _): String(localized: "Its subscription counts every charge here.", table: "Money")
-    case (.trip, _): String(localized: "The trip covers this date and is in \(currency.code).", table: "Money")
-    case (.currency, _): String(localized: "It’s the monthly budget for \(currency.code).", table: "Money")
-    case (.home, .expense) where converted:
-      String(localized: "No trip or monthly budget in \(currency.code) covers it, so it counts in Home, converted.", table: "Money")
-    case (.home, .expense): String(localized: "No trip in \(currency.code) covers this date, so it counts in Home.", table: "Money")
-    case (.home, .subscriptionCharge) where converted:
-      String(localized: "No monthly budget in \(currency.code) covers this charge, so it counts in Home, converted.", table: "Money")
-    case (.home, .subscriptionCharge): String(localized: "Subscription charges never count in a trip, so this one counts in Home.", table: "Money")
+  static func reason(_ reason: BudgetAssignment.Reason, currency: CurrencyCode) -> String {
+    switch reason {
+    case .expenseOverride: String(localized: "You chose this budget.", table: "Money")
+    case .subscriptionOverride: String(localized: "Its subscription counts every charge here.", table: "Money")
+    case .trip: String(localized: "The trip covers this date and is in \(currency.code).", table: "Money")
+    case .monthly: String(localized: "It’s the monthly budget for \(currency.code).", table: "Money")
     }
+  }
+
+  /// Said wherever something in `currency` has no budget to count in.
+  static func missingBudget(_ currency: CurrencyCode) -> String {
+    String(localized: "You have no budget in \(currency.code). Add one in Budgets first.", table: "Money")
   }
 
   /// What a limit reduced for the days on a trip was reduced from, and for how many days; nil while nothing reduces it.
@@ -150,7 +152,6 @@ struct BudgetRowContent: Equatable, Identifiable, Sendable {
     if let pending = standing.pendingLimit {
       details.append(String(localized: "Limit \(money(pending.amountMinor)) from \(MoneyDates.text(pending.from, locale: locale))", table: "Money"))
     }
-    details += MoneyNotes.leftOut(standing.spend.pending)
     self.details = details
   }
 
@@ -188,59 +189,11 @@ struct BudgetRowContent: Equatable, Identifiable, Sendable {
       status = String(localized: "Finished within budget", table: "Money")
       tone = .neutral
     }
-    var details = [String]()
-    if let limit = standing.limit, let reduction = BudgetCopy.reduction(limit, currency: currency, locale: locale) { details.append(reduction) }
-    details += MoneyNotes.leftOut(standing.pending)
-    self.details = details
+    details = standing.limit.flatMap { BudgetCopy.reduction($0, currency: currency, locale: locale) }.map { [$0] } ?? []
   }
 
   var accessibilityLabel: String {
     ([title, kind, amount, status] + details).joined(separator: ", ")
-  }
-}
-
-/// Every budget whose period holds today, added up in the home currency.
-struct ConsolidatedContent: Equatable, Sendable {
-  let title: String
-  let amount: String
-  let left: String?
-  let tone: BudgetTone
-  let notes: [String]
-
-  init(_ consolidated: ConsolidatedStanding, locale: Locale) {
-    let money = { (minor: Int64) in MoneyText.formatted(minor, consolidated.home, locale: locale) }
-    let approximately = { (text: String) in consolidated.isApproximate ? String(localized: "≈ \(text)", table: "Money") : text }
-    let spent = money(consolidated.spend.spentMinor)
-    title = String(localized: "All budgets in \(consolidated.home.code)", table: "Money")
-    if let limit = consolidated.limitMinor {
-      amount = approximately(String(localized: "\(spent) of \(money(limit))", table: "Money"))
-    } else {
-      amount = approximately(String(localized: "\(spent) spent", table: "Money"))
-    }
-    switch consolidated.leftMinor {
-    case nil:
-      left = nil
-      tone = .neutral
-    case let left? where left < 0:
-      self.left = approximately(String(localized: "\(money(left == .min ? .max : -left)) over", table: "Money"))
-      tone = .danger
-    case let left?:
-      self.left = approximately(String(localized: "\(money(left)) left", table: "Money"))
-      tone = .neutral
-    }
-    var notes = [String]()
-    if consolidated.isApproximate {
-      notes.append(
-        String(localized: "Approximate: spending converts at each expense’s rate and limits at the latest rate, so the two can drift apart.", table: "Money"))
-    }
-    if consolidated.limitsPending.count > 0 {
-      notes.append(String(localized: "\(consolidated.limitsPending.count) limits wait for an exchange rate and are left out.", table: "Money"))
-    }
-    if consolidated.budgetsWithoutLimit > 0 {
-      notes.append(String(localized: "\(consolidated.budgetsWithoutLimit) budgets have no limit, so only their spending is counted.", table: "Money"))
-    }
-    if let pending = MoneyNotes.pending(consolidated.spend.pending) { notes.append(pending) }
-    self.notes = notes
   }
 }
 
@@ -256,7 +209,7 @@ struct BudgetSummary: Equatable, Sendable {
     }
     guard !measured.isEmpty else {
       value = String(localized: "No limits set", table: "Money")
-      caption = String(localized: "Give Home a limit in Budgets.", table: "Money")
+      caption = String(localized: "Give a budget a limit in Budgets.", table: "Money")
       return
     }
     let onTrack = measured.count { $0.pace == .onTrack }
@@ -311,9 +264,6 @@ extension BudgetStandings {
     }
     .sorted { $0.period.end > $1.period.end }
   }
-
-  /// Adding up is offered only when more than one budget's period holds today.
-  var offersConsolidated: Bool { consolidated.budgets.count > 1 }
 
   /// What the Money screen's rail lists: every budget but a trip that ended before this month.
   var shownOnRail: [BudgetPeriodStanding] {

@@ -11,7 +11,7 @@ struct ExpenseRows: View {
 
   var body: some View {
     if listing.rows.items.isEmpty {
-      ExpenseListEmpty(list: list)
+      ExpenseListEmpty(list: list, isPeriod: true)
     } else {
       ExpenseRowList(rows: listing.rows.items, context: list.context, locale: locale)
       ExpenseListFooter(listing: listing, list: list, offersMore: false)
@@ -19,13 +19,12 @@ struct ExpenseRows: View {
   }
 }
 
-/// Expense rows, each opening the expense's detail, with the rate and refund offered from a row's menu.
+/// Expense rows, each opening the expense's detail, with the refund offered from a row's menu.
 struct ExpenseRowList: View {
   let rows: [ExpenseRow]
   let context: AccrueScreenContext
   let locale: Locale
   var showsDate = true
-  @State private var rateEntry: ExpenseRecord?
   @State private var refunding: ExpenseRecord?
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -38,35 +37,19 @@ struct ExpenseRowList: View {
           .buttonStyle(.plain)
           .accessibilityLabel(Text(verbatim: content.spoken))
           .accessibilityIdentifier(MoneyAccessibilityID.expenseRow(key))
-        let canRefund = row.expense.amountMinor > 0
-        if content.isRatePending || canRefund {
+        if row.expense.amountMinor > 0 {
           link.contextMenu {
-            if content.isRatePending {
-              Button {
-                rateEntry = row.expense
-              } label: {
-                Label(title: { Text("Enter the Rate", tableName: "Money") }, icon: { Image(systemName: "arrow.left.arrow.right") })
-              }
-              .accessibilityIdentifier(MoneyAccessibilityID.expenseRowEnterRate(key))
+            Button {
+              refunding = row.expense
+            } label: {
+              Label(title: { Text("Refund", tableName: "Money") }, icon: { Image(systemName: "arrow.uturn.backward") })
             }
-            if canRefund {
-              Button {
-                refunding = row.expense
-              } label: {
-                Label(title: { Text("Refund", tableName: "Money") }, icon: { Image(systemName: "arrow.uturn.backward") })
-              }
-              .accessibilityIdentifier(MoneyAccessibilityID.expenseRowRefund(key))
-            }
+            .accessibilityIdentifier(MoneyAccessibilityID.expenseRowRefund(key))
           }
         } else {
           link
         }
         if dynamicTypeSize.isAccessibilitySize && row.expense.id != rows.last?.expense.id { Divider() }
-      }
-    }
-    .sheet(isPresented: Binding(get: { rateEntry != nil }, set: { if !$0 { rateEntry = nil } })) {
-      if let rateEntry {
-        NavigationStack { ExpenseFormScreen(editing: rateEntry, context: context) }.shadowSheetStyle(.form)
       }
     }
     .sheet(isPresented: Binding(get: { refunding != nil }, set: { if !$0 { refunding = nil } })) {
@@ -104,12 +87,14 @@ struct ExpenseListFooter: View {
 /// What to say when nothing matches: the search, the filters, or an empty range.
 struct ExpenseListEmpty: View {
   let list: ExpenseListModel
+  /// The overview's list, whose currency is what it is of and no filter to clear.
+  var isPeriod = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       Text(verbatim: title).shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
       MoneyProse(message)
-      if list.filter.narrowsOnlyByDate {
+      if !isFiltered {
         NavigationLink(value: AccrueRoute.money(.newExpense)) { Text("Add Expense", tableName: "Money") }
           .accessibilityIdentifier(MoneyAccessibilityID.expensesAddEmpty)
       } else {
@@ -123,15 +108,17 @@ struct ExpenseListEmpty: View {
     }
   }
 
+  private var isFiltered: Bool { !isPeriod && !list.filter.narrowsOnlyByDate }
+
   private var title: String {
     if !list.search.isEmpty { return String(localized: "Nothing matches “\(list.search)”", table: "Money") }
-    if !list.filter.narrowsOnlyByDate { return String(localized: "No expenses match these filters", table: "Money") }
+    if isFiltered { return String(localized: "No expenses match these filters", table: "Money") }
     return String(localized: "No expenses in this range", table: "Money")
   }
 
   private var message: Text {
     if !list.search.isEmpty { return Text("Try a shorter word, or widen the range.", tableName: "Money") }
-    if !list.filter.narrowsOnlyByDate { return Text("Remove a filter or two to see more.", tableName: "Money") }
+    if isFiltered { return Text("Remove a filter or two to see more.", tableName: "Money") }
     return Text("Add one when you spend something. Ten seconds is the whole cost.", tableName: "Money")
   }
 }

@@ -34,6 +34,36 @@ struct SubscriptionsModelTests {
     #expect(record.reminderEnabled && record.reminderLead == .known(.oneDay))
   }
 
+  @Test("should offer a subscription only the currencies with a monthly budget, a trip's never")
+  func offersMonthlyCurrencies() async throws {
+    let context = try await MoneyFixture.context(budgets: [MoneyFixture.krone])
+    _ = try await BudgetFixture.create(context, BudgetFixture.trip("Lisbon", from: 0, through: 4))
+    let options = try await MoneyFixture.options(context)
+
+    #expect(options.monthlyCurrencies(including: nil) == [MoneyFixture.krone])
+    #expect(options.currencies(on: TestClock.day0, including: nil) == [MoneyFixture.krone, MoneyFixture.euro], "an expense can be in the trip's too")
+    let form = SubscriptionForm(options: options, context: context, locale: MoneyFixture.english)
+    #expect(form.currency == MoneyFixture.krone)
+  }
+
+  @Test("should total the active subscriptions apart in each currency")
+  func totalsEachCurrency() async throws {
+    let context = try await MoneyFixture.context()
+    _ = try await Self.music(context)
+    let cloud = SubscriptionForm(options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
+    cloud.name = "Cloud"
+    cloud.currency = MoneyFixture.krone
+    cloud.amountText = "99"
+    #expect(await cloud.save() != nil)
+    let model = SubscriptionsModel(context: context)
+    let running = Task { await model.run() }
+    defer { running.cancel() }
+
+    let overview = try await MoneyFixture.loaded(model.overview, "both subscriptions") { $0.items.count == 2 }
+    let monthly = Dictionary(uniqueKeysWithValues: overview.totals.map { ($0.currency, $0.monthlyMinor) })
+    #expect(monthly == [MoneyFixture.euro: 1199, MoneyFixture.krone: 9900])
+  }
+
   @Test("should refuse a blank name and a due date before today")
   func refusesABlankName() async throws {
     let context = try await MoneyFixture.context()
@@ -57,7 +87,7 @@ struct SubscriptionsModelTests {
     let running = Task { await model.run() }
     defer { running.cancel() }
 
-    let overview = try #require(try await MoneyFixture.loaded(model.overview, "the subscription") { $0?.items.count == 1 })
+    let overview = try await MoneyFixture.loaded(model.overview, "the subscription") { $0.items.count == 1 }
     let standing = try #require(overview.items.first)
     #expect(standing.dueState == .due)
 
@@ -70,8 +100,8 @@ struct SubscriptionsModelTests {
     #expect(expenses.first?.amountMinor == 1199)
     #expect(expenses.first?.occurredOn == TestClock.day0 && expenses.first?.category == MoneyFixture.subs)
 
-    let moved = try await MoneyFixture.loaded(model.overview, "the next cycle") { $0?.items.first?.nextDue == LocalDate(isoString: "2026-04-02") }
-    #expect(moved?.items.first?.dueState == SubscriptionDueState.none)
+    let moved = try await MoneyFixture.loaded(model.overview, "the next cycle") { $0.items.first?.nextDue == LocalDate(isoString: "2026-04-02") }
+    #expect(moved.items.first?.dueState == SubscriptionDueState.none)
 
     await model.confirm(standing, locale: MoneyFixture.english)
     #expect(model.notice == String(localized: "Already confirmed for this cycle.", table: "Money"))
@@ -109,12 +139,12 @@ struct SubscriptionsModelTests {
     let running = Task { await model.run() }
     defer { running.cancel() }
 
-    let overview = try #require(try await MoneyFixture.loaded(model.overview, "the four subscriptions") { $0?.items.count == 4 })
+    let overview = try await MoneyFixture.loaded(model.overview, "the four subscriptions") { $0.items.count == 4 }
     #expect(Set(overview.awaitingConfirmation.map(\.subscription.name)) == ["Overdue", "Due"])
 
     let standing = try #require(overview.awaitingConfirmation.first { $0.subscription.id == due.id })
     await model.confirm(standing, locale: MoneyFixture.english)
-    let after = try #require(try await MoneyFixture.loaded(model.overview, "the confirmed one gone") { $0?.awaitingConfirmation.count == 1 })
+    let after = try await MoneyFixture.loaded(model.overview, "the confirmed one gone") { $0.awaitingConfirmation.count == 1 }
     #expect(after.awaitingConfirmation.map(\.subscription.id) == [overdue.id])
   }
 
@@ -143,7 +173,7 @@ struct SubscriptionsModelTests {
     let model = SubscriptionsModel(context: context)
     let running = Task { await model.run() }
     defer { running.cancel() }
-    _ = try await MoneyFixture.loaded(model.overview, "the moved due date") { $0?.items.first?.nextDue == may }
+    _ = try await MoneyFixture.loaded(model.overview, "the moved due date") { $0.items.first?.nextDue == may }
   }
 
   @Test("should write only the fields the form moved, keeping a pause and a note made while it was open")
@@ -216,7 +246,7 @@ struct CategoriesModelTests {
     let archived = try await MoneyFixture.loaded(model.overview, "the archived category") { snapshot in
       snapshot.overview.categories.first { $0.key == MoneyFixture.transport }?.isArchived == true
     }
-    #expect(archived.home == MoneyFixture.euro)
+    #expect(archived.overview.thisMonth.isEmpty, "nothing was spent this month")
     let options = try await MoneyFixture.options(context)
     #expect(!options.categories(including: nil).contains { $0.key == MoneyFixture.transport })
     #expect(options.categories(including: MoneyFixture.transport).contains { $0.key == MoneyFixture.transport }, "an expense already filed there keeps it")
@@ -227,6 +257,26 @@ struct CategoriesModelTests {
     }
     let records = try await Self.records(context)
     #expect(records.map(\.categoryKey) == [MoneyFixture.transport] && records.first?.archived == false)
+  }
+
+  @Test("should count a category's expenses across currencies and total it apart in each it was spent in")
+  func totalsPerCurrency() async throws {
+    let context = try await MoneyFixture.context()
+    try await MoneyFixture.expense(context, 1_200)
+    try await MoneyFixture.expense(context, 800)
+    try await MoneyFixture.expense(context, 29_900, MoneyFixture.krone)
+    try await MoneyFixture.expense(context, 500, category: MoneyFixture.transport)
+    let model = CategoriesModel(context: context)
+    let running = Task { await model.run() }
+    defer { running.cancel() }
+    _ = try await MoneyFixture.loaded(model.overview, "the categories")
+
+    #expect(model.count(of: MoneyFixture.food) == 3)
+    let english = MoneyFixture.english
+    let food = [MoneyText.formatted(2_000, MoneyFixture.euro, locale: english), MoneyText.formatted(29_900, MoneyFixture.krone, locale: english)]
+    #expect(Set(model.amounts(of: MoneyFixture.food, locale: english)) == Set(food))
+    #expect(model.amounts(of: MoneyFixture.transport, locale: english) == ["€5.00"])
+    #expect(model.count(of: MoneyFixture.subs) == 0 && model.amounts(of: MoneyFixture.subs, locale: english).isEmpty)
   }
 
   @Test("should refuse to archive uncategorised, writing nothing")

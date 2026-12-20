@@ -1,8 +1,8 @@
 import Foundation
 import ShadowAppShell
 
-/// This device's own Shadow Accrue preferences, every defaults key under `com.shadow.apps.accrue.`: "Remind me on this device", whether exchange rates are
-/// fetched, whether the welcome was seen. The shell's keys stay: the AI settings belong to the provider connection, as its key in the
+/// This device's own Shadow Accrue preferences, every defaults key under `com.shadow.apps.accrue.`: "Remind me on this device" and
+/// whether the welcome was seen. The shell's keys stay: the AI settings belong to the provider connection, as its key in the
 /// keychain does, and sync's recovery records describe the vault at its sync location, which deleting on this device does not remove.
 nonisolated struct AccrueDeviceDefaults {
   static let prefix = "\(AppIdentity.accrue.id)."

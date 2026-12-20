@@ -20,15 +20,14 @@ final class AccrueAppDelegate: NSObject {
   let sync = SyncRuntimes.live(identity: .accrue)
   let ai = AIServices.accrueApp()
   let reminders = ReminderScheduler.live()
-  let rates = AccrueRates.live()
   let closer = BudgetPeriodCloser()
   lazy var insights = AccrueInsights(ai: ai, trustedClock: vault.trustedClock)
-  lazy var deletion = AccrueVaultDeletion(vault: vault, sync: sync, reminders: reminders, insights: insights, rates: rates, closer: closer) { [weak self] in
+  lazy var deletion = AccrueVaultDeletion(vault: vault, sync: sync, reminders: reminders, insights: insights, closer: closer) { [weak self] in
     await self?.vaultChanged()
   }
   let demo = AccrueDemoEnvironment.session()
   private(set) lazy var windows = AccrueWindowRuntimes(
-    owner: AccrueRuntimeSet(vault: vault, ai: ai, sync: sync, insights: insights, rates: rates, closer: closer),
+    owner: AccrueRuntimeSet(vault: vault, ai: ai, sync: sync, insights: insights, closer: closer),
     demo: demo,
     ownerVaultChanged: { [weak self] in await self?.vaultChanged() })
   private var observers: [any NSObjectProtocol] = []
@@ -41,7 +40,6 @@ final class AccrueAppDelegate: NSObject {
 
   func vaultChanged() async {
     reminders.follow(vault.opened)
-    rates.follow(vault.opened.map(AccrueScreenContext.init))
     closer.follow(vault.opened)
     guard let opened = vault.opened else { return await insights.follow(nil) }
     await sync.launch(SyncedVault(primary: opened.store, schemaFloor: AccrueSchema.syncFloor), trustedClock: vault.trustedClock)

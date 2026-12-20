@@ -37,20 +37,19 @@ struct ExpenseFormTests {
 
   @Test("should start a new expense in a covering trip's currency, else the one most used lately, and follow its date until one is picked")
   func defaultsTheCurrency() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.krone, MoneyFixture.yen])
+    let context = try await MoneyFixture.context()
     _ = try await BudgetFixture.create(context, BudgetFixture.trip("Tokyo", from: -3, through: -3, currency: MoneyFixture.yen))
     try await MoneyFixture.expense(context, 100, MoneyFixture.krone, on: TestClock.day(-1))
     try await MoneyFixture.expense(context, 100, MoneyFixture.krone, on: TestClock.day(-10))
     try await MoneyFixture.expense(context, 100, on: TestClock.day(-2))
-    let form = ExpenseForm(mode: .create, options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
+    let options = try await MoneyFixture.options(context)
+    let form = ExpenseForm(mode: .create, options: options, context: context, locale: MoneyFixture.english)
     #expect(form.currency == MoneyFixture.krone, "two krone expenses to one euro in the last 30 days")
 
-    form.rateText = "0,1"
     form.occurredOn = TestClock.day(-3)
     #expect(form.currency == MoneyFixture.yen, "the trip covers the new date")
-    #expect(form.rateText.isEmpty, "a rate typed for another currency goes with it")
     form.occurredOn = TestClock.day(-40)
-    #expect(form.currency == MoneyFixture.euro, "nothing in the 30 days up to that date")
+    #expect(form.currency == options.budgets.currencies.first, "nothing in the 30 days up to that date")
 
     form.select(MoneyFixture.krone)
     form.occurredOn = TestClock.day(-3)
@@ -61,6 +60,49 @@ struct ExpenseFormTests {
       locale: MoneyFixture.english)
     edit.occurredOn = TestClock.day0
     #expect(edit.currency == MoneyFixture.euro, "a saved expense keeps its currency")
+  }
+
+  @Test("should offer only the currencies with a budget on the expense's date, a trip's while it covers it")
+  func offersBudgetedCurrencies() async throws {
+    let context = try await MoneyFixture.context()
+    _ = try await BudgetFixture.create(context, BudgetFixture.trip("Tokyo", from: -3, through: -2, currency: MoneyFixture.yen))
+    let form = ExpenseForm(mode: .create, options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
+    form.amountText = "1200"
+    #expect(Set(form.currencies) == [MoneyFixture.euro, MoneyFixture.krone] && form.canSave)
+
+    form.occurredOn = TestClock.day(-3)
+    #expect(Set(form.currencies) == [MoneyFixture.euro, MoneyFixture.krone, MoneyFixture.yen])
+    form.select(MoneyFixture.yen)
+    #expect(form.assignedBudget?.record.name == "Tokyo" && form.canSave)
+
+    form.occurredOn = TestClock.day0
+    #expect(form.currency == MoneyFixture.yen && form.assignedBudget == nil, "the trip no longer covers the date")
+    #expect(!form.canSave)
+    #expect(await form.save() == nil)
+    #expect(try await MoneyFixture.expenseEntries(context).isEmpty)
+  }
+
+  @Test("should save nothing without a budget and say one is needed")
+  func waitsForABudget() async throws {
+    let context = try await MoneyFixture.context(budgets: [])
+    let form = ExpenseForm(mode: .create, options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
+    form.amountText = "12"
+    #expect(form.assignedBudget == nil && form.savingsPot == nil && !form.canSave)
+    #expect(form.budget.reason(currency: form.currency, on: form.occurredOn, locale: MoneyFixture.english).kind == .missing)
+    #expect(await form.save() == nil)
+  }
+
+  @Test("should refuse an expense whose currency lost its budget while the form was open, writing nothing")
+  func refusesACurrencyWithoutABudget() async throws {
+    let context = try await MoneyFixture.context()
+    let form = ExpenseForm(mode: .create, options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
+    form.select(MoneyFixture.krone)
+    form.amountText = "12"
+    try await context.writer.write { moment, transaction in try BudgetEdits.delete(MoneyFixture.kroner, today: moment.today, in: &transaction) }
+
+    #expect(await form.save() == nil)
+    #expect(form.failure?.headline == "You have no budget in NOK. Add one in Budgets first.")
+    #expect(try await MoneyFixture.expenseEntries(context).isEmpty)
   }
 
   @Test("should date a new expense by the day where this device is, and keep that zone with it")
@@ -96,7 +138,7 @@ struct ExpenseFormTests {
 
   @Test("should refuse amounts past the currency's places, with none for the yen and three for the dinar")
   func refusesTooPreciseAmounts() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.yen, MoneyFixture.dinar])
+    let context = try await MoneyFixture.context(budgets: [MoneyFixture.euro, MoneyFixture.yen, MoneyFixture.dinar])
     let form = ExpenseForm(mode: .create, options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
 
     form.select(MoneyFixture.yen)
@@ -134,7 +176,7 @@ struct ExpenseFormTests {
     let lastMonth = try #require(thisMonth.adding(months: -1))
     try await context.writer.write { _, transaction in
       let close = PeriodClose(depositedMinor: 0, currency: MoneyFixture.euro, closedOn: today, spentMinor: 0, limitMinor: 1_000, medianExpenseMinor: nil)
-      _ = try PeriodCloseRecord(budget: HomeBudget.id, periodStart: lastMonth, close: close).create(in: &transaction)
+      _ = try PeriodCloseRecord(budget: MoneyFixture.main, periodStart: lastMonth, close: close).create(in: &transaction)
     }
     let form = ExpenseForm(mode: .edit(expense), options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
     #expect(form.periodIssue == nil)
@@ -206,19 +248,14 @@ struct ExpenseFormTests {
     #expect(detail.deletion?.canUndo == true)
   }
 
-  @Test("should undo a delete by creating the expense again with its words, rate and logging time")
+  @Test("should undo a delete by creating the expense again with its words and logging time")
   func undoesADelete() async throws {
     let context = try await MoneyFixture.context()
-    let rate = FxRateRecord(base: MoneyFixture.krone, quote: MoneyFixture.euro, date: TestClock.day0, rate: try #require(DecimalText("0.1")))
-    try await context.writer.write { _, transaction in _ = try rate.create(in: &transaction) }
     let expense = try await MoneyFixture.expense(context, 29_900, MoneyFixture.krone, note: "Train", merchant: "NSB")
-    #expect(expense.rate?.rate == rate.rate, "the rate is captured when written")
     let detail = ExpenseDetailModel(id: expense.id, context: context)
     let running = Task { await detail.run() }
     defer { running.cancel() }
-    try await TestClock.until("the detail") { detail.expense != nil && detail.book.state.value != nil && detail.budgetBook.state.value != nil }
-    #expect(detail.inBudget?.amount == .converted(2990))
-    #expect(detail.rate == rate.rate)
+    try await TestClock.until("the detail") { detail.expense != nil && detail.book.state.value != nil }
 
     await detail.delete()
     try await TestClock.until("the deleted detail") { detail.expense == nil }
@@ -276,42 +313,6 @@ struct ExpenseFormTests {
     #expect(try await MoneyFixture.expenseEntries(context).isEmpty)
   }
 
-  @Test("should let the owner enter, correct and clear a pending expense's rate, refusing one that does not read")
-  func entersARateByHand() async throws {
-    let context = try await MoneyFixture.context()
-    let expense = try await MoneyFixture.expense(context, 10_000, MoneyFixture.krone, note: "Ferry")
-    let detail = ExpenseDetailModel(id: expense.id, context: context)
-    let running = Task { await detail.run() }
-    defer { running.cancel() }
-    try await TestClock.until("the pending detail") { detail.expense != nil && detail.book.state.value != nil && detail.budgetBook.state.value != nil }
-    #expect(detail.inBudget?.isAwaitingRate == true)
-
-    let form = ExpenseForm(mode: .edit(expense), options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.german)
-    #expect(form.offersRate)
-    #expect(form.rateText.isEmpty)
-    form.rateText = "0"
-    #expect(form.rateIssue == MoneyLabels.rateIssue(.notPositive, format: form.format))
-    #expect(!form.canSave)
-    form.rateText = "0,123456789"
-    #expect(form.manualRate == .failure(.tooPrecise(allowedPlaces: 8)))
-    form.rateText = "0,09"
-    #expect(form.rateIssue == nil)
-    #expect(await form.save() == expense.id)
-    try await TestClock.until("the entered rate") { detail.inBudget?.amount == .converted(900) }
-    #expect(detail.isManualRate)
-    #expect(detail.rate?.text == "0.09")
-
-    let edited = try #require(detail.expense)
-    let correction = ExpenseForm(mode: .edit(edited), options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.german)
-    #expect(correction.rateText == "0,09")
-    correction.rateText = ""
-    #expect(await correction.save() == expense.id)
-    try await TestClock.until("the cleared rate") { detail.inBudget?.isAwaitingRate == true }
-    let lines = detail.historyLines(locale: MoneyFixture.english).map(\.text)
-    #expect(lines.contains("Rate you entered added: 0.09"))
-    #expect(lines.contains("Rate you entered removed (was 0.09)"))
-  }
-
   @Test("should describe a refund as one line with its amounts and the savings draw it returned, without a second amount line")
   func describesARefund() async throws {
     let context = try await MoneyFixture.context()
@@ -330,92 +331,5 @@ struct ExpenseFormTests {
     let refund = try #require(lines.firstIndex(of: "Refunded €5.00 (€20.00 → €15.00)"))
     #expect(lines[refund + 1] == "From savings €18.00 → €15.00")
     #expect(!lines.contains { $0.hasPrefix("Amount") }, "the refund line already says the amount")
-  }
-
-  @Test("should offer no rate for an expense in the home currency")
-  func offersNoRateAtHome() async throws {
-    let context = try await MoneyFixture.context()
-    let form = ExpenseForm(mode: .create, options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
-    #expect(!form.offersRate)
-    form.rateText = "nonsense"
-    form.amountText = "5"
-    #expect(form.manualRate == .success(nil))
-    let id = try #require(await form.save())
-    #expect(try await MoneyFixture.expenseEntries(context).first { $0.record.id == id }?.record.manualRate == nil)
-  }
-
-  @Test("should keep a saved rate the field cannot show unless the owner edits the field")
-  func keepsARateIntoAnotherHome() async throws {
-    let context = try await MoneyFixture.context(home: MoneyFixture.krone, enabled: [MoneyFixture.krone, MoneyFixture.yen])
-    let manual = ManualRate(rate: DecimalText("0.0062")!, quote: MoneyFixture.euro)
-    let expense = ExpenseRecord(
-      id: UUID.v7(at: context.clock.now()), amountMinor: 1_000, currency: MoneyFixture.yen, occurredOn: TestClock.day0, category: MoneyFixture.food, note: "Tea",
-      manualRate: manual, loggedAtMillis: AccrueClock.millis(context.clock.now()))
-    _ = try await context.writer.write { moment, transaction in try ExpenseEdits.create(expense, today: moment.today, in: &transaction) }
-    let options = try await MoneyFixture.options(context)
-
-    let form = ExpenseForm(mode: .edit(expense), options: options, context: context, locale: MoneyFixture.english)
-    #expect(form.rateText.isEmpty, "a rate into the euro is not this vault's krone")
-    #expect(!form.hasChanges)
-    #expect(form.manualRate == .success(manual))
-    form.note = "Green tea"
-    #expect(await form.save() == expense.id)
-    let saved = try #require(try await MoneyFixture.expenseEntries(context).first?.record)
-    #expect(saved.note == "Green tea")
-    #expect(saved.manualRate == manual, "editing the note keeps the rate")
-  }
-
-  @Test("should clear a typed rate when the currency changes")
-  func clearsTheRateWithTheCurrency() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.krone, MoneyFixture.yen])
-    let form = ExpenseForm(mode: .create, options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
-    form.select(MoneyFixture.krone)
-    form.rateText = "0.0875"
-    form.select(MoneyFixture.krone)
-    #expect(form.rateText == "0.0875", "choosing the same currency keeps it")
-    form.select(MoneyFixture.yen)
-    #expect(form.rateText.isEmpty)
-    form.rateText = "0.0062"
-    form.select(MoneyFixture.euro)
-    #expect(form.rateText.isEmpty)
-    #expect(form.manualRate == .success(nil))
-  }
-
-  @Test("should show no rate for an expense in its budget's own currency, and an estimate for one counted in home before its day's rate")
-  func showsTheRateOnlyForABudgetInAnotherCurrency() async throws {
-    let context = try await MoneyFixture.context()
-    try await BudgetFixture.create(context, BudgetDraft(name: "Kroner", currency: MoneyFixture.krone, limitMinor: 200_000, period: .monthly))
-    let yesterday = try #require(TestClock.day0.adding(days: -1))
-    let rate = FxRateRecord(base: MoneyFixture.krone, quote: MoneyFixture.euro, date: yesterday, rate: try #require(DecimalText("0.1")))
-    try await context.writer.write { _, transaction in _ = try rate.create(in: &transaction) }
-    let ferry = try await MoneyFixture.expense(context, 10_000, MoneyFixture.krone, note: "Ferry")
-
-    let inKroner = ExpenseDetailModel(id: ferry.id, context: context)
-    let running = Task { await inKroner.run() }
-    defer { running.cancel() }
-    try await TestClock.until("the detail") { inKroner.expense != nil && inKroner.budgetBook.state.value != nil }
-    #expect(inKroner.inBudget == nil, "the kroner budget counts it as written")
-    #expect(!inKroner.offersRateEntry(today: TestClock.day0))
-    let options = try await MoneyFixture.options(context)
-    #expect(!ExpenseForm(mode: .edit(ferry), options: options, context: context, locale: MoneyFixture.english).offersRate)
-
-    let form = ExpenseForm(mode: .create, options: options, context: context, locale: MoneyFixture.english)
-    form.select(MoneyFixture.krone)
-    form.amountText = "50"
-    #expect(!form.offersRate)
-    let typed = MoneyText.formatted(5_000, MoneyFixture.krone, locale: MoneyFixture.english)
-    #expect(form.preview(locale: MoneyFixture.english) == String(localized: "\(typed) will be saved.", table: "Money"))
-    form.budget?.override = HomeBudget.id
-    #expect(form.offersRate, "Home keeps euros")
-    let saved = try #require(await form.save())
-
-    let inHome = ExpenseDetailModel(id: saved, context: context)
-    let home = Task { await inHome.run() }
-    defer { home.cancel() }
-    try await TestClock.until("the estimate") { inHome.inBudget != nil }
-    #expect(inHome.inBudget == ExpenseInBudget(budget: HomeBudget.id, currency: MoneyFixture.euro, amount: .estimated(500)))
-    #expect(!inHome.offersRateEntry(today: TestClock.day0), "its day's rate can still be published")
-    let late = try #require(TestClock.day0.adding(days: 3))
-    #expect(inHome.offersRateEntry(today: late))
   }
 }

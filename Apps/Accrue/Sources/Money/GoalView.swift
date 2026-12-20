@@ -18,10 +18,8 @@ struct GoalView: View {
     MoneyLoadState(model.savings.snapshot.state) { snapshot in
       if model.notice == .deleted {
         GoalDeleted()
-      } else if let snapshot, let goal = snapshot.goal(id) {
-        GoalDetail(model: model, snapshot: snapshot, goal: goal)
-      } else if snapshot == nil {
-        SavingsNoCurrency()
+      } else if let pot = snapshot.pot(holding: id), let goal = snapshot.goal(id) {
+        GoalDetail(model: model, snapshot: snapshot, pot: pot, goal: goal)
       } else {
         ShadowContentUnavailable(
           Text("That goal is no longer here", tableName: "Money"), systemImage: "target",
@@ -65,6 +63,7 @@ private struct GoalDeleted: View {
 private struct GoalDetail: View {
   let model: GoalsModel
   let snapshot: SavingsSnapshot
+  let pot: SavingsPot
   let goal: SavingsGoalRecord
   @State private var confirming: Confirmation?
   @Environment(\.locale) private var locale
@@ -77,10 +76,9 @@ private struct GoalDetail: View {
     var id: Self { self }
   }
 
-  private var share: GoalShare? { snapshot.overview.allocation.share(of: goal.id) }
-  private var forecast: GoalForecast? { snapshot.overview.forecast(of: goal.id) }
+  private var share: GoalShare? { pot.allocation.share(of: goal.id) }
+  private var forecast: GoalForecast? { pot.forecast(of: goal.id) }
   private var isActive: Bool { goal.state == .known(.active) }
-  private var isFilling: Bool { isActive && goal.currency == snapshot.home }
 
   var body: some View {
     ScrollView {
@@ -97,9 +95,9 @@ private struct GoalDetail: View {
           MoneyCard(Text("Progress", tableName: "Money")) { progress }
           if let forecast {
             MoneyCard(Text("Forecast", tableName: "Money")) {
-              MoneyProse(Text(verbatim: snapshot.forecastLine(forecast, locale: locale))).accessibilityIdentifier(MoneyAccessibilityID.goalForecast)
+              MoneyProse(Text(verbatim: snapshot.forecastLine(forecast, currency: goal.currency, locale: locale))).accessibilityIdentifier(MoneyAccessibilityID.goalForecast)
               if let need = forecast.need, need.perMonthMinor > 0 {
-                Text(verbatim: GoalCopy.need(need, home: snapshot.home, locale: locale)).shadowFont(.caption).monospacedDigit()
+                Text(verbatim: GoalCopy.need(need, currency: goal.currency, locale: locale)).shadowFont(.caption).monospacedDigit()
                   .foregroundStyle(ShadowColor.textSecondary)
                   .accessibilityIdentifier(MoneyAccessibilityID.goalNeed)
               }
@@ -149,20 +147,20 @@ private struct GoalDetail: View {
     HStack(alignment: .center, spacing: Spacing.space3) {
       GoalRing(symbol: goal.symbol, thousandths: share?.progressThousandths ?? 0)
       VStack(alignment: .leading, spacing: Spacing.space05) {
-        if let share, isFilling {
+        if let share, isActive {
           Text(verbatim: GoalCopy.saved(share, locale: locale)).shadowFont(.headline).monospacedDigit()
           Text(verbatim: GoalCopy.amounts(share, locale: locale)).shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textSecondary)
         } else {
           Text(verbatim: MoneyText.formatted(goal.targetMinor, goal.currency, locale: locale)).shadowFont(.headline).monospacedDigit()
         }
-        if let state = GoalCopy.state(goal, home: snapshot.home) {
+        if let state = GoalCopy.state(goal) {
           ShadowBadge(Text(verbatim: state))
         }
       }
     }
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(MoneyAccessibilityID.goalProgress)
-    if let share, isFilling, let held = GoalCopy.held(share, locale: locale) {
+    if let share, isActive, let held = GoalCopy.held(share, locale: locale) {
       Text(verbatim: held).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(MoneyAccessibilityID.goalHeld)
     }
     if let date = GoalCopy.targetDate(goal, locale: locale) {

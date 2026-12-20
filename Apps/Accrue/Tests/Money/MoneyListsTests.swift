@@ -35,22 +35,31 @@ struct ExpenseRowSpeechTests {
     return listing.rows.items.map { ExpenseRowContent($0, categoryName: { MoneyLabels.categoryName($0) }, locale: MoneyFixture.english) }
   }
 
-  @Test("should speak a foreign expense with its name, category, date, spoken amount and that its rate is pending")
-  func speaksAForeignRow() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.krone, MoneyFixture.yen, MoneyFixture.dinar])
+  @Test("should speak an expense with its name, category, date and spoken amount in its own currency")
+  func speaksARow() async throws {
+    let context = try await MoneyFixture.context()
     let long = "Smørrebrød og kaffe på den lille bager på hjørnet af Vesterbrogade"
     try await MoneyFixture.expense(context, 29_900, MoneyFixture.krone, merchant: long)
     let content = try #require(try await contents(context, rows: 1).first)
 
-    #expect(content.title == long)
-    #expect(content.spoken.hasPrefix("\(long), Food, Mar 2, 2026, 299.00 Norwegian kroner"))
-    #expect(content.spoken.hasSuffix(String(localized: "Rate pending", table: "Money")))
-    #expect(!content.spoken.contains("NOK"))
+    #expect(content.title == long && content.warning == nil)
+    #expect(content.spoken == "\(long), Food, Mar 2, 2026, 299.00 Norwegian kroner")
+  }
+
+  @Test("should say on the row and aloud that an expense whose budget was deleted counts in none")
+  func warnsWithoutABudget() async throws {
+    let context = try await MoneyFixture.context()
+    try await MoneyFixture.expense(context, 29_900, MoneyFixture.krone)
+    try await context.writer.write { moment, transaction in try BudgetEdits.delete(MoneyFixture.kroner, today: moment.today, in: &transaction) }
+    let content = try #require(try await contents(context, rows: 1).first)
+
+    #expect(content.warning == String(localized: "In no budget", table: "Money"))
+    #expect(content.spoken.hasSuffix(String(localized: "In no budget", table: "Money")))
   }
 
   @Test("should speak whole-unit and three-decimal expenses without inventing decimals")
   func speaksOtherExponents() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.krone, MoneyFixture.yen, MoneyFixture.dinar])
+    let context = try await MoneyFixture.context(budgets: [MoneyFixture.euro, MoneyFixture.krone, MoneyFixture.yen, MoneyFixture.dinar])
     try await MoneyFixture.expense(context, 500, MoneyFixture.yen, note: "Ramen")
     try await MoneyFixture.expense(context, 1500, MoneyFixture.dinar, note: "Dates")
     let spoken = try await contents(context, rows: 2).map(\.spoken)
@@ -59,7 +68,7 @@ struct ExpenseRowSpeechTests {
     #expect(spoken.contains { $0.contains("Dates") && $0.contains("1.500 Kuwaiti dinars") })
   }
 
-  @Test("should not repeat the category when it is the title, and leave out a pending note for a home expense")
+  @Test("should not repeat the category when it is the title")
   func skipsRepeats() async throws {
     let context = try await MoneyFixture.context()
     try await MoneyFixture.expense(context, 1944)
@@ -111,7 +120,7 @@ struct EndedTripTests {
     let standings = try await BudgetFixture.standings(context)
 
     #expect(standings.ended.map(\.id) == [newer, older])
-    #expect(Set(standings.running.map(\.id)) == [HomeBudget.id, current, upcoming])
+    #expect(Set(standings.running.map(\.id)) == [MoneyFixture.main, MoneyFixture.kroner, current, upcoming])
     #expect(standings.running.count + standings.ended.count == standings.budgets.count)
   }
 }
@@ -142,7 +151,7 @@ struct GoalListCopyTests {
   @Test("should start a new goal on a neutral symbol, not the bicycle")
   func defaultGoalSymbol() async throws {
     let world = try await SavingsWorld(goals: [])
-    let form = GoalForm(editing: nil, home: MoneyFixture.euro, today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
+    let form = GoalForm(currency: MoneyFixture.euro, from: [MoneyFixture.euro], today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
 
     #expect(form.symbol == GoalCopy.defaultSymbol && form.symbol != "bicycle")
     #expect(GoalCopy.symbols.first == GoalCopy.defaultSymbol)

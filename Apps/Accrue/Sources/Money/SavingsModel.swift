@@ -11,50 +11,48 @@ nonisolated struct SavingsSnapshot: Sendable, Equatable {
   let overview: SavingsOverview
   let causes: [UUID: ExpenseRecord]
   let labels: [CategoryKey: String]
+  /// The currencies with a monthly budget, which a goal can be made in.
+  let budgeted: [CurrencyCode]
 
-  /// Nil before the vault has settings, which name the home currency.
-  static func load(in transaction: ReadTransaction, today: LocalDate) throws -> SavingsSnapshot? {
-    guard let overview = try SavingsOverview.make(try SavingsBook.load(from: transaction), today: today) else { return nil }
+  static func load(in transaction: ReadTransaction, today: LocalDate) throws -> SavingsSnapshot {
+    let book = try SavingsBook.load(from: transaction)
+    let overview = try SavingsOverview.make(book, today: today)
+    let forecasts = overview.pots.flatMap(\.forecasts)
     var causes = [UUID: ExpenseRecord]()
-    for case .pushedBack(_, let cause) in overview.forecasts.map(\.state) {
+    for case .pushedBack(_, let cause) in forecasts.map(\.state) {
       if let expense = try ExpenseRecord.read(id: cause, in: transaction).entry?.record { causes[cause] = expense }
     }
-    let named = Set(overview.forecasts.compactMap(\.lever?.category) + causes.values.map(\.category))
+    let named = Set(forecasts.compactMap(\.lever?.category) + causes.values.map(\.category))
     var labels = [CategoryKey: String]()
     if !named.isEmpty {
       for record in try ExpenseCategoryRecord.listing(in: transaction).entries.map(\.record) where named.contains(record.categoryKey) {
         labels[record.categoryKey] = record.label
       }
     }
-    return SavingsSnapshot(overview: overview, causes: causes, labels: labels)
+    return SavingsSnapshot(overview: overview, causes: causes, labels: labels, budgeted: book.budgets.assignments.budgets.currencies)
   }
 
-  var home: CurrencyCode { overview.home }
-  var active: [GoalShare] { overview.allocation.active }
+  /// The savings in `currency`, else the first ones.
+  func pot(in currency: CurrencyCode?) -> SavingsPot? {
+    overview.pot(in: currency) ?? overview.pots.first
+  }
 
-  /// Every goal not deleted: the active ones in fill order, then the bought and abandoned ones, then those in another currency.
-  var goals: [SavingsGoalRecord] {
-    overview.allocation.active.map(\.goal) + overview.allocation.settled.map(\.goal) + overview.allocation.otherCurrency
+  func pot(holding goal: UUID) -> SavingsPot? {
+    overview.pots.first { pot in pot.goals.contains { $0.id == goal } }
   }
 
   func goal(_ id: UUID) -> SavingsGoalRecord? {
-    goals.first { $0.id == id }
+    overview.pots.lazy.flatMap(\.goals).first { $0.id == id }
   }
 
-  /// At most `SavingsRules.maximumActiveGoals` are active; two devices adding at once can leave more, which stay until one is finished or set aside.
-  var canAddGoal: Bool { activeCount < SavingsRules.maximumActiveGoals }
-
-  /// Every active goal, as `GoalEdits` counts them against the limit: those filling and those in another currency.
-  var activeCount: Int { active.count + otherCurrencyActive.count }
-
-  /// Active goals in a currency other than home (made while two devices disagreed on it), which take no share but still count, move and can be bought or
+  /// At most `SavingsRules.maximumActiveGoals` are active in one currency; two devices adding at once can leave more, which stay until one is finished or
   /// set aside.
-  var otherCurrencyActive: [SavingsGoalRecord] { overview.allocation.otherCurrency.filter { $0.state == .known(.active) } }
-
-  /// The bought and set-aside goals, in any currency.
-  var settled: [SavingsGoalRecord] {
-    overview.allocation.settled.map(\.goal) + overview.allocation.otherCurrency.filter { $0.state != .known(.active) }
+  func canAddGoal(in currency: CurrencyCode) -> Bool {
+    budgeted.contains(currency) && (overview.pot(in: currency)?.allocation.active.count ?? 0) < SavingsRules.maximumActiveGoals
   }
+
+  /// The currencies a new goal can be in now.
+  var goalCurrencies: [CurrencyCode] { budgeted.filter(canAddGoal(in:)) }
 
   /// The expense a forecast names as what pushed a goal back, by its note, its merchant or its category.
   func causeTitle(_ id: UUID) -> String? {
@@ -65,23 +63,28 @@ nonisolated struct SavingsSnapshot: Sendable, Equatable {
     MoneyLabels.categoryName(key, label: labels[key])
   }
 
-  func forecastLine(_ forecast: GoalForecast, locale: Locale) -> String {
-    GoalCopy.forecast(forecast, today: overview.today, home: home, cause: causeTitle, category: categoryName, locale: locale)
+  func forecastLine(_ forecast: GoalForecast, currency: CurrencyCode, locale: Locale) -> String {
+    GoalCopy.forecast(forecast, today: overview.today, currency: currency, cause: causeTitle, category: categoryName, locale: locale)
   }
+}
+
+extension SavingsPot {
+  /// Every goal not deleted: the active ones in fill order, then the bought and abandoned ones.
+  nonisolated var goals: [SavingsGoalRecord] { (allocation.active + allocation.settled).map(\.goal) }
 }
 
 /// Savings for one screen, followed through every commit and across the account's days.
 @MainActor
 @Observable
 final class SavingsModel {
-  let snapshot = MoneyFeed<SavingsSnapshot?>()
+  let snapshot = MoneyFeed<SavingsSnapshot>()
   @ObservationIgnored let context: AccrueScreenContext
 
   init(context: AccrueScreenContext) {
     self.context = context
   }
 
-  var value: SavingsSnapshot? { snapshot.state.value ?? nil }
+  var value: SavingsSnapshot? { snapshot.state.value }
 
   func run() async {
     defer { snapshot.stop() }
@@ -111,6 +114,8 @@ nonisolated enum GoalActionNotice: Equatable, Sendable {
 @Observable
 final class GoalsModel {
   let savings: SavingsModel
+  /// The currency whose savings show; nil for the first.
+  var currency: CurrencyCode?
   private(set) var working: Set<UUID> = []
   private(set) var failure: PresentedError?
   private(set) var notice: GoalActionNotice?
@@ -130,8 +135,8 @@ final class GoalsModel {
     destination > source ? destination - 1 : destination
   }
 
-  /// The goal a move places the moved one after, among the goals listed: nil to move it first. The list holds only the goals filling, so the move names
-  /// its neighbour (`GoalEdits.reorder(_:after:)`) and a goal in another currency between them keeps its place.
+  /// The goal a move places the moved one after, among the goals listed: nil to move it first. The list holds only the goals of one currency, so the move
+  /// names its neighbour (`GoalEdits.reorder(_:after:)`) and a goal in another currency between them keeps its place.
   nonisolated static func previous(of source: Int, to destination: Int, in listed: [UUID]) -> UUID? {
     var others = listed
     others.remove(at: source)
@@ -141,7 +146,9 @@ final class GoalsModel {
 
   @discardableResult
   func move(from sources: IndexSet, to destination: Int) async -> Bool {
-    guard sources.count == 1, let source = sources.first, let listed = savings.value?.active.map(\.id), listed.indices.contains(source) else { return false }
+    guard sources.count == 1, let source = sources.first, let listed = savings.value?.pot(in: currency)?.allocation.active.map(\.id), listed.indices.contains(source) else {
+      return false
+    }
     let id = listed[source]
     let previous = Self.previous(of: source, to: destination, in: listed)
     guard previous != (source > 0 ? listed[source - 1] : nil) else { return false }

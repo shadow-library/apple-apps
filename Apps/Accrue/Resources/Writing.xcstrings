@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "A goal keeps its currency. Make a new goal instead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A goal keeps its currency. Make a new goal instead."
+          }
+        }
+      }
+    },
+    "Give the trip a name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the trip a name."
+          }
+        }
+      }
+    },
     "That’s no longer available.": {
       "extractionState": "manual",
       "localizations": {
@@ -78,17 +100,6 @@
         }
       }
     },
-    "Home is always kept as a monthly budget in your home currency.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home is always kept as a monthly budget in your home currency."
-          }
-        }
-      }
-    },
     "A budget’s currency and kind can’t be changed. Make a new budget instead.": {
       "extractionState": "manual",
       "localizations": {
@@ -96,17 +107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "A budget’s currency and kind can’t be changed. Make a new budget instead."
-          }
-        }
-      }
-    },
-    "Give the budget a name.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Give the budget a name."
           }
         }
       }
@@ -232,17 +232,6 @@
         }
       }
     },
-    "Choose your home currency first.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose your home currency first."
-          }
-        }
-      }
-    },
     "Give the goal a name.": {
       "extractionState": "manual",
       "localizations": {
@@ -331,17 +320,6 @@
         }
       }
     },
-    "You can have up to 3 goals at once. Finish or set one aside first.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You can have up to 3 goals at once. Finish or set one aside first."
-          }
-        }
-      }
-    },
     "That goal is no longer active.": {
       "extractionState": "manual",
       "localizations": {
@@ -419,6 +397,28 @@
         }
       }
     },
+    "You can have up to 3 goals at once in one currency. Finish or set one aside first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can have up to 3 goals at once in one currency. Finish or set one aside first."
+          }
+        }
+      }
+    },
+    "You have no budget in %@. Add one in Budgets first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have no budget in %@. Add one in Budgets first."
+          }
+        }
+      }
+    },
     "Your savings can’t cover that much right now.": {
       "extractionState": "manual",
       "localizations": {
@@ -437,17 +437,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your savings can cover up to %@ right now."
-          }
-        }
-      }
-    },
-    "This needs an exchange rate before it can be paid from savings.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This needs an exchange rate before it can be paid from savings."
           }
         }
       }
@@ -514,17 +503,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "That amount is larger than Shadow Accrue tracks."
-          }
-        }
-      }
-    },
-    "That exchange rate is larger than Shadow Accrue accepts.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "That exchange rate is larger than Shadow Accrue accepts."
           }
         }
       }

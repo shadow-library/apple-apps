@@ -16,20 +16,16 @@ nonisolated enum OnboardingAccessibilityID {
   static let syncHoldArriving = "accrue.onboarding.sync-hold.arriving"
   static let syncHoldAwaitingKey = "accrue.onboarding.sync-hold.awaiting-key"
   static let syncLinkSetUpSync = "accrue.onboarding.sync-link.set-up-sync"
-  static let basicsHomeCurrency = "accrue.onboarding.basics.home-currency"
-  static let basicsOtherCurrencies = "accrue.onboarding.basics.other-currencies"
+  static let basicsCurrency = "accrue.onboarding.basics.currency"
   static let basicsTimeZone = "accrue.onboarding.basics.time-zone"
   static let budgetLimit = "accrue.onboarding.budget.limit"
   static let budgetProblem = "accrue.onboarding.budget.problem"
   static let fieldProblem = "accrue.onboarding.field.problem"
   static let readyFailure = "accrue.onboarding.ready.failure"
   static let readyRetry = "accrue.onboarding.ready.retry"
-  static let readyHomeCurrency = "accrue.onboarding.ready.home-currency"
-  static let readyOtherCurrencies = "accrue.onboarding.ready.other-currencies"
+  static let readyCurrency = "accrue.onboarding.ready.currency"
   static let readyTimeZone = "accrue.onboarding.ready.time-zone"
-  static let readyHomeBudget = "accrue.onboarding.ready.home-budget"
-
-  static func currencyOther(_ code: String) -> String { "accrue.onboarding.currency.other.row.\(SharedAccessibilityID.slug(code))" }
+  static let readyBudget = "accrue.onboarding.ready.budget"
 
   static let fixed: [String] = [
     headerSteps,
@@ -47,17 +43,15 @@ nonisolated enum OnboardingAccessibilityID {
     syncHoldArriving,
     syncHoldAwaitingKey,
     syncLinkSetUpSync,
-    basicsHomeCurrency,
-    basicsOtherCurrencies,
+    basicsCurrency,
     basicsTimeZone,
     budgetLimit,
     budgetProblem,
     fieldProblem,
     readyFailure,
     readyRetry,
-    readyHomeCurrency,
-    readyOtherCurrencies,
+    readyCurrency,
     readyTimeZone,
-    readyHomeBudget,
+    readyBudget,
   ]
 }

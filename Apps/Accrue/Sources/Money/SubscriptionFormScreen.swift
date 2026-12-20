@@ -12,12 +12,15 @@ struct SubscriptionFormScreen: View {
   @State private var form: SubscriptionForm?
   @State private var loadFailure: PresentedError?
   @State private var isGone = false
+  @State private var hasNoBudget = false
   @Environment(\.locale) private var locale
 
   var body: some View {
     Group {
       if let form {
         SubscriptionFormFields(form: form)
+      } else if hasNoBudget {
+        NoBudgetsYet(identifier: MoneyAccessibilityID.subscriptionFormNoBudget, actionIdentifier: MoneyAccessibilityID.subscriptionFormAddBudget)
       } else if isGone {
         ShadowContentUnavailable(
           Text("That subscription is no longer here", tableName: "Money"), systemImage: "repeat",
@@ -39,7 +42,9 @@ struct SubscriptionFormScreen: View {
     guard form == nil else { return }
     do {
       guard let editing else {
-        form = SubscriptionForm(options: try await MoneyOptions.load(context), context: context, locale: locale)
+        let options = try await MoneyOptions.load(context)
+        hasNoBudget = options.budgets.currencies.isEmpty
+        if !hasNoBudget { form = SubscriptionForm(options: options, context: context, locale: locale) }
         return
       }
       form = try await SubscriptionForm.load(editing, context: context, locale: locale)
@@ -114,13 +119,10 @@ private struct SubscriptionFormFields: View {
         .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormCategory)
       }
       .disabled(form.isReadOnly)
-      if let pick = form.budget {
-        BudgetChipSection(
-          pick: Binding(get: { form.budget ?? pick }, set: { form.budget = $0 }), currency: form.currency, date: form.nextDue,
-          footnote: Text("Every charge it writes counts in this budget.", tableName: "Money")
-        )
-        .disabled(form.isReadOnly)
-      }
+      BudgetChipSection(
+        pick: $form.budget, currency: form.currency, date: form.nextDue, footnote: Text("Every charge it writes counts in this budget.", tableName: "Money")
+      )
+      .disabled(form.isReadOnly)
       Section {
         Toggle(isOn: $form.reminderEnabled) { Text("Remind me", tableName: "Money") }
           .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormReminder)

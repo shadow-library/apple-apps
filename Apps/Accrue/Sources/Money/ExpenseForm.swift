@@ -19,21 +19,18 @@ final class ExpenseForm {
   let format: AmountFormat
   let locale: Locale
   var amountText: String
-  /// Empty for the reference rate; the home currency per one unit of the expense's currency otherwise.
-  var rateText: String
   private(set) var currency: CurrencyCode
   var category: CategoryKey
   /// A new expense's currency follows its date (`MoneyOptions.defaultCurrency`) until the owner picks one.
   var occurredOn: LocalDate {
     didSet {
-      guard occurredOn != oldValue, original == nil, !currencyChosen else { return }
-      take(options.defaultCurrency(on: occurredOn))
+      guard occurredOn != oldValue, original == nil, !currencyChosen, let usual = options.defaultCurrency(on: occurredOn) else { return }
+      currency = usual
     }
   }
   var note: String
   var merchant: String
-  /// Nil before the vault has settings.
-  var budget: BudgetPick?
+  var budget: BudgetPick
   /// Empty for nothing from savings; the part paid from savings in the expense's currency otherwise.
   var fromSavingsText: String
   var goal: UUID?
@@ -44,7 +41,6 @@ final class ExpenseForm {
   @ObservationIgnored private let writer: AccrueWriter
   @ObservationIgnored private let store: VaultStore
   @ObservationIgnored private let original: ExpenseRecord?
-  @ObservationIgnored private let originalRateText: String
   @ObservationIgnored private let opening: Opening
   @ObservationIgnored private let bankMessage: BankMessageExpense?
   @ObservationIgnored private let context: AccrueScreenContext
@@ -70,9 +66,7 @@ final class ExpenseForm {
       opening = start
       currencyChosen = prefill != nil
       amountText = start.amountText
-      rateText = ""
-      originalRateText = ""
-      currency = prefill?.currency ?? options.defaultCurrency(on: options.deviceToday)
+      currency = prefill?.currency ?? options.defaultCurrency(on: options.deviceToday) ?? SettingsCurrencies.standard(for: locale)
       category = prefill?.category ?? MoneyBook.uncategorised ?? MoneyBook.builtInCategories[0]
       occurredOn = bankMessage?.occurredOn ?? options.deviceToday
       note = start.note
@@ -85,10 +79,6 @@ final class ExpenseForm {
       self.receipt = nil
       opening = Opening()
       amountText = MoneyText.editable(expense.amountMinor, expense.currency, format: format)
-      let manual = expense.manualRate.flatMap { $0.quote == options.home ? $0.rate : nil }
-      let shownRate = manual.map { MoneyText.editableRate($0, format: AmountFormat(locale: locale)) } ?? ""
-      rateText = shownRate
-      originalRateText = shownRate
       currency = expense.currency
       category = expense.category
       occurredOn = expense.occurredOn
@@ -118,19 +108,13 @@ final class ExpenseForm {
 
   var canChangeCurrency: Bool { original == nil }
 
-  var currencies: [CurrencyCode] { options.currencies(including: currency) }
+  var currencies: [CurrencyCode] { options.currencies(on: occurredOn, including: currency) }
 
   /// The owner's own choice, which a later change of the date keeps.
   func select(_ currency: CurrencyCode) {
     guard canChangeCurrency else { return }
     currencyChosen = true
-    take(currency)
-  }
-
-  private func take(_ currency: CurrencyCode) {
-    guard currency != self.currency else { return }
     self.currency = currency
-    rateText = ""
   }
 
   /// The live categories with the one the expense holds, even archived or one this vault does not know, so opening and saving never drops it.
@@ -143,7 +127,7 @@ final class ExpenseForm {
     guard original == nil else { return }
     let start = Opening(prefill, format: format)
     currencyChosen = true
-    take(prefill.currency)
+    currency = prefill.currency
     amountText = start.amountText
     category = prefill.category
     note = start.note
@@ -160,36 +144,6 @@ final class ExpenseForm {
     }
   }
 
-  /// The expense counts in a budget that keeps another currency.
-  var countsInAnotherCurrency: Bool {
-    guard let home = options.home else { return false }
-    return currency != (assignedBudget?.currency ?? home)
-  }
-
-  /// The expense needs a rate, for its budget or for a draw on savings kept in home, so the owner may give one.
-  var offersRate: Bool {
-    if countsInAnotherCurrency { return true }
-    guard let home = options.home, currency != home, case .success(let draw?) = fromSavings else { return false }
-    return draw > 0
-  }
-
-  /// No rate typed is the reference rate; a typed one converts this expense alone. Until the field is edited, a saved expense keeps its own, even one
-  /// into another currency than home, which the field cannot show.
-  var manualRate: Result<ManualRate?, RateInputRefusal> {
-    guard rateText != originalRateText, offersRate, let home = options.home else { return .success(original?.manualRate) }
-    guard !rateText.trimmingCharacters(in: .whitespaces).isEmpty else { return .success(nil) }
-    do throws(RateInputRefusal) {
-      return .success(ManualRate(rate: try RateInput.rate(rateText, format: format).text, quote: home))
-    } catch {
-      return .failure(error)
-    }
-  }
-
-  var rateIssue: String? {
-    guard case .failure(let refusal) = manualRate else { return nil }
-    return MoneyLabels.rateIssue(refusal, format: format)
-  }
-
   var amountIssue: String? {
     guard !amountText.trimmingCharacters(in: .whitespaces).isEmpty, case .failure(let refusal) = amount else { return nil }
     return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
@@ -197,13 +151,14 @@ final class ExpenseForm {
 
   var hasChanges: Bool {
     guard let original else {
-      return amountText != opening.amountText || !rateText.isEmpty || note != opening.note || merchant != opening.merchant || receipt?.hasPhoto == true
-        || budget?.override != nil || !fromSavingsText.isEmpty || goal != nil
+      return amountText != opening.amountText || note != opening.note || merchant != opening.merchant || receipt?.hasPhoto == true
+        || budget.override != nil || !fromSavingsText.isEmpty || goal != nil
     }
     return edited(original).map { $0 != original } ?? true
   }
 
-  /// Why a saved expense cannot move where its date or budget now say: into another budget period that has closed, as `ExpenseEdits` refuses (D1).
+  /// Why a saved expense cannot move where its date or budget now say: out of every budget, or into a budget period that has closed, as `ExpenseEdits`
+  /// refuses (D1).
   var periodIssue: String? {
     guard let original, let edited = edited(original) else { return nil }
     do throws(FinanceError) {
@@ -211,6 +166,7 @@ final class ExpenseForm {
         of: edited, replacing: original, subscriptionOverride: subscriptionOverride, budgets: options.budgets, closed: options.closedPeriods)
       return nil
     } catch {
+      if case .currencyNotBudgeted = error { return BudgetCopy.missingBudget(currency) }
       guard case .periodClosed(let start) = error else { return nil }
       if let trip = assignedBudget, trip.record.period != .monthly {
         return String(localized: "\(BudgetCopy.name(of: trip)) has already closed, so the expense can’t move into it.", table: "Money")
@@ -220,34 +176,14 @@ final class ExpenseForm {
   }
 
   var canSave: Bool {
-    guard !isSaving, case .success = amount, case .success = manualRate, case .success = fromSavings, occurredOn <= latestDate, receipt?.blocksSave != true,
+    guard !isSaving, case .success = amount, case .success = fromSavings, occurredOn <= latestDate, receipt?.blocksSave != true,
       periodIssue == nil
     else { return false }
-    return original == nil || hasChanges
+    return original == nil ? assignedBudget != nil : hasChanges
   }
 
-  func preview(locale: Locale) -> String? {
-    guard case .success(let minor) = amount else { return nil }
-    let typed = MoneyText.formatted(minor, currency, locale: locale)
-    guard let home = options.home, countsInAnotherCurrency else { return String(localized: "\(typed) will be saved.", table: "Money") }
-    let budget = assignedBudget.map(BudgetCopy.name(of:)) ?? BudgetCopy.home
-    let counted = assignedBudget?.currency ?? home
-    if case .success(let manual?) = manualRate, let exchange = try? ExchangeRate(manual.rate),
-      let converted = try? HomeConversion.convert(MoneyAmount(amountMinor: minor, currency: currency), to: home, at: exchange)
-    {
-      let estimate = MoneyText.formatted(converted, locale: locale)
-      return String(localized: "\(typed) ≈ \(estimate) at \(MoneyText.rate(manual.rate, locale: locale)), the rate you entered.", table: "Money")
-    }
-    if let rate = original?.rate, rate.quote == home, let exchange = try? ExchangeRate(rate.rate),
-      let converted = try? HomeConversion.convert(MoneyAmount(amountMinor: minor, currency: currency), to: home, at: exchange)
-    {
-      let estimate = MoneyText.formatted(converted, locale: locale)
-      let rateText = MoneyText.rate(rate.rate, locale: locale)
-      return String(localized: "\(typed) ≈ \(estimate) at \(rateText), the rate this expense is locked to.", table: "Money")
-    }
-    let day = MoneyDates.text(occurredOn, locale: locale, showsYear: false)
-    return String(localized: "\(typed) counts in \(budget) in \(counted.code) at the rate on \(day), once it’s published.", table: "Money")
-  }
+  /// Savings in the expense's currency; nil when nothing is kept in it.
+  var savingsPot: SavingsPot? { options.savings.overview.pot(in: currency) }
 
   var fromSavings: Result<Int64?, AmountInputRefusal> {
     guard !fromSavingsText.trimmingCharacters(in: .whitespaces).isEmpty else { return .success(nil) }
@@ -263,10 +199,10 @@ final class ExpenseForm {
     return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
   }
 
-  /// The active goals, and the one the expense already names when it no longer fills, so opening and saving never drops it.
+  /// The active goals in the expense's currency, and the one the expense already names when it no longer fills, so opening and saving never drops it.
   var goalChoices: [GoalChoice] {
-    guard let savings = options.savings else { return [] }
-    var choices = savings.activeGoals.map { GoalChoice(id: $0.id, name: $0.name) }
+    let savings = options.savings
+    var choices = (savingsPot?.allocation.active ?? []).map(\.goal).map { GoalChoice(id: $0.id, name: $0.name) }
     if let stored = original?.goal, !choices.contains(where: { $0.id == stored }) {
       let name = savings.goal(stored).map { String(localized: "\($0.name) (no longer filling)", table: "Money") }
       choices.append(GoalChoice(id: stored, name: name ?? String(localized: "A deleted goal", table: "Money")))
@@ -276,25 +212,17 @@ final class ExpenseForm {
 
   /// The budget the expense counts in, as the chip assigns it, whose one-off threshold a draw that buys no goal must reach.
   var assignedBudget: LiveBudget? {
-    guard let budget else { return nil }
-    let id = budget.assignment(currency: currency, on: occurredOn).budget
-    return options.budgets.budget(id) ?? (id == HomeBudget.id ? options.budgets.home : nil)
-  }
-
-  /// The currencies a refusal of the draw counts in: the budget's for the one-off threshold, home for what is available.
-  var savingsAmounts: SavingsAmounts? {
-    guard let home = options.savings?.home else { return nil }
-    return SavingsAmounts(budget: assignedBudget?.currency ?? home, home: home)
+    budget.assignment(currency: currency, on: occurredOn).flatMap { options.budgets.budget($0.budget) }
   }
 
   /// What the core holds a draw on savings to, said before saving: a goal's purchase needs no one-off but waits out the cooling-off, any other draw is a
-  /// one-off of the budget's threshold; what is available; and that a draw in a currency without a rate waits for it.
+  /// one-off of the budget's threshold; and what is available.
   func savingsNotes(locale: Locale) -> [String] {
     savingsNoteEntries(locale: locale).map(\.text)
   }
 
   func savingsNoteEntries(locale: Locale) -> [SavingsNote] {
-    guard let savings = options.savings else { return [] }
+    guard let pot = savingsPot else { return [] }
     var notes = [SavingsNote]()
     if goal != nil {
       notes.append(
@@ -304,7 +232,7 @@ final class ExpenseForm {
             localized: "Buying a goal needn’t be a one-off. A goal can be bought from \(SavingsRules.coolingOffDays) days after it was made.", table: "Money")))
     } else if let budget = assignedBudget {
       let name = BudgetCopy.name(of: budget)
-      if let threshold = savings.oneOffThreshold(of: budget, on: occurredOn).minor {
+      if let threshold = options.savings.oneOffThreshold(of: budget, on: occurredOn).minor {
         let amount = MoneyText.formatted(threshold, budget.currency, locale: locale)
         notes.append(SavingsNote(.oneOff, String(localized: "Only a one-off can be paid from savings: in \(name), \(amount) or more.", table: "Money")))
       } else {
@@ -312,18 +240,12 @@ final class ExpenseForm {
           SavingsNote(.noOneOff, String(localized: "\(name) has no one-off amount yet, so only a goal’s purchase can be paid from savings.", table: "Money")))
       }
     }
-    let available = SavingsCopy.available(savings.overview.balance, locale: locale)
+    let available = SavingsCopy.available(pot.balance, locale: locale)
     notes.append(
       SavingsNote(
         .available,
         (original?.fromSavingsMinor ?? 0) > 0
           ? String(localized: "\(available), besides what this expense already draws.", table: "Money") : available))
-    if currency != savings.home, case .success(nil) = manualRate, original?.rate == nil {
-      notes.append(
-        SavingsNote(
-          .needsRate,
-          String(localized: "A part from savings in \(currency.code) needs a rate: one you enter, or the day’s reference rate once it’s known.", table: "Money")))
-    }
     return notes
   }
 
@@ -333,7 +255,7 @@ final class ExpenseForm {
 
   /// The expense's id once written; `nil` when the amount does not read or the write failed, with the failure shown.
   func save() async -> UUID? {
-    guard canSave, case .success(let minor) = amount, case .success(let manualRate) = manualRate, case .success(let fromSavings) = fromSavings else {
+    guard canSave, case .success(let minor) = amount, case .success(let fromSavings) = fromSavings else {
       return nil
     }
     if bankMessage != nil, !BankMessagePilot.isEnabled(in: context) {
@@ -344,10 +266,10 @@ final class ExpenseForm {
     failure = nil
     defer { isSaving = false }
     do {
-      let moved = budget?.movedOverride
+      let moved = budget.movedOverride
       if let original {
         let id = original.id
-        let fields = fields(minor: minor, manualRate: manualRate, fromSavings: fromSavings, budget: budget.map(\.written) ?? original.budget)
+        let fields = fields(minor: minor, fromSavings: fromSavings, budget: budget.written)
         _ = try await writer.write { moment, transaction in
           try BudgetPick.requireLive(moved, in: transaction)
           return try ExpenseEdits.update(id, at: moment, in: &transaction) { expense in fields.apply(to: &expense) }
@@ -357,8 +279,7 @@ final class ExpenseForm {
       let now = writer.clock.now()
       let expense = ExpenseRecord(
         id: bankMessage?.referencedID ?? UUID.v7(at: now), amountMinor: minor, currency: currency, occurredOn: occurredOn, category: category,
-        merchant: Self.text(merchant), note: Self.text(note),
-        manualRate: manualRate, budget: budget?.override, fromSavingsMinor: fromSavings, goal: goal, loggedAtMillis: AccrueClock.millis(now),
+        merchant: Self.text(merchant), note: Self.text(note), budget: budget.override, fromSavingsMinor: fromSavings, goal: goal, loggedAtMillis: AccrueClock.millis(now),
         loggedZone: writer.clock.deviceZone().identifier)
       if bankMessage?.referencedID != nil {
         let saved = try await writer.write { moment, transaction in
@@ -385,22 +306,22 @@ final class ExpenseForm {
         throw error
       }
     } catch {
-      failure = WritingErrors.presented(error, savings: savingsAmounts)
-      if BudgetPick.isAbsentBudget(error), let budgets = try? await MoneyOptions.budgets(in: store) { budget?.refresh(budgets) }
+      failure = WritingErrors.presented(error, savingsIn: currency)
+      if BudgetPick.isAbsentBudget(error), let budgets = try? await MoneyOptions.budgets(in: store) { budget.refresh(budgets) }
       return nil
     }
   }
 
   private func edited(_ expense: ExpenseRecord) -> ExpenseRecord? {
-    guard case .success(let minor) = amount, case .success(let manualRate) = manualRate, case .success(let fromSavings) = fromSavings else { return nil }
+    guard case .success(let minor) = amount, case .success(let fromSavings) = fromSavings else { return nil }
     var edited = expense
-    fields(minor: minor, manualRate: manualRate, fromSavings: fromSavings, budget: budget.map(\.written) ?? expense.budget).apply(to: &edited)
+    fields(minor: minor, fromSavings: fromSavings, budget: budget.written).apply(to: &edited)
     return edited
   }
 
-  private func fields(minor: Int64, manualRate: ManualRate?, fromSavings: Int64?, budget: UUID?) -> Fields {
+  private func fields(minor: Int64, fromSavings: Int64?, budget: UUID?) -> Fields {
     Fields(
-      minor: minor, category: category, occurredOn: occurredOn, note: Self.text(note), merchant: Self.text(merchant), manualRate: manualRate, budget: budget,
+      minor: minor, category: category, occurredOn: occurredOn, note: Self.text(note), merchant: Self.text(merchant), budget: budget,
       fromSavings: fromSavings, goal: goal)
   }
 
@@ -430,7 +351,6 @@ final class ExpenseForm {
     let occurredOn: LocalDate
     let note: String?
     let merchant: String?
-    let manualRate: ManualRate?
     let budget: UUID?
     let fromSavings: Int64?
     let goal: UUID?
@@ -441,7 +361,6 @@ final class ExpenseForm {
       expense.occurredOn = occurredOn
       expense.note = note
       expense.merchant = merchant
-      expense.manualRate = manualRate
       expense.budget = budget
       expense.fromSavingsMinor = fromSavings
       expense.goal = goal

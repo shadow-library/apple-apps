@@ -15,19 +15,15 @@ struct BudgetChoice: Hashable, Identifiable, Sendable {
 struct BudgetPick: Equatable, Sendable {
   private(set) var budgets: Budgets
   var override: UUID?
-  let homeCurrency: CurrencyCode
   let spending: BudgetAssignment.Spending
   private let opening: UUID?
   private let stored: UUID?
 
-  /// Nil before the vault has settings, which name the home currency.
-  init?(budgets: Budgets, stored: UUID?, spending: BudgetAssignment.Spending) {
-    guard let homeCurrency = budgets.homeCurrency else { return nil }
+  init(budgets: Budgets, stored: UUID?, spending: BudgetAssignment.Spending) {
     self.budgets = budgets
-    self.homeCurrency = homeCurrency
     self.spending = spending
     self.stored = stored
-    let shown = stored.flatMap { id in id == HomeBudget.id || budgets.budget(id) != nil ? id : nil }
+    let shown = stored.flatMap { budgets.budget($0)?.id }
     override = shown
     opening = shown
   }
@@ -40,25 +36,23 @@ struct BudgetPick: Equatable, Sendable {
   /// The override to check is still live inside the write; nil when the owner left it as it was or chose the automatic budget.
   var movedOverride: UUID? { isMoved ? override : nil }
 
-  /// Home, then every other budget whose period holds `date`, and the chosen one even when it no longer does.
-  func choices(on date: LocalDate) -> [BudgetChoice] {
-    var choices = [BudgetChoice(id: HomeBudget.id, name: BudgetCopy.home, currency: homeCurrency)]
-    for budget in budgets.live where !budget.isHome && (budget.covers(date) || budget.id == override) {
-      choices.append(BudgetChoice(id: budget.id, name: BudgetCopy.name(of: budget), currency: budget.currency))
+  /// The budgets in `currency` whose period holds `date`, and the chosen one even when it no longer does.
+  func choices(currency: CurrencyCode, on date: LocalDate) -> [BudgetChoice] {
+    budgets.live.filter { $0.id == override || ($0.currency == currency && $0.covers(date)) }.map {
+      BudgetChoice(id: $0.id, name: BudgetCopy.name(of: $0), currency: $0.currency)
     }
-    return choices
   }
 
-  func assignment(currency: CurrencyCode, on date: LocalDate) -> BudgetAssignment {
+  func assignment(currency: CurrencyCode, on date: LocalDate) -> BudgetAssignment? {
     BudgetAssignment.assign(currency: currency, occurredOn: date, spending: spending, override: override, among: budgets)
   }
 
-  func automatic(currency: CurrencyCode, on date: LocalDate) -> BudgetAssignment {
+  func automatic(currency: CurrencyCode, on date: LocalDate) -> BudgetAssignment? {
     BudgetAssignment.assign(currency: currency, occurredOn: date, spending: spending, among: budgets)
   }
 
   func name(of id: UUID) -> String {
-    budgets.budget(id).map(BudgetCopy.name(of:)) ?? BudgetCopy.name(id: id, stored: nil)
+    budgets.budget(id).map(BudgetCopy.name(of:)) ?? BudgetCopy.deleted
   }
 
   /// The chip's footer: where it counts and why, or that the chosen budget does not hold the date.
@@ -66,26 +60,31 @@ struct BudgetPick: Equatable, Sendable {
     reason(currency: currency, on: date, locale: locale).text
   }
 
-  /// `explanation` with which case it is: a chosen budget that doesn't hold the date, or the assignment's own reason.
+  /// `explanation` with which case it is: no budget at all, a chosen budget that doesn't take the expense, or the assignment's own reason.
   func reason(currency: CurrencyCode, on date: LocalDate, locale: Locale) -> BudgetChipReason {
-    let assignment = assignment(currency: currency, on: date)
-    if let override, override != assignment.budget {
-      let day = MoneyDates.text(date, locale: locale)
-      let text = String(localized: "\(name(of: override)) doesn’t cover \(day), so this counts in \(name(of: assignment.budget)).", table: "Money")
+    guard let assignment = assignment(currency: currency, on: date) else { return BudgetChipReason(kind: .missing, text: BudgetCopy.missingBudget(currency)) }
+    guard let override, override != assignment.budget else {
+      return BudgetChipReason(kind: .assigned(assignment.reason), text: BudgetCopy.reason(assignment.reason, currency: currency))
+    }
+    let counted = name(of: assignment.budget)
+    guard budgets.budget(override)?.currency == currency else {
+      let text = String(localized: "\(name(of: override)) isn’t in \(currency.code), so this counts in \(counted).", table: "Money")
       return BudgetChipReason(kind: .notCovering, text: text)
     }
-    return BudgetChipReason(kind: .assigned(assignment.reason), text: BudgetCopy.reason(assignment, of: spending, currency: currency, homeCurrency: homeCurrency))
+    let day = MoneyDates.text(date, locale: locale)
+    return BudgetChipReason(
+      kind: .notCovering, text: String(localized: "\(name(of: override)) doesn’t cover \(day), so this counts in \(counted).", table: "Money"))
   }
 
   /// After a write refused a budget deleted elsewhere: the live budgets read again and the automatic budget chosen.
   mutating func refresh(_ budgets: Budgets) {
-    if budgets.homeCurrency != nil { self.budgets = budgets }
+    self.budgets = budgets
     override = nil
   }
 
   /// Refuses an override naming a budget deleted since the form opened, inside the write that would save it.
   nonisolated static func requireLive(_ id: UUID?, in transaction: borrowing WriteTransaction) throws(FinanceError) {
-    guard let id, id != HomeBudget.id else { return }
+    guard let id else { return }
     guard try Budgets.live(in: transaction).budget(id) != nil else { throw .budgetAbsent(id) }
   }
 
@@ -95,7 +94,7 @@ struct BudgetPick: Equatable, Sendable {
   }
 }
 
-/// The chip as a form section: the automatic budget or one the owner picks, with why it counts there.
+/// The chip as a form section: where the expense counts and why, with a picker once more than one budget could take it.
 struct BudgetChipSection: View {
   @Binding var pick: BudgetPick
   let currency: CurrencyCode
@@ -104,18 +103,31 @@ struct BudgetChipSection: View {
   @Environment(\.locale) private var locale
 
   var body: some View {
+    let choices = pick.choices(currency: currency, on: date)
+    let automatic = pick.automatic(currency: currency, on: date).map { pick.name(of: $0.budget) }
     Section {
-      Picker(selection: $pick.override) {
-        Text("Automatic: \(pick.name(of: pick.automatic(currency: currency, on: date).budget))", tableName: "Money")
-          .tag(UUID?.none)
-        ForEach(pick.choices(on: date)) { choice in
-          Text(verbatim: "\(choice.name) · \(choice.currency.code)").tag(Optional(choice.id))
+      if choices.count > 1 || pick.override != nil {
+        Picker(selection: $pick.override) {
+          if let automatic {
+            Text("Automatic: \(automatic)", tableName: "Money").tag(UUID?.none)
+          } else {
+            Text("Automatic", tableName: "Money").tag(UUID?.none)
+          }
+          ForEach(choices) { choice in Text(verbatim: "\(choice.name) · \(choice.currency.code)").tag(Optional(choice.id)) }
+        } label: {
+          Text("Budget", tableName: "Money")
         }
-      } label: {
-        Text("Budget", tableName: "Money")
+        .pickerStyle(.menu)
+        .accessibilityIdentifier(MoneyAccessibilityID.budgetChipPicker)
+      } else {
+        LabeledContent {
+          if let automatic { Text(verbatim: automatic) } else { Text("None", tableName: "Money") }
+        } label: {
+          Text("Budget", tableName: "Money")
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(MoneyAccessibilityID.budgetChipOnly)
       }
-      .pickerStyle(.menu)
-      .accessibilityIdentifier(MoneyAccessibilityID.budgetChipPicker)
     } footer: {
       VStack(alignment: .leading, spacing: Spacing.space1) {
         let reason = pick.reason(currency: currency, on: date, locale: locale)
@@ -131,8 +143,8 @@ struct BudgetChipSection: View {
     case .assigned(.expenseOverride): MoneyAccessibilityID.budgetChipReasonChosen
     case .assigned(.subscriptionOverride): MoneyAccessibilityID.budgetChipReasonSubscription
     case .assigned(.trip): MoneyAccessibilityID.budgetChipReasonTrip
-    case .assigned(.currency): MoneyAccessibilityID.budgetChipReasonCurrency
-    case .assigned(.home): MoneyAccessibilityID.budgetChipReasonHome
+    case .assigned(.monthly): MoneyAccessibilityID.budgetChipReasonMonthly
+    case .missing: MoneyAccessibilityID.budgetChipReasonMissing
     }
   }
 }
@@ -140,6 +152,7 @@ struct BudgetChipSection: View {
 /// The chip's footer line and which of its cases it states.
 struct BudgetChipReason: Equatable {
   enum Kind: Equatable {
+    case missing
     case notCovering
     case assigned(BudgetAssignment.Reason)
   }

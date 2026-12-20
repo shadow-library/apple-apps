@@ -50,20 +50,21 @@ struct GoalChip: View {
 
 /// The active goals' chips in fill order.
 struct GoalChips: View {
-  let snapshot: SavingsSnapshot
+  let pot: SavingsPot
 
   var body: some View {
     ShadowFlowLayout(spacing: Spacing.space2) {
-      ForEach(snapshot.active) { share in
-        GoalChip(share: share, forecast: snapshot.overview.forecast(of: share.id))
+      ForEach(pot.allocation.active) { share in
+        GoalChip(share: share, forecast: pot.forecast(of: share.id))
       }
     }
   }
 }
 
-/// The overview's glance at savings: what can be drawn and a chip per active goal, or how to start one.
+/// The overview's glance at one currency's savings: what can be drawn and a chip per active goal, or how to start one.
 struct SavingsGlanceCard: View {
-  let snapshot: SavingsSnapshot
+  let pot: SavingsPot
+  let canAddGoal: Bool
   @Environment(\.locale) private var locale
 
   var body: some View {
@@ -72,15 +73,15 @@ struct SavingsGlanceCard: View {
         .accessibilityLabel(Text("Open Savings", tableName: "Money"))
         .accessibilityIdentifier(MoneyAccessibilityID.overviewSavingsOpen)
     } content: {
-      SavingsBalanceView(balance: snapshot.overview.balance).accessibilityIdentifier(MoneyAccessibilityID.overviewSavingsBalance)
-      if snapshot.active.isEmpty {
-        MoneyProse(Text("Name something to save toward, and what your budgets leave unspent fills it month by month.", tableName: "Money"))
-        if snapshot.canAddGoal {
-          NavigationLink(value: AccrueRoute.money(.newGoal)) { Text("Add a Goal", tableName: "Money") }.buttonStyle(.shadowBordered)
+      SavingsBalanceView(balance: pot.balance).accessibilityIdentifier(MoneyAccessibilityID.overviewSavingsBalance)
+      if pot.allocation.active.isEmpty {
+        MoneyProse(Text("Name something to save toward, and what your budget leaves unspent fills it month by month.", tableName: "Money"))
+        if canAddGoal {
+          NavigationLink(value: AccrueRoute.money(.newGoalIn(pot.currency))) { Text("Add a Goal", tableName: "Money") }.buttonStyle(.shadowBordered)
             .accessibilityIdentifier(MoneyAccessibilityID.overviewSavingsAddGoal)
         }
       } else {
-        GoalChips(snapshot: snapshot)
+        GoalChips(pot: pot)
       }
     }
   }
@@ -92,11 +93,11 @@ private struct SavingsBalanceView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
-      Text(verbatim: MoneyText.formatted(balance.balanceMinor, balance.home, locale: locale))
+      Text(verbatim: MoneyText.formatted(balance.balanceMinor, balance.currency, locale: locale))
         .shadowFont(.title2).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
       if case .repaying(let owed) = balance.standing {
         Label {
-          Text(verbatim: SavingsCopy.repaying(owed, home: balance.home, locale: locale))
+          Text(verbatim: SavingsCopy.repaying(owed, currency: balance.currency, locale: locale))
         } icon: {
           Image(systemName: "arrow.uturn.backward.circle")
         }
@@ -108,38 +109,30 @@ private struct SavingsBalanceView: View {
   }
 }
 
-/// Saved under budget: the tally, what can be drawn, what it is waiting on, the pace, this month as it is going, and the last months' deposits.
+/// Saved under budget: the tally, what can be drawn, the pace, this month as it is going, and the last months' deposits.
 struct SavingsSummary: View {
   static let historyMonths = 6
 
-  let overview: SavingsOverview
+  let pot: SavingsPot
   @Environment(\.locale) private var locale
 
   var body: some View {
-    let balance = overview.balance
+    let balance = pot.balance
     VStack(alignment: .leading, spacing: Spacing.space3) {
       Text(verbatim: SavingsCopy.title).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).accessibilityAddTraits(.isHeader)
       SavingsBalanceView(balance: balance).accessibilityIdentifier(MoneyAccessibilityID.savingsStanding)
       MoneyProse(Text(verbatim: SavingsCopy.explanation))
-      ForEach(SavingsCopy.notes(balance), id: \.self) { note in
-        Text(verbatim: note).shadowFont(.caption).foregroundStyle(ShadowColor.warningText).fixedSize(horizontal: false, vertical: true)
-      }
       Divider()
-      Text(verbatim: SavingsCopy.pace(overview.pace, home: overview.home, locale: locale)).shadowFont(.subheadline)
+      Text(verbatim: SavingsCopy.pace(pot.pace, currency: pot.currency, locale: locale)).shadowFont(.subheadline)
         .accessibilityIdentifier(MoneyAccessibilityID.savingsPace)
-      if let live = overview.liveMonth {
-        VStack(alignment: .leading, spacing: Spacing.space05) {
-          Text(verbatim: SavingsCopy.liveMonth(live, home: overview.home, locale: locale)).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
-            .accessibilityIdentifier(MoneyAccessibilityID.savingsLiveMonth)
-          if let pending = SavingsCopy.liveMonthPending(live) {
-            Text(verbatim: pending).shadowFont(.caption).foregroundStyle(ShadowColor.warningText).accessibilityIdentifier(MoneyAccessibilityID.savingsLiveMonthPending)
-          }
-        }
+      if let projected = pot.projectedMinor {
+        Text(verbatim: SavingsCopy.liveMonth(projected, currency: pot.currency, locale: locale)).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+          .accessibilityIdentifier(MoneyAccessibilityID.savingsLiveMonth)
       }
-      if !overview.history.isEmpty {
+      if !pot.history.isEmpty {
         VStack(alignment: .leading, spacing: Spacing.space1) {
-          ForEach(overview.history.suffix(Self.historyMonths).reversed(), id: \.month) { month in
-            let row = SavingsCopy.month(month, home: overview.home, locale: locale)
+          ForEach(pot.history.suffix(Self.historyMonths).reversed(), id: \.month) { month in
+            let row = SavingsCopy.month(month, currency: pot.currency, locale: locale)
             HStack(alignment: .firstTextBaseline) {
               Text(verbatim: row.title).shadowFont(.subheadline)
               Spacer()

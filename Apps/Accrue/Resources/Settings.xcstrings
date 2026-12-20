@@ -34,39 +34,6 @@
         }
       }
     },
-    "Asks Frankfurter for the European Central Bank’s daily rate of each currency you spend in, sending only the currencies and the date. A rate you enter on an expense is never replaced. This choice is kept on this device.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Asks Frankfurter for the European Central Bank’s daily rate of each currency you spend in, sending only the currencies and the date. A rate you enter on an expense is never replaced. This choice is kept on this device."
-          }
-        }
-      }
-    },
-    "Choose…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose…"
-          }
-        }
-      }
-    },
-    "Currencies": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Currencies"
-          }
-        }
-      }
-    },
     "Data and privacy": {
       "extractionState": "manual",
       "localizations": {
@@ -85,28 +52,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Experimental features"
-          }
-        }
-      }
-    },
-    "Fetch exchange rates": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fetch exchange rates"
-          }
-        }
-      }
-    },
-    "Home currency": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home currency"
           }
         }
       }
@@ -221,35 +166,13 @@
         }
       }
     },
-    "While “Fetch exchange rates” is on in Settings, Shadow Accrue asks Frankfurter (api.frankfurter.dev) for the European Central Bank’s daily rates of the currencies you spend in. Only the currency codes and a date are sent, never an amount or a note; like any website, Frankfurter sees the request’s network address.": {
+    "You log expenses in the currencies you have budgets in. To use another one, add a budget for it.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "While “Fetch exchange rates” is on in Settings, Shadow Accrue asks Frankfurter (api.frankfurter.dev) for the European Central Bank’s daily rates of the currencies you spend in. Only the currency codes and a date are sent, never an amount or a note; like any website, Frankfurter sees the request’s network address."
-          }
-        }
-      }
-    },
-    "Your home currency is already set.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your home currency is already set."
-          }
-        }
-      }
-    },
-    "Your home currency is always on. Spend in another currency keeps its own and converts to your home currency.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your home currency is always on. Spend in another currency keeps its own and converts to your home currency."
+            "value": "You log expenses in the currencies you have budgets in. To use another one, add a budget for it."
           }
         }
       }
@@ -298,17 +221,6 @@
         }
       }
     },
-    "Your home currency is fixed when you set up, so the totals in your history stay comparable. Spend in another currency keeps its own and converts to this one.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your home currency is fixed when you set up, so the totals in your history stay comparable. Spend in another currency keeps its own and converts to this one."
-          }
-        }
-      }
-    },
     "Decides which day an expense falls on. Travel does not move it unless you change it here.": {
       "extractionState": "manual",
       "localizations": {
@@ -327,17 +239,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shadow Accrue counts your days in this device’s time zone until its time zone data is updated."
-          }
-        }
-      }
-    },
-    "Choose it once to start your budgets. It stays fixed afterwards.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose it once to start your budgets. It stays fixed afterwards."
           }
         }
       }

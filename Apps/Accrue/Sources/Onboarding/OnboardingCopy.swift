@@ -3,15 +3,15 @@ import Foundation
 enum OnboardingCopy {
   static func title(_ step: OnboardingStep) -> String {
     switch step {
-    case .basics: String(localized: "Your money basics", table: "Onboarding")
-    case .budget: String(localized: "Your Home budget", table: "Onboarding")
+    case .basics: String(localized: "Your first budget", table: "Onboarding")
+    case .budget: String(localized: "Your monthly budget", table: "Onboarding")
     case .ready: String(localized: "Ready", table: "Onboarding")
     }
   }
 
   static func subtitle(_ step: OnboardingStep) -> String {
     switch step {
-    case .basics: String(localized: "The currency you count in, and where your days begin.", table: "Onboarding")
+    case .basics: String(localized: "Its currency, and where your days begin.", table: "Onboarding")
     case .budget: String(localized: "A limit for each month, or none yet.", table: "Onboarding")
     case .ready: String(localized: "Check it once, then start logging.", table: "Onboarding")
     }
@@ -27,7 +27,7 @@ enum OnboardingCopy {
   static func footNote(_ step: OnboardingStep) -> String {
     switch step {
     case .basics, .budget: String(localized: "Nothing is saved until the last step.", table: "Onboarding")
-    case .ready: String(localized: "Everything except your home currency can be changed later.", table: "Onboarding")
+    case .ready: String(localized: "You can add budgets and change your limit later.", table: "Onboarding")
     }
   }
 }

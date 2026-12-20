@@ -4,7 +4,7 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// Every budget with its current period: Home, the monthly budgets in other currencies and the trips, before, during and after them.
+/// Every budget with its current period: the monthly ones, one per currency, and the trips, before, during and after them.
 struct BudgetsView: View {
   @State private var model: BudgetsModel
   @Environment(\.locale) private var locale
@@ -15,13 +15,10 @@ struct BudgetsView: View {
 
   var body: some View {
     MoneyLoadState(model.standings.state) { standings in
-      if let standings {
-        content(standings)
+      if standings.budgets.isEmpty && standings.unreadableBudgets == 0 {
+        NoBudgetsYet(identifier: MoneyAccessibilityID.budgetsEmpty, actionIdentifier: MoneyAccessibilityID.budgetsEmptyAdd)
       } else {
-        ShadowContentUnavailable(
-          Text("No home currency yet", tableName: "Money"), systemImage: "chart.pie",
-          message: Text("Money totals are kept in your home currency. Choose it in Settings, under Money.", tableName: "Money"),
-          identifier: MoneyAccessibilityID.budgetsNoCurrency)
+        content(standings)
       }
     }
     .navigationTitle(Text(AccrueDestination.budgets.title))
@@ -30,7 +27,6 @@ struct BudgetsView: View {
         NavigationLink(value: AccrueRoute.money(.newBudget)) {
           Label(title: { Text("Add Budget", tableName: "Money") }, icon: { Image(systemName: "plus") })
         }
-        .disabled(model.standings.state.value == .some(nil))
         .shadowBarItem()
         .accessibilityIdentifier(MoneyAccessibilityID.budgetsAdd)
       }
@@ -53,19 +49,10 @@ struct BudgetsView: View {
             identifier: MoneyAccessibilityID.budgetsUnreadable
           )
         }
-        if let currency = model.homeCurrencyDiffers {
-          ShadowCallout(
-            Text("Home counts in \(currency.code)", tableName: "Money"),
-            message: Text(
-              "Home kept the currency it was first set up in on another device, so its limit and spending are in \(currency.code), not \(standings.home.code).",
-              tableName: "Money"),
-            intent: .neutral, systemImage: "info.circle", identifier: MoneyAccessibilityID.budgetsHomeCurrencyNote
-          )
-        }
         ShadowAdaptiveColumns(minColumnWidth: MoneyLayout.columnMinWidth) {
           MoneyCard(Text("Your budgets", tableName: "Money")) {
             ForEach(standings.running) { standing in
-              BudgetLink(content: BudgetRowContent(standing, locale: locale), isHome: standing.budget.isHome) { await model.delete(standing.id) }
+              BudgetLink(content: BudgetRowContent(standing, locale: locale)) { await model.delete(standing.id) }
                 .disabled(model.working.contains(standing.id))
             }
             if TripPlanning.offers(standings) {
@@ -79,17 +66,10 @@ struct BudgetsView: View {
             EndedBudgets(model: model, ended: standings.ended)
           }
           if let trend = model.trend.state.value ?? nil { BudgetTrendCard(model: model, trend: trend) }
-          if standings.offersConsolidated {
-            MoneyCard(Text("Added up", tableName: "Money")) {
-              ConsolidatedView(
-                content: ConsolidatedContent(standings.consolidated, locale: locale),
-                identifier: standings.consolidated.isApproximate ? MoneyAccessibilityID.budgetsConsolidatedApproximate : MoneyAccessibilityID.budgetsConsolidated)
-            }
-          }
           MoneyCard(Text("Where an expense counts", tableName: "Money")) {
             MoneyProse(
               Text(
-                "An expense counts in the budget you choose for it. Otherwise it counts in a trip whose dates cover it, then in the monthly budget of its currency, and then in Home, converted.",
+                "An expense counts in a budget of its own currency: a trip whose dates cover it, or else that currency’s monthly budget. Nothing is converted. Add a budget for each currency you keep an account in.",
                 tableName: "Money"))
           }
         }
@@ -118,7 +98,7 @@ struct EndedBudgets: View {
   var body: some View {
     MoneyCard(Text("Ended trips", tableName: "Money")) {
       ForEach(Self.shown(ended, showsAll: showsAll)) { standing in
-        BudgetLink(content: BudgetRowContent(standing, locale: locale), isHome: false) { await model.delete(standing.id) }
+        BudgetLink(content: BudgetRowContent(standing, locale: locale)) { await model.delete(standing.id) }
           .disabled(model.working.contains(standing.id))
       }
       if Self.offersMore(ended, showsAll: showsAll) {
@@ -133,10 +113,9 @@ struct EndedBudgets: View {
   }
 }
 
-/// A budget's row, opening its form; every budget but Home can be deleted from its menu.
+/// A budget's row, opening its form; its menu deletes it.
 private struct BudgetLink: View {
   let content: BudgetRowContent
-  let isHome: Bool
   let delete: () async -> Bool
   @State private var isConfirmingDelete = false
 
@@ -147,14 +126,12 @@ private struct BudgetLink: View {
     .buttonStyle(.plain)
     .accessibilityIdentifier(MoneyAccessibilityID.budgetRow(content.id))
     .contextMenu {
-      if !isHome {
-        Button(role: .destructive) {
-          isConfirmingDelete = true
-        } label: {
-          Label(title: { Text("Delete Budget", tableName: "Money") }, icon: { Image(systemName: "trash") })
-        }
-        .accessibilityIdentifier(MoneyAccessibilityID.budgetRowDelete(content.id))
+      Button(role: .destructive) {
+        isConfirmingDelete = true
+      } label: {
+        Label(title: { Text("Delete Budget", tableName: "Money") }, icon: { Image(systemName: "trash") })
       }
+      .accessibilityIdentifier(MoneyAccessibilityID.budgetRowDelete(content.id))
     }
     .confirmationDialog(Text("Delete this budget?", tableName: "Money"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
       Button(role: .destructive) {
@@ -171,7 +148,7 @@ private struct BudgetLink: View {
       .shadowDialogCancelAction()
       .accessibilityIdentifier(MoneyAccessibilityID.budgetsDeleteCancel)
     } message: {
-      Text("Its expenses go back to counting in Home or the monthly budget of their currency, months not yet closed included.", tableName: "Money")
+      Text("Its expenses stay. They count in another budget of the same currency that covers their date, or in none until you add one.", tableName: "Money")
     }
   }
 }
@@ -219,30 +196,22 @@ struct BudgetRowView: View {
   }
 }
 
-/// The budgets under way added up in the home currency, said to be approximate when anything converts.
-struct ConsolidatedView: View {
-  let content: ConsolidatedContent
+/// Shown wherever money needs a budget before anything can be logged.
+struct NoBudgetsYet: View {
   let identifier: String
+  let actionIdentifier: String
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.space1) {
-      Text(verbatim: content.title).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
-      Text(verbatim: content.amount).shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
-      if let left = content.left {
-        Label {
-          Text(verbatim: left).monospacedDigit()
-        } icon: {
-          if let symbol = content.tone.symbol { Image(systemName: symbol) }
-        }
-        .shadowFont(.subheadline)
-        .foregroundStyle(content.tone == .danger ? ShadowColor.dangerText : ShadowColor.textSecondary)
-      }
-      ForEach(content.notes, id: \.self) { note in
-        Text(verbatim: note).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary).fixedSize(horizontal: false, vertical: true)
-      }
+    ShadowContentUnavailable(
+      Text("No budgets yet", tableName: "Money"), systemImage: "chart.pie",
+      message: Text("Add a budget in the currency of an account you spend from. Expenses are logged in the currencies you have a budget in.", tableName: "Money"),
+      identifier: identifier
+    ) {
+      NavigationLink(value: AccrueRoute.money(.newBudget)) { Text("Add Budget", tableName: "Money") }
+        .buttonStyle(.borderedProminent)
+        .accessibilityIdentifier(actionIdentifier)
     }
-    .accessibilityElement(children: .combine)
-    .accessibilityIdentifier(identifier)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 }
 

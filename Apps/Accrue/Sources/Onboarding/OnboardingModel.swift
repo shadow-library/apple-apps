@@ -6,7 +6,7 @@ import ShadowStore
 import ShadowSyncRuntime
 
 /// Why onboarding waits for sync before it writes. The settings record merges field by field with the last writer winning, so a device that turned sync on
-/// and is still waiting for its key or for the other device's data would replace that device's home currency, time zone and currencies.
+/// and is still waiting for its key or for the other device's data would replace that device's time zone.
 nonisolated enum OnboardingSyncHold: Hashable, Sendable {
   case arriving
   case awaitingKey
@@ -104,8 +104,7 @@ final class OnboardingModel {
         guard try OnboardingStanding.isNeeded(in: transaction) else { throw OnboardingRefusal.alreadySetUp }
         try draft.settings.create(in: &transaction)
         let today = try clock.today(in: AccountZone(identifier: draft.timeZone)).date
-        try HomeBudget.ensure(on: today, in: &transaction)
-        if let limit = draft.homeLimitMinor { try BudgetEdits.update(HomeBudget.id, today: today, in: &transaction) { $0.limitMinor = limit } }
+        try BudgetEdits.create(draft.budget, id: try BudgetEdits.monthlyID(for: draft.currency, in: transaction), today: today, in: &transaction)
       }
       return true
     } catch .aborted(let inner) where inner is OnboardingRefusal {

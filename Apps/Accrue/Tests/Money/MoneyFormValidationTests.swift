@@ -16,7 +16,7 @@ struct MoneyFormValidationTests {
 
   @Test("should refuse a zero expense in every currency and accept the smallest unit")
   func refusesZeroExpenses() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.yen, MoneyFixture.dinar])
+    let context = try await MoneyFixture.context(budgets: [MoneyFixture.euro, MoneyFixture.yen, MoneyFixture.dinar])
     let form = try await expenseForm(context)
     for (currency, zero, smallest) in [(MoneyFixture.euro, "0.00", "0.01"), (MoneyFixture.yen, "0", "1"), (MoneyFixture.dinar, "0.000", "0.001")] {
       form.select(currency)
@@ -35,7 +35,7 @@ struct MoneyFormValidationTests {
 
   @Test("should hold an expense to the ceiling in each currency's places")
   func holdsExpensesToTheCeiling() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.yen, MoneyFixture.dinar])
+    let context = try await MoneyFixture.context(budgets: [MoneyFixture.euro, MoneyFixture.yen, MoneyFixture.dinar])
     let form = try await expenseForm(context)
     form.amountText = "9,999,999,999.99"
     #expect(form.amount == .success(999_999_999_999))
@@ -60,28 +60,6 @@ struct MoneyFormValidationTests {
     #expect(form.amount == .success(9_999_999_999_999))
     form.amountText = "10,000,000,000.000"
     #expect(form.amount == .failure(.aboveMaximum(maximumMinor: 9_999_999_999_999)))
-  }
-
-  @Test("should hold a typed rate between zero and six digits before the decimal separator")
-  func holdsRatesToTheCeiling() async throws {
-    let context = try await MoneyFixture.context(enabled: [MoneyFixture.euro, MoneyFixture.yen])
-    let form = try await expenseForm(context)
-    form.select(MoneyFixture.yen)
-    form.amountText = "1500"
-    form.rateText = "0.0061"
-    #expect(form.canSave)
-    form.rateText = "999999.99999999"
-    #expect(form.canSave)
-    form.rateText = "1000000"
-    #expect(form.manualRate == .failure(.aboveMaximum))
-    #expect(form.rateIssue == MoneyLabels.rateIssue(.aboveMaximum, format: form.format))
-    #expect(!form.canSave)
-    form.rateText = "99999999999"
-    #expect(form.manualRate == .failure(.aboveMaximum))
-    form.rateText = "0"
-    #expect(form.manualRate == .failure(.notPositive))
-    form.rateText = "1 000"
-    #expect(form.rateIssue?.contains("space") == true)
   }
 
   @Test("should name a space of any width in words instead of quoting it, and still read the grouping of a locale that uses one")
@@ -142,7 +120,7 @@ struct MoneyFormValidationTests {
   @Test("should refuse a zero or absurd goal target")
   func holdsGoals() async throws {
     let world = try await SavingsWorld(goals: [])
-    let form = GoalForm(home: MoneyFixture.euro, today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
+    let form = GoalForm(currency: MoneyFixture.euro, from: [MoneyFixture.euro], today: TestClock.day0, context: world.context, locale: MoneyFixture.english)
     form.name = "Bike"
     form.targetText = "0"
     #expect(form.target == .failure(.notAboveZero))

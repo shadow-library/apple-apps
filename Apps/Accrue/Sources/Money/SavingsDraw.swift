@@ -11,22 +11,13 @@ nonisolated struct SavingsDrawOptions: Sendable, Equatable {
   let overview: SavingsOverview
   let book: BudgetBook
 
-  /// Nil before the vault has settings.
-  static func load(in transaction: ReadTransaction, today: LocalDate) throws -> SavingsDrawOptions? {
+  static func load(in transaction: ReadTransaction, today: LocalDate) throws -> SavingsDrawOptions {
     let savings = try SavingsBook.load(from: transaction)
-    return try SavingsOverview.make(savings, today: today).map { SavingsDrawOptions(overview: $0, book: savings.budgets) }
-  }
-
-  var home: CurrencyCode { overview.home }
-
-  /// The goals a purchase may name: the active ones, those filling in fill order, then any in another currency.
-  var activeGoals: [SavingsGoalRecord] {
-    overview.allocation.active.map(\.goal) + overview.allocation.otherCurrency.filter { $0.state == .known(.active) }
+    return SavingsDrawOptions(overview: try SavingsOverview.make(savings, today: today), book: savings.budgets)
   }
 
   func goal(_ id: UUID) -> SavingsGoalRecord? {
-    let allocation = overview.allocation
-    return (allocation.active.map(\.goal) + allocation.settled.map(\.goal) + allocation.otherCurrency).first { $0.id == id }
+    overview.pots.lazy.flatMap { $0.allocation.active + $0.allocation.settled }.first { $0.goal.id == id }?.goal
   }
 
   func oneOffThreshold(of budget: LiveBudget, on date: LocalDate) -> OneOffThreshold {
@@ -74,7 +65,6 @@ struct SavingsDrawSection: View {
     case .oneOff: MoneyAccessibilityID.expenseFormSavingsNoteOneOff
     case .noOneOff: MoneyAccessibilityID.expenseFormSavingsNoteNoOneOff
     case .available: MoneyAccessibilityID.expenseFormSavingsNoteAvailable
-    case .needsRate: MoneyAccessibilityID.expenseFormSavingsNoteNeedsRate
     }
   }
 }
@@ -86,7 +76,6 @@ struct SavingsNote: Hashable {
     case oneOff
     case noOneOff
     case available
-    case needsRate
   }
 
   let kind: Kind

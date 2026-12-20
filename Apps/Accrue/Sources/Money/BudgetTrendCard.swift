@@ -35,8 +35,6 @@ struct BudgetTrendContent: Equatable {
         month.limitMinor.map { String(localized: "\(money(month.spentMinor)) of \(money($0))", table: "Money") }
         ?? String(localized: "\(money(month.spentMinor)) spent", table: "Money")
       if let limit = month.limit, let reduction = BudgetCopy.reduction(limit, currency: currency, locale: locale) { value += ", \(reduction)" }
-      let notes = MoneyNotes.leftOut(month.pending)
-      if !notes.isEmpty { value += ", " + notes.joined(separator: ", ") }
       return BudgetTrendBar(
         month: month.period.start, label: MoneyDates.shortMonth(month.period.start, locale: locale), spent: plotted(month.spentMinor), limit: month.limitMinor.map(plotted),
         accessibilityLabel: name, accessibilityValue: value)
@@ -76,7 +74,7 @@ struct BudgetTrendCard: View {
     let content = BudgetTrendContent(trend, locale: locale)
     MoneyCard(Text("Last 12 months", tableName: "Money"), identifier: MoneyAccessibilityID.budgetsTrendHeading) {
       if trend.monthlyBudgets.count > 1 {
-        Picker(selection: Binding(get: { trend.budget.id }, set: { model.trendBudget = $0 == HomeBudget.id ? nil : $0 })) {
+        Picker(selection: Binding(get: { trend.budget.id }, set: { model.trendBudget = $0 })) {
           ForEach(trend.monthlyBudgets) { budget in Text(verbatim: BudgetCopy.name(of: budget)).tag(budget.id) }
         } label: {
           Text("Budget", tableName: "Money")

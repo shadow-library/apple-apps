@@ -63,7 +63,7 @@ final class ExpenseFiltersDraft {
     categories = filter.categories
     kinds = filter.kinds
     amountComparison = filter.amount?.comparison ?? .atLeast
-    amountCurrency = filter.amount?.currency ?? options.currencies.first ?? options.home
+    amountCurrency = filter.amount?.currency ?? options.currencies.first ?? options.budgets.first?.record.currency ?? SettingsCurrencies.supported[0]
     amountText = filter.amount.map { MoneyText.editable($0.minor, $0.currency, format: format) } ?? ""
   }
 
@@ -72,9 +72,9 @@ final class ExpenseFiltersDraft {
     DateChoice.allCases.filter { $0 != .trip || !options.trips.isEmpty }
   }
 
-  /// The currencies an amount can be compared in: those with expenses, else home.
+  /// The currencies an amount can be compared in: those with expenses, else the one it starts in.
   var amountCurrencies: [CurrencyCode] {
-    options.currencies.isEmpty ? [options.home] : options.currencies
+    options.currencies.isEmpty ? [amountCurrency] : options.currencies
   }
 
   /// Nil while a custom range ends before it starts, or no month or trip is picked.

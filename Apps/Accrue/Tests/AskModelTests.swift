@@ -34,7 +34,7 @@ nonisolated final class AskLimits: Sendable {
 struct AskWorld {
   nonisolated static let origin = URL(string: "https://api.example.com")!
   nonisolated static let host = "api.example.com"
-  nonisolated static let budget = HomeBudget.id
+  nonisolated static let budget = MoneyFixture.main
 
   let clock: TestClock
   let opened: AccrueOpenedVault
@@ -54,10 +54,10 @@ struct AskWorld {
       .inMemory, clock: AccrueClock(now: clock.now, deviceZone: { TestClock.utc }, waitUntil: waitUntil))
     let context = AccrueScreenContext(opened)
     let euro = MoneyFixture.euro
-    let settings = AccountSettingsRecord(defaultCurrency: euro, enabledCurrencies: [euro], timeZone: "UTC")
+    let settings = AccountSettingsRecord(timeZone: "UTC")
     try await context.writer.write { moment, transaction in
       _ = try settings.create(in: &transaction)
-      _ = try HomeBudget.ensure(on: moment.today, in: &transaction)
+      try BudgetEdits.create(BudgetDraft(currency: euro, period: .monthly), id: Self.budget, today: moment.today, in: &transaction)
     }
     let providerReady = Flag()
     if ready { providerReady.set() }
@@ -221,7 +221,7 @@ struct AskModelTests {
     try await world.grant()
     let (model, task) = try await running(world)
     defer { task.cancel() }
-    let known = #"{"kind":"adjust_budget","targetId":"\#(AskWorld.budget.uuidString.lowercased())","text":"Set a limit for Home."}"#
+    let known = #"{"kind":"adjust_budget","targetId":"\#(AskWorld.budget.uuidString.lowercased())","text":"Set a limit for your euros."}"#
     let unknown = #"{"kind":"adjust_budget","targetId":"\#(UUID().uuidString.lowercased())","text":"Lower the other one."}"#
     let reply = AskWorld.reply(suggestions: "\(known),\(unknown)")
     #expect(StructuredSchema.validate(Data(reply.utf8), against: InsightPrompt.schema).isEmpty)
@@ -230,7 +230,7 @@ struct AskModelTests {
     await ask(model)
     try await answered(model, 1, "the answer")
     let suggestions = try #require(model.board.value?.results.first?.suggestions)
-    #expect(suggestions.map(\.text) == ["Set a limit for Home."])
+    #expect(suggestions.map(\.text) == ["Set a limit for your euros."])
     #expect(AskSuggestionLink(try #require(suggestions.first))?.route == .money(.budget(AskWorld.budget)))
   }
 

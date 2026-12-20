@@ -9,36 +9,19 @@ struct OnboardingBasicsStep: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space5) {
       OnboardingLead(
-        Text("Shadow Accrue keeps every total in one home currency, and still shows what you spent in any other.", tableName: "Onboarding"))
+        Text("Each budget is in one currency, the one your bank account is in. Start with the account you use most.", tableName: "Onboarding"))
       OnboardingField(
-        label: Text("Home currency", tableName: "Onboarding"),
+        label: Text("Currency", tableName: "Onboarding"),
         helper: Text(
-          "Chosen once. Spend in another currency keeps its own and converts to this one, and this stays fixed afterwards.", tableName: "Onboarding")
+          "Have accounts in other currencies? Add a budget for each in Budgets, any time.", tableName: "Onboarding")
       ) {
         Picker(selection: $model.draft.currency) {
           ForEach(SettingsCurrencies.supported, id: \.self) { code in Text(verbatim: SettingsCurrencies.label(code)).tag(code) }
         } label: {
-          Text("Home currency", tableName: "Onboarding")
+          Text("Currency", tableName: "Onboarding")
         }
         .labelsHidden()
-        .accessibilityIdentifier(OnboardingAccessibilityID.basicsHomeCurrency)
-      }
-      OnboardingField(
-        label: Text("Other currencies", tableName: "Onboarding"),
-        helper: Text("Offered when you add an expense, beside your home currency. Settings can change them later.", tableName: "Onboarding")
-      ) {
-        NavigationLink {
-          OnboardingCurrencyList(model: model)
-        } label: {
-          HStack {
-            Text(verbatim: otherSummary).foregroundStyle(ShadowColor.textPrimary)
-            Spacer()
-            Image(systemName: "chevron.forward").foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
-          }
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(OnboardingAccessibilityID.basicsOtherCurrencies)
+        .accessibilityIdentifier(OnboardingAccessibilityID.basicsCurrency)
       }
       OnboardingField(label: Text("Your time zone", tableName: "Onboarding"), helper: zoneHelper) {
         NavigationLink {
@@ -67,42 +50,9 @@ struct OnboardingBasicsStep: View {
     }
     return Text("This device is set to \(SettingsCopy.zone(model.deviceZone)). Travel will not move your days unless you change it.", tableName: "Onboarding")
   }
-
-  private var otherSummary: String {
-    let others = model.draft.enabledCurrencies.dropFirst().map(\.code)
-    return others.isEmpty ? String(localized: "None", table: "Onboarding") : others.joined(separator: ", ")
-  }
 }
 
-/// The currencies offered beside the home currency, which is left out since it is always on.
-struct OnboardingCurrencyList: View {
-  @Bindable var model: OnboardingModel
-
-  var body: some View {
-    List {
-      Section {
-        ForEach(SettingsCurrencies.supported.filter { $0 != model.draft.currency }, id: \.self) { currency in
-          Toggle(
-            isOn: Binding(
-              get: { model.draft.otherCurrencies.contains(currency) },
-              set: { isOn in
-                if isOn { model.draft.otherCurrencies.insert(currency) } else { model.draft.otherCurrencies.remove(currency) }
-              })
-          ) {
-            Text(verbatim: SettingsCurrencies.label(currency))
-          }
-          .accessibilityIdentifier(OnboardingAccessibilityID.currencyOther(currency.code))
-        }
-      } footer: {
-        Text("Spend in another currency keeps its own and converts to your home currency.", tableName: "Onboarding").listFooter()
-      }
-    }
-    .navigationTitle(Text("Currencies", tableName: "Onboarding"))
-    .shadowScreen(.pushed)
-  }
-}
-
-/// Home's monthly limit, which may stay empty: Home then has no limit until one is set in Budgets.
+/// The first budget's monthly limit, which may stay empty: the budget then has no limit until one is set in Budgets.
 struct OnboardingBudgetStep: View {
   let model: OnboardingModel
 
@@ -111,7 +61,7 @@ struct OnboardingBudgetStep: View {
     VStack(alignment: .leading, spacing: Spacing.space5) {
       OnboardingLead(
         Text(
-          "Home is your monthly budget in \(currency.code). Set a limit for each month now, or leave it empty and set one in Budgets whenever you like.",
+          "This is your monthly budget in \(currency.code). Set a limit now, or leave it empty and set one in Budgets whenever you like.",
           tableName: "Onboarding"))
       OnboardingField(
         label: Text("Monthly limit", tableName: "Onboarding"),
@@ -150,15 +100,10 @@ struct OnboardingReadyStep: View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         row(
-          Text("Home currency", tableName: "Onboarding"),
-          Text("\(draft.currency.code) · fixed from here, so your totals stay comparable", tableName: "Onboarding"), id: OnboardingAccessibilityID.readyHomeCurrency)
-        if draft.enabledCurrencies.count > 1 {
-          row(
-            Text("Other currencies", tableName: "Onboarding"), Text(verbatim: draft.enabledCurrencies.dropFirst().map(\.code).joined(separator: ", ")),
-            id: OnboardingAccessibilityID.readyOtherCurrencies)
-        }
+          Text("Currency", tableName: "Onboarding"),
+          Text(verbatim: SettingsCurrencies.label(draft.currency)), id: OnboardingAccessibilityID.readyCurrency)
         row(Text("Your time zone", tableName: "Onboarding"), Text(verbatim: SettingsCopy.zone(draft.timeZone)), id: OnboardingAccessibilityID.readyTimeZone)
-        row(Text("Home budget", tableName: "Onboarding"), budget, id: OnboardingAccessibilityID.readyHomeBudget)
+        row(Text("Monthly budget", tableName: "Onboarding"), budget, id: OnboardingAccessibilityID.readyBudget)
       }
       Text("Subscriptions, trips, savings goals and receipts are all there whenever you first reach for them.", tableName: "Onboarding")
         .shadowFont(.footnote)
@@ -185,7 +130,7 @@ struct OnboardingReadyStep: View {
   }
 
   private var budget: Text {
-    guard let limit = model.draft.homeLimitMinor else {
+    guard let limit = model.draft.limitMinor else {
       return Text("No limit yet · set one in Budgets whenever you like", tableName: "Onboarding")
     }
     return Text("\(MoneyText.formatted(limit, model.draft.currency, locale: locale)) a month", tableName: "Onboarding")

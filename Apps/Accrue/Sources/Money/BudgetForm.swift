@@ -5,26 +5,17 @@ import ShadowAppShell
 import ShadowCore
 import ShadowStore
 
-/// What the budget form offers, read when it opens: the account's day, the home and enabled currencies, every live budget's standing, Home stood in
-/// for until it is written, and what the closes hold for an edit.
+/// What the budget form offers, read when it opens: the account's day, every live budget's standing, and what the closes hold for an edit.
 nonisolated struct BudgetFormOptions: Sendable, Equatable {
   let today: LocalDate
-  let home: CurrencyCode
-  let enabled: [CurrencyCode]
   let standings: BudgetStandings
   let closes: BudgetCloseState
-  let expenseDefaults: ExpenseDefaults
 
-  /// Nil before the vault has settings.
-  static func load(_ context: AccrueScreenContext) async throws -> BudgetFormOptions? {
+  static func load(_ context: AccrueScreenContext) async throws -> BudgetFormOptions {
     let today = try await context.today().date
     return try await context.store.read { transaction in
       let book = try BudgetBook.load(from: transaction)
-      guard let settings = book.settings, let standings = try BudgetStandings.make(book, today: today) else { return nil }
-      return BudgetFormOptions(
-        today: today, home: settings.defaultCurrency, enabled: settings.enabledCurrencies, standings: standings,
-        closes: BudgetCloseReads.state(book, today: today),
-        expenseDefaults: ExpenseDefaults(home: settings.defaultCurrency, budgets: book.assignments.budgets, expenses: book.assignments.expenses))
+      return BudgetFormOptions(today: today, standings: try BudgetStandings.make(book, today: today), closes: BudgetCloseReads.state(book, today: today))
     }
   }
 
@@ -32,8 +23,7 @@ nonisolated struct BudgetFormOptions: Sendable, Equatable {
 }
 
 /// Creates a monthly or trip budget, or edits one: its name, limit, trip dates, the owner's one-off threshold and, for a monthly budget, whether its limit
-/// shrinks for the days on a trip. Home keeps its name, currency and kind;
-/// a saved budget keeps its currency and kind. Writes go only through `BudgetEdits`, which stages and refuses as the plan says; the form tells the owner
+/// shrinks for the days on a trip. A monthly budget may go without a name and a limit; a saved budget keeps its currency and kind. Writes go only through `BudgetEdits`, which stages and refuses as the plan says; the form tells the owner
 /// beforehand what a change will do.
 @MainActor
 @Observable
@@ -75,7 +65,7 @@ final class BudgetForm {
   @ObservationIgnored private let opening: BudgetDraft?
   @ObservationIgnored private let context: AccrueScreenContext
 
-  /// `plansTrip` starts a new budget as a trip from tomorrow, in a currency away from the usual one (`TripPlanning`).
+  /// A new budget starts monthly, in the owner's own currency while it has none; `plansTrip` starts it as a trip from tomorrow (`TripPlanning`).
   init(editing budget: LiveBudget? = nil, plansTrip: Bool = false, options: BudgetFormOptions, context: AccrueScreenContext, locale: Locale) {
     self.options = options
     editing = budget
@@ -85,18 +75,18 @@ final class BudgetForm {
     self.format = format
     guard let budget else {
       opening = nil
-      kind = .trip
+      kind = plansTrip ? .trip : .monthly
       name = ""
-      currency = options.home
+      currency = SettingsCurrencies.standard(for: locale)
       limitText = ""
       from = options.today
       through = options.today.adding(days: 6) ?? options.today
       oneOffText = ""
       reducesForTrips = false
+      if !currencies.contains(currency) || plansTrip, let first = currencies.first { currency = first }
       guard plansTrip, let dates = TripPlanning.defaultDates(today: options.today) else { return }
       from = dates.start
       through = dates.end
-      currency = TripPlanning.currency(options.expenseDefaults, today: options.today, offered: currencies)
       return
     }
     let draft = BudgetDraft(budget, on: options.today)
@@ -120,7 +110,6 @@ final class BudgetForm {
 
   var today: LocalDate { options.today }
   var isEditing: Bool { editing != nil }
-  var isHome: Bool { editing?.isHome == true }
 
   /// The kind and currency are chosen once, when the budget is made.
   var canChangeKindAndCurrency: Bool { editing == nil }
@@ -136,17 +125,13 @@ final class BudgetForm {
     isStartFixed ? nil : today.adding(days: -BudgetEdits.tripBackdatingDays)
   }
 
-  /// The enabled currencies, home first; a monthly budget only in one that has none yet, Home's included.
+  /// Every supported currency, those already budgeted first for a trip; a monthly budget only in one that has none yet.
   var currencies: [CurrencyCode] {
     guard canChangeKindAndCurrency else { return [currency] }
-    let enabled = [options.home] + options.enabled.filter { $0 != options.home }
-    guard kind == .monthly else { return enabled }
-    let taken = Set(options.budgets.filter { $0.record.period == .monthly }.map(\.currency))
-    return enabled.filter { !taken.contains($0) }
+    let budgeted = options.budgets.filter(\.isMonthly).map(\.currency)
+    let others = SettingsCurrencies.supported.filter { !budgeted.contains($0) }
+    return kind == .monthly ? others : budgeted + others
   }
-
-  /// Every enabled currency already has a monthly budget.
-  var isMonthlyUnavailable: Bool { canChangeKindAndCurrency && kind == .monthly && currencies.isEmpty }
 
   func select(_ currency: CurrencyCode) {
     guard canChangeKindAndCurrency, currencies.contains(currency) else { return }
@@ -155,17 +140,25 @@ final class BudgetForm {
 
   var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+  /// Nil leaves a monthly budget under its currency's name.
+  private var writtenName: String? { trimmedName.isEmpty ? nil : trimmedName }
+
   var nameIssue: String? {
-    guard !isHome, !name.isEmpty, trimmedName.isEmpty else { return nil }
+    guard kind == .trip, !name.isEmpty, trimmedName.isEmpty else { return nil }
     return String(localized: "Enter a name", table: "Money")
   }
 
-  var limit: Result<Int64, AmountInputRefusal> {
-    Self.amount(limitText, currency: currency, format: format)
+  /// Nil for a monthly budget left without one; a trip needs a limit, and one once saved is changed but never taken away.
+  var limit: Result<Int64?, AmountInputRefusal> {
+    if isLimitEmpty, kind == .monthly, opening?.limitMinor == nil { return .success(nil) }
+    return Self.amount(limitText, currency: currency, format: format).map(Optional.some)
   }
 
+  private var isLimitEmpty: Bool { limitText.trimmingCharacters(in: .whitespaces).isEmpty }
+
   var limitIssue: String? {
-    guard !limitText.trimmingCharacters(in: .whitespaces).isEmpty, case .failure(let refusal) = limit else { return nil }
+    if isLimitEmpty { return opening?.limitMinor == nil ? nil : String(localized: "A budget keeps a limit once it has one. Enter the new one.", table: "Money") }
+    guard case .failure(let refusal) = limit else { return nil }
     return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
   }
 
@@ -402,14 +395,13 @@ final class BudgetForm {
     guard case .success(let limit) = limit, case .success(let oneOff) = oneOff else { return nil }
     let reduces = offersTripReduction && reducesForTrips
     guard let opening else {
-      return BudgetDraft(name: trimmedName, currency: currency, limitMinor: limit, period: period, oneOffFromMinor: oneOff, reducesForTrips: reduces)
+      return BudgetDraft(name: writtenName, currency: currency, limitMinor: limit, period: period, oneOffFromMinor: oneOff, reducesForTrips: reduces)
     }
     var draft = opening
     draft.limitMinor = limit
     draft.oneOffFromMinor = oneOff
     draft.reducesForTrips = reduces
-    guard !isHome else { return draft }
-    draft.name = trimmedName
+    draft.name = writtenName
     draft.period = period
     return draft
   }
@@ -420,8 +412,8 @@ final class BudgetForm {
   }
 
   var canSave: Bool {
-    guard !isSaving, draft != nil, datesIssue == nil, !isMonthlyUnavailable, refusal == nil else { return false }
-    guard isHome || !trimmedName.isEmpty else { return false }
+    guard !isSaving, draft != nil, datesIssue == nil, currencies.contains(currency), refusal == nil else { return false }
+    guard kind == .monthly || !trimmedName.isEmpty else { return false }
     return !isEditing || hasChanges
   }
 
@@ -440,11 +432,11 @@ final class BudgetForm {
         }
         return id
       }
-      let id = UUID.v7(at: context.clock.now())
-      try await context.writer.write { _, transaction in
-        _ = try BudgetEdits.create(draft, id: id, today: today, in: &transaction)
+      let tripID = UUID.v7(at: context.clock.now())
+      return try await context.writer.write { _, transaction in
+        let id = draft.period == .monthly ? try BudgetEdits.monthlyID(for: draft.currency, in: transaction) : tripID
+        return try BudgetEdits.create(draft, id: id, today: today, in: &transaction).id
       }
-      return id
     } catch {
       let budgets = options.budgets
       failure = WritingErrors.presented(error) { id in budgets.first { $0.id == id }.map(BudgetCopy.name(of:)) }
@@ -452,9 +444,9 @@ final class BudgetForm {
     }
   }
 
-  /// Every budget but Home can be deleted; its expenses count by the assignment rule again.
+  /// Its expenses stay, and count by the assignment rule again.
   func delete() async -> Bool {
-    guard let editing, !editing.isHome, !isSaving, deleteNote == nil else { return false }
+    guard let editing, !isSaving, deleteNote == nil else { return false }
     isSaving = true
     failure = nil
     defer { isSaving = false }

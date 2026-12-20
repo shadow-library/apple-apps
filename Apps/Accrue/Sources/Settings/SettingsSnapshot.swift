@@ -1,7 +1,7 @@
 import AccrueCore
 import ShadowStore
 
-/// The vault's settings record as Settings finds it: absent until onboarding (or the home currency) creates it.
+/// The vault's settings record as Settings finds it: absent until onboarding, or the first choice made here, creates it.
 nonisolated enum SettingsSnapshot: Sendable, Equatable {
   case unset
   case set(AccountSettingsRecord)

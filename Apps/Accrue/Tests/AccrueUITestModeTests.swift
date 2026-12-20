@@ -53,7 +53,6 @@ struct AccrueUITestModeTests {
     #expect(AccrueDeviceDefaults.suite(in: nil) === UserDefaults.standard)
     #expect(AccrueTemporaryFolder.name("exports", in: nil) == "com.shadow.apps.accrue.exports")
     #expect(AIServices.accrueApp(in: nil, defaults: scratch.defaults).isDemo == false)
-    #expect(AccrueRates.liveClient(in: nil) is FrankfurterRatesClient)
     #expect(AccrueUITestMode.current == nil, "a hosted test is launched without -ShadowUITest")
   }
 
@@ -147,27 +146,22 @@ struct AccrueUITestModeTests {
     try AccrueUITestMode.$current.withValue(mode) { () throws in
       try #require(AccrueDeviceDefaults.suite === scratch.defaults, "a routing regression must stop here, before the owner's defaults are written")
       try #require(context.defaults === scratch.defaults)
-      RatesDeviceSetting().set(false)
       ReminderDeviceSetting(remindsByDefault: false).set(true)
       AccrueWelcomeRecord(defaults: context.defaults).markSeen()
     }
 
     let suite = scratch.defaults
-    #expect(suite.object(forKey: RatesDeviceSetting.key) as? Bool == false)
     #expect(suite.object(forKey: ReminderDeviceSetting.key) as? Bool == true)
     #expect(AccrueWelcomeRecord(defaults: suite).isSeen)
-    #expect(Set(AccrueDeviceDefaults(defaults: suite).forget()).isSuperset(of: [RatesDeviceSetting.key, ReminderDeviceSetting.key, AccrueWelcomeRecord.key]))
+    #expect(Set(AccrueDeviceDefaults(defaults: suite).forget()).isSuperset(of: [ReminderDeviceSetting.key, AccrueWelcomeRecord.key]))
   }
 
-  @Test("should answer with a scripted AI of the owner's route, fetch no rates, schedule no reminder and keep its own temporary folders")
-  func shouldHoldEveryOutsideEffectBack() async throws {
+  @Test("should answer with a scripted AI of the owner's route, schedule no reminder and keep its own temporary folders")
+  func shouldHoldEveryOutsideEffectBack() throws {
     let mode = try mode()
 
     let ai = AIServices.accrueApp(in: mode)
     #expect(!ai.isDemo && ai.hasUsableProvider && ai.settings.provider == .anthropic)
-    await #expect(throws: RatesClientError.unavailable("a UI test fetches no exchange rates")) {
-      try await AccrueRates.liveClient(in: mode).rates(for: [], on: Self.june15)
-    }
     #expect(ReminderScheduler.liveNotifications(in: mode) is InertReminderNotifications)
     #expect(AccrueTemporaryFolder.name("exports", in: mode) == "com.shadow.apps.accrue.uitest.exports")
     #expect(AccrueTemporaryFolder.name("restores", in: mode) == "com.shadow.apps.accrue.uitest.restores")
@@ -185,7 +179,6 @@ struct AccrueUITestModeTests {
       #expect(AccrueExports.live.directory.lastPathComponent == "com.shadow.apps.accrue.uitest.exports")
       #expect(AccrueRestores.live.directory.lastPathComponent == "com.shadow.apps.accrue.uitest.restores")
       #expect(!AIServices.accrueApp().isDemo)
-      #expect(AccrueRates.liveClient() is UITestRatesClient)
       #expect(ReminderScheduler.liveNotifications() is InertReminderNotifications)
     }
   }
@@ -243,7 +236,7 @@ struct AccrueUITestModeTests {
       await vault.open()
       let first = try #require(vault.opened)
       try Data().write(to: sentinel)
-      RatesDeviceSetting().set(false)
+      AccrueWelcomeRecord(defaults: scratch.defaults).markSeen()
       let waiting = AccrueExports.live.directory
       try FileManager.default.createDirectory(at: waiting, withIntermediateDirectories: true)
       try Data().write(to: waiting.appending(path: "archive.zip"))
@@ -259,7 +252,7 @@ struct AccrueUITestModeTests {
       #expect(try #require(vault.opened).store !== first.store)
       #expect(!FileManager.default.fileExists(atPath: sentinel.path(percentEncoded: false)))
       #expect(!FileManager.default.fileExists(atPath: waiting.path(percentEncoded: false)))
-      #expect(scratch.defaults.object(forKey: RatesDeviceSetting.key) == nil)
+      #expect(!AccrueWelcomeRecord(defaults: scratch.defaults).isSeen)
     }
   }
 

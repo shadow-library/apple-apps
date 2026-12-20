@@ -6,12 +6,12 @@ import ShadowStore
 
 enum WritingErrors {
   static func presented(_ error: any Error) -> PresentedError? {
-    presented(error, savings: nil)
+    presented(error, savingsIn: nil)
   }
 
-  /// With the currencies only the expense form knows, a refusal of a draw on savings names the one-off threshold and what is available.
-  static func presented(_ error: any Error, savings: SavingsAmounts?) -> PresentedError? {
-    if let savings, let headline = savingsHeadline(for: error, amounts: savings, locale: .autoupdatingCurrent) {
+  /// With the currency only the expense form knows, a refusal of a draw on savings names the one-off threshold and what is available.
+  static func presented(_ error: any Error, savingsIn currency: CurrencyCode?) -> PresentedError? {
+    if let currency, let headline = savingsHeadline(for: error, currency: currency, locale: .autoupdatingCurrent) {
       return PresentedError(headline: headline, detail: (error as? any ShadowError)?.code)
     }
     guard !isCancellation(error) else { return nil }
@@ -42,9 +42,8 @@ enum WritingErrors {
       case .subscriptionAbsent: String(localized: "That subscription no longer exists.", table: "Writing")
       case .categoryPermanent: String(localized: "Uncategorized and Subscriptions are always kept, so they can’t be archived.", table: "Writing")
       case .budgetAbsent: String(localized: "That’s no longer available.", table: "Writing")
-      case .homeBudgetFixed: String(localized: "Home is always kept as a monthly budget in your home currency.", table: "Writing")
       case .budgetFieldFixed: String(localized: "A budget’s currency and kind can’t be changed. Make a new budget instead.", table: "Writing")
-      case .budgetNameRequired: String(localized: "Give the budget a name.", table: "Writing")
+      case .budgetNameRequired: String(localized: "Give the trip a name.", table: "Writing")
       case .budgetLimitRequired: String(localized: "Set a limit for the budget.", table: "Writing")
       case .invalidTripDates: String(localized: "A trip ends on or after the day it starts.", table: "Writing")
       case .tripsOverlap: String(localized: "Trips can’t share a day. Change the dates so they don’t overlap.", table: "Writing")
@@ -58,12 +57,12 @@ enum WritingErrors {
       case .tripDaysClosed: String(localized: "That period has already closed, so the trip can’t take in or give back its days.", table: "Writing")
       case .amountNotPositive: String(localized: "An amount has to be more than zero.", table: "Writing")
       case .amountAboveMaximum: String(localized: "That amount is larger than Shadow Accrue tracks.", table: "Writing")
-      case .rateAboveMaximum: String(localized: "That exchange rate is larger than Shadow Accrue accepts.", table: "Writing")
       case .refundExceedsAmount: String(localized: "That refund is more than what’s left on the expense.", table: "Writing")
       case .refundNotPositive: String(localized: "A refund has to be more than zero.", table: "Writing")
       case .nothingToRefund: String(localized: "There’s nothing left to refund on this expense.", table: "Writing")
       case .currencyTaken: String(localized: "There’s already a monthly budget in that currency.", table: "Writing")
-      case .settingsAbsent: String(localized: "Choose your home currency first.", table: "Writing")
+      case .currencyNotBudgeted(let currency): String(localized: "You have no budget in \(currency.code). Add one in Budgets first.", table: "Writing")
+      case .goalCurrencyFixed: String(localized: "A goal keeps its currency. Make a new goal instead.", table: "Writing")
       case .goalNameRequired: String(localized: "Give the goal a name.", table: "Writing")
       case .presetNameRequired: String(localized: "Give the preset a name.", table: "Writing")
       case .presetFieldFixed: String(localized: "A preset’s currency can’t be changed. Make a new preset instead.", table: "Writing")
@@ -72,7 +71,7 @@ enum WritingErrors {
       case .goalSymbolRequired: String(localized: "Pick a symbol for the goal.", table: "Writing")
       case .goalTargetNotPositive: String(localized: "A goal’s target has to be more than zero.", table: "Writing")
       case .goalTargetDatePassed: String(localized: "A goal’s target date can’t be in the past.", table: "Writing")
-      case .goalLimitReached: String(localized: "You can have up to 3 goals at once. Finish or set one aside first.", table: "Writing")
+      case .goalLimitReached: String(localized: "You can have up to 3 goals at once in one currency. Finish or set one aside first.", table: "Writing")
       case .goalNotActive: String(localized: "That goal is no longer active.", table: "Writing")
       case .goalNotPurchased: String(localized: "Pick this goal on the expense that bought it first.", table: "Writing")
       case .coolingOffNotMet(let buyFrom):
@@ -82,10 +81,9 @@ enum WritingErrors {
       case .savingsExceedsAmount: String(localized: "The part from savings can’t be more than the expense.", table: "Writing")
       case .notOneOff: String(localized: "Savings are for one-off purchases, and this expense is below this budget’s one-off amount.", table: "Writing")
       case .savingsInsufficient: String(localized: "Your savings can’t cover that much right now.", table: "Writing")
-      case .savingsAwaitingRate: String(localized: "This needs an exchange rate before it can be paid from savings.", table: "Writing")
       case .goalAbsent, .presetAbsent, .expenseAbsent: String(localized: "That’s no longer available.", table: "Writing")
       case .unreadable, .store, .recordWrite: PresentedError.storeHeadline
-      case .unknownCurrency, .currencyMismatch, .overflow, .rateNotPositive, .rateOutOfRange, .negativeBudget, .unknownFrequency, .customIntervalNotPositive,
+      case .unknownCurrency, .currencyMismatch, .overflow, .unknownFrequency, .customIntervalNotPositive,
         .billingDayOutOfRange, .dateOutOfRange, .expenseExists, .budgetExists, .negativeLimit, .goalExists, .presetExists:
         invalidDetails
       }
@@ -104,13 +102,13 @@ enum WritingErrors {
     }
   }
 
-  static func savingsHeadline(for error: any Error, amounts: SavingsAmounts, locale: Locale) -> String? {
+  static func savingsHeadline(for error: any Error, currency: CurrencyCode, locale: Locale) -> String? {
     switch financeRefusal(error) {
     case .notOneOff(let threshold?)?:
-      let amount = MoneyText.formatted(threshold, amounts.budget, locale: locale)
+      let amount = MoneyText.formatted(threshold, currency, locale: locale)
       return String(localized: "Savings are for one-off purchases: in this budget, \(amount) or more.", table: "Writing")
     case .savingsInsufficient(let available)?:
-      return String(localized: "Your savings can cover up to \(MoneyText.formatted(available, amounts.home, locale: locale)) right now.", table: "Writing")
+      return String(localized: "Your savings can cover up to \(MoneyText.formatted(available, currency, locale: locale)) right now.", table: "Writing")
     default:
       return nil
     }
@@ -141,12 +139,6 @@ enum WritingErrors {
     default: nil
     }
   }
-}
-
-/// The currencies a refused draw on savings counts in: the one-off threshold in the expense's budget's, what is available in the home currency.
-nonisolated struct SavingsAmounts: Equatable, Sendable {
-  let budget: CurrencyCode
-  let home: CurrencyCode
 }
 
 extension AccrueWriteError {

@@ -47,17 +47,6 @@ nonisolated enum MoneyText {
     return "\(currency.code) · \(name)"
   }
 
-  /// A rate's exact digits with the locale's decimal separator.
-  static func rate(_ rate: DecimalText, locale: Locale) -> String {
-    guard let value = Decimal(string: rate.text, locale: Locale(identifier: "en_US_POSIX")) else { return rate.text }
-    return value.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(0...ExchangeRate.maximumScale)))
-  }
-
-  /// A rate as the rate field shows it: its exact digits and the locale's decimal separator, no grouping, so `RateInput` reads it back exactly.
-  static func editableRate(_ rate: DecimalText, format: AmountFormat) -> String {
-    String(rate.text.map { $0 == "." ? format.decimalSeparator : $0 })
-  }
-
   /// The change against the previous stretch as a whole percentage, halves up, without its sign.
   static func percent(_ fraction: Fraction) -> Int {
     let magnitude = Int128(fraction.numerator.magnitude)

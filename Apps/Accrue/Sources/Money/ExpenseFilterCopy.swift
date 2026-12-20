@@ -42,7 +42,7 @@ enum ExpenseFilterCopy {
     case .any:
       return nil
     case .trip(let id):
-      return BudgetCopy.name(id: id, stored: budgets.first { $0.id == id }?.record.name)
+      return budgets.first { $0.id == id }.map(BudgetCopy.name(of:)) ?? BudgetCopy.deleted
     case .span(let span) where span == DateSpan.month(of: today):
       return String(localized: "This month", table: "Money")
     case .span(let span) where span == DateSpan.month(of: span.start):
@@ -91,7 +91,7 @@ struct ExpenseFilterChip: Equatable, Identifiable, Sendable {
     chips += filter.currencies.sorted { $0.code < $1.code }.map { ExpenseFilterChip(key: .currency($0), title: $0.code) }
     chips += options.budgets.filter { filter.budgets.contains($0.id) }.map { ExpenseFilterChip(key: .budget($0.id), title: BudgetCopy.name(of: $0)) }
     let gone = filter.budgets.subtracting(options.budgets.map(\.id)).sorted { $0.uuidString < $1.uuidString }
-    chips += gone.map { ExpenseFilterChip(key: .budget($0), title: BudgetCopy.name(id: $0, stored: nil)) }
+    chips += gone.map { ExpenseFilterChip(key: .budget($0), title: BudgetCopy.deleted) }
     let labels = Dictionary(options.categories.map { ($0.key, $0.label) }) { first, _ in first }
     chips += filter.categories.sorted { $0.key < $1.key }.map { key in
       ExpenseFilterChip(key: .category(key), title: MoneyLabels.categoryName(key, label: labels[key] ?? nil))

@@ -5,7 +5,7 @@
   import ShadowStore
   import SwiftUI
 
-  /// In-memory stores with a euro account, Home with a limit, a krone budget and a trip under way, expenses in three currencies (one waiting for a rate), two subscriptions and an archived category.
+  /// In-memory stores with a euro and a krone budget and a trip under way, expenses in three currencies, two subscriptions and an archived category.
   private struct MoneyPreviewHost<Content: View>: View {
     let content: (AccrueScreenContext) -> Content
     @State private var context: AccrueScreenContext?
@@ -27,7 +27,7 @@
 
     private static func seed(_ context: AccrueScreenContext) async throws {
       let today = try await context.today().date
-      guard let euro = CurrencyCode("EUR"), let krone = CurrencyCode("NOK"), let yen = CurrencyCode("JPY"), let rate = DecimalText("0.0862"),
+      guard let euro = CurrencyCode("EUR"), let krone = CurrencyCode("NOK"), let yen = CurrencyCode("JPY"),
         let food = CategoryKey("food"), let transport = CategoryKey("transport"), let subs = CategoryKey("subs"), let home = CategoryKey("home")
       else { return }
       let millis = AccrueClock.millis(context.clock.now())
@@ -45,12 +45,11 @@
           anchorOn: today.adding(days: 12) ?? today, category: subs),
       ]
       try await context.writer.write { moment, transaction in
-        try AccountSettingsRecord(defaultCurrency: euro, enabledCurrencies: [euro, krone, yen]).create(in: &transaction)
-        try BudgetEdits.update(HomeBudget.id, today: today, in: &transaction) { $0.limitMinor = 160_000 }
+        try AccountSettingsRecord(timeZone: nil).create(in: &transaction)
+        try BudgetEdits.create(BudgetDraft(name: nil, currency: euro, limitMinor: 160_000, period: .monthly), id: BudgetRecord.monthlyID(for: euro), today: today, in: &transaction)
         try BudgetEdits.create(BudgetDraft(name: "Kroner", currency: krone, limitMinor: 200_000, period: .monthly), id: UUID(), today: today, in: &transaction)
         let trip = BudgetPeriodKind.trip(from: today.adding(days: -2) ?? today, through: today.adding(days: 5) ?? today)
         try BudgetEdits.create(BudgetDraft(name: "Tokyo", currency: yen, limitMinor: 150_000, period: trip), id: UUID(), today: today, in: &transaction)
-        try FxRateRecord(base: krone, quote: euro, date: today, rate: rate).create(in: &transaction)
         for expense in expenses { try ExpenseEdits.create(expense, today: moment.today, in: &transaction) }
         for subscription in subscriptions { try SubscriptionEdits.create(subscription, in: &transaction) }
         _ = try CategoryEdits.setArchived(home, true, label: "Home", in: &transaction)
@@ -96,7 +95,7 @@
     }
   }
 
-  #Preview("Home budget") {
-    MoneyPreviewHost { BudgetFormScreen(editing: HomeBudget.id, context: $0) }
+  #Preview("Monthly budget") {
+    MoneyPreviewHost { BudgetFormScreen(editing: CurrencyCode("EUR").map { BudgetRecord.monthlyID(for: $0) }, context: $0) }
   }
 #endif

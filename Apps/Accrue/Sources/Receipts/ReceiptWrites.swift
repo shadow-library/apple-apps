@@ -52,7 +52,7 @@ nonisolated enum ReceiptWrites {
 
   /// A budget deleted since the form opened is refused before the image is kept, so the refusal leaves no image behind; the write checks it again.
   private static func requireLive(_ budget: UUID?, in store: VaultStore) async throws(ReceiptWriteError) {
-    guard let budget, budget != HomeBudget.id else { return }
+    guard let budget else { return }
     do throws(StoreError) {
       try await store.read { transaction in
         guard try Budgets.live(in: transaction).budget(budget) != nil else { throw FinanceError.budgetAbsent(budget) }

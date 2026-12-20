@@ -6,48 +6,30 @@ nonisolated enum SavingsCopy {
   static var title: String { String(localized: "Saved under budget", table: "Money") }
 
   static var explanation: String {
-    String(localized: "What your monthly budgets left unspent when each month closed. It’s a tally to plan with, not money in an account.", table: "Money")
+    String(localized: "What your monthly budget left unspent when each month closed. It’s a tally to plan with, not money in an account.", table: "Money")
   }
 
-  static func repaying(_ owedMinor: Int64, home: CurrencyCode, locale: Locale) -> String {
-    String(localized: "You’ll pay back \(MoneyText.formatted(owedMinor, home, locale: locale)) first", table: "Money")
+  static func repaying(_ owedMinor: Int64, currency: CurrencyCode, locale: Locale) -> String {
+    String(localized: "You’ll pay back \(MoneyText.formatted(owedMinor, currency, locale: locale)) first", table: "Money")
   }
 
   static func available(_ balance: SavingsBalance, locale: Locale) -> String {
-    String(localized: "Available to draw: \(MoneyText.formatted(balance.availableMinor, balance.home, locale: locale))", table: "Money")
+    String(localized: "Available to draw: \(MoneyText.formatted(balance.availableMinor, balance.currency, locale: locale))", table: "Money")
   }
 
   static func borrowing(_ balance: SavingsBalance, locale: Locale) -> String {
-    switch balance.borrowing {
-    case .limit(let minor):
-      let limit = MoneyText.formatted(minor, balance.home, locale: locale)
-      return String(localized: "Savings can go up to \(limit) below zero, as much as Home’s monthly limit; later months pay it back first.", table: "Money")
-    case .noLimit: return String(localized: "Home has no monthly limit, so nothing can be drawn beyond what’s saved.", table: "Money")
-    case .awaitingRate: return String(localized: "What can be drawn beyond what’s saved waits for an exchange rate for Home’s limit.", table: "Money")
+    guard let minor = balance.borrowingMinor else {
+      return String(localized: "The monthly budget has no limit, so nothing can be drawn beyond what’s saved.", table: "Money")
     }
+    let limit = MoneyText.formatted(minor, balance.currency, locale: locale)
+    return String(localized: "Savings can go up to \(limit) below zero, as much as the monthly limit; later months pay it back first.", table: "Money")
   }
 
-  /// What the balance leaves out instead of guessing at it.
-  static func notes(_ balance: SavingsBalance) -> [String] {
-    var notes = [String]()
-    let pending = balance.pendingWithdrawals
-    if pending.awaitingRate > 0 {
-      notes.append(String(localized: "\(pending.awaitingRate) draws wait for an exchange rate and aren’t counted yet.", table: "Money"))
-    }
-    if pending.unconvertible > 0 {
-      notes.append(String(localized: "\(pending.unconvertible) draws can’t be converted and aren’t counted.", table: "Money"))
-    }
-    if balance.depositsInOtherCurrencies > 0 {
-      notes.append(String(localized: "\(balance.depositsInOtherCurrencies) deposits were made in another currency and are set aside.", table: "Money"))
-    }
-    return notes
-  }
-
-  static func pace(_ pace: SavingsPace, home: CurrencyCode, locale: Locale) -> String {
+  static func pace(_ pace: SavingsPace, currency: CurrencyCode, locale: Locale) -> String {
     switch pace.state {
     case .known(let minor):
       let months = String(localized: "the last \(pace.months.count) months", table: "Money")
-      return String(localized: "About \(MoneyText.formatted(minor, home, locale: locale)) a month over \(months)", table: "Money")
+      return String(localized: "About \(MoneyText.formatted(minor, currency, locale: locale)) a month over \(months)", table: "Money")
     case .calibrating(let monthsLeft) where monthsLeft > 0:
       return String(localized: "A monthly pace shows once \(String(localized: "\(monthsLeft) more months", table: "Money")) have closed", table: "Money")
     case .calibrating:
@@ -55,18 +37,13 @@ nonisolated enum SavingsCopy {
     }
   }
 
-  static func liveMonth(_ live: SavingsLiveMonth, home: CurrencyCode, locale: Locale) -> String {
-    String(localized: "This month is on pace to add \(MoneyText.formatted(live.projectedMinor, home, locale: locale)).", table: "Money")
+  static func liveMonth(_ projectedMinor: Int64, currency: CurrencyCode, locale: Locale) -> String {
+    String(localized: "This month is on pace to add \(MoneyText.formatted(projectedMinor, currency, locale: locale)).", table: "Money")
   }
 
-  static func liveMonthPending(_ live: SavingsLiveMonth) -> String? {
-    guard live.pending.count > 0 else { return nil }
-    return String(localized: "\(live.pending.count) budgets wait for an exchange rate and aren’t in it yet.", table: "Money")
-  }
-
-  static func month(_ month: SavingsMonth, home: CurrencyCode, locale: Locale) -> (title: String, amount: String) {
+  static func month(_ month: SavingsMonth, currency: CurrencyCode, locale: Locale) -> (title: String, amount: String) {
     let amount =
-      month.depositedMinor > 0 ? MoneyText.formatted(month.depositedMinor, home, locale: locale) : String(localized: "Nothing put aside", table: "Money")
+      month.depositedMinor > 0 ? MoneyText.formatted(month.depositedMinor, currency, locale: locale) : String(localized: "Nothing put aside", table: "Money")
     return (MoneyDates.month(month.month, locale: locale), amount)
   }
 }
@@ -137,19 +114,19 @@ nonisolated enum GoalCopy {
 
   /// The forecast line every state has, the plan's copy.
   static func forecast(
-    _ forecast: GoalForecast, today: LocalDate, home: CurrencyCode, cause: (UUID) -> String?, category: (CategoryKey) -> String, locale: Locale
+    _ forecast: GoalForecast, today: LocalDate, currency: CurrencyCode, cause: (UUID) -> String?, category: (CategoryKey) -> String, locale: Locale
   ) -> String {
     self.forecast(
-      forecast.state, eta: forecast.eta, target: forecast.need?.target, leverEta: forecast.lever?.eta, today: today, home: home, cause: cause,
+      forecast.state, eta: forecast.eta, target: forecast.need?.target, leverEta: forecast.lever?.eta, today: today, currency: currency, cause: cause,
       category: category, locale: locale)
   }
 
   /// `eta` is when the goal arrives at the pace, `target` its target date, `leverEta` when it would arrive with its lever.
   static func forecast(
-    _ state: GoalForecastState, eta: LocalDate?, target: LocalDate?, leverEta: LocalDate?, today: LocalDate, home: CurrencyCode, cause: (UUID) -> String?,
+    _ state: GoalForecastState, eta: LocalDate?, target: LocalDate?, leverEta: LocalDate?, today: LocalDate, currency: CurrencyCode, cause: (UUID) -> String?,
     category: (CategoryKey) -> String, locale: Locale
   ) -> String {
-    func money(_ minor: Int64) -> String { MoneyText.formatted(minor, home, locale: locale) }
+    func money(_ minor: Int64) -> String { MoneyText.formatted(minor, currency, locale: locale) }
     func month(_ day: LocalDate) -> String { MoneyDates.month(day, locale: locale) }
     switch state {
     case .onTrack(let eta):
@@ -193,9 +170,9 @@ nonisolated enum GoalCopy {
   }
 
   /// What a goal with a target date needs to arrive on it, a month and a day.
-  static func need(_ need: GoalTargetNeed, home: CurrencyCode, locale: Locale) -> String {
-    let month = MoneyText.formatted(need.perMonthMinor, home, locale: locale)
-    let day = MoneyText.formatted(need.perDayMinor, home, locale: locale)
+  static func need(_ need: GoalTargetNeed, currency: CurrencyCode, locale: Locale) -> String {
+    let month = MoneyText.formatted(need.perMonthMinor, currency, locale: locale)
+    let day = MoneyText.formatted(need.perDayMinor, currency, locale: locale)
     return String(localized: "By \(MoneyDates.text(need.target, locale: locale)): \(month) a month, about \(day) a day", table: "Money")
   }
 
@@ -211,8 +188,7 @@ nonisolated enum GoalCopy {
     [share.goal.name, saved(share, locale: locale), short(forecast, locale: locale)].compactMap(\.self).joined(separator: ", ")
   }
 
-  static func state(_ goal: SavingsGoalRecord, home: CurrencyCode) -> String? {
-    guard goal.currency == home else { return String(localized: "In \(goal.currency.code), so it doesn’t fill", table: "Money") }
+  static func state(_ goal: SavingsGoalRecord) -> String? {
     switch goal.state {
     case .known(.active): return nil
     case .known(.bought): return String(localized: "Bought", table: "Money")
@@ -222,7 +198,7 @@ nonisolated enum GoalCopy {
   }
 
   static func limit(_ maximum: Int) -> String {
-    String(localized: "Up to \(maximum) goals fill at once, in the order you put them. Buy or set one aside to start another.", table: "Money")
+    String(localized: "Up to \(maximum) goals fill at once in each currency, in the order you put them. Buy or set one aside to start another.", table: "Money")
   }
 
   static var boughtWarning: String {

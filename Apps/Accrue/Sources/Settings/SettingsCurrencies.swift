@@ -17,12 +17,4 @@ nonisolated enum SettingsCurrencies {
     guard let name = locale.localizedString(forCurrencyCode: currency.code) else { return currency.code }
     return String(localized: "\(name) (\(currency.code))", table: "Settings")
   }
-
-  /// The home currency first, then the others in the order they are offered, then any other the record holds.
-  static func ordered(_ currencies: Set<CurrencyCode>, home: CurrencyCode) -> [CurrencyCode] {
-    let others = currencies.subtracting([home])
-    let offered = supported.filter(others.contains)
-    let rest = others.subtracting(offered).sorted { $0.code < $1.code }
-    return [home] + offered + rest
-  }
 }

@@ -13,7 +13,7 @@ struct SavingsWorld {
   nonisolated static let laptop = UUID(uuidString: "0190f3a0-0000-7000-8000-00000000b002")!
   nonisolated static let trip = UUID(uuidString: "0190f3a0-0000-7000-8000-00000000b003")!
   nonisolated static let sofa = UUID(uuidString: "0190f3a0-0000-7000-8000-00000000b004")!
-  nonisolated static let homeLimit: Int64 = 100_000
+  nonisolated static let limit: Int64 = 100_000
   nonisolated static let oneOff: Int64 = 20_000
   nonisolated static let english = MoneyFixture.english
 
@@ -24,12 +24,12 @@ struct SavingsWorld {
     clock = TestClock(day: 0, minute: 720)
     context = try AccrueScreenContext.inMemory(clock: clock.accrue(deviceZone: TestClock.utc))
     let euro = MoneyFixture.euro
-    let settings = AccountSettingsRecord(defaultCurrency: euro, enabledCurrencies: [euro, MoneyFixture.krone])
-    let home = BudgetRecord(
-      id: HomeBudget.id, currency: euro, limitMinor: Self.homeLimit, period: .monthly, oneOffFromMinor: Self.oneOff, createdOn: Self.date("2025-09-01"))
+    let settings = AccountSettingsRecord(timeZone: nil)
+    let budget = BudgetRecord(
+      id: MoneyFixture.main, currency: euro, limitMinor: Self.limit, period: .monthly, oneOffFromMinor: Self.oneOff, createdOn: Self.date("2025-09-01"))
     let first = Self.date("2025-11-01")
     let records: [any AccrueRecord] =
-      [settings, home]
+      [settings, budget]
       + deposits.enumerated().map { index, amount in Self.deposit(first.adding(months: index)!, amount) }
       + goals
     try await write(records)
@@ -50,10 +50,10 @@ struct SavingsWorld {
 
   nonisolated static func deposit(_ month: LocalDate, _ amount: Int64) -> PeriodCloseRecord {
     PeriodCloseRecord(
-      budget: HomeBudget.id, periodStart: month,
+      budget: MoneyFixture.main, periodStart: month,
       close: PeriodClose(
-        depositedMinor: amount, currency: MoneyFixture.euro, closedOn: month.adding(months: 1)!.adding(days: 3)!, spentMinor: homeLimit - amount,
-        limitMinor: homeLimit, medianExpenseMinor: 1_000))
+        depositedMinor: amount, currency: MoneyFixture.euro, closedOn: month.adding(months: 1)!.adding(days: 3)!, spentMinor: limit - amount,
+        limitMinor: limit, medianExpenseMinor: 1_000))
   }
 
   func write(_ records: [any AccrueRecord]) async throws {
@@ -75,7 +75,11 @@ struct SavingsWorld {
 
   func snapshot() async throws -> SavingsSnapshot {
     let today = try await context.today().date
-    return try #require(try await context.store.read { transaction in try SavingsSnapshot.load(in: transaction, today: today) })
+    return try await context.store.read { transaction in try SavingsSnapshot.load(in: transaction, today: today) }
+  }
+
+  func pot() async throws -> SavingsPot {
+    try #require(try await snapshot().pot(in: MoneyFixture.euro))
   }
 
   func goals() async throws -> [AccrueEntry<SavingsGoalRecord>] {

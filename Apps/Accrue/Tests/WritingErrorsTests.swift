@@ -20,7 +20,7 @@ struct WritingErrorsTests {
         == PresentedError(
           headline: "A saved expense’s currency can’t be changed. Delete it and add it again.", detail: FinanceError.expenseFieldFixed("currency").code))
     #expect(WritingErrors.presented(FinanceError.categoryPermanent(MoneyFixture.uncategorised))?.headline.hasPrefix("Uncategorized and Subscriptions") == true)
-    #expect(WritingErrors.presented(AccrueWriteError.finance(.settingsAbsent))?.headline == "Choose your home currency first.")
+    #expect(WritingErrors.presented(AccrueWriteError.finance(.currencyNotBudgeted(MoneyFixture.yen)))?.headline == "You have no budget in JPY. Add one in Budgets first.")
   }
 
   @Test("should say what a refused refund needs, with the finance code underneath")
@@ -79,7 +79,7 @@ struct WritingErrorsTests {
 
     #expect(overlap == PresentedError(headline: "Trips can’t share a day. Change the dates so they don’t overlap.", detail: "accrue_finance.trips_overlap"))
     #expect(WritingErrors.presented(FinanceError.tripLimitLocked)?.headline == "A trip’s limit can’t be raised once the trip has started.")
-    #expect(WritingErrors.presented(FinanceError.homeBudgetFixed)?.headline == "Home is always kept as a monthly budget in your home currency.")
+    #expect(WritingErrors.presented(FinanceError.currencyTaken(MoneyFixture.euro))?.headline == "There’s already a monthly budget in that currency.")
     #expect(WritingErrors.presented(FinanceError.budgetAbsent(UUID()))?.headline == "That’s no longer available.")
     #expect(WritingErrors.presented(FinanceError.negativeLimit(-1))?.headline == "Some of the details weren’t valid.")
     #expect(WritingErrors.presented(FinanceError.limitChangedThisMonth)?.headline == "This month’s limit has already changed. Raise it again next month.")
@@ -100,7 +100,8 @@ struct WritingErrorsTests {
     #expect(
       refused(.coolingOffNotMet(buyFrom: TestClock.day(3)))?.headline
         == String(localized: "This goal can be bought from \(buyFrom), a few days after it was made.", table: "Writing"))
-    #expect(refused(.goalLimitReached(maximum: 3))?.headline == "You can have up to 3 goals at once. Finish or set one aside first.")
+    #expect(refused(.goalLimitReached(maximum: 3))?.headline == "You can have up to 3 goals at once in one currency. Finish or set one aside first.")
+    #expect(refused(.goalCurrencyFixed)?.headline == "A goal keeps its currency. Make a new goal instead.")
     #expect(refused(.goalAbsent(UUID()))?.headline == "That’s no longer available.")
     #expect(refused(.goalExists(UUID()))?.headline == "Some of the details weren’t valid.")
   }
@@ -125,7 +126,7 @@ struct WritingErrorsTests {
       Issue.record("a calendar error thrown in a write is a clock error")
       return
     }
-    guard case .finance(.settingsAbsent) = AccrueWriteError(.aborted(AccrueWriteError.finance(.settingsAbsent))) else {
+    guard case .finance(.currencyNotBudgeted(MoneyFixture.yen)) = AccrueWriteError(.aborted(AccrueWriteError.finance(.currencyNotBudgeted(MoneyFixture.yen)))) else {
       Issue.record("a write error thrown in a write keeps its own case")
       return
     }

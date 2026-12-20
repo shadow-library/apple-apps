@@ -3,6 +3,15 @@ import SwiftUI
 
 struct DataSettingsRows: View {
   var body: some View {
+    NavigationLink(value: AccrueRoute.settings(.importExpenses)) {
+      row(
+        Text("Import Expenses", tableName: "Data"),
+        help: Text("Bring in expenses from a file an AI agent makes from your bank statements.", tableName: "Data"))
+    }
+    .accessibilityLabel(Text("Import Expenses", tableName: "Data"))
+    .accessibilityHint(Text("Bring in expenses from a file an AI agent makes from your bank statements.", tableName: "Data"))
+    .accessibilityAddTraits(.isButton)
+    .accessibilityIdentifier(DataAccessibilityID.settingsImport)
     NavigationLink(value: AccrueRoute.settings(.export)) {
       row(
         Text("Export Your Data", tableName: "Data"),

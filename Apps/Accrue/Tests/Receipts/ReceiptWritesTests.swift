@@ -105,12 +105,12 @@ struct ReceiptWritesTests {
       receipt: ReceiptDraft(blobs: FakeReceiptBlobs().blobs, reader: nil))
     await form.receipt?.take(ReceiptFixture.png(width: 60, height: 120))
     form.amountText = "12"
-    form.budget?.override = trip
+    form.budget.override = trip
     try await context.writer.write { _, transaction in try BudgetEdits.delete(trip, today: TestClock.day0, in: &transaction) }
 
     #expect(await form.save() == nil)
     #expect(form.failure?.headline == WritingErrors.presented(FinanceError.budgetAbsent(trip))?.headline)
-    #expect(form.budget?.override == nil, "the chip falls back to the rule")
+    #expect(form.budget.override == nil, "the chip falls back to the rule")
     #expect(try await MoneyFixture.expenseEntries(context).isEmpty)
     #expect(await form.save() != nil)
     #expect(try await ReceiptFixture.receipts(context).count == 1)
@@ -136,7 +136,8 @@ struct ReceiptWritesTests {
     let store = try AccrueStore.open(try AccrueVault(directory: directory), wallClock: clock.now)
     let context = AccrueScreenContext(store: store, clock: clock)
     try await context.writer.write { _, transaction in
-      _ = try AccountSettingsRecord(defaultCurrency: MoneyFixture.euro, enabledCurrencies: [MoneyFixture.euro]).create(in: &transaction)
+      _ = try AccountSettingsRecord(timeZone: nil).create(in: &transaction)
+      _ = try BudgetEdits.create(BudgetDraft(currency: MoneyFixture.euro, period: .monthly), id: MoneyFixture.main, today: TestClock.day0, in: &transaction)
     }
     let blobs = ReceiptBlobs.live(main: store, sync: nil)
     let photo = try ReceiptFixture.photo()
