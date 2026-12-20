@@ -29,13 +29,13 @@ nonisolated final class AccruePadFlows: XCTestCase {
           try context.requireAbsent(NavigationAccessibilityID.quickAddExpense, because: "the bar belongs to the tabs")
         },
         section(.expenses, shows: MoneyAccessibilityID.expensesSummary),
-        section(.budgets, shows: MoneyAccessibilityID.budgetRow(ScenarioRecord.home)),
+        section(.budgets, shows: MoneyAccessibilityID.budgetRow(ScenarioRecord.main)),
         section(.subscriptions, shows: MoneyAccessibilityID.subscriptionRow(ScenarioRecord.id(.subscription, "money-history", "music"))),
         section(.savings, shows: MoneyAccessibilityID.savingsStanding),
         section(.categories, shows: MoneyAccessibilityID.categoryRowMenu("pets")),
         section(.presets, shows: MoneyAccessibilityID.presetRow(ScenarioRecord.id(.preset, "money-history", "coffee"))),
         section(.ask, shows: AskAccessibilityID.consent),
-        section(.settings, shows: SettingsAccessibilityID.moneyHomeCurrency),
+        section(.settings, shows: SettingsAccessibilityID.moneyTimeZone),
       ])
   }
 

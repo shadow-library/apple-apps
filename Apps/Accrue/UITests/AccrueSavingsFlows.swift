@@ -51,19 +51,18 @@ nonisolated final class AccrueSavingsFlows: XCTestCase {
   @MainActor
   func testShouldDrawOnSavingsOnlyForOneOffs() throws {
     let savings = Captured()
-    let home = Captured()
+    let budget = Captured()
     try Flow(
       id: "accrue.savings.pay-from-savings", title: "Only a one-off expense can draw on savings", app: "Accrue",
       tags: ["money", "savings"], launch: AccrueLaunch.moneyHistory, coverageExemptions: .datePickerParts,
       steps: [
         Step("Draw on savings for a small expense", expected: "Refused: only a one-off can draw on savings.") { context in
           try context.open(.overview)
-          home.text = try context.labelText(of: MoneyAccessibilityID.overviewBudget(ScenarioRecord.home))
+          budget.text = try context.labelText(of: MoneyAccessibilityID.overviewBudget(ScenarioRecord.main))
           savings.text = try context.labelText(of: MoneyAccessibilityID.overviewSavingsBalance)
           try context.openExpenseForm()
           try context.enter("20", into: MoneyAccessibilityID.expenseFormAmount)
           try context.choose("EUR", in: MoneyAccessibilityID.expenseFormCurrency)
-          try context.choose("Home · EUR", in: MoneyAccessibilityID.budgetChipPicker)
           try context.enter("10", into: MoneyAccessibilityID.expenseFormFromSavings)
           try context.tap(MoneyAccessibilityID.expenseFormSave)
         } assertions: { context in
@@ -86,7 +85,7 @@ nonisolated final class AccrueSavingsFlows: XCTestCase {
         Step("Save the draw", expected: "The budget counts the expense without the part drawn, and savings fall by it.") { context in
           try context.saveExpenseForm()
         } assertions: { context in
-          try context.expectChange(of: MoneyAccessibilityID.overviewBudget(ScenarioRecord.home), from: home.text, by: 2_900)
+          try context.expectChange(of: MoneyAccessibilityID.overviewBudget(ScenarioRecord.main), from: budget.text, by: 2_900)
           try context.expectChange(of: MoneyAccessibilityID.overviewSavingsBalance, from: savings.text, by: -100)
         },
       ]

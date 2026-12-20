@@ -31,7 +31,7 @@ enum AccrueScreen: String {
     case .categories: MoneyAccessibilityID.categoryRowMenu("groceries")
     case .presets: MoneyAccessibilityID.presetsAdd
     case .ask: AskAccessibilityID.question
-    case .settings: SettingsAccessibilityID.moneyCurrencies
+    case .settings: SettingsAccessibilityID.moneyTimeZone
     }
   }
 }
@@ -43,8 +43,9 @@ enum ScenarioRecord: String {
   case preset
   case subscription
 
-  // Must match AccrueUITestScenario.recordID and BudgetRecord.homeID, which the UI-test target can't link; a drift fails the flows loudly.
-  static let home = derivedID("com.shadow.library.accruecore.home-budget", "home")
+  // Must match AccrueUITestScenario.recordID and BudgetRecord.monthlyID(for:), which the UI-test target can't link; a drift fails the flows loudly.
+  static let main = derivedID("com.shadow.library.accruecore.monthly-budget", "EUR")
+  static let dollars = derivedID("com.shadow.library.accruecore.monthly-budget", "USD")
 
   static func id(_ purpose: ScenarioRecord, _ scenario: String, _ key: String) -> UUID {
     derivedID("com.shadow.library.accruecore.uitest.\(purpose.rawValue)", "\(scenario).\(key)")

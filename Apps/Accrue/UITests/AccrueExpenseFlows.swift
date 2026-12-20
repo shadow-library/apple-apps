@@ -97,12 +97,12 @@ nonisolated final class AccrueExpenseFlows: XCTestCase {
       id: "accrue.expenses.see-all", title: "See All on Overview lists its month, and dropping the dates lists everything", app: "Accrue", tags: ["money", "expenses"],
       launch: AccrueLaunch.moneyHistory, coverageExemptions: .menuButtons,
       steps: [
-        Step("Open See All", expected: "The list counts June, as Overview does.") { context in
+        Step("Open See All", expected: "The list counts June in the currency Overview shows.") { context in
           try context.open(.overview)
           try context.press(MoneyAccessibilityID.overviewExpensesSeeAll)
         } assertions: { context in
           try context.waitFor(MoneyAccessibilityID.expensesChip("dates"))
-          try context.expectLabel(MoneyAccessibilityID.expensesSummary, contains: ["€537.50", "DKK 522.00"])
+          try context.expectLabel(MoneyAccessibilityID.expensesSummary, contains: ["€537.50"], excludes: ["DKK"])
         },
         Step("Remove the dates", expected: "The earlier months are counted too.") { context in
           try context.removeChip("dates")
@@ -119,25 +119,25 @@ nonisolated final class AccrueQuickAddFlows: XCTestCase {
   func testShouldAddFromMoreThanOneTab() throws {
     let coffee = ScenarioRecord.id(.preset, "everything-default", "coffee")
     let shawarma = ScenarioRecord.id(.preset, "everything-default", "shawarma")
-    let home = Captured()
+    let budget = Captured()
     try Flow(
       id: "accrue.quick-add.tabs", title: "The bar above the tabs adds an expense from any tab and leaves on a pushed screen", app: "Accrue",
       tags: ["money", "expenses", "presets"], launch: AccrueLaunch.everythingDefault, devices: [.phone], coverageExemptions: .menuButtons,
       steps: [
         Step("Add an expense from Budgets", expected: "The form opens in the same tab, without the bar.") { context in
           try context.open(.budgets)
-          home.text = try context.labelText(of: MoneyAccessibilityID.budgetRow(ScenarioRecord.home))
+          budget.text = try context.labelText(of: MoneyAccessibilityID.budgetRow(ScenarioRecord.main))
           try context.tap(NavigationAccessibilityID.quickAddExpense)
           try context.waitFor(MoneyAccessibilityID.expenseFormAmount)
         } assertions: { context in
           try context.requireAbsent(NavigationAccessibilityID.quickAddExpense, because: "a pushed screen has its own work")
         },
-        Step("Save it", expected: "Budgets shows again with the bar, and Home counts the expense.") { context in
+        Step("Save it", expected: "Budgets shows again with the bar, and The budget counts the expense.") { context in
           try context.enter("20", into: MoneyAccessibilityID.expenseFormAmount)
           try context.saveExpenseForm()
         } assertions: { context in
           try context.waitFor(NavigationAccessibilityID.quickAddExpense)
-          try context.expectChange(of: MoneyAccessibilityID.budgetRow(ScenarioRecord.home), from: home.text, by: 20)
+          try context.expectChange(of: MoneyAccessibilityID.budgetRow(ScenarioRecord.main), from: budget.text, by: 20)
         },
         Step("Tap Coffee in Expenses", expected: "It is logged at once and counted in the list, with a toast that offers Undo.") { context in
           try context.open(.expenses)

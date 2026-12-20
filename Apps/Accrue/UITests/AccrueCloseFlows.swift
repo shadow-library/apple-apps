@@ -72,42 +72,6 @@ nonisolated final class AccrueCloseFlows: XCTestCase {
   }
 
   @MainActor
-  func testShouldHoldACloseForAPendingRateUpToSevenDays() throws {
-    try Flow(
-      id: "accrue.close.rate-pending", title: "A close waits up to seven days for a missing rate, then closes without that expense", app: "Accrue", tags: Self.tags,
-      launch: try CloseLaunch.periodDue(at: "2026-06-03T21:40:00Z", vault: .disk), devices: .calendarDevices, coverageExemptions: .datePickerParts,
-      steps: [
-        Step("Add a kroner expense on May 31 before May may close", expected: "Its rate is pending.", coverageExemptions: .systemCalendar) { context in
-          try context.waitForOverview()
-          try context.addExpense(amount: "10000", currency: "DKK", on: (month: "May 2026", day: "May 31"))
-          try context.press(MoneyAccessibilityID.overviewPeriodPrevious)
-          try context.flip(MoneyAccessibilityID.overviewSpentHomeToggle)
-        } assertions: { context in
-          try context.reveal(MoneyAccessibilityID.overviewPendingNote)
-        },
-        Step("Open the app on the day May may close", expected: "The close waits for the rate.") { context in
-          try context.relaunch(at: "2026-06-04T08:00:00Z", waitingFor: .overview)
-          try context.open(.savings)
-        } assertions: { context in
-          try context.requireStaysAbsent(Self.may, because: "an expense of May waits for a rate")
-        },
-        Step("Open it on the seventh day", expected: "The close still waits.") { context in
-          try context.relaunch(at: "2026-06-10T20:00:00Z", waitingFor: .overview)
-          try context.open(.savings)
-        } assertions: { context in
-          try context.requireStaysAbsent(Self.may, because: "the hold lasts seven days")
-        },
-        Step("Open it once the hold has ended", expected: "May closes without the expense waiting for a rate.") { context in
-          try context.relaunch(at: "2026-06-11T08:00:00Z", waitingFor: .overview)
-          try context.open(.savings)
-        } assertions: { context in
-          try context.expectLabel(Self.may, contains: [Self.mayDeposit])
-        },
-      ]
-    ).run(in: self)
-  }
-
-  @MainActor
   func testShouldKeepAClosedMonthWhenARefundComesLater() throws {
     let standing = Captured()
     let refunded = ScenarioRecord.id(.expense, "period-due", "home-2026-05-26")

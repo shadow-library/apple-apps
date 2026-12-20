@@ -38,12 +38,29 @@ extension FlowContext {
   /// Picks the option that starts with `option`: a button labelled so on the phone, an item of the picker's own menu titled so on the Mac.
   func choose(_ option: String, in picker: String, file: StaticString = #filePath, line: UInt = #line) throws {
     try press(picker, file: file, line: line)
-    let item = device.choose(
+    try pick(option, in: picker, file: file, line: line)
+  }
+
+  /// Picks from the picker, already open.
+  func pick(_ option: String, in picker: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    let item = self.option(option, in: picker)
+    guard item.waitForExistence(timeout: Self.defaultTimeout) else { throw FlowExpectationFailure("\(picker) offers no option “\(option)”", file: file, line: line) }
+    item.tapOrClick()
+  }
+
+  /// Whether the picker, already open, offers the option that starts with `option`.
+  func expectOption(_ option: String, in picker: String, offered: Bool, file: StaticString = #filePath, line: UInt = #line) throws {
+    let item = self.option(option, in: picker)
+    guard (offered ? item.waitForExistence(timeout: Self.defaultTimeout) : item.exists) == offered else {
+      throw FlowExpectationFailure("\(picker) \(offered ? "doesn’t offer" : "offers") “\(option)”", file: file, line: line)
+    }
+  }
+
+  private func option(_ option: String, in picker: String) -> XCUIElement {
+    device.choose(
       phone: app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT (identifier == %@)", option, picker)),
       mac: element(picker).menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", option))
     ).firstMatch
-    guard item.waitForExistence(timeout: Self.defaultTimeout) else { throw FlowExpectationFailure("\(picker) offers no option “\(option)”", file: file, line: line) }
-    item.tapOrClick()
   }
 
   /// A context menu opens on a long press on the phone and a right click on the Mac.
@@ -135,9 +152,13 @@ extension FlowContext {
     try waitFor(AccrueScreen.overview.anchor, file: file, line: line)
   }
 
-  func openHomeBudget(file: StaticString = #filePath, line: UInt = #line) throws {
+  func openMainBudget(file: StaticString = #filePath, line: UInt = #line) throws {
+    try openBudget(ScenarioRecord.main, file: file, line: line)
+  }
+
+  func openBudget(_ id: UUID, file: StaticString = #filePath, line: UInt = #line) throws {
     try open(.budgets, file: file, line: line)
-    try press(MoneyAccessibilityID.budgetRow(ScenarioRecord.home), file: file, line: line)
+    try press(MoneyAccessibilityID.budgetRow(id), file: file, line: line)
     try waitFor(MoneyAccessibilityID.budgetFormLimit, file: file, line: line)
   }
 

@@ -76,7 +76,7 @@ extension FlowContext {
 
   /// The history card sits below the expense's details, so the last detail row is revealed first.
   func expectRefundLines(_ count: Int, file: StaticString = #filePath, line: UInt = #line) throws {
-    try reveal(MoneyAccessibilityID.expenseAmount, file: file, line: line)
+    try reveal(MoneyAccessibilityID.expenseLogged, file: file, line: line)
     try waitUntil("\(count) refund lines in the edit history", timeout: 10, file: file, line: line) { self.identifiers(withPrefix: MoneyRowPrefix.refundLine).count == count }
   }
 

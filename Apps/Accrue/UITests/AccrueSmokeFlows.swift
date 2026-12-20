@@ -25,21 +25,23 @@ nonisolated final class AccrueSmokeFlows: XCTestCase {
       id: "accrue.smoke.sections", title: "Every section opens on its own data", app: "Accrue", tags: ["smoke"], launch: AccrueLaunch.moneyHistory,
       coverageExemptions: .menuButtons,
       steps: [
-        Step("Open Overview", expected: "Overview shows June's spending so far, one total per currency.") { context in
+        Step("Open Overview", expected: "Overview shows June's spending so far, one currency at a time.") { context in
           try context.open(.overview)
         } assertions: { context in
           try context.expectLabel(MoneyAccessibilityID.overviewSpentTotal("EUR"), contains: ["€537.50"])
+          try context.tapSegment("DKK", of: MoneyAccessibilityID.overviewCurrency)
           try context.expectLabel(MoneyAccessibilityID.overviewSpentTotal("DKK"), contains: ["DKK 522.00"])
+          try context.expectLabel(MoneyAccessibilityID.overviewSubscriptionsMonthly, contains: ["DKK 0.00", "0 active"], excludes: ["Music"])
         },
         Step("Open Expenses", expected: "Every expense since January is counted, not only June's.") { context in
           try context.open(.expenses)
         } assertions: { context in
           try context.expectLabel(MoneyAccessibilityID.expensesSummary, contains: ["€5,627.50", "DKK 522.00"])
         },
-        Step("Open Budgets", expected: "Home and the trip are listed.") { context in
+        Step("Open Budgets", expected: "The monthly budget and the trip are listed.") { context in
           try context.open(.budgets)
         } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.budgetRow(ScenarioRecord.home), contains: ["€1,500.00"])
+          try context.expectLabel(MoneyAccessibilityID.budgetRow(ScenarioRecord.main), contains: ["€1,500.00"])
           try context.expectLabel(MoneyAccessibilityID.budgetRow(ScenarioRecord.id(.budget, "money-history", "trip")), contains: ["Copenhagen weekend"])
         },
         Step("Open Subscriptions", expected: "The subscriptions are listed with their price.") { context in
@@ -58,7 +60,7 @@ nonisolated final class AccrueSmokeFlows: XCTestCase {
           try context.open(.ask)
           try context.open(.settings)
         } assertions: { context in
-          try context.requireValue(SettingsAccessibilityID.moneyCurrencies, containing: "EUR, DKK", because: "the account keeps euros and spends in kroner")
+          try context.requireValue(SettingsAccessibilityID.moneyTimeZone, containing: "Berlin", because: "the account keeps its days in Berlin")
         },
       ]
     ).run(in: self)

@@ -53,9 +53,9 @@ nonisolated final class AccrueMoneyLayoutTests: XCTestCase {
   func testShouldDisableTheBudgetCurrencyPickerOfASavedBudget() throws {
     let app = try launch("money-history")
     open(app, .budgets)
-    let home = element(app, MoneyAccessibilityID.budgetRow(ScenarioRecord.home))
-    XCTAssertTrue(home.waitForExistence(timeout: 10))
-    home.tap()
+    let budget = element(app, MoneyAccessibilityID.budgetRow(ScenarioRecord.main))
+    XCTAssertTrue(budget.waitForExistence(timeout: 10))
+    budget.tap()
     let picker = element(app, MoneyAccessibilityID.budgetFormCurrency)
     XCTAssertTrue(picker.waitForExistence(timeout: 10))
     XCTAssertFalse(picker.isEnabled, "a disabled picker reports the not-enabled trait")
@@ -63,7 +63,7 @@ nonisolated final class AccrueMoneyLayoutTests: XCTestCase {
 
   @MainActor
   private func subtitle(_ app: XCUIApplication) -> XCUIElement {
-    let spent = Decimal(string: "522.00")!.formatted(.currency(code: "DKK").locale(Locale(identifier: "en_US")))
+    let spent = Decimal(string: "537.50")!.formatted(.currency(code: "EUR").locale(Locale(identifier: "en_US")))
     return app.navigationBars.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", spent)).firstMatch
   }
 
@@ -91,7 +91,7 @@ nonisolated final class AccrueMoneyLayoutTests: XCTestCase {
     let second = rows.element(boundBy: 1)
     XCTAssertLessThanOrEqual(first.frame.maxY, second.frame.minY, "rows do not touch")
     XCTAssertGreaterThan(first.frame.height, 150, "the title wraps and the amount sits under it")
-    let spoken = Decimal(string: "48.00")!.formatted(.currency(code: "DKK").presentation(.fullName).locale(Locale(identifier: "en_US")))
+    let spoken = Decimal(string: "130.00")!.formatted(.currency(code: "EUR").presentation(.fullName).locale(Locale(identifier: "en_US")))
     XCTAssertTrue(first.label.contains(spoken), "the row speaks its amount as spent, in the currency's name: \(first.label)")
   }
 

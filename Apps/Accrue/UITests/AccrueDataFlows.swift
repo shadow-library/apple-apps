@@ -141,7 +141,7 @@ nonisolated final class AccrueDataFlows: XCTestCase {
           try context.waitForAbsence(OnboardingAccessibilityID.welcomeRestore)
           try context.open(.budgets)
         } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.budgetRow(ScenarioRecord.home), contains: ["€1,500.00"])
+          try context.expectLabel(MoneyAccessibilityID.budgetRow(ScenarioRecord.main), contains: ["€1,500.00"])
           try context.expectLabel(MoneyAccessibilityID.budgetRow(ScenarioRecord.id(.budget, "money-history", "trip")), contains: ["Copenhagen weekend"])
           try context.open(.savings)
           try context.expectLabel(MoneyAccessibilityID.savingsStanding, contains: ["€584.00"])
