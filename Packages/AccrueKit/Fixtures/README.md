@@ -9,7 +9,7 @@ Expected outputs the Shadow Accrue core is checked against.
 
 - `time.json` holds civil dates from 1900 to 2100, and `subscription.json` every subscription frequency and billing day.
 - `zones.json` holds fields, offsets, local minutes, day starts and day lengths around every transition of 20 zones from 2015 to 2030. Case ids name the zone and input, so they stay stable.
-- `zone-exclusions.json` lists the zone cases where Foundation's `TimeZone` disagrees with the recorded ICU answer, each with its reason; the tests skip those. After an OS update the zone vectors can fail, and the message names the mismatching ids. Confirm each is a time-zone-data difference, add it with a reason and update `tzdata` and `count`.
+- `zone-exclusions.json` lists the zone cases where Foundation's `TimeZone` disagrees with the recorded ICU answer, each with its reason; the tests skip those. After an OS update the zone vectors can fail, and the message names the mismatching ids. Confirm each is a time-zone-data difference, add it with a reason and update `tzdata` and `count`. A change an older system lacks is skipped only there, by asking the system for it (`MoroccoZoneChange`).
 - `divergences.json` lists `epochDayOf` for years 0 to 99, which the recorded arithmetic read as 1900 to 1999. The tests check the exact value.
 
 ## finance

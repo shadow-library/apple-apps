@@ -27,6 +27,22 @@ struct CalendarDivergenceList: Decodable {
   let cases: [CalendarDivergence]
 }
 
+/// Morocco moved to UTC for good on 2026-09-20. A system whose tzdata predates that decision (macOS 27.0) still answers the old rules, so the vectors from
+/// that day on are checked only where the system knows it.
+enum MoroccoZoneChange {
+  private static let zone = "Africa/Casablanca"
+  private static let firstDay = "2026-09-20"
+  private static let instantMillis: Int64 = 1_789_866_000_000
+
+  static let isKnown = TimeZone(identifier: zone)?.secondsFromGMT(for: Date(timeIntervalSince1970: TimeInterval(instantMillis / 1000))) == 0
+
+  static func covers(_ input: FixtureValue) throws -> Bool {
+    guard case .object(let members) = input, members["zone"] == .string(zone) else { return false }
+    if let instant = members["instant"] { return try instant.int64 >= instantMillis }
+    return try members["date"].map { try $0.string >= firstDay } ?? false
+  }
+}
+
 enum CalendarVectors {
   static func load<Value: Decodable>(_ type: Value.Type, _ file: String) throws -> Value {
     try JSONDecoder().decode(type, from: AccrueStoreFixture.fixture("calendar/\(file)"))
@@ -46,6 +62,7 @@ enum CalendarVectors {
     var mismatches: [String] = []
     var mismatchedIDs: [String] = []
     for vector in vectors where !excluded.contains(vector.id) {
+      if !MoroccoZoneChange.isKnown, try MoroccoZoneChange.covers(vector.input) { continue }
       let native: FixtureValue
       do {
         native = try evaluate(vector.input)
