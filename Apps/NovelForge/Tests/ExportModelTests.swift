@@ -32,9 +32,10 @@ struct ExportModelTests {
     try await world.final(1, title: "One", body: "First chapter.")
     let model = ExportModel(context: world.context)
 
-    await model.prepare(.package, title: "Ashfall")
+    let date = Date(timeIntervalSince1970: 1_790_000_000)
+    await model.prepare(.package, title: "Ashfall", at: date)
 
-    let package = try await world.store.exportPackage(novel: world.novel)
+    let package = try await world.store.exportPackage(novel: world.novel, at: date)
     #expect(model.prepared?.document.data == package.bytes && model.prepared?.filename == package.filename && model.prepared?.type == ExportDocument.novelPackage)
   }
 

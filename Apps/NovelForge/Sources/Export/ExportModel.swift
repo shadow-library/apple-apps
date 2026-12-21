@@ -30,12 +30,12 @@ final class ExportModel {
     self.context = context
   }
 
-  func prepare(_ kind: Kind, title: String) async {
+  func prepare(_ kind: Kind, title: String, at date: Date = Date()) async {
     guard !isPreparing else { return }
     isPreparing = true
     defer { isPreparing = false }
     do {
-      prepared = try await build(kind, title: title)
+      prepared = try await build(kind, title: title, at: date)
       isExporting = true
     } catch {
       failure = ExportErrors.presented(error)
@@ -49,18 +49,18 @@ final class ExportModel {
 
   func dismissFailure() { failure = nil }
 
-  private func build(_ kind: Kind, title: String) async throws -> Prepared {
+  private func build(_ kind: Kind, title: String, at date: Date) async throws -> Prepared {
     switch kind {
     case .manuscript:
       let text = try await context.store.exportManuscript(novel: context.novel)
       guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ExportError.noChapters }
       return Prepared(document: ExportDocument(data: Data(text.utf8)), type: ExportDocument.markdown, filename: Self.filename(title, extension: "md"))
     case .package:
-      let package = try await context.store.exportPackage(novel: context.novel)
+      let package = try await context.store.exportPackage(novel: context.novel, at: date)
       return Prepared(document: ExportDocument(data: package.bytes), type: ExportDocument.novelPackage, filename: package.filename)
     case .project:
       let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-      let archive = try await context.store.exportProject(novel: context.novel, appVersion: version)
+      let archive = try await context.store.exportProject(novel: context.novel, appVersion: version, at: date)
       return Prepared(document: ExportDocument(data: archive.bytes), type: ExportDocument.projectArchive, filename: archive.filename)
     }
   }
