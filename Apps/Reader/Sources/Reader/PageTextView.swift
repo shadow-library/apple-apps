@@ -22,9 +22,22 @@ struct PageTextView {
   func makeCoordinator() -> PageTextCoordinator { PageTextCoordinator() }
 }
 
+/// The storage owns its layout manager, and a text view made from a container owns neither.
+private struct PanelTextSystem {
+  let storage = NSTextStorage()
+  let container = NSTextContainer(size: .zero)
+
+  init() {
+    let manager = PanelLayoutManager()
+    storage.addLayoutManager(manager)
+    manager.addTextContainer(container)
+  }
+}
+
 final class PageTextCoordinator: NSObject {
   fileprivate var events = PageEvents()
   fileprivate var shown: NSAttributedString?
+  fileprivate var system: PanelTextSystem?
 
   fileprivate func tapped(index: Int?, in text: NSAttributedString, location: CGPoint, size: CGSize) {
     if let index, let url = TextGeometry.link(at: index, in: text) {
@@ -40,7 +53,9 @@ final class PageTextCoordinator: NSObject {
 #if canImport(UIKit)
   extension PageTextView: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextView {
-      let view = UITextView(usingTextLayoutManager: false)
+      let system = PanelTextSystem()
+      context.coordinator.system = system
+      let view = UITextView(frame: .zero, textContainer: system.container)
       view.isEditable = false
       view.isSelectable = true
       view.isScrollEnabled = false
@@ -97,7 +112,9 @@ final class PageTextCoordinator: NSObject {
 #else
   extension PageTextView: NSViewRepresentable {
     func makeNSView(context: Context) -> ReadingNSTextView {
-      let view = ReadingNSTextView(usingTextLayoutManager: false)
+      let system = PanelTextSystem()
+      context.coordinator.system = system
+      let view = ReadingNSTextView(frame: .zero, textContainer: system.container)
       view.isEditable = false
       view.isSelectable = true
       view.drawsBackground = false

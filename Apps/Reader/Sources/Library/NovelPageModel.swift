@@ -48,6 +48,7 @@ final class NovelPageModel {
   let novel: NovelID
   var section = NovelSection.chapters
   var failure: PresentedError?
+  var showsLaterPictures = false
   let detail = ReadObserver<NovelDetail?>()
   let shelves = ReadObserver<ShelfList>()
   let chapters = ReadObserver<NovelChapters>()
@@ -77,6 +78,11 @@ final class NovelPageModel {
   var marks: [ChapterMark] {
     guard item?.isOnDevice == true else { return [] }
     return chapters.state.value?.marks ?? []
+  }
+
+  var gallery: NovelGalleryContent? {
+    guard let listing = content.value??.listing else { return nil }
+    return NovelGalleryContent(listing: listing, furthest: item?.progress?.furthest.chapter, showsLater: showsLaterPictures)
   }
 
   var resume: NovelResume? { item.map { NovelResume(item: $0, content: content.value ?? nil) } }

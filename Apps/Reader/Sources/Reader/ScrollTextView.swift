@@ -90,6 +90,7 @@ final class ScrollTextCoordinator: NSObject {
   fileprivate var lastWidth: CGFloat = 0
   fileprivate var reduceMotion = false
   fileprivate var highlightColor = PlatformColor.clear
+  fileprivate let panels = PanelLayoutDelegate()
   fileprivate weak var storedView: AnyObject?
   fileprivate var settleTask: Task<Void, Never>?
 
@@ -168,6 +169,7 @@ final class ScrollTextCoordinator: NSObject {
   extension ScrollTextView: UIViewRepresentable {
     func makeUIView(context: Context) -> ReadingUITextView {
       let view = ReadingUITextView(usingTextLayoutManager: true)
+      view.textLayoutManager?.delegate = context.coordinator.panels
       view.isEditable = false
       view.isSelectable = true
       view.backgroundColor = .clear
@@ -362,6 +364,7 @@ final class ScrollTextCoordinator: NSObject {
       scroll.drawsBackground = false
       scroll.autohidesScrollers = true
       let view = ReadingNSTextView(usingTextLayoutManager: true)
+      view.textLayoutManager?.delegate = context.coordinator.panels
       view.isEditable = false
       view.isSelectable = true
       view.drawsBackground = false

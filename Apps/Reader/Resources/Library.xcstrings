@@ -75,6 +75,28 @@
         }
       }
     },
+    "%lld more from chapters you haven’t reached.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more from a chapter you haven’t reached."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more from chapters you haven’t reached."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld novels": {
       "localizations": {
         "en": {
@@ -90,6 +112,28 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld novels"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld pictures": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld picture"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pictures"
                 }
               }
             }
@@ -259,6 +303,16 @@
         }
       }
     },
+    "Characters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Characters"
+          }
+        }
+      }
+    },
     "Check its catalog for new chapters.": {
       "localizations": {
         "en": {
@@ -289,12 +343,32 @@
         }
       }
     },
+    "Close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
     "Completed": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Completed"
+          }
+        }
+      }
+    },
+    "Concepts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concepts"
           }
         }
       }
@@ -319,6 +393,16 @@
         }
       }
     },
+    "Cover": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cover"
+          }
+        }
+      }
+    },
     "Covers": {
       "localizations": {
         "en": {
@@ -329,12 +413,22 @@
         }
       }
     },
-    "Covers, portraits and scenes the author added show up here.": {
+    "Covers, reference pictures and scenes the author added show up here.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Covers, portraits and scenes the author added show up here."
+            "value": "Covers, reference pictures and scenes the author added show up here."
+          }
+        }
+      }
+    },
+    "Creatures": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creatures"
           }
         }
       }
@@ -479,12 +573,32 @@
         }
       }
     },
+    "Groups": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groups"
+          }
+        }
+      }
+    },
     "Hiatus": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Hiatus"
+          }
+        }
+      }
+    },
+    "Illustrations": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Illustrations"
           }
         }
       }
@@ -535,6 +649,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Import the novel’s file on this device to read it here."
+          }
+        }
+      }
+    },
+    "Items": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Items"
           }
         }
       }
@@ -765,6 +889,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing here yet"
+          }
+        }
+      }
+    },
+    "Others": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Others"
+          }
+        }
+      }
+    },
+    "Places": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Places"
+          }
+        }
+      }
+    },
+    "Powers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Powers"
+          }
+        }
+      }
+    },
+    "Show Later Chapters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Later Chapters"
           }
         }
       }

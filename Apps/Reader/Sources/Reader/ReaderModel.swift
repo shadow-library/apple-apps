@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import ReaderCore
 import ShadowAppShell
+import ShadowReading
 
 nonisolated struct ReaderChapterInfo: Equatable, Identifiable, Sendable {
   let id: ChapterID
@@ -259,11 +260,11 @@ final class ReaderModel {
   private static func read(_ info: ReaderChapterInfo, of novel: NovelID, images: [BookImageRecord], content: ContentReads) async -> Result<ChapterSource, any Error> {
     do {
       let markdown = try await content.markdown(of: info.id, in: novel)
-      let byID = Dictionary(images.map { ($0.sha256.hex, $0) }, uniquingKeysWith: { first, _ in first })
-      let document = try MarkdownParser(localImageIDs: Set(byID.keys)).parse(markdown.text)
+      let byID = Dictionary(images.flatMap { image in image.references.map { ($0, image) } }) { first, _ in first }
+      let document = try MarkdownParser(localImageIDs: Set(byID.keys)).chapter(markdown.text)
       var local = [String: ChapterImage]()
-      for id in Self.localImages(in: document.blocks) {
-        guard let record = byID[id], let data = try? await content.data(of: record) else { continue }
+      for image in document.blocks.flatMap(\.images) {
+        guard case .local(let id) = image.source, local[id] == nil, let record = byID[id], let data = try? await content.data(of: record) else { continue }
         local[id] = ChapterImage(id: id, data: data, caption: record.caption)
       }
       var scenes = [ChapterImage]()
@@ -274,18 +275,6 @@ final class ReaderModel {
       return .success(ChapterSource(chapter: info.id, number: info.number, title: info.title, sha256: info.sha256, document: document, images: local, scenes: scenes))
     } catch {
       return .failure(error)
-    }
-  }
-
-  nonisolated private static func localImages(in blocks: [Block]) -> [String] {
-    blocks.flatMap { block -> [String] in
-      switch block {
-      case .image(let image):
-        if case .local(let id) = image.source { return [id] }
-        return []
-      case .blockquote(let inner): return localImages(in: inner)
-      default: return []
-      }
     }
   }
 

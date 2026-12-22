@@ -3,6 +3,19 @@ import ReaderCore
 import SwiftUI
 
 enum LibraryText {
+  static func gallery(_ group: GalleryGroup) -> Text {
+    switch group {
+    case .characters: Text("Characters", tableName: "Library")
+    case .places: Text("Places", tableName: "Library")
+    case .items: Text("Items", tableName: "Library")
+    case .groups: Text("Groups", tableName: "Library")
+    case .creatures: Text("Creatures", tableName: "Library")
+    case .powers: Text("Powers", tableName: "Library")
+    case .concepts: Text("Concepts", tableName: "Library")
+    case .others: Text("Others", tableName: "Library")
+    }
+  }
+
   static func filter(_ filter: LibraryFilter) -> Text {
     switch filter {
     case .reading: Text("Reading", tableName: "Library")

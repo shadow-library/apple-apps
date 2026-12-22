@@ -2,6 +2,7 @@ import CoreGraphics
 import CryptoKit
 import Foundation
 import ReaderCore
+import ShadowReading
 import SwiftUI
 import Testing
 
@@ -36,7 +37,7 @@ struct ReaderTextLayoutTests {
     """
 
   private func source(_ markdown: String = Self.markdown, title: String = "Arrival") throws -> ChapterSource {
-    let document = try MarkdownParser().parse(markdown)
+    let document = try MarkdownParser().chapter(markdown)
     let hex = SHA256.hash(data: Data(markdown.utf8)).map { String(format: "%02x", $0) }.joined()
     return ChapterSource(chapter: try #require(ChapterID("c1")), number: 1, title: title, sha256: try #require(ContentDigest(hex)), document: document)
   }

@@ -65,7 +65,7 @@ struct NovelPageView: View {
     switch model.section {
     case .chapters: NovelChapters(model: model, open: hooks.openReader)
     case .details: NovelDetails(model: model, item: item)
-    case .gallery: NovelGallery(model: model)
+    case .gallery: NovelGalleryView(model: model)
     case .notes: NovelNotes(model: model, open: hooks.openReader)
     }
   }
@@ -448,57 +448,6 @@ private struct FlowingTags: View {
   }
 }
 
-private struct NovelGallery: View {
-  let model: NovelPageModel
-
-  var body: some View {
-    let images = model.content.value??.listing.images.filter { $0.blob != nil } ?? []
-    if images.isEmpty {
-      ShadowContentUnavailable(
-        Text("No images", tableName: "Library"), systemImage: "photo.on.rectangle",
-        message: Text("Covers, portraits and scenes the author added show up here.", tableName: "Library"), identifier: LibraryAccessibilityID.novelNoImages)
-    } else {
-      LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: Spacing.space3)], spacing: Spacing.space3) {
-        ForEach(images, id: \.galleryKey) { image in
-          GalleryTile(image: image, content: model.context.content)
-            .accessibilityIdentifier(LibraryAccessibilityID.imageRow(image.galleryKey))
-        }
-      }
-    }
-  }
-}
-
-private struct GalleryTile: View {
-  let image: BookImageRecord
-  let content: ContentReads
-  @Environment(\.displayScale) private var displayScale
-  @State private var bitmap: CGImage?
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.space1) {
-      Color.clear
-        .aspectRatio(1, contentMode: .fit)
-        .overlay {
-          if let bitmap {
-            Image(decorative: bitmap, scale: displayScale).resizable().scaledToFill()
-          } else {
-            ShadowColor.surfaceWell
-          }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-      if let caption = image.caption {
-        Text(verbatim: caption).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary).lineLimit(2)
-      }
-    }
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel(image.caption.map { Text(verbatim: $0) } ?? Text("Image", tableName: "Library"))
-    .task(id: image.sha256) {
-      guard let data = try? await content.data(of: image) else { return }
-      bitmap = await CoverBitmapDecoder.downsample(data, toFill: CoverPixels(points: 160, scale: displayScale))
-    }
-  }
-}
-
 private struct NovelNotes: View {
   let model: NovelPageModel
   let open: (NovelID, ReadingAnchor?) -> Void
@@ -582,8 +531,4 @@ private struct NovelNotes: View {
     guard let record else { return String(localized: "A chapter not on this device", table: "Library") }
     return String(localized: "\(record.number). \(record.title)", table: "Library")
   }
-}
-
-extension BookImageRecord {
-  fileprivate var galleryKey: String { [role.rawValue, String(position), String(sha256.hex.prefix(12))].joined(separator: "-") }
 }

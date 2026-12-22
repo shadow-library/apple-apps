@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import ReaderCore
+import ShadowReading
 import SwiftUI
 import Testing
 
@@ -12,7 +13,7 @@ struct ReaderScrollPlacementTests {
   private static func rendered(_ id: String, _ markdown: String) throws -> RenderedChapter {
     let hex = SHA256.hash(data: Data(markdown.utf8)).map { String(format: "%02x", $0) }.joined()
     let source = ChapterSource(
-      chapter: try #require(ChapterID(id)), number: 1, title: "", sha256: try #require(ContentDigest(hex)), document: try MarkdownParser().parse(markdown))
+      chapter: try #require(ChapterID(id)), number: 1, title: "", sha256: try #require(ContentDigest(hex)), document: try MarkdownParser().chapter(markdown))
     let style = ChapterStyle(
       appearance: ReadingAppearance(), baseSize: 17, direction: .ltr, language: nil, palette: ReaderPalette.resolve(.paper, scheme: .light, increasedContrast: false))
     return ChapterTextBuilder.build(source, style: style)
