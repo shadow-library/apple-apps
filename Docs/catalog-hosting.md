@@ -21,12 +21,24 @@ Chapter and image paths are content addresses, and shards and manifests are name
 
 ```
 catalog.json                  { "name", "contact", "shardSize"?, "zipThreshold"? }
-<any folder>/novel.json       { "id", "title", "author"?, "description"?, "tags"?, "language"?, "status"?, "kind"?, "plannedChapters"?, "cover"?, "images"? }
+<any folder>/novel.json       { "id", "title", "author"?, "description"?, "tags"?, "language"?, "status"?, "kind"?, "plannedChapters"?, "cover"?, "images"?, "gallery"? }
 <any folder>/chapters/*.md    ordered by file name, numbers read numerically (2-b before 10-j)
-<any folder>/<image files>    named by "cover" and "images": [{ "file", "role": "cover|character|scene", "chapter"?, "id"? }]
+<any folder>/<image files>    named by "cover" and "images": [{ "file", "role": "cover|character|scene|reference", "chapter"?, "caption"?, "id"? }]
 ```
 
 A chapter may open with front matter holding `id`, `title` and `number` (one `key: value` per line; a value starting with `"` is JSON). Without `id` the file name is used with its leading digits removed, so renumbering files does not change the chapter's identity. Without `title` the first `# Heading` is used. Without `number` the chapter's position is used. Ids are what readers diff on: set `id` explicitly for anything you might rename.
+
+Chapters are Markdown with the blocks described in [novel-format.md](novel-format.md): tables, titled panels, footnotes and the rest. A chapter places an image with `![caption](images/gale.png)`, the path being the image's `file` in `novel.json`; the manifest then carries that path as the image's `file`, which is how Reader finds it. An image no chapter names is published without its path.
+
+`gallery` lists the characters, places and things the novel has pictures of, in the order Reader shows them:
+
+```json
+"gallery": [
+  { "kind": "location", "name": "The Harbor", "description": "Deep water on the lee side.", "firstChapter": "lk-arrival", "images": ["harbor-chart"] }
+]
+```
+
+`kind` is `character`, `location`, `item`, `faction`, `creature`, `power` or `concept`; `images` holds image ids (the file name without its extension unless `id` says otherwise), and one image may serve several entries; `firstChapter` is a chapter id, and Reader holds the entry back until the reader has reached that chapter. The description is shown as it stands, so keep secrets out of it. `caption`, `file` and `gallery` are additions to contract v1: older readers ignore them.
 
 Ids (novel and chapter) are restricted to `A-Z a-z 0-9 . _ ~ -`, start with a letter or digit, are at most 128 bytes, and a UUID suffix must be lower case. The script fails on any id that would otherwise change; it never rewrites one. Text fields (title, author, description, tags) are cleaned of control, zero-width and bidirectional characters and composed to NFC, and the script prints a warning for each field it changed. A title over 1,024 bytes or a description over 20,000 fails rather than being cut.
 
@@ -45,7 +57,7 @@ Options: `--now <instant>` fixes the clock (for tests), `--prune` deletes every 
 
 ## Republish semantics
 
-- A novel's revision is a hash of its metadata and its chapter and image hashes. The same source gives the same revision, so republishing an unchanged source writes nothing and adds no change.
+- A novel's revision is a hash of its metadata, its chapter and image hashes, its captions and its gallery. The same source gives the same revision, so republishing an unchanged source writes nothing and adds no change.
 - A new, revised, removed or renamed chapter, a metadata edit (description, status, tags, title) and a changed image each give the novel a new revision and one entry in `updates.json`, stamped with the publish time.
 - `at` only moves forward: a clock behind the previous publish is lifted to one second after the newest instant already published. `updates.json` keeps exactly the newest 500 changes; older ones fall off. A reader whose last check is older than the oldest kept change falls back to fetching the manifests of the novels it follows.
 - A publish that changes nothing writes nothing, even when the zip library of a newer tool would compress a shard differently: an existing zip whose unzipped JSON is identical is kept byte for byte.
@@ -339,7 +351,7 @@ Neither suite has been run against a real host. Unverified until someone runs it
 | Total of all shard files | 64 MiB, at most 200,000 novels |
 | One shard | 16 MiB served, 32 MiB unzipped, 5,000 novels |
 | `updates.json` | 2 MiB, 2,000 changes read; the publisher keeps 500 |
-| `novel.json` | 8 MiB, 20,000 chapters, 5,000 images |
+| `novel.json` | 8 MiB, 20,000 chapters, 5,000 images, 5,000 images named by the gallery |
 | One chapter | 16 MiB |
 | One image | 32 MiB |
 | Paths | `A-Z a-z 0-9 . _ ~ - /` only, 512 bytes, no empty, `.` or `..` segment |

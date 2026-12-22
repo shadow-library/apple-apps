@@ -19,13 +19,31 @@
       "words": 67
     },
     {
-      "bytes": 199,
+      "bytes": 411,
       "id": "lk-mainland-letter",
       "number": 3,
-      "path": "novels/the-lantern-keeper/chapters/dd814358c60c6d606c47ab33e87967288f0fbe09782d94ec28d3b38d01cff9e4.md",
-      "sha256": "dd814358c60c6d606c47ab33e87967288f0fbe09782d94ec28d3b38d01cff9e4",
+      "path": "novels/the-lantern-keeper/chapters/40b804c9daee3d958c9dafe27df86759b97bc4a476729cc04851a7b826d42d1f.md",
+      "sha256": "40b804c9daee3d958c9dafe27df86759b97bc4a476729cc04851a7b826d42d1f",
       "title": "The Mainland Letter",
-      "words": 39
+      "words": 68
+    }
+  ],
+  "gallery": [
+    {
+      "description": "Deep water on the lee side, and one mooring.",
+      "firstChapter": "lk-arrival",
+      "images": [
+        "harbor-chart"
+      ],
+      "kind": "location",
+      "name": "The Harbor"
+    },
+    {
+      "images": [
+        "storm-glass"
+      ],
+      "kind": "item",
+      "name": "The Storm Glass"
     }
   ],
   "id": "the-lantern-keeper",
@@ -38,14 +56,23 @@
       "sha256": "4ed5d6f76d0e7b85a9def2df568ad43a192a6f367c9874689e18a3ba852d16fd"
     },
     {
+      "bytes": 73,
+      "caption": "Drawn by the last keeper",
+      "id": "harbor-chart",
+      "path": "novels/the-lantern-keeper/images/f09f92afab4247c0766191158b535d7291584b21b525b50b0d69fb726fa85c5b.png",
+      "role": "reference",
+      "sha256": "f09f92afab4247c0766191158b535d7291584b21b525b50b0d69fb726fa85c5b"
+    },
+    {
       "bytes": 74,
       "chapter": "lk-arrival",
+      "file": "images/storm-glass.png",
       "id": "storm-glass",
       "path": "novels/the-lantern-keeper/images/f79be3cfab7db7054e9726200079b7e432d84e868e1cba689082c95d8e94e09b.png",
       "role": "scene",
       "sha256": "f79be3cfab7db7054e9726200079b7e432d84e868e1cba689082c95d8e94e09b"
     }
   ],
-  "revision": "1bab695e81df576f",
+  "revision": "b9bdd3e5fd115bc4",
   "status": "ongoing"
 }

@@ -59,6 +59,16 @@ export interface ImageFile {
   sha256: string;
   bytes?: number;
   path: string;
+  file?: string;
+  caption?: string;
+}
+
+export interface GalleryFile {
+  kind: string;
+  name: string;
+  description?: string;
+  firstChapter?: string;
+  images: string[];
 }
 
 export interface ManifestFile {
@@ -68,6 +78,7 @@ export interface ManifestFile {
   bundle?: { path: string; bytes: number; sha256: string };
   chapters: ChapterFile[];
   images: ImageFile[];
+  gallery?: GalleryFile[];
 }
 
 export interface CatalogTree {

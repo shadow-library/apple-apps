@@ -301,7 +301,10 @@ export async function checkCatalog(source: FileSource, options: { previous?: Fil
       digestMember(entry.novel, `${where}.sha256`, image.sha256);
       integer(entry.novel, `${where}.bytes`, image.bytes, LIMITS.imageBytes, false);
       pathMember(entry.novel, `${where}.path`, image.path);
+      rawMember(entry.novel, `${where}.file`, image.file, LIMITS.pathBytes, false);
+      textMember(entry.novel, `${where}.caption`, image.caption);
     }
+    checkGallery(entry.novel, raw.gallery, new Set(images.map((image) => (isRecord(image) ? image.id : undefined))), chapterIds);
     if (raw.bundle !== undefined) {
       const bundle = raw.bundle;
       const valid =
@@ -317,6 +320,31 @@ export async function checkCatalog(source: FileSource, options: { previous?: Fil
       fail(entry.novel, 'manifest.cover', `the shard cover ${entry.cover} is not listed among the images`);
     }
     return violations.length > before ? undefined : (raw as unknown as ManifestFile);
+  }
+
+  function checkGallery(path: string, gallery: unknown, imageIds: Set<unknown>, chapterIds: Set<string>): void {
+    if (gallery === undefined) return;
+    if (!Array.isArray(gallery)) return fail(path, 'manifest.gallery', 'gallery must be a list');
+    let named = 0;
+    for (const [position, item] of gallery.entries()) {
+      const where = `gallery[${position}]`;
+      if (!isRecord(item)) {
+        fail(path, 'manifest.gallery', `${where} is not an object`);
+        continue;
+      }
+      rawMember(path, `${where}.kind`, item.kind, LIMITS.vocabularyBytes);
+      textMember(path, `${where}.name`, item.name, { required: true });
+      textMember(path, `${where}.description`, item.description, { multiline: true, maximumBytes: LIMITS.descriptionBytes });
+      if (item.firstChapter !== undefined && (typeof item.firstChapter !== 'string' || !chapterIds.has(item.firstChapter))) {
+        fail(path, 'gallery.chapter', `${where}.firstChapter does not name a listed chapter`);
+      }
+      if (!Array.isArray(item.images) || item.images.some((id) => typeof id !== 'string')) fail(path, 'manifest.gallery', `${where}.images must be a list of image ids`);
+      else {
+        named += item.images.length;
+        for (const id of item.images) if (!imageIds.has(id)) fail(path, 'gallery.image', `${where} names the image ${JSON.stringify(id)}, which is not listed`);
+      }
+    }
+    if (named > LIMITS.imagesPerNovel || gallery.length > LIMITS.imagesPerNovel) fail(path, 'manifest.limits', `the gallery names more than ${LIMITS.imagesPerNovel} images`);
   }
 
   let feed: ChangeFile[] = [];

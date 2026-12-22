@@ -56,8 +56,9 @@ function buildNovel(novel: SourceNovel, files: Map<string, Buffer>): { manifest:
   const images: ImageFile[] = novel.images.map((image) => {
     const path = `${base}/images/${image.sha256}.${image.extension}`;
     files.set(path, image.data);
-    return { id: image.id, role: image.role, chapter: image.chapter, sha256: image.sha256, bytes: image.data.length, path };
+    return { id: image.id, role: image.role, chapter: image.chapter, sha256: image.sha256, bytes: image.data.length, path, file: image.file, caption: image.caption };
   });
+  const gallery = novel.gallery.length > 0 ? novel.gallery : undefined;
   const metadata = {
     title: novel.title,
     author: novel.author,
@@ -75,10 +76,11 @@ function buildNovel(novel: SourceNovel, files: Map<string, Buffer>): { manifest:
         metadata,
         chapters: chapters.map(({ path: _path, ...rest }) => rest),
         images: images.map(({ path: _path, ...rest }) => rest),
+        gallery,
       })
     )
   ).slice(0, 16);
-  const manifest: ManifestFile = { id: novel.id, revision, status: novel.status, chapters, images };
+  const manifest: ManifestFile = { id: novel.id, revision, status: novel.status, chapters, images, gallery };
   const cover = images.find((image) => image.id === novel.coverImage)?.path;
   const entry = {
     id: novel.id,
