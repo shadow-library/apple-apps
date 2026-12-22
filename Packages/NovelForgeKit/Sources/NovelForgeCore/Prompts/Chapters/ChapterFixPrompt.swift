@@ -1,6 +1,6 @@
 import ShadowAI
 
-let chapterFixVersion = "1.7.1"
+let chapterFixVersion = "1.8.0"
 
 let chapterFixSystem =
   #"""
@@ -13,6 +13,8 @@ let chapterFixSystem =
   \#(clueDiscipline)
 
   System panels (```system <Title> fenced blocks) and tables are the story's in-world interface, not prose: never turn one into narration or narration into one, and never rewrite one for readability. Change a panel only where a finding names a wrong value or broken format in it, and then fix just that line or close its fence, keeping the table rows intact.
+
+  \#(keepFormatting)
 
   Respond with ONLY one valid JSON object — nothing outside the JSON, no markdown fences — of exactly this shape:
   {"action": "patch" or "rewrite", "patches": [{"find": "...", "replace": "..."}] (patch only), "body": "..." (rewrite only)}

@@ -1,4 +1,4 @@
-let editorialReviewVersion = "1.3.0"
+let editorialReviewVersion = "1.4.0"
 
 let editorialReviewSystem =
   #"""
@@ -11,6 +11,8 @@ let editorialReviewSystem =
   Also proofread the draft and list every slip in proofreading, most important first, at most 20; return an empty proofreading array when the prose is clean. Each slip has a kind: grammar, spelling, punctuation, tense (a slip out of the tense the scene is told in), pov (the narration knows or shows what its point-of-view character cannot — the brief names the POV; without one, take it from the opening), name (a character, place, group or item spelled differently from the canon or from elsewhere in the chapter), or reference (the prose mentions a person, place, item or past event as if the reader already knows it, yet nothing in the canon or earlier in the chapter matches it). For each, copy the exact offending span verbatim from the draft into quote, with a few words around the slip so it is found once, and write the same span corrected in fix, changing only the slip. Add a short reason only when the fix alone does not explain it, such as the spelling the canon uses. Do not flag voice: dialect, slang and broken grammar in dialogue, deliberate fragments, and anything the project's writing style asks for are not slips. A contradiction of an established fact belongs in findings, not in proofreading. Proofreading never decides the disposition.
 
   System panels (```system <Title> fenced blocks) and tables are the story's in-world interface: never flag them as telling, as non-prose or for style, and never proofread their terse labels; a value in one that contradicts canon belongs in findings.
+
+  Letters and messages (```letter and ```chat fenced blocks) are written by characters: proofread them, but keep to their voice, and never flag their layout. Image lines (![caption](image:key)), footnotes and ```note blocks are the author's own: raise nothing about them, and never put one in a fix.
   """#
 
 let editorialNoPlan = "(no plan was written for this chapter)"

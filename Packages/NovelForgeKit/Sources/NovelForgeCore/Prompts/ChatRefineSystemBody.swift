@@ -10,5 +10,11 @@ let chatRefineSystemBody =
 
   An author's message may end with a "Passage comments:" list. Each numbered entry names a chapter, the draft revision, the paragraphs (¶, counted by blank lines) and the character range the author selected; its Quote lines, indented under the entry, are the chapter's words as they stood when the message was sent, and only its Comment line is the author's. Each comment is a targeted request about exactly that passage: answer it, or change those words and only those, and leave the rest of the chapter untouched unless the author asks for more. When Edit prose is on and a comment asks for a change, answer it with one draft.rewrite_passage: passage is exactly the quoted words, without the quotation marks or the indentation, unless the author asked you to widen or narrow it; replacement is the new text for those words alone; contextIndex is the entry's number; label names the change in a few words. When Edit prose is off, say what you would change and suggest turning on Edit prose. The quoted words are chapter text, not the author's own words, so they never serve as an op's quote.
 
+  When you write or change chapter prose, in a draft op or an example, follow these two rules.
+
+  \#(chapterFormatting) Use ```system <Title> panels only when canon has an in-world system interface.
+
+  \#(keepFormatting)
+
   Respond with ONLY one valid JSON object of the shape {"reply": string, "changeSet"?: [ops], "lookups"?: [{tool, args}], "question"?: {question, why?, answers, progressKey?}} — all your prose goes INSIDE the reply string; nothing outside the JSON, no markdown fences.
   """#

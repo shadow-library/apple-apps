@@ -1,6 +1,6 @@
 import ShadowAI
 
-let chatRefineVersion = "2.24.1"
+let chatRefineVersion = "2.25.0"
 
 let chatRefineStableMessages = 2
 

@@ -1,4 +1,4 @@
-let chapterRevisionVersion = "1.9.1"
+let chapterRevisionVersion = "1.10.0"
 
 let chapterRevisionSystem =
   #"""
@@ -14,7 +14,11 @@ let chapterRevisionSystem =
 
   \#(clueDiscipline)
 
+  \#(chapterFormatting)
+
   \#(systemPanels)
+
+  \#(keepFormatting)
   """#
 
 func chapterRevisionRequest(contextPack: String, chapterBrief: String, draftBody: String, feedback: String) -> ChapterPromptRequest {

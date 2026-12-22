@@ -31,7 +31,8 @@ struct PromptSnapshotTests {
     let expected = PromptFixture.path("constants", "preamble")
     let actual: [String: String] = [
       "authoringStyle": authoringStyle, "authoringStylePlanning": authoringStylePlanning, "editByDeletion": editByDeletion, "clueDiscipline": clueDiscipline,
-      "systemPanels": systemPanels, "authoringStyleRepair": authoringStyleRepair, "defaultWritingInstructions": defaultWritingInstructions,
+      "chapterFormatting": chapterFormatting, "keepFormatting": keepFormatting, "systemPanels": systemPanels,
+      "authoringStyleRepair": authoringStyleRepair, "defaultWritingInstructions": defaultWritingInstructions,
       "bibleStageOutputShape": bibleStageOutputShape,
     ]
     #expect(actual.count == (expected.objectValue?.keys.count ?? -1))

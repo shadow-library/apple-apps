@@ -255,7 +255,7 @@ public enum ProseMarkdown {
         break
       }
     }
-    guard rest.first == "[" else { return nil }
+    guard rest.first == "[", !rest.hasPrefix("[^") else { return nil }
     var cursor = rest.dropFirst()
     var escaped = false
     while let character = cursor.first {

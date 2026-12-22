@@ -324,7 +324,7 @@ struct GenerationSaveStep: JobStep {
   func run(_ input: JSONValue, in context: JobStepContext) async throws -> AttemptStepOutput {
     var state = try GenerationJobState(json: input)
     let calls = GenerationCalls(context: context, state: state)
-    state.prose = normalizeLineEndings(state.prose)
+    state.prose = ImageMarkup.removing(from: normalizeLineEndings(state.prose))
     let (run, job) = (context.attempt.attempt.uuid.lowercasedString, context.attempt.job.ref.key)
     let content = try calls.route(.draft, isolated: false).contained(
       DraftContent(
