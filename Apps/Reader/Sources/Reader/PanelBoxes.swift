@@ -135,25 +135,23 @@ nonisolated final class PanelLayoutFragment: NSTextLayoutFragment {
     guard let text = (textElement as? NSTextParagraph)?.attributedString, text.length > 0, let box = text.attribute(.panelBox, at: 0, effectiveRange: nil) as? PanelBox,
       let width = textLayoutManager?.textContainer?.size.width
     else { return nil }
-    let frame = box.frame(minY: 0, maxY: layoutFragmentFrame.height, containerWidth: width).offsetBy(dx: -layoutFragmentFrame.minX, dy: 0)
-    return Part(box: box, frame: frame, edge: PanelBox.edge(at: 0, in: text))
+    let edge = PanelBox.edge(at: 0, in: text)
+    // Paragraphs meet on fractional points, so each runs a point on under the next one and no page colour shows between them.
+    let height = layoutFragmentFrame.height + (edge == .bottom ? 0 : 1)
+    let frame = box.frame(minY: 0, maxY: height, containerWidth: width).offsetBy(dx: -layoutFragmentFrame.minX, dy: 0)
+    return Part(box: box, frame: frame, edge: edge)
   }
 
   override var renderingSurfaceBounds: CGRect {
     guard let part else { return super.renderingSurfaceBounds }
-    return super.renderingSurfaceBounds.union(part.frame.insetBy(dx: 0, dy: -1))
+    let origin = layoutFragmentFrame.origin
+    let surface = super.renderingSurfaceBounds.union(part.frame.insetBy(dx: 0, dy: -1))
+    return surface.offsetBy(dx: origin.x, dy: origin.y).integral.offsetBy(dx: -origin.x, dy: -origin.y)
   }
 
   override func draw(at point: CGPoint, in context: CGContext) {
     if let part {
-      // Neighbouring paragraphs meet on fractional points; overlapping by half a point hides the seam.
-      let overlap = CGFloat(0.5)
-      var frame = part.frame.offsetBy(dx: point.x, dy: point.y)
-      if part.edge != .top {
-        frame.origin.y -= overlap
-        frame.size.height += overlap
-      }
-      part.box.draw(frame, hasTop: part.edge == .top, hasBottom: part.edge == .bottom, in: context)
+      part.box.draw(part.frame.offsetBy(dx: point.x, dy: point.y), hasTop: part.edge == .top, hasBottom: part.edge == .bottom, in: context)
     }
     super.draw(at: point, in: context)
   }

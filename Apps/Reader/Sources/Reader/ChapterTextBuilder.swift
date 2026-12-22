@@ -187,7 +187,7 @@ nonisolated private struct Builder {
 
   private mutating func appendBoxed(_ box: PanelBox, color: ShadowRGBA, scale: Double, content: (inout Builder) -> Void) {
     guard panel == nil else { return content(&self) }
-    appendSpace(size * 0.4, attributes: [.keepsWithNext: true])
+    appendSpace(size * 0.8, attributes: [.keepsWithNext: true])
     let start = output.length
     panel = Panel(box: box, padding: size * 0.9, color: color, scale: scale)
     appendSpace(size * 0.7, attributes: [.panelEdge: PanelEdge.top.rawValue, .keepsWithNext: true])

@@ -265,7 +265,7 @@ final class ReaderModel {
       var local = [String: ChapterImage]()
       for image in document.blocks.flatMap(\.images) {
         guard case .local(let id) = image.source, local[id] == nil, let record = byID[id], let data = try? await content.data(of: record) else { continue }
-        local[id] = ChapterImage(id: id, data: data, caption: record.caption)
+        local[id] = ChapterImage(id: record.sha256.hex, data: data, caption: record.caption)
       }
       var scenes = [ChapterImage]()
       for record in images where record.role.known == .scene && record.chapter == info.id {

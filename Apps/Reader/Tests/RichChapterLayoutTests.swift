@@ -111,9 +111,9 @@ struct RichChapterLayoutTests {
   @Test("should show a placed scene where the text names it and only an unplaced one at the start")
   func shouldPlaceScenes() throws {
     let data = try #require(try ReaderUITestRichNovel.package().images.last).data
-    let placed = ChapterImage(id: "images/a.png", data: data, caption: "Placed")
-    let loose = ChapterImage(id: "images/b.png", data: data + [0], caption: "Loose")
-    let rendered = build(try source("Before.\n\n![Placed](images/a.png)\n\nAfter.", images: [placed.id: placed], scenes: [placed, loose]))
+    let placed = ChapterImage(id: "digest-a", data: data, caption: "Placed")
+    let loose = ChapterImage(id: "digest-b", data: data + [0], caption: "Loose")
+    let rendered = build(try source("Before.\n\n![Placed](images/a.png)\n\nAfter.", images: ["images/a.png": placed], scenes: [placed, loose]))
     let string = rendered.text.string as NSString
 
     #expect(string.range(of: "Loose").location < string.range(of: "Before.").location)
