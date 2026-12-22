@@ -93,3 +93,46 @@ public enum ReadingDirection: Codable, Equatable, Hashable, Sendable {
     try container.encode(rawValue)
   }
 }
+
+public enum ReadingReferenceKind: Codable, Equatable, Hashable, Sendable {
+  case location
+  case item
+  case faction
+  case creature
+  case power
+  case concept
+  case unknown(String)
+
+  public init(rawValue: String) {
+    switch rawValue {
+    case "location": self = .location
+    case "item": self = .item
+    case "faction": self = .faction
+    case "creature": self = .creature
+    case "power": self = .power
+    case "concept": self = .concept
+    default: self = .unknown(rawValue)
+    }
+  }
+
+  public var rawValue: String {
+    switch self {
+    case .location: "location"
+    case .item: "item"
+    case .faction: "faction"
+    case .creature: "creature"
+    case .power: "power"
+    case .concept: "concept"
+    case .unknown(let value): value
+    }
+  }
+
+  public init(from decoder: any Decoder) throws {
+    self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.singleValueContainer()
+    try container.encode(rawValue)
+  }
+}

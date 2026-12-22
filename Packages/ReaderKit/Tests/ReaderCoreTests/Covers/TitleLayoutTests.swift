@@ -1,3 +1,4 @@
+import ShadowReading
 import Testing
 
 @testable import ReaderCore

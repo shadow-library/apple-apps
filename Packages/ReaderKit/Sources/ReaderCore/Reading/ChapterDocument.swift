@@ -1,3 +1,6 @@
+import Foundation
+import ShadowReading
+
 public struct ChapterDocument: Hashable, Sendable {
   public static let empty = ChapterDocument(blocks: [])
 
@@ -7,7 +10,11 @@ public struct ChapterDocument: Hashable, Sendable {
   public init(blocks: [Block]) {
     self.blocks = blocks
     var paragraphs = [ParagraphIdentity]()
-    for (blockIndex, block) in blocks.enumerated() { Self.collect(block, blockIndex: blockIndex, into: &paragraphs) }
+    for (blockIndex, block) in blocks.enumerated() {
+      for text in block.paragraphTexts.map(ParagraphHash.normalizedText) where !text.isEmpty {
+        paragraphs.append(ParagraphIdentity(index: paragraphs.count, hash: .of(text), blockIndex: blockIndex, characterCount: text.count))
+      }
+    }
     self.paragraphs = paragraphs
   }
 
@@ -15,18 +22,16 @@ public struct ChapterDocument: Hashable, Sendable {
 
   public var isEmpty: Bool { blocks.isEmpty }
 
-  private static func collect(_ block: Block, blockIndex: Int, into paragraphs: inout [ParagraphIdentity]) {
-    switch block {
-    case .heading(_, let runs), .paragraph(let runs): append(runs, blockIndex: blockIndex, into: &paragraphs)
-    case .blockquote(let inner): for block in inner { collect(block, blockIndex: blockIndex, into: &paragraphs) }
-    case .list(let list): for item in list.items { append(item, blockIndex: blockIndex, into: &paragraphs) }
-    case .thematicBreak, .image, .codeBlock: break
-    }
+  /// The normalized text of every entry in `paragraphs`, in the same order.
+  public var paragraphTexts: [String] { blocks.flatMap(\.paragraphTexts).map(ParagraphHash.normalizedText).filter { !$0.isEmpty } }
+}
+
+extension MarkdownParser {
+  public func chapter(_ markdown: String) throws(MarkdownError) -> ChapterDocument {
+    ChapterDocument(blocks: try parse(markdown))
   }
 
-  private static func append(_ runs: [InlineRun], blockIndex: Int, into paragraphs: inout [ParagraphIdentity]) {
-    let text = ParagraphHash.normalizedText(runs.plainText)
-    guard !text.isEmpty else { return }
-    paragraphs.append(ParagraphIdentity(index: paragraphs.count, hash: .of(text), blockIndex: blockIndex, characterCount: text.count))
+  public func chapter(data: Data) throws(MarkdownError) -> ChapterDocument {
+    ChapterDocument(blocks: try parse(data: data))
   }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import ShadowReading
 import ShadowStore
 import Testing
 
@@ -61,7 +62,7 @@ struct LibrarySearchTests {
     try await SearchHarness.with { searched in
       try await searched.add(.searchable(latin))
       let hit = try #require(try await passages("hissed", in: searched).first)
-      let document = try MarkdownParser().parse(latin[1])
+      let document = try MarkdownParser().chapter(latin[1])
       let identity = document.paragraphs[hit.paragraphIndex]
       #expect(hit.paragraphHash == identity.hash)
       #expect(hit.target.paragraphIndex == hit.paragraphIndex)

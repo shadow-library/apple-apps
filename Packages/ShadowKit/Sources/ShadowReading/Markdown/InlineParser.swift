@@ -20,19 +20,21 @@ struct InlineParser {
 
   private let scalars: [Unicode.Scalar]
   private let depth: Int
+  private let footnotes: [String: Int]
   private var index = 0
   private var text = String.UnicodeScalarView()
   private var frames = [Frame(marker: " ", remaining: 0)]
   private var closeOf: [Int: Int]
   private var failedBacktickLengths = Set<Int>()
 
-  static func parse(_ source: String, depth: Int = 0) -> [InlineRun] {
-    var parser = InlineParser(scalars: Array(source.unicodeScalars), depth: depth)
+  static func parse(_ source: String, footnotes: [String: Int] = [:], depth: Int = 0) -> [InlineRun] {
+    var parser = InlineParser(scalars: Array(source.unicodeScalars), footnotes: footnotes, depth: depth)
     return parser.run()
   }
 
-  private init(scalars: [Unicode.Scalar], depth: Int) {
+  private init(scalars: [Unicode.Scalar], footnotes: [String: Int], depth: Int) {
     self.scalars = scalars
+    self.footnotes = footnotes
     self.depth = depth
     closeOf = Self.bracketPairs(in: scalars)
   }
@@ -123,7 +125,8 @@ struct InlineParser {
       switch scalar {
       case "\\": escape()
       case "`": codeSpan()
-      case "*", "_": delimiter(scalar)
+      case "*", "_", "~": delimiter(scalar)
+      case "[" where isFootnoteReference(): break
       case "[": link(isImage: false)
       case "!" where index + 1 < scalars.count && scalars[index + 1] == "[": link(isImage: true)
       case "\n":
@@ -187,6 +190,17 @@ struct InlineParser {
     return nil
   }
 
+  private mutating func isFootnoteReference() -> Bool {
+    guard !footnotes.isEmpty, index + 1 < scalars.count, scalars[index + 1] == "^", let close = closeOf[index], close - index <= BlockParser.maxFootnoteLabel + 2 else {
+      return false
+    }
+    guard let number = footnotes[String(String.UnicodeScalarView(scalars[(index + 2)..<close]))] else { return false }
+    flushText()
+    frames[frames.count - 1].runs.append(.footnote(number: number))
+    index = close + 1
+    return true
+  }
+
   private mutating func link(isImage: Bool) {
     let open = isImage ? index + 1 : index
     guard let close = closeOf[open], let match = Self.destination(in: scalars, after: close, label: (open + 1)..<close) else {
@@ -200,7 +214,7 @@ struct InlineParser {
       return
     }
     flushText()
-    let label = Self.parse(String(String.UnicodeScalarView(scalars[match.label])), depth: depth + 1)
+    let label = Self.parse(String(String.UnicodeScalarView(scalars[match.label])), footnotes: footnotes, depth: depth + 1)
     if isImage {
       text.append(contentsOf: label.plainText.unicodeScalars)
     } else if !label.isEmpty {
@@ -211,6 +225,11 @@ struct InlineParser {
   private mutating func delimiter(_ marker: Unicode.Scalar) {
     var length = 0
     while index + length < scalars.count, scalars[index + length] == marker { length += 1 }
+    guard marker != "~" || length == 2 else {
+      text.append(contentsOf: repeatElement(marker, count: length))
+      index += length
+      return
+    }
     let before = index > 0 ? scalars[index - 1] : nil
     let after = index + length < scalars.count ? scalars[index + length] : nil
     let canOpen = Self.canOpen(marker, before: before, after: after)
@@ -234,7 +253,8 @@ struct InlineParser {
       while frames.count - 1 > position { collapseTopFrame() }
       var frame = frames[position]
       let used = remaining >= 2 && frame.remaining >= 2 ? 2 : 1
-      let node: InlineRun = used == 2 ? .strong(Self.merged(frame.runs)) : .emphasis(Self.merged(frame.runs))
+      let runs = Self.merged(frame.runs)
+      let node: InlineRun = marker == "~" ? .strikethrough(runs) : used == 2 ? .strong(runs) : .emphasis(runs)
       frame.runs = [node]
       frame.remaining -= used
       remaining -= used
@@ -256,13 +276,13 @@ struct InlineParser {
 
   private static func canOpen(_ marker: Unicode.Scalar, before: Unicode.Scalar?, after: Unicode.Scalar?) -> Bool {
     guard let after, !after.properties.isWhitespace else { return false }
-    guard marker == "_", let before else { return true }
+    guard marker != "*", let before else { return true }
     return !isWordScalar(before)
   }
 
   private static func canClose(_ marker: Unicode.Scalar, before: Unicode.Scalar?, after: Unicode.Scalar?) -> Bool {
     guard let before, !before.properties.isWhitespace else { return false }
-    guard marker == "_", let after else { return true }
+    guard marker != "*", let after else { return true }
     return !isWordScalar(after)
   }
 

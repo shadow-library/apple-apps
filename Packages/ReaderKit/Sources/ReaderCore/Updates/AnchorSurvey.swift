@@ -1,3 +1,4 @@
+import ShadowReading
 import ShadowStore
 
 enum AnchorSurvey {
@@ -22,7 +23,7 @@ enum AnchorSurvey {
     for anchor in anchors {
       if documents[anchor.chapter] == nil {
         let text = try? await reads.markdown(of: anchor.chapter, in: novel).text
-        documents[anchor.chapter] = .some(text.flatMap { try? MarkdownParser().parse($0) })
+        documents[anchor.chapter] = .some(text.flatMap { try? MarkdownParser().chapter($0) })
       }
       guard let document = documents[anchor.chapter] ?? nil else {
         report.approximate += 1

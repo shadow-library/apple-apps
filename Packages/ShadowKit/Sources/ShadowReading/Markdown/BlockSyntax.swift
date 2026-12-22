@@ -1,18 +1,18 @@
 import Foundation
 
-enum CJK {
-  static let noLineStart: Set<Character> = Set("。、，．：；！？）］｝」』】〕〉》〗〙〛・…‥ーゝゞ々”’,.:;!?)]}%")
+public enum CJK {
+  public static let noLineStart: Set<Character> = Set("。、，．：；！？）］｝」』】〕〉》〗〙〛・…‥ーゝゞ々”’,.:;!?)]}%")
 
-  static func columns(_ character: Character) -> Int {
+  public static func columns(_ character: Character) -> Int {
     if isWide(character) { return 2 }
     return character.unicodeScalars.contains(where: { $0.properties.isEmojiPresentation }) ? 2 : 1
   }
 
-  static func columns(_ text: String) -> Int {
+  public static func columns(_ text: String) -> Int {
     text.reduce(0) { $0 + columns($1) }
   }
 
-  static func isWide(_ character: Character) -> Bool {
+  public static func isWide(_ character: Character) -> Bool {
     character.unicodeScalars.contains(where: isWide)
   }
 
@@ -30,6 +30,7 @@ struct Fence {
   let marker: Character
   let length: Int
   let language: String?
+  let title: String?
 
   func closes(_ text: String) -> Bool {
     let run = text.prefix(while: { $0 == marker })
@@ -52,8 +53,9 @@ extension BlockParser {
     guard run.count >= 3 else { return nil }
     let info = text.dropFirst(run.count).trimmingCharacters(in: .whitespaces)
     guard marker != "`" || !info.contains("`") else { return nil }
-    let language = info.split(whereSeparator: \.isWhitespace).first.map(String.init)
-    return Fence(marker: marker, length: run.count, language: language)
+    let words = info.split(maxSplits: 1, whereSeparator: \.isWhitespace)
+    let title = words.dropFirst().first?.trimmingCharacters(in: .whitespaces)
+    return Fence(marker: marker, length: run.count, language: words.first.map(String.init), title: title)
   }
 
   static func isThematicBreak(_ text: String) -> Bool {
@@ -99,6 +101,41 @@ extension BlockParser {
     guard afterMarker.first == " " || afterMarker.first == "\t" else { return nil }
     let content = afterMarker.trimmingCharacters(in: .whitespaces)
     return content.isEmpty ? nil : ListMarker(isOrdered: true, number: number, content: content)
+  }
+
+  static func indent(_ line: String) -> Int {
+    var columns = 0
+    for character in line {
+      guard character == " " || character == "\t" else { break }
+      columns += character == "\t" ? 4 : 1
+    }
+    return columns
+  }
+
+  static func footnoteDefinition(_ line: String) -> (label: String, content: String)? {
+    guard indent(line) <= 3 else { return nil }
+    let text = stripIndent(line)
+    guard text.hasPrefix("[^"), let close = text.firstIndex(of: "]") else { return nil }
+    let label = text[text.index(text.startIndex, offsetBy: 2)..<close]
+    let rest = text[text.index(after: close)...]
+    guard (1...maxFootnoteLabel).contains(label.count), !label.contains(where: \.isWhitespace), rest.first == ":" else { return nil }
+    return (String(label), rest.dropFirst().trimmingCharacters(in: .whitespaces))
+  }
+
+  static func footnoteNumbers(in lines: [String]) -> [String: Int] {
+    var numbers = [String: Int]()
+    var open: Fence?
+    for line in lines {
+      let text = stripIndent(line)
+      if let fence = open {
+        if fence.closes(text) { open = nil }
+      } else if let fence = fence(text) {
+        open = fence
+      } else if let definition = footnoteDefinition(line), numbers[definition.label] == nil {
+        numbers[definition.label] = numbers.count + 1
+      }
+    }
+    return numbers
   }
 
   static func interruptsParagraph(_ text: String) -> Bool {

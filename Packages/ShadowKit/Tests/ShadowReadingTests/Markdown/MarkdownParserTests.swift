@@ -1,12 +1,12 @@
 import Foundation
 import Testing
 
-@testable import ReaderCore
+@testable import ShadowReading
 
 @Suite("Markdown parser", TestTimeLimit.quick)
 struct MarkdownParserTests {
   private func parse(_ markdown: String, images: Set<String> = []) throws -> [Block] {
-    try MarkdownParser(localImageIDs: images).parse(markdown).blocks
+    try MarkdownParser(localImageIDs: images).parse(markdown)
   }
 
   private func runs(of block: Block) throws -> [InlineRun] {
@@ -57,13 +57,16 @@ struct MarkdownParserTests {
   @Test func shouldBoundBlockquoteNesting() throws {
     let deep = String(repeating: "> ", count: 200) + "deep"
     let document = try MarkdownParser().parse(deep)
-    #expect(document.paragraphCount == 1)
+    #expect(document.flatMap(\.paragraphTexts).count == 1)
   }
 
   @Test func shouldReadBulletAndOrderedLists() throws {
     let blocks = try parse("- a\n- b\n  more\n\n3. c\n4. d")
     #expect(
-      blocks == [.list(ListBlock(isOrdered: false, items: [[.text("a")], [.text("b more")]])), .list(ListBlock(isOrdered: true, start: 3, items: [[.text("c")], [.text("d")]]))])
+      blocks == [
+        .list(ListBlock(isOrdered: false, items: [ListItem([.text("a")]), ListItem([.text("b more")])])),
+        .list(ListBlock(isOrdered: true, start: 3, items: [ListItem([.text("c")]), ListItem([.text("d")])])),
+      ])
   }
 
   @Test func shouldNotStartAListFromAYearInsideAParagraph() throws {
@@ -76,8 +79,8 @@ struct MarkdownParserTests {
   }
 
   @Test func shouldReturnAnEmptyDocumentForEmptyAndBlankChapters() throws {
-    #expect(try MarkdownParser().parse("") == .empty)
-    #expect(try MarkdownParser().parse("\n \n\t\n\u{3000}\n") == .empty)
+    #expect(try MarkdownParser().parse("") == [])
+    #expect(try MarkdownParser().parse("\n \n\t\n\u{3000}\n") == [])
   }
 
   @Test func shouldReadEmphasisStrongAndNesting() throws {
@@ -199,26 +202,26 @@ struct MarkdownParserTests {
 
   @Test func shouldAcceptAChapterAtTheDefaultLimit() throws {
     let text = String(repeating: "a", count: MarkdownParser.defaultByteLimit)
-    #expect(try MarkdownParser().parse(text).paragraphCount == 1)
+    #expect(try MarkdownParser().parse(text).flatMap(\.paragraphTexts).count == 1)
   }
 
   @Test func shouldParseAVeryLongParagraph() throws {
     let text = String(repeating: "word ", count: 200_000)
     let document = try MarkdownParser().parse(text)
-    #expect(document.paragraphCount == 1)
+    #expect(document.flatMap(\.paragraphTexts).count == 1)
   }
 }
 
 @Suite("Markdown parser adversarial input", TestTimeLimit.standard)
 struct MarkdownParserAdversarialTests {
-  private func parse(_ markdown: String) throws -> ChapterDocument {
+  private func parse(_ markdown: String) throws -> [Block] {
     try MarkdownParser().parse(markdown)
   }
 
   private func preservesText(_ source: String) throws {
     let document = try parse(source)
-    #expect(document.paragraphCount <= 1)
-    #expect(flatten(document.blocks).filter { $0 == "a" || $0 == "b" } == source.filter { $0 == "a" || $0 == "b" })
+    #expect(document.flatMap(\.paragraphTexts).count <= 1)
+    #expect(flatten(document).filter { $0 == "a" || $0 == "b" } == source.filter { $0 == "a" || $0 == "b" })
   }
 
   @Test func shouldSurviveManyUnclosedEmphasisOpeners() throws {
@@ -239,15 +242,15 @@ struct MarkdownParserAdversarialTests {
     let levels = 100_000
     let images = String(repeating: "![", count: levels) + "a" + String(repeating: "](u)", count: levels)
     let links = String(repeating: "[", count: levels) + "a" + String(repeating: "](u)", count: levels)
-    #expect(try parse(images).paragraphCount <= 1)
-    #expect(try parse(links).paragraphCount <= 1)
+    #expect(try parse(images).flatMap(\.paragraphTexts).count <= 1)
+    #expect(try parse(links).flatMap(\.paragraphTexts).count <= 1)
   }
 
   @Test func shouldParseUnmatchedEmphasisClosersInLinearTime() throws {
     let document = try parse(String(repeating: "a* ", count: 300_000))
-    #expect(document.paragraphCount == 1)
+    #expect(document.flatMap(\.paragraphTexts).count == 1)
     let crossing = try parse(String(repeating: "*a _b* ", count: 100_000))
-    #expect(crossing.paragraphCount == 1)
+    #expect(crossing.flatMap(\.paragraphTexts).count == 1)
   }
 
   @Test func shouldSurviveUnterminatedLinkDestinationsAndTitles() throws {
@@ -269,7 +272,7 @@ struct MarkdownParserAdversarialTests {
 
   @Test func shouldSurviveManyHeadingsAndBreaks() throws {
     let document = try parse(String(repeating: "# h\n***\n", count: 50_000))
-    #expect(document.paragraphCount == 50_000)
+    #expect(document.flatMap(\.paragraphTexts).count == 50_000)
   }
 
   @Test func shouldKeepEveryCharacterOfPlainTextAcrossRandomMarkerSoup() throws {
@@ -279,7 +282,7 @@ struct MarkdownParserAdversarialTests {
       let source = String((0..<200).map { _ in alphabet[Int(generator.next() % UInt64(alphabet.count))] })
       let document = try parse(source)
       let letters = source.filter { $0 == "a" || $0 == "b" || $0 == "你" }
-      let rendered = flatten(document.blocks).filter { $0 == "a" || $0 == "b" || $0 == "你" }
+      let rendered = flatten(document).filter { $0 == "a" || $0 == "b" || $0 == "你" }
       #expect(rendered == letters, "changed text from \(source.debugDescription)")
     }
   }
@@ -289,10 +292,11 @@ struct MarkdownParserAdversarialTests {
       switch block {
       case .heading(_, let runs), .paragraph(let runs): runs.plainText
       case .blockquote(let inner): flatten(inner)
-      case .list(let list): list.items.map(\.plainText).joined()
+      case .list(let list): list.paragraphTexts.joined()
       case .image(let image): image.alt
       case .codeBlock(let language, let text): (language ?? "") + text
       case .thematicBreak: ""
+      case .table, .panel, .footnote: block.paragraphTexts.joined()
       }
     }.joined()
   }

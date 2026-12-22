@@ -73,11 +73,31 @@ public struct ReadingManifest: Codable, Equatable, Sendable {
     public let name: String
     public let appearance: String?
     public let images: [Picture]
+    /// The first listed chapter that names the character, so a reader can hold the picture back until then.
+    public let firstChapter: Int?
 
-    public init(name: String, appearance: String? = nil, images: [Picture]) {
+    public init(name: String, appearance: String? = nil, images: [Picture], firstChapter: Int? = nil) {
       self.name = name
       self.appearance = appearance
       self.images = images
+      self.firstChapter = firstChapter
+    }
+  }
+
+  /// Reference pictures of a place, an item or anything else that is not a character.
+  public struct Reference: Codable, Equatable, Sendable {
+    public let kind: ReadingReferenceKind
+    public let name: String
+    public let description: String?
+    public let images: [Picture]
+    public let firstChapter: Int?
+
+    public init(kind: ReadingReferenceKind, name: String, description: String? = nil, images: [Picture], firstChapter: Int? = nil) {
+      self.kind = kind
+      self.name = name
+      self.description = description
+      self.images = images
+      self.firstChapter = firstChapter
     }
   }
 
@@ -101,10 +121,11 @@ public struct ReadingManifest: Codable, Equatable, Sendable {
   public let chapters: [Chapter]
   public let characters: [Character]
   public let scenes: [Scene]
+  public let references: [Reference]?
 
   public init(
     format: String = ReadingManifest.format, version: Int = ReadingManifest.currentVersion, generatedAt: String, novel: Novel, cover: String? = nil, chapters: [Chapter],
-    characters: [Character] = [], scenes: [Scene] = []
+    characters: [Character] = [], scenes: [Scene] = [], references: [Reference]? = nil
   ) {
     self.format = format
     self.version = version
@@ -114,5 +135,6 @@ public struct ReadingManifest: Codable, Equatable, Sendable {
     self.chapters = chapters
     self.characters = characters
     self.scenes = scenes
+    self.references = references
   }
 }
