@@ -114,7 +114,7 @@ nonisolated final class PanelLayoutManager: NSLayoutManager {
     box.draw(part, hasTop: PanelBox.edge(at: run.location, in: text) == .top, hasBottom: hasBottom, in: context)
   }
 
-  private static var currentContext: CGContext? {
+  fileprivate static var currentContext: CGContext? {
     #if canImport(UIKit)
       UIGraphicsGetCurrentContext()
     #else
@@ -123,45 +123,96 @@ nonisolated final class PanelLayoutManager: NSLayoutManager {
   }
 }
 
-/// Draws panels behind a continuous chapter, which `ScrollTextView` lays out with TextKit 2, one paragraph at a time.
-nonisolated final class PanelLayoutFragment: NSTextLayoutFragment {
-  private struct Part {
-    let box: PanelBox
-    let frame: CGRect
-    let edge: PanelEdge?
-  }
+/// The stretch of one panel that a continuous chapter has laid out around the visible text, in the text container's coordinates.
+nonisolated struct PanelStretch: Equatable {
+  let box: PanelBox
+  var frame: CGRect
+  let hasTop: Bool
+  var hasBottom: Bool
 
-  private var part: Part? {
-    guard let text = (textElement as? NSTextParagraph)?.attributedString, text.length > 0, let box = text.attribute(.panelBox, at: 0, effectiveRange: nil) as? PanelBox,
-      let width = textLayoutManager?.textContainer?.size.width
-    else { return nil }
-    let edge = PanelBox.edge(at: 0, in: text)
-    // Paragraphs meet on fractional points, so each runs a point on under the next one and no page colour shows between them.
-    let height = layoutFragmentFrame.height + (edge == .bottom ? 0 : 1)
-    let frame = box.frame(minY: 0, maxY: height, containerWidth: width).offsetBy(dx: -layoutFragmentFrame.minX, dy: 0)
-    return Part(box: box, frame: frame, edge: edge)
-  }
-
-  override var renderingSurfaceBounds: CGRect {
-    guard let part else { return super.renderingSurfaceBounds }
-    let origin = layoutFragmentFrame.origin
-    let surface = super.renderingSurfaceBounds.union(part.frame.insetBy(dx: 0, dy: -1))
-    return surface.offsetBy(dx: origin.x, dy: origin.y).integral.offsetBy(dx: -origin.x, dy: -origin.y)
-  }
-
-  override func draw(at point: CGPoint, in context: CGContext) {
-    if let part {
-      part.box.draw(part.frame.offsetBy(dx: point.x, dy: point.y), hasTop: part.edge == .top, hasBottom: part.edge == .bottom, in: context)
+  static func laidOut(in manager: NSTextLayoutManager) -> [PanelStretch] {
+    guard let visible = manager.textViewportLayoutController.viewportRange, let width = manager.textContainer?.size.width else { return [] }
+    var stretches = [PanelStretch]()
+    manager.enumerateTextLayoutFragments(from: visible.location, options: []) { fragment in
+      guard fragment.rangeInElement.location.compare(visible.endLocation) == .orderedAscending else { return false }
+      guard let text = (fragment.textElement as? NSTextParagraph)?.attributedString, text.length > 0,
+        let box = text.attribute(.panelBox, at: 0, effectiveRange: nil) as? PanelBox
+      else { return true }
+      let edge = PanelBox.edge(at: 0, in: text)
+      let lines = fragment.layoutFragmentFrame
+      if let last = stretches.last, last.box === box {
+        stretches[stretches.count - 1].frame.size.height = lines.maxY - last.frame.minY
+        stretches[stretches.count - 1].hasBottom = edge == .bottom
+      } else {
+        let frame = box.frame(minY: lines.minY, maxY: lines.maxY, containerWidth: width)
+        stretches.append(PanelStretch(box: box, frame: frame, hasTop: edge == .top, hasBottom: edge == .bottom))
+      }
+      return true
     }
-    super.draw(at: point, in: context)
+    return stretches
   }
 }
 
-nonisolated final class PanelLayoutDelegate: NSObject, NSTextLayoutManagerDelegate {
-  func textLayoutManager(_ manager: NSTextLayoutManager, textLayoutFragmentFor location: any NSTextLocation, in element: NSTextElement) -> NSTextLayoutFragment {
-    guard let text = (element as? NSTextParagraph)?.attributedString, text.length > 0, text.attribute(.panelBox, at: 0, effectiveRange: nil) != nil else {
-      return NSTextLayoutFragment(textElement: element, range: element.elementRange)
+/// Draws panels behind a continuous chapter, which `ScrollTextView` lays out with TextKit 2. TextKit draws one paragraph at a time and rounds where each
+/// one goes, so a panel drawn by its paragraphs shows seams between them.
+final class PanelBackdrop {
+  private var stretches = [PanelStretch]()
+  private var views = [PanelView]()
+
+  func update(in view: PlatformView, manager: NSTextLayoutManager, origin: CGPoint) {
+    let stretches = PanelStretch.laidOut(in: manager)
+      .map { stretch in
+        var placed = stretch
+        let frame = stretch.frame.offsetBy(dx: origin.x, dy: origin.y)
+        placed.frame = CGRect(x: frame.minX, y: frame.minY.rounded(), width: frame.width, height: frame.maxY.rounded() - frame.minY.rounded())
+        return placed
+      }
+    guard stretches != self.stretches else { return }
+    self.stretches = stretches
+    while views.count > stretches.count { views.removeLast().removeFromSuperview() }
+    while views.count < stretches.count { views.append(PanelView()) }
+    for (panel, stretch) in zip(views, stretches) {
+      panel.show(stretch)
+      if panel.superview !== view { view.insertBehindText(panel) }
     }
-    return PanelLayoutFragment(textElement: element, range: element.elementRange)
+  }
+}
+
+private final class PanelView: PlatformView {
+  private var stretch: PanelStretch?
+
+  func show(_ stretch: PanelStretch) {
+    guard stretch != self.stretch else { return }
+    self.stretch = stretch
+    frame = stretch.frame
+    #if canImport(UIKit)
+      isOpaque = false
+      isUserInteractionEnabled = false
+      contentMode = .redraw
+      setNeedsDisplay()
+    #else
+      needsDisplay = true
+    #endif
+  }
+
+  override func draw(_ rect: CGRect) {
+    guard let stretch, let context = PanelLayoutManager.currentContext else { return }
+    stretch.box.draw(bounds, hasTop: stretch.hasTop, hasBottom: stretch.hasBottom, in: context)
+  }
+
+  #if canImport(AppKit)
+    override var isFlipped: Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+  #endif
+}
+
+extension PlatformView {
+  fileprivate func insertBehindText(_ view: PlatformView) {
+    #if canImport(UIKit)
+      insertSubview(view, at: 0)
+    #else
+      addSubview(view, positioned: .below, relativeTo: nil)
+    #endif
   }
 }

@@ -130,4 +130,37 @@ struct RichChapterLayoutTests {
     }
     #expect(Set(boxes).count == 2)
   }
+
+  @Test("should lay each panel of a continuous chapter out as one box with both its ends")
+  func shouldJoinPanels() throws {
+    let storage = NSTextContentStorage()
+    let manager = NSTextLayoutManager()
+    let container = NSTextContainer(size: CGSize(width: 360, height: 0))
+    let viewport = Viewport(bounds: CGRect(x: 0, y: 0, width: 360, height: 10_000))
+    container.lineFragmentPadding = 0
+    manager.textContainer = container
+    manager.textViewportLayoutController.delegate = viewport
+    storage.addTextLayoutManager(manager)
+    storage.attributedString = build(try rich()).text
+    manager.textViewportLayoutController.layoutViewport()
+
+    let stretches = PanelStretch.laidOut(in: manager)
+
+    #expect(stretches.count == 4)
+    #expect(Set(stretches.map { ObjectIdentifier($0.box) }).count == 4)
+    for stretch in stretches { #expect(stretch.hasTop && stretch.hasBottom && stretch.frame.width == 360 && stretch.frame.height > 40) }
+    #expect(zip(stretches, stretches.dropFirst()).allSatisfy { $0.frame.maxY < $1.frame.minY })
+  }
+
+  private final class Viewport: NSObject, NSTextViewportLayoutControllerDelegate {
+    private let bounds: CGRect
+
+    init(bounds: CGRect) {
+      self.bounds = bounds
+    }
+
+    func viewportBounds(for controller: NSTextViewportLayoutController) -> CGRect { bounds }
+
+    func textViewportLayoutController(_ controller: NSTextViewportLayoutController, configureRenderingSurfaceFor fragment: NSTextLayoutFragment) {}
+  }
 }
