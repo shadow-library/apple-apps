@@ -14,8 +14,8 @@ public struct NovelImageList: ReadModel {
 
   public var cover: ImageRecord? { images.first { $0.role == .known(.cover) } }
 
-  public func portraits(of entity: String) -> [ImageRecord] {
-    images.filter { $0.role == .known(.character) && $0.entity == entity }
+  public func pictures(of entity: String) -> [ImageRecord] {
+    images.filter { $0.isPicture(of: entity) }
   }
 
   public func scenes(of chapter: Int) -> [ImageRecord] {

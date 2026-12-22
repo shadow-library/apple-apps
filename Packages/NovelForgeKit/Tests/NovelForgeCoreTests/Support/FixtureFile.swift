@@ -3,8 +3,10 @@ import ShadowText
 
 enum FixtureFile {
   static func data(_ path: String) throws -> Data {
-    try Data(contentsOf: packageRoot.appendingPathComponent("Fixtures").appendingPathComponent(path))
+    try Data(contentsOf: url(path))
   }
+
+  static func url(_ path: String) -> URL { packageRoot.appendingPathComponent("Fixtures").appendingPathComponent(path) }
 
   static func decode<Value: Decodable>(_ type: Value.Type = Value.self, from path: String) throws -> Value {
     try JSONDecoder().decode(type, from: data(path))

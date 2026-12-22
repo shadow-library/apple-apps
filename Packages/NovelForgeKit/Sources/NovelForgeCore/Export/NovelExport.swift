@@ -15,11 +15,11 @@ public enum NovelExport {
     let info = try exportNovel(novel, in: transaction)
     var chapters = try finalChapters(of: novel, in: transaction)
     if !chapters.contains(where: { !$0.content.jsTrim().isEmpty }) { chapters = try draftChapters(of: novel, in: transaction) }
-    let characters = try storeCall { () throws(StoreError) in try EntityRecord.listing(novel: novel, in: transaction) }
+    let entities = try storeCall { () throws(StoreError) in try EntityRecord.listing(novel: novel, in: transaction) }
     let images = try storeCall { () throws(StoreError) in try ImageRecord.listing(novel: novel, in: transaction) }
     return PackageSource(
       novel: info, chapters: chapters,
-      characters: characters.entries.filter { !$0.isRemoved }.map(\.record).filter { $0.type == .known(.character) && $0.wikiVisibility != .known(.hidden) },
+      entities: entities.entries.filter { !$0.isRemoved }.map(\.record).filter { $0.wikiVisibility != .known(.hidden) },
       images: images.entries.filter { !$0.isRemoved }.map(\.record))
   }
 
@@ -70,7 +70,8 @@ public enum NovelExport {
 public struct PackageSource: Sendable {
   public let novel: ExportNovel
   public let chapters: [ExportChapter]
-  public let characters: [EntityRecord]
+  /// The story bible entries a reader may see; hidden ones stay out with their pictures.
+  public let entities: [EntityRecord]
   public let images: [ImageRecord]
 }
 

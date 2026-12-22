@@ -83,14 +83,29 @@ struct NovelForgeUITestScenarioTests {
     #expect(rows.map(\.stage) == [.drafted, .planned])
   }
 
+  @Test("should seed the pictures of a library on disk, one placed in its chapter")
+  func shouldSeedThePictures() async throws {
+    let store = try await Self.seeded(.richNovel)
+    let novel = try #require(NovelForgeUITestScenario.richNovel.novel)
+    let images = try await store.read { transaction in try NovelImageList.load(novel, in: transaction) }.images
+    #expect(images.count == 6)
+    #expect(images.count { $0.role == .known(.reference) } == 3)
+  }
+
   private static func seeded(_ scenario: NovelForgeUITestScenario, clock: Date = Date()) async throws -> VaultStore {
-    let store = try NovelForgeStore.openInMemory(wallClock: { clock })
+    let store = try scenario == .richNovel ? NovelForgeStore.open(at: diskLocation(), wallClock: { clock }) : NovelForgeStore.openInMemory(wallClock: { clock })
     try await scenario.seed(store)
     return store
   }
 
-  /// One line of canonical JSON per entity: kind, key and the field values, appended item or revision bodies. Every HLC and the revision ids, which the
-  /// store draws at random, are left out, so the lines are the same whenever the seed runs; revisions are listed by generation.
+  private static func diskLocation() throws -> URL {
+    let directory = FileManager.default.temporaryDirectory.appending(path: "nf-scenario-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    return directory.appending(path: "main.sqlite")
+  }
+
+  /// One line of canonical JSON per entity: kind, key and the field values, appended item or revision bodies. Every HLC, the revision ids and the blob ids,
+  /// which the store draws at random, are left out, so the lines are the same whenever the seed runs; revisions are listed by generation.
   private static func lines(of store: VaultStore) async throws -> [String] {
     let schemas = store.registry.schemas.filter { !$0.kind.rawValue.hasPrefix("_") }.sorted { $0.kind.rawValue < $1.kind.rawValue }
     return try await store.read { transaction in
@@ -98,7 +113,11 @@ struct NovelForgeUITestScenarioTests {
         try transaction.states(ofKind: schema.kind, scope: .vault).sorted { $0.ref < $1.ref }.map { ref, state in
           var line: [String: JSONValue] = ["kind": .string(ref.kind.rawValue), "key": .string(ref.key.rawValue)]
           line.merge(content(of: state)) { first, _ in first }
-          return String(decoding: CanonicalJSON.encode(.object(line)), as: UTF8.self)
+          if ref.kind == NovelForgeKind.image.entityKind, case .object(var fields)? = line["fields"] {
+            fields[ImageField.blob.rawValue] = nil
+            line["fields"] = .object(fields)
+          }
+          return String(decoding: CanonicalJSON.encode(.object(line)), as: UTF8.self).replacing(/"draft":"v:[0-9a-f]+"/, with: "\"draft\":null")
         }
       }
     }

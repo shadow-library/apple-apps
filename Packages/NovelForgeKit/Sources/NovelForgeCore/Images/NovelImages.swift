@@ -5,7 +5,7 @@ import ShadowSync
 
 public enum ImageSlot: Sendable, Equatable {
   case cover
-  case character(entity: String)
+  case entity(String)
   case scene(chapter: Int)
 }
 
@@ -19,7 +19,7 @@ public struct NovelImage: Sendable, Equatable {
   }
 }
 
-/// A novel's cover, character portraits and scene images: each one a blob of the main store and an `nf_image` record naming it.
+/// A novel's cover, scene images and the pictures of its story bible entries: each one a blob of the main store and an `nf_image` record naming it.
 public struct NovelImages: Sendable {
   public static let maximumBytes = 16 * 1024 * 1024
 
@@ -37,6 +37,11 @@ public struct NovelImages: Sendable {
 
   @discardableResult
   public func put(_ data: Data, in slot: ImageSlot, of novel: UUID, caption: String? = nil) async throws(ImageError) -> ImageRecord {
+    try await put(data, in: slot, of: novel, caption: caption, key: UUID().uuidString.lowercased())
+  }
+
+  @discardableResult
+  func put(_ data: Data, in slot: ImageSlot, of novel: UUID, caption: String?, key: String) async throws(ImageError) -> ImageRecord {
     guard let type = ImageContentType(sniffing: data) else { throw .unsupportedFormat }
     guard data.count <= Self.maximumBytes else { throw .tooLarge(bytes: data.count, limit: Self.maximumBytes) }
     try await check(slot, of: novel)
@@ -47,7 +52,17 @@ public struct NovelImages: Sendable {
       throw .blob(error)
     }
     do {
-      return try await store.write { transaction in try Self.write(id, type: type, byteCount: data.count, slot: slot, novel: novel, caption: caption, in: &transaction) }
+      return try await store.write { transaction in try Self.write(id, type: type, byteCount: data.count, slot: slot, novel: novel, key: key, caption: caption, in: &transaction) }
+    } catch {
+      throw .store(error)
+    }
+  }
+
+  public func setCaption(_ caption: String?, of image: ImageRecord) async throws(ImageError) {
+    var edit = ImageEdit()
+    edit.caption = .set(caption)
+    do {
+      try await store.write { [edit] transaction in _ = try ImageRecord.edit(novel: image.key.novel, image: image.image, edit, in: &transaction) }
     } catch {
       throw .store(error)
     }
@@ -86,10 +101,7 @@ public struct NovelImages: Sendable {
         guard case .readable(let entry) = try NovelRecord.read(id: novel, in: transaction), !entry.isRemoved else { throw ImageError.novelNotFound(novel) }
         switch slot {
         case .cover: break
-        case .character(let entity):
-          guard case .readable(let found) = try EntityRecord.read(novel: novel, entity: entity, in: transaction), !found.isRemoved else {
-            throw ImageError.characterNotFound(entity)
-          }
+        case .entity(let entity): _ = try Self.role(of: entity, novel: novel, in: transaction)
         case .scene(let chapter):
           guard chapter >= 1 else { throw ImageError.chapterOutOfRange(chapter) }
         }
@@ -101,26 +113,31 @@ public struct NovelImages: Sendable {
   }
 
   private static func write(
-    _ id: BlobID, type: ImageContentType, byteCount: Int, slot: ImageSlot, novel: UUID, caption: String?, in transaction: inout WriteTransaction
+    _ id: BlobID, type: ImageContentType, byteCount: Int, slot: ImageSlot, novel: UUID, key: String, caption: String?, in transaction: inout WriteTransaction
   ) throws -> ImageRecord {
     let record: ImageRecord
     switch slot {
     case .cover:
       record = ImageRecord(
         novel: novel, image: ImageRecord.coverKey, role: .known(.cover), blob: id.description, contentType: type.rawValue, byteCount: byteCount, caption: caption)
-    case .character(let entity):
-      let position = try nextPosition(in: novel, transaction: transaction) { $0.role == .known(.character) && $0.entity == entity }
+    case .entity(let entity):
+      let position = try nextPosition(in: novel, transaction: transaction) { $0.isPicture(of: entity) }
       record = ImageRecord(
-        novel: novel, image: UUID().uuidString.lowercased(), role: .known(.character), entity: entity, blob: id.description, contentType: type.rawValue,
+        novel: novel, image: key, role: .known(try role(of: entity, novel: novel, in: transaction)), entity: entity, blob: id.description, contentType: type.rawValue,
         byteCount: byteCount, caption: caption, position: position)
     case .scene(let chapter):
       let position = try nextPosition(in: novel, transaction: transaction) { $0.role == .known(.scene) && $0.chapter == chapter }
       record = ImageRecord(
-        novel: novel, image: UUID().uuidString.lowercased(), role: .known(.scene), chapter: chapter, blob: id.description, contentType: type.rawValue,
+        novel: novel, image: key, role: .known(.scene), chapter: chapter, blob: id.description, contentType: type.rawValue,
         byteCount: byteCount, caption: caption, position: position)
     }
     _ = try record.create(in: &transaction)
     return record
+  }
+
+  private static func role<Transaction: StateReading & ~Copyable>(of entity: String, novel: UUID, in transaction: borrowing Transaction) throws -> ImageRole {
+    guard case .readable(let found) = try EntityRecord.read(novel: novel, entity: entity, in: transaction), !found.isRemoved else { throw ImageError.entityNotFound(entity) }
+    return found.record.type == .known(.character) ? .character : .reference
   }
 
   private static func nextPosition(in novel: UUID, transaction: borrowing WriteTransaction, where matches: (ImageRecord) -> Bool) throws -> Int {
@@ -137,8 +154,9 @@ public struct NovelImages: Sendable {
     switch record.role {
     case .known(.cover): 0
     case .known(.character): 1
-    case .known(.scene): 2
-    case .unknown: 3
+    case .known(.reference): 2
+    case .known(.scene): 3
+    case .unknown: 4
     }
   }
 }

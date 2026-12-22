@@ -34,8 +34,8 @@ struct ReadingPackageTests {
       let store = try await store(in: directory)
       let images = try NovelImages(store: store)
       try await images.put(ImageFixtures.png, in: .cover, of: novel)
-      try await images.put(ImageFixtures.jpeg, in: .character(entity: "aria"), of: novel, caption: "Young")
-      try await images.put(ImageFixtures.gif, in: .character(entity: "aria"), of: novel, caption: "Older")
+      try await images.put(ImageFixtures.jpeg, in: .entity("aria"), of: novel, caption: "Young")
+      try await images.put(ImageFixtures.gif, in: .entity("aria"), of: novel, caption: "Older")
       try await images.put(ImageFixtures.png, in: .scene(chapter: 2), of: novel, caption: "The fire")
 
       let package = try await store.exportPackage(novel: novel, at: date)
@@ -65,7 +65,7 @@ struct ReadingPackageTests {
   @Test func shouldKeepAHiddenCharactersPortraitOutOfTheReadersCopy() async throws {
     try await withDirectory { directory in
       let store = try await store(in: directory)
-      try await NovelImages(store: store).put(ImageFixtures.png, in: .character(entity: "veil"), of: novel)
+      try await NovelImages(store: store).put(ImageFixtures.png, in: .entity("veil"), of: novel)
       let package = try await store.exportPackage(novel: novel, at: date)
       let manifest = try JSONDecoder().decode(ReadingManifest.self, from: Data(package.manifest.utf8))
       #expect(manifest.characters.isEmpty)
@@ -97,7 +97,7 @@ struct ReadingPackageTests {
       #expect(held.count == 1)
       #expect(held.first?.record.contentType == "image/jpeg")
       await #expect(throws: ImageError.unsupportedFormat) { try await images.put(Data("text".utf8), in: .cover, of: novel) }
-      await #expect(throws: ImageError.characterNotFound("nobody")) { try await images.put(ImageFixtures.png, in: .character(entity: "nobody"), of: novel) }
+      await #expect(throws: ImageError.entityNotFound("nobody")) { try await images.put(ImageFixtures.png, in: .entity("nobody"), of: novel) }
       await #expect(throws: ImageError.chapterOutOfRange(0)) { try await images.put(ImageFixtures.png, in: .scene(chapter: 0), of: novel) }
       let stranger = UUID()
       await #expect(throws: ImageError.novelNotFound(stranger)) { try await images.put(ImageFixtures.png, in: .cover, of: stranger) }
