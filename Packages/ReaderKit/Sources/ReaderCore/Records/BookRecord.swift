@@ -18,11 +18,12 @@ public struct BookRecord: KeyedReaderRecord, RemovableReaderRecord {
   public var revision: String?
   public var plannedChapters: Int?
   public var chapters: [ChapterID]
+  public var gallery: [GalleryEntry]
 
   public init(
     novel: NovelID, title: String, author: String? = nil, language: String? = nil, contentKind: ReaderChoice<WorkKind> = .known(.text),
     direction: ReaderChoice<TextDirection>? = nil, publicationStatus: ReaderChoice<PublicationStatus>? = nil, revision: String? = nil, plannedChapters: Int? = nil,
-    chapters: [ChapterID]
+    chapters: [ChapterID], gallery: [GalleryEntry] = []
   ) {
     self.novel = novel
     self.title = title
@@ -34,6 +35,7 @@ public struct BookRecord: KeyedReaderRecord, RemovableReaderRecord {
     self.revision = revision
     self.plannedChapters = plannedChapters
     self.chapters = chapters
+    self.gallery = gallery
   }
 
   public init(key: ReaderKey, reading reader: ReaderMemberReader<BookField>) throws(ReaderUnreadable) {
@@ -43,7 +45,8 @@ public struct BookRecord: KeyedReaderRecord, RemovableReaderRecord {
     self.init(
       novel: novel, title: try reader.required(.title), author: try reader.optional(.author), language: try reader.optional(.language),
       contentKind: try reader.required(.kind), direction: try reader.optional(.direction), publicationStatus: try reader.optional(.publicationStatus),
-      revision: try reader.optional(.revision), plannedChapters: try reader.optional(.plannedChapters, within: Counts.natural), chapters: chapters)
+      revision: try reader.optional(.revision), plannedChapters: try reader.optional(.plannedChapters, within: Counts.natural), chapters: chapters,
+      gallery: try reader.optional(.gallery) ?? [])
   }
 
   public var key: ReaderKey { .book(novel) }
@@ -59,6 +62,7 @@ public struct BookRecord: KeyedReaderRecord, RemovableReaderRecord {
     members.put(.revision, revision)
     members.put(.plannedChapters, plannedChapters)
     members.put(.chapters, chapters)
+    members.put(.gallery, gallery.isEmpty ? nil : gallery)
     return members
   }
 }

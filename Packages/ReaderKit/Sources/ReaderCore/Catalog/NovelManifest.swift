@@ -5,6 +5,7 @@ public enum CatalogImageRole: Hashable, Sendable {
   case cover
   case character
   case scene
+  case reference
   case unknown(String)
 
   public init(rawValue: String) {
@@ -12,6 +13,7 @@ public enum CatalogImageRole: Hashable, Sendable {
     case "cover": self = .cover
     case "character": self = .character
     case "scene": self = .scene
+    case "reference": self = .reference
     default: self = .unknown(rawValue)
     }
   }
@@ -21,6 +23,7 @@ public enum CatalogImageRole: Hashable, Sendable {
     case .cover: "cover"
     case .character: "character"
     case .scene: "scene"
+    case .reference: "reference"
     case .unknown(let value): value
     }
   }
@@ -116,18 +119,25 @@ public struct NovelManifest: Codable, Equatable, Sendable {
     public let sha256: ContentDigest
     public let bytes: Int?
     public let path: CatalogPath
+    /// The path chapter text names the image by, inside the source's folder.
+    public let file: String?
+    public let caption: String?
 
-    public init(id: String, role: CatalogImageRole, chapter: ChapterID? = nil, sha256: ContentDigest, bytes: Int? = nil, path: CatalogPath) {
+    public init(
+      id: String, role: CatalogImageRole, chapter: ChapterID? = nil, sha256: ContentDigest, bytes: Int? = nil, path: CatalogPath, file: String? = nil, caption: String? = nil
+    ) {
       self.id = id
       self.role = role
       self.chapter = chapter
       self.sha256 = sha256
       self.bytes = bytes
       self.path = path
+      self.file = file
+      self.caption = caption
     }
 
     private enum CodingKeys: String, CodingKey {
-      case id, role, chapter, sha256, bytes, path
+      case id, role, chapter, sha256, bytes, path, file, caption
     }
 
     public init(from decoder: any Decoder) throws {
@@ -138,6 +148,8 @@ public struct NovelManifest: Codable, Equatable, Sendable {
       sha256 = try container.digest(.sha256)
       bytes = try container.optionalCount(.bytes, maximum: CatalogLimits.imageBytes)
       path = try container.decode(CatalogPath.self, forKey: .path)
+      file = try container.optionalRawValue(.file, maximumBytes: CatalogLimits.pathBytes)
+      caption = try container.optionalText(.caption, maximumBytes: CatalogLimits.textBytes)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -148,9 +160,51 @@ public struct NovelManifest: Codable, Equatable, Sendable {
       try container.encode(sha256.hex, forKey: .sha256)
       try container.encodeIfPresent(bytes, forKey: .bytes)
       try container.encode(path, forKey: .path)
+      try container.encodeIfPresent(file, forKey: .file)
+      try container.encodeIfPresent(caption, forKey: .caption)
     }
 
-    public var file: CatalogFile { CatalogFile(path: path, bytes: bytes, sha256: sha256, maximumBytes: CatalogLimits.imageBytes) }
+    public var download: CatalogFile { CatalogFile(path: path, bytes: bytes, sha256: sha256, maximumBytes: CatalogLimits.imageBytes) }
+  }
+
+  /// Someone or something the images show, naming them by their ids.
+  public struct GalleryEntry: Codable, Equatable, Sendable {
+    public let kind: String
+    public let name: String
+    public let description: String?
+    public let firstChapter: ChapterID?
+    public let images: [String]
+
+    public init(kind: String, name: String, description: String? = nil, firstChapter: ChapterID? = nil, images: [String]) {
+      self.kind = kind
+      self.name = name
+      self.description = description
+      self.firstChapter = firstChapter
+      self.images = images
+    }
+
+    private enum CodingKeys: String, CodingKey {
+      case kind, name, description, firstChapter, images
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try decoder.container(keyedBy: CodingKeys.self)
+      kind = try container.rawValue(.kind, maximumBytes: CatalogLimits.tagBytes)
+      guard let name = try container.optionalText(.name, maximumBytes: CatalogLimits.textBytes) else { throw ContractViolation(reason: "a gallery entry has no name") }
+      self.name = name
+      description = try container.optionalText(.description, maximumBytes: CatalogLimits.descriptionBytes, multiline: true)
+      firstChapter = try container.optionalChapterID(.firstChapter)
+      images = try container.decode([String].self, forKey: .images)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode(kind, forKey: .kind)
+      try container.encode(name, forKey: .name)
+      try container.encodeIfPresent(description, forKey: .description)
+      try container.encodeIfPresent(firstChapter?.text, forKey: .firstChapter)
+      try container.encode(images, forKey: .images)
+    }
   }
 
   public let id: NovelID
@@ -159,18 +213,22 @@ public struct NovelManifest: Codable, Equatable, Sendable {
   public let bundle: Bundle?
   public let chapters: [Chapter]
   public let images: [Image]
+  public let gallery: [GalleryEntry]
 
-  public init(id: NovelID, revision: String, status: ReadingStatus? = nil, bundle: Bundle? = nil, chapters: [Chapter], images: [Image] = []) {
+  public init(
+    id: NovelID, revision: String, status: ReadingStatus? = nil, bundle: Bundle? = nil, chapters: [Chapter], images: [Image] = [], gallery: [GalleryEntry] = []
+  ) {
     self.id = id
     self.revision = revision
     self.status = status
     self.bundle = bundle
     self.chapters = chapters
     self.images = images
+    self.gallery = gallery
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, revision, status, bundle, chapters, images
+    case id, revision, status, bundle, chapters, images, gallery
   }
 
   public init(from decoder: any Decoder) throws {
@@ -184,6 +242,10 @@ public struct NovelManifest: Codable, Equatable, Sendable {
     guard Set(chapters.map(\.id)).count == chapters.count else { throw ContractViolation(reason: "a chapter id is listed twice") }
     images = try container.decodeIfPresent([Image].self, forKey: .images) ?? []
     guard images.count <= CatalogLimits.imagesPerNovel else { throw ContractViolation(reason: "it lists more than \(CatalogLimits.imagesPerNovel) images") }
+    gallery = try container.decodeIfPresent([GalleryEntry].self, forKey: .gallery) ?? []
+    guard gallery.count <= CatalogLimits.imagesPerNovel, gallery.reduce(0, { $0 + $1.images.count }) <= CatalogLimits.imagesPerNovel else {
+      throw ContractViolation(reason: "its gallery names more than \(CatalogLimits.imagesPerNovel) images")
+    }
   }
 
   public func encode(to encoder: any Encoder) throws {
@@ -194,6 +256,7 @@ public struct NovelManifest: Codable, Equatable, Sendable {
     try container.encodeIfPresent(bundle, forKey: .bundle)
     try container.encode(chapters, forKey: .chapters)
     try container.encode(images, forKey: .images)
+    if !gallery.isEmpty { try container.encode(gallery, forKey: .gallery) }
   }
 
   public static func decode(_ data: Data, expecting novel: NovelID? = nil) throws(CatalogError) -> NovelManifest {

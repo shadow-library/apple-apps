@@ -136,6 +136,7 @@ private struct PackageAssembly {
     let chapters = try chapters(of: manifest)
     var warnings = [ImportWarning]()
     let images = try images(of: manifest, chapters: Set(chapters.map(\.number)), warnings: &warnings)
+    let gallery = gallery(of: manifest)
     let unverified = chapters.count { !$0.isVerified }
     if chapters.contains(where: { $0.sourceID == nil }) { warnings.insert(.usesNumberIdentity, at: 0) }
     if unverified > 0 { warnings.append(.unverifiedChapters(count: unverified)) }
@@ -144,7 +145,7 @@ private struct PackageAssembly {
       language: try text(manifest.novel.language, .language), summary: try text(manifest.novel.description, .summary), tags: try tags(of: manifest),
       contentKind: ReaderChoice(rawValue: manifest.novel.effectiveKind.rawValue), direction: manifest.novel.direction.map { ReaderChoice(rawValue: $0.rawValue) },
       publicationStatus: manifest.novel.status.map { ReaderChoice(rawValue: $0.rawValue) }, plannedChapters: manifest.novel.plannedChapters.flatMap { $0 >= 0 ? $0 : nil },
-      chapters: chapters, images: images, warnings: warnings)
+      chapters: chapters, images: images, gallery: gallery, warnings: warnings)
   }
 
   mutating func contents(of entry: ZipArchive.Entry, maximumBytes: Int, bound: ImportBound) throws(ReaderImportError) -> Data {
@@ -209,19 +210,54 @@ private struct PackageAssembly {
     if let cover = manifest.cover { listed.append((.cover, cover, nil, nil, 0)) }
     let pictures = manifest.characters.flatMap { character in character.images.map { (picture: $0, name: character.name) } }
     for (position, item) in pictures.enumerated() { listed.append((.character, item.picture.file, nil, item.picture.caption ?? item.name, position)) }
+    let references = (manifest.references ?? []).flatMap(\.images)
+    for (position, picture) in references.enumerated() { listed.append((.reference, picture.file, nil, picture.caption, position)) }
     for (position, scene) in manifest.scenes.enumerated() { listed.append((.scene, scene.file, chapters.contains(scene.chapter) ? scene.chapter : nil, scene.caption, position)) }
     guard listed.count <= limits.images else { throw .tooLarge(.images) }
 
     var images = [PackageImage]()
-    var held = Set<String>()
+    var held = [String: Int]()
     for item in listed {
       let caption = try text(item.caption, .caption)
       guard case .image(let type, let digest, let data) = try read(item.file, warnings: &warnings) else { continue }
-      guard held.insert("\(item.role.rawValue)/\(digest.hex)").inserted else { continue }
+      let key = "\(item.role.rawValue)/\(digest.hex)"
+      if let index = held[key] {
+        let first = images[index]
+        guard first.file != item.file, !first.aliases.contains(item.file) else { continue }
+        images[index] = PackageImage(
+          role: first.role, file: first.file, aliases: first.aliases + [item.file], chapterNumber: first.chapterNumber, caption: first.caption, position: first.position,
+          type: type, sha256: digest, data: data)
+        continue
+      }
+      held[key] = images.count
       images.append(
         PackageImage(role: item.role, file: item.file, chapterNumber: item.chapter, caption: caption, position: item.position, type: type, sha256: digest, data: data))
     }
     return images
+  }
+
+  private func gallery(of manifest: ReadingManifest) -> [GalleryEntry] {
+    let characters = manifest.characters.map { entry(.known(.character), name: $0.name, description: $0.appearance, firstChapter: $0.firstChapter, pictures: $0.images) }
+    let references = (manifest.references ?? []).map {
+      entry(ReaderChoice(rawValue: $0.kind.rawValue), name: $0.name, description: $0.description, firstChapter: $0.firstChapter, pictures: $0.images)
+    }
+    return (characters + references).compactMap { $0 }
+  }
+
+  /// Cut rather than refused: a package written before these texts were read must still import.
+  private func entry(_ kind: ReaderChoice<GalleryKind>, name: String, description: String?, firstChapter: Int?, pictures: [ReadingManifest.Picture]) -> GalleryEntry? {
+    let shown = pictures.compactMap { picture -> GalleryPicture? in
+      guard case .image(_, let digest, _) = imageReads[picture.file] else { return nil }
+      return GalleryPicture(sha256: digest, caption: clipped(picture.caption, .caption))
+    }
+    guard let name = clipped(name, .galleryName), !shown.isEmpty else { return nil }
+    return GalleryEntry(
+      kind: kind, name: name, description: clipped(description, .galleryDescription), firstChapter: firstChapter.flatMap { $0 >= 0 ? $0 : nil }, pictures: shown)
+  }
+
+  private func clipped(_ value: String?, _ field: ImportText) -> String? {
+    guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+    return String(trimmed.prefix(limits.characters(of: field)))
   }
 
   private mutating func read(_ file: String, warnings: inout [ImportWarning]) throws(ReaderImportError) -> ImageRead {
@@ -252,7 +288,8 @@ private struct PackageAssembly {
     }
     return ReadingHash.revision(
       title: manifest.novel.title, author: manifest.novel.author, language: manifest.novel.language, status: manifest.novel.status,
-      description: manifest.novel.description, tags: manifest.novel.tags, chapters: listed, assets: images.map { ReadingAsset(file: $0.file, sha256: $0.sha256.hex) })
+      description: manifest.novel.description, tags: manifest.novel.tags, chapters: listed, assets: images.map { ReadingAsset(file: $0.file, sha256: $0.sha256.hex) },
+      pictures: manifest.pictureTexts)
   }
 
   private func tags(of manifest: ReadingManifest) throws(ReaderImportError) -> [String] {

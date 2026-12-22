@@ -1,4 +1,5 @@
 import Foundation
+import ShadowReading
 import ShadowStore
 import Testing
 
@@ -80,7 +81,7 @@ struct UpdateEngineTests {
       try await harness.followAndDownload(Self.first)
       let novel = try Fixture.novel(Self.first.id)
       let chapter = try Fixture.chapter("chapter-1")
-      let document = try MarkdownParser().parse(Self.first.chapters[0].text)
+      let document = try MarkdownParser().chapter(Self.first.chapters[0].text)
       let anchor = ReadingAnchor(chapter: chapter, paragraphIndex: 2, in: document)
       let progress = ReadingProgressRecord(
         novel: novel, device: Fixture.device, position: anchor.position, furthest: FurthestPosition(chapter: chapter, fraction: anchor.fraction),

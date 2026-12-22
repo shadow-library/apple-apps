@@ -32,13 +32,18 @@ enum UpdatePackage {
     for planned in blueprint.images {
       switch planned.source {
       case .kept(let record, let type):
-        images.append(PackageImage(keeping: record, role: planned.role, type: type, chapterNumber: planned.chapterNumber, position: planned.position))
+        images.append(
+          PackageImage(
+            keeping: record, role: planned.role, name: planned.listed.file, type: type, chapterNumber: planned.chapterNumber,
+            caption: caption(planned.listed, planner) ?? record.caption,
+            position: planned.position))
       case .local(let record, _):
         let url = try url(of: record.sha256, in: covers)
         guard let type = try sniff(url) else { throw .downloadUnreadable }
         images.append(
           PackageImage(
-            staging: url, byteCount: try size(of: url), role: planned.role, name: record.sha256.hex, chapterNumber: planned.chapterNumber, caption: record.caption,
+            staging: url, byteCount: try size(of: url), role: planned.role, name: planned.listed.file ?? record.sha256.hex, chapterNumber: planned.chapterNumber,
+            caption: caption(planned.listed, planner) ?? record.caption,
             position: planned.position, type: type, sha256: record.sha256))
       case .fetched(let listed):
         let url = try url(of: listed.sha256, in: files)
@@ -48,7 +53,8 @@ enum UpdatePackage {
         }
         images.append(
           PackageImage(
-            staging: url, byteCount: try size(of: url), role: planned.role, name: listed.path.text, chapterNumber: planned.chapterNumber, caption: nil,
+            staging: url, byteCount: try size(of: url), role: planned.role, name: listed.file ?? listed.path.text, chapterNumber: planned.chapterNumber,
+            caption: caption(listed, planner),
             position: planned.position, type: type, sha256: listed.sha256))
       }
     }
@@ -56,8 +62,24 @@ enum UpdatePackage {
     let package = ReadingPackage(
       novel: manifest.id, revision: manifest.revision, title: metadata.title, author: metadata.author, language: metadata.language, tags: metadata.tags,
       contentKind: metadata.contentKind, direction: metadata.direction, publicationStatus: metadata.publicationStatus, plannedChapters: metadata.plannedChapters,
-      chapters: chapters, images: images)
+      chapters: chapters, images: images, gallery: gallery(of: manifest, planner: planner))
     return Built(package: package, skipped: skipped)
+  }
+
+  private static func caption(_ listed: NovelManifest.Image, _ planner: UpdatePlanner) -> String? {
+    listed.caption.map { planner.trimmed($0, .caption) }
+  }
+
+  private static func gallery(of manifest: NovelManifest, planner: UpdatePlanner) -> [GalleryEntry] {
+    let listed = Dictionary(manifest.images.map { ($0.id, $0) }) { first, _ in first }
+    let numbers = Dictionary(manifest.chapters.map { ($0.id, $0.number) }) { first, _ in first }
+    return manifest.gallery.prefix(planner.limits.images).compactMap { entry in
+      let pictures = entry.images.compactMap { id in listed[id].map { GalleryPicture(sha256: $0.sha256, caption: caption($0, planner)) } }
+      guard !pictures.isEmpty else { return nil }
+      return GalleryEntry(
+        kind: ReaderChoice(rawValue: entry.kind), name: planner.trimmed(entry.name, .galleryName),
+        description: entry.description.map { planner.trimmed($0, .galleryDescription) }, firstChapter: entry.firstChapter.flatMap { numbers[$0] }, pictures: pictures)
+    }
   }
 
   /// Reads only the first bytes, which name the type.

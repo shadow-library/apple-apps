@@ -136,7 +136,8 @@ public struct ContentImporter: Sendable {
           let image = package.images[plan.index]
           let record = BookImageRecord(
             novel: novel, role: .known(image.role), sha256: image.sha256, chapter: image.chapterNumber.flatMap { numbered[$0] }, blob: blob,
-            contentType: image.type.rawValue, byteCount: image.byteCount, caption: image.caption, position: image.position)
+            contentType: image.type.rawValue, byteCount: image.byteCount, caption: image.caption, position: image.position,
+            files: [image.file] + image.aliases)
           try record.save(in: &transaction)
           if plan.existing?.isRemoved == true { try BookImageRecord.restore(record.ref, in: &transaction) }
         }
@@ -146,7 +147,8 @@ public struct ContentImporter: Sendable {
         }
         let book = BookRecord(
           novel: novel, title: package.title, author: package.author, language: package.language, contentKind: package.contentKind, direction: package.direction,
-          publicationStatus: package.publicationStatus, revision: package.revision, plannedChapters: package.plannedChapters, chapters: preview.chapters.map(\.chapter))
+          publicationStatus: package.publicationStatus, revision: package.revision, plannedChapters: package.plannedChapters, chapters: preview.chapters.map(\.chapter),
+          gallery: package.gallery)
         try book.save(in: &transaction)
         if preview.basis.book?.isRemoved == true { try BookRecord.restore(book.ref, in: &transaction) }
       }

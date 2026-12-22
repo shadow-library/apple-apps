@@ -94,6 +94,7 @@ public enum BookField: String, ReaderField {
   case revision
   case plannedChapters = "planned_chapters"
   case chapters
+  case gallery
 }
 
 public enum ChapterField: String, ReaderField {
@@ -113,4 +114,18 @@ public enum BookImageField: String, ReaderField {
   case byteCount = "byte_count"
   case caption
   case position
+  case files
+}
+
+enum GalleryEntryField: String, ReaderField {
+  case kind
+  case name
+  case description
+  case firstChapter = "first_chapter"
+  case pictures
+}
+
+enum GalleryPictureField: String, ReaderField {
+  case sha256
+  case caption
 }

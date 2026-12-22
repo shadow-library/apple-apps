@@ -52,6 +52,8 @@ public struct PackageChapter: Sendable, Equatable {
 public struct PackageImage: Sendable, Equatable {
   public let role: BookImageRole
   public let file: String
+  /// Other listed paths whose bytes are this image's.
+  public let aliases: [String]
   public let chapterNumber: Int?
   public let caption: String?
   public let position: Int
@@ -61,9 +63,13 @@ public struct PackageImage: Sendable, Equatable {
   /// As on ``PackageChapter``: kept and staged images never leave the update engine, so their empty `data` is never read.
   let bytes: PackageBytes
 
-  public init(role: BookImageRole, file: String, chapterNumber: Int? = nil, caption: String? = nil, position: Int, type: BookImageType, sha256: ContentDigest, data: Data) {
+  public init(
+    role: BookImageRole, file: String, aliases: [String] = [], chapterNumber: Int? = nil, caption: String? = nil, position: Int, type: BookImageType, sha256: ContentDigest,
+    data: Data
+  ) {
     self.role = role
     self.file = file
+    self.aliases = aliases
     self.chapterNumber = chapterNumber
     self.caption = caption
     self.position = position
@@ -73,9 +79,11 @@ public struct PackageImage: Sendable, Equatable {
     bytes = .inline
   }
 
-  init(keeping record: BookImageRecord, role: BookImageRole, type: BookImageType, chapterNumber: Int?, position: Int) {
+  init(
+    keeping record: BookImageRecord, role: BookImageRole, name: String? = nil, type: BookImageType, chapterNumber: Int?, caption: String?, position: Int
+  ) {
     self.init(
-      role: role, file: record.sha256.hex, chapterNumber: chapterNumber, caption: record.caption, position: position, type: type, sha256: record.sha256,
+      role: role, file: name ?? record.files.first ?? record.sha256.hex, chapterNumber: chapterNumber, caption: caption, position: position, type: type, sha256: record.sha256,
       bytes: .kept(byteCount: record.byteCount))
   }
 
@@ -92,6 +100,7 @@ public struct PackageImage: Sendable, Equatable {
   ) {
     self.role = role
     self.file = file
+    aliases = []
     self.chapterNumber = chapterNumber
     self.caption = caption
     self.position = position
@@ -150,12 +159,13 @@ public struct ReadingPackage: Sendable, Equatable {
   public let plannedChapters: Int?
   public let chapters: [PackageChapter]
   public let images: [PackageImage]
+  public let gallery: [GalleryEntry]
   public let warnings: [ImportWarning]
 
   public init(
     novel: NovelID, revision: String, title: String, author: String? = nil, language: String? = nil, summary: String? = nil, tags: [String] = [],
     contentKind: ReaderChoice<WorkKind> = .known(.text), direction: ReaderChoice<TextDirection>? = nil, publicationStatus: ReaderChoice<PublicationStatus>? = nil,
-    plannedChapters: Int? = nil, chapters: [PackageChapter], images: [PackageImage] = [], warnings: [ImportWarning] = []
+    plannedChapters: Int? = nil, chapters: [PackageChapter], images: [PackageImage] = [], gallery: [GalleryEntry] = [], warnings: [ImportWarning] = []
   ) {
     self.novel = novel
     self.revision = revision
@@ -170,6 +180,7 @@ public struct ReadingPackage: Sendable, Equatable {
     self.plannedChapters = plannedChapters
     self.chapters = chapters.sorted { $0.number < $1.number }
     self.images = images
+    self.gallery = gallery
     self.warnings = warnings
   }
 
@@ -182,6 +193,8 @@ public struct ReadingPackage: Sendable, Equatable {
     guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw .invalidPackage("the novel has no title") }
     var texts: [(String?, ImportText)] = [(title, .title), (author, .author), (language, .language), (summary, .summary)]
     texts += tags.map { ($0, .tag) } + images.map { ($0.caption, .caption) } + chapters.map { ($0.title, .chapterTitle(number: $0.number)) }
+    guard gallery.count <= limits.images else { throw .invalidPackage("the package lists more reference images than a reading copy may") }
+    texts += gallery.flatMap { entry in [(entry.name, .galleryName), (entry.description, .galleryDescription)] + entry.pictures.map { ($0.caption, .caption) } }
     for (text, field) in texts where (text?.count ?? 0) > limits.characters(of: field) { throw .invalidPackage("a text is longer than a library keeps") }
     var numbers = Set<Int>()
     var ids = Set<ChapterID>()

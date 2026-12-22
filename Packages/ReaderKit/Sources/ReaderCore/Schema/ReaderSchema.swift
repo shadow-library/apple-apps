@@ -11,7 +11,7 @@ public enum ReaderSchema {
 }
 
 public enum ReaderContentSchema {
-  public static let version = 1
+  public static let version = 2
 
   public static let entities: [EntitySchema] = ReaderStoreKind.content.kinds.map(ReaderSchemaRules.schema(of:))
   public static let registry = SyncKernelSchema.registry(version: version, adding: entities)
