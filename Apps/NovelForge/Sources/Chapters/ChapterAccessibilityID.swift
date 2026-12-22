@@ -55,10 +55,18 @@ nonisolated enum ChapterAccessibilityID {
   static let editorUndo = "novelforge.chapters.editor.undo"
   static let editorLeaveConfirm = "novelforge.chapters.editor.leave-confirm"
   static let editorLeaveStay = "novelforge.chapters.editor.leave-stay"
+  static let editorPlaceImage = "novelforge.chapters.editor.place-image"
+  static let editorInsertMenu = "novelforge.chapters.editor.insert"
+  static let editorFormatBase = "novelforge.chapters.editor.format"
+  static let editorInsertBase = "novelforge.chapters.editor.insert-block"
   static let chapterRowBase = "novelforge.chapters.reader.chapter"
   static let volumeRowBase = "novelforge.chapters.reader.volume"
 
   static func checksKind(_ kind: String) -> String { "\(checksKindBase).row.\(normalized(kind))" }
+
+  static func editorFormat(_ format: String) -> String { "\(editorFormatBase).row.\(normalized(format))" }
+
+  static func editorInsert(_ format: String) -> String { "\(editorInsertBase).row.\(normalized(format))" }
 
   static func chapterRow(_ chapter: Int) -> String { "\(chapterRowBase).row.\(chapter)" }
 
@@ -139,6 +147,8 @@ nonisolated enum ChapterAccessibilityID {
     editorUndo,
     editorLeaveConfirm,
     editorLeaveStay,
+    editorPlaceImage,
+    editorInsertMenu,
   ]
 
   /// A chapter has at most one job line per job kind and review kind, so the two name its row.

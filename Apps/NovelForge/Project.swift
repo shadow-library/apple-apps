@@ -7,11 +7,11 @@ let project = Project.app(
   category: .productivity,
   dependencies: [
     .product(.novelForgeCore), .shared(.store), .shared(.ai), .shared(.jobs), .shared(.keychain), .shared(.networking), .shared(.designSystem), .shared(.text), .shared(.sync),
-    .shared(.syncRuntime), .shared(.syncCloudKit), .shared(.syncS3), .shared(.appShell),
+    .shared(.syncRuntime), .shared(.syncCloudKit), .shared(.syncS3), .shared(.appShell), .shared(.reading),
   ],
   testDependencies: [
     .product(.novelForgeCore), .shared(.store), .shared(.keychain), .shared(.testSupport), .shared(.text), .shared(.sync), .shared(.syncRuntime), .shared(.syncCloudKit),
-    .shared(.syncS3), .shared(.appShell),
+    .shared(.syncS3), .shared(.appShell), .shared(.reading),
   ],
   includesUITests: true,
   macUITests: true,

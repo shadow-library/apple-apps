@@ -18,7 +18,7 @@ enum ImageErrors {
   static func headline(code: String) -> String? {
     switch code {
     case "image.novel_not_found": String(localized: "This novel isn’t there any more.", table: "Images")
-    case "image.character_not_found": String(localized: "This character isn’t there any more.", table: "Images")
+    case "image.entity_not_found": String(localized: "This story bible entry isn’t there any more.", table: "Images")
     case "image.chapter_out_of_range": String(localized: "Pick a chapter from 1 up.", table: "Images")
     case "image.unsupported_format": String(localized: "Pick a PNG, JPEG, WebP, GIF or HEIC image.", table: "Images")
     case "image.too_large": String(localized: "That image is too large even after shrinking it.", table: "Images")

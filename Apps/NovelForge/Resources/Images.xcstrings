@@ -12,6 +12,16 @@
         }
       }
     },
+    "Add Image": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Image"
+          }
+        }
+      }
+    },
     "Add Portrait": {
       "extractionState": "manual",
       "localizations": {
@@ -30,6 +40,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add Scene Image"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Caption": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caption"
           }
         }
       }
@@ -78,6 +108,16 @@
         }
       }
     },
+    "Image": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image"
+          }
+        }
+      }
+    },
     "Images": {
       "extractionState": "manual",
       "localizations": {
@@ -89,6 +129,26 @@
         }
       }
     },
+    "In the text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the text"
+          }
+        }
+      }
+    },
+    "No caption": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No caption"
+          }
+        }
+      }
+    },
     "OK": {
       "extractionState": "manual",
       "localizations": {
@@ -96,6 +156,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "Optional": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional"
           }
         }
       }
@@ -122,6 +192,26 @@
         }
       }
     },
+    "Pick an image to place where you are writing. One you don’t place is shown at the start of the chapter.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick an image to place where you are writing. One you don’t place is shown at the start of the chapter."
+          }
+        }
+      }
+    },
+    "Place an Image": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place an Image"
+          }
+        }
+      }
+    },
     "Portraits": {
       "extractionState": "manual",
       "localizations": {
@@ -129,6 +219,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Portraits"
+          }
+        }
+      }
+    },
+    "Readers see the caption under the image.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Readers see the caption under the image."
+          }
+        }
+      }
+    },
+    "Readers see these in the novel’s gallery, with the name, the captions and the Appearance text. Notes never leave the project.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Readers see these in the novel’s gallery, with the name, the captions and the Appearance text. Notes never leave the project."
+          }
+        }
+      }
+    },
+    "Reference images": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reference images"
           }
         }
       }
@@ -155,13 +275,12 @@
         }
       }
     },
-    "Remove Portrait": {
-      "extractionState": "manual",
+    "Remove Image": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove Portrait"
+            "value": "Remove Image"
           }
         }
       }
@@ -173,6 +292,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Replace Cover"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "Scene Image…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scene Image…"
           }
         }
       }
@@ -232,13 +371,22 @@
         }
       }
     },
-    "This character isn’t there any more.": {
-      "extractionState": "manual",
+    "This entry is hidden from readers, so its images stay out of the reading copy.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This character isn’t there any more."
+            "value": "This entry is hidden from readers, so its images stay out of the reading copy."
+          }
+        }
+      }
+    },
+    "This image isn’t on this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This image isn’t on this device"
           }
         }
       }
@@ -250,6 +398,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This novel isn’t there any more."
+          }
+        }
+      }
+    },
+    "This story bible entry isn’t there any more.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This story bible entry isn’t there any more."
           }
         }
       }

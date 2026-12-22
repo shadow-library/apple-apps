@@ -2,6 +2,8 @@ import Foundation
 import NovelForgeCore
 import Observation
 import ShadowAppShell
+import ShadowReading
+import SwiftUI
 
 enum EditorStatus: Equatable {
   case idle
@@ -44,6 +46,7 @@ final class ChapterEditorModel {
 
   let chapter: Int
   var text: ChapterText
+  var selection: TextSelection?
   private(set) var status = EditorStatus.idle
   private(set) var theirs: ChapterContent.Draft?
   private(set) var base: String
@@ -72,7 +75,7 @@ final class ChapterEditorModel {
     saved = draft.editable
     held = draft.working != nil
     latest = draft
-    words = WordCount.words(in: draft.editable.body)
+    words = ReadingWords.count(in: draft.editable.body)
   }
 
   var isDirty: Bool { text != saved }
@@ -171,7 +174,7 @@ final class ChapterEditorModel {
   }
 
   func restore(_ replaced: ChapterText) {
-    text = replaced
+    replaceText(with: replaced)
     textChanged()
   }
 
@@ -183,7 +186,7 @@ final class ChapterEditorModel {
 
   func leave() {
     cancelAutosave()
-    text = saved
+    replaceText(with: saved)
     theirs = nil
     status = .idle
   }
@@ -227,6 +230,35 @@ final class ChapterEditorModel {
     cancelAutosave()
   }
 
+  func apply(_ format: ChapterFormat) {
+    guard isEditable else { return }
+    place(format.applied(to: text.body, over: selectedRange))
+  }
+
+  func insert(_ markdown: String) {
+    guard isEditable else { return }
+    place(ChapterFormat.inserting(markdown, into: text.body, at: selectedRange.upperBound))
+  }
+
+  private var selectedRange: Range<String.Index> {
+    let body = text.body
+    let end = body.endIndex..<body.endIndex
+    guard case .selection(let range) = selection?.indices, range.upperBound <= body.endIndex else { return end }
+    guard let lower = range.lowerBound.samePosition(in: body), let upper = range.upperBound.samePosition(in: body) else { return end }
+    return lower..<upper
+  }
+
+  private func place(_ formatted: FormattedText) {
+    text.body = formatted.text
+    selection = TextSelection(range: formatted.selection)
+  }
+
+  /// A selection made in the text before does not fit the one that replaces it.
+  private func replaceText(with replacement: ChapterText) {
+    selection = nil
+    text = replacement
+  }
+
   func cancelAutosave() {
     autosave?.cancel()
     autosave = nil
@@ -237,17 +269,17 @@ final class ChapterEditorModel {
     counting = Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(300))
       guard !Task.isCancelled, let self else { return }
-      words = WordCount.words(in: text.body)
+      words = ReadingWords.count(in: text.body)
     }
   }
 
   private func adopt(_ draft: ChapterContent.Draft) {
     base = draft.revision
-    text = draft.editable
+    replaceText(with: draft.editable)
     saved = draft.editable
     held = draft.working != nil
     theirs = nil
-    words = WordCount.words(in: text.body)
+    words = ReadingWords.count(in: text.body)
     status = status == .locked ? .locked : .idle
   }
 

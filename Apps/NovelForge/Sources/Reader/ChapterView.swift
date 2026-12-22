@@ -15,9 +15,17 @@ struct ChapterView: View {
   @State private var commenting = false
   @State private var checking = false
   @State private var listing = ReadObserver<ChapterList>()
+  @State private var images: ImagesModel
+  @State private var placingImage = false
   #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   #endif
+
+  init(context: NovelContext, chapter: Int) {
+    self.context = context
+    self.chapter = chapter
+    _images = State(initialValue: ImagesModel(context: context))
+  }
 
   var body: some View {
     content
@@ -37,6 +45,7 @@ struct ChapterView: View {
         sync()
         openEmptyDraft()
       }
+      .task { await images.observe() }
       .onDisappear { leave() }
       .fileImporter(isPresented: $importing, allowedContentTypes: DraftImportTypes.allowed) { result in
         Task { await importFile(result) }
@@ -177,7 +186,8 @@ struct ChapterView: View {
         ChapterFinalizeBar(context: context, content: loaded)
         stateCallouts(loaded)
         keptCallout(loaded)
-        ProseView(markdown: markdown)
+        unplacedScenes(in: markdown)
+        ProseView(markdown: markdown, keepsLineBreaks: false, images: images.urls)
         if let note = ChapterDisplay.title(note) {
           ShadowCallout(Text("Author’s note", tableName: "Reader"), message: Text(verbatim: note), intent: .info) { EmptyView() }
         }
@@ -203,6 +213,15 @@ struct ChapterView: View {
       ChecksSheet(context: context, chapter: chapter, isApproved: loaded.row?.review == .approved, reloadToken: ChecksSheet.reloadToken(loaded.body))
     }
     .chapterDetails(context: context, chapter: chapter)
+  }
+
+  /// A reading app shows a scene its chapter does not place at the start, so this page does too.
+  @ViewBuilder
+  private func unplacedScenes(in markdown: String) -> some View {
+    let placed = Set(ImageMarkup.images(in: markdown))
+    ForEach(images.list.scenes(of: chapter).filter { !placed.contains($0.image) }, id: \.image) { scene in
+      ProseImage(caption: scene.caption ?? "", url: images.urls[scene.image])
+    }
   }
 
   /// An iPhone moves a crowded bar's trailing items into the system overflow menu, which drops their ids.
@@ -250,6 +269,10 @@ struct ChapterView: View {
       .frame(maxWidth: .infinity, alignment: .center)
     }
     .shadowScreen(.pushed)
+    .safeAreaBar(edge: formatBarEdge) { ChapterFormatBar(editor: editor) { placingImage = true } }
+    .sheet(isPresented: $placingImage) {
+      PlaceImageSheet(model: images, chapter: chapter, placed: Set(ImageMarkup.images(in: editor.text.body))) { editor.insert(ImageMarkup.markdown(for: $0)) }
+    }
     .onAppear { editing = true }
     .toolbar {
       ToolbarItemGroup {
@@ -276,6 +299,15 @@ struct ChapterView: View {
         .accessibilityIdentifier(ChapterAccessibilityID.editorDone)
       }
     }
+  }
+
+  /// Above the keyboard on a touch screen, under the window's bar on a Mac.
+  private var formatBarEdge: VerticalEdge {
+    #if os(macOS)
+      .top
+    #else
+      .bottom
+    #endif
   }
 
   @ToolbarContentBuilder

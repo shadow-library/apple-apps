@@ -1,5 +1,6 @@
 import Foundation
 import NovelForgeCore
+import ShadowReading
 import Testing
 
 @testable import NovelForge
@@ -58,12 +59,36 @@ struct ChapterGroupingTests {
 
 @Suite("ProseBlocks")
 struct ProseBlocksTests {
+  private func shown(_ markdown: String) -> AttributedString {
+    guard case .paragraph(let runs)? = ProseBlocks.parse(markdown).first else { return AttributedString() }
+    return ProseBlocks.attributed(runs)
+  }
+
   @Test("should split paragraphs, headings, scene breaks and quotes")
   func blocks() {
-    let blocks = ProseBlocks.parse("# Title\n\nFirst line\nsecond line.\n\n***\n\n> quoted\n\n- one\n- two")
+    let blocks = ProseBlocks.parse("# Title\n\nFirst line\nsecond line.\n\n***\n\n> quoted", keepsLineBreaks: false)
 
     #expect(
-      blocks == [.heading(level: 1, text: "Title"), .paragraph("First line\nsecond line."), .rule, .quote("quoted"), .list(["one", "two"])])
+      blocks == [
+        .heading(level: 1, runs: [.text("Title")]), .paragraph([.text("First line second line.")]), .thematicBreak, .blockquote([.paragraph([.text("quoted")])]),
+      ])
+  }
+
+  @Test("should keep the line breaks of a chat message")
+  func lineBreaks() {
+    #expect(String(shown("First\nsecond").characters) == "First\nsecond")
+  }
+
+  @Test("should read tables and panels as a reading app does")
+  func panels() throws {
+    let blocks = ProseBlocks.parse("```system Status\nLevel up\n\n| Stat | Now |\n| --- | --: |\n| Focus | 31 |\n```")
+    guard case .panel(let panel) = try #require(blocks.first), case .table(let table) = try #require(panel.blocks.last) else {
+      Issue.record("a panel with a table was expected")
+      return
+    }
+    #expect(panel.kind == .system)
+    #expect(panel.title == "Status")
+    #expect(table.alignments == [.natural, .trailing])
   }
 
   @Test("should return no blocks for blank text")
@@ -73,10 +98,8 @@ struct ProseBlocksTests {
 
   @Test("should show raw HTML as text and never keep a script link")
   func safe() {
-    let blocks = ProseBlocks.parse("<script>x</script> [go](javascript:alert(1))")
-
-    #expect(blocks == [.paragraph("\\<script>x\\</script> go")])
-    let attributed = ProseBlocks.attributed("[a](javascript:x) [b](https://example.com)")
+    #expect(String(shown("<script>x</script> [go](javascript:alert(1))").characters) == "<script>x</script> go")
+    let attributed = shown("[a](javascript:x) [b](https://example.com)")
     #expect(attributed.runs.compactMap(\.link).isEmpty)
     #expect(String(attributed.characters) == "a b (https://example.com)")
   }
@@ -96,26 +119,25 @@ struct ProseBlocksTests {
       ("[x](relative/path)", "x"),
     ]
   )
-  func inertLinks(markdown: String, shown: String) {
-    let attributed = ProseBlocks.attributed(markdown)
+  func inertLinks(markdown: String, expected: String) {
+    let attributed = shown(markdown)
 
     #expect(attributed.runs.allSatisfy { $0.link == nil })
-    #expect(String(attributed.characters) == shown)
+    #expect(String(attributed.characters) == expected)
   }
 
   @Test("should keep the emphasis around a link")
   func keepsEmphasis() {
-    let attributed = ProseBlocks.attributed("**bold** [x](https://e.example)")
+    let attributed = shown("**bold** ~~*gone*~~ [x](https://e.example)")
     #expect(attributed.runs.contains { $0.inlinePresentationIntent == .stronglyEmphasized && String(attributed[$0.range].characters) == "bold" })
-    #expect(String(attributed.characters) == "bold x (https://e.example)")
+    #expect(attributed.runs.contains { $0.inlinePresentationIntent == [.strikethrough, .emphasized] && String(attributed[$0.range].characters) == "gone" })
+    #expect(String(attributed.characters) == "bold gone x (https://e.example)")
   }
 
-  @Test("should show only web and mail targets")
-  func shownTargets() {
-    #expect(ProseBlocks.shownTarget(of: URL(string: "file:///etc/passwd")!) == nil)
-    #expect(ProseBlocks.shownTarget(of: URL(string: "relative/path")!) == nil)
-    #expect(ProseBlocks.shownTarget(of: URL(string: "mailto:a@b.c")!) == "a@b.c")
-    #expect(ProseBlocks.shownTarget(of: URL(string: "HTTPS://example.com")!) == "HTTPS://example.com")
+  @Test("should raise a footnote’s number")
+  func footnotes() {
+    #expect(String(shown("Twelve[^a] names.\n\n[^a]: Eleven.").characters) == "Twelve¹ names.")
+    #expect(ProseBlocks.superscript(120) == "¹²⁰")
   }
 }
 

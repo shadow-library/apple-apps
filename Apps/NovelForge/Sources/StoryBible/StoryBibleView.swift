@@ -164,6 +164,7 @@ struct StoryBibleView: View {
 
   private func row(_ entry: BibleEntry) -> some View {
     NavigationLink(value: entry.route) { BibleRow(entry: entry) }
+      .accessibilityIdentifier(StoryBibleAccessibilityID.entryRow(entry.id))
       .contextMenu {
         Button(role: .destructive) {
           removing = entry
