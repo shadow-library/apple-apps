@@ -126,7 +126,7 @@ struct InlineParser {
       case "\\": escape()
       case "`": codeSpan()
       case "*", "_", "~": delimiter(scalar)
-      case "[" where isFootnoteReference(): break
+      case "[" where isFootnoteReference(), "<" where isAutolink(): break
       case "[": link(isImage: false)
       case "!" where index + 1 < scalars.count && scalars[index + 1] == "[": link(isImage: true)
       case "\n":
@@ -197,6 +197,18 @@ struct InlineParser {
     guard let number = footnotes[String(String.UnicodeScalarView(scalars[(index + 2)..<close]))] else { return false }
     flushText()
     frames[frames.count - 1].runs.append(.footnote(number: number))
+    index = close + 1
+    return true
+  }
+
+  private mutating func isAutolink() -> Bool {
+    guard depth == 0 else { return false }
+    let limit = min(scalars.count, index + Self.maxDestinationScan)
+    guard let close = scalars[index..<limit].firstIndex(where: { $0 == ">" || $0.properties.isWhitespace }), scalars[close] == ">" else { return false }
+    let address = String(String.UnicodeScalarView(scalars[(index + 1)..<close]))
+    guard ["http://", "https://"].contains(where: { address.lowercased().hasPrefix($0) }), !address.contains("<") else { return false }
+    flushText()
+    frames[frames.count - 1].runs.append(.link([.text(address)], LinkTarget.classify(address)))
     index = close + 1
     return true
   }

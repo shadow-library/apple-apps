@@ -32,13 +32,15 @@ public struct ReadingPictureText: Equatable, Sendable {
 }
 
 extension ReadingManifest {
-  public var pictureTexts: [ReadingPictureText] {
+  public var pictureTexts: [ReadingPictureText] { Self.pictureTexts(characters: characters, references: references ?? [], scenes: scenes) }
+
+  public static func pictureTexts(characters: [Character], references: [Reference], scenes: [Scene]) -> [ReadingPictureText] {
     let portraits = characters.flatMap { character in
       character.images.map {
         ReadingPictureText(file: $0.file, kind: "character", name: character.name, description: character.appearance, caption: $0.caption, firstChapter: character.firstChapter)
       }
     }
-    let pictures = (references ?? []).flatMap { reference in
+    let pictures = references.flatMap { reference in
       reference.images.map {
         ReadingPictureText(
           file: $0.file, kind: reference.kind.rawValue, name: reference.name, description: reference.description, caption: $0.caption, firstChapter: reference.firstChapter)

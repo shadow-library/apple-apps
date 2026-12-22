@@ -158,6 +158,12 @@ struct MarkdownParserTests {
     #expect(blocks == [.paragraph([.link([.strong([.text("bold")]), .text(" label")], LinkTarget(destination: "https://example.com", kind: .web))])])
   }
 
+  @Test func shouldLinkAWebAddressInAngleBracketsAndLeaveOtherBracketsAsText() throws {
+    let blocks = try MarkdownParser().parse("See <https://example.com/a>. <script>x</script> <javascript:x>")
+    let link = InlineRun.link([.text("https://example.com/a")], LinkTarget(destination: "https://example.com/a", kind: .web))
+    #expect(blocks == [.paragraph([.text("See "), link, .text(". <script>x</script> <javascript:x>")])])
+  }
+
   @Test func shouldDropLinkTitles() throws {
     let block = try #require(try parse(#"[a](https://example.com "title")"#).first)
     let first = try #require(try runs(of: block).first)
