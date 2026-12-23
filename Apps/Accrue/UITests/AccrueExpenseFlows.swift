@@ -97,15 +97,15 @@ nonisolated final class AccrueExpenseFlows: XCTestCase {
       id: "accrue.expenses.see-all", title: "See All on Overview lists its month, and dropping the dates lists everything", app: "Accrue", tags: ["money", "expenses"],
       launch: AccrueLaunch.moneyHistory, coverageExemptions: .menuButtons,
       steps: [
-        Step("Open See All", expected: "The list counts June in the currency Overview shows.") { context in
+        Step("Open See All", expected: "The list counts June in every currency, as Overview does.") { context in
           try context.open(.overview)
           try context.press(MoneyAccessibilityID.overviewExpensesSeeAll)
         } assertions: { context in
           try context.waitFor(MoneyAccessibilityID.expensesChip("dates"))
-          try context.expectLabel(MoneyAccessibilityID.expensesSummary, contains: ["€537.50"], excludes: ["DKK"])
+          try context.expectLabel(MoneyAccessibilityID.expensesSummary, contains: ["€537.50", "DKK 522.00"])
         },
         Step("Remove the dates", expected: "The earlier months are counted too.") { context in
-          try context.removeChip("dates")
+          try context.touchRemoveChip("dates")
         } assertions: { context in
           try context.expectLabel(MoneyAccessibilityID.expensesSummary, contains: ["€5,627.50"])
         },
@@ -121,22 +121,29 @@ nonisolated final class AccrueQuickAddFlows: XCTestCase {
     let shawarma = ScenarioRecord.id(.preset, "everything-default", "shawarma")
     let budget = Captured()
     try Flow(
-      id: "accrue.quick-add.tabs", title: "The bar above the tabs adds an expense from any tab and leaves on a pushed screen", app: "Accrue",
+      id: "accrue.quick-add.tabs", title: "The Add Expense button opens the form, lists the presets when held, and leaves on a pushed screen", app: "Accrue",
       tags: ["money", "expenses", "presets"], launch: AccrueLaunch.everythingDefault, devices: [.phone], coverageExemptions: .menuButtons,
       steps: [
-        Step("Add an expense from Budgets", expected: "The form opens in the same tab, without the bar.") { context in
+        Step("Look at Budgets", expected: "Budgets adds budgets, so it has no Add Expense button.") { context in
           try context.open(.budgets)
           budget.text = try context.labelText(of: MoneyAccessibilityID.budgetRow(ScenarioRecord.main))
+        } assertions: { context in
+          try context.requireAbsent(NavigationAccessibilityID.quickAddExpense, because: "Budgets has an Add of its own")
+        },
+        Step("Add an expense from Overview", expected: "The form opens without the button and the tab bar.") { context in
+          try context.open(.overview)
           try context.tap(NavigationAccessibilityID.quickAddExpense)
           try context.waitFor(MoneyAccessibilityID.expenseFormAmount)
         } assertions: { context in
           try context.requireAbsent(NavigationAccessibilityID.quickAddExpense, because: "a pushed screen has its own work")
+          try context.requireAbsent(NavigationAccessibilityID.tab("budgets"), because: "a pushed screen takes the whole height")
         },
-        Step("Save it", expected: "Budgets shows again with the bar, and The budget counts the expense.") { context in
+        Step("Save it", expected: "Overview shows again with the button and the tab bar, and the budget counts the expense.") { context in
           try context.enter("20", into: MoneyAccessibilityID.expenseFormAmount)
           try context.saveExpenseForm()
-        } assertions: { context in
           try context.waitFor(NavigationAccessibilityID.quickAddExpense)
+          try context.open(.budgets)
+        } assertions: { context in
           try context.expectChange(of: MoneyAccessibilityID.budgetRow(ScenarioRecord.main), from: budget.text, by: 20)
         },
         Step("Tap Coffee in Expenses", expected: "It is logged at once and counted in the list, with a toast that offers Undo.") { context in
@@ -146,13 +153,12 @@ nonisolated final class AccrueQuickAddFlows: XCTestCase {
           try context.waitFor(MoneyAccessibilityID.presetToastUndo)
           try context.expectLabel(MoneyAccessibilityID.expensesSummary, contains: ["€23.50"])
         },
-        Step("Tap Shawarma in Savings and log two", expected: "The sheet asks how many, and Overview counts both at €16.00.") { context in
-          try context.open(.savings)
+        Step("Tap Shawarma in Overview and log two", expected: "The sheet asks how many, and Overview counts both at €16.00.") { context in
+          try context.open(.overview)
           try context.tapPreset(shawarma)
           try context.clearAndEnter("2", into: MoneyAccessibilityID.presetQuantityField)
           try context.tap(MoneyAccessibilityID.presetQuantityLog)
           try context.waitForAbsence(MoneyAccessibilityID.presetQuantityLog)
-          try context.open(.overview)
         } assertions: { context in
           try context.expectLabel(MoneyAccessibilityID.overviewSpentTotal("EUR"), contains: ["€39.50"])
         },
@@ -181,5 +187,12 @@ extension FlowContext {
   /// Only a chip's cross removes it, under the id its tag derives from the chip's own.
   fileprivate func removeChip(_ chip: String, file: StaticString = #filePath, line: UInt = #line) throws {
     try press("\(MoneyAccessibilityID.expensesChip(chip)).remove", file: file, line: line)
+  }
+
+  /// On a screen without the tab bar iOS keeps a stale navigation bar height after the audit's text sizes, so XCTest calls the chip covered though a touch reaches it.
+  fileprivate func touchRemoveChip(_ chip: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    let identifier = "\(MoneyAccessibilityID.expensesChip(chip)).remove"
+    try waitFor(identifier, file: file, line: line)
+    element(identifier).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
   }
 }

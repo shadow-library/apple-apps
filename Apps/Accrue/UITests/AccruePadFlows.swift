@@ -31,11 +31,11 @@ nonisolated final class AccruePadFlows: XCTestCase {
         section(.expenses, shows: MoneyAccessibilityID.expensesSummary),
         section(.budgets, shows: MoneyAccessibilityID.budgetRow(ScenarioRecord.main)),
         section(.subscriptions, shows: MoneyAccessibilityID.subscriptionRow(ScenarioRecord.id(.subscription, "money-history", "music"))),
-        section(.savings, shows: MoneyAccessibilityID.savingsStanding),
+        section(.savings, shows: MoneyAccessibilityID.savingsStanding("EUR")),
         section(.categories, shows: MoneyAccessibilityID.categoryRowMenu("pets")),
         section(.presets, shows: MoneyAccessibilityID.presetRow(ScenarioRecord.id(.preset, "money-history", "coffee"))),
         section(.ask, shows: AskAccessibilityID.consent),
-        section(.settings, shows: SettingsAccessibilityID.moneyTimeZone),
+        section(.settings, shows: SettingsAccessibilityID.rootSync),
       ])
   }
 

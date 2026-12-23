@@ -44,7 +44,7 @@
         overview.append(
           PerformanceProbe.seconds {
             app.launch()
-            XCTAssertTrue(PerformanceProbe.waitUntilHittable(spentTotal(app), timeout: Self.firstLaunchTimeout))
+            XCTAssertTrue(PerformanceProbe.waitUntilHittable(firstBudget(app), timeout: Self.firstLaunchTimeout))
           })
       }
       PerformanceProbe.check("accrue.large-vault.launch-to-overview", overview, below: Self.overviewBudget, unit: "s", in: self)
@@ -53,7 +53,7 @@
       for _ in 0..<3 {
         app.terminate()
         app.launch()
-        XCTAssertTrue(PerformanceProbe.waitUntilHittable(spentTotal(app), timeout: Self.firstLaunchTimeout))
+        XCTAssertTrue(PerformanceProbe.waitUntilHittable(firstBudget(app), timeout: Self.firstLaunchTimeout))
         enterEveryScreen(app, into: &cold)
       }
       var warm = ScreenTimes()
@@ -72,7 +72,7 @@
       options.iterationCount = 3
       measure(metrics: [XCTClockMetric(), XCTMemoryMetric(application: app)], options: options) {
         _ = open(app, NavigationAccessibilityID.tab("expenses"), until: element(app, MoneyAccessibilityID.expensesSummary))
-        _ = open(app, NavigationAccessibilityID.tab("overview"), until: spentTotal(app))
+        _ = open(app, NavigationAccessibilityID.tab("overview"), until: firstBudget(app))
       }
     }
 
@@ -106,7 +106,7 @@
     private func seededLargeVault() throws -> XCUIApplication {
       let app = try application("large-vault", vault: .disk)
       app.launch()
-      XCTAssertTrue(PerformanceProbe.waitUntilHittable(spentTotal(app), timeout: Self.firstLaunchTimeout), "the large vault seeds")
+      XCTAssertTrue(PerformanceProbe.waitUntilHittable(firstBudget(app), timeout: Self.firstLaunchTimeout), "the large vault seeds")
       return app
     }
 
@@ -114,14 +114,14 @@
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
 
     @MainActor
-    private func spentTotal(_ app: XCUIApplication) -> XCUIElement { first(app, withPrefix: MoneyAccessibilityID.overviewSpentTotal("")) }
+    private func firstBudget(_ app: XCUIApplication) -> XCUIElement { first(app, withPrefix: MoneyRowPrefix.overviewBudget) }
 
     /// Starts and ends on Overview. Each marker is a figure or a row that only loaded data draws, never a toolbar item or a filter.
     @MainActor
     private func enterEveryScreen(_ app: XCUIApplication, into times: inout ScreenTimes) {
       times.expenses.append(open(app, NavigationAccessibilityID.tab("expenses"), until: element(app, MoneyAccessibilityID.expensesSummary)))
       times.budgets.append(open(app, NavigationAccessibilityID.tab("budgets"), until: first(app, withPrefix: MoneyRowPrefix.budget)))
-      times.savings.append(open(app, NavigationAccessibilityID.tab("savings"), until: element(app, MoneyAccessibilityID.savingsStanding)))
+      times.savings.append(open(app, NavigationAccessibilityID.tab("savings"), until: element(app, MoneyAccessibilityID.savingsStanding("EUR"))))
       element(app, NavigationAccessibilityID.tab("overview")).tap()
     }
 

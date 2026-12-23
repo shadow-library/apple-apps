@@ -31,7 +31,7 @@ enum AccrueScreen: String {
     case .categories: MoneyAccessibilityID.categoryRowMenu("groceries")
     case .presets: MoneyAccessibilityID.presetsAdd
     case .ask: AskAccessibilityID.question
-    case .settings: SettingsAccessibilityID.moneyTimeZone
+    case .settings: SettingsAccessibilityID.rootSync
     }
   }
 }
@@ -56,11 +56,12 @@ enum MoneyRowPrefix {
   private static let probe = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
 
   static let expense = String(MoneyAccessibilityID.expenseRow(probe).dropLast(probe.uuidString.count))
+  static let overviewBudget = String(MoneyAccessibilityID.overviewBudget(probe).dropLast(probe.uuidString.count))
   static let budget = String(MoneyAccessibilityID.budgetRow(probe).dropLast(probe.uuidString.count))
   static let goal = String(MoneyAccessibilityID.goalRow(probe).dropLast(probe.uuidString.count))
   static let preset = String(MoneyAccessibilityID.presetRow(probe).dropLast(probe.uuidString.count))
   static let subscription = String(MoneyAccessibilityID.subscriptionRow(probe).dropLast(probe.uuidString.count))
-  static let savingsMonth = MoneyAccessibilityID.savingsMonth("")
+  static let savingsMonth = MoneyAccessibilityID.savingsMonth("EUR", "")
   static let refundLine = MoneyAccessibilityID.expenseRefundLine("")
 }
 
@@ -192,10 +193,16 @@ extension FlowContext {
     try waitFor(screen.anchor, file: file, line: line)
   }
 
-  /// A screen pushed in the tab, or under the sidebar row already chosen, is then left through its back buttons, so the destination shows its root.
+  /// The phone hides its tab bar on a pushed screen, which is left first; one pushed in the tab, or under the sidebar row already chosen, is then left
+  /// through its back buttons, so the destination shows its root.
   private func openRoot(_ item: String, file: StaticString, line: UInt) throws {
     try closeSettingsWindow(file: file, line: line)
+    if device.kind == .phone, backButton.exists { leavePushedScreens() }
     try tap(item, file: file, line: line)
+    leavePushedScreens()
+  }
+
+  private func leavePushedScreens() {
     let back = backButton
     for _ in 0..<6 {
       guard back.waitForExistence(timeout: 1), back.isHittable else { return }

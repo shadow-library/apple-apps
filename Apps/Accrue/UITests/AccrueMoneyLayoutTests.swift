@@ -62,25 +62,6 @@ nonisolated final class AccrueMoneyLayoutTests: XCTestCase {
   }
 
   @MainActor
-  private func subtitle(_ app: XCUIApplication) -> XCUIElement {
-    let spent = Decimal(string: "537.50")!.formatted(.currency(code: "EUR").locale(Locale(identifier: "en_US")))
-    return app.navigationBars.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", spent)).firstMatch
-  }
-
-  @MainActor
-  func testShouldShowTheSpendingSubtitleOnlyBelowAccessibilitySizes() throws {
-    try UITestEnvironment.current.requireDefaultContentSize()
-    let normal = try launch("money-history")
-    open(normal, .overview)
-    XCTAssertTrue(subtitle(normal).waitForExistence(timeout: 10), "the control: the subtitle with the month's spending shows at the default size")
-    normal.terminate()
-
-    let large = try launch("money-history", accessibilitySize: true)
-    open(large, .overview)
-    XCTAssertFalse(subtitle(large).waitForExistence(timeout: 3), "the subtitle that clipped the large title is left out at accessibility sizes")
-  }
-
-  @MainActor
   func testShouldStackExpenseRowsAtAccessibilitySizes() throws {
     let app = try launch("money-history", accessibilitySize: true)
     open(app, .overview)
@@ -91,7 +72,7 @@ nonisolated final class AccrueMoneyLayoutTests: XCTestCase {
     let second = rows.element(boundBy: 1)
     XCTAssertLessThanOrEqual(first.frame.maxY, second.frame.minY, "rows do not touch")
     XCTAssertGreaterThan(first.frame.height, 150, "the title wraps and the amount sits under it")
-    let spoken = Decimal(string: "130.00")!.formatted(.currency(code: "EUR").presentation(.fullName).locale(Locale(identifier: "en_US")))
+    let spoken = Decimal(string: "48.00")!.formatted(.currency(code: "DKK").presentation(.fullName).locale(Locale(identifier: "en_US")))
     XCTAssertTrue(first.label.contains(spoken), "the row speaks its amount as spent, in the currency's name: \(first.label)")
   }
 

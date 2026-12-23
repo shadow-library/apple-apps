@@ -109,7 +109,7 @@ nonisolated final class AccrueGoalFlows: XCTestCase {
         Step("Read savings", expected: "Savings show what the closed months left, less what the bike's purchase drew.", audit: Self.savingsAudit) { context in
           try context.open(.savings)
         } assertions: { context in
-          savings.text = try context.labelText(of: MoneyAccessibilityID.savingsStanding)
+          savings.text = try context.labelText(of: MoneyAccessibilityID.savingsStanding("EUR"))
         },
         Step("Add a second goal after the bike", expected: "It fills from what the bike leaves of savings.") { context in
           try context.open(.savings)
@@ -138,7 +138,7 @@ nonisolated final class AccrueGoalFlows: XCTestCase {
         Step("Read savings again", expected: "Marking a goal bought moves no money: savings are what they were.", audit: Self.savingsAudit) { context in
           try context.open(.savings)
         } assertions: { context in
-          try context.expectChange(of: MoneyAccessibilityID.savingsStanding, from: savings.text, by: 0)
+          try context.expectChange(of: MoneyAccessibilityID.savingsStanding("EUR"), from: savings.text, by: 0)
         },
       ]
     ).run(in: self)

@@ -144,7 +144,7 @@ nonisolated final class AccrueDataFlows: XCTestCase {
           try context.expectLabel(MoneyAccessibilityID.budgetRow(ScenarioRecord.main), contains: ["€1,500.00"])
           try context.expectLabel(MoneyAccessibilityID.budgetRow(ScenarioRecord.id(.budget, "money-history", "trip")), contains: ["Copenhagen weekend"])
           try context.open(.savings)
-          try context.expectLabel(MoneyAccessibilityID.savingsStanding, contains: ["€584.00"])
+          try context.expectLabel(MoneyAccessibilityID.savingsStanding("EUR"), contains: ["€584.00"])
           try context.requireAbsent(OnboardingAccessibilityID.welcomeTitle, because: "the vault holds the export, and this device was welcomed")
           try context.requireAbsent(DataAccessibilityID.restoreFailed, because: "the restore finished")
         },

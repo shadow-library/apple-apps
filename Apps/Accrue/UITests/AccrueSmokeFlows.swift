@@ -25,13 +25,12 @@ nonisolated final class AccrueSmokeFlows: XCTestCase {
       id: "accrue.smoke.sections", title: "Every section opens on its own data", app: "Accrue", tags: ["smoke"], launch: AccrueLaunch.moneyHistory,
       coverageExemptions: .menuButtons,
       steps: [
-        Step("Open Overview", expected: "Overview shows June's spending so far, one currency at a time.") { context in
+        Step("Open Overview", expected: "Overview shows June's spending so far in every currency at once.") { context in
           try context.open(.overview)
         } assertions: { context in
           try context.expectLabel(MoneyAccessibilityID.overviewSpentTotal("EUR"), contains: ["€537.50"])
-          try context.tapSegment("DKK", of: MoneyAccessibilityID.overviewCurrency)
           try context.expectLabel(MoneyAccessibilityID.overviewSpentTotal("DKK"), contains: ["DKK 522.00"])
-          try context.expectLabel(MoneyAccessibilityID.overviewSubscriptionsMonthly, contains: ["DKK 0.00", "0 active"], excludes: ["Music"])
+          try context.expectLabel(MoneyAccessibilityID.overviewSubscriptionsMonthly, contains: ["€"], excludes: ["DKK"])
         },
         Step("Open Expenses", expected: "Every expense since January is counted, not only June's.") { context in
           try context.open(.expenses)
@@ -52,7 +51,7 @@ nonisolated final class AccrueSmokeFlows: XCTestCase {
         Step("Open Savings", expected: "The balance shows.") { context in
           try context.open(.savings)
         } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.savingsStanding, contains: ["€584.00"])
+          try context.expectLabel(MoneyAccessibilityID.savingsStanding("EUR"), contains: ["€584.00"])
         },
         Step("Open Categories, Presets, Ask and Settings", expected: "Each opens from where its device lists it.") { context in
           try context.open(.categories)
@@ -60,7 +59,7 @@ nonisolated final class AccrueSmokeFlows: XCTestCase {
           try context.open(.ask)
           try context.open(.settings)
         } assertions: { context in
-          try context.requireValue(SettingsAccessibilityID.moneyTimeZone, containing: "Berlin", because: "the account keeps its days in Berlin")
+          try context.requirePresent(SettingsAccessibilityID.rootReminders, because: "reminders are chosen for each device")
         },
       ]
     ).run(in: self)

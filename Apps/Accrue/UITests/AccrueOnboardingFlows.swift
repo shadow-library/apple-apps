@@ -8,11 +8,19 @@ nonisolated final class AccrueOnboardingFlows: XCTestCase {
       id: "accrue.onboarding.with-limit", title: "Setting up with a currency and a monthly limit", app: "Accrue", tags: ["onboarding", "money"],
       launch: AccrueLaunch.fresh,
       steps: [
-        Step("Start", expected: "The first step offers the budget's currency and the time zone.") { context in
-          try context.startSetup()
+        Step("Start", expected: "The first step is about sync alone, with a way on without it.") { context in
+          try context.press(OnboardingAccessibilityID.welcomeStart)
         } assertions: { context in
-          try context.requirePresent(OnboardingAccessibilityID.basicsTimeZone, because: "the time zone decides which day an expense falls on")
+          try context.waitFor(OnboardingAccessibilityID.syncSetUp)
+          try context.requirePresent(OnboardingAccessibilityID.footerContinue, because: "sync is optional")
+          try context.requireAbsent(OnboardingAccessibilityID.basicsCurrency, because: "the first budget is the next step")
+          try context.requireAbsent(OnboardingAccessibilityID.syncOn, because: "sync is off on a new device")
+        },
+        Step("Continue without sync", expected: "The next step asks for the budget's currency alone.") { context in
+          try context.continueSetup(to: OnboardingAccessibilityID.basicsCurrency)
+        } assertions: { context in
           try context.requireAbsent(OnboardingAccessibilityID.budgetLimit, because: "the limit is the next step")
+          try context.requireAbsent(OnboardingAccessibilityID.syncSetUp, because: "sync has its own step")
         },
         Step("Choose euros", expected: "The first budget is in euros rather than the region's dollars.") { context in
           try context.choose("Euro", in: OnboardingAccessibilityID.basicsCurrency)
@@ -77,7 +85,8 @@ nonisolated final class AccrueOnboardingFlows: XCTestCase {
 extension FlowContext {
   fileprivate func startSetup(file: StaticString = #filePath, line: UInt = #line) throws {
     try press(OnboardingAccessibilityID.welcomeStart, file: file, line: line)
-    try waitFor(OnboardingAccessibilityID.basicsCurrency, file: file, line: line)
+    try waitFor(OnboardingAccessibilityID.syncSetUp, file: file, line: line)
+    try continueSetup(to: OnboardingAccessibilityID.basicsCurrency, file: file, line: line)
   }
 
   fileprivate func continueSetup(to marker: String, file: StaticString = #filePath, line: UInt = #line) throws {

@@ -173,12 +173,10 @@ extension FlowContext {
 }
 
 extension FlowContext {
-  /// The phone's presets sit in a row above the tabs that scrolls sideways, so one past its edge is dragged into reach.
+  /// The phone lists its presets in the menu that holding Add Expense opens.
   func tapPreset(_ preset: UUID, file: StaticString = #filePath, line: UInt = #line) throws {
     guard device.kind == .phone else { return try press(MoneyAccessibilityID.presetChip(preset), file: file, line: line) }
-    let identifier = NavigationAccessibilityID.quickAddPreset(preset.uuidString)
-    let chip = try waitFor(identifier, file: file, line: line)
-    for _ in 0..<3 where !chip.isHittable { app.scrollViews.containing(.any, identifier: identifier).allElementsBoundByIndex.last?.swipeLeft() }
-    try tap(identifier, file: file, line: line)
+    try openMenu(of: NavigationAccessibilityID.quickAddExpense, file: file, line: line)
+    try tap(NavigationAccessibilityID.quickAddPreset(preset.uuidString), file: file, line: line)
   }
 }

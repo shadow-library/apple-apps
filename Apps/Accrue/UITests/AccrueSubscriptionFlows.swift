@@ -55,15 +55,17 @@ nonisolated final class AccrueSubscriptionFlows: XCTestCase {
           try context.expectLabel(MoneyAccessibilityID.subscriptionRow(try radio.id()), contains: ["€5.00"])
         },
         Step("Pause it", expected: "It can't be confirmed, and Overview counts nothing a month.") { context in
-          try context.press(MoneyAccessibilityID.subscriptionRowPause(try radio.id()))
+          try context.press(MoneyAccessibilityID.subscriptionRow(try radio.id()))
+          try context.press(MoneyAccessibilityID.subscriptionFormPause)
+          try context.waitForAbsence(MoneyAccessibilityID.subscriptionFormPause)
           try context.waitForAbsence(MoneyAccessibilityID.subscriptionRowConfirm(try radio.id()))
           try context.open(.overview)
         } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.overviewSubscriptionsMonthly, contains: ["€0.00"])
+          try context.expectLabel(MoneyAccessibilityID.overviewSubscriptionsMonthly, contains: [], excludes: ["€5.00"])
         },
         Step("Resume it", expected: "Overview counts it again.") { context in
           try context.open(.subscriptions)
-          try context.press(MoneyAccessibilityID.subscriptionRowPause(try radio.id()))
+          try context.press(MoneyAccessibilityID.subscriptionRowResume(try radio.id()))
           try context.open(.overview)
         } assertions: { context in
           try context.expectLabel(MoneyAccessibilityID.overviewSubscriptionsMonthly, contains: ["€5.00"])

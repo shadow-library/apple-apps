@@ -132,26 +132,21 @@ nonisolated final class AccrueBudgetFlows: XCTestCase {
   }
 
   @MainActor
-  func testShouldShowOneCurrencyAtATime() throws {
+  func testShouldShowEveryCurrencyApart() throws {
     try Flow(
-      id: "accrue.budgets.currencies", title: "Overview shows one currency at a time and never adds two up", app: "Accrue",
+      id: "accrue.budgets.currencies", title: "Overview shows every currency on one page and never adds two up", app: "Accrue",
       tags: ["money", "budgets"], launch: AccrueLaunch.everythingDefault, coverageExemptions: .menuButtons,
       steps: [
         Step("Spend in euros and in kroner", expected: "Both are saved, each as typed.") { context in
           try context.addExpense(amount: "20", note: "Lunch", currency: "EUR")
           try context.addExpense(amount: "100", note: "Ferry", currency: "DKK")
         },
-        Step("Show kroner", expected: "The total and the expenses are the kroner ones.") { context in
-          try context.tapSegment("DKK", of: MoneyAccessibilityID.overviewCurrency)
-        } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.overviewSpentTotal("DKK"), contains: ["DKK 100.00"])
-          _ = try context.expenseRow(named: "Ferry")
-        },
-        Step("Show euros", expected: "The total is the euro one, without the kroner.") { context in
+        Step("Open Overview", expected: "Each currency has its own total, and the expenses of both are listed.") { context in
           try context.open(.overview)
-          try context.tapSegment("EUR", of: MoneyAccessibilityID.overviewCurrency)
         } assertions: { context in
           try context.expectLabel(MoneyAccessibilityID.overviewSpentTotal("EUR"), contains: ["€20.00"])
+          try context.expectLabel(MoneyAccessibilityID.overviewSpentTotal("DKK"), contains: ["DKK 100.00"])
+          _ = try context.expenseRow(named: "Ferry")
           _ = try context.expenseRow(named: "Lunch")
         },
       ]
@@ -173,7 +168,6 @@ nonisolated final class AccrueBudgetFlows: XCTestCase {
         },
         Step("Spend in dollars", expected: "Overview totals dollars on their own.") { context in
           try context.addExpense(amount: "12", note: "Domain", currency: "USD")
-          try context.tapSegment("USD", of: MoneyAccessibilityID.overviewCurrency)
         } assertions: { context in
           try context.expectLabel(MoneyAccessibilityID.overviewSpentTotal("USD"), contains: ["$12.00"])
         },
@@ -205,7 +199,6 @@ nonisolated final class AccrueBudgetFlows: XCTestCase {
           try context.press(MoneyAccessibilityID.subscriptionRowConfirm(try context.row(named: "Streaming", prefix: MoneyRowPrefix.subscription)))
           try context.waitFor(MoneyAccessibilityID.subscriptionsNotice)
           try context.open(.overview)
-          try context.tapSegment("DKK", of: MoneyAccessibilityID.overviewCurrency)
         } assertions: { context in
           try context.expectLabel(MoneyAccessibilityID.overviewBudget(kroner), contains: ["DKK 100.00"])
           try context.expectLabel(MoneyAccessibilityID.overviewBudget(ScenarioRecord.main), contains: [euros.text])
@@ -218,10 +211,9 @@ nonisolated final class AccrueBudgetFlows: XCTestCase {
           try context.tap(MoneyAccessibilityID.subscriptionFormDeleteConfirm)
           try context.waitForAbsence(MoneyAccessibilityID.subscriptionFormDelete)
           try context.open(.overview)
-          try context.tapSegment("DKK", of: MoneyAccessibilityID.overviewCurrency)
         } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.overviewSubscriptionsMonthly, contains: ["DKK 0.00"])
           try context.expectLabel(MoneyAccessibilityID.overviewBudget(kroner), contains: ["DKK 100.00"])
+          try context.requireAbsent(MoneyAccessibilityID.overviewSubscriptionsMonthly, because: "no subscription is left")
         },
       ]
     ).run(in: self)

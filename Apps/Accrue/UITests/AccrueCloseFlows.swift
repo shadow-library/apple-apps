@@ -5,8 +5,8 @@ import XCTest
 
 nonisolated final class AccrueCloseFlows: XCTestCase {
   private static let tags = ["money", "close"]
-  private static let may = MoneyAccessibilityID.savingsMonth("2026-05-01")
-  private static let june = MoneyAccessibilityID.savingsMonth("2026-06-01")
+  private static let may = MoneyAccessibilityID.savingsMonth("EUR", "2026-05-01")
+  private static let june = MoneyAccessibilityID.savingsMonth("EUR", "2026-06-01")
   /// May spent €940.00, and 110% of its typical month of €1,010.00 less that is saved.
   private static let mayDeposit = "€171.00"
   /// June spent €190.00 before the clock moved to July, and 110% of its typical month of €970.00 less that is saved.
@@ -24,7 +24,7 @@ nonisolated final class AccrueCloseFlows: XCTestCase {
           try context.open(.savings)
         } assertions: { context in
           try context.expectLabel(Self.may, contains: [Self.mayDeposit])
-          standing.text = try context.labelText(of: MoneyAccessibilityID.savingsStanding)
+          standing.text = try context.labelText(of: MoneyAccessibilityID.savingsStanding("EUR"))
         },
         Step("Open the app again", expected: "May is listed once and savings are unchanged: nothing closed twice.") { context in
           try context.relaunch(waitingFor: .overview)
@@ -32,7 +32,7 @@ nonisolated final class AccrueCloseFlows: XCTestCase {
         } assertions: { context in
           try context.expectLabel(Self.may, contains: [Self.mayDeposit])
           try context.expectOneClose(of: Self.may)
-          try context.expectChange(of: MoneyAccessibilityID.savingsStanding, from: standing.text, by: 0)
+          try context.expectChange(of: MoneyAccessibilityID.savingsStanding("EUR"), from: standing.text, by: 0)
         },
       ]
     ).run(in: self)
@@ -43,7 +43,7 @@ nonisolated final class AccrueCloseFlows: XCTestCase {
     var opened = Date()
     try Flow(
       id: "accrue.close.background-foreground", title: "A month that comes due while the app is in the background closes on the next foreground", app: "Accrue",
-      tags: Self.tags, launch: try CloseLaunch.periodDue(at: "2026-06-03T21:59:10Z", clock: .running),
+      tags: Self.tags, launch: try CloseLaunch.periodDue(at: "2026-06-03T23:59:10Z", clock: .running),
       steps: [
         Step("Open Savings fifty seconds before May may close", expected: "May is not closed yet.") { context in
           opened = Date()
@@ -84,7 +84,7 @@ nonisolated final class AccrueCloseFlows: XCTestCase {
           try context.open(.savings)
         } assertions: { context in
           try context.expectLabel(Self.may, contains: [Self.mayDeposit])
-          standing.text = try context.labelText(of: MoneyAccessibilityID.savingsStanding)
+          standing.text = try context.labelText(of: MoneyAccessibilityID.savingsStanding("EUR"))
         },
         Step("Refund a May expense", expected: "The refund is saved on the closed month's expense.") { context in
           try context.open(.overview)
@@ -99,7 +99,7 @@ nonisolated final class AccrueCloseFlows: XCTestCase {
           try context.open(.savings)
         } assertions: { context in
           try context.expectLabel(Self.may, contains: [Self.mayDeposit])
-          try context.expectChange(of: MoneyAccessibilityID.savingsStanding, from: standing.text, by: 0)
+          try context.expectChange(of: MoneyAccessibilityID.savingsStanding("EUR"), from: standing.text, by: 0)
         },
       ]
     ).run(in: self)
@@ -120,14 +120,14 @@ nonisolated final class AccrueCloseFlows: XCTestCase {
           try context.expectLabel(Self.may, contains: [Self.mayDeposit])
           try context.expectLabel(Self.june, contains: [Self.juneDeposit])
           for month in [Self.may, Self.june] { try context.expectOneClose(of: month) }
-          standing.text = try context.labelText(of: MoneyAccessibilityID.savingsStanding)
+          standing.text = try context.labelText(of: MoneyAccessibilityID.savingsStanding("EUR"))
         },
         Step("Open it once more", expected: "Each month is still closed once and savings are unchanged.") { context in
           try context.relaunch(waitingFor: .overview)
           try context.open(.savings)
         } assertions: { context in
           for month in [Self.may, Self.june] { try context.expectOneClose(of: month) }
-          try context.expectChange(of: MoneyAccessibilityID.savingsStanding, from: standing.text, by: 0)
+          try context.expectChange(of: MoneyAccessibilityID.savingsStanding("EUR"), from: standing.text, by: 0)
         },
       ]
     ).run(in: self)
@@ -140,11 +140,11 @@ nonisolated final class AccrueCloseFlows: XCTestCase {
 }
 
 private enum CloseLaunch {
-  /// May may close from 22:00 UTC on June 3, fifty seconds after the background flow's clock starts.
+  /// May may close from midnight UTC on June 4, fifty seconds after the background flow's clock starts.
   static let backgroundDeadline: TimeInterval = 35
   static let pastMidnight: TimeInterval = 65
 
-  /// The scenario's own time zone, so the device's calendar and date pickers count days as the account does.
+  /// The scenario's own time zone, which the scenario's days are seeded in.
   static let zone = TimeZone(identifier: "Europe/Berlin")
 
   static func periodDue(at instant: String? = nil, vault: UITestLaunchOptions.Vault = .memory, clock: UITestLaunchOptions.ClockMode = .frozen) throws -> UITestLaunch {

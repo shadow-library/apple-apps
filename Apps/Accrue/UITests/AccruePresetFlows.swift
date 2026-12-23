@@ -52,14 +52,14 @@ nonisolated final class AccruePresetFlows: XCTestCase {
           "Tap Coffee, then Undo on its toast", expected: "A toast offers Undo and spending rises by €3.50; Undo removes the expense and spending is what it was."
         ) { context in
           try context.open(.overview)
-          spent.text = try context.labelText(of: MoneyAccessibilityID.overviewSpentTotal("EUR"))
+          spent.text = try context.labelText(of: MoneyAccessibilityID.overviewBudget(ScenarioRecord.main))
           try context.tapPreset(Self.coffee)
           try context.waitFor(MoneyAccessibilityID.presetToastUndo)
-          try context.expectChange(of: MoneyAccessibilityID.overviewSpentTotal("EUR"), from: spent.text, by: Decimal(string: "3.50") ?? 0)
+          try context.expectChange(of: MoneyAccessibilityID.overviewBudget(ScenarioRecord.main), from: spent.text, by: Decimal(string: "3.50") ?? 0)
           try context.tap(MoneyAccessibilityID.presetToastUndo)
         } assertions: { context in
           try context.waitForAbsence(MoneyAccessibilityID.presetToastUndo)
-          try context.expectChange(of: MoneyAccessibilityID.overviewSpentTotal("EUR"), from: spent.text, by: 0)
+          try context.expectChange(of: MoneyAccessibilityID.overviewBudget(ScenarioRecord.main), from: spent.text, by: 0)
         }
       ]
     ).run(in: self)

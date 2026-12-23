@@ -12,11 +12,11 @@ nonisolated final class AccrueSavingsFlows: XCTestCase {
         Step("Open Savings", expected: "It shows what can be drawn, the pace, this month and the last months' deposits.") { context in
           try context.open(.savings)
         } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.savingsStanding, contains: ["€584.00", "€2,084.00"])
-          try context.expectLabel(MoneyAccessibilityID.savingsPace, contains: ["€194.67"])
-          try context.waitFor(MoneyAccessibilityID.savingsLiveMonth)
+          try context.expectLabel(MoneyAccessibilityID.savingsStanding("EUR"), contains: ["€584.00", "€2,084.00"])
+          try context.expectLabel(MoneyAccessibilityID.savingsPace("EUR"), contains: ["€194.67"])
+          try context.waitFor(MoneyAccessibilityID.savingsLiveMonth("EUR"))
           for (month, deposit) in [("2026-05-01", "€169.00"), ("2026-04-01", "€154.00"), ("2026-03-01", "€261.00")] {
-            try context.expectLabel(MoneyAccessibilityID.savingsMonth(month), contains: [deposit])
+            try context.expectLabel(MoneyAccessibilityID.savingsMonth("EUR", month), contains: [deposit])
           }
         }
       ]
@@ -59,7 +59,7 @@ nonisolated final class AccrueSavingsFlows: XCTestCase {
         Step("Draw on savings for a small expense", expected: "Refused: only a one-off can draw on savings.") { context in
           try context.open(.overview)
           budget.text = try context.labelText(of: MoneyAccessibilityID.overviewBudget(ScenarioRecord.main))
-          savings.text = try context.labelText(of: MoneyAccessibilityID.overviewSavingsBalance)
+          savings.text = try context.labelText(of: MoneyAccessibilityID.overviewSavingsBalance("EUR"))
           try context.openExpenseForm()
           try context.enter("20", into: MoneyAccessibilityID.expenseFormAmount)
           try context.choose("EUR", in: MoneyAccessibilityID.expenseFormCurrency)
@@ -86,7 +86,7 @@ nonisolated final class AccrueSavingsFlows: XCTestCase {
           try context.saveExpenseForm()
         } assertions: { context in
           try context.expectChange(of: MoneyAccessibilityID.overviewBudget(ScenarioRecord.main), from: budget.text, by: 2_900)
-          try context.expectChange(of: MoneyAccessibilityID.overviewSavingsBalance, from: savings.text, by: -100)
+          try context.expectChange(of: MoneyAccessibilityID.overviewSavingsBalance("EUR"), from: savings.text, by: -100)
         },
       ]
     ).run(in: self)

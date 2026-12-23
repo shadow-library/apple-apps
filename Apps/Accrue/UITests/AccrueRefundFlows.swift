@@ -75,7 +75,7 @@ nonisolated final class AccrueRefundFlows: XCTestCase {
       steps: [
         Step("Refund the expense that drew on savings", expected: "The part that no longer fits is said to return to savings.") { context in
           try context.open(.overview)
-          savings.text = try context.labelText(of: MoneyAccessibilityID.overviewSavingsBalance)
+          savings.text = try context.labelText(of: MoneyAccessibilityID.overviewSavingsBalance("EUR"))
           try context.press(MoneyAccessibilityID.expenseRow(purchase))
           try context.tap(MoneyAccessibilityID.expenseRefund)
         } assertions: { context in
@@ -86,7 +86,7 @@ nonisolated final class AccrueRefundFlows: XCTestCase {
           try context.waitFor(MoneyAccessibilityID.expenseRefundedBadgeFull)
           try context.goBack()
         } assertions: { context in
-          try context.expectChange(of: MoneyAccessibilityID.overviewSavingsBalance, from: savings.text, by: 480)
+          try context.expectChange(of: MoneyAccessibilityID.overviewSavingsBalance("EUR"), from: savings.text, by: 480)
         },
       ]
     ).run(in: self)
