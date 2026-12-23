@@ -63,7 +63,10 @@
     SavingsPreviewHost { context, _ in GoalFormScreen(editing: nil, context: context) }.shadowTheme()
   }
 
-  #Preview("Expense from savings") {
-    SavingsPreviewHost { context, _ in ExpenseFormScreen(editing: nil, context: context) }.shadowTheme()
+  #Preview("Buying a goal") {
+    SavingsPreviewHost { context, snapshot in
+      if let goal = snapshot?.pot(in: nil)?.allocation.active.first { ExpenseFormScreen(editing: nil, buying: goal.id, context: context) }
+    }
+    .shadowTheme()
   }
 #endif

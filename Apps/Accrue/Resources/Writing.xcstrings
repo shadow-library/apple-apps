@@ -331,13 +331,13 @@
         }
       }
     },
-    "Pick this goal on the expense that bought it first.": {
+    "Log the purchase that bought this goal first.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick this goal on the expense that bought it first."
+            "value": "Log the purchase that bought this goal first."
           }
         }
       }

@@ -191,7 +191,7 @@ struct FailureSpeechTests {
   @Test("should keep the sentence and the code of a refusal apart")
   func separatesSentenceAndCode() {
     let failure = WritingErrors.presented(FinanceError.goalNotPurchased(UUID()))
-    #expect(failure?.headline == "Pick this goal on the expense that bought it first.")
+    #expect(failure?.headline == "Log the purchase that bought this goal first.")
     #expect(failure?.detail == "accrue_finance.goal_not_purchased")
   }
 }

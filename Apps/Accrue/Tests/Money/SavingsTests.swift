@@ -140,7 +140,7 @@ struct SavingsTests {
     let world = try await W()
     let model = GoalsModel(context: world.context)
     #expect(await !model.markBought(W.bike))
-    #expect(model.failure?.headline == String(localized: "Pick this goal on the expense that bought it first.", table: "Writing"))
+    #expect(model.failure?.headline == String(localized: "Log the purchase that bought this goal first.", table: "Writing"))
     #expect(try await world.goal(W.bike).state == .known(.active))
 
     try await world.expense(95_000, fromSavings: 40_000, goal: W.bike, note: "Bike shop")

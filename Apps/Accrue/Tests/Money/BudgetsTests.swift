@@ -359,27 +359,6 @@ struct BudgetFormTests {
     #expect(try await BudgetFixture.budget(context, trip)?.name == "Now and then")
   }
 
-  @Test("should stage a first or lower one-off threshold for next month and clear it at once")
-  func stagesTheThreshold() async throws {
-    let context = try await MoneyFixture.context()
-    try await BudgetFixture.limit(context, 100_000)
-    let form = try await BudgetFixture.form(context, editing: MoneyFixture.main)
-    #expect(form.currentThreshold == "€100.00", "a tenth of the limit while calibrating")
-    form.oneOffText = "300"
-    let april = try #require(LocalDate(year: 2026, month: 4, day: 1))
-    #expect(form.thresholdChange == .staged(StagedAmount(amountMinor: 30_000, from: april), keeping: nil))
-    #expect(form.thresholdNote != nil)
-    #expect(await form.save() == MoneyFixture.main)
-    #expect(try await BudgetFixture.budget(context, MoneyFixture.main)?.stagedOneOff == StagedAmount(amountMinor: 30_000, from: april))
-
-    let clear = try await BudgetFixture.form(context, editing: MoneyFixture.main)
-    #expect(clear.oneOffText == "300.00")
-    clear.oneOffText = ""
-    #expect(clear.thresholdChange == .applies(dropping: StagedAmount(amountMinor: 30_000, from: april)))
-    form.oneOffText = "abc"
-    #expect(form.oneOffIssue != nil && !form.canSave)
-  }
-
   @Test("should save only the fields the owner moved, keeping a change written elsewhere while the form was open")
   func keepsConcurrentChanges() async throws {
     let context = try await MoneyFixture.context(budgets: [MoneyFixture.euro])

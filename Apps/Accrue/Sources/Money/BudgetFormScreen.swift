@@ -164,22 +164,6 @@ private struct BudgetFormFields: View {
           Text("In a month with trips, the limit shrinks by the share of days you’re away.", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
         }
       }
-      Section {
-        MoneyAmountField(
-          text: $form.oneOffText, currency: form.currency, issue: form.oneOffIssue, identifier: MoneyAccessibilityID.budgetFormOneOff,
-          issueIdentifier: MoneyAccessibilityID.budgetFormOneOffIssue, label: Text("One-off from", tableName: "Money"))
-        if let note = form.thresholdNote {
-          Text(verbatim: note).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(MoneyAccessibilityID.budgetFormThresholdNote)
-        }
-      } header: {
-        Text("One-off purchases", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
-      } footer: {
-        if let current = form.currentThreshold {
-          Text("A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold, now \(current).", tableName: "Money")
-        } else {
-          Text("A purchase at least this big counts as a one-off, which may be paid from savings. Leave it empty for the automatic threshold.", tableName: "Money")
-        }
-      }
       if form.isEditing {
         Section {
           Button(role: .destructive) {
@@ -244,7 +228,6 @@ private struct BudgetFormFields: View {
     .onChange(of: form.hasChanges, initial: true) { dismissGuard.hasUnsavedChanges = form.hasChanges }
     .onChange(of: form.isSaving) { dismissGuard.isBusy = form.isSaving }
     .onChange(of: form.limitText) { form.edited() }
-    .onChange(of: form.oneOffText) { form.edited() }
     .onChange(of: form.reducesForTrips) { form.edited() }
   }
 

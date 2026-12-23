@@ -11,6 +11,7 @@ final class ExpenseForm {
   enum Mode: Equatable {
     case create
     case prefilled(ExpensePrefill)
+    case buying(SavingsGoalRecord)
     case edit(ExpenseRecord)
   }
 
@@ -33,7 +34,8 @@ final class ExpenseForm {
   var budget: BudgetPick
   /// Empty for nothing from savings; the part paid from savings in the expense's currency otherwise.
   var fromSavingsText: String
-  var goal: UUID?
+  /// The goal the expense buys, set only by opening the form from that goal.
+  let goal: UUID?
   private(set) var isSaving = false
   private(set) var failure: PresentedError?
   /// The receipt being added with a new expense; nil when editing, since a saved expense's receipt is fixed.
@@ -58,9 +60,13 @@ final class ExpenseForm {
     format = AmountFormat(locale: locale)
     self.locale = locale
     switch mode {
-    case .create, .prefilled:
-      let prefill = mode.prefill
-      let start = prefill.map { Opening($0, format: AmountFormat(locale: locale)) } ?? Opening()
+    case .create, .prefilled, .buying:
+      let purchase = mode.goal.map { GoalPurchase($0, share: options.savings.share(of: $0.id)) }
+      let prefill = purchase?.prefill ?? mode.prefill
+      var start = prefill.map { Opening($0, format: AmountFormat(locale: locale)) } ?? Opening()
+      if let purchase, purchase.fromSavingsMinor > 0 {
+        start.fromSavingsText = MoneyText.editable(purchase.fromSavingsMinor, purchase.prefill.currency, format: AmountFormat(locale: locale))
+      }
       original = nil
       self.receipt = receipt
       opening = start
@@ -72,8 +78,8 @@ final class ExpenseForm {
       note = start.note
       merchant = start.merchant
       budget = BudgetPick(budgets: options.budgets, stored: nil, spending: .expense)
-      fromSavingsText = ""
-      goal = nil
+      fromSavingsText = start.fromSavingsText
+      goal = mode.goal?.id
     case .edit(let expense):
       original = expense
       self.receipt = nil
@@ -106,7 +112,7 @@ final class ExpenseForm {
     return String(localized: "\(MoneyText.formatted(refundedMinor, currency, locale: locale)) of this expense was refunded. The amount is what remains.", table: "Money")
   }
 
-  var canChangeCurrency: Bool { original == nil }
+  var canChangeCurrency: Bool { original == nil && goal == nil }
 
   var currencies: [CurrencyCode] { options.currencies(on: occurredOn, including: currency) }
 
@@ -152,7 +158,7 @@ final class ExpenseForm {
   var hasChanges: Bool {
     guard let original else {
       return amountText != opening.amountText || note != opening.note || merchant != opening.merchant || receipt?.hasPhoto == true
-        || budget.override != nil || !fromSavingsText.isEmpty || goal != nil
+        || budget.override != nil || fromSavingsText != opening.fromSavingsText
     }
     return edited(original).map { $0 != original } ?? true
   }
@@ -185,6 +191,9 @@ final class ExpenseForm {
   /// Savings in the expense's currency; nil when nothing is kept in it.
   var savingsPot: SavingsPot? { options.savings.overview.pot(in: currency) }
 
+  /// Only a goal's purchase draws on savings; an expense that drew without a goal keeps its part editable.
+  var offersSavings: Bool { goal != nil || (original?.fromSavingsMinor ?? 0) > 0 }
+
   var fromSavings: Result<Int64?, AmountInputRefusal> {
     guard !fromSavingsText.trimmingCharacters(in: .whitespaces).isEmpty else { return .success(nil) }
     do throws(AmountInputRefusal) {
@@ -199,46 +208,21 @@ final class ExpenseForm {
     return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
   }
 
-  /// The active goals in the expense's currency, and the one the expense already names when it no longer fills, so opening and saving never drops it.
-  var goalChoices: [GoalChoice] {
-    let savings = options.savings
-    var choices = (savingsPot?.allocation.active ?? []).map(\.goal).map { GoalChoice(id: $0.id, name: $0.name) }
-    if let stored = original?.goal, !choices.contains(where: { $0.id == stored }) {
-      let name = savings.goal(stored).map { String(localized: "\($0.name) (no longer filling)", table: "Money") }
-      choices.append(GoalChoice(id: stored, name: name ?? String(localized: "A deleted goal", table: "Money")))
-    }
-    return choices
+  var goalName: String? {
+    goal.map { options.savings.goal($0)?.name ?? String(localized: "A deleted goal", table: "Money") }
   }
 
-  /// The budget the expense counts in, as the chip assigns it, whose one-off threshold a draw that buys no goal must reach.
+  /// The budget the expense counts in, as the chip assigns it.
   var assignedBudget: LiveBudget? {
     budget.assignment(currency: currency, on: occurredOn).flatMap { options.budgets.budget($0.budget) }
   }
 
-  /// What the core holds a draw on savings to, said before saving: a goal's purchase needs no one-off but waits out the cooling-off, any other draw is a
-  /// one-off of the budget's threshold; and what is available.
-  func savingsNotes(locale: Locale) -> [String] {
-    savingsNoteEntries(locale: locale).map(\.text)
-  }
-
-  func savingsNoteEntries(locale: Locale) -> [SavingsNote] {
+  /// What the core holds a draw on savings to, said before saving: a goal's cooling-off, and what is available.
+  func savingsNotes(locale: Locale) -> [SavingsNote] {
     guard let pot = savingsPot else { return [] }
     var notes = [SavingsNote]()
     if goal != nil {
-      notes.append(
-        SavingsNote(
-          .goal,
-          String(
-            localized: "Buying a goal needn’t be a one-off. A goal can be bought from \(SavingsRules.coolingOffDays) days after it was made.", table: "Money")))
-    } else if let budget = assignedBudget {
-      let name = BudgetCopy.name(of: budget)
-      if let threshold = options.savings.oneOffThreshold(of: budget, on: occurredOn).minor {
-        let amount = MoneyText.formatted(threshold, budget.currency, locale: locale)
-        notes.append(SavingsNote(.oneOff, String(localized: "Only a one-off can be paid from savings: in \(name), \(amount) or more.", table: "Money")))
-      } else {
-        notes.append(
-          SavingsNote(.noOneOff, String(localized: "\(name) has no one-off amount yet, so only a goal’s purchase can be paid from savings.", table: "Money")))
-      }
+      notes.append(SavingsNote(.goal, String(localized: "A goal can be bought from \(SavingsRules.coolingOffDays) days after it was made.", table: "Money")))
     }
     let available = SavingsCopy.available(pot.balance, locale: locale)
     notes.append(
@@ -335,6 +319,7 @@ final class ExpenseForm {
     var amountText = ""
     var note = ""
     var merchant = ""
+    var fromSavingsText = ""
 
     init() {}
 
@@ -372,5 +357,10 @@ extension ExpenseForm.Mode {
   var prefill: ExpensePrefill? {
     guard case .prefilled(let prefill) = self else { return nil }
     return prefill
+  }
+
+  var goal: SavingsGoalRecord? {
+    guard case .buying(let goal) = self else { return nil }
+    return goal
   }
 }

@@ -49,44 +49,40 @@ nonisolated final class AccrueSavingsFlows: XCTestCase {
   }
 
   @MainActor
-  func testShouldDrawOnSavingsOnlyForOneOffs() throws {
+  func testShouldPayForAGoalFromSavings() throws {
+    let lisbon = ScenarioRecord.id(.goal, "money-history", "lisbon")
     let savings = Captured()
     let budget = Captured()
     try Flow(
-      id: "accrue.savings.pay-from-savings", title: "Only a one-off expense can draw on savings", app: "Accrue",
-      tags: ["money", "savings"], launch: AccrueLaunch.moneyHistory, coverageExemptions: .datePickerParts,
+      id: "accrue.savings.pay-from-savings", title: "A goal's purchase is paid for from savings", app: "Accrue",
+      tags: ["money", "savings", "goals"], launch: AccrueLaunch.moneyHistory, coverageExemptions: .datePickerParts,
       steps: [
-        Step("Draw on savings for a small expense", expected: "Refused: only a one-off can draw on savings.") { context in
+        Step("Add an everyday expense", expected: "The form asks nothing about savings.") { context in
           try context.open(.overview)
           budget.text = try context.labelText(of: MoneyAccessibilityID.overviewBudget(ScenarioRecord.main))
           savings.text = try context.labelText(of: MoneyAccessibilityID.overviewSavingsBalance("EUR"))
           try context.openExpenseForm()
-          try context.enter("20", into: MoneyAccessibilityID.expenseFormAmount)
-          try context.choose("EUR", in: MoneyAccessibilityID.expenseFormCurrency)
-          try context.enter("10", into: MoneyAccessibilityID.expenseFormFromSavings)
-          try context.tap(MoneyAccessibilityID.expenseFormSave)
         } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.expenseFormFailure, contains: [FinanceCode.notOneOff])
+          try context.reveal(MoneyAccessibilityID.expenseFormMerchant)
+          try context.requireAbsent(MoneyAccessibilityID.expenseFormFromSavings, because: "only a goal's purchase draws on savings")
         },
-        Step("Name a goal on the small expense", expected: "A goal's purchase is exempt from the one-off rule.") { context in
-          try context.choose("Headphones", in: MoneyAccessibilityID.expenseFormGoal)
+        Step("Log a goal's purchase from its page", expected: "The form opens with the goal, its price and what savings hold for it.") { context in
+          try context.tap(MoneyAccessibilityID.expenseFormCancel)
+          try context.open(.savings)
+          try context.press(MoneyAccessibilityID.goalRow(lisbon))
+          try context.press(MoneyAccessibilityID.goalLogPurchase)
+          try context.waitFor(MoneyAccessibilityID.expenseFormAmount)
         } assertions: { context in
-          try context.reveal(MoneyAccessibilityID.expenseFormSavingsNoteGoal)
-          try context.waitForAbsence(MoneyAccessibilityID.expenseFormSavingsNoteOneOff, timeout: 2)
-        },
-        Step("Draw on savings for a large expense", expected: "The form shows the most that can be drawn and the one-off threshold.") { context in
-          try context.choose("No goal", in: MoneyAccessibilityID.expenseFormGoal)
-          try context.clearAndEnter("3000", into: MoneyAccessibilityID.expenseFormAmount)
-          try context.clearAndEnter("100", into: MoneyAccessibilityID.expenseFormFromSavings)
-        } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.expenseFormSavingsNoteOneOff, contains: ["€"])
+          try context.reveal(MoneyAccessibilityID.expenseFormFromSavings)
           try context.expectLabel(MoneyAccessibilityID.expenseFormSavingsNoteAvailable, contains: ["€2,084.00"])
+          try context.waitFor(MoneyAccessibilityID.expenseFormSavingsNoteGoal)
         },
-        Step("Save the draw", expected: "The budget counts the expense without the part drawn, and savings fall by it.") { context in
+        Step("Save the purchase", expected: "The budget counts only what savings did not pay, and savings fall by the rest.") { context in
           try context.saveExpenseForm()
+          try context.open(.overview)
         } assertions: { context in
-          try context.expectChange(of: MoneyAccessibilityID.overviewBudget(ScenarioRecord.main), from: budget.text, by: 2_900)
-          try context.expectChange(of: MoneyAccessibilityID.overviewSavingsBalance("EUR"), from: savings.text, by: -100)
+          try context.expectChange(of: MoneyAccessibilityID.overviewBudget(ScenarioRecord.main), from: budget.text, by: 216)
+          try context.expectChange(of: MoneyAccessibilityID.overviewSavingsBalance("EUR"), from: savings.text, by: -584)
         },
       ]
     ).run(in: self)

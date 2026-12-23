@@ -17,39 +17,56 @@ struct SavingsDrawTests {
     try #require(try await MoneyFixture.expenseEntries(world.context).first { $0.record.id == id }?.record)
   }
 
-  @Test("should pay part of a goal's purchase from savings, exempt from the one-off rule")
+  @Test("should offer no part from savings on an everyday expense, new or saved")
+  func leavesEverydayExpensesAlone() async throws {
+    let world = try await W()
+    #expect(try await !world.form().offersSavings)
+    let expense = try await world.expense(30_000, note: "Shoes")
+    #expect(try await !world.form(.edit(expense)).offersSavings)
+  }
+
+  @Test("should open a goal's purchase with its cost and what savings hold for it, and save both with the goal")
   func buysAGoal() async throws {
     let world = try await W()
-    let form = try await world.form()
-    #expect(form.goalChoices == [GoalChoice(id: W.bike, name: "New bike")])
+    let form = try await world.form(.buying(try await world.goal(W.bike)))
+    #expect(form.offersSavings && form.goalName == "New bike" && form.note == "New bike")
+    #expect(form.amountText == "1000.00" && form.fromSavingsText == "400.00")
+    #expect(!form.hasChanges && !form.canChangeCurrency && !form.isEditing)
+    #expect(form.savingsNotes(locale: W.english).map(\.text) == ["A goal can be bought from 3 days after it was made.", "Available to draw: €1,400.00"])
     form.amountText = "150"
     form.fromSavingsText = "120"
-    form.goal = W.bike
-    #expect(form.savingsNotes(locale: W.english).first?.hasPrefix("Buying a goal needn’t be a one-off.") == true)
+    #expect(form.hasChanges)
     let id = try #require(await form.save())
     let expense = try await saved(world, id)
     #expect(expense.fromSavingsMinor == 12_000 && expense.goal == W.bike)
   }
 
-  @Test("should name the budget's one-off threshold before saving, and in the refusal of a smaller draw")
+  @Test("should open a second purchase of a goal with what its target still costs")
+  func buysTheRestOfAGoal() async throws {
+    let world = try await W()
+    try await world.expense(30_000, fromSavings: 30_000, goal: W.bike)
+    let form = try await world.form(.buying(try await world.goal(W.bike)))
+    #expect(form.amountText == "700.00" && form.fromSavingsText == "100.00")
+  }
+
+  @Test("should refuse to raise a small draw that buys no goal, naming the budget's one-off threshold")
   func refusesASmallDraw() async throws {
     let world = try await W()
-    let form = try await world.form()
-    form.amountText = "50"
+    let expense = try await world.expense(5_000, fromSavings: 1_000)
+    let form = try await world.form(.edit(expense))
+    #expect(form.offersSavings && form.goalName == nil)
     form.fromSavingsText = "50"
-    #expect(form.savingsNotes(locale: W.english).first == "Only a one-off can be paid from savings: in \(BudgetCopy.monthlyName(MoneyFixture.euro)), €200.00 or more.")
-    #expect(form.savingsNotes(locale: W.english).contains("Available to draw: €1,400.00"))
     #expect(await form.save() == nil)
     let threshold = MoneyText.formatted(W.oneOff, MoneyFixture.euro, locale: current)
     #expect(form.failure?.headline == String(localized: "Savings are for one-off purchases: in this budget, \(threshold) or more.", table: "Writing"))
     #expect(form.failure?.detail == "accrue_finance.not_one_off")
-    #expect(try await MoneyFixture.expenseEntries(world.context).isEmpty)
+    #expect(try await saved(world, expense.id).fromSavingsMinor == 1_000)
   }
 
   @Test("should name what savings can cover when a draw is larger")
   func refusesTooLargeADraw() async throws {
     let world = try await W()
-    let form = try await world.form()
+    let form = try await world.form(.buying(try await world.goal(W.bike)))
     form.amountText = "3000"
     form.fromSavingsText = "2000"
     #expect(await form.save() == nil)
@@ -60,34 +77,26 @@ struct SavingsDrawTests {
   @Test("should give the day a goal can be bought from while it cools off")
   func waitsForTheCoolingOff() async throws {
     let world = try await W(goals: [W.goal(W.bike, createdOn: "2026-03-02")])
-    let form = try await world.form()
-    form.amountText = "300"
-    form.goal = W.bike
+    let form = try await world.form(.buying(try await world.goal(W.bike)))
     #expect(await form.save() == nil)
     let day = MoneyDates.text(W.date("2026-03-05"), locale: current)
     #expect(form.failure?.headline == String(localized: "This goal can be bought from \(day), a few days after it was made.", table: "Writing"))
   }
 
-  @Test("should draw only on the savings kept in the expense's currency")
-  func drawsOnItsOwnCurrency() async throws {
+  @Test("should keep a goal's purchase in the goal's currency")
+  func keepsTheGoalsCurrency() async throws {
     let world = try await W()
     try await BudgetFixture.create(world.context, BudgetDraft(currency: MoneyFixture.krone, period: .monthly))
-    let form = try await world.form()
+    let form = try await world.form(.buying(try await world.goal(W.bike)))
     form.select(MoneyFixture.krone)
-    #expect(form.savingsPot?.balance.balanceMinor == 0)
-    #expect(form.goalChoices.isEmpty, "the bike fills from the euros")
-    #expect(form.savingsNotes(locale: W.english).last == "Available to draw: \(MoneyText.formatted(0, MoneyFixture.krone, locale: W.english))")
-
-    form.select(MoneyFixture.euro)
-    #expect(form.savingsPot?.balance.balanceMinor == 40_000)
-    #expect(form.goalChoices.map(\.id) == [W.bike])
+    #expect(form.currency == MoneyFixture.euro && form.savingsPot?.balance.balanceMinor == 40_000)
   }
 
   @Test("should read the part from savings in the owner's locale, and mark one that does not read")
   func readsThePart() async throws {
     let world = try await W()
-    let form = try await world.form(locale: MoneyFixture.german)
-    form.amountText = "300"
+    let form = try await world.form(.buying(try await world.goal(W.bike)), locale: MoneyFixture.german)
+    #expect(form.fromSavingsText == "400,00")
     form.fromSavingsText = "12,345"
     #expect(form.fromSavingsIssue != nil)
     #expect(!form.canSave)
@@ -105,9 +114,9 @@ struct SavingsDrawTests {
     try await world.context.writer.write { _, transaction in try GoalEdits.delete(W.bike, in: &transaction) }
     let form = try await world.form(.edit(expense))
     #expect(form.goal == W.bike)
-    #expect(form.goalChoices == [GoalChoice(id: W.bike, name: String(localized: "A deleted goal", table: "Money"))])
+    #expect(form.goalName == String(localized: "A deleted goal", table: "Money"))
     #expect(form.fromSavingsText == "100.00")
-    #expect(form.savingsNotes(locale: W.english).contains("Available to draw: €1,300.00, besides what this expense already draws."))
+    #expect(form.savingsNotes(locale: W.english).last?.text == "Available to draw: €1,300.00, besides what this expense already draws.")
     form.note = "Bike, second hand"
     #expect(await form.save() == expense.id)
     let saved = try await saved(world, expense.id)

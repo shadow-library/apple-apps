@@ -53,9 +53,6 @@ nonisolated enum MoneyAccessibilityID {
   static let budgetFormLimitNoteApplied = "accrue.money.budget-form.limit-note-applied"
   static let budgetFormLimitNoteAppliedDropping = "accrue.money.budget-form.limit-note-applied-dropping"
   static let budgetFormLimitNoteRefused = "accrue.money.budget-form.limit-note-refused"
-  static let budgetFormOneOff = "accrue.money.budget-form.one-off"
-  static let budgetFormOneOffIssue = "accrue.money.budget-form.one-off-issue"
-  static let budgetFormThresholdNote = "accrue.money.budget-form.threshold-note"
   static let budgetFormReducesForTrips = "accrue.money.budget-form.reduces-for-trips"
   static let budgetFormReductionRefused = "accrue.money.budget-form.reduction-refused"
   static let budgetFormReduction = "accrue.money.budget-form.reduction"
@@ -110,8 +107,6 @@ nonisolated enum MoneyAccessibilityID {
   static let expenseFormFromSavings = "accrue.money.expense-form.from-savings"
   static let expenseFormFromSavingsIssue = "accrue.money.expense-form.from-savings-issue"
   static let expenseFormSavingsNoteGoal = "accrue.money.expense-form.savings-note-goal"
-  static let expenseFormSavingsNoteOneOff = "accrue.money.expense-form.savings-note-one-off"
-  static let expenseFormSavingsNoteNoOneOff = "accrue.money.expense-form.savings-note-no-one-off"
   static let expenseFormSavingsNoteAvailable = "accrue.money.expense-form.savings-note-available"
   static let expenseFormGoal = "accrue.money.expense-form.goal"
   static let expenseFormCancel = "accrue.money.expense-form.cancel"
@@ -189,6 +184,7 @@ nonisolated enum MoneyAccessibilityID {
   static let goalTargetDate = "accrue.money.goal.target-date"
   static let goalForecast = "accrue.money.goal.forecast"
   static let goalNeed = "accrue.money.goal.need"
+  static let goalLogPurchase = "accrue.money.goal.log-purchase"
   static let goalMarkBought = "accrue.money.goal.mark-bought"
   static let goalSetAside = "accrue.money.goal.set-aside"
   static let goalDelete = "accrue.money.goal.delete"
@@ -342,9 +338,6 @@ nonisolated enum MoneyAccessibilityID {
     budgetFormLimitNoteApplied,
     budgetFormLimitNoteAppliedDropping,
     budgetFormLimitNoteRefused,
-    budgetFormOneOff,
-    budgetFormOneOffIssue,
-    budgetFormThresholdNote,
     budgetFormReducesForTrips,
     budgetFormReductionRefused,
     budgetFormReduction,
@@ -396,8 +389,6 @@ nonisolated enum MoneyAccessibilityID {
     expenseFormFromSavings,
     expenseFormFromSavingsIssue,
     expenseFormSavingsNoteGoal,
-    expenseFormSavingsNoteOneOff,
-    expenseFormSavingsNoteNoOneOff,
     expenseFormSavingsNoteAvailable,
     expenseFormGoal,
     expenseFormCancel,
@@ -468,6 +459,7 @@ nonisolated enum MoneyAccessibilityID {
     goalTargetDate,
     goalForecast,
     goalNeed,
+    goalLogPurchase,
     goalMarkBought,
     goalSetAside,
     goalDelete,

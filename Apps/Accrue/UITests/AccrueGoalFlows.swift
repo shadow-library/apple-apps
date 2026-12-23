@@ -157,10 +157,8 @@ nonisolated final class AccrueGoalFlows: XCTestCase {
           _ = try context.row(named: "Camera", prefix: MoneyRowPrefix.goal)
         },
         Step("Try to date its purchase ahead", expected: "A purchase cannot be dated after today.", coverageExemptions: .systemCalendar) { context in
-          try context.open(.overview)
-          try context.openExpenseForm()
-          try context.enter("50", into: MoneyAccessibilityID.expenseFormAmount)
-          try context.choose("EUR", in: MoneyAccessibilityID.expenseFormCurrency)
+          try context.press(MoneyAccessibilityID.goalRow(try context.row(named: "Camera", prefix: MoneyRowPrefix.goal)))
+          try context.press(MoneyAccessibilityID.goalLogPurchase)
           try context.openCalendar(MoneyAccessibilityID.expenseFormDate, showing: "June 2026")
         } assertions: { context in
           try context.expectDayEnabled("June 15")
@@ -168,7 +166,6 @@ nonisolated final class AccrueGoalFlows: XCTestCase {
         },
         Step("Buy the goal today", expected: "Refused with the date it can be bought from, three days after it was made.") { context in
           try context.closeCalendar()
-          try context.choose("Camera", in: MoneyAccessibilityID.expenseFormGoal)
           try context.tap(MoneyAccessibilityID.expenseFormSave)
         } assertions: { context in
           try context.expectLabel(MoneyAccessibilityID.expenseFormFailure, contains: [FinanceCode.coolingOffNotMet, "Jun 18, 2026"])

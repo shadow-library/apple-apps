@@ -7,6 +7,7 @@ import SwiftUI
 struct ExpenseFormScreen: View {
   let editing: ExpenseRecord?
   var prefill: ExpensePrefill?
+  var buying: UUID?
   var bankMessage: BankMessageExpense?
   let context: AccrueScreenContext
   @State private var form: ExpenseForm?
@@ -68,6 +69,12 @@ struct ExpenseFormScreen: View {
           let expenses = try await MoneyReads.expenses(in: context.store, matching: ExpenseQuery(filter: filter))
           possibleBankMessageDuplicate = expenses.rows.items.contains { $0.expense.amountMinor == bankMessage.amountMinor }
         }
+        let goal = buying.flatMap(options.savings.goal)
+        if buying != nil, goal == nil {
+          loadFailure = PresentedError(headline: String(localized: "That goal is no longer here", table: "Money"), detail: nil)
+          return
+        }
+        let mode = goal.map { ExpenseForm.Mode.buying($0) } ?? mode
         let receipt = editing == nil && bankMessage == nil ? ReceiptDraft(context: context, sync: sync, services: services) : nil
         if mode == .create { presets = (try? await ExpensePresetReads.load(in: context.store)) ?? [] }
         form = ExpenseForm(
@@ -132,7 +139,7 @@ private struct ExpenseFormFields: View {
         .disabled(!form.canChangeCurrency || form.currencies.count < 2)
         .accessibilityIdentifier(MoneyAccessibilityID.expenseFormCurrency)
       } footer: {
-        if !form.canChangeCurrency {
+        if form.isEditing {
           Text("A saved expense keeps its currency. To use another, delete it and add it again.", tableName: "Money")
             .accessibilityIdentifier(MoneyAccessibilityID.expenseFormCurrencyLocked)
         } else {
@@ -154,9 +161,7 @@ private struct ExpenseFormFields: View {
         if let issue = form.periodIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.expenseFormPeriodIssue) }
       }
       BudgetChipSection(pick: $form.budget, currency: form.currency, date: form.occurredOn)
-      if form.savingsPot != nil {
-        SavingsDrawSection(form: form)
-      }
+      if form.offersSavings { SavingsDrawSection(form: form) }
       Section {
         MoneyFieldRow(label: Text("Note", tableName: "Money")) {
           TextField(text: $form.note, prompt: Text("What was it for?", tableName: "Money")) { Text("Note", tableName: "Money") }
@@ -201,7 +206,6 @@ private struct ExpenseFormFields: View {
     .onChange(of: form.isSaving) { dismissGuard.isBusy = form.isSaving }
     .onChange(of: form.amountText) { form.edited() }
     .onChange(of: form.fromSavingsText) { form.edited() }
-    .onChange(of: form.goal) { form.edited() }
   }
 
   private func requestDismiss() {

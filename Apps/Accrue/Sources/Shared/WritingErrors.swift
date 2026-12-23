@@ -73,7 +73,7 @@ enum WritingErrors {
       case .goalTargetDatePassed: String(localized: "A goal’s target date can’t be in the past.", table: "Writing")
       case .goalLimitReached: String(localized: "You can have up to 3 goals at once in one currency. Finish or set one aside first.", table: "Writing")
       case .goalNotActive: String(localized: "That goal is no longer active.", table: "Writing")
-      case .goalNotPurchased: String(localized: "Pick this goal on the expense that bought it first.", table: "Writing")
+      case .goalNotPurchased: String(localized: "Log the purchase that bought this goal first.", table: "Writing")
       case .coolingOffNotMet(let buyFrom):
         String(
           localized: "This goal can be bought from \(MoneyDates.text(buyFrom, locale: .autoupdatingCurrent)), a few days after it was made.", table: "Writing")

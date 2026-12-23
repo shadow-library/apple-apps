@@ -174,7 +174,7 @@ private struct GoalDetail: View {
       MoneyCard(Text("Buying it", tableName: "Money")) {
         MoneyProse(
           Text(
-            "When you buy it, add the purchase as an expense and pick this goal on it, paying what you like from savings; goal purchases needn’t be one-offs. Then mark it bought here.",
+            "When you buy it, log the purchase here to pay for it from savings. Then mark it as bought.",
             tableName: "Money"))
         ViewThatFits(in: .horizontal) {
           HStack(spacing: Spacing.space2) { buyingButtons }
@@ -193,12 +193,15 @@ private struct GoalDetail: View {
 
   @ViewBuilder
   private var buyingButtons: some View {
+    NavigationLink(value: AccrueRoute.money(.buyGoal(goal.id))) { Text("Log the Purchase", tableName: "Money") }
+      .buttonStyle(.shadowFilled)
+      .accessibilityIdentifier(MoneyAccessibilityID.goalLogPurchase)
     Button {
       confirming = .bought
     } label: {
       Text("Mark as Bought", tableName: "Money")
     }
-    .buttonStyle(.shadowFilled)
+    .buttonStyle(.shadowBordered)
     .accessibilityIdentifier(MoneyAccessibilityID.goalMarkBought)
     Button {
       confirming = .abandon

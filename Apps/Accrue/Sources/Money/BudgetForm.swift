@@ -22,7 +22,7 @@ nonisolated struct BudgetFormOptions: Sendable, Equatable {
   var budgets: [LiveBudget] { standings.budgets.map(\.budget) }
 }
 
-/// Creates a monthly or trip budget, or edits one: its name, limit, trip dates, the owner's one-off threshold and, for a monthly budget, whether its limit
+/// Creates a monthly or trip budget, or edits one: its name, limit, trip dates, and, for a monthly budget, whether its limit
 /// shrinks for the days on a trip. A monthly budget may go without a name and a limit; a saved budget keeps its currency and kind. Writes go only through `BudgetEdits`, which stages and refuses as the plan says; the form tells the owner
 /// beforehand what a change will do.
 @MainActor
@@ -58,7 +58,6 @@ final class BudgetForm {
   var limitText: String
   var from: LocalDate
   var through: LocalDate
-  var oneOffText: String
   var reducesForTrips: Bool
   private(set) var isSaving = false
   private(set) var failure: PresentedError?
@@ -81,7 +80,6 @@ final class BudgetForm {
       limitText = ""
       from = options.today
       through = options.today.adding(days: 6) ?? options.today
-      oneOffText = ""
       reducesForTrips = false
       if !currencies.contains(currency) || plansTrip, let first = currencies.first { currency = first }
       guard plansTrip, let dates = TripPlanning.defaultDates(today: options.today) else { return }
@@ -94,7 +92,6 @@ final class BudgetForm {
     name = draft.name ?? ""
     currency = draft.currency
     limitText = draft.limitMinor.map { MoneyText.editable($0, draft.currency, format: format) } ?? ""
-    oneOffText = draft.oneOffFromMinor.map { MoneyText.editable($0, draft.currency, format: format) } ?? ""
     reducesForTrips = draft.reducesForTrips
     switch draft.period {
     case .monthly:
@@ -163,16 +160,6 @@ final class BudgetForm {
   }
 
   /// Empty is the automatic threshold.
-  var oneOff: Result<Int64?, AmountInputRefusal> {
-    guard !oneOffText.trimmingCharacters(in: .whitespaces).isEmpty else { return .success(nil) }
-    return Self.amount(oneOffText, currency: currency, format: format).map(Optional.some)
-  }
-
-  var oneOffIssue: String? {
-    guard case .failure(let refusal) = oneOff else { return nil }
-    return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
-  }
-
   var period: BudgetPeriodKind {
     kind == .monthly ? .monthly : .trip(from: from, through: through)
   }
@@ -294,11 +281,6 @@ final class BudgetForm {
     return preview.limit
   }
 
-  var thresholdChange: BudgetStagedChange? {
-    guard case .success(let preview)? = amountsPreview else { return nil }
-    return preview.oneOff
-  }
-
   /// Only a monthly budget's limit shrinks for the days on a trip.
   var offersTripReduction: Bool { kind == .monthly }
 
@@ -373,33 +355,20 @@ final class BudgetForm {
     }
   }
 
-  var thresholdNote: String? {
-    guard case .staged(let staged, _)? = thresholdChange else { return nil }
-    return String(
-      localized: "This threshold starts on \(MoneyDates.text(staged.from, locale: locale)), since a lower one waits for the next month.", table: "Money")
-  }
-
   /// The limit the month opened with, which a raise this month may go back up to.
   private var openingLimitMinor: Int64? {
     guard let editing, let lastMonth = DateSpan.month(of: today)?.start.adding(days: -1) else { return nil }
     return editing.limitMinor(on: lastMonth)
   }
 
-  /// The threshold the budget uses while the field is empty: the owner's, or the automatic one this month.
-  var currentThreshold: String? {
-    guard let editing, let minor = options.standings.standing(of: editing.id)?.oneOff.minor else { return nil }
-    return MoneyText.formatted(minor, currency, locale: locale)
-  }
-
   var draft: BudgetDraft? {
-    guard case .success(let limit) = limit, case .success(let oneOff) = oneOff else { return nil }
+    guard case .success(let limit) = limit else { return nil }
     let reduces = offersTripReduction && reducesForTrips
     guard let opening else {
-      return BudgetDraft(name: writtenName, currency: currency, limitMinor: limit, period: period, oneOffFromMinor: oneOff, reducesForTrips: reduces)
+      return BudgetDraft(name: writtenName, currency: currency, limitMinor: limit, period: period, reducesForTrips: reduces)
     }
     var draft = opening
     draft.limitMinor = limit
-    draft.oneOffFromMinor = oneOff
     draft.reducesForTrips = reduces
     draft.name = writtenName
     draft.period = period
@@ -407,7 +376,7 @@ final class BudgetForm {
   }
 
   var hasChanges: Bool {
-    guard let opening else { return !name.isEmpty || !limitText.isEmpty || !oneOffText.isEmpty || reducesForTrips }
+    guard let opening else { return !name.isEmpty || !limitText.isEmpty || reducesForTrips }
     return draft.map { $0 != opening } ?? true
   }
 
@@ -470,7 +439,6 @@ final class BudgetForm {
     if draft.name != opening.name { current.name = draft.name }
     if draft.period != opening.period { current.period = draft.period }
     if draft.limitMinor != opening.limitMinor { current.limitMinor = draft.limitMinor }
-    if draft.oneOffFromMinor != opening.oneOffFromMinor { current.oneOffFromMinor = draft.oneOffFromMinor }
     if draft.reducesForTrips != opening.reducesForTrips { current.reducesForTrips = draft.reducesForTrips }
   }
 
