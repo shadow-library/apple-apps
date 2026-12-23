@@ -293,17 +293,11 @@ private struct CurrencySpending: View {
     let currencies: Set<CurrencyCode> = period.currencies.count > 1 ? [spend.currency] : []
     let filter = ExpenseFilter(dates: .span(period.period), currencies: currencies, categories: [slice.category])
     return NavigationLink(value: AccrueRoute.money(.expenses(ExpenseListScope(filter: filter)))) {
-      VStack(alignment: .leading, spacing: Spacing.space1) {
-        HStack(alignment: .firstTextBaseline) {
-          Text(verbatim: MoneyLabels.categoryName(slice.category)).shadowFont(.subheadline)
-          Spacer()
-          Text(verbatim: MoneyText.formatted(slice.totalMinor, spend.currency, locale: locale)).shadowFont(.subheadline).monospacedDigit()
-        }
-        ProgressView(value: Double(slice.totalMinor > 0 ? max(slice.percentOfLargest, 2) : 0), total: 100).progressViewStyle(.shadowMeter)
-          .accessibilityHidden(true)
+      ShadowListRow(title: Text(verbatim: MoneyLabels.categoryName(slice.category)), accessory: .chevron) {
+        ShadowSymbolTile(systemImage: MoneyLabels.categorySymbol(slice.category))
+      } trailing: {
+        Text(verbatim: MoneyText.formatted(slice.totalMinor, spend.currency, locale: locale)).shadowFont(.body).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
       }
-      .foregroundStyle(ShadowColor.textPrimary)
-      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier(MoneyAccessibilityID.overviewCategory("\(spend.currency.code)-\(slice.category.key)"))

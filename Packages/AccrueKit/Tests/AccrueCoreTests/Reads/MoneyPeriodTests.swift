@@ -105,7 +105,6 @@ struct MoneyPeriodTests {
     let dollars = try #require(spend.spend(in: F.usd))
     #expect(dollars.categories.map(\.category.key) == ["shopping", "food"])
     #expect(dollars.categories.map(\.totalMinor) == [5000, 700])
-    #expect(dollars.categories.map(\.percentOfLargest) == [100, 14])
     let euros = try #require(spend.spend(in: F.eur))
     #expect(euros.categories.map(\.category.key) == ["food", "transport"])
     #expect(euros.categories.map(\.count) == [1, 1])

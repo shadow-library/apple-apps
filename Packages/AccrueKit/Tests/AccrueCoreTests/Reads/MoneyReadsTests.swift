@@ -53,12 +53,11 @@ struct MoneyReadsTests {
     #expect(standings.main?.phase.daysLeft == 10)
   }
 
-  @Test func shouldBreakEachCurrencyDownByCategoryAgainstItsLargest() async throws {
+  @Test func shouldBreakEachCurrencyDownByCategoryLargestFirst() async throws {
     let store = try await Self.seeded()
     let month = try await Self.current(.month, in: store).spend
     let slices = try #require(month.spend(in: MoneyReadsFixture.currency("EUR"))).categories
     #expect(slices.map(\.category.key) == ["food", "groceries"])
-    #expect(slices.map(\.percentOfLargest) == [100, 67])
     for (code, minor) in [("JPY", Int64(1000)), ("KWD", 1500)] {
       let transport = try #require(month.spend(in: MoneyReadsFixture.currency(code))).categories
       #expect(transport.map(\.category.key) == ["transport"] && transport.map(\.totalMinor) == [minor])

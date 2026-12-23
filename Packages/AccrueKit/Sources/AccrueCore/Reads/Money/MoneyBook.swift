@@ -77,7 +77,6 @@ public struct CategorySlice: Sendable, Hashable {
   public let category: CategoryKey
   public let count: Int
   public let totalMinor: Int64
-  public let percentOfLargest: Int
 }
 
 /// Spending in one currency.
@@ -95,7 +94,7 @@ public struct CurrencyBreakdown: Sendable, Hashable {
 }
 
 extension MoneyBook {
-  /// The expenses in `currency` by category, every category listed, largest first, the category order breaking ties, each against the largest.
+  /// The expenses in `currency` by category, every category listed, largest first, the category order breaking ties.
   func breakdown(_ expenses: [ExpenseRecord], in currency: CurrencyCode) throws(FinanceError) -> [CategorySlice] {
     let grouped = Dictionary(grouping: expenses.filter { $0.currency == currency }, by: category(of:))
     var totals = [(offset: Int, key: CategoryKey, count: Int, minor: Int64)]()
@@ -104,11 +103,7 @@ extension MoneyBook {
       totals.append((offset, key, members.count, try MoneyAmount.sum(of: members, in: currency)))
     }
     totals.sort { $0.minor != $1.minor ? $0.minor > $1.minor : $0.offset < $1.offset }
-    let largest = totals.first?.minor ?? 0
-    return totals.map { entry in
-      let percent = largest > 0 ? Int(clamping: Exact.roundHalfUp(Int128(entry.minor) * 100, Int128(largest))) : 0
-      return CategorySlice(category: entry.key, count: entry.count, totalMinor: entry.minor, percentOfLargest: percent)
-    }
+    return totals.map { CategorySlice(category: $0.key, count: $0.count, totalMinor: $0.minor) }
   }
 }
 
