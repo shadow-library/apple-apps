@@ -73,6 +73,7 @@ struct OnboardingView: View {
   @ViewBuilder
   private var step: some View {
     switch model.step {
+    case .sync: OnboardingSyncStep(model: model)
     case .basics: OnboardingBasicsStep(model: model)
     case .budget: OnboardingBudgetStep(model: model)
     case .ready: OnboardingReadyStep(model: model)
@@ -107,9 +108,9 @@ struct OnboardingView: View {
           Button {
             model.advance()
           } label: {
-            model.next == .ready ? Text("Review", tableName: "Onboarding") : Text("Continue", tableName: "Onboarding")
+            continueLabel
           }
-          .buttonStyle(.shadowFilled)
+          .buttonStyle(model.step == .sync && !model.isSyncOn ? .shadowBordered : .shadowFilled)
           .keyboardShortcut(.defaultAction)
           .accessibilityIdentifier(OnboardingAccessibilityID.footerContinue)
         }
@@ -118,6 +119,14 @@ struct OnboardingView: View {
         .shadowFont(.footnote)
         .foregroundStyle(ShadowColor.textSecondary)
         .accessibilityIdentifier(OnboardingAccessibilityID.footerNote)
+    }
+  }
+
+  private var continueLabel: Text {
+    switch model.next {
+    case .ready: Text("Review", tableName: "Onboarding")
+    case .basics where !model.isSyncOn: Text("Continue Without Sync", tableName: "Onboarding")
+    default: Text("Continue", tableName: "Onboarding")
     }
   }
 }

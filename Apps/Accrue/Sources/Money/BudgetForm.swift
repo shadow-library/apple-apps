@@ -12,7 +12,7 @@ nonisolated struct BudgetFormOptions: Sendable, Equatable {
   let closes: BudgetCloseState
 
   static func load(_ context: AccrueScreenContext) async throws -> BudgetFormOptions {
-    let today = try await context.today().date
+    let today = try context.today().date
     return try await context.store.read { transaction in
       let book = try BudgetBook.load(from: transaction)
       return BudgetFormOptions(today: today, standings: try BudgetStandings.make(book, today: today), closes: BudgetCloseReads.state(book, today: today))
@@ -424,7 +424,7 @@ final class BudgetForm {
     failure = nil
     defer { isSaving = false }
     do {
-      let today = try await context.today().date
+      let today = try context.today().date
       if let editing, let opening {
         let id = editing.id
         try await context.writer.write { _, transaction in
@@ -452,7 +452,7 @@ final class BudgetForm {
     defer { isSaving = false }
     let id = editing.id
     do {
-      let today = try await context.today().date
+      let today = try context.today().date
       try await context.writer.write { _, transaction in try BudgetEdits.delete(id, today: today, in: &transaction) }
       return true
     } catch {

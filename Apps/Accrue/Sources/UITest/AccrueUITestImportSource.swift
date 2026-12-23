@@ -14,7 +14,7 @@
 
     static func file(for context: AccrueScreenContext) async -> Result<URL, any Error> {
       do {
-        let today = try await context.today().date
+        let today = try context.today().date
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appending(path: name, directoryHint: .notDirectory)
         try Data(json(today: today).utf8).write(to: url, options: .atomic)

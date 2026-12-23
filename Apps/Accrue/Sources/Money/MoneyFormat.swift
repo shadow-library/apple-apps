@@ -118,12 +118,6 @@ nonisolated enum MoneyDates {
     localDate(date, calendar: gregorian)
   }
 
-  static func localDate(millis: Int64, in zone: TimeZone) -> LocalDate? {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = zone
-    return localDate(Date(timeIntervalSince1970: TimeInterval(millis) / 1000), calendar: calendar)
-  }
-
   private static func localDate(_ date: Date, calendar: Calendar) -> LocalDate? {
     let parts = calendar.dateComponents([.year, .month, .day], from: date)
     guard let year = parts.year, let month = parts.month, let day = parts.day else { return nil }

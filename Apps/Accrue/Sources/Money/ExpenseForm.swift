@@ -66,9 +66,9 @@ final class ExpenseForm {
       opening = start
       currencyChosen = prefill != nil
       amountText = start.amountText
-      currency = prefill?.currency ?? options.defaultCurrency(on: options.deviceToday) ?? SettingsCurrencies.standard(for: locale)
+      currency = prefill?.currency ?? options.defaultCurrency(on: options.today) ?? SettingsCurrencies.standard(for: locale)
       category = prefill?.category ?? MoneyBook.uncategorised ?? MoneyBook.builtInCategories[0]
-      occurredOn = bankMessage?.occurredOn ?? options.deviceToday
+      occurredOn = bankMessage?.occurredOn ?? options.today
       note = start.note
       merchant = start.merchant
       budget = BudgetPick(budgets: options.budgets, stored: nil, spending: .expense)
@@ -134,7 +134,7 @@ final class ExpenseForm {
     merchant = start.merchant
   }
 
-  var latestDate: LocalDate { max(options.today, options.deviceToday, original?.occurredOn ?? options.today) }
+  var latestDate: LocalDate { max(options.today, original?.occurredOn ?? options.today) }
 
   var amount: Result<Int64, AmountInputRefusal> {
     do throws(AmountInputRefusal) {

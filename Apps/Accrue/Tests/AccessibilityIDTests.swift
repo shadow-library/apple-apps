@@ -31,7 +31,6 @@ struct AccessibilityIDTests {
       NavigationAccessibilityID.tab("overview"), NavigationAccessibilityID.sidebarRow("subscriptions"), NavigationAccessibilityID.toolbarLink("settings"),
       NavigationAccessibilityID.quickAddPreset(uuid),
       ImportAccessibilityID.reviewTotal("EUR"), ImportAccessibilityID.reviewBudget("EUR"),
-      SettingsAccessibilityID.timeZoneRow("Europe/Berlin"),
     ] + sampleIDs.flatMap { MoneyAccessibilityID.rows(id: $0) } + sampleKeys.flatMap { MoneyAccessibilityID.rows(key: $0) }
     + sampleKeys.flatMap { key in ["essential", "not-essential"].map { MoneyAccessibilityID.categoryRowEssentialState(key, $0) } }
 

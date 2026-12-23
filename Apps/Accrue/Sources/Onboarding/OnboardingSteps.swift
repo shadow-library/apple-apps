@@ -23,32 +23,7 @@ struct OnboardingBasicsStep: View {
         .labelsHidden()
         .accessibilityIdentifier(OnboardingAccessibilityID.basicsCurrency)
       }
-      OnboardingField(label: Text("Your time zone", tableName: "Onboarding"), helper: zoneHelper) {
-        NavigationLink {
-          TimeZoneList(selected: model.draft.timeZone, deviceZone: model.deviceZone) { identifier in
-            model.draft.timeZone = identifier
-            return true
-          }
-        } label: {
-          HStack {
-            Text(verbatim: SettingsCopy.zone(model.draft.timeZone)).foregroundStyle(ShadowColor.textPrimary)
-            Spacer()
-            Image(systemName: "chevron.forward").foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
-          }
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(OnboardingAccessibilityID.basicsTimeZone)
-      }
-      OnboardingSyncLink()
     }
-  }
-
-  private var zoneHelper: Text {
-    guard model.draft.timeZone != model.deviceZone else {
-      return Text("Detected from this device. It decides which day an expense falls on; travel will not move it unless you change it.", tableName: "Onboarding")
-    }
-    return Text("This device is set to \(SettingsCopy.zone(model.deviceZone)). Travel will not move your days unless you change it.", tableName: "Onboarding")
   }
 }
 
@@ -102,7 +77,6 @@ struct OnboardingReadyStep: View {
         row(
           Text("Currency", tableName: "Onboarding"),
           Text(verbatim: SettingsCurrencies.label(draft.currency)), id: OnboardingAccessibilityID.readyCurrency)
-        row(Text("Your time zone", tableName: "Onboarding"), Text(verbatim: SettingsCopy.zone(draft.timeZone)), id: OnboardingAccessibilityID.readyTimeZone)
         row(Text("Monthly budget", tableName: "Onboarding"), budget, id: OnboardingAccessibilityID.readyBudget)
       }
       Text("Subscriptions, trips, savings goals and receipts are all there whenever you first reach for them.", tableName: "Onboarding")
@@ -164,8 +138,9 @@ struct OnboardingLead: View {
   }
 }
 
-/// For a second device: with sync turned on to the same storage, the first device's data arrives and onboarding gives way to it.
-struct OnboardingSyncLink: View {
+/// With sync turned on to the storage another device uses, that device's data arrives and onboarding gives way to it.
+struct OnboardingSyncStep: View {
+  let model: OnboardingModel
   #if os(macOS)
     @Environment(SettingsTabs.self) private var tabs
     @Environment(\.openSettings) private var openSettings
@@ -174,40 +149,73 @@ struct OnboardingSyncLink: View {
   #endif
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.space2) {
-      Text(
-        "Already use Shadow Accrue on another device? Turn on sync with the same storage, and Shadow Accrue opens with your data instead of setting up again.",
-        tableName: "Onboarding"
-      )
-      .shadowFont(.footnote)
-      .foregroundStyle(ShadowColor.textSecondary)
-      #if os(macOS)
-        Button {
-          tabs.selected = .sync
-          tabs.syncKeys = nil
-          openSettings()
-        } label: {
-          label
-        }
-        .buttonStyle(.shadowBordered)
-        .accessibilityIdentifier(OnboardingAccessibilityID.syncLinkSetUpSync)
-      #else
-        NavigationLink {
-          SyncSettingsView(sync: sync).navigationTitle(Text("Sync", tableName: "Onboarding"))
-        } label: {
-          label
-        }
-        .buttonStyle(.shadowBordered)
-        .accessibilityIdentifier(OnboardingAccessibilityID.syncLinkSetUpSync)
-      #endif
+    VStack(alignment: .leading, spacing: Spacing.space5) {
+      point(
+        "iphone.and.arrow.forward", Text("Already use Shadow Accrue on another device?", tableName: "Onboarding"),
+        Text("Turn on sync with the same storage. Your data opens here, with nothing to set up again.", tableName: "Onboarding"))
+      point(
+        "sparkles", Text("New to Shadow Accrue?", tableName: "Onboarding"),
+        Text("Sync keeps your devices up to date. It’s optional, and your data is encrypted before it leaves this device.", tableName: "Onboarding"))
+      status
+      setUp
     }
+  }
+
+  @ViewBuilder
+  private var status: some View {
+    if let hold = model.syncHold {
+      OnboardingSyncHoldNotice(hold: hold)
+    } else if model.syncNeedsAttention {
+      ShadowCallout(
+        Text("Sync needs your attention", tableName: "Onboarding"), message: Text("Open Sync to see why.", tableName: "Onboarding"), intent: .warning,
+        identifier: OnboardingAccessibilityID.syncAttention)
+    } else if model.isSyncOn {
+      ShadowCallout(
+        Text("Sync is on", tableName: "Onboarding"),
+        message: Text("There’s nothing from another device yet, so continue to set up your first budget.", tableName: "Onboarding"), intent: .success,
+        identifier: OnboardingAccessibilityID.syncOn)
+    }
+  }
+
+  @ViewBuilder
+  private var setUp: some View {
+    #if os(macOS)
+      Button {
+        tabs.selected = .sync
+        tabs.syncKeys = nil
+        openSettings()
+      } label: {
+        label
+      }
+      .buttonStyle(model.isSyncOn ? .shadowBordered : .shadowFilled)
+      .accessibilityIdentifier(OnboardingAccessibilityID.syncSetUp)
+    #else
+      NavigationLink {
+        SyncSettingsView(sync: sync).navigationTitle(Text("Sync", tableName: "Onboarding"))
+      } label: {
+        label
+      }
+      .buttonStyle(model.isSyncOn ? .shadowBordered : .shadowFilled)
+      .accessibilityIdentifier(OnboardingAccessibilityID.syncSetUp)
+    #endif
   }
 
   private var label: some View {
     Label {
-      Text("Set Up Sync", tableName: "Onboarding")
+      model.isSyncOn ? Text("Open Sync", tableName: "Onboarding") : Text("Set Up Sync", tableName: "Onboarding")
     } icon: {
       Image(systemName: "arrow.triangle.2.circlepath")
     }
+  }
+
+  private func point(_ systemImage: String, _ title: Text, _ message: Text) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
+      Image(systemName: systemImage).foregroundStyle(ShadowColor.textSecondary).accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: Spacing.space1) {
+        title.shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
+        message.shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+      }
+    }
+    .accessibilityElement(children: .combine)
   }
 }

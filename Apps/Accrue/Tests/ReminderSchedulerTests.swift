@@ -27,7 +27,7 @@ struct ReminderSchedulerTests {
     #expect(world.fake.foreign == [Self.otherApp], "another request of the app stays")
     let request = try #require(world.fake.requests(music).first)
     #expect(request.title == "Music")
-    #expect(request.fireAt == TestClock.date(day: 2, minute: 540), "nine in the morning in the account's zone, the day before the charge")
+    #expect(request.fireAt == TestClock.date(day: 2, minute: 540), "nine in the morning in the device's zone, the day before the charge")
     #expect(request.body == ReminderCopy.subscriptionBody(dueOn: TestClock.day(3), lead: .oneDay, amount: ReminderWorld.amount, locale: .current))
     #expect(request.userInfo == ["subscription": music.uuidString.lowercased(), "due": TestClock.day(3).isoString])
     #expect(request.thread == ReminderCopy.thread)
@@ -153,9 +153,9 @@ struct ReminderSchedulerTests {
     #expect(world.scheduler.upcoming == 1)
   }
 
-  @Test("should plan again in the device's new zone when it changes before the account has a zone")
+  @Test("should plan again in the device's new zone when it changes")
   func followsTheDeviceZone() async throws {
-    let world = try await ReminderWorld(setsAccountZone: false)
+    let world = try await ReminderWorld()
     let music = try await world.subscription("Music")
     world.start()
     defer { world.stop() }
@@ -243,12 +243,12 @@ final class ReminderWorld {
   let center = NotificationCenter()
   let scheduler: ReminderScheduler
 
-  init(remindsByDefault: Bool = true, limit: Int = ReminderScheduler.planLimit, setsAccountZone: Bool = true) async throws {
+  init(remindsByDefault: Bool = true, limit: Int = ReminderScheduler.planLimit) async throws {
     let zone = deviceZone
     let accrue = AccrueClock(now: clock.now, deviceZone: { zone.value }, waitUntil: HeldWaits().wait)
     opened = try await AccrueVaultOpener.open(.inMemory, clock: accrue)
     context = AccrueScreenContext(opened)
-    let settings = AccountSettingsRecord(timeZone: setsAccountZone ? "UTC" : nil)
+    let settings = AccountSettingsRecord()
     try await context.writer.write { moment, transaction in
       try settings.create(in: &transaction)
       try BudgetEdits.create(BudgetDraft(currency: MoneyFixture.euro, period: .monthly), id: MoneyFixture.main, today: moment.today, in: &transaction)

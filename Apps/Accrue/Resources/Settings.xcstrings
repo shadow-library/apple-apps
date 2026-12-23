@@ -23,17 +23,6 @@
         }
       }
     },
-    "Another device saved them in a form this version can’t read. Update Shadow Accrue to change them here.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Another device saved them in a form this version can’t read. Update Shadow Accrue to change them here."
-          }
-        }
-      }
-    },
     "Data and privacy": {
       "extractionState": "manual",
       "localizations": {
@@ -78,28 +67,6 @@
         }
       }
     },
-    "Not set yet, so your days follow this device’s time zone until you choose one.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not set yet, so your days follow this device’s time zone until you choose one."
-          }
-        }
-      }
-    },
-    "Search time zones": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search time zones"
-          }
-        }
-      }
-    },
     "Settings": {
       "extractionState": "manual",
       "localizations": {
@@ -122,39 +89,6 @@
         }
       }
     },
-    "The time zone wasn’t changed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The time zone wasn’t changed"
-          }
-        }
-      }
-    },
-    "This device doesn’t know the time zone %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This device doesn’t know the time zone %@."
-          }
-        }
-      }
-    },
-    "Time Zone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Time Zone"
-          }
-        }
-      }
-    },
     "What leaves this device, and the notices of the third-party work Shadow Accrue includes.": {
       "extractionState": "manual",
       "localizations": {
@@ -166,39 +100,6 @@
         }
       }
     },
-    "You log expenses in the currencies you have budgets in. To use another one, add a budget for it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You log expenses in the currencies you have budgets in. To use another one, add a budget for it."
-          }
-        }
-      }
-    },
-    "Your log is private by default. Nothing is published or compared with anyone.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your log is private by default. Nothing is published or compared with anyone."
-          }
-        }
-      }
-    },
-    "Your settings couldn’t be loaded": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your settings couldn’t be loaded"
-          }
-        }
-      }
-    },
     "Paste a supported bank alert in Expenses to review an expense. Shadow Accrue reads the message on this device and keeps only the expense you save.": {
       "extractionState": "manual",
       "localizations": {
@@ -206,39 +107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paste a supported bank alert in Expenses to review an expense. Shadow Accrue reads the message on this device and keeps only the expense you save."
-          }
-        }
-      }
-    },
-    "Your money settings couldn’t be read": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your money settings couldn’t be read"
-          }
-        }
-      }
-    },
-    "Decides which day an expense falls on. Travel does not move it unless you change it here.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Decides which day an expense falls on. Travel does not move it unless you change it here."
-          }
-        }
-      }
-    },
-    "Shadow Accrue counts your days in this device’s time zone until its time zone data is updated.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shadow Accrue counts your days in this device’s time zone until its time zone data is updated."
           }
         }
       }
@@ -261,17 +129,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ (%2$@)"
-          }
-        }
-      }
-    },
-    "Your time zone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your time zone"
           }
         }
       }

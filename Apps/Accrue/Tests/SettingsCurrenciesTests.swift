@@ -5,7 +5,7 @@ import Testing
 @testable import Accrue
 
 @MainActor
-@Suite("SettingsCurrencies and TimeZoneList", TestTimeLimit.quick)
+@Suite("SettingsCurrencies", TestTimeLimit.quick)
 struct SettingsCurrenciesTests {
   private static let english = Locale(identifier: "en_GB")
 
@@ -26,22 +26,5 @@ struct SettingsCurrenciesTests {
   func offersKnownCurrenciesOnce() {
     #expect(Set(SettingsCurrencies.supported).count == SettingsCurrencies.supported.count)
     #expect(SettingsCurrencies.supported.allSatisfy { MoneyText.exponent(of: $0) != nil })
-  }
-
-  @Test("should start the time zone list at the chosen zone, else the device's, and nowhere when neither is listed")
-  func startsAtTheSelection() {
-    let zones = TimeZoneList.matching("", including: ["Europe/Berlin", "Asia/Kolkata"])
-    #expect(TimeZoneList.initialRow(selected: "Europe/Berlin", deviceZone: "Asia/Kolkata", in: zones) == "Europe/Berlin")
-    #expect(TimeZoneList.initialRow(selected: nil, deviceZone: "Asia/Kolkata", in: zones) == "Asia/Kolkata")
-    #expect(TimeZoneList.initialRow(selected: "Europe/Berlin", deviceZone: "Asia/Kolkata", in: ["Africa/Abidjan"]) == nil)
-    #expect(zones.first == "Africa/Abidjan")
-  }
-
-  @Test("should find a zone by its shown name or its identifier and keep the chosen zone listed")
-  func searchesZones() {
-    #expect(TimeZoneList.matching("new york", including: []).contains("America/New_York"))
-    #expect(TimeZoneList.matching("new_york", including: []).contains("America/New_York"))
-    #expect(TimeZoneList.matching("zzzz", including: []).isEmpty)
-    #expect(TimeZoneList.matching("berlin", including: ["Europe/Berlin"]).filter { $0 == "Europe/Berlin" }.count == 1)
   }
 }

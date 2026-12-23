@@ -52,7 +52,7 @@ nonisolated enum AccrueWriteError: DomainFailure {
   }
 }
 
-/// How screens write: each call is one write, at the trusted now on the account's day as that write sees its zone; anything the closure throws rolls
+/// How screens write: each call is one write, at the trusted now on this device's day; anything the closure throws rolls
 /// back the whole of it.
 nonisolated struct AccrueWriter: Sendable {
   let store: VaultStore
@@ -61,7 +61,7 @@ nonisolated struct AccrueWriter: Sendable {
   func write<T: Sendable>(_ body: @Sendable (EditMoment, inout WriteTransaction) throws -> T) async throws(AccrueWriteError) -> T {
     do {
       return try await store.write { transaction in
-        try body(try EditMoment.read(clock.now(), device: clock.deviceZone(), in: transaction), &transaction)
+        try body(try EditMoment(clock.now(), in: clock.deviceZone()), &transaction)
       }
     } catch {
       throw AccrueWriteError(error)

@@ -1,8 +1,8 @@
 import AccrueCore
 import Foundation
 
-/// The app's one notion of now: the trusted wall clock the store stamps changes with, the device's zone (which governs only before the account has a
-/// zone) and the wait for midnight.
+/// The app's one notion of now: the trusted wall clock the store stamps changes with, the device's zone, which
+/// decides the day, and the wait for midnight.
 nonisolated struct AccrueClock: Sendable {
   static let device = AccrueClock(now: { Date() })
 
@@ -19,14 +19,13 @@ nonisolated struct AccrueClock: Sendable {
     self.waitUntil = waitUntil ?? { date in try await Self.sleep(until: date, now: now) }
   }
 
-  func today(in zone: AccountZone) throws(CalendarError) -> AccrueToday {
-    let resolved = zone.resolve(device: deviceZone())
-    return AccrueToday(date: try resolved.clock.localDate(at: Self.millis(now())), source: resolved.source)
+  func today() throws(CalendarError) -> AccrueToday {
+    AccrueToday(date: try DayClock(timeZone: deviceZone()).localDate(at: Self.millis(now())))
   }
 
-  func nextDay(after today: AccrueToday, in zone: AccountZone) throws(CalendarError) -> Date? {
+  func nextDay(after today: AccrueToday) throws(CalendarError) -> Date? {
     guard let tomorrow = today.date.adding(days: 1) else { return nil }
-    let millis = try zone.clock(device: deviceZone()).startOfDay(tomorrow)
+    let millis = try DayClock(timeZone: deviceZone()).startOfDay(tomorrow)
     return Date(timeIntervalSince1970: Double(millis) / 1000)
   }
 
@@ -54,8 +53,7 @@ nonisolated extension AccrueClock {
   }
 }
 
-/// The account's day as a screen shows it, with where its clock came from so a screen can say when this device does not know the account's zone.
+/// The day it is where this device is.
 nonisolated struct AccrueToday: Sendable, Hashable {
   let date: LocalDate
-  let source: AccountZone.Source
 }

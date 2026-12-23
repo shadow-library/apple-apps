@@ -23,13 +23,156 @@
         }
       }
     },
-    "Already use Shadow Accrue on another device? Turn on sync with the same storage, and Shadow Accrue opens with your data instead of setting up again.": {
+    "Already use Shadow Accrue on another device?": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Already use Shadow Accrue on another device? Turn on sync with the same storage, and Shadow Accrue opens with your data instead of setting up again."
+            "value": "Already use Shadow Accrue on another device?"
+          }
+        }
+      }
+    },
+    "Turn on sync with the same storage. Your data opens here, with nothing to set up again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on sync with the same storage. Your data opens here, with nothing to set up again."
+          }
+        }
+      }
+    },
+    "New to Shadow Accrue?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New to Shadow Accrue?"
+          }
+        }
+      }
+    },
+    "Sync keeps your devices up to date. It’s optional, and your data is encrypted before it leaves this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync keeps your devices up to date. It’s optional, and your data is encrypted before it leaves this device."
+          }
+        }
+      }
+    },
+    "Sync needs your attention": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync needs your attention"
+          }
+        }
+      }
+    },
+    "Open Sync to see why.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Sync to see why."
+          }
+        }
+      }
+    },
+    "Sync is on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync is on"
+          }
+        }
+      }
+    },
+    "There’s nothing from another device yet, so continue to set up your first budget.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s nothing from another device yet, so continue to set up your first budget."
+          }
+        }
+      }
+    },
+    "Open Sync": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Sync"
+          }
+        }
+      }
+    },
+    "Continue Without Sync": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue Without Sync"
+          }
+        }
+      }
+    },
+    "Sync your devices": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync your devices"
+          }
+        }
+      }
+    },
+    "The currency your bank account is in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The currency your bank account is in."
+          }
+        }
+      }
+    },
+    "Use the same data everywhere, or keep it on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the same data everywhere, or keep it on this device."
+          }
+        }
+      }
+    },
+    "You can turn sync on or off later in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can turn sync on or off later in Settings."
           }
         }
       }
@@ -96,17 +239,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Have accounts in other currencies? Add a budget for each in Budgets, any time."
-          }
-        }
-      }
-    },
-    "Its currency, and where your days begin.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Its currency, and where your days begin."
           }
         }
       }
@@ -481,28 +613,6 @@
         }
       }
     },
-    "Detected from this device. It decides which day an expense falls on; travel will not move it unless you change it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detected from this device. It decides which day an expense falls on; travel will not move it unless you change it."
-          }
-        }
-      }
-    },
-    "This device is set to %@. Travel will not move your days unless you change it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This device is set to %@. Travel will not move your days unless you change it."
-          }
-        }
-      }
-    },
     "Subscriptions, trips, savings goals and receipts are all there whenever you first reach for them.": {
       "extractionState": "manual",
       "localizations": {
@@ -532,17 +642,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start Using Shadow Accrue"
-          }
-        }
-      }
-    },
-    "Your time zone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your time zone"
           }
         }
       }

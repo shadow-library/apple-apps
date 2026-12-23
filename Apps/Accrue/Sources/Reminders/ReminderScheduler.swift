@@ -46,8 +46,7 @@ final class ReminderScheduler {
   @ObservationIgnored private var queue: Task<Void, Never>?
   @ObservationIgnored private var isReconcileQueued = false
 
-  /// `restartOn` builds the plan again: a wait under way does not notice the clock or the device's zone changing, and the device's zone governs
-  /// until the account has one. A return to the foreground restarts too, which also reads a permission changed in Settings meanwhile.
+  /// `restartOn` builds the plan again: a wait under way does not notice the clock or the device's zone changing. A return to the foreground restarts too, which also reads a permission changed in Settings meanwhile.
   init(
     notifications: any ReminderNotifications, setting: ReminderDeviceSetting, limit: Int = planLimit, center: NotificationCenter = .default,
     restartOn: [Notification.Name] = AccountDays.clockChanges + activations

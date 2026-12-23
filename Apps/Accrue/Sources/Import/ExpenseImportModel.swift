@@ -105,7 +105,7 @@ final class ExpenseImportModel {
 
   func loadGuide() async {
     do {
-      guide = try await ExpenseImporter.guide(today: try await context.today().date, in: context.store)
+      guide = try await ExpenseImporter.guide(today: try context.today().date, in: context.store)
       guideFailure = nil
     } catch {
       guideFailure = MoneyErrors.read(error)
@@ -119,7 +119,7 @@ final class ExpenseImportModel {
     review = nil
     failure = nil
     do {
-      let today = try await context.today().date
+      let today = try context.today().date
       let file = try await Self.read(url, today: today)
       review = ExpenseImportReview(name: url.lastPathComponent, file: file, plan: try await ExpenseImporter.plan(file, in: context.store))
       stage = .reviewing

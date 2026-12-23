@@ -14,13 +14,8 @@ struct AccrueWriterTests {
     AccrueScreenContext(try await AccrueVaultOpener.open(.inMemory, clock: clock.accrue(deviceZone: deviceZone)))
   }
 
-  private static func createSettings(_ context: AccrueScreenContext, zone: String) async throws {
-    let settings = AccountSettingsRecord(timeZone: zone)
-    try await context.writer.write { _, transaction in _ = try settings.create(in: &transaction) }
-  }
-
-  @Test("should give a write the trusted clock's instant and the device's day before any zone is set")
-  func stampsWithTheDeviceZoneFirst() async throws {
+  @Test("should give a write the trusted clock's instant and the device's day")
+  func stampsWithTheDeviceZone() async throws {
     let context = try await Self.open(TestClock(day: 0, minute: 23 * 60 + 30))
 
     let moment = try await context.writer.write { moment, _ in moment }
@@ -29,16 +24,14 @@ struct AccrueWriterTests {
     #expect(moment.today == TestClock.day(1), "half past midnight in Berlin")
   }
 
-  @Test("should give a write the day in the account's zone as that write sees it, at once after the zone changes")
-  func stampsWithTheAccountZone() async throws {
+  @Test("should follow the device's zone, whatever zone an earlier build saved")
+  func ignoresASavedZone() async throws {
     let context = try await Self.open(TestClock(day: 0, minute: 23 * 60 + 30))
-    try await Self.createSettings(context, zone: "UTC")
-    #expect(try await context.writer.write { moment, _ in moment.today } == TestClock.day0, "Berlin is on the next day; the account is not")
+    let settings = AccountSettingsRecord(timeZone: "UTC")
+    try await context.writer.write { _, transaction in _ = try settings.create(in: &transaction) }
 
-    try await MoneyFixture.setZone(context, "Asia/Tokyo")
-
-    #expect(try await context.writer.write { moment, _ in moment.today } == TestClock.day(1))
-    #expect(try await context.today() == AccrueToday(date: TestClock.day(1), source: .account("Asia/Tokyo")))
+    #expect(try await context.writer.write { moment, _ in moment.today } == TestClock.day(1), "Berlin is on the next day")
+    #expect(try context.today() == AccrueToday(date: TestClock.day(1)))
   }
 
   @Test("should roll back everything a write did when it throws, and keep a typed refusal's case")
@@ -97,17 +90,5 @@ struct AccrueWriterTests {
     }
     #expect(WritingErrors.presented(AccrueWriteError.cancelled) == nil)
     #expect(try await context.store.read { transaction in try AccountSettingsRecord.read(key: .accountSettings, in: transaction).entry } == nil)
-  }
-
-  @Test("should give today as the device's day before any zone is set, then as the account's, and say when this device does not know the zone")
-  func givesToday() async throws {
-    let context = try await Self.open(TestClock(day: 0, minute: 23 * 60 + 30))
-    #expect(try await context.today() == AccrueToday(date: TestClock.day(1), source: .device))
-
-    try await Self.createSettings(context, zone: "UTC")
-    #expect(try await context.today() == AccrueToday(date: TestClock.day0, source: .account("UTC")))
-
-    try await MoneyFixture.setZone(context, "Mars/Olympus_Mons")
-    #expect(try await context.today() == AccrueToday(date: TestClock.day(1), source: .unknownZone("Mars/Olympus_Mons")))
   }
 }

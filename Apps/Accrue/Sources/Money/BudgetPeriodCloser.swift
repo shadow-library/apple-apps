@@ -109,7 +109,7 @@ final class BudgetPeriodCloser {
   private func run(_ opened: AccrueOpenedVault) async {
     let writer = AccrueScreenContext(opened).writer
     do {
-      let today = try await AccrueScreenContext(opened).today().date
+      let today = try AccrueScreenContext(opened).today().date
       let moment = EditMoment(instantMillis: AccrueClock.millis(opened.clock.now()), today: today)
       var closed = 0
       for period in try await opened.store.read({ transaction in try BudgetCloseReads.closable(in: transaction, at: moment) }) {

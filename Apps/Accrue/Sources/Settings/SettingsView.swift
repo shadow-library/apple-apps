@@ -5,27 +5,10 @@ import SwiftUI
 
 struct SettingsView: View {
   let context: AccrueScreenContext
-  @State private var model: SettingsModel
   @Environment(\.demoEntry) private var demoEntry
-
-  init(context: AccrueScreenContext) {
-    self.context = context
-    _model = State(initialValue: SettingsModel(context: context))
-  }
 
   var body: some View {
     List {
-      switch model.snapshot.state {
-      case .loading:
-        Section { ProgressView().frame(maxWidth: .infinity) }
-      case .failed(let error):
-        Section {
-          ShadowCallout(Text("Your settings couldn’t be loaded", tableName: "Settings"), message: error.text, intent: .danger)
-            .accessibilityIdentifier(SettingsAccessibilityID.rootLoadFailed)
-        }
-      case .loaded(let snapshot):
-        SettingsMoneySection(model: model, snapshot: snapshot)
-      }
       Section {
         AccrueSettingsLinks(store: context.store)
       }
@@ -50,7 +33,6 @@ struct SettingsView: View {
     }
     .navigationTitle(Text(AccrueDestination.settings.title))
     .shadowScreen(.root)
-    .task { await model.run() }
   }
 }
 
@@ -85,81 +67,6 @@ private struct SettingsDemoSection: View {
     } header: {
       Text("Try the Demo", tableName: "Demo").foregroundStyle(ShadowColor.textSecondary)
     }
-  }
-}
-
-private struct SettingsMoneySection: View {
-  let model: SettingsModel
-  let snapshot: SettingsSnapshot
-
-  var body: some View {
-    Section {
-      if let zone = model.unknownZone { SettingsUnknownZone(identifier: zone) }
-      if snapshot == .unreadable {
-        ShadowCallout(
-          Text("Your money settings couldn’t be read", tableName: "Settings"),
-          message: Text("Another device saved them in a form this version can’t read. Update Shadow Accrue to change them here.", tableName: "Settings"),
-          intent: .warning
-        )
-        .accessibilityIdentifier(SettingsAccessibilityID.moneyUnreadable)
-      }
-      if snapshot != .unreadable { timeZone }
-    } header: {
-      Text("Money", tableName: "Settings").foregroundStyle(ShadowColor.textSecondary)
-    } footer: {
-      Text(
-        "You log expenses in the currencies you have budgets in. To use another one, add a budget for it.",
-        tableName: "Settings"
-      ).listFooter()
-    }
-  }
-
-  @ViewBuilder
-  private var timeZone: some View {
-    let chosen = snapshot.record?.timeZone
-    let zone = Text(verbatim: SettingsCopy.zone(chosen ?? model.deviceZone))
-    let help =
-      chosen == nil
-      ? Text("Not set yet, so your days follow this device’s time zone until you choose one.", tableName: "Settings")
-      : Text("Decides which day an expense falls on. Travel does not move it unless you change it here.", tableName: "Settings")
-    NavigationLink(value: AccrueRoute.settings(.timeZone)) {
-      VStack(alignment: .leading, spacing: Spacing.space1) {
-        LabeledContent {
-          zone
-        } label: {
-          Text("Your time zone", tableName: "Settings")
-        }
-        help.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
-      }
-    }
-    .accessibilityLabel(Text("Your time zone", tableName: "Settings"))
-    .accessibilityValue(zone)
-    .accessibilityHint(help)
-    .accessibilityAddTraits(.isButton)
-    .accessibilityIdentifier(SettingsAccessibilityID.moneyTimeZone)
-    SettingsFailureRow(error: model.failure(for: .timeZone), id: SettingsAccessibilityID.failureTimeZone)
-  }
-}
-
-private struct SettingsUnknownZone: View {
-  let identifier: String
-
-  var body: some View {
-    ShadowCallout(
-      Text("This device doesn’t know the time zone \(identifier).", tableName: "Settings"),
-      message: Text("Shadow Accrue counts your days in this device’s time zone until its time zone data is updated.", tableName: "Settings"),
-      intent: .neutral, systemImage: "globe"
-    )
-    .accessibilityIdentifier(SettingsAccessibilityID.moneyUnknownZone)
-  }
-}
-
-struct SettingsFailureRow: View {
-  let error: PresentedError?
-  let id: String
-
-  var body: some View {
-    if let error { ShadowValidationMessage(error.text, identifier: id) }
   }
 }
 

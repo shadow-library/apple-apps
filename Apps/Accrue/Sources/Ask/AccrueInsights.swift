@@ -108,8 +108,7 @@ final class AccrueInsights {
     }
     do {
       if await access.isProviderReady() {
-        let zone = try await AccountZone.load(from: vault.store)
-        let local = try vault.clock.localNow(in: zone)
+        let local = try vault.clock.localNow()
         if case .started(let handle) = try await access.engine.runDue(at: local) { started.append(handle) }
       }
     } catch {
@@ -121,9 +120,9 @@ final class AccrueInsights {
 }
 
 extension AccrueClock {
-  /// The account's date and minute now, in the clock in force, as `runDue` and a schedule's `setAt` take them.
-  nonisolated func localNow(in zone: AccountZone) throws(CalendarError) -> ZonedFields {
-    try zone.clock(device: deviceZone()).zonedFields(at: Self.millis(now()))
+  /// The device's date and minute now, as `runDue` and a schedule's `setAt` take them.
+  nonisolated func localNow() throws(CalendarError) -> ZonedFields {
+    try DayClock(timeZone: deviceZone()).zonedFields(at: Self.millis(now()))
   }
 }
 

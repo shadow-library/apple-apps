@@ -27,21 +27,15 @@ nonisolated struct AccrueScreenContext: Sendable {
   /// Where this device's own choices about the vault's screens are kept: the demo keeps its in the demo's suite, never in the owner's defaults.
   var defaults: UserDefaults { isDemo ? DemoDefaults.suite(for: .accrue) : AccrueDeviceDefaults.suite }
 
-  func today() async throws(AccrueWriteError) -> AccrueToday {
-    let zone: AccountZone
-    do {
-      zone = try await AccountZone.load(from: store)
-    } catch {
-      throw AccrueWriteError(error)
-    }
+  func today() throws(AccrueWriteError) -> AccrueToday {
     do throws(CalendarError) {
-      return try clock.today(in: zone)
+      return try clock.today()
     } catch {
       throw .clock(error)
     }
   }
 
   func observeToday() -> AsyncThrowingStream<AccrueToday, any Error> {
-    AccountDays.observe(in: store, clock: clock)
+    AccountDays.observe(clock: clock)
   }
 }

@@ -5,8 +5,8 @@ import ShadowAppShell
 import ShadowStore
 import ShadowSyncRuntime
 
-/// Why onboarding waits for sync before it writes. The settings record merges field by field with the last writer winning, so a device that turned sync on
-/// and is still waiting for its key or for the other device's data would replace that device's time zone.
+/// Why onboarding waits for sync before it writes. A currency's monthly budget has the same id on every device and merges with the
+/// last writer winning, so a device still waiting for its key or for the other device's data would replace that device's limit.
 nonisolated enum OnboardingSyncHold: Hashable, Sendable {
   case arriving
   case awaitingKey
@@ -28,7 +28,7 @@ nonisolated enum OnboardingRefusal: Error {
 @MainActor
 @Observable
 final class OnboardingModel {
-  private(set) var step = OnboardingStep.basics
+  private(set) var step = OnboardingStep.sync
   /// The welcome comes before the first step, and Back from the first step returns to it.
   private(set) var isWelcoming = true
   var draft: OnboardingDraft
@@ -44,14 +44,19 @@ final class OnboardingModel {
   init(context: AccrueScreenContext, locale: Locale = .current) {
     self.context = context
     draft = OnboardingDraft(
-      currency: SettingsCurrencies.standard(for: locale), timeZone: context.clock.deviceZone().identifier, format: AmountFormat(locale: locale))
+      currency: SettingsCurrencies.standard(for: locale), format: AmountFormat(locale: locale))
   }
-
-  var deviceZone: String { context.clock.deviceZone().identifier }
 
   var problem: OnboardingProblem? { draft.problem(at: step) }
 
   var shownProblem: OnboardingProblem? { touched.contains(step) ? problem : nil }
+
+  var isSyncOn: Bool { syncStatus != .off }
+
+  var syncNeedsAttention: Bool {
+    guard case .attentionNeeded = syncStatus else { return false }
+    return true
+  }
 
   var next: OnboardingStep? { neighbour(by: 1) }
 
@@ -102,8 +107,8 @@ final class OnboardingModel {
     do {
       try await context.store.write { transaction in
         guard try OnboardingStanding.isNeeded(in: transaction) else { throw OnboardingRefusal.alreadySetUp }
-        try draft.settings.create(in: &transaction)
-        let today = try clock.today(in: AccountZone(identifier: draft.timeZone)).date
+        try AccountSettingsRecord().create(in: &transaction)
+        let today = try clock.today().date
         try BudgetEdits.create(draft.budget, id: try BudgetEdits.monthlyID(for: draft.currency, in: transaction), today: today, in: &transaction)
       }
       return true

@@ -13,7 +13,7 @@ struct OnboardingDraftTests {
   private static let german = AmountFormat(decimalSeparator: ",", groupingSeparator: ".")
 
   private func draft(format: AmountFormat = english) -> OnboardingDraft {
-    OnboardingDraft(currency: MoneyFixture.euro, timeZone: "UTC", format: format)
+    OnboardingDraft(currency: MoneyFixture.euro, format: format)
   }
 
   @Test("should read the budget's limit exactly in its currency, and leave it unset when the field is empty")
@@ -44,11 +44,10 @@ struct OnboardingDraftTests {
     #expect(OnboardingStep.allCases.filter { draft.problem(at: $0) != nil } == [.budget])
   }
 
-  @Test("should hold the settings and one monthly budget in the chosen currency, named by it")
+  @Test("should hold one monthly budget in the chosen currency, named by it")
   func holdsTheBudget() {
     var draft = draft()
     draft.budgetText = "1,500"
-    #expect(draft.settings == AccountSettingsRecord(timeZone: "UTC"))
     #expect(draft.budget == BudgetDraft(currency: MoneyFixture.euro, limitMinor: 150_000, period: .monthly))
   }
 
@@ -73,7 +72,7 @@ struct OnboardingCopyTests {
     for step in OnboardingStep.allCases {
       #expect(hasCopy(OnboardingCopy.title(step)) && hasCopy(OnboardingCopy.subtitle(step)) && hasCopy(OnboardingCopy.footNote(step)), "\(step)")
     }
-    let draft = OnboardingDraft(currency: MoneyFixture.euro, timeZone: "UTC", format: AmountFormat(locale: MoneyFixture.english))
+    let draft = OnboardingDraft(currency: MoneyFixture.euro, format: AmountFormat(locale: MoneyFixture.english))
     #expect(hasCopy(OnboardingCopy.problem(.budgetZero, in: draft)))
     #expect(!hasCopy("A step the catalogue never had"), "a missing key reads as missing")
   }
@@ -96,15 +95,13 @@ struct OnboardingModelTests {
     }
   }
 
-  @Test("should create the settings and the first monthly budget with its limit in one write, on the chosen zone's day")
+  @Test("should create the settings and the first monthly budget with its limit in one write")
   func createsTheVault() async throws {
     let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
     let model = model(world)
     #expect(model.draft.currency == CurrencyCode("USD"))
-    #expect(model.draft.timeZone == TestClock.utc.identifier, "the device's zone")
     let pound = try #require(CurrencyCode("GBP"))
-    model.draft.timeZone = "Europe/Berlin"
     model.draft.currency = pound
     model.setBudgetText("1,250.50")
     walk(model)
@@ -116,7 +113,7 @@ struct OnboardingModelTests {
 
     #expect(await model.finish())
 
-    #expect(try await world.record() == AccountSettingsRecord(timeZone: "Europe/Berlin"))
+    #expect(try await world.record() == AccountSettingsRecord())
     let budgets = try await world.budgets()
     let budget = try #require(budgets.first)
     #expect(budgets.count == 1 && budget.id == BudgetRecord.monthlyID(for: pound), "another device setting up the same currency makes the same budget")
@@ -154,12 +151,12 @@ struct OnboardingModelTests {
     #expect(budget.currency == CurrencyCode("USD") && budget.limitMinor(on: TestClock.day0) == nil)
   }
 
-  @Test("should start the budget on the chosen zone's day across the date line")
+  @Test("should start the budget on the device's day across the date line")
   func startsOnTheZonesDay() async throws {
-    let world = try await SettingsWorld(hasSettings: false)
+    let kiritimati = try #require(TimeZone(identifier: "Pacific/Kiritimati"))
+    let world = try await SettingsWorld(hasSettings: false, clock: TestClock(day: 0, minute: 720).accrue(deviceZone: kiritimati))
     defer { world.stop() }
     let model = model(world)
-    model.draft.timeZone = "Pacific/Kiritimati"
     walk(model)
 
     #expect(await model.finish())
@@ -167,12 +164,12 @@ struct OnboardingModelTests {
     #expect(try await world.budgets().first?.record.createdOn == TestClock.day(1), "noon in UTC is two in the morning of the next day at UTC+14")
   }
 
-  @Test("should open on the welcome, walk the three steps, and come back to the welcome from the first")
+  @Test("should open on the welcome, walk the four steps, and come back to the welcome from the first")
   func walksTheSteps() async throws {
     let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
     let model = OnboardingModel(context: world.context)
-    #expect(model.isWelcoming && model.step == .basics)
+    #expect(model.isWelcoming && model.step == .sync)
     model.start()
     #expect(!model.isWelcoming && model.previous == nil)
 
@@ -181,9 +178,11 @@ struct OnboardingModelTests {
     model.back()
     #expect(model.step == .budget)
     model.back()
-    #expect(model.step == .basics && !model.isWelcoming)
+    #expect(model.step == .basics)
     model.back()
-    #expect(model.isWelcoming && model.step == .basics)
+    #expect(model.step == .sync && !model.isWelcoming)
+    model.back()
+    #expect(model.isWelcoming && model.step == .sync)
   }
 
   @Test("should hold the limit until it is an amount above zero, without calling a half-typed one wrong")
@@ -191,6 +190,7 @@ struct OnboardingModelTests {
     let world = try await SettingsWorld(hasSettings: false)
     defer { world.stop() }
     let model = model(world)
+    model.advance()
     model.advance()
     #expect(model.step == .budget)
     model.setBudgetText("12.5.0")
@@ -209,6 +209,19 @@ struct OnboardingModelTests {
     model.draft.budgetText = "abc"
     #expect(await model.finish() == false, "a step with a problem holds the write")
     #expect(try await world.record() == nil)
+  }
+
+  @Test("should let the owner go on from the sync step whether or not sync is on")
+  func offersSyncFirst() async throws {
+    let world = try await SettingsWorld(hasSettings: false)
+    defer { world.stop() }
+    for status in [SyncStatus.off, .syncing, .upToDate, .attentionNeeded(.quotaFull)] {
+      let model = model(world)
+      model.syncStatus = status
+      #expect(model.step == .sync && model.isSyncOn == (status != .off))
+      model.advance()
+      #expect(model.step == .basics)
+    }
   }
 
   @Test("should hold the last step while sync brings another device's data or waits for its key")
@@ -242,7 +255,7 @@ struct OnboardingModelTests {
     let model = model(world)
     model.setBudgetText("100")
     walk(model)
-    try await world.createSettings(zone: "UTC")
+    try await world.createSettings()
     let before = try await world.record()
 
     #expect(await model.finish())
@@ -303,7 +316,7 @@ struct OnboardingGateTests {
 
   @Test("should skip onboarding for a vault with settings")
   func skipsWithSettings() async throws {
-    let world = try await SettingsWorld(zone: nil)
+    let world = try await SettingsWorld()
     defer { world.stop() }
     #expect(try await world.gate().state == .done)
   }

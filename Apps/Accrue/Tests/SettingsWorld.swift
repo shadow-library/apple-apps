@@ -13,25 +13,18 @@ final class SettingsWorld {
   let context: AccrueScreenContext
   private var tasks: [Task<Void, Never>] = []
 
-  init(zone: String? = "UTC", hasSettings: Bool = true, clock: AccrueClock? = nil) async throws {
+  init(hasSettings: Bool = true, clock: AccrueClock? = nil) async throws {
     let testClock = TestClock(day: 0, minute: 720)
     self.clock = testClock
     opened = try await AccrueVaultOpener.open(.inMemory, clock: clock ?? testClock.accrue(deviceZone: TestClock.utc))
     context = AccrueScreenContext(opened)
-    if hasSettings { try await createSettings(zone: zone) }
+    if hasSettings { try await createSettings() }
   }
 
-  func createSettings(zone: String? = nil) async throws {
+  func createSettings() async throws {
     try await context.writer.write { _, transaction in
-      _ = try AccountSettingsRecord(timeZone: zone).create(in: &transaction)
+      _ = try AccountSettingsRecord().create(in: &transaction)
     }
-  }
-
-  func settingsModel() async throws -> SettingsModel {
-    let model = SettingsModel(context: context)
-    tasks.append(Task { await model.run() })
-    try await until("the settings") { model.snapshot.state.value != nil && model.today != nil }
-    return model
   }
 
   func gate() async throws -> OnboardingGate {

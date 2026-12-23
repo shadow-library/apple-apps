@@ -2,6 +2,8 @@ import AccrueCore
 import Foundation
 
 nonisolated enum OnboardingStep: Hashable, Sendable, CaseIterable {
+  /// First, so an owner with another device meets their data before setting anything up.
+  case sync
   case basics
   case budget
   case ready
@@ -16,13 +18,11 @@ nonisolated enum OnboardingProblem: Equatable, Sendable {
 nonisolated struct OnboardingDraft: Hashable, Sendable {
   /// The first budget's; other currencies come with budgets added later.
   var currency: CurrencyCode
-  var timeZone: String
   var budgetText = ""
   let format: AmountFormat
 
-  init(currency: CurrencyCode, timeZone: String, format: AmountFormat) {
+  init(currency: CurrencyCode, format: AmountFormat) {
     self.currency = currency
-    self.timeZone = timeZone
     self.format = format
   }
 
@@ -48,8 +48,6 @@ nonisolated struct OnboardingDraft: Hashable, Sendable {
   }
 
   var isComplete: Bool { OnboardingStep.allCases.allSatisfy { problem(at: $0) == nil } }
-
-  var settings: AccountSettingsRecord { AccountSettingsRecord(timeZone: timeZone) }
 
   var budget: BudgetDraft { BudgetDraft(name: nil, currency: currency, limitMinor: limitMinor, period: .monthly) }
 }

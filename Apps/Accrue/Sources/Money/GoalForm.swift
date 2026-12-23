@@ -99,7 +99,7 @@ final class GoalForm {
     failure = nil
     defer { isSaving = false }
     do {
-      let today = try await context.today().date
+      let today = try context.today().date
       if let editing {
         let id = editing.id
         _ = try await context.writer.write { _, transaction in try GoalEdits.update(id, today: today, in: &transaction) { $0 = draft } }

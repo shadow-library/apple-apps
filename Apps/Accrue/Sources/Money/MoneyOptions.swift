@@ -8,8 +8,6 @@ import ShadowStore
 nonisolated struct MoneyOptions: Sendable, Equatable {
   let categories: [CategoryEntry]
   let today: LocalDate
-  /// The day it is where this device is now, which a new expense is dated by default, since it is logged where it was spent.
-  let deviceToday: LocalDate
   let budgets: Budgets
   /// Each subscription's budget override, deleted subscriptions included, since their cycle expenses keep counting where it says.
   let subscriptionBudgets: [UUID: UUID]
@@ -20,9 +18,7 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
   let expenseDefaults: ExpenseDefaults
 
   static func load(_ context: AccrueScreenContext) async throws -> MoneyOptions {
-    let today = try await context.today().date
-    let now = context.clock.now()
-    let deviceToday = MoneyDates.localDate(millis: AccrueClock.millis(now), in: context.clock.deviceZone()) ?? today
+    let today = try context.today().date
     let (book, budgets, subscriptions, savings, closed) = try await context.store.read { transaction in
       (
         try MoneyBook.load(from: transaction), try Budgets.live(in: transaction), try SubscriptionRecord.listing(in: transaction).entries.map(\.record),
@@ -33,7 +29,7 @@ nonisolated struct MoneyOptions: Sendable, Equatable {
     var overrides = [UUID: UUID]()
     for subscription in subscriptions { overrides[subscription.id] = subscription.budget }
     return MoneyOptions(
-      categories: categories, today: today, deviceToday: deviceToday, budgets: budgets, subscriptionBudgets: overrides, savings: savings, closedPeriods: closed,
+      categories: categories, today: today, budgets: budgets, subscriptionBudgets: overrides, savings: savings, closedPeriods: closed,
       refundedMinor: book.refundedMinor, expenseDefaults: ExpenseDefaults(budgets: budgets, expenses: book.expenses))
   }
 

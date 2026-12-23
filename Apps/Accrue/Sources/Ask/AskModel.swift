@@ -301,7 +301,7 @@ final class AskModel {
   private func writeSchedule(_ make: @escaping @Sendable (ZonedFields) -> InsightScheduleRecord) async -> Bool {
     let store = context.store
     do {
-      let local = try context.clock.localNow(in: try await AccountZone.load(from: store))
+      let local = try context.clock.localNow()
       try await store.write { transaction in try InsightSchedules.set(make(local), in: &transaction) }
       return true
     } catch {

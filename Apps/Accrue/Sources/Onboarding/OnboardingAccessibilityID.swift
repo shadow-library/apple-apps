@@ -15,16 +15,16 @@ nonisolated enum OnboardingAccessibilityID {
   static let footerNote = "accrue.onboarding.footer.note"
   static let syncHoldArriving = "accrue.onboarding.sync-hold.arriving"
   static let syncHoldAwaitingKey = "accrue.onboarding.sync-hold.awaiting-key"
-  static let syncLinkSetUpSync = "accrue.onboarding.sync-link.set-up-sync"
+  static let syncSetUp = "accrue.onboarding.sync.set-up"
+  static let syncOn = "accrue.onboarding.sync.on"
+  static let syncAttention = "accrue.onboarding.sync.attention"
   static let basicsCurrency = "accrue.onboarding.basics.currency"
-  static let basicsTimeZone = "accrue.onboarding.basics.time-zone"
   static let budgetLimit = "accrue.onboarding.budget.limit"
   static let budgetProblem = "accrue.onboarding.budget.problem"
   static let fieldProblem = "accrue.onboarding.field.problem"
   static let readyFailure = "accrue.onboarding.ready.failure"
   static let readyRetry = "accrue.onboarding.ready.retry"
   static let readyCurrency = "accrue.onboarding.ready.currency"
-  static let readyTimeZone = "accrue.onboarding.ready.time-zone"
   static let readyBudget = "accrue.onboarding.ready.budget"
 
   static let fixed: [String] = [
@@ -42,16 +42,16 @@ nonisolated enum OnboardingAccessibilityID {
     footerNote,
     syncHoldArriving,
     syncHoldAwaitingKey,
-    syncLinkSetUpSync,
+    syncSetUp,
+    syncOn,
+    syncAttention,
     basicsCurrency,
-    basicsTimeZone,
     budgetLimit,
     budgetProblem,
     fieldProblem,
     readyFailure,
     readyRetry,
     readyCurrency,
-    readyTimeZone,
     readyBudget,
   ]
 }

@@ -2,7 +2,6 @@ import ShadowAppShell
 import SwiftUI
 
 enum SettingsRoute: Hashable {
-  case timeZone
   case importExpenses
   case export
   case deleteVault
@@ -15,7 +14,6 @@ struct SettingsRouteView: View {
 
   var body: some View {
     switch route {
-    case .timeZone: SettingsTimeZoneView(context: context)
     case .importExpenses: ExpenseImportView(context: context)
     case .export: ExportView(context: context)
     case .deleteVault: DeleteVaultView(context: context)
