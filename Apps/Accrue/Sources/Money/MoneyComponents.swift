@@ -86,7 +86,8 @@ struct MoneyLoadState<Value: Sendable & Equatable, Content: View>: View {
 
 struct ExpenseRowContent: Equatable {
   let title: String
-  let category: String
+  /// Nil when the title already is the category.
+  let category: String?
   let symbol: String
   let date: String
   let shortDate: String
@@ -99,9 +100,10 @@ struct ExpenseRowContent: Equatable {
 
   init(_ row: ExpenseRow, categoryName: (CategoryKey) -> String, locale: Locale) {
     let expense = row.expense
-    category = categoryName(expense.category)
+    let categoryName = categoryName(expense.category)
     symbol = MoneyLabels.categorySymbol(expense.category)
-    title = expense.note ?? expense.merchant ?? category
+    title = expense.note ?? expense.merchant ?? categoryName
+    category = title == categoryName ? nil : categoryName
     date = MoneyDates.text(expense.occurredOn, locale: locale)
     shortDate = MoneyDates.text(expense.occurredOn, locale: locale, showsYear: false)
     hasReceipt = expense.receipt != nil
@@ -110,7 +112,7 @@ struct ExpenseRowContent: Equatable {
     warning = row.budget == nil ? String(localized: "In no budget", table: "Money") : nil
     let spokenAmount = MoneyText.spoken(expense.amountMinor, expense.currency, locale: locale)
     let receiptNote = hasReceipt ? String(localized: "Receipt attached", table: "Money") : nil
-    spoken = [title, title == category ? nil : category, date, spokenAmount, refund, warning, receiptNote].compactMap(\.self).joined(separator: ", ")
+    spoken = [title, category, date, spokenAmount, refund, warning, receiptNote].compactMap(\.self).joined(separator: ", ")
   }
 }
 
@@ -132,7 +134,7 @@ struct ExpenseRowView: View {
     } else {
       ShadowListRow(
         title: Text(verbatim: content.title),
-        subtitle: Text(verbatim: subtitle),
+        subtitle: subtitle,
         caption: content.hasReceipt ? Text("Receipt attached", tableName: "Money") : nil,
         accessory: .chevron
       ) {
@@ -152,19 +154,22 @@ struct ExpenseRowView: View {
     }
   }
 
-  private var subtitle: String {
-    switch date {
-    case .full: "\(content.category) · \(content.date)"
-    case .withoutYear: "\(content.category) · \(content.shortDate)"
-    case .hidden: content.category
-    }
+  private var subtitle: Text? {
+    let shownDate: String? =
+      switch date {
+      case .full: content.date
+      case .withoutYear: content.shortDate
+      case .hidden: nil
+      }
+    let parts = [content.category, shownDate].compactMap(\.self)
+    return parts.isEmpty ? nil : Text(verbatim: parts.joined(separator: " · "))
   }
 
   private var stacked: some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       ShadowListRow(
         title: Text(verbatim: content.title),
-        subtitle: Text(verbatim: subtitle),
+        subtitle: subtitle,
         caption: content.hasReceipt ? Text("Receipt attached", tableName: "Money") : nil,
         accessory: .chevron
       )

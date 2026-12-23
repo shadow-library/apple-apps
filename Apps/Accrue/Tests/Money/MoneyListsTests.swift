@@ -42,7 +42,7 @@ struct ExpenseRowSpeechTests {
     try await MoneyFixture.expense(context, 29_900, MoneyFixture.krone, merchant: long)
     let content = try #require(try await contents(context, rows: 1).first)
 
-    #expect(content.title == long && content.warning == nil)
+    #expect(content.title == long && content.category == "Food" && content.warning == nil)
     #expect(content.spoken == "\(long), Food, Mar 2, 2026, 299.00 Norwegian kroner")
   }
 
@@ -74,7 +74,7 @@ struct ExpenseRowSpeechTests {
     try await MoneyFixture.expense(context, 1944)
     let content = try #require(try await contents(context, rows: 1).first)
 
-    #expect(content.title == "Food")
+    #expect(content.title == "Food" && content.category == nil)
     #expect(content.spoken == "Food, Mar 2, 2026, 19.44 euros")
   }
 
