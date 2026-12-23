@@ -24,11 +24,9 @@ struct BudgetCloseReadsTests {
 
   private static func book(
     budgets: [BudgetRecord] = [F.main(createdOn: "2026-07-01")], removed: [BudgetRecord] = [], expenses: [ExpenseRecord] = spending,
-    closes: [PeriodCloseKey: PeriodClose] = [:], timeZone: String? = nil
+    closes: [PeriodCloseKey: PeriodClose] = [:]
   ) -> BudgetBook {
-    var settings = AccountSettingsRecord()
-    settings.timeZone = timeZone
-    return F.book(budgets: budgets, removed: removed, expenses: expenses, closes: closes, settings: settings)
+    F.book(budgets: budgets, removed: removed, expenses: expenses, closes: closes)
   }
 
   private static func closable(_ book: BudgetBook, today: LocalDate = F.today, now: Int64 = millis("2026-11-21", hour: 12)) -> [ClosablePeriod] {
@@ -45,16 +43,16 @@ struct BudgetCloseReadsTests {
       medianExpenseMinor: 1_000)
   }
 
-  @Test func shouldOpenAPeriodAtTheSameMomentItsHistoryStopsCountingNewExpensesInTheAccountsZone() throws {
-    let earliest = Self.millis("2026-11-03", hour: 23)
+  @Test func shouldOpenAPeriodAtTheSameMomentItsHistoryStopsCountingNewExpensesInUTC() throws {
+    let earliest = Self.millis("2026-11-04")
     let book = Self.book(
       expenses: Self.history + [
-        F.expense(1, 1_000, on: "2026-10-31", loggedOn: "2026-11-03", hour: 22), F.expense(2, 4_000, on: "2026-10-31", loggedOn: "2026-11-03", hour: 23),
-      ], timeZone: "Europe/Berlin")
+        F.expense(1, 1_000, on: "2026-10-31", loggedOn: "2026-11-03", hour: 23), F.expense(2, 4_000, on: "2026-10-31", loggedOn: "2026-11-04", hour: 0),
+      ])
     let main = try #require(book.budgets.live.first)
     let period = try #require(main.period(containing: Self.october))
 
-    #expect(book.earliestCloseMillis(of: period) == earliest, "midnight in Berlin after the three grace days, an hour before UTC's")
+    #expect(book.earliestCloseMillis(of: period) == earliest, "midnight in UTC after the three grace days, the same on every device")
     #expect(book.logged(main, in: period).cutoffMillis == earliest, "one moment for both")
     #expect(Self.october(book, now: earliest - 1) == nil)
     let closable = try #require(Self.october(book, now: earliest))

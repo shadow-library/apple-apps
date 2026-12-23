@@ -34,12 +34,6 @@ public struct DayClock: Sendable {
 
   public static var current: DayClock { DayClock(timeZone: .current) }
 
-  /// Nil when this device's zone data does not know it.
-  public init?(zoneIdentifier: String) {
-    guard let zone = TimeZone(identifier: zoneIdentifier) else { return nil }
-    self.init(timeZone: zone)
-  }
-
   public func zonedFields(at instantMillis: Int64) throws(CalendarError) -> ZonedFields {
     try Self.fields(at: instantMillis, offsetSeconds: offsetSeconds(at: instantMillis))
   }

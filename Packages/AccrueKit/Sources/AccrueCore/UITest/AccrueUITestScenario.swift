@@ -48,7 +48,7 @@ public enum AccrueUITestScenario: String, CaseIterable, Sendable {
   case moneyHistory = "money-history"
   /// Savings past a goal's target, the goal out of its cooling-off and an expense naming it, so it can be marked bought.
   case goalReady = "goal-ready"
-  /// May ended three days and an hour ago, with spending and three closed months before it: May is closable on the first foreground.
+  /// May's three days of grace ended an hour ago, with spending and three closed months before it: May is closable on the first foreground.
   case periodDue = "period-due"
   /// Ten seconds before midnight with an expense logged today, the clock running into the next day.
   case dayTurn = "day-turn"
@@ -61,7 +61,7 @@ public enum AccrueUITestScenario: String, CaseIterable, Sendable {
   public var anchorText: String {
     switch self {
     case .fresh, .everythingDefault, .moneyHistory, .goalReady, .largeVault: "2026-06-15T08:00:00Z"
-    case .periodDue: "2026-06-03T23:00:00Z"
+    case .periodDue: "2026-06-04T01:00:00Z"
     case .dayTurn: "2026-06-15T21:59:50Z"
     }
   }
@@ -75,7 +75,7 @@ public enum AccrueUITestScenario: String, CaseIterable, Sendable {
     self == .dayTurn ? .running : .frozen
   }
 
-  /// The account's zone, in force from its first day; the device runs in it too.
+  /// The zone the device runs in.
   public var timeZone: TimeZone {
     guard let zone = TimeZone(identifier: Self.timeZoneIdentifier) else { preconditionFailure("\(Self.timeZoneIdentifier) is an IANA zone") }
     return zone

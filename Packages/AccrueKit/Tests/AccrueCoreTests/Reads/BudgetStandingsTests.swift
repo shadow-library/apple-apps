@@ -80,8 +80,7 @@ struct BudgetStandingsTests {
   private static func history(
     closes: [PeriodCloseKey: PeriodClose] = [:], timeZone: String? = nil, createdOn: String = "2026-07-15"
   ) -> BudgetBook {
-    var settings = AccountSettingsRecord()
-    settings.timeZone = timeZone
+    let settings = AccountSettingsRecord(timeZone: timeZone)
     return F.book(
       budgets: [F.main(createdOn: createdOn)],
       expenses: [
@@ -110,7 +109,7 @@ struct BudgetStandingsTests {
     #expect(history.typical == .known(monthMinor: 42_000, singleExpenseMinor: 30_000), "the median of the months' medians")
 
     let zoned = try #require(try F.main(Self.history(timeZone: "Pacific/Auckland")).history)
-    #expect(zoned.months.last?.spentMinor == 40_000, "the grace ends at midnight in the account's zone, 11:00 UTC on Nov 3")
+    #expect(zoned.months == history.months, "a zone an earlier build saved moves no cutoff")
   }
 
   private static func cutoff(_ month: RecordedMonth) -> Int64? {

@@ -301,6 +301,7 @@ public struct ReceiptRecord: IdentifiedRecord, RemovableAccrueRecord {
 public struct AccountSettingsRecord: NaturalKeyRecord {
   public static let kind = AccrueKind.accountSettings
 
+  /// Written by earlier builds and read by none since: days follow the device's zone. It stays because schema v1 is frozen.
   public var timeZone: String?
 
   public init(timeZone: String? = nil) {

@@ -26,11 +26,11 @@ struct ReminderPlanTests {
   }
 
   private static func plan(
-    _ reminders: [SubscriptionReminder] = [], confirmed: [(due: String, at: String)] = [], zone: String? = "Europe/Berlin", days: Int = 7,
+    _ reminders: [SubscriptionReminder] = [], confirmed: [(due: String, at: String)] = [], days: Int = 7,
     limit: Int = ReminderQuery.systemPendingLimit, device: TimeZone = berlin, now: String
   ) throws -> ReminderPlan {
     let sources = ReminderSources(
-      zone: AccountZone(identifier: zone), reminders: reminders,
+      reminders: reminders,
       confirmed: confirmed.map { ReminderSources.Confirmed(occurrence: occurrence(due: $0.due), atMillis: millis($0.at)) })
     return ReminderPlan.make(sources, query: try ReminderQuery(horizonDays: days, limit: limit, device: device), now: instant(now))
   }
@@ -43,7 +43,7 @@ struct ReminderPlanTests {
     plan.reminders.map(\.fireAtMillis)
   }
 
-  @Test func shouldFireAtNineInTheAccountsZoneOnTheDayTheLeadNames() throws {
+  @Test func shouldFireAtNineInTheDevicesZoneOnTheDayTheLeadNames() throws {
     let plan = try Self.plan(
       [Self.reminder(1, due: "2026-11-20", lead: .threeDays), Self.reminder(2, due: "2026-11-18"), Self.reminder(3, due: "2026-11-20", lead: .oneDay)],
       now: "2026-11-16T05:00:00Z")
@@ -70,16 +70,17 @@ struct ReminderPlanTests {
     #expect(Self.fires(autumn) == [Self.millis("2026-10-24T07:00:00Z"), Self.millis("2026-10-25T08:00:00Z")], "09:00 CEST, then 09:00 CET")
   }
 
-  @Test func shouldFollowTheAccountsZoneElseTheDevices() throws {
+  @Test func shouldFollowTheDevicesZone() throws {
     let due = [Self.reminder(due: "2026-11-17")]
     let now = "2026-11-16T05:00:00Z"
-    #expect(Self.fires(try Self.plan(due, zone: "America/New_York", now: now)) == [Self.millis("2026-11-17T14:00:00Z")])
-    #expect(Self.fires(try Self.plan(due, zone: nil, device: .gmt, now: now)) == [Self.millis("2026-11-17T09:00:00Z")], "the device's zone before the account has one")
-    #expect(Self.fires(try Self.plan(due, zone: "Mars/Olympus_Mons", now: now)) == [Self.millis("2026-11-17T08:00:00Z")], "nor a zone this device knows")
+    let newYork = try #require(TimeZone(identifier: "America/New_York"))
+    #expect(Self.fires(try Self.plan(due, device: newYork, now: now)) == [Self.millis("2026-11-17T14:00:00Z")])
+    #expect(Self.fires(try Self.plan(due, device: .gmt, now: now)) == [Self.millis("2026-11-17T09:00:00Z")])
   }
 
   @Test func shouldSkipToTheTransitionWhenTheZoneHasNoNineOClockThatDay() throws {
-    let samoa = try Self.plan([Self.reminder(due: "2011-12-30")], zone: "Pacific/Apia", now: "2011-12-29T00:00:00Z")
+    let apia = try #require(TimeZone(identifier: "Pacific/Apia"))
+    let samoa = try Self.plan([Self.reminder(due: "2011-12-30")], device: apia, now: "2011-12-29T00:00:00Z")
     #expect(Self.fires(samoa) == [Self.millis("2011-12-30T10:00:00Z")], "Samoa had no 30 December 2011: midnight of the 31st, when the gap ended")
   }
 
@@ -111,7 +112,8 @@ struct ReminderPlanTests {
       (Self.reminder(due: "2026-11-20", lead: .oneDay), "Europe/Berlin"), (Self.reminder(name: "Films", due: "2026-11-20"), "Europe/Berlin"),
       (Self.reminder(amountMinor: 1_300, due: "2026-11-20"), "Europe/Berlin"), (Self.reminder(due: "2026-11-20"), "Asia/Tokyo"),
     ] {
-      let changed = try #require(try Self.plan([content], zone: zone, now: now).reminders.first)
+      let device = try #require(TimeZone(identifier: zone))
+      let changed = try #require(try Self.plan([content], device: device, now: now).reminders.first)
       #expect(changed.identifier != first.identifier && changed.occurrence == first.occurrence && changed.occurrence.id == first.occurrence.id)
     }
     #expect(Self.occurrence(due: "2026-11-20").id != Self.occurrence(due: "2026-12-20").id)

@@ -86,11 +86,11 @@ struct ReminderReadsTests {
     #expect(try await ReminderReads.plan(in: store, query: try Self.query(), now: Self.date(0, hour: 12)).reminders.isEmpty)
   }
 
-  @Test func shouldMoveTheRemindersWhenTheAccountsZoneChanges() async throws {
+  @Test func shouldIgnoreAZoneAnEarlierBuildSaved() async throws {
     let store = try await Self.seeded([Self.subscription(1, "Music")])
     _ = try await store.write { transaction in try AccountSettingsRecord.edit(AccrueKey.accountSettings.ref, in: &transaction) { $0.timeZone = "Asia/Tokyo" } }
     let plan = try await ReminderReads.plan(in: store, query: try Self.query(), now: Self.date(0, hour: 10))
-    #expect(plan.reminders.map(\.fireAt) == [Self.date(2, hour: 0)], "09:00 in Tokyo is midnight UTC")
+    #expect(plan.reminders.map(\.fireAt) == [Self.date(2, hour: 9)], "nine where the device is")
   }
 
   @Test func shouldGiveTheSameIdentifiersOnEveryDevice() async throws {

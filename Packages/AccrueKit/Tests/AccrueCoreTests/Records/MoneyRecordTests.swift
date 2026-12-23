@@ -130,7 +130,6 @@ struct MoneyRecordTests {
     #expect(category.map { $0.essential == nil } == true)
     let settings = try #require(try await store.read { transaction in try AccountSettingsRecord.read(key: .accountSettings, in: transaction) }.entry?.record)
     #expect(settings.timeZone == nil, "settings an earlier build wrote with a default currency still read")
-    #expect(AccountZone(settings: settings) == .unset)
     let changeRead = try await store.read { transaction in try ExpenseChangeRecord.read(id: Self.change, in: transaction) }.entry?.record
     #expect(changeRead == ExpenseChangeRecord(id: Self.change, expense: Self.id, atMillis: 7, changes: [.amount(from: 999, to: 500)]))
   }

@@ -20,8 +20,8 @@ public enum ReminderQueryError: ShadowError, Equatable {
   }
 }
 
-/// The window a plan covers, from `now` for `horizonDays` days, and how many reminders it keeps, the soonest first. `device` governs only while
-/// the account has no zone, so the app restarts an observation when the device's zone changes.
+/// The window a plan covers, from `now` for `horizonDays` days, and how many reminders it keeps, the soonest first. The app
+/// restarts an observation when the device's zone changes.
 public struct ReminderQuery: Sendable, Hashable {
   public static let defaultHorizonDays = 7
   public static let maximumHorizonDays = 31
@@ -51,7 +51,7 @@ public struct ReminderDiff: Sendable, Equatable {
 }
 
 /// The reminders that fire after `now` and within the query's window, soonest first and at most `limit` of them. Each fires at `minuteOfDay` on its
-/// reminder day in the account's zone; a time inside a spring-forward gap moves to the transition, and a repeated one takes the earlier instant.
+/// reminder day in the device's zone; a time inside a spring-forward gap moves to the transition, and a repeated one takes the earlier instant.
 public struct ReminderPlan: Sendable, Equatable {
   public static let minuteOfDay = 9 * 60
 
@@ -67,7 +67,7 @@ public struct ReminderPlan: Sendable, Equatable {
   public static func make(_ sources: ReminderSources, query: ReminderQuery, now: Date) -> ReminderPlan {
     let nowMillis = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))
     let end = nowMillis + Int64(query.horizonDays) * millisPerDay
-    let clock = sources.zone.clock(device: query.device)
+    let clock = DayClock(timeZone: query.device)
     let candidates = sources.reminders.compactMap { reminder($0, clock: clock) }
     let inWindow = candidates.filter { $0.fireAtMillis > nowMillis && $0.fireAtMillis <= end }.sorted { ($0.fireAtMillis, $0.identifier) < ($1.fireAtMillis, $1.identifier) }
     let kept = Array(inWindow.prefix(query.limit))

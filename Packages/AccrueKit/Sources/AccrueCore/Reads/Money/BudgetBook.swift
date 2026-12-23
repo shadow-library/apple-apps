@@ -2,15 +2,13 @@ import Foundation
 import ShadowCore
 import ShadowStore
 
-/// What budget standings are computed from, read in one transaction: the live budgets with the expense each counts in, the periods already closed and
-/// the account's zone.
+/// What budget standings are computed from, read in one transaction: the live budgets with the expense each counts in, and the periods already
+/// closed.
 public struct BudgetBook: Sendable, Equatable {
   public let settings: AccountSettingsRecord?
   public let assignments: BudgetAssignments
   /// Each closed period's close, which freezes the spending and limit it judged.
   public let closes: [PeriodCloseKey: PeriodClose]
-
-  public var zone: AccountZone { AccountZone(settings: settings) }
 
   public init(settings: AccountSettingsRecord?, assignments: BudgetAssignments, closes: [PeriodCloseKey: PeriodClose] = [:]) {
     self.settings = settings
@@ -76,9 +74,8 @@ public struct BudgetBook: Sendable, Equatable {
     assignments.expenses(assignedTo: budget.id).map(\.occurredOn).min().map { min($0, budget.record.createdOn) } ?? budget.record.createdOn
   }
 
-  /// The first moment a period can close: the start of the day after its last grace day in the account's zone, so a zone change after the period moves it by
-  /// at most the difference of the offsets; UTC without a known zone, so every device reads the same moment. Nil when the date falls outside the calendar.
-  /// An ended period counts only the expenses logged before it.
+  /// The first moment a period can close: the start of the day after its last grace day in UTC, whatever zone the device is in, so every device
+  /// closes a period on the same expenses. Nil when the date falls outside the calendar. An ended period counts only the expenses logged before it.
   func earliestCloseMillis(of period: BudgetPeriod) -> Int64? {
     earliestCloseDay(of: period).flatMap(startMillis(of:))
   }
@@ -88,9 +85,9 @@ public struct BudgetBook: Sendable, Equatable {
     period.end.adding(days: BudgetThresholds.closeGraceDays + 1)
   }
 
-  /// The start of `day` in the account's zone, as `earliestCloseMillis` reads it.
+  /// The start of `day` in UTC, as `earliestCloseMillis` reads it.
   func startMillis(of day: LocalDate) -> Int64? {
-    try? zone.clock(device: .gmt).startOfDay(day)
+    try? DayClock(timeZone: .gmt).startOfDay(day)
   }
 
   /// A period's spending as the expenses logged before its earliest close moment count it, and the median of their positive whole amounts: what its close

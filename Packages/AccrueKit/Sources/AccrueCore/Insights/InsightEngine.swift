@@ -60,7 +60,7 @@ public final class InsightEngine: Sendable {
     return try await drive(request)
   }
 
-  /// The night due at `local` (the account zone's date and minute, from `DayClock`): the latest night whose scheduled minute has passed.
+  /// The night due at `local` (the device zone's date and minute, from `DayClock`): the latest night whose scheduled minute has passed.
   public func runDue(at local: ZonedFields) async throws(InsightError) -> InsightDue {
     let schedule: InsightScheduleRecord?
     do {

@@ -71,7 +71,7 @@ struct InsightStep: PipelineStep {
     let job = try InsightJob(context.job)
     if try await InsightResults.contains(job: job.ref, in: services.store) { return AttemptStepOutput(state: .null, next: nil) }
     let now = services.now()
-    let today = try await day(of: job.target, at: now.millis)
+    let today = try day(of: job.target, at: now.millis)
     let result = try await InsightStepContext(attempt: context, services: services).call(question: job.question, today: today)
     let guarded = InsightGuardrails.apply(
       GuardrailInput(question: job.question, targets: result.assembly.targets, draft: result.draft))
@@ -87,12 +87,10 @@ struct InsightStep: PipelineStep {
       draft, of: job, assembly: result.assembly, model: result.model, at: now.millis, in: services.store)
     return AttemptStepOutput(state: .null, next: nil)
   }
-  private func day(of target: InsightJobTarget, at millis: Int64) async throws(InsightError) -> LocalDate {
+  private func day(of target: InsightJobTarget, at millis: Int64) throws(InsightError) -> LocalDate {
     if case .night(let date) = target { return date }
     do {
-      return try await AccountZone.load(from: services.store).clock(device: .current).localDate(at: millis)
-    } catch let error as StoreError {
-      throw .converting(error)
+      return try DayClock.current.localDate(at: millis)
     } catch {
       throw .finance(.dateOutOfRange)
     }

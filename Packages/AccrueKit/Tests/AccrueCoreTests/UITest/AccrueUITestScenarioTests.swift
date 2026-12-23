@@ -134,7 +134,7 @@ struct AccrueUITestScenarioTests {
     #expect(goal?.state == .known(.bought))
   }
 
-  @Test("should leave the main budget's ended month closable from three days and an hour after it ended, and nothing an hour before the earliest close")
+  @Test("should leave the main budget's ended month closable an hour after its grace ended, and nothing an hour before that")
   func shouldLeaveAPeriodDue() async throws {
     let scenario = AccrueUITestScenario.periodDue
     let seeded = try await SeededScenario.seed(scenario)

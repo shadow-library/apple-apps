@@ -29,7 +29,7 @@ struct AccrueDemoTests {
     return store
   }
 
-  @Test("should seed months of money in its currency and the account's zone, with nothing logged today")
+  @Test("should seed months of money in its currency, with nothing logged today")
   func shouldSeedMonthsOfMoney() async throws {
     let store = try await Self.seeded()
     let today = try Self.today
@@ -38,7 +38,7 @@ struct AccrueDemoTests {
     #expect(book.expenses.count > 40)
     #expect(book.expenses.allSatisfy { $0.occurredOn < today })
     #expect(budgets.budgets.currencies == [Self.euro])
-    #expect(book.settings?.timeZone == Self.zone.identifier)
+    #expect(book.settings == AccountSettingsRecord())
     let month = try MoneyPeriod.make(book, budgets: budgets, range: .month, anchor: nil, today: today)
     let week = try MoneyPeriod.make(book, budgets: budgets, range: .week, anchor: nil, today: today)
     #expect([month, week].contains { ($0.spend.spend(in: Self.euro)?.soFarMinor ?? 0) > 0 })

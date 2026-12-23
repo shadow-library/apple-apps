@@ -8,7 +8,6 @@ public struct ReminderSources: Sendable, Equatable {
     let atMillis: Int64
   }
 
-  let zone: AccountZone
   let reminders: [SubscriptionReminder]
   let confirmed: [Confirmed]
 
@@ -16,9 +15,8 @@ public struct ReminderSources: Sendable, Equatable {
   /// read has no reminder.
   public static func load(in transaction: ReadTransaction) throws(AccrueReadError) -> ReminderSources {
     do throws(StoreError) {
-      let zone = try AccountZone.load(in: transaction)
       let reminded = try ReadSources.listing(SubscriptionRecord.self, in: transaction).records.filter { $0.active && $0.reminderEnabled }
-      guard !reminded.isEmpty else { return ReminderSources(zone: zone, reminders: [], confirmed: []) }
+      guard !reminded.isEmpty else { return ReminderSources(reminders: [], confirmed: []) }
       let ids = Set(reminded.map(\.id))
       let cycles = try ExpenseRecord.listing(in: transaction).entries.map(\.record).compactMap { expense -> (CycleConfirmation, Int64)? in
         guard let seed = expense.cycle, ids.contains(seed.subscription) else { return nil }
@@ -26,7 +24,7 @@ public struct ReminderSources: Sendable, Equatable {
       }
       let confirmations = cycles.map(\.0)
       return ReminderSources(
-        zone: zone, reminders: reminded.compactMap { reminder(for: $0, confirmations: confirmations) }.sorted { $0.subscription.uuidString < $1.subscription.uuidString },
+        reminders: reminded.compactMap { reminder(for: $0, confirmations: confirmations) }.sorted { $0.subscription.uuidString < $1.subscription.uuidString },
         confirmed: cycles.map { Confirmed(occurrence: ReminderOccurrence(subscription: $0.subscription, dueOn: $0.billingDate), atMillis: $1) })
     } catch {
       throw AccrueReadError(error)

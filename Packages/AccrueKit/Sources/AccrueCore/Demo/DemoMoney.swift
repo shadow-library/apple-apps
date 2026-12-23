@@ -237,7 +237,7 @@ extension DemoMoney {
     var timeline = SeedTimeline(clock: clock)
     let draft = BudgetDraft(currency: main, limitMinor: Self.mainLimitMinor, period: .monthly)
     timeline.at(start, 420) { moment, transaction in
-      try AccountSettingsRecord(timeZone: clock.timeZone.identifier).create(in: &transaction)
+      try AccountSettingsRecord().create(in: &transaction)
       try BudgetEdits.create(draft, id: Self.mainID, today: moment.today, in: &transaction)
     }
     for expense in expenses { try add(expense, to: &timeline) }
