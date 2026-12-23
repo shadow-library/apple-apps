@@ -19,6 +19,7 @@ struct AccessibilityIDTests {
     ("worker", WorkerAccessibilityID.fixed),
     ("navigation", NavigationAccessibilityID.fixed),
     ("export", ExportAccessibilityID.fixed),
+    ("images", ImagesAccessibilityID.fixed),
   ]
 
   private static func isWellFormed(_ id: String) -> Bool { id.wholeMatch(of: /novelforge(\.[a-z0-9]+(-[a-z0-9]+)*){3,}/) != nil }
@@ -47,6 +48,8 @@ struct AccessibilityIDTests {
         LibraryAccessibilityID.novelRow(novel), LibraryAccessibilityID.checklistActions("first_volume_goal"), ChapterAccessibilityID.chapterRow(12),
         ChapterAccessibilityID.volumeRow("Volume_1|a"), ChapterAccessibilityID.volumeRow(""), PendingAccessibilityID.open("job:generate:Novel/Chapter:2"),
         PendingAccessibilityID.reviewUpdates(chapter: 3), PendingAccessibilityID.retryActions(novel),
+        ChapterAccessibilityID.editorFormat("system-panel"), ChapterAccessibilityID.editorInsert("system-panel"), ImagesAccessibilityID.placeRow("0a-1b"),
+        StoryBibleAccessibilityID.entryRow("entity:harbor_tower"),
       ]
       + NovelSection.allCases.map { NavigationAccessibilityID.sectionRow($0.accessibilityKey) }
     #expect(Set(rows).count == rows.count)

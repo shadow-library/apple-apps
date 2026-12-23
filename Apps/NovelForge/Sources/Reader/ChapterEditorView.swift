@@ -15,7 +15,8 @@ struct ChapterEditorView: View {
         .shadowField(identifier: ChapterAccessibilityID.editorTitle)
         .disabled(!editor.isEditable)
       ShadowTextEditor(
-        text: $editor.draftBody, placeholder: Text("Write the chapter here.", tableName: "Reader"), identifier: ChapterAccessibilityID.editorBody, minHeight: 360
+        text: $editor.draftBody, selection: $editor.selection, placeholder: Text("Write the chapter here.", tableName: "Reader"),
+        identifier: ChapterAccessibilityID.editorBody, minHeight: 360
       ) { _ in Text(verbatim: "") }
       .disabled(!editor.isEditable)
       footer
@@ -160,11 +161,5 @@ extension ChapterEditorModel {
   var draftBody: String {
     get { text.body }
     set { text.body = newValue }
-  }
-}
-
-enum WordCount {
-  static func words(in text: String) -> Int {
-    text.split(whereSeparator: \.isWhitespace).count
   }
 }

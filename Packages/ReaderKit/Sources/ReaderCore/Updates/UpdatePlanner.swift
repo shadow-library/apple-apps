@@ -17,6 +17,7 @@ enum PlannedImageSource: Sendable {
 
 struct PlannedImage: Sendable {
   var source: PlannedImageSource
+  let listed: NovelManifest.Image
   let role: BookImageRole
   let position: Int
   let chapterNumber: Int?
@@ -223,7 +224,7 @@ struct UpdatePlanner: Sendable {
         } else {
           .fetched(listed)
         }
-      images.append(PlannedImage(source: source, role: role, position: position, chapterNumber: listed.chapter.flatMap { numbers[$0] }))
+      images.append(PlannedImage(source: source, listed: listed, role: role, position: position, chapterNumber: listed.chapter.flatMap { numbers[$0] }))
     }
     return images
   }

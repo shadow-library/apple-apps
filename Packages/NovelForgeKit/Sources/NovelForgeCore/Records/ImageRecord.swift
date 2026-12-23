@@ -8,6 +8,8 @@ public enum ImageRole: String, CaseIterable, Sendable {
   case cover
   case character
   case scene
+  /// A place, an item or anything else in the story bible that is not a character.
+  case reference
 }
 
 public struct ImageRecord: RemovableRecord {
@@ -85,6 +87,11 @@ public struct ImageEdit: Sendable, Equatable {
 }
 
 extension ImageRecord {
+  /// The role follows the entry's type when the picture was added, so a picture is found whatever the type is now.
+  public func isPicture(of entity: String) -> Bool {
+    self.entity == entity && (role == .known(.character) || role == .known(.reference))
+  }
+
   public static func ref(novel: UUID, image: String) -> EntityRef { NovelForgeKey.image(novel: novel, key: image) }
 
   public static func read<Transaction: StateReading & ~Copyable>(novel: UUID, image: String, in transaction: borrowing Transaction) throws(StoreError) -> RecordReading<

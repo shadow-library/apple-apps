@@ -63,6 +63,8 @@ public enum ReaderImportError: ShadowError, Equatable {
       case .summary: "The novel’s description is longer than a description may be."
       case .tag: "A tag is longer than a tag may be."
       case .caption: "An image caption is longer than a caption may be."
+      case .galleryName: "A reference image’s name is longer than a name may be."
+      case .galleryDescription: "A reference image’s description is longer than a description may be."
       case .chapterTitle(let number): "Chapter \(number)’s title is longer than a title may be."
       }
     }

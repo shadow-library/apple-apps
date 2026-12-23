@@ -2,6 +2,7 @@ import Foundation
 import ReaderCore
 import ShadowAppShell
 import ShadowCore
+import ShadowReading
 
 enum ReaderErrors {
   static func presented(_ error: any Error) -> PresentedError {

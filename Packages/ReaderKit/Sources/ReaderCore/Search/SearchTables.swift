@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 
 enum SearchTables {
-  static let formatVersion = 1
+  static let formatVersion = 2
   static let chapter = "rd_local_search_chapter"
   static let paragraph = "rd_local_search_paragraph"
   static let text = "rd_local_search_text"

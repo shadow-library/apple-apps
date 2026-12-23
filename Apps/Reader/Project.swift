@@ -12,7 +12,7 @@ let project = Project.app(
   ],
   testDependencies: [
     .product(.readerCore), .shared(.core), .shared(.networking), .shared(.store), .shared(.sync), .shared(.syncS3), .shared(.syncRuntime), .shared(.keychain),
-    .shared(.testSupport), .shared(.appShell),
+    .shared(.reading), .shared(.testSupport), .shared(.appShell),
   ],
   includesUITests: true,
   macUITests: true,

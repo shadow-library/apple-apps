@@ -227,6 +227,43 @@ describe('publishCatalog', () => {
     expect(shard(0)[0].cover).toBe(manifest.images[0].path);
   });
 
+  test('should publish captions, the gallery and the path of an image a chapter names', async () => {
+    const images = [
+      { file: 'images/tower.png', role: 'reference', caption: 'By night' },
+      { file: 'images/gale.png', role: 'scene', chapter: 'a' },
+    ];
+    const gallery = [{ kind: 'location', name: 'The Tower', description: 'Old.\nTall.', firstChapter: 'a', images: ['tower'] }];
+    writeSource(source, [novel('alpha', [chapter('01-a.md', 'a', 'A', 'She looked.\n\n![Gale](images/gale.png)')], { images, gallery })]);
+    write(source, 'alpha/images/tower.png', PNG);
+    write(source, 'alpha/images/gale.png', Buffer.concat([PNG, Buffer.from([0])]));
+    await publishCatalog({ source, out, now: T1 });
+    const manifest = manifestOf('alpha');
+    expect(manifest.images.map((image: any) => [image.id, image.file, image.caption])).toEqual([
+      ['gale', 'images/gale.png', undefined],
+      ['tower', undefined, 'By night'],
+    ]);
+    expect(manifest.gallery).toEqual(gallery);
+
+    writeSource(source, [novel('alpha', [chapter('01-a.md', 'a', 'A', 'She looked.\n\n![Gale](images/gale.png)')], { images, gallery: [{ ...gallery[0], description: 'Older.' }] })]);
+    expect((await publishCatalog({ source, out, now: T2 })).changes.map((change) => change.id)).toEqual(['alpha']);
+  });
+
+  test('should refuse a gallery entry that names an unlisted image, chapter or kind', async () => {
+    const entry = { kind: 'item', name: 'Pen', images: ['pen'] };
+    const cases: [object, string][] = [
+      [{ ...entry, images: ['quill'] }, 'source.invalid_image'],
+      [{ ...entry, images: [] }, 'source.invalid'],
+      [{ ...entry, firstChapter: 'z' }, 'source.invalid'],
+      [{ ...entry, kind: 'pen' }, 'source.invalid'],
+      [{ ...entry, secret: 'x' }, 'source.invalid'],
+    ];
+    for (const [gallery, code] of cases) {
+      writeSource(source, [novel('alpha', [chapter('01-a.md', 'a', 'A')], { images: [{ file: 'pen.png', role: 'reference' }], gallery: [gallery] })]);
+      write(source, 'alpha/pen.png', PNG);
+      expect((await failure(publishCatalog({ source, out, now: T1 }))).code).toBe(code);
+    }
+  });
+
   test('should refuse an image outside the novel folder, with the wrong bytes or naming a missing chapter', async () => {
     write(source, 'outside.png', PNG);
     writeSource(source, [novel('alpha', [chapter('01-a.md', 'a', 'A')], { cover: '../outside.png' })]);

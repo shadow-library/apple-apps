@@ -1,4 +1,5 @@
 import Foundation
+import ShadowReading
 
 public struct TitleLayout: Hashable, Sendable {
   public static let scaleSteps: [Double] = [1.0, 0.86, 0.74, 0.64]

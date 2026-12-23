@@ -11,18 +11,22 @@ public enum NovelForgeUITestScenario: String, CaseIterable, Sendable {
   /// Waiting on you and the chat each have something to show without a model.
   case draftedChapter = "drafted-chapter"
 
+  /// One novel holding every kind of chapter content and a picture of every kind of story bible entry; its pictures need a library on disk.
+  case richNovel = "rich-novel"
+
   public static let idDomain = "com.shadow.library.novelforgekit.uitest-scenario"
 
   public var novel: UUID? {
     switch self {
     case .fresh: nil
-    case .draftedChapter: derivedID(Self.idDomain, "\(rawValue).novel")
+    case .draftedChapter, .richNovel: derivedID(Self.idDomain, "\(rawValue).novel")
     }
   }
 
   /// Writes the scenario into an empty library; a library that already holds a novel is left alone.
   public func seed(_ store: VaultStore) async throws(DomainError) {
     guard let novel, try await !Self.holdsANovel(store) else { return }
+    if self == .richNovel { return try await UITestRichNovel.seed(store, novel: novel) }
     try await store.writeDomain { transaction throws(DomainError) in
       try Library.create(NewNovel(title: UITestNovel.title, notes: UITestNovel.notes, wordTarget: UITestNovel.wordTarget), id: novel, in: &transaction)
       for (chapter, plan) in UITestNovel.plans.enumerated() { try transaction.create(try Self.plan(plan, chapter: chapter + 1, novel: novel)) }

@@ -1,105 +1,58 @@
 import Foundation
 import NovelForgeCore
-
-nonisolated enum ProseBlock: Equatable {
-  case heading(level: Int, text: String)
-  case paragraph(String)
-  case quote(String)
-  case list([String])
-  case rule
-}
+import ShadowReading
 
 nonisolated enum ProseBlocks {
-  private static let shownSchemes: Set<String> = ["http", "https", "mailto"]
-
-  static func parse(_ markdown: String) -> [ProseBlock] {
-    var blocks = [ProseBlock]()
-    var group = [Substring]()
-    for line in ProseMarkdown.sanitize(markdown).split(separator: "\n", omittingEmptySubsequences: false) {
-      if line.allSatisfy(\.isWhitespace) {
-        blocks += flush(&group)
-      } else {
-        group.append(line)
-      }
-    }
-    return blocks + flush(&group)
+  /// The blocks a reading app shows for the same text. Prose joins the lines of a paragraph; a chat message or a note keeps them.
+  static func parse(_ markdown: String, keepsLineBreaks: Bool = true) -> [Block] {
+    let text = ProseMarkdown.sanitize(markdown)
+    return (try? MarkdownParser(keepsLineBreaks: keepsLineBreaks).parse(text)) ?? [.paragraph([.text(text)])]
   }
 
   /// Model-written and synced prose can carry links steered by injected text, so none is tappable: a link reads as its text, followed by its web or mail
   /// target in plain text when the text does not already show it.
-  static func attributed(_ text: String) -> AttributedString {
-    let options = AttributedString.MarkdownParsingOptions(
-      allowsExtendedAttributes: false, interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
-    let parsed = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
-    var inert = AttributedString()
-    for (link, range) in parsed.runs[\.link] {
-      var piece = AttributedString(parsed[range])
-      piece.link = nil
-      inert += piece
-      guard let link, let target = shownTarget(of: link), !String(piece.characters).contains(target) else { continue }
-      inert += AttributedString(" (\(target))")
-    }
-    return inert
+  static func attributed(_ runs: [InlineRun]) -> AttributedString {
+    runs.reduce(into: AttributedString()) { $0 += attributed($1, intent: []) }
   }
 
-  static func shownTarget(of url: URL) -> String? {
-    guard let scheme = url.scheme?.lowercased(), shownSchemes.contains(scheme) else { return nil }
-    return scheme == "mailto" ? String(url.absoluteString.dropFirst("mailto:".count)) : url.absoluteString
+  static func shownTarget(of link: LinkTarget) -> String? {
+    switch link.kind {
+    case .web: link.destination
+    case .mail: String(link.destination.dropFirst("mailto:".count))
+    case .refused: nil
+    }
   }
 
-  private static func flush(_ group: inout [Substring]) -> [ProseBlock] {
-    defer { group.removeAll() }
-    guard !group.isEmpty else { return [] }
-    var blocks = [ProseBlock]()
-    var paragraph = [Substring]()
-    func closeParagraph() {
-      guard !paragraph.isEmpty else { return }
-      blocks.append(block(for: paragraph))
-      paragraph.removeAll()
-    }
-    for line in group {
-      if let heading = heading(in: line) {
-        closeParagraph()
-        blocks.append(heading)
-      } else if isRule(line) {
-        closeParagraph()
-        blocks.append(.rule)
+  private static func attributed(_ run: InlineRun, intent: InlinePresentationIntent) -> AttributedString {
+    switch run {
+    case .text(let text): styled(text, intent)
+    case .code(let text): styled(text, intent.union(.code))
+    case .emphasis(let runs): joined(runs, intent: intent.union(.emphasized))
+    case .strong(let runs): joined(runs, intent: intent.union(.stronglyEmphasized))
+    case .strikethrough(let runs): joined(runs, intent: intent.union(.strikethrough))
+    case .lineBreak: styled("\n", intent)
+    case .footnote(let number): styled(superscript(number), intent)
+    case .link(let runs, let target):
+      if let shown = shownTarget(of: target), !runs.plainText.contains(shown) {
+        joined(runs, intent: intent) + styled(" (\(shown))", intent)
       } else {
-        paragraph.append(line)
+        joined(runs, intent: intent)
       }
     }
-    closeParagraph()
-    return blocks
   }
 
-  private static func block(for lines: [Substring]) -> ProseBlock {
-    if lines.allSatisfy({ $0.drop(while: { $0 == " " }).hasPrefix(">") }) {
-      return .quote(lines.map { String($0.drop(while: { $0 == " " }).dropFirst().drop(while: { $0 == " " })) }.joined(separator: "\n"))
-    }
-    let items = lines.compactMap(listItem)
-    if items.count == lines.count { return .list(items) }
-    return .paragraph(lines.joined(separator: "\n"))
+  private static func joined(_ runs: [InlineRun], intent: InlinePresentationIntent) -> AttributedString {
+    runs.reduce(into: AttributedString()) { $0 += attributed($1, intent: intent) }
   }
 
-  private static func heading(in line: Substring) -> ProseBlock? {
-    let trimmed = line.drop(while: { $0 == " " })
-    let level = trimmed.prefix(while: { $0 == "#" }).count
-    guard (1...6).contains(level), line.count - trimmed.count <= 3 else { return nil }
-    let rest = trimmed.dropFirst(level)
-    guard rest.first == " " else { return nil }
-    let text = rest.drop(while: { $0 == " " }).reversed().drop(while: { $0 == "#" || $0 == " " }).reversed()
-    return .heading(level: level, text: String(text))
+  private static func styled(_ text: String, _ intent: InlinePresentationIntent) -> AttributedString {
+    var piece = AttributedString(text)
+    if !intent.isEmpty { piece.inlinePresentationIntent = intent }
+    return piece
   }
 
-  private static func isRule(_ line: Substring) -> Bool {
-    let marks = line.filter { !$0.isWhitespace }
-    guard marks.count >= 3, let first = marks.first, ["*", "-", "_"].contains(first) else { return false }
-    return marks.allSatisfy { $0 == first }
-  }
-
-  private static func listItem(_ line: Substring) -> String? {
-    let trimmed = line.drop(while: { $0 == " " })
-    guard let marker = trimmed.first, ["-", "*", "+"].contains(marker), trimmed.dropFirst().first == " " else { return nil }
-    return String(trimmed.dropFirst(2))
+  static func superscript(_ number: Int) -> String {
+    let digits = Array("⁰¹²³⁴⁵⁶⁷⁸⁹")
+    return String(String(number).compactMap(\.wholeNumberValue).map { digits[$0] })
   }
 }

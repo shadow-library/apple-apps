@@ -7,12 +7,16 @@ import Synchronization
   typealias PlatformFont = UIFont
   typealias PlatformColor = UIColor
   typealias PlatformImage = UIImage
+  typealias PlatformView = UIView
+  typealias TextDrawingOptions = NSStringDrawingOptions
 #else
   import AppKit
 
   typealias PlatformFont = NSFont
   typealias PlatformColor = NSColor
   typealias PlatformImage = NSImage
+  typealias PlatformView = NSView
+  typealias TextDrawingOptions = NSString.DrawingOptions
 #endif
 
 nonisolated enum ReaderFonts {

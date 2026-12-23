@@ -6,10 +6,10 @@
   "name": "Sample Public Repository",
   "shards": [
     {
-      "bytes": 884,
+      "bytes": 880,
       "count": 2,
-      "path": "shards/0000-dcae31c7.json.zip",
-      "sha256": "9272679b6445797b79eff80adaad711a19bce6b74b679848dfa034c2bdc2fcff"
+      "path": "shards/0000-cc22267a.json.zip",
+      "sha256": "6a968c9c94102539c51e978b2c4c21378c0dbbd45b6abb6c7ef7c70b7fc26a1a"
     },
     {
       "bytes": 556,

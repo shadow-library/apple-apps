@@ -1,6 +1,12 @@
 import Foundation
 import ReaderCore
 
+#if canImport(UIKit)
+  import UIKit
+#else
+  import AppKit
+#endif
+
 nonisolated struct ParagraphSpan: Hashable, Sendable {
   let identity: ParagraphIdentity
   let range: NSRange
@@ -52,6 +58,7 @@ nonisolated struct ParagraphSpans: Hashable, Sendable {
   func matches(of query: String, inParagraph index: Int, of text: String) -> [NSRange] {
     guard let range = range(ofParagraph: index) else { return [] }
     let string = text as NSString
+    if range.length == 1, string.character(at: range.location) == UInt16(NSTextAttachment.character) { return [range] }
     let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
     var found = [NSRange]()
     for term in query.split(whereSeparator: \.isWhitespace) {

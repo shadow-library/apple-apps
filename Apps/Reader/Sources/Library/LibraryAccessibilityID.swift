@@ -59,6 +59,11 @@ nonisolated enum LibraryAccessibilityID {
   static let novelNoBookmarks = "reader.library.novel.no-bookmarks"
   static let novelContentFailed = "reader.library.novel.content-failed"
 
+  static let galleryShowLater = "reader.library.gallery.show-later"
+  static let galleryDescription = "reader.library.gallery.description"
+  static let galleryClose = "reader.library.gallery.close"
+  static let galleryDone = "reader.library.gallery.done"
+
   static let removeBookmarkConfirm = "reader.library.remove-bookmark.confirm"
   static let removeBookmarkCancel = "reader.library.remove-bookmark.cancel"
 
@@ -79,6 +84,8 @@ nonisolated enum LibraryAccessibilityID {
   static let ratingBase = "reader.library.novel.rating"
   static let novelShelfBase = "reader.library.novel.shelf"
   static let imageRowBase = "reader.library.novel.image"
+  static let galleryRowBase = "reader.library.gallery.entry"
+  static let galleryPictureBase = "reader.library.gallery.picture"
   static let bookmarkRowBase = "reader.library.novel.bookmark"
   static let offerRowBase = "reader.library.ghost.offer"
   static let removeBookmarkBase = "reader.library.novel.remove-bookmark"
@@ -96,6 +103,8 @@ nonisolated enum LibraryAccessibilityID {
   static func rating(_ stars: Int) -> String { "\(ratingBase).row.\(stars)" }
   static func novelShelf(_ shelf: UUID) -> String { "\(novelShelfBase).row.\(RowKey.make(shelf))" }
   static func imageRow(_ key: String) -> String { "\(imageRowBase).row.\(RowKey.make(key))" }
+  static func galleryRow(_ entry: Int) -> String { "\(galleryRowBase).row.\(entry)" }
+  static func galleryPictureRow(_ index: Int) -> String { "\(galleryPictureBase).row.\(index)" }
   static func bookmarkRow(_ bookmark: UUID) -> String { "\(bookmarkRowBase).row.\(RowKey.make(bookmark))" }
   static func removeBookmarkRow(_ bookmark: UUID) -> String { "\(removeBookmarkBase).row.\(RowKey.make(bookmark))" }
   static func offerRow(_ offer: String) -> String { "\(offerRowBase).row.\(RowKey.make(offer))" }
@@ -153,6 +162,10 @@ nonisolated enum LibraryAccessibilityID {
     novelNoImages,
     novelNoBookmarks,
     novelContentFailed,
+    galleryShowLater,
+    galleryDescription,
+    galleryClose,
+    galleryDone,
     removeBookmarkConfirm,
     removeBookmarkCancel,
     ghostDownloadHeading,

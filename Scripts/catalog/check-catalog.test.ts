@@ -50,6 +50,15 @@ describe('checkCatalog', () => {
     expect(await rules()).toEqual([]);
   });
 
+  test('should report a gallery that names an unlisted image or chapter, and ignore members it does not know', async () => {
+    const path = manifestPath('alpha');
+    rewrite(path, (manifest) => {
+      manifest.narrator = 'x';
+      manifest.gallery = [{ kind: 'vehicle', name: 'The Skiff', firstChapter: 'nowhere', images: ['gone'], future: 1 }];
+    });
+    expect(await rules()).toEqual(['gallery.chapter', 'gallery.image']);
+  });
+
   test('should report a missing index', async () => {
     rmSync(join(out, 'index.json'));
     expect(await rules()).toEqual(['file.missing']);

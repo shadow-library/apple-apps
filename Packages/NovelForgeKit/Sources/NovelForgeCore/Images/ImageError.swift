@@ -5,7 +5,7 @@ import ShadowSync
 
 public enum ImageError: ShadowError, Equatable {
   case novelNotFound(UUID)
-  case characterNotFound(String)
+  case entityNotFound(String)
   case chapterOutOfRange(Int)
   case unsupportedFormat
   case tooLarge(bytes: Int, limit: Int)
@@ -15,7 +15,7 @@ public enum ImageError: ShadowError, Equatable {
   public var code: String {
     switch self {
     case .novelNotFound: "image.novel_not_found"
-    case .characterNotFound: "image.character_not_found"
+    case .entityNotFound: "image.entity_not_found"
     case .chapterOutOfRange: "image.chapter_out_of_range"
     case .unsupportedFormat: "image.unsupported_format"
     case .tooLarge: "image.too_large"
@@ -27,7 +27,7 @@ public enum ImageError: ShadowError, Equatable {
   public var errorDescription: String? {
     switch self {
     case .novelNotFound(let novel): "Project \(novel.uuidString) not found"
-    case .characterNotFound(let entity): "Character \(entity) not found"
+    case .entityNotFound(let entity): "Story bible entry \(entity) not found"
     case .chapterOutOfRange(let chapter): "\(chapter) is not a chapter number"
     case .unsupportedFormat: "The file is not a PNG, JPEG, WebP, GIF or HEIC image"
     case .tooLarge(let bytes, let limit): "The image is \(bytes) bytes; images are at most \(limit) bytes"

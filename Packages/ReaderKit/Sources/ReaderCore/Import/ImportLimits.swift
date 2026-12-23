@@ -5,6 +5,8 @@ public enum ImportText: Sendable, Equatable {
   case summary
   case tag
   case caption
+  case galleryName
+  case galleryDescription
   case chapterTitle(number: Int)
 }
 
@@ -47,6 +49,8 @@ public struct ImportLimits: Sendable, Equatable {
     case .summary: 20_000
     case .tag: 100
     case .caption: 2_000
+    case .galleryName: 500
+    case .galleryDescription: 4_000
     }
   }
 }

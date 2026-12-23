@@ -1,6 +1,6 @@
 import ShadowText
 
-let chapterExpandVersion = "1.3.0"
+let chapterExpandVersion = "1.4.0"
 
 let chapterExpandSystem =
   #"""
@@ -13,7 +13,8 @@ let chapterExpandSystem =
   - \#(clueDiscipline)
   - Canon always wins over dramatic convenience.
   - Keep the draft's strongest lines; rewrite a sentence only where the added material needs a seam.
-  - Word counts are prose only: system panels (```system blocks) and tables do not count. Keep every panel and table exactly as drafted, and never add or lengthen one to reach the length.
+  - Word counts are prose only: system panels (```system blocks), tables, image lines and ```note blocks do not count. Never add or lengthen one to reach the length.
+  - \#(keepFormatting)
   - No padding: no recaps, repeated information, re-explained emotions, inventory description, or stock reactions. Every added paragraph must show something the reader did not already have.
   """#
 

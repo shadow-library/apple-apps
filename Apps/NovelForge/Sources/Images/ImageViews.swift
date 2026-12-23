@@ -94,6 +94,7 @@ struct NovelImagesCard: View {
   let model: ImagesModel
   let chapters: Int
   @State private var chapter = 1
+  @State private var detail: ImageRecord?
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
@@ -105,6 +106,7 @@ struct NovelImagesCard: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(ShadowColor.surfaceCard, in: RoundedRectangle(cornerRadius: Radius.xl))
     .imageFailureAlert(model)
+    .imageDetail($detail, model: model)
   }
 
   private var cover: some View {
@@ -140,9 +142,21 @@ struct NovelImagesCard: View {
       let scenes = model.list.images.filter { $0.role == .known(.scene) }
       ForEach(scenes, id: \.image) { scene in
         HStack(spacing: Spacing.space3) {
-          ImageThumbnail(url: model.urls[scene.image], side: 56)
-          Text("Chapter \(scene.chapter ?? 0)", tableName: "Images").shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
-          Spacer()
+          Button {
+            detail = scene
+          } label: {
+            HStack(spacing: Spacing.space3) {
+              ImageThumbnail(url: model.urls[scene.image], side: 56)
+              VStack(alignment: .leading, spacing: Spacing.space1) {
+                Text("Chapter \(scene.chapter ?? 0)", tableName: "Images").shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
+                ImageCaption(record: scene)
+              }
+              Spacer()
+            }
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityIdentifier(ImagesAccessibilityID.sceneOpen(scene.image))
           Button(role: .destructive) {
             Task { await model.remove(scene) }
           } label: {
@@ -167,41 +181,5 @@ struct NovelImagesCard: View {
         }
       }
     }
-  }
-}
-
-struct PortraitsSection: View {
-  let model: ImagesModel
-  let entity: String
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.space3) {
-      Text("Portraits", tableName: "Images").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
-      let portraits = model.list.portraits(of: entity)
-      ScrollView(.horizontal) {
-        HStack(spacing: Spacing.space3) {
-          ForEach(portraits, id: \.image) { portrait in
-            ImageThumbnail(url: model.urls[portrait.image], side: 96)
-              .contextMenu {
-                Button(role: .destructive) {
-                  Task { await model.remove(portrait) }
-                } label: {
-                  Text("Remove Portrait", tableName: "Images")
-                }
-                .accessibilityIdentifier(ImagesAccessibilityID.portraitRemove(portrait.image))
-              }
-              .accessibilityIdentifier(ImagesAccessibilityID.portraitRow(portrait.image))
-          }
-        }
-      }
-      .scrollIndicators(.hidden)
-      ImageAddMenu(
-        slot: .character(entity: entity), model: model, identifier: ImagesAccessibilityID.portraitAdd, photosIdentifier: ImagesAccessibilityID.portraitPhotos,
-        filesIdentifier: ImagesAccessibilityID.portraitFiles
-      ) {
-        Text("Add Portrait", tableName: "Images")
-      }
-    }
-    .imageFailureAlert(model)
   }
 }

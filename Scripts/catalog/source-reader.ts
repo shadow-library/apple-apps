@@ -3,7 +3,8 @@ import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from '
 import { basename, extname, join, relative, resolve, sep } from 'node:path';
 
 import { CatalogToolError } from './catalog-error';
-import { IMAGE_ROLES, KINDS, LIMITS, STATUSES } from './catalog-limits';
+import type { GalleryFile } from './catalog-types';
+import { GALLERY_KINDS, IMAGE_ROLES, KINDS, LIMITS, STATUSES } from './catalog-limits';
 import { byteLength, cleanText, countWords, isLanguageTag, isPublishedId } from './catalog-text';
 
 export interface SourceChapter {
@@ -22,6 +23,8 @@ export interface SourceImage {
   extension: string;
   data: Buffer;
   sha256: string;
+  file?: string;
+  caption?: string;
 }
 
 export interface SourceNovel {
@@ -37,6 +40,7 @@ export interface SourceNovel {
   coverImage?: string;
   chapters: SourceChapter[];
   images: SourceImage[];
+  gallery: GalleryFile[];
 }
 
 export interface SourceCatalog {
@@ -52,8 +56,9 @@ type Json = Record<string, unknown>;
 
 const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp']);
 const CATALOG_KEYS = new Set(['name', 'contact', 'shardSize', 'zipThreshold']);
-const NOVEL_KEYS = new Set(['id', 'title', 'author', 'description', 'tags', 'language', 'status', 'kind', 'plannedChapters', 'cover', 'images']);
-const IMAGE_KEYS = new Set(['file', 'id', 'role', 'chapter']);
+const NOVEL_KEYS = new Set(['id', 'title', 'author', 'description', 'tags', 'language', 'status', 'kind', 'plannedChapters', 'cover', 'images', 'gallery']);
+const IMAGE_KEYS = new Set(['file', 'id', 'role', 'chapter', 'caption']);
+const GALLERY_KEYS = new Set(['kind', 'name', 'description', 'firstChapter', 'images']);
 const FRONT_MATTER_KEYS = new Set(['id', 'title', 'number']);
 
 const sha256 = (data: Uint8Array): string => createHash('sha256').update(data).digest('hex');
@@ -256,6 +261,40 @@ function readImage(directory: string, novel: string, file: unknown, id: string, 
   return { id, role, chapter, extension, data, sha256: sha256(data) };
 }
 
+function readGallery(value: unknown, novel: string, imageIds: Set<string>, chapterIds: Set<string>, warnings: string[]): GalleryFile[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new CatalogToolError('source.invalid', `${novel} gallery must be a list`);
+  const gallery = value.map((item, index): GalleryFile => {
+    const where = `${novel} gallery entry ${index + 1}`;
+    if (!isRecord(item)) throw new CatalogToolError('source.invalid', `${where} is not an object`);
+    rejectUnknown(item, GALLERY_KEYS, where);
+    const kind = oneOf(item.kind, GALLERY_KINDS, `${where} kind`);
+    if (kind === undefined) throw new CatalogToolError('source.invalid', `${where} has no kind`);
+    const name = text(item.name, `${where} name`, warnings, { required: true }) as string;
+    const description = text(item.description, `${where} description`, warnings, { maximumBytes: LIMITS.descriptionBytes, multiline: true });
+    const firstChapter = item.firstChapter;
+    if (firstChapter !== undefined && (typeof firstChapter !== 'string' || !chapterIds.has(firstChapter))) {
+      throw new CatalogToolError('source.invalid', `${where} firstChapter names a chapter that does not exist`);
+    }
+    const images = item.images;
+    if (!Array.isArray(images) || images.length === 0) throw new CatalogToolError('source.invalid', `${where} lists no images`);
+    for (const id of images) {
+      if (typeof id !== 'string' || !imageIds.has(id)) throw new CatalogToolError('source.invalid_image', `${where} names the image ${JSON.stringify(id)}, which is not listed`);
+    }
+    return { kind, name, description, firstChapter, images: images as string[] };
+  });
+  if (gallery.reduce((sum, entry) => sum + entry.images.length, 0) > LIMITS.imagesPerNovel) {
+    throw new CatalogToolError('source.too_large', `${novel} gallery names more than ${LIMITS.imagesPerNovel} images`);
+  }
+  return gallery;
+}
+
+/** The path is published only when a chapter names the image by it, so novels without placed images keep their revision. */
+function namedPath(file: string, chapters: SourceChapter[]): string | undefined {
+  const path = file.replace(/^(?:\.\/)+/, '');
+  return chapters.some((chapter) => chapter.body.includes(path)) && byteLength(path) <= LIMITS.pathBytes ? path : undefined;
+}
+
 function readNovel(directory: string, warnings: string[]): SourceNovel {
   const folder = relative(resolve(directory, '..'), directory);
   const meta = readJSONFile(join(directory, 'novel.json'));
@@ -301,14 +340,16 @@ function readNovel(directory: string, warnings: string[]): SourceNovel {
     if (chapter !== undefined && (typeof chapter !== 'string' || !chapterIds.has(chapter))) {
       throw new CatalogToolError('source.invalid_image', `${where} image ${imageId} names a chapter that does not exist`);
     }
-    images.push(readImage(directory, where, file, imageId, role, chapter));
+    const caption = text(item.caption, `${where} image ${imageId} caption`, warnings);
+    images.push({ ...readImage(directory, where, file, imageId, role, chapter), file: namedPath(file, chapters), caption });
     if (coverImage === undefined && role === 'cover') coverImage = imageId;
   }
   if (new Set(images.map((image) => image.id.toLowerCase())).size !== images.length) throw new CatalogToolError('source.duplicate', `${where} has two images with the same id`);
   if (images.length > LIMITS.imagesPerNovel) throw new CatalogToolError('source.too_large', `${where} has more than ${LIMITS.imagesPerNovel} images`);
+  const gallery = readGallery(meta.gallery, where, new Set(images.map((image) => image.id)), chapterIds, warnings);
   images.sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
 
-  return { id, title, author, description, tags, language, status, kind, plannedChapters, coverImage, chapters, images };
+  return { id, title, author, description, tags, language, status, kind, plannedChapters, coverImage, chapters, images, gallery };
 }
 
 export function readSource(source: string): SourceCatalog {

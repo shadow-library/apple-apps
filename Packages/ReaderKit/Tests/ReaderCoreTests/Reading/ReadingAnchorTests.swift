@@ -1,3 +1,4 @@
+import ShadowReading
 import Testing
 
 @testable import ReaderCore
@@ -11,7 +12,7 @@ struct ReadingAnchorTests {
   }
 
   private func document(_ paragraphs: [String]) throws -> ChapterDocument {
-    try MarkdownParser().parse(paragraphs.joined(separator: "\n\n"))
+    try MarkdownParser().chapter(paragraphs.joined(separator: "\n\n"))
   }
 
   private func anchor(_ index: Int, in document: ChapterDocument) -> ReadingAnchor {
@@ -25,7 +26,7 @@ struct ReadingAnchorTests {
   }
 
   @Test func shouldIndexParagraphLikeBlocksOnly() throws {
-    let document = try MarkdownParser().parse("# T\n\nOne\n\n***\n\n> Q1\n>\n> Q2\n\n- a\n- b\n\n```\ncode\n```\n\nEnd")
+    let document = try MarkdownParser().chapter("# T\n\nOne\n\n***\n\n> Q1\n>\n> Q2\n\n- a\n- b\n\n```\ncode\n```\n\nEnd")
     #expect(document.paragraphs.map(\.index) == Array(0..<7))
     #expect(document.paragraphs.map(\.blockIndex) == [0, 1, 3, 3, 4, 4, 6])
   }

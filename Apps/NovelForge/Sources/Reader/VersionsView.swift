@@ -2,6 +2,7 @@ import NovelForgeCore
 import ShadowAppShell
 import ShadowCore
 import ShadowDesignSystem
+import ShadowReading
 import SwiftUI
 
 struct VersionsView: View {
@@ -123,7 +124,7 @@ struct VersionsView: View {
       HStack(spacing: Spacing.space3) {
         Text("Kept on this device (not synced)", tableName: "Reader").shadowFont(.headline).foregroundStyle(ShadowColor.warningText)
         Spacer()
-        Text("\(WordCount.words(in: kept.body)) words", tableName: "Reader").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary).monospacedDigit()
+        Text("\(ReadingWords.count(in: kept.body)) words", tableName: "Reader").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary).monospacedDigit()
       }
       Text(verbatim: kept.body.split(whereSeparator: \.isWhitespace).prefix(40).joined(separator: " ")).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).lineLimit(
         3)

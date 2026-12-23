@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import ShadowReading
 import ShadowStore
 import ShadowSync
 import Synchronization
@@ -28,7 +29,7 @@ struct ChapterTextIndexTests {
     try await SearchHarness.with { searched in
       let markdown = "# Title\n\nFirst **bold** paragraph.\n\n> Quoted line\n\n- one\n- two\n\n```\ncode\n```\n\n---\n\nLast paragraph."
       try await searched.index.index(novel: try Fixture.novel(), chapters: [try indexable("c-1", markdown)])
-      let document = try MarkdownParser().parse(markdown)
+      let document = try MarkdownParser().chapter(markdown)
       let rows = try await searched.rows()
       #expect(rows.count == document.paragraphs.count)
       for (row, identity) in zip(rows, document.paragraphs) {
@@ -222,9 +223,9 @@ struct ChapterTextIndexTests {
   }
 
   @Test func shouldRefuseParagraphTextsThatDisagreeWithTheReadersHashes() throws {
-    let document = try MarkdownParser().parse("One.\n\nTwo.")
+    let document = try MarkdownParser().chapter("One.\n\nTwo.")
     let chapter = try Fixture.chapter("c-1")
-    #expect(try ParagraphTexts.pair(document.paragraphs, ParagraphTexts.texts(of: document), chapter: chapter).count == 2)
+    #expect(try ParagraphTexts.pair(document.paragraphs, document.paragraphTexts, chapter: chapter).count == 2)
     #expect(throws: SearchIndexError.self) { try ParagraphTexts.pair(document.paragraphs, ["One.", "Other."], chapter: chapter) }
     #expect(throws: SearchIndexError.self) { try ParagraphTexts.pair(document.paragraphs, ["One."], chapter: chapter) }
   }

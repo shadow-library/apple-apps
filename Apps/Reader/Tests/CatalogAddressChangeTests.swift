@@ -65,7 +65,7 @@ struct CatalogAddressChangeTests {
       let folder = harness.base.root.appending(path: "files", directoryHint: .isDirectory)
       let uses: [() async throws -> Void] = [
         { _ = try await service.refresh(there) }, { _ = try await service.manifest(of: unreadEntry, source: there) },
-        { _ = try await service.fetchFile(image.file, from: there, into: folder) }, { _ = try await fetcher.download(novel, from: source) { _ in } },
+        { _ = try await service.fetchFile(image.download, from: there, into: folder) }, { _ = try await fetcher.download(novel, from: source) { _ in } },
       ]
       for use in uses { #expect(await Self.code(use) == Self.elsewhere) }
       #expect(await covers.artwork(for: unread) == nil)

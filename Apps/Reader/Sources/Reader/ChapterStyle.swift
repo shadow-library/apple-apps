@@ -1,5 +1,6 @@
 import Foundation
 import ReaderCore
+import ShadowReading
 
 nonisolated struct ChapterImage: Sendable {
   let id: String
@@ -15,6 +16,7 @@ nonisolated struct ChapterSource: Sendable {
   let document: ChapterDocument
   let images: [String: ChapterImage]
   let scenes: [ChapterImage]
+  let placedImages: Set<String>
 
   init(
     chapter: ChapterID, number: Int, title: String, sha256: ContentDigest, document: ChapterDocument, images: [String: ChapterImage] = [:], scenes: [ChapterImage] = []
@@ -26,6 +28,11 @@ nonisolated struct ChapterSource: Sendable {
     self.document = document
     self.images = images
     self.scenes = scenes
+    placedImages = Set(
+      document.blocks.flatMap(\.images).compactMap { image in
+        guard case .local(let id) = image.source else { return nil }
+        return images[id]?.id
+      })
   }
 }
 

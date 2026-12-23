@@ -9,5 +9,12 @@
   "kind": "text",
   "plannedChapters": 8,
   "cover": "images/cover.png",
-  "images": [{ "file": "images/storm-glass.png", "role": "scene", "chapter": "lk-arrival" }]
+  "images": [
+    { "file": "images/storm-glass.png", "role": "scene", "chapter": "lk-arrival" },
+    { "file": "images/harbor-chart.png", "role": "reference", "caption": "Drawn by the last keeper" }
+  ],
+  "gallery": [
+    { "kind": "location", "name": "The Harbor", "description": "Deep water on the lee side, and one mooring.", "firstChapter": "lk-arrival", "images": ["harbor-chart"] },
+    { "kind": "item", "name": "The Storm Glass", "images": ["storm-glass"] }
+  ]
 }

@@ -37,8 +37,8 @@ struct ProjectArchiveTests {
     _ = try await store.createChatSession(novel: id)
     let images = try NovelImages(store: store)
     try await images.put(ImageFixtures.png, in: .cover, of: id)
-    try await images.put(ImageFixtures.jpeg, in: .character(entity: "aria"), of: id, caption: "Young")
-    try await images.put(ImageFixtures.gif, in: .character(entity: "aria"), of: id, caption: "Older")
+    try await images.put(ImageFixtures.jpeg, in: .entity("aria"), of: id, caption: "Young")
+    try await images.put(ImageFixtures.gif, in: .entity("aria"), of: id, caption: "Older")
     try await images.put(ImageFixtures.png, in: .scene(chapter: 2), of: id, caption: "The fire")
   }
 
@@ -83,6 +83,25 @@ struct ProjectArchiveTests {
     }
     let otherImages = try await images.images(of: other)
     #expect(otherImages.count == 4)
+  }
+
+  @Test func shouldCarryEveryKindOfPictureAndItsPlaceInTheText() async throws {
+    let source = try Vault()
+    let target = try Vault()
+    defer {
+      source.remove()
+      target.remove()
+    }
+    try await NovelForgeUITestScenario.richNovel.seed(source.store)
+    let rich = try #require(NovelForgeUITestScenario.richNovel.novel)
+    let archive = try await source.store.exportProject(novel: rich, appVersion: "1.0", at: date)
+    let contents = try ProjectArchiveReader.read(try write(archive, in: source.directory), extractingInto: target.directory.appending(path: "work"))
+    try await target.store.importProject(contents)
+
+    let before = try await source.store.exportPackage(novel: rich, at: date)
+    let after = try await target.store.exportPackage(novel: rich, at: date)
+    #expect(try ZipReading.entries(after.bytes).map(\.data) == ZipReading.entries(before.bytes).map(\.data))
+    #expect(after.missingImages == 0)
   }
 
   @Test func shouldShowAnImportedProjectInTheLibraryAndItsOverview() async throws {

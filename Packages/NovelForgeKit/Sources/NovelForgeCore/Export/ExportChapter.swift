@@ -1,4 +1,5 @@
 import Foundation
+import ShadowReading
 
 public struct ExportChapter: Sendable, Equatable {
   public let id: String?
@@ -35,11 +36,14 @@ public struct ExportNovel: Sendable, Equatable {
 }
 
 public struct ExportImage: Sendable, Equatable {
+  /// The `ImageRecord`'s key, by which a chapter's text places the image.
+  public let key: String?
   public let data: Data
   public let contentType: ImageContentType
   public let caption: String?
 
-  public init(data: Data, contentType: ImageContentType, caption: String? = nil) {
+  public init(data: Data, contentType: ImageContentType, caption: String? = nil, key: String? = nil) {
+    self.key = key
     self.data = data
     self.contentType = contentType
     self.caption = caption
@@ -60,6 +64,23 @@ public struct ExportCharacter: Sendable, Equatable {
   }
 }
 
+/// Pictures of a story bible entry that is not a character.
+public struct ExportReference: Sendable, Equatable {
+  public let kind: ReadingReferenceKind
+  public let key: String
+  public let name: String
+  public let description: String?
+  public let images: [ExportImage]
+
+  public init(kind: ReadingReferenceKind, key: String, name: String, description: String? = nil, images: [ExportImage] = []) {
+    self.kind = kind
+    self.key = key
+    self.name = name
+    self.description = description
+    self.images = images
+  }
+}
+
 public struct ExportScene: Sendable, Equatable {
   public let chapter: Int
   public let image: ExportImage
@@ -73,12 +94,14 @@ public struct ExportScene: Sendable, Equatable {
 public struct ExportArt: Sendable, Equatable {
   public var cover: ExportImage?
   public var characters: [ExportCharacter]
+  public var references: [ExportReference]
   public var scenes: [ExportScene]
   public var missing: Int
 
-  public init(cover: ExportImage? = nil, characters: [ExportCharacter] = [], scenes: [ExportScene] = [], missing: Int = 0) {
+  public init(cover: ExportImage? = nil, characters: [ExportCharacter] = [], references: [ExportReference] = [], scenes: [ExportScene] = [], missing: Int = 0) {
     self.cover = cover
     self.characters = characters
+    self.references = references
     self.scenes = scenes
     self.missing = missing
   }

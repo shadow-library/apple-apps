@@ -7,7 +7,9 @@ struct ChapterProse: Sendable {
 
 extension ChapterProse {
   private static let fence = ProseRegex.literal(#"^ {0,3}(`{3,}(?=[^`]*$)|~{3,})(.*)$"#)
-  private static let systemPanelInfo = ProseRegex.literal(#"^system(?:\s|$)"#, "i")
+  /// A letter's or a chat's words are the story's; a system panel and the author's own note are not.
+  private static let asideInfo = ProseRegex.literal(#"^(?:system|note)(?:\s|$)"#, "i")
+  private static let imageLine = ProseRegex.literal(#"^ {0,3}!\[(?:\\.|[^\]\\])*\]\([^)]*\)\s*$"#)
   private static let blockStart = ProseRegex.literal(#"^ {0,3}(?:#{1,6}(?:[ \t]|$)|>|`{3,}|~{3,})"#)
   private static let tableEndPattern = ProseRegex.literal(
     #"^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$|^ {0,3}(?:[-+*]|1[.)])[ \t]+\S|^(?: {4,}|\t)"#
@@ -26,7 +28,7 @@ extension ChapterProse {
       if let opening = fence.exec(line) {
         let close = closingFence(lines, from: index, marker: opening.groups[0] ?? "")
         if close == -1, unclosedFence == nil { unclosedFence = line.jsTrim() }
-        if systemPanelInfo.test((opening.groups[1] ?? "").jsTrim()) {
+        if asideInfo.test((opening.groups[1] ?? "").jsTrim()) {
           kept.append("")
         } else {
           kept.append("")
@@ -41,7 +43,7 @@ extension ChapterProse {
         index = tableEnd(lines, from: index) + 1
         continue
       }
-      kept.append(line)
+      kept.append(imageLine.test(line) ? "" : line)
       index += 1
     }
     return ChapterProse(prose: kept.joined(separator: "\n"), unclosedFence: unclosedFence)

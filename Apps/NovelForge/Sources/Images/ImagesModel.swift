@@ -56,6 +56,16 @@ final class ImagesModel {
     await attach(data, in: slot)
   }
 
+  func setCaption(_ caption: String, of record: ImageRecord) async {
+    let caption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard caption != record.caption ?? "" else { return }
+    do {
+      try await NovelImages(store: context.store).setCaption(caption.isEmpty ? nil : caption, of: record)
+    } catch {
+      failure = ImageErrors.presented(error)
+    }
+  }
+
   func remove(_ record: ImageRecord) async {
     do {
       try await NovelImages(store: context.store).remove(record)

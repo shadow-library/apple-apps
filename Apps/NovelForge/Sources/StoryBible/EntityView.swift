@@ -52,7 +52,7 @@ struct EntityView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         header(entity)
-        if entity.type == .known(.character) { PortraitsSection(model: images, entity: entity.entity) }
+        EntityPicturesSection(model: images, entity: entity)
         field(entity.type == .known(.character) ? Text("Who they are", tableName: "StoryBible") : Text("About", tableName: "StoryBible"), entity.body)
         if entity.type == .known(.character) || entity.motivation?.isEmpty == false { field(Text("Wants", tableName: "StoryBible"), entity.motivation) }
         field(Text("Appearance", tableName: "StoryBible"), entity.appearance)
@@ -73,12 +73,14 @@ struct EntityView: View {
           Label(title: { Text("Edit", tableName: "StoryBible") }, icon: { Image(systemName: "pencil") })
         }
         .shadowBarItem()
+        .accessibilityIdentifier(StoryBibleAccessibilityID.entityEdit)
         Button(role: .destructive) {
           confirmingRemoval = true
         } label: {
           Label(title: { Text("Remove", tableName: "StoryBible") }, icon: { Image(systemName: "trash") })
         }
         .shadowBarItem()
+        .accessibilityIdentifier(StoryBibleAccessibilityID.entityRemove)
       }
     }
     .confirmationDialog(Text("Remove this entry?", tableName: "StoryBible"), isPresented: $confirmingRemoval, titleVisibility: .visible) {
@@ -87,6 +89,7 @@ struct EntityView: View {
       } label: {
         Text("Remove", tableName: "StoryBible")
       }
+      .accessibilityIdentifier(StoryBibleAccessibilityID.entityRemoveConfirm)
     } message: {
       Text("You can restore it right after.", tableName: "StoryBible")
     }

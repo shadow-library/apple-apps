@@ -12,6 +12,7 @@ struct ReaderSchemaTests {
 
   private static let frozen: [(store: ReaderStoreKind, path: String, version: Int)] = [
     (.main, "schema/registry-v1.json", 1), (.content, "schema/content-registry-v1.json", 1),
+    (.content, "schema/content-registry-v2.json", 2),
   ]
 
   @Test func shouldMatchTheFrozenRegistryDescriptions() throws {

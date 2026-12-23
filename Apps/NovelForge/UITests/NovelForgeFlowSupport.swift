@@ -7,7 +7,10 @@
     static let app = "NovelForge"
     static let fresh = UITestLaunch(scenario: "fresh")
     static let drafted = UITestLaunch(scenario: "drafted-chapter")
+    static let rich = UITestLaunch(scenario: "rich-novel", vault: .disk)
     static let novelRowPrefix = LibraryAccessibilityID.novelRowBase + ".row."
+    /// The button of the tip iOS shows over the keyboard the first time a device types; the system gives it no identifier.
+    static let keyboardTip: [CoverageExemption] = [.label("Continue")]
     static let replyTimeout: TimeInterval = 60
     static let generationTimeout: TimeInterval = 180
   }

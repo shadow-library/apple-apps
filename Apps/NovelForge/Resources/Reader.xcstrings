@@ -134,6 +134,16 @@
         }
       }
     },
+    "Bold": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bold"
+          }
+        }
+      }
+    },
     "Cancel": {
       "extractionState": "manual",
       "localizations": {
@@ -398,6 +408,16 @@
         }
       }
     },
+    "Footnote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Footnote"
+          }
+        }
+      }
+    },
     "Generated": {
       "extractionState": "manual",
       "localizations": {
@@ -475,6 +495,16 @@
         }
       }
     },
+    "Insert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert"
+          }
+        }
+      }
+    },
     "It has a plan. Generate a draft from it below.": {
       "extractionState": "manual",
       "localizations": {
@@ -526,6 +556,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "It may have been removed on another device."
+          }
+        }
+      }
+    },
+    "Italic": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Italic"
           }
         }
       }
@@ -596,6 +636,26 @@
         }
       }
     },
+    "Letter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letter"
+          }
+        }
+      }
+    },
+    "List": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List"
+          }
+        }
+      }
+    },
     "Loading the chapter": {
       "extractionState": "manual",
       "localizations": {
@@ -629,6 +689,36 @@
         }
       }
     },
+    "Messages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "Name: Message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name: Message"
+          }
+        }
+      }
+    },
     "No chapters yet": {
       "extractionState": "manual",
       "localizations": {
@@ -658,6 +748,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not started"
+          }
+        }
+      }
+    },
+    "Note to Readers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note to Readers"
           }
         }
       }
@@ -713,6 +813,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Planned"
+          }
+        }
+      }
+    },
+    "Quote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quote"
           }
         }
       }
@@ -805,6 +915,16 @@
         }
       }
     },
+    "Scene Break": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scene Break"
+          }
+        }
+      }
+    },
     "Show": {
       "extractionState": "manual",
       "localizations": {
@@ -860,6 +980,16 @@
         }
       }
     },
+    "Status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
     "Stay": {
       "extractionState": "manual",
       "localizations": {
@@ -867,6 +997,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stay"
+          }
+        }
+      }
+    },
+    "Strikethrough": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strikethrough"
+          }
+        }
+      }
+    },
+    "System Panel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Panel"
+          }
+        }
+      }
+    },
+    "Table": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table"
           }
         }
       }
@@ -1329,6 +1489,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use the Newer Version"
+          }
+        }
+      }
+    },
+    "Value": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value"
           }
         }
       }

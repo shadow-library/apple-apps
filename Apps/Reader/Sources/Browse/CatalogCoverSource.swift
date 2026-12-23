@@ -16,7 +16,7 @@ nonisolated struct CatalogCoverSource: CoverImageSource {
     guard let found = await cover(of: artwork.novel), found.image.sha256.hex == artwork.digest else { return nil }
     let folder = directory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
     defer { try? FileManager.default.removeItem(at: folder) }
-    guard let file = try? await service.fetchFile(found.image.file, from: found.source, into: folder) else { return nil }
+    guard let file = try? await service.fetchFile(found.image.download, from: found.source, into: folder) else { return nil }
     return try? Data(contentsOf: file)
   }
 

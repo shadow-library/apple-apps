@@ -137,6 +137,19 @@ struct CatalogSampleSiteTests {
     #expect(!plan.usesNumberIdentity)
   }
 
+  @Test func shouldReadTheGalleryCaptionsAndPlacedScenesOfTheSecondPublish() async throws {
+    let site = try await Self.load("site-v2")
+    let lantern = try #require(site.manifests[try ReaderStoreFixture.novel("the-lantern-keeper")])
+    #expect(lantern.gallery.map(\.name) == ["The Harbor", "The Storm Glass"])
+    #expect(lantern.gallery.first?.firstChapter?.text == "lk-arrival")
+    #expect(lantern.images.first { $0.id == "harbor-chart" }?.caption == "Drawn by the last keeper")
+    #expect(lantern.images.first { $0.id == "harbor-chart" }?.file == nil)
+    let scene = try #require(lantern.images.first { $0.id == "storm-glass" }?.file)
+    let letter = try #require(lantern.chapters.first { $0.id.text == "lk-mainland-letter" })
+    let text = String(decoding: try #require(site.files[letter.path.text]), as: UTF8.self)
+    #expect(try MarkdownParser(localImageIDs: [scene]).parse(text).flatMap(\.images).map(\.source) == [.local(id: scene)])
+  }
+
   @Test func shouldPlanAMetadataOnlyRevisionWithoutChapterChanges() async throws {
     let first = try await Self.load("site-v1")
     let second = try await Self.load("site-v2")

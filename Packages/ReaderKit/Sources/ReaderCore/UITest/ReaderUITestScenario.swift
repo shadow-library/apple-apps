@@ -46,6 +46,8 @@ public enum ReaderUITestScenario: String, CaseIterable, Sendable {
   case importReview = "import-review"
   /// An empty library with two private catalogs whose addresses moved after their keys and token were saved on this device.
   case movedCatalogs = "moved-catalogs"
+  /// One downloaded novel with tables, panels, footnotes, placed scenes and a gallery.
+  case richContent = "rich-content"
 
   static let idDomain = "com.shadow.library.readercore.uitest"
 
@@ -84,6 +86,8 @@ public struct ReaderUITestSeed: Sendable {
     case .library:
       try await add(try ReaderUITestNovels.glassStair.package(), clock: clock)
       try await add(try ReaderUITestNovels.harborLights.package(), clock: clock)
+    case .richContent:
+      try await add(try ReaderUITestRichNovel.package(), clock: clock)
     case .catalog:
       _ = try await addSampleCatalog(scenario, clock: clock)
     case .movedCatalogs:

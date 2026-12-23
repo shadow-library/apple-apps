@@ -90,6 +90,7 @@ final class ScrollTextCoordinator: NSObject {
   fileprivate var lastWidth: CGFloat = 0
   fileprivate var reduceMotion = false
   fileprivate var highlightColor = PlatformColor.clear
+  private let panels = PanelBackdrop()
   fileprivate weak var storedView: AnyObject?
   fileprivate var settleTask: Task<Void, Never>?
 
@@ -207,6 +208,9 @@ final class ScrollTextCoordinator: NSObject {
   extension ScrollTextCoordinator: UITextViewDelegate, UIGestureRecognizerDelegate {
     fileprivate func layoutChanged(_ view: UITextView) {
       guard view.bounds.width > 0 else { return }
+      if let manager = view.textLayoutManager {
+        panels.update(in: view, manager: manager, origin: CGPoint(x: view.textContainerInset.left, y: view.textContainerInset.top))
+      }
       if view.bounds.width != lastWidth {
         lastWidth = view.bounds.width
         placement.textReplaced()
@@ -296,7 +300,13 @@ final class ScrollTextCoordinator: NSObject {
 #else
   final class ReadingNSTextView: NSTextView {
     var onKey: ((ReaderKeyCommand) -> Void)?
+    var onLayout: (() -> Void)?
     var onUserScroll: (() -> Void)?
+
+    override func layout() {
+      super.layout()
+      onLayout?()
+    }
 
     override func keyDown(with event: NSEvent) {
       guard let command = ReaderKeys.command(for: event), let onKey else {
@@ -386,6 +396,10 @@ final class ScrollTextCoordinator: NSObject {
       scroll.onUserScroll = userScrolled
       scroller.onUserScroll = userScrolled
       view.onUserScroll = userScrolled
+      view.onLayout = { [weak view, weak coordinator = context.coordinator] in
+        guard let view else { return }
+        coordinator?.drawPanels(in: view)
+      }
       context.coordinator.observe(scroll)
       context.coordinator.storedView = view
       return scroll
@@ -414,12 +428,18 @@ final class ScrollTextCoordinator: NSObject {
       center.addObserver(self, selector: #selector(liveScrollStarted(_:)), name: NSScrollView.willStartLiveScrollNotification, object: scroll)
     }
 
+    fileprivate func drawPanels(in view: NSTextView) {
+      guard let manager = view.textLayoutManager else { return }
+      panels.update(in: view, manager: manager, origin: view.textContainerOrigin)
+    }
+
     @objc private func liveScrollStarted(_ notification: Notification) {
       userScrolled()
     }
 
     @objc private func boundsChanged(_ notification: Notification) {
       guard !isProgrammatic, let view = storedView as? NSTextView, let clip = notification.object as? NSClipView else { return }
+      drawPanels(in: view)
       let visible = clip.documentVisibleRect
       let height = visible.height
       if view.bounds.height - visible.maxY < height * 1.5 { events.nearEdge(.bottom) }

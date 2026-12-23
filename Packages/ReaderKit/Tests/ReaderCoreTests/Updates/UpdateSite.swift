@@ -15,6 +15,8 @@ struct SiteImage {
   var role: String
   var chapter: String?
   var data: Data
+  var file: String?
+  var caption: String?
 
   static func png(_ seed: UInt8) -> Data {
     FixtureImages.png + Data([seed, seed &+ 1, seed &+ 2])
@@ -32,6 +34,7 @@ struct SiteNovel {
     .numbered(1, "# The Salt Road\n\nThe lamp flickered twice.\n\nThe tide came in."), .numbered(2, "# Static\n\nThe radio hissed at dawn."),
   ]
   var images: [SiteImage] = []
+  var gallery: [NovelManifest.GalleryEntry] = []
   var offersBundle = false
 
   var folder: String { "\(directory)/\(id)" }
@@ -80,14 +83,16 @@ final class UpdateSite: Sendable {
       let digest = try CatalogFixtures.digest(of: image.data)
       return NovelManifest.Image(
         id: "image-\(index)", role: CatalogImageRole(rawValue: image.role), chapter: try image.chapter.map(ReaderStoreFixture.chapter), sha256: digest,
-        bytes: image.data.count, path: try CatalogFixtures.path("\(novel.folder)/images/\(digest.hex.prefix(12)).png"))
+        bytes: image.data.count, path: try CatalogFixtures.path("\(novel.folder)/images/\(digest.hex.prefix(12)).png"), file: image.file, caption: image.caption)
     }
     var bundle: NovelManifest.Bundle?
     if novel.offersBundle {
       let data = try novel.bundleFixture.data()
       bundle = NovelManifest.Bundle(path: try CatalogFixtures.path("\(novel.folder)/\(novel.revision).novel"), bytes: data.count, sha256: try CatalogFixtures.digest(of: data))
     }
-    return NovelManifest(id: try ReaderStoreFixture.novel(novel.id), revision: novel.revision, status: .ongoing, bundle: bundle, chapters: chapters, images: images)
+    return NovelManifest(
+      id: try ReaderStoreFixture.novel(novel.id), revision: novel.revision, status: .ongoing, bundle: bundle, chapters: chapters, images: images,
+      gallery: novel.gallery)
   }
 
   /// Serves every file of `novels`, a shard to each `shardSize` of them; a novel whose revision differs from the one served before gets a change in the feed at the next instant.

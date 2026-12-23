@@ -62,10 +62,14 @@ nonisolated enum ChapterPaginator {
       let container = NSTextContainer(size: pageSize)
       container.lineFragmentPadding = 0
       manager.addTextContainer(container)
-      let glyphs = manager.glyphRange(for: container)
-      let characters = manager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
-      let end = NSMaxRange(characters)
-      guard characters.length > 0, end > location else {
+      var end = characterEnd(of: container, in: manager)
+      if let earlier = keptEnd(end, from: location, in: storage) {
+        let line = manager.lineFragmentRect(forGlyphAt: manager.glyphIndexForCharacter(at: earlier), effectiveRange: nil)
+        container.size = CGSize(width: pageSize.width, height: max(1, line.minY))
+        end = characterEnd(of: container, in: manager)
+      }
+      end = endWithPadding(end, in: storage)
+      guard end > location else {
         ranges.append(NSRange(location: location, length: storage.length - location))
         break
       }
@@ -74,6 +78,26 @@ nonisolated enum ChapterPaginator {
     }
     if location < storage.length, let last = ranges.popLast() { ranges.append(NSRange(location: last.location, length: storage.length - last.location)) }
     return ChapterPages(ranges: ranges.isEmpty ? [NSRange(location: 0, length: text.length)] : ranges)
+  }
+
+  private static func characterEnd(of container: NSTextContainer, in manager: NSLayoutManager) -> Int {
+    NSMaxRange(manager.characterRange(forGlyphRange: manager.glyphRange(for: container), actualGlyphRange: nil))
+  }
+
+  private static func keptEnd(_ end: Int, from start: Int, in text: NSAttributedString) -> Int? {
+    guard end < text.length else { return nil }
+    let string = text.string as NSString
+    var kept = end
+    while kept > start, text.attribute(.keepsWithNext, at: kept - 1, effectiveRange: nil) != nil {
+      kept = string.paragraphRange(for: NSRange(location: kept - 1, length: 0)).location
+    }
+    return kept < end && kept > start ? kept : nil
+  }
+
+  private static func endWithPadding(_ end: Int, in text: NSAttributedString) -> Int {
+    var padded = end
+    while padded < text.length, text.attribute(.staysWithPrevious, at: padded, effectiveRange: nil) != nil { padded += 1 }
+    return padded
   }
 
   /// A page that starts inside a paragraph continues it: no first-line indent and no space above, as in the full layout.

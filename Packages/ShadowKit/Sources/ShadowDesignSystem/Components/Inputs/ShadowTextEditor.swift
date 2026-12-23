@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct ShadowTextEditor: View {
   @Binding private var text: String
+  private let selection: Binding<TextSelection?>?
   private let placeholder: Text
   private let label: Text?
   private let identifier: String?
@@ -12,10 +13,11 @@ public struct ShadowTextEditor: View {
 
   /// `label` and `identifier` go on the text view alone: set on the editor from outside, they also reach the counter, which the Mac then finds first.
   public init(
-    text: Binding<String>, placeholder: Text, label: Text? = nil, identifier: String? = nil, limit: Int? = nil, minHeight: CGFloat? = nil, maxHeight: CGFloat? = nil,
-    counter: @escaping (ShadowCharacterCount) -> Text
+    text: Binding<String>, selection: Binding<TextSelection?>? = nil, placeholder: Text, label: Text? = nil, identifier: String? = nil, limit: Int? = nil,
+    minHeight: CGFloat? = nil, maxHeight: CGFloat? = nil, counter: @escaping (ShadowCharacterCount) -> Text
   ) {
     _text = text
+    self.selection = selection
     self.placeholder = placeholder
     self.label = label
     self.identifier = identifier
@@ -47,7 +49,7 @@ public struct ShadowTextEditor: View {
       .hidden()
       .accessibilityHidden(true)
       .overlay {
-        TextEditor(text: $text)
+        textView
           .scrollContentBackground(.hidden)
           .scrollDisabled(maxHeight == nil)
           .shadowFont(.body)
@@ -68,6 +70,15 @@ public struct ShadowTextEditor: View {
         }
       }
       .padding(.horizontal, -horizontalInset)
+  }
+
+  @ViewBuilder
+  private var textView: some View {
+    if let selection {
+      TextEditor(text: $text, selection: selection)
+    } else {
+      TextEditor(text: $text)
+    }
   }
 
   @ViewBuilder
