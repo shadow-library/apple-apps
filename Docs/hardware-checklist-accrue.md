@@ -37,18 +37,18 @@ type (see `release-checklist.md`), and two devices on one Apple Account.
 | # | Step | Expected | Result |
 | - | ---- | -------- | ------ |
 | 2.1 | Launch, read the welcome, tap Try the Demo, then Leave Demo. | The demo opens sample months; leaving returns to setup with nothing kept. | |
-| 2.2 | Set up: a currency, time zone, a monthly limit. | Overview opens with that currency's budget at that limit. | |
+| 2.2 | Set up: Continue Without Sync, a currency, a monthly limit. | Overview opens with that currency's budget at that limit. | |
 | 2.3 | Relaunch. | Setup does not come back. | |
 
 ## 3. Money
 
 | # | Step | Expected | Result |
 | - | ---- | -------- | ------ |
-| 3.1 | On the iPhone, log an expense from the quick-add bar on each tab, and with a preset chip. | One toast above the tab bar of that tab, with Undo; the bar hides on a pushed screen. | |
-| 3.2 | Log an expense in another currency with a network, then one in airplane mode. | The first converts at the day's rate; the second waits for a rate and converts once online. | |
+| 3.1 | On the iPhone, log an expense from the round button on Overview and Expenses, and hold it to log a preset. | One toast above the tab bar of that tab, with Undo; the button and the tab bar hide on a pushed screen. | |
+| 3.2 | Add a budget in a second currency, log an expense in it, then one in airplane mode. | Both save at the amount typed, and Overview shows both currencies. | |
 | 3.3 | Add a subscription due today, then confirm its charge from Overview. | It leaves "Waiting for you", appears as an expense, and the next due date moves on. | |
 | 3.4 | Leave the app open past midnight, then past the end of a month. | Today and the month change without a relaunch; the ended month closes once and what was left becomes savings. | |
-| 3.5 | Change the device's time zone. | The account's day does not move. | |
+| 3.5 | Change the device's time zone. | Today follows the device; expenses already logged keep their dates. | |
 | 3.6 | On the Mac, use ⌘1 to ⌘5 and ⌥⌘E, ⌥⌘B, ⌥⌘U, ⌥⌘G with two windows open. | Only the front window moves; adds open in it. | |
 | 3.7 | Rotate and resize the iPad between a wide and a narrow window while a detail is open. | The place is kept between the sidebar and the tabs. | |
 
@@ -56,7 +56,7 @@ type (see `release-checklist.md`), and two devices on one Apple Account.
 
 | # | Step | Expected | Result |
 | - | ---- | -------- | ------ |
-| 4.1 | Turn on iCloud sync on one device and join from the other during setup. | The second device receives the vault and skips the budget step. | |
+| 4.1 | Turn on iCloud sync on one device and join from the other on setup's first step. | The second device receives the vault and skips the budget steps. | |
 | 4.2 | Log on each device, and edit one expense on both while offline. | Both arrive; the later edit of each field wins. | |
 | 4.3 | Let a month end with both devices offline, open both, then go online. | One close and one savings deposit remain. | |
 | 4.4 | Show the vault key's QR code on one device and scan it with the other's camera. | The key is accepted; the words are hidden while the app is inactive. | |

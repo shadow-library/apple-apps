@@ -34,7 +34,7 @@ or receipts the owner gives it; nothing stops a script or a person from writing 
 
 | Member | Required | Value |
 | ------ | -------- | ----- |
-| `date` | yes | The day of the purchase, `YYYY-MM-DD`, from 1970-01-01 to today in the account's time zone. |
+| `date` | yes | The day of the purchase, `YYYY-MM-DD`, from 1970-01-01 to today in the device's time zone. |
 | `amount` | yes | Above zero, `.` before the decimals, no thousands separators, sign or symbol, no more decimals than the currency has. A string; a plain JSON number is read too. |
 | `currency` | yes | The ISO 4217 code of the account the money left. |
 | `category` | no | A category's key or name, in any case. One the owner doesn't have goes in Uncategorized. |
