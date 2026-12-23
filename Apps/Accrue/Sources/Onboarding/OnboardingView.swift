@@ -83,6 +83,9 @@ struct OnboardingView: View {
   private var footer: some View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
       if model.step == .ready, let hold = model.syncHold { OnboardingSyncHoldNotice(hold: hold) }
+      #if !os(macOS)
+        if model.step == .sync { OnboardingSyncButton(isSyncOn: model.isSyncOn) }
+      #endif
       HStack(spacing: Spacing.space3) {
         Button {
           model.back()
@@ -92,7 +95,7 @@ struct OnboardingView: View {
         .accessibilityIdentifier(OnboardingAccessibilityID.footerBack)
         .buttonStyle(.shadowBordered)
         .disabled(model.isSaving)
-        Spacer()
+        if !continueFillsRow { Spacer() }
         if model.step == .ready {
           Button {
             Task { await model.finish() }
@@ -108,11 +111,14 @@ struct OnboardingView: View {
           Button {
             model.advance()
           } label: {
-            continueLabel
+            continueLabel.frame(maxWidth: continueFillsRow ? .infinity : nil)
           }
-          .buttonStyle(model.step == .sync && !model.isSyncOn ? .shadowBordered : .shadowFilled)
+          .buttonStyle(isSyncOffered ? .shadowBordered : .shadowFilled)
           .keyboardShortcut(.defaultAction)
           .accessibilityIdentifier(OnboardingAccessibilityID.footerContinue)
+          #if os(macOS)
+            if model.step == .sync { OnboardingSyncButton(isSyncOn: model.isSyncOn) }
+          #endif
         }
       }
       Text(verbatim: OnboardingCopy.footNote(model.step))
@@ -120,6 +126,16 @@ struct OnboardingView: View {
         .foregroundStyle(ShadowColor.textSecondary)
         .accessibilityIdentifier(OnboardingAccessibilityID.footerNote)
     }
+  }
+
+  private var isSyncOffered: Bool { model.step == .sync && !model.isSyncOn }
+
+  private var continueFillsRow: Bool {
+    #if os(macOS)
+      false
+    #else
+      isSyncOffered
+    #endif
   }
 
   private var continueLabel: Text {

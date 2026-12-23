@@ -23,46 +23,46 @@
         }
       }
     },
-    "Already use Shadow Accrue on another device?": {
+    "Already use Shadow Accrue?": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Already use Shadow Accrue on another device?"
+            "value": "Already use Shadow Accrue?"
           }
         }
       }
     },
-    "Turn on sync with the same storage. Your data opens here, with nothing to set up again.": {
+    "Choose the same storage as your other device, and your data opens here.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn on sync with the same storage. Your data opens here, with nothing to set up again."
+            "value": "Choose the same storage as your other device, and your data opens here."
           }
         }
       }
     },
-    "New to Shadow Accrue?": {
+    "Private and optional": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New to Shadow Accrue?"
+            "value": "Private and optional"
           }
         }
       }
     },
-    "Sync keeps your devices up to date. It’s optional, and your data is encrypted before it leaves this device.": {
+    "Your data is encrypted before it leaves this device.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sync keeps your devices up to date. It’s optional, and your data is encrypted before it leaves this device."
+            "value": "Your data is encrypted before it leaves this device."
           }
         }
       }

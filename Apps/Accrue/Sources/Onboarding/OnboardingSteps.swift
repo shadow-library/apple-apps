@@ -141,24 +141,32 @@ struct OnboardingLead: View {
 /// With sync turned on to the storage another device uses, that device's data arrives and onboarding gives way to it.
 struct OnboardingSyncStep: View {
   let model: OnboardingModel
-  #if os(macOS)
-    @Environment(SettingsTabs.self) private var tabs
-    @Environment(\.openSettings) private var openSettings
-  #else
-    @Environment(SyncRuntimes.self) private var sync
-  #endif
+  @ScaledMetric(relativeTo: .headline) private var symbolWidth: CGFloat = 28
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space5) {
+      devices
       point(
-        "iphone.and.arrow.forward", Text("Already use Shadow Accrue on another device?", tableName: "Onboarding"),
-        Text("Turn on sync with the same storage. Your data opens here, with nothing to set up again.", tableName: "Onboarding"))
+        "iphone.and.arrow.forward", Text("Already use Shadow Accrue?", tableName: "Onboarding"),
+        Text("Choose the same storage as your other device, and your data opens here.", tableName: "Onboarding"))
       point(
-        "sparkles", Text("New to Shadow Accrue?", tableName: "Onboarding"),
-        Text("Sync keeps your devices up to date. It’s optional, and your data is encrypted before it leaves this device.", tableName: "Onboarding"))
+        "lock", Text("Private and optional", tableName: "Onboarding"),
+        Text("Your data is encrypted before it leaves this device.", tableName: "Onboarding"))
       status
-      setUp
     }
+  }
+
+  private var devices: some View {
+    HStack(spacing: Spacing.space4) {
+      Image(systemName: "iphone").shadowFont(.largeTitle)
+      Image(systemName: "arrow.triangle.2.circlepath").shadowFont(.title2)
+      Image(systemName: "laptopcomputer").shadowFont(.largeTitle)
+    }
+    .foregroundStyle(ShadowColor.accentText)
+    .padding(.vertical, Spacing.space6)
+    .frame(maxWidth: .infinity)
+    .background(ShadowColor.accentSoft, in: RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
+    .accessibilityHidden(true)
   }
 
   @ViewBuilder
@@ -177,45 +185,54 @@ struct OnboardingSyncStep: View {
     }
   }
 
-  @ViewBuilder
-  private var setUp: some View {
-    #if os(macOS)
-      Button {
-        tabs.selected = .sync
-        tabs.syncKeys = nil
-        openSettings()
-      } label: {
-        label
-      }
-      .buttonStyle(model.isSyncOn ? .shadowBordered : .shadowFilled)
-      .accessibilityIdentifier(OnboardingAccessibilityID.syncSetUp)
-    #else
-      NavigationLink {
-        SyncSettingsView(sync: sync).navigationTitle(Text("Sync", tableName: "Onboarding"))
-      } label: {
-        label
-      }
-      .buttonStyle(model.isSyncOn ? .shadowBordered : .shadowFilled)
-      .accessibilityIdentifier(OnboardingAccessibilityID.syncSetUp)
-    #endif
-  }
-
-  private var label: some View {
-    Label {
-      model.isSyncOn ? Text("Open Sync", tableName: "Onboarding") : Text("Set Up Sync", tableName: "Onboarding")
-    } icon: {
-      Image(systemName: "arrow.triangle.2.circlepath")
-    }
-  }
-
   private func point(_ systemImage: String, _ title: Text, _ message: Text) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
-      Image(systemName: systemImage).foregroundStyle(ShadowColor.textSecondary).accessibilityHidden(true)
+      Image(systemName: systemImage).shadowFont(.headline).foregroundStyle(ShadowColor.accentText).frame(width: symbolWidth).accessibilityHidden(true)
       VStack(alignment: .leading, spacing: Spacing.space1) {
         title.shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
         message.shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
       }
     }
     .accessibilityElement(children: .combine)
+  }
+}
+
+struct OnboardingSyncButton: View {
+  let isSyncOn: Bool
+  #if os(macOS)
+    @Environment(SettingsTabs.self) private var tabs
+    @Environment(\.openSettings) private var openSettings
+  #else
+    @Environment(SyncRuntimes.self) private var sync
+  #endif
+
+  var body: some View {
+    link
+      .buttonStyle(isSyncOn ? .shadowBordered : .shadowFilled)
+      .accessibilityIdentifier(OnboardingAccessibilityID.syncSetUp)
+  }
+
+  @ViewBuilder
+  private var link: some View {
+    #if os(macOS)
+      Button {
+        tabs.selected = .sync
+        tabs.syncKeys = nil
+        openSettings()
+      } label: {
+        title
+      }
+    #else
+      NavigationLink {
+        SyncSettingsView(sync: sync).navigationTitle(Text("Sync", tableName: "Onboarding"))
+      } label: {
+        title.frame(maxWidth: .infinity)
+      }
+      .controlSize(.large)
+    #endif
+  }
+
+  private var title: Text {
+    isSyncOn ? Text("Open Sync", tableName: "Onboarding") : Text("Set Up Sync", tableName: "Onboarding")
   }
 }
