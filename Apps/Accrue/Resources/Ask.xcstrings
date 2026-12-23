@@ -736,17 +736,6 @@
         }
       }
     },
-    "Ask one question about your own money and read the answer here. There is no chat, and nothing is read until you say it may be.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ask one question about your own money and read the answer here. There is no chat, and nothing is read until you say it may be."
-          }
-        }
-      }
-    },
     "Your spending, budgets and savings": {
       "extractionState": "manual",
       "localizations": {
@@ -776,17 +765,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "What did I spend more on this month than last, and why?"
-          }
-        }
-      }
-    },
-    "What Shadow Accrue may read is decided by the switch above, not by this question.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What Shadow Accrue may read is decided by the switch above, not by this question."
           }
         }
       }

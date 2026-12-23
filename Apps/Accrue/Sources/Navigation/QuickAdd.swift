@@ -1,3 +1,4 @@
+import Accessibility
 import AccrueCore
 import Observation
 import ShadowAppShell
@@ -23,101 +24,84 @@ final class QuickAddModel {
 }
 
 extension View {
-  /// Add Expense and the presets above the tab bar, on every tab's root; a pushed screen has its own work, so the bar leaves.
+  /// A round Add Expense button over the bottom corner, with room under the last row to scroll clear of it.
   func quickAdd(_ model: QuickAddModel, navigator: AccrueNavigator, toasts: ShadowToastCenter?) -> some View {
-    modifier(QuickAddPresenter(model: model, navigator: navigator, toasts: toasts))
+    contentMargins(.bottom, QuickAddButton.size + Spacing.space6, for: .scrollContent)
+      .overlay(alignment: .bottomTrailing) { QuickAddButton(model: model, navigator: navigator, toasts: toasts).padding(Spacing.space4) }
   }
 }
 
-private struct QuickAddPresenter: ViewModifier {
+/// A tap opens the expense form; holding it lists the presets.
+private struct QuickAddButton: View {
+  static let size = ShadowMetrics.controlTouchLg
+
   let model: QuickAddModel
   let navigator: AccrueNavigator
   let toasts: ShadowToastCenter?
   @State private var asking: ExpensePresetEntry?
+  @Environment(\.locale) private var locale
 
-  func body(content: Content) -> some View {
-    accessory(content)
-      .expensePresetQuantitySheet($asking, logger: model.logger) { navigator.push(.money(.newExpenseFrom($0))) }
-      .task { await model.run() }
-  }
-
-  @ViewBuilder
-  private func accessory(_ content: Content) -> some View {
-    #if os(iOS)
-      if #available(iOS 26.1, *) {
-        content.tabViewBottomAccessory(isEnabled: navigator.isAtTabRoot) { bar }
+  var body: some View {
+    let entries = model.presets.state.value ?? []
+    Group {
+      if entries.isEmpty {
+        Button(action: add) { symbol }
       } else {
-        content.tabViewBottomAccessory { bar }
-      }
-    #else
-      content
-    #endif
-  }
-
-  #if os(iOS)
-    private var bar: some View {
-      QuickAddBar(entries: model.presets.state.value ?? [], logger: model.logger, toasts: toasts) {
-        navigator.push(.money(.newExpense))
-      } outcome: { outcome in
-        switch outcome {
-        case .asksQuantity(let entry): asking = entry
-        case .opensForm(let prefill): navigator.push(.money(.newExpenseFrom(prefill)))
-        case .logged, .confirmRelog, .ignored, .failed: return
+        Menu {
+          ForEach(entries) { entry in item(entry) }
+        } label: {
+          symbol
+        } primaryAction: {
+          add()
         }
+        .menuOrder(.fixed)
+        .accessibilityHint(Text("Touch and hold for presets.", tableName: "Navigation"))
       }
     }
-  #endif
-}
-
-#if os(iOS)
-  /// The bar keeps its height at every text size, so the largest ones leave room for the symbol only.
-  private struct QuickAddLabelStyle: LabelStyle {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    func makeBody(configuration: Configuration) -> some View {
-      if dynamicTypeSize.isAccessibilitySize {
-        configuration.icon
-      } else {
-        HStack(spacing: Spacing.space2) {
-          configuration.icon
-          configuration.title.fixedSize()
-        }
-      }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text("Add Expense", tableName: "Navigation"))
+    .accessibilityIdentifier(NavigationAccessibilityID.quickAddExpense)
+    .expensePresetQuantitySheet($asking, logger: model.logger) { navigator.push(.money(.newExpenseFrom($0))) }
+    .task(id: model.logger.confirming) {
+      guard model.logger.confirming != nil else { return }
+      try? await Task.sleep(for: RelogGuard.confirmation)
+      model.logger.endConfirm()
     }
   }
 
-  private struct QuickAddBar: View {
-    let entries: [ExpensePresetEntry]
-    let logger: ExpensePresetLogger
-    let toasts: ShadowToastCenter?
-    let add: () -> Void
-    let outcome: (ExpensePresetTapOutcome) -> Void
-    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+  private var symbol: some View {
+    Image(systemName: "plus")
+      .shadowFont(.title2)
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      .frame(width: Self.size, height: Self.size)
+      .contentShape(Circle())
+      .shadowGlass(.prominent.interactive(), in: Circle())
+  }
 
-    var body: some View {
-      HStack(spacing: Spacing.space3) {
-        Button(action: add) {
-          Label(title: { Text("Add Expense", tableName: "Navigation") }, icon: { Image(systemName: "plus.circle.fill") }).shadowFont(.headline)
-            .labelStyle(QuickAddLabelStyle())
-        }
-        .accessibilityLabel(Text("Add Expense", tableName: "Navigation"))
-        .accessibilityIdentifier(NavigationAccessibilityID.quickAddExpense)
-        if placement != .inline, !entries.isEmpty {
-          ScrollView(.horizontal, showsIndicators: false) {
-            ExpensePresetChips(
-              entries: entries, chipID: { NavigationAccessibilityID.quickAddPreset($0.uuidString) }, mode: .logs(logger, ids: .quickAdd, outcome: outcome), layout: .row,
-              toasts: toasts)
-          }
-        } else {
-          Spacer(minLength: 0)
-        }
-      }
-      .padding(.horizontal, Spacing.space4)
-      .shadowBottomAccessory()
+  private func item(_ entry: ExpensePresetEntry) -> some View {
+    Button {
+      Task { await log(entry) }
+    } label: {
+      Text(verbatim: ExpensePresetCopy.chip(entry.preset, locale: locale))
+    }
+    .accessibilityLabel(Text(verbatim: ExpensePresetCopy.chipSpeech(entry.preset, locale: locale)))
+    .accessibilityIdentifier(NavigationAccessibilityID.quickAddPreset(entry.id.uuidString))
+  }
+
+  private func add() {
+    navigator.push(.money(.newExpense))
+  }
+
+  private func log(_ entry: ExpensePresetEntry) async {
+    model.logger.presentsToasts { toasts?.show($0) }
+    switch await model.logger.tap(entry) {
+    case .asksQuantity(let entry): asking = entry
+    case .opensForm(let prefill): navigator.push(.money(.newExpenseFrom(prefill)))
+    case .confirmRelog: toasts?.show(ShadowToast(LocalizedStringResource("\(ExpensePresetCopy.relogNote(entry.preset.name))", table: "Money")))
+    case .failed:
+      guard let failure = model.logger.failure else { return }
+      toasts?.show(ShadowToast(LocalizedStringResource("\(failure.headline)", table: "Money"), intent: .danger))
+    case .logged, .ignored: return
     }
   }
-#endif
-
-extension ExpensePresetLogIDs {
-  static let quickAdd = ExpensePresetLogIDs(relogNote: NavigationAccessibilityID.quickAddRelogNote, failure: NavigationAccessibilityID.quickAddFailure)
 }

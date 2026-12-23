@@ -55,6 +55,10 @@ nonisolated enum ExpensePresetCopy {
     return String(localized: "\(quantity) × \(unit) = \(total)", table: "Money")
   }
 
+  static func relogNote(_ name: String) -> String {
+    String(localized: "Just logged. Select \(name) again to log a second one.", table: "Money")
+  }
+
   private static func asksQuantity(_ preset: ExpensePresetRecord) -> Bool {
     preset.tap == .known(.asksQuantity)
   }
@@ -135,8 +139,7 @@ final class ExpensePresetLogger {
       let now = context.clock.now()
       let zone = context.clock.deviceZone()
       let millis = AccrueClock.millis(now)
-      let day: LocalDate
-      if let deviceDay = MoneyDates.localDate(millis: millis, in: zone) { day = deviceDay } else { day = try await context.today().date }
+      let day = try context.today().date
       let id = UUID.v7(at: now)
       let preset = entry.id
       _ = try await context.writer.write { moment, transaction in

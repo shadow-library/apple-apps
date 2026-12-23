@@ -54,8 +54,8 @@ enum BudgetFixture {
 }
 
 @MainActor
-@Suite("Budgets rail", TestTimeLimit.standard)
-struct BudgetsRailTests {
+@Suite("Budget rows", TestTimeLimit.standard)
+struct BudgetRowTests {
   @Test("should name a monthly budget by its currency until the owner names it, and stand without a limit")
   func namesByCurrency() async throws {
     let context = try await MoneyFixture.context()
@@ -64,7 +64,7 @@ struct BudgetsRailTests {
     #expect(BudgetCopy.monthlyName(MoneyFixture.krone, locale: MoneyFixture.english) == "Norwegian Krone")
     #expect(row.status == String(localized: "No limit set", table: "Money"))
     #expect(row.tone == .neutral && row.progress == nil)
-    #expect(BudgetSummary(try await BudgetFixture.standings(context)).value == String(localized: "No limits set", table: "Money"))
+    #expect(row.headline == "€0.00 spent" && row.badge == "No limit")
 
     let form = try await BudgetFixture.form(context, editing: MoneyFixture.main)
     #expect(form.name.isEmpty)
@@ -81,16 +81,17 @@ struct BudgetsRailTests {
   @Test(
     "should say each pace aloud with its symbol: on track, mostly spent, projected over and over",
     arguments: [
-      (Int64(1_000), BudgetTone.success, "On track"), (10_000, .warning, "At risk: on pace to go over"), (85_000, .warning, "At risk: mostly spent"),
-      (120_000, .danger, "Over by €200.00"),
+      (Int64(1_000), BudgetTone.success, "On track", "€990.00 left"), (10_000, .warning, "At risk: on pace to go over", "€900.00 left"),
+      (85_000, .warning, "At risk: mostly spent", "€150.00 left"), (120_000, .danger, "Over by €200.00", "€200.00 over"),
     ])
-  func readsEachPace(spent: Int64, tone: BudgetTone, status: String) async throws {
+  func readsEachPace(spent: Int64, tone: BudgetTone, status: String, headline: String) async throws {
     let context = try await MoneyFixture.context()
     try await BudgetFixture.limit(context, 100_000)
     try await MoneyFixture.expense(context, spent)
 
     let row = try await BudgetFixture.row(context)
     #expect(row.status == status)
+    #expect(row.headline == headline && row.accessibilityLabel.contains(headline))
     #expect(row.tone == tone)
     #expect(tone.symbol != nil)
     #expect(row.amount == "\(BudgetFixture.money(spent)) of €1,000.00")
@@ -113,7 +114,7 @@ struct BudgetsRailTests {
     #expect(lisbon.details.contains("€100.00 a day once it starts"))
   }
 
-  @Test("should keep a trip that ended before this month off the rail but on the budgets screen")
+  @Test("should keep a trip that ended before this month off the overview but on the budgets screen")
   func hidesOldTrips() async throws {
     let context = try await MoneyFixture.context(budgets: [MoneyFixture.euro])
     let old = try await BudgetFixture.create(context, BudgetFixture.trip("Weekend", from: -3, through: -2))
@@ -121,7 +122,7 @@ struct BudgetsRailTests {
     let standings = try await BudgetFixture.standings(context)
     #expect(standings.budgets.map(\.id).first == MoneyFixture.main)
     #expect(Set(standings.budgets.map(\.id)) == [MoneyFixture.main, old, current])
-    #expect(standings.shownOnRail.map(\.id) == [MoneyFixture.main, current])
+    #expect(standings.shownOnOverview.map(\.id) == [MoneyFixture.main, current])
     #expect(BudgetRowContent(try #require(standings.standing(of: old)), locale: BudgetFixture.english).details.first == "Ended Feb 28, 2026")
   }
 
@@ -149,9 +150,6 @@ struct BudgetsRailTests {
 
     let standings = try await BudgetFixture.standings(context)
     #expect(standings.standing(of: trip)?.pace == .over(byMinor: 4_000))
-    let summary = BudgetSummary(standings)
-    #expect(summary.value == "1 of 2 on track", "the trip not yet started is not measured")
-    #expect(summary.caption == "1 over")
   }
 }
 

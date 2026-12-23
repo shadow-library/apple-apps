@@ -50,7 +50,7 @@ struct ExpenseFormScreen: View {
       guard form == nil else { return }
       do {
         let options = try await MoneyOptions.load(context)
-        if editing == nil, options.budgets.currencies(on: options.deviceToday).isEmpty {
+        if editing == nil, options.budgets.currencies(on: options.today).isEmpty {
           hasNoBudget = true
           return
         }
@@ -59,7 +59,7 @@ struct ExpenseFormScreen: View {
             loadFailure = PresentedError(headline: String(localized: "Add a budget in INR before importing this alert.", table: "Money"), detail: nil)
             return
           }
-          guard bankMessage.occurredOn <= options.deviceToday else {
+          guard bankMessage.occurredOn <= options.today else {
             loadFailure = PresentedError(headline: String(localized: "This alert has a future transaction date.", table: "Money"), detail: nil)
             return
           }

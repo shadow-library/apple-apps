@@ -54,7 +54,7 @@ struct GoalFormScreen: View {
   private func load() async {
     guard form == nil else { return }
     do {
-      let today = try await context.today().date
+      let today = try context.today().date
       let snapshot = try await context.store.read({ transaction in try SavingsSnapshot.load(in: transaction, today: today) })
       guard let editing else {
         let offered = snapshot.goalCurrencies

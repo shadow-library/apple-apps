@@ -172,13 +172,23 @@ final class SubscriptionForm {
     }
   }
 
+  var canPause: Bool { original?.active == true && !isReadOnly }
+
+  func pause() async -> Bool {
+    await writeOriginal { id, transaction in try SubscriptionEdits.update(id, in: &transaction) { $0.active = false } }
+  }
+
   func delete() async -> Bool {
+    await writeOriginal { id, transaction in try SubscriptionEdits.delete(id, in: &transaction) }
+  }
+
+  private func writeOriginal(_ body: @escaping @Sendable (UUID, inout WriteTransaction) throws -> Void) async -> Bool {
     guard let id = original?.id, !isSaving else { return false }
     isSaving = true
     failure = nil
     defer { isSaving = false }
     do {
-      try await writer.write { _, transaction in try SubscriptionEdits.delete(id, in: &transaction) }
+      try await writer.write { _, transaction in try body(id, &transaction) }
       return true
     } catch {
       failure = WritingErrors.presented(error)

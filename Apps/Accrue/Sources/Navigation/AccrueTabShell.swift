@@ -32,7 +32,7 @@ struct AccrueTabShell: View {
         .accessibilityIdentifier(NavigationAccessibilityID.tab(tab.rawValue))
       }
     }
-    .quickAdd(quickAdd, navigator: navigator, toasts: toasts[navigator.tab])
+    .task { await quickAdd.run() }
   }
 
   @ViewBuilder
@@ -43,7 +43,7 @@ struct AccrueTabShell: View {
 
   private func navigation(of tab: AccrueTab) -> some View {
     NavigationStack(path: Binding(get: { navigator.paths[tab] ?? [] }, set: { navigator.paths[tab] = $0 })) {
-      AccrueDestinationView(destination: tab.root, context: context)
+      root(of: tab)
         .toolbar {
           ToolbarItem(placement: Self.syncPlacement) { SyncStatusIndicator().shadowBarItem() }
           if tab == .overview {
@@ -51,7 +51,17 @@ struct AccrueTabShell: View {
             ToolbarItem { link(to: .settings).shadowBarItem() }
           }
         }
-        .navigationDestination(for: AccrueRoute.self) { AccrueRouteView(route: $0, context: context) }
+        .navigationDestination(for: AccrueRoute.self) { AccrueRouteView(route: $0, context: context).hidesTabBar() }
+    }
+  }
+
+  /// Expenses are added where they are looked at; the other tabs have an Add of their own.
+  @ViewBuilder
+  private func root(of tab: AccrueTab) -> some View {
+    let root = AccrueDestinationView(destination: tab.root, context: context)
+    switch tab {
+    case .overview, .expenses: root.quickAdd(quickAdd, navigator: navigator, toasts: toasts[tab])
+    case .budgets, .subscriptions, .savings: root
     }
   }
 
@@ -62,5 +72,16 @@ struct AccrueTabShell: View {
       Label(title: { Text(destination.title) }, icon: { Image(systemName: destination.systemImage) })
     }
     .accessibilityIdentifier(NavigationAccessibilityID.toolbarLink(destination.rawValue))
+  }
+}
+
+extension View {
+  /// The tab bar belongs to the tabs' roots: a pushed screen takes the whole height and is left by going back.
+  fileprivate func hidesTabBar() -> some View {
+    #if os(iOS)
+      toolbarVisibility(.hidden, for: .tabBar)
+    #else
+      self
+    #endif
   }
 }

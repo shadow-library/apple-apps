@@ -73,7 +73,6 @@ struct OverviewModelTests {
     #expect(overview.usualCurrency == nil && overview.subscriptions.isEmpty)
     let month = try await MoneyFixture.loaded(model.period, "the month")
     #expect(month.spend.currencies.isEmpty && month.standings?.budgets.isEmpty == true)
-    #expect(model.currency(in: month.spend) == nil)
     let options = try await MoneyFixture.options(context)
     #expect(options.defaultCurrency(on: TestClock.day0) == nil)
     #expect(options.currencies(on: TestClock.day0, including: nil).isEmpty && options.monthlyCurrencies(including: nil).isEmpty)
@@ -178,55 +177,25 @@ struct OverviewModelTests {
     #expect(try await MoneyFixture.loaded(model.list.listing, "this month's expenses") { $0.rows.total == 1 }.rows.items.first?.expense.note == "This month")
   }
 
-  @Test("should start on the currency used most, show the one picked while the period has it, and total each apart")
-  func focusesOnOneCurrency() async throws {
+  @Test("should total each currency apart and list the expenses of all of them")
+  func showsEveryCurrency() async throws {
     let context = try await MoneyFixture.context()
-    try await MoneyFixture.expense(context, 1000)
+    try await MoneyFixture.expense(context, 1000, note: "Coffee")
     try await MoneyFixture.expense(context, 29_900, MoneyFixture.krone, category: MoneyFixture.transport, note: "Train")
     try await MoneyFixture.expense(context, 5_000, MoneyFixture.krone, note: "Lunch")
     let model = OverviewModel(context: context)
     let running = Task { await model.run() }
     defer { running.cancel() }
 
-    let overview = try await MoneyFixture.loaded(model.overview, "the currency used most") { $0.usualCurrency == MoneyFixture.krone }
-    #expect(overview.usualCurrency == MoneyFixture.krone)
     let spend = try await MoneyFixture.loaded(model.period, "all three expenses") { $0.spend.currencies.map(\.count).reduce(0, +) == 3 }.spend
     #expect(spend.spend(in: MoneyFixture.euro)?.totalMinor == 1000)
     #expect(spend.spend(in: MoneyFixture.krone)?.categories.map(\.totalMinor) == [29_900, 5_000])
-    #expect(model.chosenCurrency == nil && model.currency(in: spend) == MoneyFixture.krone)
-
-    model.select(MoneyFixture.euro)
-    #expect(model.currency(in: spend) == MoneyFixture.euro)
-    model.select(MoneyFixture.yen)
-    #expect(model.currency(in: spend) == MoneyFixture.krone, "a currency the period has none of falls back to the one used most")
+    let listing = try await MoneyFixture.loaded(model.list.listing, "the whole list") { $0.rows.total == 3 }
+    #expect(Set(listing.rows.items.compactMap(\.expense.note)) == ["Coffee", "Train", "Lunch"])
+    #expect(model.list.scope.filter.currencies.isEmpty, "See All opens every currency")
   }
 
-  @Test("should keep the list to the currency shown while there is more than one, and to none with a single budget")
-  func filtersTheListByCurrency() async throws {
-    let context = try await MoneyFixture.context()
-    try await MoneyFixture.expense(context, 1000, note: "Lunch")
-    try await MoneyFixture.expense(context, 29_900, MoneyFixture.krone, note: "Train")
-    let model = OverviewModel(context: context)
-    let running = Task { await model.run() }
-    defer { running.cancel() }
-    let spend = try await MoneyFixture.loaded(model.period, "both expenses") { $0.spend.currencies.map(\.count).reduce(0, +) == 2 }.spend
-
-    model.show(MoneyFixture.krone, in: spend)
-    let kroner = try await MoneyFixture.loaded(model.list.listing, "the kroner") { $0.rows.total == 1 }
-    #expect(kroner.rows.items.map(\.expense.note) == ["Train"])
-    #expect(model.list.scope.filter.currencies == [MoneyFixture.krone], "See All opens the same currency")
-    model.show(MoneyFixture.euro, in: spend)
-    _ = try await MoneyFixture.loaded(model.list.listing, "the euros") { $0.rows.items.map(\.expense.note) == ["Lunch"] }
-
-    let single = OverviewModel(context: try await MoneyFixture.context(budgets: [MoneyFixture.euro]))
-    let following = Task { await single.run() }
-    defer { following.cancel() }
-    let alone = try await MoneyFixture.loaded(single.period, "the one budget").spend
-    single.show(single.currency(in: alone), in: alone)
-    #expect(single.list.filter.currencies.isEmpty)
-  }
-
-  @Test("should name the next subscription in the note and count and total only the shown currency's")
+  @Test("should total each currency's subscriptions apart")
   func describesSubscriptions() async throws {
     let context = try await MoneyFixture.context()
     let options = try await MoneyFixture.options(context)
@@ -247,7 +216,5 @@ struct OverviewModelTests {
     #expect(overview.subscriptions(in: MoneyFixture.euro).monthlyMinor == 1199)
     #expect(overview.subscriptions(in: MoneyFixture.krone).monthlyMinor == 9900)
     #expect(overview.subscriptions(in: MoneyFixture.yen).activeCount == 0)
-    let note = MoneyNotes.subscriptions(overview, in: MoneyFixture.euro, name: model.subscriptions.name, locale: MoneyFixture.english)
-    #expect(note.hasPrefix("1 active") && note.contains("Music"))
   }
 }

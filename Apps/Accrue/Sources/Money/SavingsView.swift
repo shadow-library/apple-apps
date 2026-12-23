@@ -5,7 +5,7 @@ import ShadowDesignSystem
 import SwiftUI
 
 /// What budgets left unspent and the goals it fills: the balance and its pace, then the active goals in fill order, moved by dragging or from a row's
-/// menu, and the bought and set-aside ones. Each currency has its own savings, picked at the top once there is more than one.
+/// menu, and the bought and set-aside ones. Each currency has its own savings, one under the other.
 struct SavingsView: View {
   @State private var model: GoalsModel
 
@@ -15,19 +15,19 @@ struct SavingsView: View {
 
   var body: some View {
     MoneyLoadState(model.savings.snapshot.state) { snapshot in
-      if let pot = snapshot.pot(in: model.currency) {
-        SavingsList(model: model, snapshot: snapshot, pot: pot)
-      } else {
+      if snapshot.overview.pots.isEmpty {
         NoBudgetsYet(identifier: MoneyAccessibilityID.goalsNoBudget, actionIdentifier: MoneyAccessibilityID.goalsAddBudget)
+      } else {
+        SavingsList(model: model, snapshot: snapshot)
       }
     }
     .navigationTitle(Text(AccrueDestination.savings.title))
     .toolbar {
       ToolbarItem {
-        NavigationLink(value: AccrueRoute.money(shownPot.map { .newGoalIn($0.currency) } ?? .newGoal)) {
+        NavigationLink(value: AccrueRoute.money(.newGoal)) {
           Label(title: { Text("Add Goal", tableName: "Money") }, icon: { Image(systemName: "plus") })
         }
-        .disabled(!canAddGoal)
+        .disabled(model.savings.value?.goalCurrencies.isEmpty != false)
         .shadowBarItem()
         .accessibilityIdentifier(MoneyAccessibilityID.goalsAdd)
       }
@@ -35,74 +35,74 @@ struct SavingsView: View {
     .shadowScreen(.root)
     .task { await model.run() }
   }
-
-  private var shownPot: SavingsPot? { model.savings.value?.pot(in: model.currency) }
-
-  private var canAddGoal: Bool {
-    guard let shownPot, let snapshot = model.savings.value else { return false }
-    return snapshot.canAddGoal(in: shownPot.currency)
-  }
 }
 
 private struct SavingsList: View {
-  @Bindable var model: GoalsModel
+  let model: GoalsModel
   let snapshot: SavingsSnapshot
-  let pot: SavingsPot
   @Environment(\.locale) private var locale
 
   var body: some View {
+    let pots = snapshot.overview.pots
     List {
       if let failure = model.failure {
         Section { MoneyFailureMessage(failure: failure, identifier: MoneyAccessibilityID.goalsFailure) }
       } else if let notice = model.notice {
         Section { Text(verbatim: GoalCopy.notice(notice)).foregroundStyle(ShadowColor.successText).accessibilityIdentifier(MoneyAccessibilityID.goalsNotice) }
       }
-      Section {
-        if snapshot.overview.pots.count > 1 {
-          CurrencyPicker(
-            currencies: snapshot.overview.pots.map(\.currency), selection: Binding(get: { pot.currency }, set: { model.currency = $0 }),
-            identifier: MoneyAccessibilityID.savingsCurrency)
-        }
-        SavingsSummary(pot: pot)
-      }
-      Section {
-        if pot.allocation.active.isEmpty {
-          Text("Name something to save toward, and what your budget leaves unspent fills it month by month.", tableName: "Money")
-            .foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(MoneyAccessibilityID.goalsEmpty)
-          if snapshot.canAddGoal(in: pot.currency) {
-            NavigationLink(value: AccrueRoute.money(.newGoalIn(pot.currency))) { Text("Add a Goal", tableName: "Money") }
-              .accessibilityIdentifier(MoneyAccessibilityID.goalsAddEmpty)
-          }
-        }
-        ForEach(Array(pot.allocation.active.enumerated()), id: \.element.id) { index, share in
-          GoalRow(share: share, snapshot: snapshot, pot: pot)
-            .contextMenu { moveActions(index) }
-            .accessibilityActions { moveActions(index) }
-            .disabled(model.working.contains(share.id))
-        }
-        .onMove { sources, destination in Task { await model.move(from: sources, to: destination) } }
-      } header: {
-        Text("Goals filling now", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
-      } footer: {
-        Text(verbatim: GoalCopy.limit(SavingsRules.maximumActiveGoals)).listFooter()
-      }
-      if !pot.allocation.settled.isEmpty {
+      ForEach(pots) { pot in
         Section {
-          ForEach(pot.allocation.settled) { share in
+          SavingsSummary(pot: pot)
+        } header: {
+          if pots.count > 1 {
+            Text(verbatim: MoneyText.currencyName(pot.currency, locale: locale)).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
+          }
+        } footer: {
+          Text(verbatim: SavingsCopy.borrowing(pot.balance, locale: locale)).listFooter()
+            .accessibilityIdentifier(MoneyAccessibilityID.savingsBorrowing(pot.currency.code))
+        }
+        goals(of: pot)
+      }
+      let settled = pots.flatMap(\.allocation.settled)
+      if !settled.isEmpty {
+        Section {
+          ForEach(settled) { share in
             SettledGoalRow(goal: share.goal)
           }
         } header: {
           Text("Done and set aside", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
         }
       }
+      Section {
+      } footer: {
+        Text(verbatim: SavingsCopy.explanation).listFooter()
+      }
+    }
+  }
+
+  private func goals(of pot: SavingsPot) -> some View {
+    Section {
+      if pot.allocation.active.isEmpty, snapshot.canAddGoal(in: pot.currency) {
+        NavigationLink(value: AccrueRoute.money(.newGoalIn(pot.currency))) { Text("Add a Goal", tableName: "Money") }
+          .accessibilityIdentifier(MoneyAccessibilityID.goalsAddEmpty(pot.currency.code))
+      }
+      ForEach(Array(pot.allocation.active.enumerated()), id: \.element.id) { index, share in
+        GoalRow(share: share, snapshot: snapshot, pot: pot)
+          .contextMenu { moveActions(index, in: pot) }
+          .accessibilityActions { moveActions(index, in: pot) }
+          .disabled(model.working.contains(share.id))
+      }
+      .onMove { sources, destination in Task { await model.move(in: pot.currency, from: sources, to: destination) } }
+    } header: {
+      Text("Goals", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
     }
   }
 
   @ViewBuilder
-  private func moveActions(_ index: Int) -> some View {
+  private func moveActions(_ index: Int, in pot: SavingsPot) -> some View {
     if index > 0 {
       Button {
-        Task { await model.move(from: [index], to: index - 1) }
+        Task { await model.move(in: pot.currency, from: [index], to: index - 1) }
       } label: {
         Label(title: { Text("Fill Sooner", tableName: "Money") }, icon: { Image(systemName: "arrow.up") })
       }
@@ -110,7 +110,7 @@ private struct SavingsList: View {
     }
     if index + 1 < pot.allocation.active.count {
       Button {
-        Task { await model.move(from: [index], to: index + 2) }
+        Task { await model.move(in: pot.currency, from: [index], to: index + 2) }
       } label: {
         Label(title: { Text("Fill Later", tableName: "Money") }, icon: { Image(systemName: "arrow.down") })
       }
@@ -137,8 +137,9 @@ private struct GoalRow: View {
         GoalRing(symbol: share.goal.symbol, thousandths: share.progressThousandths)
         VStack(alignment: .leading, spacing: Spacing.space05) {
           Text(verbatim: share.goal.name).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
-          Text(verbatim: "\(GoalCopy.saved(share, locale: locale)) · \(GoalCopy.amounts(share, locale: locale))")
+          Text(verbatim: GoalCopy.filled(share, locale: locale))
             .shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textSecondary)
+            .accessibilityLabel(Text(verbatim: "\(GoalCopy.saved(share, locale: locale)), \(GoalCopy.amounts(share, locale: locale))"))
           if let forecast {
             Text(verbatim: snapshot.forecastLine(forecast, currency: pot.currency, locale: locale)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
               .fixedSize(horizontal: false, vertical: true)

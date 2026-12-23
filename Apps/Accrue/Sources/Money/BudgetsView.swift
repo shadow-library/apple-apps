@@ -66,12 +66,7 @@ struct BudgetsView: View {
             EndedBudgets(model: model, ended: standings.ended)
           }
           if let trend = model.trend.state.value ?? nil { BudgetTrendCard(model: model, trend: trend) }
-          MoneyCard(Text("Where an expense counts", tableName: "Money")) {
-            MoneyProse(
-              Text(
-                "An expense counts in a budget of its own currency: a trip whose dates cover it, or else that currency’s monthly budget. Nothing is converted. Add a budget for each currency you keep an account in.",
-                tableName: "Money"))
-          }
+          MoneyProse(Text("An expense counts in the budget of its own currency, or in a trip that covers its date.", tableName: "Money"))
         }
       }
       .padding(Spacing.space4)
@@ -153,7 +148,7 @@ private struct BudgetLink: View {
   }
 }
 
-/// One budget: its name and pace, what it spent against its limit, and how far along it is.
+/// One budget at a glance: what is left, its pace, how far along it is, and what that leaves a day.
 struct BudgetRowView: View {
   let content: BudgetRowContent
 
@@ -161,16 +156,26 @@ struct BudgetRowView: View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       ViewThatFits(in: .horizontal) {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
-          heading
+          name.lineLimit(1)
           Spacer(minLength: Spacing.space2)
           badge
         }
         VStack(alignment: .leading, spacing: Spacing.space1) {
-          heading
+          name
           badge
         }
       }
-      Text(verbatim: content.amount).shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
+          headline.lineLimit(1)
+          Spacer(minLength: Spacing.space2)
+          limit.lineLimit(1)
+        }
+        VStack(alignment: .leading, spacing: Spacing.space05) {
+          headline
+          limit
+        }
+      }
       if let progress = content.progress {
         ProgressView(value: progress).progressViewStyle(.shadowMeter).tint(content.tone.meterTint)
       }
@@ -184,15 +189,23 @@ struct BudgetRowView: View {
     .accessibilityLabel(Text(verbatim: content.accessibilityLabel))
   }
 
-  private var heading: some View {
-    VStack(alignment: .leading, spacing: Spacing.space05) {
-      Text(verbatim: content.title).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
-      Text(verbatim: content.kind).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
+  private var name: some View {
+    Text(verbatim: content.title).shadowFont(.subheadline).fontWeight(.medium).foregroundStyle(ShadowColor.textSecondary)
+  }
+
+  private var headline: some View {
+    Text(verbatim: content.headline).shadowFont(.title2).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
+  }
+
+  @ViewBuilder
+  private var limit: some View {
+    if let limit = content.limit {
+      Text(verbatim: limit).shadowFont(.footnote).monospacedDigit().foregroundStyle(ShadowColor.textSecondary)
     }
   }
 
   private var badge: some View {
-    ShadowBadge(Text(verbatim: content.status), intent: content.tone.badgeIntent, systemImage: content.tone.symbol)
+    ShadowBadge(Text(verbatim: content.badge), intent: content.tone.badgeIntent, systemImage: content.tone.symbol)
   }
 }
 

@@ -30,7 +30,6 @@ struct ExpensePresetLoggingTests {
   func logsOne() async throws {
     let samoa = try #require(TimeZone(identifier: "Pacific/Pago_Pago"))
     let context = try await MoneyFixture.context(deviceZone: samoa, minute: 60)
-    try await MoneyFixture.setZone(context, "UTC")
     let entry = try await Self.coffee(context)
     let logger = ExpensePresetLogger(context: context)
 

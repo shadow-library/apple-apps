@@ -140,6 +140,15 @@ private struct SubscriptionFormFields: View {
       .disabled(form.isReadOnly)
       if form.isEditing {
         Section {
+          if form.canPause {
+            Button {
+              Task { if await form.pause() { dismiss() } }
+            } label: {
+              Text("Pause Subscription", tableName: "Money")
+            }
+            .disabled(form.hasChanges)
+            .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormPause)
+          }
           Button(role: .destructive) {
             isConfirmingDelete = true
           } label: {

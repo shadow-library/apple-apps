@@ -70,12 +70,7 @@ struct SubscriptionsView: View {
               Text("Two renewals land on the same day", tableName: "Money"), message: Text(verbatim: collisionText(collision)),
               identifier: MoneyAccessibilityID.subscriptionCollision(String(collision.date.daysSinceEpoch)))
           }
-          MoneyCard(Text("Nothing is charged for you", tableName: "Money")) {
-            MoneyProse(
-              Text(
-                "When a cycle comes due, Shadow Accrue prepares the expense and waits. Confirming writes it once for that cycle, however many devices you confirm from.",
-                tableName: "Money"))
-          }
+          MoneyProse(Text("Nothing is ever charged for you — each cycle waits for your confirmation.", tableName: "Money"))
         }
       }
       .padding(Spacing.space4)
@@ -144,28 +139,34 @@ private struct SubscriptionRow: View {
       }
       .buttonStyle(.plain)
       .accessibilityIdentifier(MoneyAccessibilityID.subscriptionRow(subscription.id))
-      HStack(spacing: Spacing.space2) {
-        Spacer(minLength: 0)
-        if standing.dueState == .due || standing.dueState == .overdue {
-          Button {
-            Task { await model.confirm(standing, locale: locale) }
-          } label: {
-            Text("Confirm Charge", tableName: "Money")
+      if isDue || !subscription.active {
+        HStack(spacing: Spacing.space2) {
+          Spacer(minLength: 0)
+          if isDue {
+            Button {
+              Task { await model.confirm(standing, locale: locale) }
+            } label: {
+              Text("Confirm Charge", tableName: "Money")
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier(MoneyAccessibilityID.subscriptionRowConfirm(subscription.id))
           }
-          .buttonStyle(.bordered)
-          .accessibilityIdentifier(MoneyAccessibilityID.subscriptionRowConfirm(subscription.id))
+          if !subscription.active {
+            Button {
+              Task { await model.setActive(subscription.id, true) }
+            } label: {
+              Text("Resume", tableName: "Money")
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier(MoneyAccessibilityID.subscriptionRowResume(subscription.id))
+          }
         }
-        Button {
-          Task { await model.setActive(subscription.id, !subscription.active) }
-        } label: {
-          subscription.active ? Text("Pause", tableName: "Money") : Text("Resume", tableName: "Money")
-        }
-        .buttonStyle(.borderless)
-        .accessibilityIdentifier(MoneyAccessibilityID.subscriptionRowPause(subscription.id))
+        .disabled(model.working.contains(subscription.id))
       }
-      .disabled(model.working.contains(subscription.id))
     }
   }
+
+  private var isDue: Bool { standing.dueState == .due || standing.dueState == .overdue }
 
   private var badges: Text? {
     let labels = [MoneyLabels.dueState(standing.dueState), standing.subscription.active ? nil : String(localized: "Paused", table: "Money")].compactMap(\.self)
@@ -183,10 +184,9 @@ private struct SubscriptionRow: View {
       } else {
         String(localized: "Renews \(day)", table: "Money")
       }
-    let category = MoneyLabels.categoryName(subscription.category)
     let equivalent =
       subscription.frequency == .known(.monthly)
       ? nil : String(localized: "\(MoneyText.formatted(standing.monthlyEquivalent, locale: locale)) a month", table: "Money")
-    return [category, due, equivalent].compactMap(\.self).joined(separator: " · ")
+    return [due, equivalent].compactMap(\.self).joined(separator: " · ")
   }
 }

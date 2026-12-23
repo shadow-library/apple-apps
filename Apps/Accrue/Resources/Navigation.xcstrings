@@ -176,6 +176,17 @@
           }
         }
       }
+    },
+    "Touch and hold for presets.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold for presets."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

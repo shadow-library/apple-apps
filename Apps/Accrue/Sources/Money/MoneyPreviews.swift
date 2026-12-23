@@ -26,7 +26,7 @@
     }
 
     private static func seed(_ context: AccrueScreenContext) async throws {
-      let today = try await context.today().date
+      let today = try context.today().date
       guard let euro = CurrencyCode("EUR"), let krone = CurrencyCode("NOK"), let yen = CurrencyCode("JPY"),
         let food = CategoryKey("food"), let transport = CategoryKey("transport"), let subs = CategoryKey("subs"), let home = CategoryKey("home")
       else { return }

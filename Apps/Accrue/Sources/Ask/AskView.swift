@@ -70,11 +70,6 @@ struct AskScreen: View {
   private func loaded(_ board: AskBoard) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
-        Text(
-          "Ask one question about your own money and read the answer here. There is no chat, and nothing is read until you say it may be.", tableName: "Ask"
-        )
-        .shadowFont(.subheadline)
-        .foregroundStyle(ShadowColor.textSecondary)
         if model.setup == .noProvider { AskProviderCallout(store: context.store) { Task { await model.refreshSetup() } } }
         AskConsentCard(model: model)
         AskComposer(model: model)
@@ -182,9 +177,6 @@ struct AskComposer: View {
           .disabled(model.isSubmitting || model.question.isEmpty)
           .accessibilityIdentifier(AskAccessibilityID.clear)
         }
-        Text("What Shadow Accrue may read is decided by the switch above, not by this question.", tableName: "Ask")
-          .shadowFont(.footnote)
-          .foregroundStyle(ShadowColor.textSecondary)
         if model.asksBeforeReading {
           Text("Asking opens a request to allow your spending, budgets and savings first. Nothing is read if you decline.", tableName: "Ask")
             .shadowFont(.footnote)

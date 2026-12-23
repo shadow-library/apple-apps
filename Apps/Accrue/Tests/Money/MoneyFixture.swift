@@ -62,10 +62,6 @@ enum MoneyFixture {
     try await expenseEntries(context).filter { !$0.isRemoved }.map(\.record)
   }
 
-  static func setZone(_ context: AccrueScreenContext, _ identifier: String?) async throws {
-    _ = try await context.writer.write { _, transaction in try AccountSettingsRecord.edit(AccrueKey.accountSettings.ref, in: &transaction) { $0.timeZone = identifier } }
-  }
-
   static func expenseEntries(_ context: AccrueScreenContext) async throws -> [AccrueEntry<ExpenseRecord>] {
     try await context.store.read { transaction in try ExpenseRecord.listing(in: transaction).entries }
   }

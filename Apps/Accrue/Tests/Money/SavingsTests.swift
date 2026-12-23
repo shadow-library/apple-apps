@@ -105,17 +105,15 @@ struct SavingsTests {
     #expect(snapshot.goalCurrencies == [MoneyFixture.euro])
 
     let model = GoalsModel(context: world.context)
-    model.currency = MoneyFixture.euro
     let task = Task { await model.run() }
     defer { task.cancel() }
     func shown(_ currency: CurrencyCode) -> [UUID]? { model.savings.value?.pot(in: currency)?.allocation.active.map(\.id) }
     try await TestClock.until("the goals are read") { shown(MoneyFixture.euro)?.count == 2 }
-    #expect(await model.move(from: [1], to: 0))
+    #expect(await model.move(in: MoneyFixture.euro, from: [1], to: 0))
     #expect(model.failure == nil)
     try await TestClock.until("the move is read") { shown(MoneyFixture.euro) == [W.laptop, W.bike] }
     #expect(try await world.goal(W.trip).rank == ListRank("2"))
-    model.currency = usd
-    #expect(await model.move(from: [1], to: 0) == false, "one goal shows in dollars")
+    #expect(await model.move(in: usd, from: [1], to: 0) == false, "one goal shows in dollars")
     #expect(await model.abandon(W.trip))
     #expect(try await world.snapshot().pot(in: usd)?.allocation.settled.map(\.id) == [W.trip])
   }
@@ -129,10 +127,10 @@ struct SavingsTests {
     let task = Task { await model.run() }
     defer { task.cancel() }
     try await TestClock.until("the goals are read") { model.savings.value?.pot(in: nil)?.allocation.active.count == 3 }
-    #expect(await model.move(from: [0], to: 3))
+    #expect(await model.move(in: MoneyFixture.euro, from: [0], to: 3))
     try await TestClock.until("the move is read") { model.savings.value?.pot(in: nil)?.allocation.active.map(\.id) == [W.laptop, W.trip, W.bike] }
     #expect(try await world.goal(W.laptop).rank == ListRank("2"), "the goals that did not move keep their ranks")
-    #expect(await model.move(from: [2], to: 0))
+    #expect(await model.move(in: MoneyFixture.euro, from: [2], to: 0))
     try await TestClock.until("the second move is read") { model.savings.value?.pot(in: nil)?.allocation.active.map(\.id) == [W.bike, W.laptop, W.trip] }
     #expect(model.failure == nil)
   }

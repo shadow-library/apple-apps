@@ -151,7 +151,7 @@ struct TripPlanningFormTests {
     #expect(BudgetForm(options: options, context: context, locale: MoneyFixture.english).from == TestClock.day0, "Add Budget keeps its own dates")
   }
 
-  @Test("should say how many days are left and what a running trip spends a day")
+  @Test("should say how many days a running trip has left")
   func readsARunningTrip() async throws {
     let context = try await MoneyFixture.context()
     let lisbon = try await BudgetFixture.create(context, BudgetFixture.trip("Lisbon", from: -1, through: 4))
@@ -159,7 +159,6 @@ struct TripPlanningFormTests {
 
     let row = try await BudgetFixture.row(context, lisbon)
     #expect(row.details.first == "5 days left of the trip")
-    #expect(row.details.contains("€45.00 a day so far"), "€90.00 over the two days so far")
     #expect(!TripPlanning.offers(try await BudgetFixture.standings(context)))
   }
 }

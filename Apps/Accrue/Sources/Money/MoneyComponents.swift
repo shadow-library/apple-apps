@@ -89,6 +89,7 @@ struct ExpenseRowContent: Equatable {
   let category: String
   let symbol: String
   let date: String
+  let shortDate: String
   let amount: String
   /// Said only when no budget counts the expense.
   let warning: String?
@@ -102,6 +103,7 @@ struct ExpenseRowContent: Equatable {
     symbol = MoneyLabels.categorySymbol(expense.category)
     title = expense.note ?? expense.merchant ?? category
     date = MoneyDates.text(expense.occurredOn, locale: locale)
+    shortDate = MoneyDates.text(expense.occurredOn, locale: locale, showsYear: false)
     hasReceipt = expense.receipt != nil
     refund = row.refund.map { RefundLabels.badge($0, currency: expense.currency, locale: locale) }
     amount = MoneyText.formatted(expense.amountMinor, expense.currency, locale: locale)
@@ -112,9 +114,16 @@ struct ExpenseRowContent: Equatable {
   }
 }
 
+/// How much of its date a row shows, given what is above it: the year goes under a period's name, the whole date under a day's header.
+enum ExpenseRowDate {
+  case full
+  case withoutYear
+  case hidden
+}
+
 struct ExpenseRowView: View {
   let content: ExpenseRowContent
-  var showsDate = true
+  var date = ExpenseRowDate.full
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
@@ -143,7 +152,13 @@ struct ExpenseRowView: View {
     }
   }
 
-  private var subtitle: String { showsDate ? "\(content.category) · \(content.date)" : content.category }
+  private var subtitle: String {
+    switch date {
+    case .full: "\(content.category) · \(content.date)"
+    case .withoutYear: "\(content.category) · \(content.shortDate)"
+    case .hidden: content.category
+    }
+  }
 
   private var stacked: some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
@@ -204,34 +219,6 @@ struct LocalDatePicker: View {
   }
 }
 
-/// Switches a screen between the currencies the owner has money in: segments while they are few, a menu once they are not.
-struct CurrencyPicker: View {
-  private static let mostSegments = 4
-
-  let currencies: [CurrencyCode]
-  @Binding var selection: CurrencyCode
-  let identifier: String
-
-  var body: some View {
-    if currencies.count <= Self.mostSegments {
-      picker.pickerStyle(.segmented)
-    } else {
-      picker.pickerStyle(.menu)
-    }
-  }
-
-  private var picker: some View {
-    Picker(selection: $selection) {
-      ForEach(currencies, id: \.self) { currency in Text(verbatim: currency.code).tag(currency) }
-    } label: {
-      Text("Currency", tableName: "Money")
-    }
-    .labelsHidden()
-    .accessibilityIdentifier(identifier)
-  }
-}
-
-/// The amount field: what was typed, read in the owner's locale, with the refusal under it.
 /// A number typed at the trailing edge of its form row. A tap selects all of it, since iOS may put the caret before a trailing-aligned number, where typing
 /// 3000 over 20 makes 300020.
 struct MoneyNumberRow: View {
@@ -276,6 +263,7 @@ struct MoneyFieldRow<Field: View>: View {
   }
 }
 
+/// The amount field: what was typed, read in the owner's locale, with the refusal under it.
 struct MoneyAmountField: View {
   @Binding var text: String
   let currency: CurrencyCode
@@ -290,25 +278,6 @@ struct MoneyAmountField: View {
       if let issue { ShadowValidationMessage(Text(verbatim: issue), identifier: issueIdentifier) }
     }
   }
-}
-
-/// The home currency per one unit of `currency`, as the owner types it.
-struct MoneyRateField: View {
-  @Binding var text: String
-  let currency: CurrencyCode
-  let home: CurrencyCode
-  let issue: String?
-  let identifier: String
-  let issueIdentifier: String
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.space1) {
-      MoneyNumberRow(text: $text, prompt: Text("Reference rate", tableName: "Money"), label: label, identifier: identifier)
-      if let issue { ShadowValidationMessage(Text(verbatim: issue), identifier: issueIdentifier) }
-    }
-  }
-
-  private var label: Text { Text("\(home.code) for 1 \(currency.code)", tableName: "Money") }
 }
 
 extension View {

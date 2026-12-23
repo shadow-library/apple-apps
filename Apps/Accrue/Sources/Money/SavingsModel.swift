@@ -114,8 +114,6 @@ nonisolated enum GoalActionNotice: Equatable, Sendable {
 @Observable
 final class GoalsModel {
   let savings: SavingsModel
-  /// The currency whose savings show; nil for the first.
-  var currency: CurrencyCode?
   private(set) var working: Set<UUID> = []
   private(set) var failure: PresentedError?
   private(set) var notice: GoalActionNotice?
@@ -145,8 +143,9 @@ final class GoalsModel {
   }
 
   @discardableResult
-  func move(from sources: IndexSet, to destination: Int) async -> Bool {
-    guard sources.count == 1, let source = sources.first, let listed = savings.value?.pot(in: currency)?.allocation.active.map(\.id), listed.indices.contains(source) else {
+  func move(in currency: CurrencyCode, from sources: IndexSet, to destination: Int) async -> Bool {
+    guard sources.count == 1, let source = sources.first, let listed = savings.value?.overview.pot(in: currency)?.allocation.active.map(\.id), listed.indices.contains(source)
+    else {
       return false
     }
     let id = listed[source]

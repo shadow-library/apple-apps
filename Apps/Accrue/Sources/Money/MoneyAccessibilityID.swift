@@ -1,16 +1,11 @@
 import Foundation
 
 nonisolated enum MoneyAccessibilityID {
-  static let overviewSpent = "accrue.money.overview.spent"
-  static let overviewBudgetsSummary = "accrue.money.overview.budgets-summary"
   static let overviewSubscriptionsMonthly = "accrue.money.overview.subscriptions-monthly"
-  static let overviewAverageDay = "accrue.money.overview.average-day"
   static let overviewDueHeading = "accrue.money.overview.due-heading"
   static let overviewDueFailure = "accrue.money.overview.due-failure"
   static let overviewDueNotice = "accrue.money.overview.due-notice"
   static let overviewSavingsOpen = "accrue.money.overview.savings-open"
-  static let overviewSavingsBalance = "accrue.money.overview.savings-balance"
-  static let overviewSavingsAddGoal = "accrue.money.overview.savings-add-goal"
   static let budgetsPlanTrip = "accrue.money.budgets.plan-trip"
   static let expensesAdd = "accrue.money.expenses.add"
   static let expensesMenu = "accrue.money.expenses.menu"
@@ -26,16 +21,13 @@ nonisolated enum MoneyAccessibilityID {
   static let overviewBudgetsManage = "accrue.money.overview.budgets-manage"
   static let overviewBudgetsUnreadable = "accrue.money.overview.budgets-unreadable"
   static let overviewRange = "accrue.money.overview.range"
-  static let overviewCategoriesManage = "accrue.money.overview.categories-manage"
   static let overviewSubscriptionsAll = "accrue.money.overview.subscriptions-all"
   static let overviewPeriodPrevious = "accrue.money.overview.period-previous"
   static let overviewPeriodNext = "accrue.money.overview.period-next"
   static let overviewPeriodTitle = "accrue.money.overview.period-title"
-  static let overviewSpentComparison = "accrue.money.overview.spent-comparison"
   static let overviewBudgetsByMonth = "accrue.money.overview.budgets-by-month"
   static let overviewExpensesHeading = "accrue.money.overview.expenses-heading"
   static let overviewExpensesSeeAll = "accrue.money.overview.expenses-see-all"
-  static let overviewPlanTrip = "accrue.money.overview.plan-trip"
   static let budgetsTrendHeading = "accrue.money.budgets.trend-heading"
   static let budgetsTrendBudget = "accrue.money.budgets.trend-budget"
   static let budgetsTrendChart = "accrue.money.budgets.trend-chart"
@@ -176,6 +168,7 @@ nonisolated enum MoneyAccessibilityID {
   static let subscriptionFormCategory = "accrue.money.subscription-form.category"
   static let subscriptionFormReminder = "accrue.money.subscription-form.reminder"
   static let subscriptionFormReminderLead = "accrue.money.subscription-form.reminder-lead"
+  static let subscriptionFormPause = "accrue.money.subscription-form.pause"
   static let subscriptionFormDelete = "accrue.money.subscription-form.delete"
   static let subscriptionFormDeleteConfirm = "accrue.money.subscription-form.delete-confirm"
   static let subscriptionFormDeleteCancel = "accrue.money.subscription-form.delete-cancel"
@@ -185,8 +178,6 @@ nonisolated enum MoneyAccessibilityID {
   static let goalsAdd = "accrue.money.goals.add"
   static let goalsFailure = "accrue.money.goals.failure"
   static let goalsNotice = "accrue.money.goals.notice"
-  static let goalsEmpty = "accrue.money.goals.empty"
-  static let goalsAddEmpty = "accrue.money.goals.add-empty"
 
   static let goalEdit = "accrue.money.goal.edit"
   static let goalFailure = "accrue.money.goal.failure"
@@ -212,11 +203,6 @@ nonisolated enum MoneyAccessibilityID {
   static let goalFormDate = "accrue.money.goal-form.date"
   static let goalFormCancel = "accrue.money.goal-form.cancel"
   static let goalFormSave = "accrue.money.goal-form.save"
-
-  static let savingsStanding = "accrue.money.savings.balance"
-  static let savingsPace = "accrue.money.savings.pace"
-  static let savingsLiveMonth = "accrue.money.savings.live-month"
-  static let savingsBorrowing = "accrue.money.savings.borrowing"
 
   static let budgetFormGone = "accrue.money.budget-form.gone"
   static let budgetFormLoadFailure = "accrue.money.budget-form.load-failure"
@@ -283,13 +269,11 @@ nonisolated enum MoneyAccessibilityID {
   static let expenseBudget = "accrue.money.expense.budget"
   static let overviewNoBudget = "accrue.money.overview.no-budget"
   static let overviewAddBudget = "accrue.money.overview.add-budget"
-  static let overviewCurrency = "accrue.money.overview.currency"
   static let goalsNoBudget = "accrue.money.goals.no-budget"
   static let goalsAddBudget = "accrue.money.goals.add-budget"
   static let goalFormNoBudget = "accrue.money.goal-form.no-budget"
   static let goalFormAddBudget = "accrue.money.goal-form.add-budget"
   static let goalFormCurrency = "accrue.money.goal-form.currency"
-  static let savingsCurrency = "accrue.money.savings.currency"
   static let subscriptionFormNoBudget = "accrue.money.subscription-form.no-budget"
   static let subscriptionFormAddBudget = "accrue.money.subscription-form.add-budget"
   static let presetFormNoBudget = "accrue.money.preset-form.no-budget"
@@ -308,25 +292,19 @@ nonisolated enum MoneyAccessibilityID {
     expenseBudget,
     overviewNoBudget,
     overviewAddBudget,
-    overviewCurrency,
     goalsNoBudget,
     goalsAddBudget,
     goalFormNoBudget,
     goalFormAddBudget,
     goalFormCurrency,
-    savingsCurrency,
     subscriptionFormNoBudget,
     subscriptionFormAddBudget,
     presetFormNoBudget,
     presetFormAddBudget,
     expensesMenuImport,
-    overviewDueHeading, overviewDueFailure, overviewDueNotice, overviewSavingsOpen, overviewSavingsBalance,
-    overviewSavingsAddGoal, budgetsPlanTrip, expensesAdd, expensesMenu, goalsAddEmpty,
-    bankMessageOpen, bankMessagePaste, bankMessageCancel, bankMessageFeedback, bankMessagePossibleDuplicate,
-    overviewSpent,
-    overviewBudgetsSummary,
+    overviewDueHeading, overviewDueFailure, overviewDueNotice, overviewSavingsOpen, budgetsPlanTrip, expensesAdd, expensesMenu, bankMessageOpen, bankMessagePaste,
+    bankMessageCancel, bankMessageFeedback, bankMessagePossibleDuplicate,
     overviewSubscriptionsMonthly,
-    overviewAverageDay,
     stateFailed,
     overviewAddExpense,
     stateLoading,
@@ -334,16 +312,13 @@ nonisolated enum MoneyAccessibilityID {
     overviewBudgetsManage,
     overviewBudgetsUnreadable,
     overviewRange,
-    overviewCategoriesManage,
     overviewSubscriptionsAll,
     overviewPeriodPrevious,
     overviewPeriodNext,
     overviewPeriodTitle,
-    overviewSpentComparison,
     overviewBudgetsByMonth,
     overviewExpensesHeading,
     overviewExpensesSeeAll,
-    overviewPlanTrip,
     budgetsTrendHeading,
     budgetsTrendBudget,
     budgetsTrendChart,
@@ -474,6 +449,7 @@ nonisolated enum MoneyAccessibilityID {
     subscriptionFormCategory,
     subscriptionFormReminder,
     subscriptionFormReminderLead,
+    subscriptionFormPause,
     subscriptionFormDelete,
     subscriptionFormDeleteConfirm,
     subscriptionFormDeleteCancel,
@@ -482,7 +458,6 @@ nonisolated enum MoneyAccessibilityID {
     goalsAdd,
     goalsFailure,
     goalsNotice,
-    goalsEmpty,
     goalEdit,
     goalFailure,
     goalNoticeBought,
@@ -506,10 +481,6 @@ nonisolated enum MoneyAccessibilityID {
     goalFormDate,
     goalFormCancel,
     goalFormSave,
-    savingsStanding,
-    savingsPace,
-    savingsLiveMonth,
-    savingsBorrowing,
     budgetFormGone,
     budgetFormLoadFailure,
     expenseGone,
@@ -566,6 +537,15 @@ nonisolated enum MoneyAccessibilityID {
 
   static func overviewBudget(_ id: UUID) -> String { "accrue.money.overview.budget.row.\(key(id))" }
   static func overviewCategory(_ category: String) -> String { "accrue.money.overview.category.row.\(key(category))" }
+  static func overviewSpentComparison(_ code: String) -> String { "accrue.money.overview.spent.row.\(key(code)).comparison" }
+  static func overviewSpentShowAll(_ code: String) -> String { "accrue.money.overview.spent.row.\(key(code)).show-all" }
+  static func overviewSavingsBalance(_ code: String) -> String { "accrue.money.overview.savings.row.\(key(code))" }
+  static func savingsStanding(_ code: String) -> String { "accrue.money.savings.balance.row.\(key(code))" }
+  static func savingsPace(_ code: String) -> String { "accrue.money.savings.pace.row.\(key(code))" }
+  static func savingsLiveMonth(_ code: String) -> String { "accrue.money.savings.live-month.row.\(key(code))" }
+  static func savingsBorrowing(_ code: String) -> String { "accrue.money.savings.borrowing.row.\(key(code))" }
+  static func savingsShowEarlier(_ code: String) -> String { "accrue.money.savings.show-earlier.row.\(key(code))" }
+  static func goalsAddEmpty(_ code: String) -> String { "accrue.money.goals.add-empty.row.\(key(code))" }
   static func overviewSpentTotal(_ code: String) -> String { "accrue.money.overview.spent.row.\(key(code))" }
   static func budgetsTrendTrip(_ id: UUID) -> String { "accrue.money.budgets.trend-trip.row.\(key(id))" }
   static func budgetRow(_ id: UUID) -> String { "accrue.money.budgets.row.\(key(id))" }
@@ -590,7 +570,7 @@ nonisolated enum MoneyAccessibilityID {
   static func subscriptionCollision(_ date: String) -> String { "accrue.money.subscriptions.collision.row.\(key(date))" }
   static func subscriptionRow(_ id: UUID) -> String { "accrue.money.subscriptions.row.\(key(id))" }
   static func subscriptionRowConfirm(_ id: UUID) -> String { "accrue.money.subscriptions.row.\(key(id)).confirm" }
-  static func subscriptionRowPause(_ id: UUID) -> String { "accrue.money.subscriptions.row.\(key(id)).pause" }
+  static func subscriptionRowResume(_ id: UUID) -> String { "accrue.money.subscriptions.row.\(key(id)).resume" }
   static func goalRow(_ id: UUID) -> String { "accrue.money.goals.row.\(key(id))" }
   static func goalRowFillSooner(_ id: UUID) -> String { "accrue.money.goals.row.\(key(id)).fill-sooner" }
   static func goalRowFillLater(_ id: UUID) -> String { "accrue.money.goals.row.\(key(id)).fill-later" }
@@ -604,7 +584,7 @@ nonisolated enum MoneyAccessibilityID {
   static func presetRowSwipeDelete(_ id: UUID) -> String { "accrue.money.presets.row.\(key(id)).swipe-delete" }
   static func presetChip(_ id: UUID) -> String { "accrue.money.presets.chip.row.\(key(id))" }
   static func expenseFormPresetChip(_ id: UUID) -> String { "accrue.money.expense-form.preset.row.\(key(id))" }
-  static func savingsMonth(_ month: String) -> String { "accrue.money.savings.month.row.\(key(month))" }
+  static func savingsMonth(_ code: String, _ month: String) -> String { "accrue.money.savings.month.row.\(key(code)).\(key(month))" }
 
   static func overviewDueConfirm(_ id: UUID) -> String { "accrue.money.overview.due.row.\(key(id)).confirm" }
   static func expensesSort(_ sort: String) -> String { "accrue.money.expenses.sort.row.\(key(sort))" }
@@ -613,7 +593,7 @@ nonisolated enum MoneyAccessibilityID {
   static func rows(id: UUID) -> [String] {
     [
       overviewBudget(id), budgetRow(id), budgetRowDelete(id), expenseRow(id), expenseRowRefund(id), subscriptionRow(id),
-      subscriptionRowConfirm(id), subscriptionRowPause(id), goalRow(id), goalRowFillSooner(id), goalRowFillLater(id), goalSettledRow(id), goalChip(id),
+      subscriptionRowConfirm(id), subscriptionRowResume(id), goalRow(id), goalRowFillSooner(id), goalRowFillLater(id), goalSettledRow(id), goalChip(id),
       budgetsTrendTrip(id), expenseFiltersBudget(id), presetRow(id), presetRowMoveUp(id), presetRowMoveDown(id), presetRowDelete(id),
       presetRowSwipeDelete(id), presetChip(id), expenseFormPresetChip(id), overviewDueConfirm(id),
     ]
@@ -621,9 +601,11 @@ nonisolated enum MoneyAccessibilityID {
 
   static func rows(key text: String) -> [String] {
     [
-      overviewCategory(text), overviewSpentTotal(text), expenseHistoryLine(text), expenseRefundLine(text), categoryRowMenu(text), categoryRowEssential(text),
+      overviewCategory(text), overviewSpentTotal(text), overviewSpentComparison(text), overviewSpentShowAll(text), overviewSavingsBalance(text),
+      savingsStanding(text), savingsPace(text), savingsLiveMonth(text), savingsBorrowing(text), savingsShowEarlier(text), goalsAddEmpty(text),
+      expenseHistoryLine(text), expenseRefundLine(text), categoryRowMenu(text), categoryRowEssential(text),
       categoryRowDefault(text), subscriptionCollision(text),
-      categoryRowArchive(text), goalFormSymbol(text), savingsMonth(text), expensesChip(text), expensesSection(text),
+      categoryRowArchive(text), goalFormSymbol(text), savingsMonth("EUR", text), expensesChip(text), expensesSection(text),
       expenseFiltersCurrency(text), expenseFiltersCategory(text), expenseFiltersKind(text), expensesMenuLink(text), expensesSort(text),
     ]
   }

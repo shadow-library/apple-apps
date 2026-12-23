@@ -3,8 +3,6 @@ import Foundation
 
 /// Savings in the owner's words, localized in `Money.xcstrings`: what budgets left unspent, never a balance of real money.
 nonisolated enum SavingsCopy {
-  static var title: String { String(localized: "Saved under budget", table: "Money") }
-
   static var explanation: String {
     String(localized: "What your monthly budget left unspent when each month closed. It’s a tally to plan with, not money in an account.", table: "Money")
   }
@@ -90,11 +88,18 @@ nonisolated enum GoalCopy {
     String(localized: "\(percent(share.progressThousandths, locale: locale)) saved", table: "Money")
   }
 
+  static func filled(_ share: GoalShare, locale: Locale) -> String {
+    let currency = share.goal.currency
+    return String(
+      localized: "\(MoneyText.formatted(share.filledMinor, currency, locale: locale)) of \(MoneyText.formatted(share.goal.targetMinor, currency, locale: locale))",
+      table: "Money")
+  }
+
   static func amounts(_ share: GoalShare, locale: Locale) -> String {
     let currency = share.goal.currency
+    guard share.remainingMinor > 0 else { return filled(share, locale: locale) }
     let filled = MoneyText.formatted(share.filledMinor, currency, locale: locale)
     let target = MoneyText.formatted(share.goal.targetMinor, currency, locale: locale)
-    guard share.remainingMinor > 0 else { return String(localized: "\(filled) of \(target)", table: "Money") }
     return String(localized: "\(filled) of \(target), \(MoneyText.formatted(share.remainingMinor, currency, locale: locale)) to go", table: "Money")
   }
 

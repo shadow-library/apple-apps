@@ -38,7 +38,7 @@
       ScrollView {
         if let pot = snapshot?.pot(in: nil) {
           VStack(spacing: Spacing.space4) {
-            SavingsGlanceCard(pot: pot, canAddGoal: true)
+            SavingsGlanceCard(pots: [pot])
             SavingsSummary(pot: pot)
           }
           .padding(Spacing.space4)

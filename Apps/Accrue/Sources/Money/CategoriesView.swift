@@ -68,11 +68,12 @@ struct CategoriesView: View {
 
   private func row(_ entry: CategoryEntry) -> some View {
     let name = MoneyLabels.categoryName(entry.key, label: entry.label)
-    let count = String(localized: "\(model.count(of: entry.key)) this month", table: "Money")
+    let logged = model.count(of: entry.key)
+    let count = logged > 0 ? String(localized: "\(logged) this month", table: "Money") : nil
     let meta = [MoneyLabels.categoryHint(entry.key), count].compactMap(\.self).joined(separator: " · ")
     let caption = [entry.isArchived ? String(localized: "Archived", table: "Money") : nil, CategoryCopy.essential(entry)].compactMap(\.self)
     return ShadowListRow(
-      title: Text(verbatim: name), subtitle: Text(verbatim: meta), caption: caption.isEmpty ? nil : Text(verbatim: caption.joined(separator: " · "))
+      title: Text(verbatim: name), subtitle: meta.isEmpty ? nil : Text(verbatim: meta), caption: caption.isEmpty ? nil : Text(verbatim: caption.joined(separator: " · "))
     ) {
       ShadowSymbolTile(systemImage: MoneyLabels.categorySymbol(entry.key), tint: entry.isArchived ? .neutral : .accent)
     } trailing: {

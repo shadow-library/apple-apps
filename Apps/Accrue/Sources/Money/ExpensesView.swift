@@ -60,7 +60,7 @@ struct ExpensesView: View {
         }
       #endif
       ToolbarItem { menu.shadowBarItem() }
-      if isRoot {
+      if isRoot, navigator?.layout != .tabs {
         ToolbarItem {
           NavigationLink(value: AccrueRoute.money(.newExpense)) {
             Label(title: { Text("Add Expense", tableName: "Money") }, icon: { Image(systemName: "plus") })
@@ -205,7 +205,7 @@ private struct ExpenseSectionView: View {
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isHeader)
       .accessibilityIdentifier(MoneyAccessibilityID.expensesSection(ExpenseSectionCopy.stableKey(section.key)))
-      ExpenseRowList(rows: section.rows, context: context, locale: locale, showsDate: !isDay)
+      ExpenseRowList(rows: section.rows, context: context, locale: locale, date: isDay ? .hidden : .full)
     }
   }
 

@@ -49,7 +49,7 @@ final class BudgetsModel {
     failure = nil
     defer { working.remove(id) }
     do {
-      let today = try await context.today().date
+      let today = try context.today().date
       try await context.writer.write { _, transaction in try BudgetEdits.delete(id, today: today, in: &transaction) }
       return true
     } catch {

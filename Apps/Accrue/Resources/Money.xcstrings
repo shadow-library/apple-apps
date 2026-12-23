@@ -56,17 +56,6 @@
         }
       }
     },
-    "%@ a day so far": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ a day so far"
-          }
-        }
-      }
-    },
     "%@ a day to stay within": {
       "extractionState": "manual",
       "localizations": {
@@ -177,17 +166,6 @@
         }
       }
     },
-    "%@ for 1 %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ for 1 %@"
-          }
-        }
-      }
-    },
     "%@ goes back to savings.": {
       "extractionState": "manual",
       "localizations": {
@@ -283,6 +261,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ isn’t in %2$@, so this counts in %3$@."
+          }
+        }
+      }
+    },
+    "%@ left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left"
           }
         }
       }
@@ -463,6 +452,17 @@
         }
       }
     },
+    "%@ over": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ over"
+          }
+        }
+      }
+    },
     "%@ removed (was %@)": {
       "extractionState": "manual",
       "localizations": {
@@ -503,17 +503,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ spent"
-          }
-        }
-      }
-    },
-    "%@ was due %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ was due %@"
           }
         }
       }
@@ -573,17 +562,6 @@
         }
       }
     },
-    "%lld active": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld active"
-          }
-        }
-      }
-    },
     "%lld active · %@ a month": {
       "extractionState": "manual",
       "localizations": {
@@ -606,17 +584,6 @@
         }
       }
     },
-    "%lld at risk": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld at risk"
-          }
-        }
-      }
-    },
     "%lld categories · %lld archived": {
       "extractionState": "manual",
       "localizations": {
@@ -624,17 +591,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld categories · %lld archived"
-          }
-        }
-      }
-    },
-    "%lld charges waiting to be confirmed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld charges waiting to be confirmed"
           }
         }
       }
@@ -678,29 +634,6 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld days left of the trip"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld days logged": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld day logged"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld days logged"
                 }
               }
             }
@@ -803,28 +736,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "%lld of %lld on track": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld of %lld on track"
-          }
-        }
-      }
-    },
-    "%lld of %lld within": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld of %lld within"
           }
         }
       }
@@ -1104,17 +1015,6 @@
         }
       }
     },
-    "A subscription": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A subscription"
-          }
-        }
-      }
-    },
     "A trip": {
       "extractionState": "manual",
       "localizations": {
@@ -1380,17 +1280,6 @@
         }
       }
     },
-    "All %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All %lld"
-          }
-        }
-      }
-    },
     "All dates": {
       "extractionState": "manual",
       "localizations": {
@@ -1512,17 +1401,6 @@
         }
       }
     },
-    "An expense counts in a budget of its own currency: a trip whose dates cover it, or else that currency’s monthly budget. Nothing is converted. Add a budget for each currency you keep an account in.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An expense counts in a budget of its own currency: a trip whose dates cover it, or else that currency’s monthly budget. Nothing is converted. Add a budget for each currency you keep an account in."
-          }
-        }
-      }
-    },
     "An expense counts in one budget: the one you chose, a trip covering it, or the monthly budget of its currency.": {
       "extractionState": "manual",
       "localizations": {
@@ -1530,6 +1408,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "An expense counts in one budget: the one you chose, a trip covering it, or the monthly budget of its currency."
+          }
+        }
+      }
+    },
+    "An expense counts in the budget of its own currency, or in a trip that covers its date.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An expense counts in the budget of its own currency, or in a trip that covers its date."
           }
         }
       }
@@ -1644,6 +1533,17 @@
         }
       }
     },
+    "At risk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At risk"
+          }
+        }
+      }
+    },
     "At risk: mostly spent": {
       "extractionState": "manual",
       "localizations": {
@@ -1695,17 +1595,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Available to draw: %@"
-          }
-        }
-      }
-    },
-    "Average day": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Average day"
           }
         }
       }
@@ -2548,6 +2437,17 @@
         }
       }
     },
+    "Every subscription is paused.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every subscription is paused."
+          }
+        }
+      }
+    },
     "Expense": {
       "extractionState": "manual",
       "localizations": {
@@ -2779,17 +2679,6 @@
         }
       }
     },
-    "Give a budget a limit in Budgets.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Give a budget a limit in Budgets."
-          }
-        }
-      }
-    },
     "Goal": {
       "extractionState": "manual",
       "localizations": {
@@ -2797,6 +2686,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Goal"
+          }
+        }
+      }
+    },
+    "Goals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goals"
           }
         }
       }
@@ -3175,17 +3075,6 @@
         }
       }
     },
-    "Manage Categories": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Manage Categories"
-          }
-        }
-      }
-    },
     "Managed on the Subscriptions screen": {
       "extractionState": "manual",
       "localizations": {
@@ -3230,17 +3119,6 @@
         }
       }
     },
-    "Name something to save toward, and what your budget leaves unspent fills it month by month.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name something to save toward, and what your budget leaves unspent fills it month by month."
-          }
-        }
-      }
-    },
     "No budgets yet": {
       "extractionState": "manual",
       "localizations": {
@@ -3248,6 +3126,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No budgets yet"
+          }
+        }
+      }
+    },
+    "No limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No limit"
           }
         }
       }
@@ -3270,6 +3159,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "None"
+          }
+        }
+      }
+    },
+    "of %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %@"
+          }
+        }
+      }
+    },
+    "Over": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over"
+          }
+        }
+      }
+    },
+    "Pause Subscription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause Subscription"
           }
         }
       }
@@ -3450,17 +3372,6 @@
         }
       }
     },
-    "No budget had a limit that month.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No budget had a limit that month."
-          }
-        }
-      }
-    },
     "No changes recorded yet.": {
       "extractionState": "manual",
       "localizations": {
@@ -3516,17 +3427,6 @@
         }
       }
     },
-    "No limits set": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No limits set"
-          }
-        }
-      }
-    },
     "No presets yet": {
       "extractionState": "manual",
       "localizations": {
@@ -3545,28 +3445,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No presets yet. Save an expense you log often as a preset to log it in one tap."
-          }
-        }
-      }
-    },
-    "None at risk": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "None at risk"
-          }
-        }
-      }
-    },
-    "None over": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "None over"
           }
         }
       }
@@ -3615,17 +3493,6 @@
         }
       }
     },
-    "Nothing is charged for you": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing is charged for you"
-          }
-        }
-      }
-    },
     "Nothing is ever charged for you — each cycle waits for your confirmation.": {
       "extractionState": "manual",
       "localizations": {
@@ -3633,17 +3500,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing is ever charged for you — each cycle waits for your confirmation."
-          }
-        }
-      }
-    },
-    "Nothing logged in this range yet.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing logged in this range yet."
           }
         }
       }
@@ -3853,17 +3709,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Partial refund"
-          }
-        }
-      }
-    },
-    "Pause": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause"
           }
         }
       }
@@ -4121,17 +3966,6 @@
         }
       }
     },
-    "Reference rate": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reference rate"
-          }
-        }
-      }
-    },
     "Refund": {
       "extractionState": "manual",
       "localizations": {
@@ -4385,17 +4219,6 @@
         }
       }
     },
-    "Saved under budget": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved under budget"
-          }
-        }
-      }
-    },
     "Savings goal": {
       "extractionState": "manual",
       "localizations": {
@@ -4502,6 +4325,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show %lld Earlier"
+          }
+        }
+      }
+    },
+    "Show %lld More": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %lld More"
           }
         }
       }
@@ -4771,13 +4605,13 @@
         }
       }
     },
-    "Subscriptions a month": {
+    "Subscriptions: %@ a month": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Subscriptions a month"
+            "value": "Subscriptions: %@ a month"
           }
         }
       }
@@ -5530,17 +5364,6 @@
         }
       }
     },
-    "When a cycle comes due, Shadow Accrue prepares the expense and waits. Confirming writes it once for that cycle, however many devices you confirm from.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When a cycle comes due, Shadow Accrue prepares the expense and waits. Confirming writes it once for that cycle, however many devices you confirm from."
-          }
-        }
-      }
-    },
     "When you buy it, add the purchase as an expense and pick this goal on it, paying what you like from savings; goal purchases needn’t be one-offs. Then mark it bought here.": {
       "extractionState": "manual",
       "localizations": {
@@ -5552,28 +5375,6 @@
         }
       }
     },
-    "Where an expense counts": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Where an expense counts"
-          }
-        }
-      }
-    },
-    "Where it went": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Where it went"
-          }
-        }
-      }
-    },
     "With a receipt": {
       "extractionState": "manual",
       "localizations": {
@@ -5581,6 +5382,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "With a receipt"
+          }
+        }
+      }
+    },
+    "Within budget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Within budget"
           }
         }
       }
@@ -5730,28 +5542,6 @@
         }
       }
     },
-    "next %@ on %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "next %@ on %@"
-          }
-        }
-      }
-    },
-    "next on %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "next on %@"
-          }
-        }
-      }
-    },
     "reached": {
       "extractionState": "manual",
       "localizations": {
@@ -5848,17 +5638,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archived. It is hidden from new entries and kept in your history."
-          }
-        }
-      }
-    },
-    "Goals filling now": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Goals filling now"
           }
         }
       }

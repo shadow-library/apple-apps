@@ -13,7 +13,7 @@ struct ExpenseRows: View {
     if listing.rows.items.isEmpty {
       ExpenseListEmpty(list: list, isPeriod: true)
     } else {
-      ExpenseRowList(rows: listing.rows.items, context: list.context, locale: locale)
+      ExpenseRowList(rows: listing.rows.items, context: list.context, locale: locale, date: .withoutYear)
       ExpenseListFooter(listing: listing, list: list, offersMore: false)
     }
   }
@@ -24,7 +24,7 @@ struct ExpenseRowList: View {
   let rows: [ExpenseRow]
   let context: AccrueScreenContext
   let locale: Locale
-  var showsDate = true
+  var date = ExpenseRowDate.full
   @State private var refunding: ExpenseRecord?
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -33,7 +33,7 @@ struct ExpenseRowList: View {
       ForEach(rows, id: \.expense.id) { row in
         let content = ExpenseRowContent(row, categoryName: { MoneyLabels.categoryName($0) }, locale: locale)
         let key = row.expense.id
-        let link = NavigationLink(value: AccrueRoute.money(.expense(row.expense.id))) { ExpenseRowView(content: content, showsDate: showsDate) }
+        let link = NavigationLink(value: AccrueRoute.money(.expense(row.expense.id))) { ExpenseRowView(content: content, date: date) }
           .buttonStyle(.plain)
           .accessibilityLabel(Text(verbatim: content.spoken))
           .accessibilityIdentifier(MoneyAccessibilityID.expenseRow(key))
@@ -94,7 +94,9 @@ struct ExpenseListEmpty: View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       Text(verbatim: title).shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
       MoneyProse(message)
-      if !isFiltered {
+      if isPeriod {
+        EmptyView()
+      } else if !isFiltered {
         NavigationLink(value: AccrueRoute.money(.newExpense)) { Text("Add Expense", tableName: "Money") }
           .accessibilityIdentifier(MoneyAccessibilityID.expensesAddEmpty)
       } else {
