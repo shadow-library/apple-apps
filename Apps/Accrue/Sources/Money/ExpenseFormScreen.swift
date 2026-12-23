@@ -125,7 +125,7 @@ private struct ExpenseFormFields: View {
           text: $form.amountText, currency: form.currency, issue: form.amountIssue, identifier: MoneyAccessibilityID.expenseFormAmount,
           issueIdentifier: MoneyAccessibilityID.expenseFormAmountIssue)
         Picker(selection: Binding(get: { form.currency }, set: { form.select($0) })) {
-          ForEach(form.currencies, id: \.self) { code in Text(verbatim: MoneyText.currencyName(code, locale: locale)).tag(code) }
+          ForEach(form.currencies, id: \.self) { code in Text(verbatim: code.code).tag(code) }
         } label: {
           Text("Currency", tableName: "Money")
         }
