@@ -233,6 +233,37 @@ enum Marks {
     return first + second + third + [Shape(path: coin(2, 4), paint: .accent(light: "amber-400", dark: "amber-300", gray: 0.8))]
   }
 
+  /// Folio: a sheet with a turned corner lying on the one before it, its first block marked.
+  static func sheets() -> [Shape] {
+    let sheet = CGRect(x: 330, y: 260, width: 400, height: 520)
+    let fold: CGFloat = 132
+    let back = Draw.transformed(
+      Draw.roundedRect(CGRect(x: -200, y: -260, width: 400, height: 520), radius: 44), CGAffineTransform(translationX: 462, y: 536).rotated(by: -9 * .pi / 180))
+    let outline = [
+      CGPoint(x: sheet.minX + 40, y: sheet.minY + 40), CGPoint(x: sheet.maxX - fold, y: sheet.minY + 40), CGPoint(x: sheet.maxX - 40, y: sheet.minY + fold),
+      CGPoint(x: sheet.maxX - 40, y: sheet.maxY - 40), CGPoint(x: sheet.minX + 40, y: sheet.maxY - 40),
+    ]
+    let front = Draw.polygon(outline, rounding: 40)
+    let gap = Draw.polygon(outline, rounding: 58)
+    let corner = Draw.polygon(
+      [
+        CGPoint(x: sheet.maxX - fold + 8, y: sheet.minY + 40), CGPoint(x: sheet.maxX - 40, y: sheet.minY + fold - 8),
+        CGPoint(x: sheet.maxX - fold + 8, y: sheet.minY + fold - 8),
+      ], rounding: 16)
+    func line(_ y: CGFloat, _ width: CGFloat) -> CGPath {
+      Draw.roundedRect(CGRect(x: sheet.minX + 68, y: y, width: width, height: 30), radius: 15)
+    }
+    return [
+      Shape(path: back.subtracting(gap), paint: .secondary),
+      Shape(path: front, paint: .ink),
+      Shape(path: corner, paint: .secondary),
+      Shape(path: Draw.roundedRect(CGRect(x: sheet.minX + 68, y: 456, width: 88, height: 88), radius: 22), paint: .accent(light: "green-500", dark: "green-400", gray: 0.65)),
+      Shape(path: Draw.roundedRect(CGRect(x: 510, y: 485, width: 130, height: 30), radius: 15), paint: .secondary, isDetail: true),
+      Shape(path: line(600, 264), paint: .secondary, isDetail: true),
+      Shape(path: line(664, 180), paint: .secondary, isDetail: true),
+    ]
+  }
+
   /// Catalog: four tiles of a design system.
   static func tiles() -> [Shape] {
     let side: CGFloat = 236
@@ -501,6 +532,12 @@ let icons = [
       inkTop: "neutral-white", inkBottom: "indigo-100", secondary: "indigo-300",
       darkInkTop: "indigo-100", darkInkBottom: "indigo-300", darkSecondary: "indigo-500"),
     shapes: Marks.quill(), weight: 1.04),
+  AppIcon(
+    app: "Folio",
+    palette: Palette(
+      inkTop: "neutral-white", inkBottom: "indigo-100", secondary: "indigo-300",
+      darkInkTop: "indigo-100", darkInkBottom: "indigo-300", darkSecondary: "indigo-500"),
+    shapes: Marks.sheets()),
   AppIcon(
     app: "Catalog",
     palette: Palette(

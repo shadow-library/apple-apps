@@ -1,0 +1,105 @@
+import FolioCore
+import ShadowAppShell
+import ShadowStore
+import ShadowSyncRuntime
+import SwiftUI
+
+#if os(macOS)
+  import AppKit
+#else
+  import UIKit
+#endif
+
+/// Owns the workspace and its sync for the life of the process, not of a window: a silent push may wake the app with no window open, and on the Mac quitting
+/// must save and upload after every window has closed.
+final class FolioAppDelegate: NSObject {
+  static let pushDeadline = Duration.seconds(25)
+  static let quitDeadline = Duration.seconds(3)
+
+  let vault = FolioVaultModel.live()
+  /// Sync always starts, but nothing is attached until the owner picks a storage: a workspace kept on this device is one that never did.
+  let sync = SyncRuntimes.live(identity: .folio, attachesICloudOnFirstUse: false)
+  private(set) lazy var holder = FolioServicesHolder(sync: sync)
+  let incoming = IncomingFiles()
+  let settingsTabs = FolioAppDelegate.makeSettingsTabs()
+  private var observers: [any NSObjectProtocol] = []
+
+  private static func makeSettingsTabs() -> SettingsTabs {
+    let tabs = SettingsTabs()
+    tabs.selected = .general
+    return tabs
+  }
+
+  /// Runs whenever the open workspace changes: the services first, so that windows show it, then sync.
+  func workspaceOpened() async {
+    guard let workspace = vault.opened else { return await holder.close() }
+    holder.open(workspace)
+    await sync.launch(SyncedVault(primary: workspace.store, schemaFloor: FolioSchema.syncFloor), trustedClock: vault.trustedClock)
+  }
+
+  private func openAndSync() async {
+    await vault.open()
+    await workspaceOpened()
+  }
+
+  private func syncAfterPush() async -> Bool {
+    var noticed = false
+    _ = await SyncBackgroundWork.bounded(Self.pushDeadline) {
+      await self.openAndSync()
+      noticed = await self.sync.changeNotice()
+    }
+    return noticed
+  }
+
+  private func launched() {
+    DiagnosticsArchives.clearLeftovers(identity: .folio)
+    AttachmentStore.clearLeftovers()
+  }
+
+  private func observe(_ name: Notification.Name, _ handle: @escaping @MainActor () async -> Void) {
+    observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in Task { @MainActor in await handle() } })
+  }
+}
+
+#if os(macOS)
+  extension FolioAppDelegate: NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+      launched()
+      observe(NSWindow.willCloseNotification) { await UnsavedWork.shared.flushAll(within: Self.quitDeadline) }
+      observe(NSApplication.didBecomeActiveNotification) { [sync] in await sync.activated() }
+      observe(NSWindow.didBecomeMainNotification) { [sync] in await sync.activated() }
+      if SyncCapabilities.current.registersForRemoteNotifications { NSApplication.shared.registerForRemoteNotifications() }
+    }
+
+    func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+      Task { _ = await syncAfterPush() }
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+      guard UnsavedWork.shared.hasWork || sync.status != .off else { return .terminateNow }
+      Task { @MainActor in
+        await UnsavedWork.shared.flushAll(within: Self.quitDeadline)
+        await sync.uploadBeforeQuitting(within: Self.quitDeadline)
+        sender.reply(toApplicationShouldTerminate: true)
+      }
+      return .terminateLater
+    }
+  }
+#else
+  extension FolioAppDelegate: UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+      launched()
+      observe(UIApplication.protectedDataDidBecomeAvailableNotification) { [weak self] in
+        guard let self else { return }
+        await vault.protectedDataBecameAvailable()
+        await workspaceOpened()
+      }
+      if SyncCapabilities.current.registersForRemoteNotifications { application.registerForRemoteNotifications() }
+      return true
+    }
+
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+      await syncAfterPush() ? .newData : .noData
+    }
+  }
+#endif

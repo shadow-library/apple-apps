@@ -1,0 +1,32 @@
+import FolioCore
+import Foundation
+import Observation
+import ShadowAppShell
+import ShadowDesignSystem
+
+/// What belongs to one window: where it is, and what it has to say.
+@MainActor
+@Observable
+final class FolioWindowModel {
+  let navigator = FolioNavigator()
+  let toasts = ShadowToastCenter()
+  /// Shown as an alert, since something the owner asked for did not happen.
+  var failure: PresentedError?
+
+  /// Runs what a button or a menu asks for; a failure is said in this window, and a screen that has gone cancels nothing.
+  func perform(_ headline: @escaping FolioErrors.Headline = { _ in nil }, _ work: @escaping @MainActor () async throws -> Void) {
+    Task {
+      do {
+        try await work()
+      } catch is CancellationError {
+        return
+      } catch {
+        failure = FolioErrors.presented(error, headline: headline)
+      }
+    }
+  }
+
+  func say(_ message: LocalizedStringResource, systemImage: String? = nil, intent: ShadowIntent = .neutral, action: ShadowToastButton? = nil) {
+    toasts.show(ShadowToast(message, systemImage: systemImage, intent: intent, action: action))
+  }
+}

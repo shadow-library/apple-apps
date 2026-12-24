@@ -1,0 +1,138 @@
+import FolioCore
+import ShadowAppShell
+import ShadowDesignSystem
+import SwiftUI
+
+/// One window onto the open workspace: its shell for the width it has, and everything that must exist once in each window.
+struct FolioWindow: View {
+  let services: FolioServices
+  let incoming: IncomingFiles
+  /// The place a window of its own was opened for; nil for a main window, which keeps its place in the scene's storage.
+  let place: FolioPlace?
+  @State private var model = FolioWindowModel()
+  @SceneStorage("com.shadow.apps.folio.window.place") private var stored: String?
+  @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.scenePhase) private var scenePhase
+
+  var body: some View {
+    let navigator = model.navigator
+    Group {
+      switch layout {
+      case .tabs: FolioTabShell(navigator: navigator)
+      case .columns: FolioColumnShell(navigator: navigator, showsSidebar: place == nil)
+      }
+    }
+    .onChange(of: layout, initial: true) { _, layout in navigator.layout = layout }
+    .sheet(item: Bindable(navigator).sheet) { sheet in
+      FolioSheetView(sheet: sheet).environment(services).environment(model).environment(navigator).shadowTheme()
+    }
+    .commandPalette(isPresented: Bindable(navigator).isPaletteShown)
+    .alert(
+      Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }), presenting: model.failure
+    ) { _ in
+      Button(role: .cancel) {
+      } label: {
+        Text("OK", tableName: "App")
+      }
+      .accessibilityIdentifier(AppAccessibilityID.failureOK)
+    } message: { failure in
+      if let detail = failure.detail { Text(verbatim: detail) }
+    }
+    .environment(model)
+    .environment(navigator)
+    .focusedSceneValue(\.folioWindow, model)
+    .diagnostics(.folio(services))
+    .task(id: incoming.arrivals) {
+      let files = incoming.takeAll()
+      if !files.isEmpty { navigator.sheet = .importFiles(files) }
+    }
+    .onAppear { restore() }
+    .onChange(of: navigator.place) { _, place in if self.place == nil { stored = place.text } }
+    .onChange(of: scenePhase, initial: true) { _, phase in if phase == .active { services.upkeep.runIfDue() } }
+  }
+
+  private var layout: FolioLayout { sizeClass == .compact ? .tabs : .columns }
+
+  private func restore() {
+    guard let place = place ?? stored.flatMap(FolioPlace.init(text:)) else { return }
+    model.navigator.restore(root: place, path: [])
+  }
+}
+
+struct FolioTabShell: View {
+  @Bindable var navigator: FolioNavigator
+  @Environment(FolioWindowModel.self) private var window
+
+  var body: some View {
+    TabView(selection: Binding(get: { navigator.tab }, set: { navigator.choose(tab: $0) })) {
+      ForEach(FolioTab.allCases) { tab in
+        Tab(value: tab) {
+          NavigationStack(path: path(of: tab)) {
+            FolioPlaceView(place: tab.root).folioDestinations()
+          }
+          .shadowToastPresenter(window.toasts)
+          .tabBarIdentifiers(FolioTab.allCases.map { AppAccessibilityID.tab($0.rawValue) })
+        } label: {
+          Label(title: { Text(tab.title) }, icon: { Image(systemName: tab.systemImage) })
+        }
+        .accessibilityIdentifier(AppAccessibilityID.tab(tab.rawValue))
+      }
+    }
+  }
+
+  private func path(of tab: FolioTab) -> Binding<[FolioPlace]> {
+    Binding(get: { navigator.paths[tab] ?? [] }, set: { navigator.paths[tab] = $0 })
+  }
+}
+
+struct FolioColumnShell: View {
+  @Bindable var navigator: FolioNavigator
+  let showsSidebar: Bool
+  @Environment(FolioWindowModel.self) private var window
+  @State private var columns = NavigationSplitViewVisibility.automatic
+
+  var body: some View {
+    NavigationSplitView(columnVisibility: $columns) {
+      WorkspaceSidebar()
+        .shadowColumnWidth(.sidebar)
+        .toolbar {
+          ToolbarItem { SyncStatusIndicator().shadowBarItem() }
+        }
+        .accessibilityIdentifier(AppAccessibilityID.sidebar)
+    } detail: {
+      NavigationStack(path: $navigator.path) {
+        FolioPlaceView(place: navigator.root)
+          .folioDestinations()
+          .onAppear { navigator.consumePending(for: navigator.root) }
+      }
+      .id(navigator.root)
+    }
+    .shadowToastPresenter(window.toasts)
+    .onAppear { if !showsSidebar { columns = .detailOnly } }
+  }
+}
+
+/// The screen of each place.
+struct FolioPlaceView: View {
+  let place: FolioPlace
+
+  var body: some View {
+    switch place {
+    case .home: HomeScreen()
+    case .page(let page): PageScreen(page: page).id(page)
+    case .tag(let tag): TagScreen(tag: tag).id(tag)
+    case .search: SearchScreen()
+    case .templates: TemplatesScreen()
+    case .template(let template): TemplateScreen(template: template).id(template)
+    case .conflicts: ConflictsScreen()
+    case .trash: TrashScreen()
+    case .settings: SettingsScreen()
+    }
+  }
+}
+
+extension View {
+  func folioDestinations() -> some View {
+    navigationDestination(for: FolioPlace.self) { FolioPlaceView(place: $0) }
+  }
+}

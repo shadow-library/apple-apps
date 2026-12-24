@@ -1,0 +1,88 @@
+import CoreGraphics
+import FolioCore
+import Foundation
+
+/// How the words of one text block are set. Everything a text view needs to know about the page around it is in here.
+nonisolated struct BlockTextStyle: Hashable {
+  enum Role: Hashable {
+    case body
+    case heading(Int)
+    case quote, code, caption, cell, headerCell
+  }
+
+  var role: Role = .body
+  var font: PageFont = .sans
+  var isSmall = false
+  /// The color of the whole block; a span's own color wins.
+  var color: FolioColor?
+  /// A finished to-do: struck through and quiet.
+  var isDone = false
+  var placeholder: String?
+}
+
+/// Where the page wants the caret. A new token asks again, even for the same place.
+nonisolated struct BlockTextFocus: Hashable {
+  enum Place: Hashable {
+    /// UTF-16 offsets into the block's text.
+    case range(Range<Int>)
+    /// Coming from the block above or below: the line nearest to it, as close to this distance from the leading edge as its words allow.
+    case firstLine(x: CGFloat)
+    case lastLine(x: CGFloat)
+  }
+
+  var place: Place
+  var token: Int
+}
+
+/// What pasting or dropping onto text brought, best form first; what becomes of it is for the page to say.
+nonisolated enum PastedContent: Hashable {
+  case blocks([BlockBranch])
+  case url(URL)
+  case image(Data, type: String)
+  case files([URL])
+  /// Words only, when the owner asked for them without their style.
+  case plain(String)
+}
+
+/// Everything a text block reports. Offsets are UTF-16 and refer to the text as of the last `changed`.
+nonisolated enum BlockTextEvent {
+  /// After each change, never while an input method is still composing.
+  case changed(RichText, selection: Range<Int>)
+  case selected(Range<Int>)
+  case focused
+  case blurred
+  case returned(Range<Int>)
+  case backspaceAtStart
+  case deleteAtEnd
+  case tab(backward: Bool)
+  case escape
+  case leaveUp(x: CGFloat)
+  case leaveDown(x: CGFloat)
+  case leaveBackward
+  case leaveForward
+  /// Command-A when everything in the block is selected already.
+  case selectAll
+  case command(EditorCommand)
+  case restyle(Range<Int>, InlineStyleChange)
+  case paste(PastedContent, replacing: Range<Int>)
+  /// A command chosen from the slash menu, by its stable id; the range holds the slash and what was typed after it.
+  case slash(String, trigger: Range<Int>)
+  case mention(InlineTarget, label: String, trigger: Range<Int>)
+  case open(InlineTarget)
+}
+
+/// One change to the style of a range, or of what is typed next when the range is empty.
+nonisolated enum InlineStyleChange: Hashable {
+  case toggle(TextMarks)
+  case color(FolioColor?)
+  case highlight(FolioColor?)
+  case link(InlineTarget?)
+}
+
+/// The page's undo, handed to every text view so that the Edit menu, shake and the three-finger gestures act on the page and not on one block.
+struct BlockTextUndo {
+  let canUndo: () -> Bool
+  let canRedo: () -> Bool
+  let undo: () -> Void
+  let redo: () -> Void
+}

@@ -33,6 +33,7 @@ run = [
   "swift test --package-path Packages/NovelForgeKit",
   "swift test --package-path Packages/AccrueKit",
   "swift test --package-path Packages/ReaderKit",
+  "swift test --package-path Packages/FolioKit",
   "swift test --package-path Scripts/UITestReport",
   "bun test Scripts/catalog",
 ]
@@ -98,7 +99,7 @@ run = "bun Packages/ReaderKit/Fixtures/catalog/generate.ts"
 
 [tasks.clean]
 description = "Remove generated projects and build artifacts"
-run = "tuist clean && rm -rf Derived Packages/ShadowKit/.build Packages/NovelForgeKit/.build Packages/AccrueKit/.build Packages/ReaderKit/.build Scripts/UITestReport/.build"
+run = "tuist clean && rm -rf Derived Packages/ShadowKit/.build Packages/NovelForgeKit/.build Packages/AccrueKit/.build Packages/ReaderKit/.build Packages/FolioKit/.build Scripts/UITestReport/.build"
 
 [tasks.uitest]
 description = "Run an app's UI-test flows on the iPhone 17 simulator and this Mac and build the review report (see --help)"

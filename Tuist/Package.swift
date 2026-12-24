@@ -9,7 +9,7 @@ import PackageDescription
   let libraryTargets = [
     "ShadowCore", "ShadowNetworking", "ShadowKeychain", "ShadowStore", "ShadowSync", "ShadowSyncS3", "ShadowSyncOneDrive", "ShadowSyncGoogleDrive", "ShadowSyncCloudKit",
     "ShadowSyncRuntime", "ShadowText", "ShadowAI", "ShadowJobs", "ShadowReading",
-    "ShadowDesignSystem", "ShadowAppShell", "ShadowTestSupport", "ShadowUITesting", "NovelForgeCore", "AccrueCore", "ReaderCore",
+    "ShadowDesignSystem", "ShadowAppShell", "ShadowTestSupport", "ShadowUITesting", "NovelForgeCore", "AccrueCore", "ReaderCore", "FolioCore",
   ]
 
   let targetSettings: [String: SettingsDictionary] = ["NovelForgeCore": .novelForgeCore, "ShadowUITesting": .uiTesting]
@@ -33,5 +33,6 @@ let package = Package(
     .package(path: "../Packages/NovelForgeKit"),
     .package(path: "../Packages/AccrueKit"),
     .package(path: "../Packages/ReaderKit"),
+    .package(path: "../Packages/FolioKit"),
   ]
 )

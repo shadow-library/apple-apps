@@ -1,0 +1,77 @@
+import FolioCore
+import Foundation
+import ShadowAppShell
+import ShadowDesignSystem
+import SwiftUI
+
+@main
+struct FolioApp: App {
+  static let mainWindow = "workspace"
+  static let pageWindow = "page"
+
+  #if os(macOS)
+    @NSApplicationDelegateAdaptor(FolioAppDelegate.self) private var delegate
+  #else
+    @UIApplicationDelegateAdaptor(FolioAppDelegate.self) private var delegate
+  #endif
+  @Environment(\.scenePhase) private var scenePhase
+
+  init() {
+    #if DEBUG
+      UITestMode.validateLaunch()
+      FolioUITestMode.validateScenario()
+      UITestMode.current?.applyLaunchSettings()
+    #endif
+    #if os(macOS)
+      NSWindow.allowsAutomaticWindowTabbing = false
+    #endif
+  }
+
+  var body: some Scene {
+    WindowGroup(id: Self.mainWindow) {
+      root(opening: nil)
+        #if os(macOS)
+          .frame(minWidth: 820, minHeight: 560)
+          .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+        #endif
+    }
+    .onChange(of: scenePhase, initial: true) { _, phase in
+      Task {
+        if phase != .active { await UnsavedWork.shared.flushBeforeSuspending() }
+        await delegate.sync.phaseChanged(phase)
+      }
+    }
+    .commands { FolioCommands() }
+
+    WindowGroup(id: Self.pageWindow, for: FolioPlace.self) { $place in
+      root(opening: place ?? .home)
+        #if os(macOS)
+          .frame(minWidth: 480, minHeight: 400)
+        #endif
+    }
+    #if os(macOS)
+      .defaultSize(width: 760, height: 820)
+    #endif
+
+    #if os(macOS)
+      Settings {
+        FolioSettingsScene(vault: delegate.vault, holder: delegate.holder, sync: delegate.sync, tabs: delegate.settingsTabs)
+          .environment(delegate.settingsTabs)
+          .environment(delegate.sync)
+          .appDefaults(.folio)
+          .uiTestPresentation()
+      }
+      .windowResizability(.contentMinSize)
+    #endif
+  }
+
+  private func root(opening place: FolioPlace?) -> some View {
+    FolioRootView(vault: delegate.vault, holder: delegate.holder, sync: delegate.sync, incoming: delegate.incoming, place: place)
+      .environment(delegate.sync)
+      .environment(delegate.settingsTabs)
+      .task(id: delegate.vault.opened.map { ObjectIdentifier($0.store) }) { await delegate.workspaceOpened() }
+      .shadowTheme()
+      .appDefaults(.folio)
+      .uiTestPresentation()
+  }
+}

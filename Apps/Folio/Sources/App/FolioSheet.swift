@@ -1,0 +1,47 @@
+import FolioCore
+import Foundation
+import SwiftUI
+
+/// What the export sheet is asked for.
+nonisolated enum ExportScope: Hashable {
+  case pages([PageID])
+  case workspace
+}
+
+/// Every sheet that more than one area asks for; an area shows its own small sheets itself.
+nonisolated enum FolioSheet: Identifiable, Hashable {
+  case newPage(PageContainer)
+  case templatePicker(TemplateTarget)
+  case move([PageID])
+  case tags(PageID)
+  case importFiles([URL])
+  case export(ExportScope)
+  case history(PageID)
+  case conflicts(PageID)
+
+  var id: Self { self }
+}
+
+/// Where what a template makes goes.
+nonisolated enum TemplateTarget: Hashable {
+  case newPage(PageContainer)
+  /// Into a page's blocks, after a block or, without one, at the end.
+  case blocks(PageID, after: BlockID?)
+}
+
+struct FolioSheetView: View {
+  let sheet: FolioSheet
+
+  var body: some View {
+    switch sheet {
+    case .newPage(let container): NewPageSheet(container: container)
+    case .templatePicker(let target): TemplatePickerSheet(target: target)
+    case .move(let pages): MovePagesSheet(pages: pages)
+    case .tags(let page): PageTagsSheet(page: page)
+    case .importFiles(let files): ImportSheet(files: files)
+    case .export(let scope): ExportSheet(scope: scope)
+    case .history(let page): HistorySheet(page: page)
+    case .conflicts(let page): PageConflictsSheet(page: page)
+    }
+  }
+}

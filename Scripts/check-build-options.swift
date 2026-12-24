@@ -2,6 +2,7 @@ import Foundation
 
 let optionKeys = [
   "TUIST_DEVELOPMENT_TEAM", "TUIST_UNRESTRICTED", "TUIST_USES_NON_EXEMPT_ENCRYPTION", "TUIST_MARKETING_VERSION", "TUIST_BUILD_NUMBER", "TUIST_ACCRUE_BANK_MESSAGES",
+  "TUIST_FOLIO_ONE_DRIVE_CLIENT_ID", "TUIST_FOLIO_GOOGLE_DRIVE_CLIENT_ID",
 ]
 
 enum Manifest: String {
@@ -111,6 +112,7 @@ let apps = [
   App(name: "NovelForge", displayName: "Novel Forge", category: "public.app-category.productivity", pushes: true, accentColor: true),
   App(name: "Accrue", displayName: "Shadow Accrue", category: "public.app-category.finance", pushes: true, accentColor: true),
   App(name: "Reader", displayName: "Shadow Reader", category: "public.app-category.books", pushes: true, accentColor: true),
+  App(name: "Folio", displayName: "Shadow Folio", category: "public.app-category.productivity", pushes: true, accentColor: true),
   App(name: "Catalog", displayName: "Catalog", category: nil, pushes: false, accentColor: true, separatesDevelopment: false),
 ]
 
@@ -299,7 +301,7 @@ for (label, environment) in [("unset", [String: String]()), ("0", ["TUIST_UNREST
   }
 }
 
-for app in ["Accrue", "NovelForge", "Reader", "Catalog"] {
+for app in ["Accrue", "NovelForge", "Reader", "Folio", "Catalog"] {
   for value in ["", "0", "1"] {
     let environment = value.isEmpty ? [:] : ["TUIST_ACCRUE_BANK_MESSAGES": value]
     guard let project = checker.load(.project, at: "Apps/\(app)", environment) else { continue }
@@ -314,6 +316,16 @@ for app in ["Accrue", "NovelForge", "Reader", "Catalog"] {
   }
 }
 
+for (label, environment, expected) in [
+  ("unset", [String: String](), nil as [String: String]?),
+  ("OneDrive only", ["TUIST_FOLIO_ONE_DRIVE_CLIENT_ID": "11111111-2222-3333-4444-555555555555"], ["OneDrive": "11111111-2222-3333-4444-555555555555"]),
+  ("Google Drive only", ["TUIST_FOLIO_GOOGLE_DRIVE_CLIENT_ID": "1-a.apps.googleusercontent.com"], ["GoogleDrive": "1-a.apps.googleusercontent.com"]),
+] {
+  guard let folio = checker.load(.project, at: "Apps/Folio", environment) else { continue }
+  let clients = folio["targets"][0]["infoPlist"]["extendingDefault"]["with"]["ShadowCloudClients"].value as? [String: String]
+  checker.expect(clients == expected, "Folio ShadowCloudClients (\(label)): expected \(expected ?? [:]), found \(clients ?? [:])")
+}
+
 let malformed: [(Manifest, String, [String: String])] = [
   (.package, "Tuist", ["TUIST_UNRESTRICTED": "yes"]),
   (.project, "Apps/Accrue", ["TUIST_ACCRUE_BANK_MESSAGES": "yes"]),
@@ -322,6 +334,7 @@ let malformed: [(Manifest, String, [String: String])] = [
   (.project, "Apps/NovelForge", ["TUIST_MARKETING_VERSION": "1..2"]),
   (.project, "Apps/NovelForge", ["TUIST_MARKETING_VERSION": "v1"]),
   (.project, "Apps/NovelForge", ["TUIST_BUILD_NUMBER": "1a"]),
+  (.project, "Apps/Folio", ["TUIST_FOLIO_ONE_DRIVE_CLIENT_ID": "not/an_id"]),
 ]
 for (manifest, path, environment) in malformed {
   checker.expect(checker.dump(manifest, at: path, environment) == nil, "\(path) loaded with \(environment) instead of stopping generation")

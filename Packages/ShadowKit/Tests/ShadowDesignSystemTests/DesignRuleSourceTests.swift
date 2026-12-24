@@ -62,7 +62,7 @@ struct DesignRuleSourceTests {
 
   private static func shippedSources() throws -> [Source] {
     var all = try sources(under: "Packages/ShadowKit/Sources/ShadowDesignSystem") + sources(under: "Packages/ShadowKit/Sources/ShadowAppShell")
-    for app in ["Accrue", "NovelForge"] { all += try sources(under: "Apps/\(app)/Sources") }
+    for app in ["Accrue", "Folio", "NovelForge"] { all += try sources(under: "Apps/\(app)/Sources") }
     return all
   }
 

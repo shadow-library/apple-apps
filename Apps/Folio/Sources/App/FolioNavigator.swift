@@ -1,0 +1,191 @@
+import FolioCore
+import Observation
+
+nonisolated enum FolioLayout {
+  case tabs, columns
+}
+
+/// Where a window is, kept across layouts: the sidebar's choice with the pages opened from it above it, and each tab's stack. A layout change carries the
+/// place over, so an iPad resize shows the same page.
+@MainActor
+@Observable
+final class FolioNavigator {
+  private(set) var root = FolioPlace.home
+  var path: [FolioPlace] = []
+  var tab = FolioTab.workspace
+  var paths: [FolioTab: [FolioPlace]] = [:]
+  var sheet: FolioSheet?
+  var isPaletteShown = false
+  /// The block a page scrolls to and marks once it shows, as after a search or a link to a block.
+  private(set) var focus: BlockFocus?
+  private var pending: PendingPath?
+  private var past: [Visit] = []
+  private var future: [Visit] = []
+
+  /// Nil until the window first reads its size class, which places nothing.
+  var layout: FolioLayout? {
+    didSet {
+      guard let layout, let oldValue, layout != oldValue else { return }
+      pending = nil
+      switch layout {
+      case .tabs: enterTabs()
+      case .columns: enterColumns()
+      }
+    }
+  }
+
+  init(layout: FolioLayout? = nil) {
+    self.layout = layout
+  }
+
+  /// What the window shows now.
+  var place: FolioPlace {
+    guard layout == .tabs else { return path.last ?? root }
+    return paths[tab]?.last ?? tab.root
+  }
+
+  var page: PageID? { place.page }
+
+  /// Goes to a place from the sidebar, a menu or a notification: nothing is left above it.
+  func open(_ place: FolioPlace, focus block: BlockID? = nil) {
+    remember()
+    setFocus(place, block)
+    guard layout == .tabs else {
+      pending = nil
+      root = place
+      path = []
+      return
+    }
+    tab = FolioTab(of: place)
+    paths[tab] = place == tab.root ? [] : [place]
+  }
+
+  /// Follows a link from the place on screen, which Back returns to.
+  func push(_ place: FolioPlace, focus block: BlockID? = nil) {
+    setFocus(place, block)
+    guard place != self.place else { return }
+    remember()
+    guard layout == .tabs else { return path.append(place) }
+    paths[tab, default: []].append(place)
+  }
+
+  /// A tab chosen again goes back to its root.
+  func choose(tab chosen: FolioTab) {
+    guard chosen == tab else {
+      tab = chosen
+      return
+    }
+    paths[chosen] = []
+  }
+
+  /// Leaves a page that has gone, in every stack that holds it.
+  func forget(_ page: PageID) {
+    path.removeAll { $0.page == page }
+    for tab in paths.keys { paths[tab]?.removeAll { $0.page == page } }
+    if root.page == page {
+      root = path.isEmpty ? .home : path.removeFirst()
+    }
+    past.removeAll { $0.names(page) }
+    future.removeAll { $0.names(page) }
+  }
+
+  func takeFocus(on page: PageID) -> BlockID? {
+    guard let focus, focus.page == page else { return nil }
+    self.focus = nil
+    return focus.block
+  }
+
+  var canGoBack: Bool { !past.isEmpty }
+  var canGoForward: Bool { !future.isEmpty }
+
+  func goBack() {
+    guard let visit = past.popLast() else { return }
+    future.append(current)
+    show(visit)
+  }
+
+  func goForward() {
+    guard let visit = future.popLast() else { return }
+    past.append(current)
+    show(visit)
+  }
+
+  /// A split view's detail stack drops what is pushed before its new root is on screen, so the root asks for its pages once it shows.
+  func consumePending(for place: FolioPlace) {
+    guard let pending, pending.root == place, root == place else { return }
+    self.pending = nil
+    path = pending.path
+  }
+
+  func restore(root: FolioPlace, path: [FolioPlace]) {
+    show(Visit(root: root, path: path))
+  }
+
+  var visit: Visit { current }
+
+  private var current: Visit {
+    guard layout == .tabs else { return Visit(root: root, path: path) }
+    let stack = paths[tab] ?? []
+    return Visit(root: tab.root, path: stack)
+  }
+
+  private func remember() {
+    let visit = current
+    if past.last != visit { past.append(visit) }
+    if past.count > Self.remembered { past.removeFirst(past.count - Self.remembered) }
+    future = []
+  }
+
+  private func show(_ visit: Visit) {
+    guard layout == .tabs else {
+      if root == visit.root {
+        path = visit.path
+      } else {
+        root = visit.root
+        path = []
+        pending = visit.path.isEmpty ? nil : PendingPath(root: visit.root, path: visit.path)
+      }
+      return
+    }
+    tab = FolioTab(of: visit.root)
+    paths[tab] = (visit.root == tab.root ? [] : [visit.root]) + visit.path
+  }
+
+  private func setFocus(_ place: FolioPlace, _ block: BlockID?) {
+    focus =
+      if let page = place.page, let block { BlockFocus(page: page, block: block) } else { nil }
+  }
+
+  private func enterTabs() {
+    tab = FolioTab(of: root)
+    paths[tab] = (root == tab.root ? [] : [root]) + path
+  }
+
+  private func enterColumns() {
+    let stack = paths[tab] ?? []
+    root = tab.root
+    path = stack
+    guard tab == .workspace, let first = stack.first else { return }
+    root = first
+    path = Array(stack.dropFirst())
+  }
+
+  private static let remembered = 100
+
+  struct Visit: Equatable {
+    let root: FolioPlace
+    let path: [FolioPlace]
+
+    func names(_ page: PageID) -> Bool { root.page == page || path.contains { $0.page == page } }
+  }
+
+  struct BlockFocus: Equatable {
+    let page: PageID
+    let block: BlockID
+  }
+
+  private struct PendingPath {
+    let root: FolioPlace
+    let path: [FolioPlace]
+  }
+}

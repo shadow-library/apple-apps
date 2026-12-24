@@ -1,0 +1,29 @@
+{
+  "configurations" : [
+    {
+      "id" : "6D1F3C52-8B0E-4A57-9C21-3E7A5B94D0F8",
+      "name" : "Default",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "language" : "en",
+    "preferredScreenCaptureFormat" : "screenRecording",
+    "region" : "US",
+    "systemAttachmentLifetime" : "keepAlways",
+    "uiTestingScreenshotsLifetime" : "keepAlways",
+    "userAttachmentLifetime" : "keepAlways"
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:Folio.xcodeproj",
+        "identifier" : "000000000000000000000000",
+        "name" : "FolioUITests"
+      }
+    }
+  ],
+  "version" : 1
+}
