@@ -68,12 +68,19 @@ public struct BlockTree: Sendable {
   /// The version each text was read with, for telling an edit made beside it from one made after it.
   public private(set) var versions: [BlockID: TextVersion]
   private var children: [BlockID?: [BlockID]]
+  /// The roots whose own place cannot be used, in the order they are shown after the others. They keep the rank they are stored under until they are moved or
+  /// something is put after them.
+  private var strays: [BlockID]
+  /// The rank and turn of every block that was one of the strays, which it is again once an undo gives it that rank back.
+  private var origins: [BlockID: (rank: Rank, turn: Int)]
 
   public init(_ page: PageID) {
     self.page = page
     placed = [:]
     versions = [:]
     children = [:]
+    strays = []
+    origins = [:]
   }
 
   public init(_ page: PageID, _ branches: [BlockBranch]) {
@@ -156,9 +163,11 @@ public struct BlockTree: Sendable {
   public mutating func move(_ ids: [BlockID], to position: BlockPosition) {
     let moved = ids.filter { id in placed[id] != nil && position.parent.map { $0 != id && !isInside($0, id) } ?? true }
     guard !moved.isEmpty else { return }
-    let before = children(of: position.parent).prefix(max(position.index, 0)).count { moved.contains($0) }
+    let chosen = Set(moved)
+    let before = children(of: position.parent).prefix(max(position.index, 0)).count(where: chosen.contains)
     let entries = moved.compactMap { placed[$0] }
-    for id in moved { detach(id) }
+    for parent in Set(entries.map(\.parent)) { children[parent]?.removeAll(where: chosen.contains) }
+    strays.removeAll(where: chosen.contains)
     let target = BlockPosition(parent: position.parent, index: position.index - before)
     place(moved, at: target) { index, rank in PlacedBlock(entries[index].block, parent: position.parent, rank: rank) }
   }
@@ -167,7 +176,8 @@ public struct BlockTree: Sendable {
   public mutating func remove(_ id: BlockID) {
     guard placed[id] != nil else { return }
     let removed = subtree(of: id)
-    detach(id)
+    if let entry = placed[id] { children[entry.parent]?.removeAll { $0 == id } }
+    strays.removeAll { $0 == id }
     for id in removed {
       placed[id] = nil
       children[id] = nil
@@ -176,48 +186,74 @@ public struct BlockTree: Sendable {
 
   /// Puts each entry in the place of the block with its id, nil taking the block out.
   mutating func replace(_ entries: [BlockID: PlacedBlock?]) {
+    strays.removeAll { id in entries[id].map { $0.map { $0.parent != placed[id]?.parent || $0.rank != placed[id]?.rank } ?? false } ?? false }
     for (id, entry) in entries { placed[id] = entry }
+    let known = Set(strays)
+    let returning = origins.isEmpty ? [] : entries.keys.filter { id in !known.contains(id) && placed[id]?.parent == nil && placed[id]?.rank == origins[id]?.rank }
+    if !returning.isEmpty { strays = (strays + returning).sorted { origins[$0]?.turn ?? 0 < origins[$1]?.turn ?? 0 } }
     arrange()
   }
 
   mutating func setVersions(_ versions: [BlockID: TextVersion]) { self.versions = versions }
 
-  private mutating func detach(_ id: BlockID) {
-    guard let entry = placed[id] else { return }
-    children[entry.parent]?.removeAll { $0 == id }
-  }
-
   @discardableResult
   private mutating func place(_ ids: [BlockID], at position: BlockPosition, _ entry: (Int, Rank) -> PlacedBlock) -> [BlockID] {
     var siblings = children(of: position.parent)
     let index = min(max(position.index, 0), siblings.count)
-    let plan = RankPlan(inserting: ids.count, at: index, in: siblings.compactMap { id in placed[id].map { (id: id, rank: $0.rank) } })
-    for (offset, id) in ids.enumerated() { placed[id] = entry(offset, plan.inserted[offset]) }
+    if position.parent == nil { settleStrays(before: index) }
+    let ranked = position.parent == nil ? siblings.dropLast(strays.count) : siblings[...]
+    // A stray needs another rank than the one it is stored under, or nothing would be written for it.
+    let taken = position.parent == nil ? ids.map { origins[$0]?.rank } : []
+    let plan = RankPlan(inserting: ids.count + taken.count { $0 != nil }, at: index, in: ranked.compactMap { id in placed[id].map { (id: id, rank: $0.rank) } })
+    var ranks = plan.inserted[...]
+    for (offset, id) in ids.enumerated() {
+      if let rank = taken.isEmpty ? nil : taken[offset], ranks.first == rank { ranks.removeFirst() }
+      placed[id] = entry(offset, ranks.removeFirst())
+    }
     for (id, rank) in plan.shifted { placed[id]?.rank = rank }
     siblings.insert(contentsOf: ids, at: index)
     children[position.parent] = siblings
     return ids
   }
 
+  /// Gives the strays before an index the place they are shown at, so that what is put after them stays there.
+  private mutating func settleStrays(before index: Int) {
+    let ordered = roots.dropLast(strays.count)
+    let settled = strays.prefix(max(index - ordered.count, 0))
+    let last = (settled + ordered.suffix(1)).compactMap { placed[$0]?.rank }.max()
+    let ranks = Rank.between(last, nil, count: settled.count) ?? []
+    guard !settled.isEmpty, ranks.count == settled.count else { return }
+    for (id, rank) in zip(settled, ranks) { placed[id]?.rank = rank }
+    strays.removeFirst(settled.count)
+  }
+
   private mutating func arrange() {
+    strays.removeAll { id in placed[id].map { $0.parent != nil } ?? true }
+    let known = Set(strays)
     var groups = [BlockID?: [BlockID]]()
-    for (id, entry) in placed { groups[entry.parent.flatMap { placed[$0] == nil ? nil : $0 }, default: []].append(id) }
-    let lost = Set(placed.filter { entry in entry.value.parent.map { placed[$0] == nil } ?? false }.keys)
+    var lost = [BlockID]()
+    for (id, entry) in placed where !known.contains(id) {
+      if let parent = entry.parent, placed[parent] == nil { lost.append(id) } else { groups[entry.parent, default: []].append(id) }
+    }
     let order = placed.mapValues(\.rank)
     let precedes: (BlockID, BlockID) -> Bool = { first, second in
       guard let left = order[first], let right = order[second], left != right else { return first < second }
       return left < right
     }
-    for key in groups.keys { groups[key]?.sort { lost.contains($0) == lost.contains($1) ? precedes($0, $1) : lost.contains($1) } }
+    for key in groups.keys { groups[key]?.sort(by: precedes) }
+    strays += lost.sorted(by: precedes)
+    for id in lost { placed[id]?.parent = nil }
+    if !strays.isEmpty { groups[nil, default: []] += strays }
     children = groups
     var reached = Set(ordered)
     while reached.count < placed.count, let start = placed.keys.filter({ !reached.contains($0) }).min() {
       if let parent = placed[start]?.parent { children[parent]?.removeAll { $0 == start } }
       children[nil, default: []].append(start)
+      strays.append(start)
       placed[start]?.parent = nil
       reached.formUnion(subtree(of: start))
     }
-    for id in lost { placed[id]?.parent = nil }
+    for id in strays where origins[id] == nil { origins[id] = placed[id].map { ($0.rank, origins.count) } }
   }
 }
 
