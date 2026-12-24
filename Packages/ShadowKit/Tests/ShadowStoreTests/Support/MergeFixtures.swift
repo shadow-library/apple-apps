@@ -1,7 +1,8 @@
 import Foundation
 import ShadowCore
-import ShadowStore
 import ShadowTestSupport
+
+@testable import ShadowStore
 
 func must<Value>(_ value: Value?, _ what: String) -> Value {
   guard let value else { preconditionFailure("invalid fixture: \(what)") }
@@ -176,7 +177,8 @@ struct ChangeFactory {
       default: (Fixture.draft, generator.pick(from: Fixture.draftKeys))
       }
     let clock = clock(&generator)
-    return Fixture.change(.purge, kind, key, clock: clock, id: Fixture.uuid(&generator))
+    let seen = generator.chance(0.5) ? PurgeSight(recentClocks.prefix(generator.int(in: 0...3))).fields : [:]
+    return Fixture.change(.purge, kind, key, clock: clock, fields: seen, id: Fixture.uuid(&generator))
   }
 
   mutating func foreign(_ generator: inout SeededGenerator) -> ChangeRecord {

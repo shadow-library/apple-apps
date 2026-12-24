@@ -128,6 +128,7 @@ extension EntityState {
         })
     case .purged(let state):
       members["clock"] = .string(state.clock.description)
+      members["seen"] = state.sight?.json
     }
     return .object(members)
   }
@@ -151,8 +152,11 @@ extension EntityState {
       guard !state.isEmpty, state.namedRevisions.isSubset(of: revisions.keys) else { return nil }
       self = .revisioned(state)
     case "purged":
-      guard let members = LineMembers(value, ["clock", "entity", "key", "type"]), let clock = members.clock("clock") else { return nil }
-      self = .purged(PurgedState(clock: clock))
+      let seen = value["seen"]
+      guard let members = LineMembers(value, ["clock", "entity", "key", "type"] + (seen == nil ? [] : ["seen"])), let clock = members.clock("clock") else { return nil }
+      let sight = seen.flatMap(PurgeSight.init(json:))
+      guard (sight == nil) == (seen == nil) else { return nil }
+      self = .purged(PurgedState(clock: clock, sight: sight))
     default:
       return nil
     }

@@ -52,9 +52,11 @@ extension VaultStore {
       if let limit, let highest, highest > limit { throw StoreError.clockAhead(highest) }
       let routine = MergeRoutine(registry: self.registry)
       var touched = TouchedRefs()
+      var purges = [EntityRef: RemotePurge]()
       for line in parsed {
         switch line {
         case .record(let record):
+          if self.settlement.reconciler != nil, let purge = try routine.remotePurge(by: record, in: db) { purges[record.ref] = purge }
           for scope in scopes {
             if try routine.apply(record, scope: scope, in: db) { touched.insert(record.ref, scope: scope) }
           }
@@ -63,7 +65,7 @@ extension VaultStore {
         }
       }
       if let highest { try KernelRow.observe(highest, ownReplica: row.replica, in: db) }
-      let refs = try self.settlement.settle(touched, origin: .remote, in: db)
+      let refs = try self.settlement.settle(touched, purges: purges, in: db)
       try body(db)
       return refs
     }

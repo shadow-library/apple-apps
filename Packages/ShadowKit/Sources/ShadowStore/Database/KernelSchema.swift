@@ -5,12 +5,13 @@ import ShadowCore
 enum KernelSchema {
   static let migrationIdentifier = "com.shadow.library.shadowstore.kernel.1"
   static let relayMigrationIdentifier = "com.shadow.library.shadowstore.kernel.2"
+  static let sightMigrationIdentifier = "com.shadow.library.shadowstore.kernel.3"
   static let entityTables = ["field_state", "appended_item", "revision", "tombstone", "foreign_record"]
   static let stateTables = entityTables + ["opaque_line"]
   static let changeLogTable = "change_log"
 
   static func migrator(_ extra: [StoreMigration]) throws(StoreError) -> DatabaseMigrator {
-    var seen = [migrationIdentifier, relayMigrationIdentifier]
+    var seen = [migrationIdentifier, relayMigrationIdentifier, sightMigrationIdentifier]
     for migration in extra {
       // GRDB keys migrations by Swift String and traps on a duplicate, so uniqueness is checked under the same equality first.
       guard !seen.contains(migration.identifier) else { throw .duplicateMigration(migration.identifier) }
@@ -19,6 +20,7 @@ enum KernelSchema {
     var migrator = DatabaseMigrator()
     migrator.registerMigration(migrationIdentifier, migrate: create)
     migrator.registerMigration(relayMigrationIdentifier, migrate: addRelay)
+    migrator.registerMigration(sightMigrationIdentifier, migrate: addSight)
     for migration in extra { migrator.registerMigration(migration.identifier, migrate: migration.migrate) }
     return migrator
   }
@@ -72,6 +74,11 @@ enum KernelSchema {
   /// A relayed row carries another write's record unchanged, or one written with a `WriteStamp`, so a rebuild never re-stamps it and the clock check never weighs it.
   private static func addRelay(_ db: Database) throws {
     try db.execute(sql: "ALTER TABLE change_log ADD COLUMN relayed INTEGER NOT NULL DEFAULT 0 CHECK (relayed IN (0, 1))")
+  }
+
+  /// What a purge says its device had seen, so that one read from a base says so too.
+  private static func addSight(_ db: Database) throws {
+    try db.execute(sql: "ALTER TABLE tombstone ADD COLUMN seen BLOB")
   }
 
   static func clear(_ scope: StateScope, in db: Database) throws {

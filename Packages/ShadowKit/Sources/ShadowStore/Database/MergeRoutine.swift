@@ -38,19 +38,20 @@ private struct EntityRows {
   private var entity: StatementArguments { [scope.rawValue, ref.kind.rawValue, ref.key.rawValue] }
 
   func tombstone() throws -> PurgedState? {
-    guard let row = try db.storeFetchOne("SELECT clock FROM tombstone WHERE scope = ? AND kind = ? AND key = ?", entity) else { return nil }
-    return PurgedState(clock: try Stored.clock(row.stored("clock")))
+    guard let row = try db.storeFetchOne("SELECT clock, seen FROM tombstone WHERE scope = ? AND kind = ? AND key = ?", entity) else { return nil }
+    return try Stored.purge(row)
   }
 
   func purge(_ purge: PurgedState, joining existing: PurgedState?) throws {
     guard let existing else {
-      try db.storeExecute("INSERT INTO tombstone (scope, kind, key, clock) VALUES (?, ?, ?, ?)", entity + [purge.clock.description])
+      try db.storeExecute("INSERT INTO tombstone (scope, kind, key, clock, seen) VALUES (?, ?, ?, ?, ?)", entity + [purge.clock.description, Stored.sight(purge)])
       for table in ["field_state", "appended_item", "revision"] { try db.storeExecute("DELETE FROM \(table) WHERE scope = ? AND kind = ? AND key = ?", entity) }
       try dropForeign()
       return
     }
-    guard case .purged(let joined) = EntityState.purged(existing).joined(with: .purged(purge)), joined != existing else { return }
-    try db.storeExecute("UPDATE tombstone SET clock = ? WHERE scope = ? AND kind = ? AND key = ?", [joined.clock.description] + entity)
+    let joined = existing.joined(with: purge)
+    guard joined != existing else { return }
+    try db.storeExecute("UPDATE tombstone SET clock = ?, seen = ? WHERE scope = ? AND kind = ? AND key = ?", [joined.clock.description, Stored.sight(joined)] + entity)
   }
 
   func write(_ state: EntityState) throws {

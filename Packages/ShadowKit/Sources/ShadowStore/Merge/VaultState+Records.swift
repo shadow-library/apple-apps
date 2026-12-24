@@ -16,7 +16,7 @@ extension EntityState {
     case .appended(let state):
       return [.synthesised(.append, ref, clock: state.clock, schema: schema, fields: state.item)]
     case .purged(let state):
-      return [.synthesised(.purge, ref, clock: state.clock, schema: schema, fields: [:])]
+      return [.synthesised(.purge, ref, clock: state.clock, schema: schema, fields: state.sight?.fields ?? [:])]
     case .revisioned(let state):
       return Self.sets(state.fields, ref, schema) + state.revisions.sorted { $0.key < $1.key }.flatMap { id, item in Self.revises(id, item, state, ref, schema) }
     }
