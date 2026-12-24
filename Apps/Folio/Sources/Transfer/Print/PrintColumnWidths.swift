@@ -24,9 +24,31 @@ nonisolated enum PrintColumnWidths {
     return wishes.map { min($0, limit) }
   }
 
+  private static let smallestScale: CGFloat = 0.68
+
+  /// Which columns stand beside one another. A table with more of them than can be read on the sheet goes on below itself, where its first column comes again to say
+  /// which row is which.
+  static func bands(_ wishes: [CGFloat], enough: CGFloat, in width: CGFloat) -> [[Int]] {
+    let needs = wishes.map { min($0, enough) * smallestScale }
+    guard needs.count > 2, needs.reduce(0, +) > width else { return [Array(wishes.indices)] }
+    var bands: [[Int]] = []
+    var band = [0]
+    var left = width - needs[0]
+    for index in needs.indices.dropFirst() {
+      if needs[index] > left, band.count > 1 {
+        bands.append(band)
+        band = [0]
+        left = width - needs[0]
+      }
+      band.append(index)
+      left -= needs[index]
+    }
+    return bands + [band]
+  }
+
   /// How much smaller the words of a crowded table are set, never below what can be read.
   static func scale(_ wishes: [CGFloat], enough: CGFloat, in width: CGFloat) -> CGFloat {
     let needed = wishes.reduce(0) { $0 + min($1, enough) }
-    return needed > width ? max(width / needed, 0.68) : 1
+    return needed > width ? max(width / needed, smallestScale) : 1
   }
 }
