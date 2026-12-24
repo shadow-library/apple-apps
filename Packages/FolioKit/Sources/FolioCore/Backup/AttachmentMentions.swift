@@ -74,7 +74,7 @@ extension ContentBundle {
 extension PageContent {
   fileprivate var attachmentHolders: [JSONValue] {
     [page.keptIcon.stored, page.keptCover.stored].compactMap(\.self) + blocks.placed.values.map(\.block.attributes.stored) + cells.values.map(\.stored)
-      + blocks.placed.values.flatMap { $0.block.text.spans.filter { !$0.style.rest.isEmpty }.map(\.stored) }
+      + blocks.placed.values.flatMap { $0.block.text.spans.filter { !$0.style.rest.isEmpty }.map(\.stored) } + blockRests.values.flatMap(\.stored)
   }
 
   fileprivate func replacing(_ blobs: [BlobID: BlobID]) -> PageContent {
@@ -89,6 +89,7 @@ extension PageContent {
         if isStyled { block.text = block.text.mappingStyles { style in style.rest = style.rest.mapping { $0.replacing(blobs) } } }
       }
     }
+    content.blockRests = blockRests.mapValues { rest in rest.mapping { $0.replacing(blobs) } }
     content.cells = cells.mapValues { $0.replacing(blobs) }
     return content
   }
