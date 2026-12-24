@@ -23,7 +23,7 @@ struct FolioWindow: View {
       }
     }
     .onChange(of: layout, initial: true) { _, layout in navigator.layout = layout }
-    .sheet(item: Bindable(navigator).sheet) { sheet in
+    .sheet(item: Bindable(navigator).sheet, onDismiss: takeFiles) { sheet in
       FolioSheetView(sheet: sheet).environment(services).environment(model).environment(navigator).shadowTheme()
     }
     .commandPalette(isPresented: Bindable(navigator).isPaletteShown)
@@ -42,12 +42,7 @@ struct FolioWindow: View {
     .environment(navigator)
     .focusedSceneValue(\.folioWindow, model)
     .diagnostics(.folio(services))
-    // Files that arrive over another sheet wait until it has gone.
-    .task(id: IncomingTurn(arrivals: incoming.arrivals, isFree: navigator.sheet == nil)) {
-      guard navigator.sheet == nil else { return }
-      let files = incoming.takeAll()
-      if !files.isEmpty { navigator.sheet = .importFiles(files) }
-    }
+    .task(id: incoming.arrivals) { takeFiles() }
     .onAppear { restore() }
     .onChange(of: navigator.place) { _, place in if self.place == nil { stored = place.text } }
     .onChange(of: scenePhase, initial: true) { _, phase in
@@ -59,15 +54,17 @@ struct FolioWindow: View {
 
   private var layout: FolioLayout { sizeClass == .compact ? .tabs : .columns }
 
+  /// Files that arrive over another sheet wait until it has gone.
+  private func takeFiles() {
+    guard model.navigator.sheet == nil else { return }
+    let files = incoming.takeAll()
+    if !files.isEmpty { model.navigator.sheet = .importFiles(files) }
+  }
+
   private func restore() {
     guard let place = place ?? stored.flatMap(FolioPlace.init(text:)) else { return }
     model.navigator.restore(root: place, path: [])
   }
-}
-
-private struct IncomingTurn: Equatable {
-  let arrivals: Int
-  let isFree: Bool
 }
 
 struct FolioTabShell: View {

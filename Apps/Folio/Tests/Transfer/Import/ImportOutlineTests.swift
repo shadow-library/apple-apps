@@ -1,6 +1,7 @@
 import FolioCore
 import Foundation
 import ShadowCore
+import ShadowSync
 import Testing
 
 @testable import Folio
@@ -16,7 +17,7 @@ struct ImportOutlineTests {
     }
     let folder = page("Folder", .folder)
     let one = page("One", in: .page(folder.id), icon: .emoji("🌿"))
-    let database = page("Database", .database, icon: .image(BlobID(hashing: Data([1]))))
+    let database = page("Database", .database, icon: .image(BlobID.random()))
     let row = page("Second row", in: .database(database.id))
     let last = page("Last")
     let pages = [

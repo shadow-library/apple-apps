@@ -9,6 +9,7 @@ struct ImportReview: View {
   let draft: ImportDraft
   @State private var isChoosingPlace = false
   @Environment(FolioServices.self) private var services
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     List {
@@ -116,10 +117,18 @@ struct ImportReview: View {
       Button {
         isChoosingPlace = true
       } label: {
+        let isStacked = typeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1)) : AnyLayout(HStackLayout(spacing: Spacing.space2))
         HStack(spacing: Spacing.space2) {
-          Text("Location", tableName: "Import").foregroundStyle(ShadowColor.textPrimary)
-          Spacer(minLength: Spacing.space2)
-          Text(verbatim: placeName).foregroundStyle(ShadowColor.textSecondary).lineLimit(2).truncationMode(.middle).multilineTextAlignment(.trailing)
+          layout {
+            Text("Location", tableName: "Import").foregroundStyle(ShadowColor.textPrimary)
+            Text(verbatim: placeName)
+              .foregroundStyle(ShadowColor.textSecondary)
+              .lineLimit(isStacked ? 4 : 2)
+              .truncationMode(.middle)
+              .multilineTextAlignment(isStacked ? .leading : .trailing)
+              .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .trailing)
+          }
           Image(systemName: "chevron.up.chevron.down").shadowFont(.caption).foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
         }
         .shadowFont(.body)

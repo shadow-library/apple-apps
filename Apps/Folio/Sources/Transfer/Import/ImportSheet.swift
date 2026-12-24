@@ -20,10 +20,7 @@ struct ImportSheet: View {
     .task { if model.phase == .choosing { model.read(files, in: services.workspace) } }
     .onChange(of: holdsWindow, initial: true) { _, holds in window.navigator.isSheetBusy = holds }
     .onChange(of: model.phase) { _, phase in announce(phase) }
-    .onDisappear {
-      model.close()
-      window.navigator.isSheetBusy = false
-    }
+    .onDisappear { model.close() }
   }
 
   /// A menu or a file that arrives must not put another sheet in the place of one that has something to lose.
@@ -133,6 +130,8 @@ struct ImportSheet: View {
   private func announce(_ phase: ImportModel.Phase) {
     let words: String? =
       switch phase {
+      case .review where model.failure != nil: model.failure?.headline
+      case .review where model.isNothingAdded: String(localized: "The import was stopped", table: "Import")
       case .review: model.draft.map { $0.isEmpty ? String(localized: "Nothing to import", table: "Import") : ImportWords.summary(of: $0.totals) }
       case .failed: model.failure?.headline
       case .done: String(localized: "Import complete", table: "Import")

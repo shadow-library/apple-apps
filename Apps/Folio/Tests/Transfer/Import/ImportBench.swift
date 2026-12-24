@@ -11,7 +11,7 @@ final class ImportBench {
 
   init() throws {
     workspace = FolioWorkspace(try FolioStore.openInMemory())
-    folder = FileManager.default.temporaryDirectory.appending(path: "folio-import-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
+    folder = FileManager.default.temporaryDirectory.appending(path: "import-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
   }
 
@@ -38,7 +38,7 @@ final class ImportBench {
     let writes = PageWrites(other)
     let page = try await writes.createPage(PageDraft(title: title)).page
     _ = try await writes.createPage(PageDraft(title: "Under it"), in: .page(page))
-    let template = try await TemplateWrites(other).create(from: page, named: "A template", including: TemplateParts())
+    let template = try await TemplateWrites(other).create(from: page, named: "A template", including: TemplateParts()).id
     let url = folder.appending(path: name, directoryHint: .notDirectory)
     _ = try await BundleArchive(other, appVersion: "1.0").save([page], templates: [template], to: url)
     return url

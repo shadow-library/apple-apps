@@ -97,7 +97,7 @@ struct ImportFoldedRow: View {
       withAnimation(.shadow(.fast)) { isOpen.toggle() }
     } label: {
       HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
-        Image(systemName: symbol).foregroundStyle(ShadowColor.textSecondary).frame(width: Spacing.space5).accessibilityHidden(true)
+        Image(systemName: symbol).foregroundStyle(ShadowColor.textSecondary).frame(minWidth: Spacing.space5).accessibilityHidden(true)
         VStack(alignment: .leading, spacing: Spacing.space05) {
           Text(verbatim: title).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
           Text(verbatim: detail).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)

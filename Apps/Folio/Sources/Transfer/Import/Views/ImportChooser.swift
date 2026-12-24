@@ -29,7 +29,7 @@ struct ImportChooser: View {
       } header: {
         ShadowSectionHeader(Text("What you can import", tableName: "Import"))
       } footer: {
-        Text("Nothing is added before you have seen what it is, and nothing leaves this device.", tableName: "Import")
+        Text("Nothing is added before you have seen what it is.", tableName: "Import")
       }
     }
     .shadowListStyle(.grouped)
@@ -87,7 +87,7 @@ struct ImportChooser: View {
 
   private func kind(_ systemImage: String, _ title: Text, _ detail: Text) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
-      Image(systemName: systemImage).foregroundStyle(ShadowColor.accentText).frame(width: Spacing.space6).accessibilityHidden(true)
+      Image(systemName: systemImage).foregroundStyle(ShadowColor.accentText).frame(minWidth: Spacing.space6).accessibilityHidden(true)
       VStack(alignment: .leading, spacing: Spacing.space05) {
         title.shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
         detail.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).fixedSize(horizontal: false, vertical: true)

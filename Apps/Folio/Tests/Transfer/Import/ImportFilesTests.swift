@@ -8,7 +8,7 @@ struct ImportFilesTests {
   @Test("should delete the copy of a dropped file with its folder once nobody needs it, and never the owner's own file")
   func shouldDeleteCopies() throws {
     let files = FileManager.default
-    let own = files.temporaryDirectory.appending(path: "folio-import-own-\(UUID().uuidString).md", directoryHint: .notDirectory)
+    let own = files.temporaryDirectory.appending(path: "import-own-\(UUID().uuidString).md", directoryHint: .notDirectory)
     let folder = files.temporaryDirectory.appending(path: "Dropped/\(UUID().uuidString)", directoryHint: .isDirectory)
     let dropped = folder.appending(path: "Dropped.md", directoryHint: .notDirectory)
     try files.createDirectory(at: folder, withIntermediateDirectories: true)
