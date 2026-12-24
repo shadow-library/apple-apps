@@ -38,6 +38,8 @@ final class ImportModel {
 
   private var files: ImportFiles?
   @ObservationIgnored private var work: Task<Void, Never>?
+  /// Which work the progress is of, since one that was cancelled may still have some to tell.
+  @ObservationIgnored private var turn = 0
   @ObservationIgnored private let hold: WakeHold
 
   init(hold: WakeHold = .system) {
@@ -176,12 +178,13 @@ final class ImportModel {
     guard canImport, let draft else { return }
     let title = folderTitle.trimmingCharacters(in: .whitespacesAndNewlines)
     let folder = isInFolder ? (title.isEmpty ? folderName : title) : nil
-    let sync = services.sync
+    let (sync, editors, parent) = (services.sync, services.editors, container.parent)
     let run = ImportRun(workspace: services.workspace, draft: draft, container: container, folder: folder) { blob in try? await AttachmentStore.fetch(blob, through: sync) }
     forgetTrouble()
     isStopping = false
     phase = .importing
     begin { model in
+      if let parent { await editors.flush(parent) }
       do {
         let result = try await model.measured { report in try await run.start(report) }
         model.result = result
@@ -217,6 +220,7 @@ final class ImportModel {
 
   private func begin(_ work: @escaping @MainActor (ImportModel) async -> Void) {
     self.work?.cancel()
+    turn += 1
     step = nil
     self.work = Task { [hold] in await hold.during { await work(self) } }
   }
@@ -224,8 +228,9 @@ final class ImportModel {
   /// Hands on how far the work is, as often as an eye can follow and no more.
   private func measured<Value: Sendable>(_ work: (@escaping ImportStepHandler) async throws -> Value) async throws -> Value {
     let (steps, feed) = AsyncStream.makeStream(of: ImportStep.self, bufferingPolicy: .bufferingNewest(1))
+    let turn = turn
     let watch = Task {
-      for await step in steps {
+      for await step in steps where turn == self.turn {
         self.step = step
         try? await Task.sleep(for: .milliseconds(80))
       }

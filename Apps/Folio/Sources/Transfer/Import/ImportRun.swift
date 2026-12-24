@@ -41,7 +41,9 @@ nonisolated struct ImportRun: Sendable {
       try await write(&result, progress)
       return result
     } catch {
-      throw ImportStopped(cause: error, leftSome: await !Self.takeBack(result, from: workspace))
+      // What the owner stopped fails in the store's words as often as in the importer's.
+      let cause: any Error = Task.isCancelled ? CancellationError() : error
+      throw ImportStopped(cause: cause, leftSome: await !Self.takeBack(result, from: workspace))
     }
   }
 

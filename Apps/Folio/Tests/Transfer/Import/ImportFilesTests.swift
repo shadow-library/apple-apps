@@ -29,4 +29,30 @@ struct ImportFilesTests {
     #expect(ImportFiles.copy(holding: URL.documentsDirectory.appending(path: "Mail.zip", directoryHint: .notDirectory)) == nil)
     #expect(ImportFiles.copy(holding: URL.documentsDirectory.appending(path: "Inbox/Folder/Mail.zip", directoryHint: .notDirectory)) == nil)
   }
+
+  @Test("should clear what a killed run left, and keep a file that was handed over today")
+  func shouldClearLeftovers() throws {
+    let files = FileManager.default
+    let folder = files.temporaryDirectory.appending(path: "import-leftovers-\(UUID().uuidString)", directoryHint: .isDirectory)
+    let dropped = folder.appending(path: "Dropped", directoryHint: .isDirectory)
+    let inbox = folder.appending(path: "Inbox", directoryHint: .isDirectory)
+    for url in [dropped, inbox] { try files.createDirectory(at: url, withIntermediateDirectories: true) }
+    defer { try? files.removeItem(at: folder) }
+    for url in [dropped.appending(path: "Dropped.md"), inbox.appending(path: "New.zip")] { try Data("Text".utf8).write(to: url) }
+    ImportFiles.clearLeftovers(dropped: dropped, inbox: inbox)
+    #expect(!files.fileExists(atPath: dropped.path(percentEncoded: false)))
+    #expect(try files.contentsOfDirectory(atPath: inbox.path(percentEncoded: false)) == ["New.zip"])
+    ImportFiles.clearLeftovers(dropped: dropped, inbox: inbox, now: .now.addingTimeInterval(2 * 86_400))
+    #expect(try files.contentsOfDirectory(atPath: inbox.path(percentEncoded: false)).isEmpty)
+  }
+
+  @Test("should wait for no file once the import was cancelled")
+  func shouldStopWaiting() async {
+    let held = ImportFiles([FileManager.default.temporaryDirectory.appending(path: "import-absent.md", directoryHint: .notDirectory)])
+    let work = Task {
+      withUnsafeCurrentTask { $0?.cancel() }
+      try await held.bringHere()
+    }
+    await #expect(throws: CancellationError.self) { try await work.value }
+  }
 }

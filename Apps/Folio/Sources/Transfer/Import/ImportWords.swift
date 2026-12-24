@@ -11,7 +11,7 @@ nonisolated enum ImportWords {
       asText: String(localized: "as text", table: "Import"))
   }
 
-  /// What there is of each kind, the largest first in the order people think of it; nil when there is nothing.
+  /// What there is of each kind, in the order people think of it.
   static func parts(of totals: ImportTotals) -> [String] {
     var parts = [String]()
     if totals.pages > 0 { parts.append(String(localized: "\(totals.pages) pages", table: "Import")) }
