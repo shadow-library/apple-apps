@@ -25,11 +25,9 @@ struct SaveAsTemplateSheet: View {
 
     static func load(_ page: PageID, in reads: IndexReads) throws -> Source {
       guard let record = try reads.page(page) else { throw FolioError.absent(page.ref) }
-      let children = try reads.pages(in: .page(page))
-      let databases = (record.variant == .database ? [page] : []) + children.filter { $0.variant == .database }.map(\.id)
-      let hasRows = try databases.contains { try !reads.pages(in: .database($0)).isEmpty }
+      let offered = try TemplateParts.offered(by: page, in: reads)
       let database: String? = if case .database(let id) = record.place.container { try reads.page(id)?.title } else { nil }
-      return Source(title: record.title, variant: record.variant.known ?? .page, hasSubpages: !children.isEmpty, hasRows: hasRows, database: database)
+      return Source(title: record.title, variant: record.variant.known ?? .page, hasSubpages: offered.contains(.subpages), hasRows: offered.contains(.rows), database: database)
     }
   }
 

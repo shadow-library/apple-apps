@@ -1373,6 +1373,16 @@
         }
       }
     },
+    "This page is locked. Unlock it to change it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page is locked. Unlock it to change it."
+          }
+        }
+      }
+    },
     "This page is too large to keep a version of.": {
       "localizations": {
         "en": {

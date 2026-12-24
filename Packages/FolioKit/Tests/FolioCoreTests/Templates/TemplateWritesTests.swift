@@ -51,6 +51,35 @@ struct TemplateWritesTests {
     #expect(kept.pages.values.map(\.page.title).sorted() == ["Project", "Tasks"], "a database shown in the page is part of it")
   }
 
+  @Test func shouldOfferThePartsAPageHasAtAnyDepth() async throws {
+    let desk = try TestDesk()
+    func offered(_ page: PageID) async throws -> TemplateParts { try await desk.workspace.read { try TemplateParts.offered(by: page, in: $0) } }
+    let root = try await desk.addPage("Root")
+    let child = try await desk.addPage("Child", in: .page(root))
+    #expect(try await offered(child) == [])
+    #expect(try await offered(root) == .subpages)
+    let database = try await desk.addPage("Tasks", in: .page(child), variant: .database)
+    let row = try await desk.addPage("Row", in: .database(database))
+    #expect(try await offered(root) == [.subpages, .rows])
+    #expect(try await offered(row) == [])
+    try await desk.pages.trash([row])
+    #expect(try await offered(root) == .subpages, "a row in the trash does not go along")
+    try await desk.pages.trash([child])
+    #expect(try await offered(root) == [], "neither does a page in the trash")
+  }
+
+  @Test func shouldNotOfferToLeaveOutADatabaseThePageShows() async throws {
+    let desk = try TestDesk()
+    let root = try await desk.addPage("Root")
+    let database = try await desk.pages.createDatabase(DatabaseDraft(title: "Tasks"), in: .page(root), inlineAt: BlockPosition(index: 0)).page
+    func offered() async throws -> TemplateParts { try await desk.workspace.read { try TemplateParts.offered(by: root, in: $0) } }
+    #expect(try await offered() == [])
+    let row = try await desk.addPage("Row", in: .database(database))
+    #expect(try await offered() == .rows)
+    _ = try await desk.addPage("Note", in: .page(row))
+    #expect(try await offered() == [.subpages, .rows])
+  }
+
   @Test func shouldLeaveOutTheLinksOfSubpagesItLeavesOut() async throws {
     let desk = try TestDesk()
     let root = try await desk.addPage("Root")

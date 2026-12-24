@@ -28,8 +28,7 @@ nonisolated struct SearchChoices: Equatable {
   /// The page to stay inside of; nil looks everywhere.
   var inside: PageSummary?
   var types: Set<SearchType> = []
-  /// Names, since that is what a search compares.
-  var tags: [String] = []
+  var tags: [TagID] = []
   var age = Age.any
   var titlesOnly = false
   var favoritesOnly = false
@@ -49,11 +48,17 @@ nonisolated struct SearchChoices: Equatable {
 
   mutating func toggle(_ type: SearchType) { types.formSymmetricDifference([type]) }
 
-  mutating func toggle(tag name: String) {
-    if let index = tags.firstIndex(of: name) { tags.remove(at: index) } else { tags.append(name) }
+  mutating func toggle(tag: TagID) {
+    if let index = tags.firstIndex(of: tag) { tags.remove(at: index) } else { tags.append(tag) }
   }
 
-  func query(_ text: String, today: CivilDate, in zone: TimeZone) -> SearchQuery {
+  func chosenTags(in list: TagList?) -> [TagRecord] { tags.compactMap { id in list?.items.first { $0.id == id }?.tag } }
+
+  /// A tag that was deleted or merged into another is on no page, and the list has no row to take it back with.
+  mutating func forgetTags(missingFrom list: TagList) { tags = chosenTags(in: list).map(\.id) }
+
+  /// `tags` are the names the chosen tags have now, since that is what a search compares.
+  func query(_ text: String, tags: [String], today: CivilDate, in zone: TimeZone) -> SearchQuery {
     var filters = SearchFilters()
     filters.titlesOnly = titlesOnly
     // Every kind at once is no narrowing, and an empty text then lists nothing.
@@ -82,9 +87,9 @@ nonisolated struct SearchTarget: Hashable, Identifiable {
     }
   }
 
-  var block: BlockID? {
+  var focus: FolioNavigator.BlockFocus? {
     guard case .block(let block) = place else { return nil }
-    return block
+    return FolioNavigator.BlockFocus(page: page, block: block)
   }
 
   static func all(in hits: [SearchHit]) -> [SearchTarget] {
@@ -93,9 +98,9 @@ nonisolated struct SearchTarget: Hashable, Identifiable {
 }
 
 nonisolated extension SearchHit {
-  /// Where it opens: a template's page is shown as the template.
+  /// Where it opens: a template's own page is shown as the template, and one inside it as itself.
   var destination: FolioPlace {
-    guard case .template(let template) = standing else { return .page(id) }
+    guard case .template(let template) = standing, path.isEmpty else { return .page(id) }
     return .template(template)
   }
 }

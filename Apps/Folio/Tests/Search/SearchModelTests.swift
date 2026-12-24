@@ -14,7 +14,7 @@ struct SearchModelTests {
   }
 
   private func request(_ text: String) throws -> SearchModel.Request {
-    SearchModel.Request(text: text, choices: SearchChoices(), today: try #require(CivilDate("2026-03-09")))
+    SearchModel.Request(text: text, choices: SearchChoices(), tags: [], today: try #require(CivilDate("2026-03-09")))
   }
 
   @Test func shouldFindPagesAndForgetThemWithTheWords() async throws {
@@ -25,6 +25,32 @@ struct SearchModelTests {
     #expect(Set(model.hits.map(\.page.title)) == ["Plan", "Plan B"])
     await model.answer(try request(""), in: workspace)
     #expect(model.outcome == .idle && model.hits.isEmpty)
+  }
+
+  @Test func shouldAskAgainWhenAPageThatWasFoundIsRenamedOrTrashed() async throws {
+    let workspace = try await workspace(["Plan", "Plan B", "Notes"])
+    let model = SearchModel()
+    let request = try request("plan")
+    await model.answer(request, in: workspace)
+    let (first, last) = (try #require(model.hits.first), try #require(model.hits.last))
+    model.moveSelection(by: -1)
+    var asked = 0
+    let following = Task { await model.followHits(in: workspace) { asked += 1 } }
+    defer { following.cancel() }
+    // The first change may come before it follows, so it is made until it is seen.
+    var name = 0
+    try await LibraryBench.until {
+      name += 1
+      try await PageWrites(workspace).rename(first.id, to: "Plan \(name)")
+      try await Task.sleep(for: .milliseconds(20))
+      return asked > 0
+    }
+    asked = 0
+    _ = try await PageWrites(workspace).trash([last.id])
+    try await LibraryBench.until { asked > 0 }
+    await model.answer(request, in: workspace)
+    #expect(model.hits.map(\.id) == [first.id] && model.hits.first?.page.title == "Plan \(name)")
+    #expect(model.selection == nil, "Return must not open a result that is not in the list")
   }
 
   @Test func shouldWalkTheResultsWithTheArrowKeys() async throws {

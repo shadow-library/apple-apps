@@ -186,9 +186,12 @@ private struct TrashRow: View {
 
   /// Where restoring puts it, which is not always where it was.
   private var place: Text {
-    guard item.hasHome else { return Text("Goes to the top of your workspace, since the page it was in is gone", tableName: "Workspace") }
-    guard !item.path.isEmpty else { return Text("Goes back to the top of your workspace", tableName: "Workspace") }
-    return Text("Goes back to \(PageWords.path(item.path))", tableName: "Workspace")
+    switch item.home {
+    case .itsPlace where item.path.isEmpty: Text("Goes back to the top of your workspace", tableName: "Workspace")
+    case .itsPlace: Text("Goes back to \(PageWords.path(item.path))", tableName: "Workspace")
+    case .topWhileParentIsTrashed: Text("Goes to the top of your workspace, unless you restore the page it was in first", tableName: "Workspace")
+    case .top: Text("Goes to the top of your workspace, since the page it was in is gone", tableName: "Workspace")
+    }
   }
 
   private var expiry: Text? {

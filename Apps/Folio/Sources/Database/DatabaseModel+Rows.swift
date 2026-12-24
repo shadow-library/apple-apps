@@ -43,7 +43,7 @@ extension DatabaseModel {
         let context = try await runner.context(in: .database(database))
         let answers = TemplateForm.defaults(of: form, in: context)
         guard !asksFirst, TemplateForm.problems(with: answers, for: form, in: context).isEmpty else {
-          window.navigator.sheet = .templatePicker(.newPage(.database(database)))
+          window.navigator.sheet = .templatePicker(.newPage(.database(database)), chosen: template.id)
           return
         }
       }

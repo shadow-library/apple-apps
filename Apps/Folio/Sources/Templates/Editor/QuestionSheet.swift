@@ -14,6 +14,7 @@ struct QuestionSheet: View {
   private let used: [String]
   private let repeats: Bool
   private let onSave: ([FormField]) -> Void
+  private let onDelete: (String) -> Void
 
   private enum Field: Hashable {
     case label, help, key, standard
@@ -23,7 +24,10 @@ struct QuestionSheet: View {
   /// - Parameters:
   ///   - used: the names the content uses.
   ///   - repeats: whether the template makes pages by itself, which nobody is there to answer for.
-  init(draft: QuestionDraft, form: [FormField], used: [String], repeats: Bool, context: TemplateContext, onSave: @escaping ([FormField]) -> Void) {
+  init(
+    draft: QuestionDraft, form: [FormField], used: [String], repeats: Bool, context: TemplateContext, onSave: @escaping ([FormField]) -> Void,
+    onDelete: @escaping (String) -> Void
+  ) {
     _draft = State(initialValue: draft)
     started = draft
     self.form = form
@@ -31,6 +35,7 @@ struct QuestionSheet: View {
     self.repeats = repeats
     self.context = context
     self.onSave = onSave
+    self.onDelete = onDelete
   }
 
   var body: some View {
@@ -40,10 +45,10 @@ struct QuestionSheet: View {
       if draft.type == .choice { choices(problems) }
       standard(problems)
       variable(problems)
-      if !draft.isNew {
+      if let original = draft.original {
         Section {
           Button(role: .destructive) {
-            onSave(form.filter { $0.key != draft.original?.key })
+            onDelete(original.key)
             dismiss()
           } label: {
             Text("Delete Question", tableName: "Templates")

@@ -121,8 +121,7 @@ extension FormField {
     case _ where trimmed.isEmpty: return nil
     case (.text, _), (.longText, _): return .text(text)
     case (.number, _):
-      let typed = trimmed.replacingOccurrences(of: language.decimalSeparator, with: ".")
-      guard let number = DecimalText.number(trimmed) ?? DecimalText.number(typed) else { throw FormAnswerRefusal(reason: .answerNotNumber) }
+      guard let number = Self.number(trimmed, decimal: language.decimalSeparator) else { throw FormAnswerRefusal(reason: .answerNotNumber) }
       return .number(number)
     case (.date, _):
       guard let date = DateValue(trimmed) else { throw FormAnswerRefusal(reason: .answerNotDate) }
@@ -131,6 +130,14 @@ extension FormField {
       guard let choice = choices.first(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed }) else { throw FormAnswerRefusal(reason: .answerNotChoice) }
       return .text(choice)
     }
+  }
+
+  /// Where a comma begins the fraction, points between groups of three digits only group them.
+  private static func number(_ text: String, decimal: String) -> Decimal? {
+    if decimal != ".", text.wholeMatch(of: /[+-]?[1-9][0-9]{0,2}(?:\.[0-9]{3})+(?:[^0-9.][0-9]+)?/) != nil {
+      return DecimalText.number(text.replacing(".", with: "").replacing(decimal, with: "."))
+    }
+    return DecimalText.number(text) ?? DecimalText.number(text.replacing(decimal, with: "."))
   }
 
   static func flag(_ text: String) -> Bool? {

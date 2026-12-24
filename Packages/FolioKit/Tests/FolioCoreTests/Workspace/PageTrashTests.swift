@@ -57,6 +57,23 @@ struct PageTrashTests {
     #expect(try await desk.outline() == ["c", "a", "b"])
   }
 
+  @Test func shouldTellAParentInTheTrashFromOneThatIsGone() async throws {
+    let desk = try TestDesk()
+    let a = try await desk.make("a")
+    let b = try await desk.make("b", in: .page(a))
+    let c = try await desk.make("c", in: .page(b))
+    try await desk.pages.trash([c])
+    try await desk.pages.trash([a])
+    func home() async throws -> TrashList.Home? { try await Self.list(desk).items.first { $0.id == c }?.home }
+    #expect(try await home() == .topWhileParentIsTrashed)
+    try await desk.pages.restore([a])
+    #expect(try await home() == .itsPlace)
+    // As when another device moved it out while this one deleted the page it was in.
+    try await desk.workspace.write { _, transaction in try PageRecord.edit(c, in: &transaction) { $0.place = PagePlace(.page(.new()), rank: .first) } }
+    #expect(try await home() == .top)
+    #expect(try await desk.pages.restore([c]).movedToTop == [c])
+  }
+
   @Test func shouldRestoreAPageTogetherWithTheOneItIsIn() async throws {
     let desk = try TestDesk()
     let a = try await desk.make("a")

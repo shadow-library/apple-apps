@@ -38,6 +38,11 @@ private struct TemplatesList: View {
     // How many were deleted is not in the index, which is what the screen observes.
     .sheet(isPresented: $showsDeleted, onDismiss: { model.attempt += 1 }, content: { DeletedTemplatesSheet() })
     .modifier(RepeatingGalleryDialog(model: model))
+    .modifier(
+      BlockDeletionDialog(
+        block: $model.deleting, useCount: model.deletingUses, confirmIdentifier: TemplatesAccessibilityID.cardDeleteConfirm,
+        cancelIdentifier: TemplatesAccessibilityID.cardDeleteCancel
+      ) { model.delete($0, isConfirmed: true) })
   }
 
   private func failed(_ error: PresentedError) -> some View {

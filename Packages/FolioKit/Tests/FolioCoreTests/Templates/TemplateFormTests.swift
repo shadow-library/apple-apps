@@ -31,6 +31,19 @@ struct TemplateFormTests {
     #expect(TemplateForm.problems(with: ["price": .text("1,5")], for: form, in: .sample).map(\.reason) == [.answerNotNumber])
   }
 
+  @Test(arguments: [("1.500", "1500"), ("-12.500.000", "-12500000"), ("1.500,25", "1500.25"), ("1.5", "1.5"), ("0.125", "0.125"), ("1500,5", "1500.5")])
+  func shouldReadPointsAsGroupsWhereACommaIsTheDecimalSeparator(_ typed: String, _ expected: String) throws {
+    var context = TemplateContext.sample
+    context.language.decimalSeparator = ","
+    let form = [FormField(key: "price", label: "Price", type: .number)]
+    #expect(TemplateForm.resolve(form, ["price": .text(typed)], in: context).answers["price"] == .number(try #require(Decimal(string: expected))))
+  }
+
+  @Test func shouldReadAPointAsTheDecimalSeparatorItIs() throws {
+    let form = [FormField(key: "price", label: "Price", type: .number)]
+    #expect(TemplateForm.resolve(form, ["price": .text("1.500")], in: .sample).answers["price"] == .number(try #require(Decimal(string: "1.5"))))
+  }
+
   @Test func shouldFillInDefaults() {
     let form = [
       FormField(key: "day", label: "Day", type: .date, defaultText: "{{today:+1d}}"),
