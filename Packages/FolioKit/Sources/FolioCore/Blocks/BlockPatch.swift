@@ -89,7 +89,7 @@ extension BlockTree {
     }
     result.block.type = pick(\.block.type)
     result.block.text = pick(\.block.text)
-    result.block.attributes = pick(\.block.attributes)
+    result.block.attributes = .merged(before.block.attributes, after.block.attributes, over: current.block.attributes) { allows($0, $1) }
     result.block.isChecked = pick(\.block.isChecked)
     return result
   }
