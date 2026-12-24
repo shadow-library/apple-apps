@@ -113,12 +113,11 @@ import UniformTypeIdentifiers
     }
   }
 
-  /// A file another app writes only once it is asked to, such as a picture from Photos or from a browser.
-  @MainActor
-  enum PromisedFile {
-    static func source(of promise: NSFilePromiseReceiver) -> AttachmentSource {
+  /// A file another app writes only once it is asked to, such as a picture from Photos or from a browser. It says so on a thread of its own.
+  nonisolated enum PromisedFile {
+    static func source(of promise: NSFilePromiseReceiver) -> IncomingFile {
       let name = promise.fileNames.first ?? ""
-      let (stream, continuation) = AsyncThrowingStream.makeStream(of: AttachmentSource.self)
+      let (stream, continuation) = AsyncThrowingStream.makeStream(of: IncomingFile.self)
       let folder = FileManager.default.temporaryDirectory.appending(path: "Attachments/\(UUID().uuidString)", directoryHint: .isDirectory)
       do {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

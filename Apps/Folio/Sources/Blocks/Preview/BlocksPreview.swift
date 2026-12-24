@@ -37,13 +37,21 @@ struct PreviewLines: View {
   let tree: BlockTree
   let column: BlockID?
   let look: PreviewLook
+  @Environment(\.horizontalSizeClass) private var sizeClass
 
   var body: some View {
     let rows = column.map { tree.rows(in: $0) } ?? tree.rows()
-    LazyVStack(alignment: .leading, spacing: 0) {
-      ForEach(rows) { row in PreviewLine(tree: tree, row: row, around: BlockSurroundings(of: row, in: tree, isFirst: row.id == rows.first?.id, isCompact: false), look: look) }
+    Group {
+      // What is inside a line of another list has to know its height at once.
+      if column == nil, look.path.isEmpty { LazyVStack(alignment: .leading, spacing: 0) { lines(rows) } } else { VStack(alignment: .leading, spacing: 0) { lines(rows) } }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func lines(_ rows: [BlockRow]) -> some View {
+    ForEach(rows) { row in
+      PreviewLine(tree: tree, row: row, around: BlockSurroundings(of: row, in: tree, isFirst: row.id == rows.first?.id, isCompact: sizeClass == .compact), look: look)
+    }
   }
 }
 
@@ -119,7 +127,7 @@ private struct PreviewContent: View {
         LineMarker(row: row, block: block, layout: look.layout, level: BlockSurroundings.bulletLevel(of: row.id, in: tree), actions: nil)
         words(block.text, style(BlockContext.role(of: block))).accessibilityAddTraits(block.type.known?.isHeading == true ? .isHeader : [])
       }
-    case .code: CodeWell(wraps: block.attributes.wrapsLines) { BlockTextLabel(text: block.text, style: style(.code)) }
+    case .code: CodeWell(code: block.text.plain, style: style(.code), wraps: block.attributes.wrapsLines) { BlockTextLabel(text: block.text, style: style(.code)) }
     case .divider: DividerRule()
     case .image: picture
     case .file: if let file = block.attributes.file { FileLabel(file: file).modifier(BlockCard()) } else { named }
@@ -138,7 +146,8 @@ private struct PreviewContent: View {
         named
       }
     case .conditional: ConditionLabel(condition: block.attributes.condition, fields: []).padding(.leading, BlockMeasure.barInset)
-    case .pageLink, .databaseView, .tableRow, .column: named
+    case .pageLink, .databaseView: if let page = block.attributes.page { PreviewLink(page: page) } else { named }
+    case .tableRow, .column: named
     case nil: UnknownCard(block: block, layout: look.layout)
     }
   }
@@ -178,6 +187,23 @@ private struct PreviewContent: View {
   }
 }
 
+/// The page a block points to, under its title of today.
+private struct PreviewLink: View {
+  let page: PageID
+  @State private var references: PageReferences?
+  @Environment(FolioServices.self) private var services
+
+  var body: some View {
+    PageLinkLabel(reference: references?[page], isKnown: references != nil)
+      .accessibilityElement(children: .combine)
+      .task(id: page) {
+        do {
+          for try await found in services.workspace.observe(PageReferences.kinds, { [page] in try PageReferences.load([page], in: $0) }) { references = found }
+        } catch {}
+      }
+  }
+}
+
 private struct PreviewPicture: View {
   let file: FileReference
   let permille: Int?
@@ -209,21 +235,25 @@ private struct PreviewTable: View {
     if let grid = tree.table(block.id) {
       let widths = TableWidths.widths(of: grid.columns, in: available)
       ScrollView(.horizontal) {
-        VStack(alignment: .leading, spacing: 0) {
-          ForEach(Array(grid.rows.enumerated()), id: \.element) { index, row in
-            HStack(alignment: .top, spacing: 0) {
-              ForEach(Array(zip(grid.columns, widths).enumerated()), id: \.element.0.id) { number, item in
-                cell(tree[row]?.attributes.cells[item.0.id] ?? .empty, isHeader: isHeader(index, number)).frame(width: item.1, alignment: .leading)
-              }
-            }
-            .background { if let change = look.changes[row] { FolioPalette.tint(change.color) } }
-          }
+        LongRows(count: grid.rows.count) { indices in
+          ForEach(indices.map { (index: $0, id: grid.rows[$0]) }, id: \.id) { row($0.id, $0.index, grid, widths) }
         }
         .overlay(alignment: .topLeading) { TableLines(widths: widths) }
       }
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { available = $0 }
     }
+  }
+
+  private func row(_ id: BlockID, _ index: Int, _ grid: TableGrid, _ widths: [CGFloat]) -> some View {
+    HStack(alignment: .top, spacing: 0) {
+      ForEach(Array(zip(grid.columns, widths).enumerated()), id: \.element.0.id) { number, item in
+        cell(tree[id]?.attributes.cells[item.0.id] ?? .empty, isHeader: isHeader(index, number)).frame(width: item.1, alignment: .leading)
+      }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .background { if let change = look.changes[id] { FolioPalette.tint(change.color) } }
+    .overlay(alignment: .bottom) { if index < grid.rows.count - 1 { ShadowColor.borderSubtle.frame(height: 1) } }
   }
 
   private func isHeader(_ row: Int, _ column: Int) -> Bool { (row == 0 && block.attributes.hasHeaderRow) || (column == 0 && block.attributes.hasHeaderColumn) }
@@ -235,6 +265,5 @@ private struct PreviewTable: View {
       .padding(.vertical, 6)
       .frame(maxHeight: .infinity, alignment: .topLeading)
       .background { if isHeader { ShadowColor.surfaceWell } }
-      .overlay(alignment: .bottom) { ShadowColor.borderSubtle.frame(height: 1) }
   }
 }

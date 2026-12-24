@@ -146,8 +146,8 @@ struct BlockMenu {
       "width-natural", String(localized: "Original Size", table: "Blocks"), isOn: attributes.widthPermille == nil,
       run: edit { $0.updateAttributes(of: [id]) { $0.widthPermille = nil } })
     let sides: [(BlockAlignment, String, String)] = [
-      (.leading, String(localized: "Leading", table: "Blocks"), "align.horizontal.left"), (.center, String(localized: "Center", table: "Blocks"), "align.horizontal.center"),
-      (.trailing, String(localized: "Trailing", table: "Blocks"), "align.horizontal.right"),
+      (.leading, String(localized: "Left", table: "Blocks"), "align.horizontal.left"), (.center, String(localized: "Center", table: "Blocks"), "align.horizontal.center"),
+      (.trailing, String(localized: "Right", table: "Blocks"), "align.horizontal.right"),
     ]
     let aligned = sides.map { side in
       BlockMenuItem(
@@ -229,7 +229,7 @@ struct BlockMenu {
     guard case .shown(let source)? = surface.synced?.state(of: template) else { return [] }
     return [
       item("original", String(localized: "Edit Original", table: "Blocks"), "pencil") { [surface] in surface.open(.page(source.page)) },
-      item("unlink", String(localized: "Unlink", table: "Blocks"), "personalhotspot.slash") { [surface, model, id] in surface.unlink(id, of: model) },
+      item("unlink", String(localized: "Unlink", table: "Blocks"), "rectangle.on.rectangle.slash") { [surface, model, id] in surface.unlink(id, of: model) },
     ]
   }
 }

@@ -44,11 +44,21 @@ struct ImageLine: View {
       .frame(width: width, height: height)
       .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
       .modifier(ObjectSelection(context: context, id: id))
+      .background { spoken }
       .overlay { if block.isSelected { RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(ShadowColor.accent, lineWidth: 2) } }
       .overlay(alignment: attributes.alignment == .trailing ? .leading : .trailing) { if context.isEditable, isHovered || block.isSelected || pulled != nil { handle(size.width) } }
       .onHover { isHovered = $0 }
       .accessibilityElement(children: .contain)
+  }
+
+  /// The picture itself says nothing, so this stands for it.
+  private var spoken: some View {
+    Color.clear
+      .accessibilityElement()
       .accessibilityLabel(Text(verbatim: attributes.caption.isEmpty ? BlockNames.title(of: .image) : attributes.caption.plain))
+      .accessibilityAddTraits([.isImage, .isButton])
+      .accessibilityAction { context.surface.open(id, in: context.model, view: context.view) }
+      .accessibilityIdentifier(BlocksAccessibilityID.part(.open, id))
   }
 
   private func handle(_ width: CGFloat) -> some View {

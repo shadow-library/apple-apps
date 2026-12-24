@@ -7,9 +7,11 @@ struct DividerLine: View {
   let block: BlockModel
 
   var body: some View {
-    DividerRule().modifier(ObjectSelection(context: context, id: block.id, opens: false))
+    DividerRule()
       .accessibilityElement()
       .accessibilityLabel(Text("Divider", tableName: "Blocks"))
+      .accessibilityAction { context.choose(block.id) }
+      .modifier(ObjectSelection(context: context, id: block.id, opens: false))
   }
 }
 
@@ -47,8 +49,9 @@ struct BookmarkCard: View {
         if let title = attributes.linkTitle, !title.isEmpty { Text(verbatim: title).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).lineLimit(2) }
         if let summary = attributes.linkSummary, !summary.isEmpty { Text(verbatim: summary).shadowFont(.callout).foregroundStyle(ShadowColor.textSecondary).lineLimit(3) }
         if let url = attributes.url {
-          Text(verbatim: url).shadowFont(.footnote).foregroundStyle(attributes.linkTitle == nil ? ShadowColor.accentText : ShadowColor.textSecondary).lineLimit(1).truncationMode(
-            .middle)
+          Text(verbatim: url).shadowFont(.footnote).foregroundStyle(attributes.linkTitle?.isEmpty != false ? ShadowColor.accentText : ShadowColor.textSecondary).lineLimit(1)
+            .truncationMode(
+              .middle)
         } else {
           Text("Add an address", tableName: "Blocks").shadowFont(.callout).foregroundStyle(ShadowColor.textSecondary)
         }
