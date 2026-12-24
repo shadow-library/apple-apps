@@ -65,6 +65,18 @@ extension ViewOptions {
     set { setFlag("status_groups", newValue) }
   }
 
+  /// Whether a card shows its whole picture rather than as much of it as fills the card's width.
+  public var fitsPictures: Bool {
+    get { flag("fit") }
+    set { setFlag("fit", newValue) }
+  }
+
+  /// Whether rows of a timeline that do not meet share a line.
+  public var sharesLanes: Bool {
+    get { flag("shared_lanes") }
+    set { setFlag("shared_lanes", newValue) }
+  }
+
   /// Nil shows the layout's own.
   public var icon: PageIcon? {
     get { value("icon") }
