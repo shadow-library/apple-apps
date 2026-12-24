@@ -18,10 +18,10 @@ extension TemplateWrites {
   /// `PageWrites.expireTrash`.
   @discardableResult
   public func purgeExpired(by clock: ExpiryClock = .device) async throws(FolioError) -> Int {
-    let now = workspace.moment().now
+    let moment = workspace.moment()
     let expired = try await workspace.read { reads -> [DeletedTemplates.Item] in
       guard let days = try reads.trashDays() else { return [] }
-      return try DeletedTemplates.load(in: reads).templates.filter { now.timeIntervalSince($0.deletedAt) >= Double(days) * 86_400 }
+      return try DeletedTemplates.load(in: reads).expired(after: days, at: moment)
     }
     let ripe = try await TrashExpiry(kind: .template, clock: clock).ripe(expired.map(\.id.text), in: workspace)
     var count = 0
@@ -86,6 +86,8 @@ public struct DeletedTemplates: Sendable, Equatable {
     let items = states.compactMap { ref, state in item(state, ref) }
     return DeletedTemplates(templates: items.sorted { ($0.deletedAt, $0.id) > ($1.deletedAt, $1.id) })
   }
+
+  func expired(after days: Int, at moment: EditMoment) -> [Item] { templates.filter { moment.now.timeIntervalSince($0.deletedAt) >= Double(days) * 86_400 } }
 
   /// A template, also one that was deleted, which the index no longer lists.
   static func recordOrLive(_ id: TemplateID, _ reads: IndexReads) throws(FolioError) -> TemplateRecord? {
