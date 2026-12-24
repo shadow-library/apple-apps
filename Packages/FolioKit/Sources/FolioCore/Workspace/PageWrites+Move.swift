@@ -18,7 +18,7 @@ extension PageWrites {
       if try link == nil && Self.isInPlace(ids, placement.container, position, in: reads) { return [] }
       let plan = try placement.plan(ids.count, at: position, leavingOut: Set(ids), in: reads)
       try PageRecord.shift(plan, in: &transaction)
-      for (id, rank) in zip(ids, plan.inserted) { try PageRecord.edit(id, in: &transaction) { $0.place = PagePlace(placement.container, rank: rank) } }
+      for (id, rank) in zip(ids, plan.inserted) { try PageRecord.edit(id, in: &transaction) { $0.place.move(to: placement.container, rank: rank) } }
       try Self.moveLinks(of: moved, to: placement, at: link, moment, in: reads, &transaction)
       return ids
     }

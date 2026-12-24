@@ -11,8 +11,8 @@ public struct PageSnapshot: Equatable, Sendable {
 
   public let variant: StoredChoice<PageVariant>
   public let title: String
-  public let icon: PageIcon?
-  public let cover: PageCover?
+  let keptIcon: Kept<PageIcon>
+  let keptCover: Kept<PageCover>
   public let summary: String
   public let layout: PageLayout
   /// Sorted, since a page's tags have no order of their own.
@@ -24,12 +24,15 @@ public struct PageSnapshot: Equatable, Sendable {
   /// How many blocks were kept in a form this build cannot read; always 0 for a page that was read from the workspace.
   public let skippedBlocks: Int
 
+  public var icon: PageIcon? { keptIcon.value }
+  public var cover: PageCover? { keptCover.value }
+
   public init(_ content: PageContent) {
     let page = content.page
     variant = page.variant
     title = page.title
-    icon = page.icon
-    cover = page.cover
+    keptIcon = page.keptIcon
+    keptCover = page.keptCover
     summary = page.summary
     layout = page.layout
     tags = Set(content.tags).sorted()
@@ -47,7 +50,7 @@ public struct PageSnapshot: Equatable, Sendable {
 
   /// Whether there is nothing in it that the owner put there.
   public var isBlank: Bool {
-    title.isEmpty && icon == nil && cover == nil && summary.isEmpty && tags.isEmpty && (cells ?? [:]).isEmpty && database == nil
+    title.isEmpty && keptIcon.stored == nil && keptCover.stored == nil && summary.isEmpty && tags.isEmpty && (cells ?? [:]).isEmpty && database == nil
       && blocks.placed.values.allSatisfy { $0.block.text.isEmpty && $0.block.type == .paragraph }
   }
 
@@ -81,8 +84,10 @@ public struct PageSnapshot: Equatable, Sendable {
 
   /// The page to write as a new one.
   func content(id: PageID, at place: PagePlace, createdAt: Int64) -> PageContent {
-    let page = PageRecord(
-      id: id, variant: variant.known ?? .page, createdAt: createdAt, title: title, icon: icon, cover: cover, place: place, summary: summary, layout: layout)
+    var page = PageRecord(id: id, createdAt: createdAt, title: title, place: place, summary: summary, layout: layout)
+    page.variant = variant
+    page.keptIcon = keptIcon
+    page.keptCover = keptCover
     return PageContent(page, blocks: blocks, tags: tags, cells: cells ?? [:], database: database)
   }
 
@@ -113,8 +118,8 @@ extension PageSnapshot {
   private func json(ranked: Bool) -> JSONValue {
     var members: [String: JSONValue] = ["format": Self.format.stored, "variant": variant.stored]
     if !title.isEmpty { members["title"] = .string(title) }
-    members["icon"] = icon?.stored
-    members["cover"] = cover?.stored
+    members["icon"] = keptIcon.stored
+    members["cover"] = keptCover.stored
     if !summary.isEmpty { members["summary"] = .string(summary) }
     if !layout.isEmpty { members["layout"] = layout.stored }
     if !tags.isEmpty { members["tags"] = tags.stored }
@@ -153,8 +158,8 @@ extension PageSnapshot {
     guard format <= Self.format else { throw .versionNewer(version, format: format) }
     variant = members["variant"].flatMap(StoredChoice.init(stored:)) ?? .known(.page)
     title = members["title"]?.stringValue ?? ""
-    icon = members["icon"].flatMap(PageIcon.init(stored:))
-    cover = members["cover"].flatMap(PageCover.init(stored:))
+    keptIcon = Kept(stored: members["icon"])
+    keptCover = Kept(stored: members["cover"])
     summary = members["summary"]?.stringValue ?? ""
     layout = members["layout"].flatMap(PageLayout.init(stored:)) ?? PageLayout()
     tags = Set((members["tags"]?.arrayValue ?? []).compactMap(TagID.init(stored:))).sorted()

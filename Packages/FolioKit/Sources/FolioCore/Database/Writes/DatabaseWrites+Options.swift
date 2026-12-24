@@ -153,6 +153,7 @@ extension FilterNode {
     switch self {
     case .all(let nodes): return .all(nodes.map { $0.replacing(options) })
     case .any(let nodes): return .any(nodes.map { $0.replacing(options) })
+    case .unknown(let json): return .unknown(json.mappingStrings { text in OptionID(text).flatMap { options[$0]?.text } ?? text })
     case .condition(var condition):
       guard case .options(let ids) = condition.operand else { return self }
       condition.operand = .options(CellRules.unique(ids.map { options[$0] ?? $0 }))

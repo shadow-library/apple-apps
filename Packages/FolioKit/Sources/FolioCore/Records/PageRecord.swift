@@ -40,9 +40,9 @@ public enum PageContainer: Hashable, Sendable {
     }
   }
 
+  /// Pages in a container of a newer build are shown at the top of the workspace, where the owner finds them.
   init?(name: String, owner: String?) {
     switch name {
-    case "workspace": self = .workspace
     case "page":
       guard let id = owner.flatMap({ PageID($0) }) else { return nil }
       self = .page(id)
@@ -52,31 +52,38 @@ public enum PageContainer: Hashable, Sendable {
     case "template":
       guard let id = owner.flatMap({ TemplateID($0) }) else { return nil }
       self = .template(id)
-    default: return nil
+    default: self = .workspace
     }
   }
 }
 
-public struct PagePlace: Hashable, Sendable, StoredValue {
+public struct PagePlace: OpenObject {
   public var container: PageContainer
   public var rank: Rank
+  var rest = StoredRest()
 
   public init(_ container: PageContainer, rank: Rank) {
     self.container = container
     self.rank = rank
   }
 
-  public init?(stored: JSONValue) {
-    guard let members = stored.objectValue, let name = members["in"]?.stringValue, let container = PageContainer(name: name, owner: members["of"]?.stringValue),
+  init?(members: [String: JSONValue]) {
+    guard let name = members["in"]?.stringValue, let container = PageContainer(name: name, owner: members["of"]?.stringValue),
       let rank = members["rank"].flatMap(Rank.init(stored:))
     else { return nil }
     self.init(container, rank: rank)
   }
 
-  public var stored: JSONValue {
+  var members: [String: JSONValue] {
     var members: [String: JSONValue] = ["in": .string(container.name), "rank": rank.stored]
     members["of"] = container.ownerText.map { .string($0) }
-    return .object(members)
+    return members
+  }
+
+  /// Changes where a page is and keeps what a newer build says of its place.
+  mutating func move(to container: PageContainer, rank: Rank) {
+    self.container = container
+    self.rank = rank
   }
 }
 
@@ -166,13 +173,13 @@ public struct PageRecord: IdentifiedFolioRecord {
   /// How long an edit leaves the page's edited time alone, so that typing does not write it with every save.
   public static let editedInterval: Int64 = 60_000
 
-  public let id: PageID
-  public let variant: StoredChoice<PageVariant>
-  public let createdAt: Int64
+  public internal(set) var id: PageID
+  public internal(set) var variant: StoredChoice<PageVariant>
+  public internal(set) var createdAt: Int64
   public var editedAt: Int64
   public var title: String
-  public var icon: PageIcon?
-  public var cover: PageCover?
+  var keptIcon: Kept<PageIcon>
+  var keptCover: Kept<PageCover>
   public var place: PagePlace
   public var summary: String
   /// Its place among the favourites; nil when it is none.
@@ -181,6 +188,20 @@ public struct PageRecord: IdentifiedFolioRecord {
   public var isLocked: Bool
   /// When it was put in the trash, in milliseconds. Pages inside a trashed one are in the trash with it and keep no time of their own.
   public var trashedAt: Int64?
+
+  /// Nil for one of a kind only a newer build knows, as is `cover`. It stays until another is set.
+  public var icon: PageIcon? {
+    get { keptIcon.value }
+    set { keptIcon.value = newValue }
+  }
+
+  public var cover: PageCover? {
+    get { keptCover.value }
+    set { keptCover.value = newValue }
+  }
+
+  public var hasUnknownIcon: Bool { keptIcon.isUnknown }
+  public var hasUnknownCover: Bool { keptCover.isUnknown }
 
   public init(
     id: PageID, variant: PageVariant = .page, createdAt: Int64, title: String = "", icon: PageIcon? = nil, cover: PageCover? = nil, place: PagePlace, summary: String = "",
@@ -191,8 +212,8 @@ public struct PageRecord: IdentifiedFolioRecord {
     self.createdAt = createdAt
     self.editedAt = editedAt ?? createdAt
     self.title = title
-    self.icon = icon
-    self.cover = cover
+    keptIcon = Kept(icon)
+    keptCover = Kept(cover)
     self.place = place
     self.summary = summary
     favorite = nil
@@ -207,8 +228,8 @@ public struct PageRecord: IdentifiedFolioRecord {
     createdAt = try reader.required(.createdAt)
     editedAt = try reader.optional(.editedAt) ?? createdAt
     title = try reader.optional(.title) ?? ""
-    icon = try reader.optional(.icon)
-    cover = try reader.optional(.cover)
+    keptIcon = reader.kept(.icon)
+    keptCover = reader.kept(.cover)
     place = try reader.required(.place)
     summary = try reader.optional(.summary) ?? ""
     favorite = try reader.optional(.favorite)
@@ -223,8 +244,8 @@ public struct PageRecord: IdentifiedFolioRecord {
     members.put(.createdAt, createdAt)
     members.put(.editedAt, editedAt == createdAt ? nil : editedAt)
     members.put(.title, title.isEmpty ? nil : title)
-    members.put(.icon, icon)
-    members.put(.cover, cover)
+    members.put(.icon, keptIcon)
+    members.put(.cover, keptCover)
     members.put(.place, place)
     members.put(.summary, summary.isEmpty ? nil : summary)
     members.put(.favorite, favorite)

@@ -14,18 +14,20 @@ public struct TextMarks: OptionSet, Hashable, Sendable {
   public static let strikethrough = TextMarks(rawValue: 1 << 3)
   public static let code = TextMarks(rawValue: 1 << 4)
 
-  /// One letter for each mark in stored text; the letters are frozen.
-  private static let letters: [(mark: TextMarks, letter: Character)] = [(.bold, "b"), (.italic, "i"), (.underline, "u"), (.strikethrough, "s"), (.code, "c")]
+  /// One small letter for each mark in stored text; the letters are frozen. Those without a name here are marks of newer builds, which stay on their words.
+  private static let letters: [(mark: TextMarks, letter: Character)] =
+    "biuscadefghjklmnopqrtvwxyz".enumerated().map { (TextMarks(rawValue: 1 << $0.offset), $0.element) }
+  private static let marks = Dictionary(uniqueKeysWithValues: letters.map { ($0.letter, $0.mark) })
 
   init(letters text: String) {
-    self = Self.letters.reduce(into: []) { marks, entry in if text.contains(entry.letter) { marks.insert(entry.mark) } }
+    self = text.reduce(into: []) { marks, letter in if let mark = Self.marks[letter] { marks.insert(mark) } }
   }
 
   var letters: String { String(Self.letters.filter { contains($0.mark) }.map(\.letter)) }
 }
 
 /// The colours the owner picks from, for text, highlights, callouts, tags and options. The app maps each to its tokens.
-public enum FolioColor: String, CaseIterable, Hashable, Sendable, Codable {
+public enum FolioColor: String, CaseIterable, Hashable, Sendable, Codable, StoredValue {
   case gray
   case brown
   case orange
@@ -52,6 +54,8 @@ public struct InlineStyle: Hashable, Sendable {
   public var color: FolioColor?
   public var highlight: FolioColor?
   public var target: InlineTarget?
+  /// What a newer build says of the words, which stays with them.
+  var rest = StoredRest()
 
   public static let plain = InlineStyle()
 
@@ -165,10 +169,14 @@ public struct RichText: Hashable, Sendable {
 
   /// Rewrites every target, as a copy does when its pages get new ids; nil turns a span into plain text.
   public func mappingTargets(_ transform: (InlineTarget) -> InlineTarget?) -> RichText {
+    mappingStyles { style in style.target = style.target.flatMap(transform) }
+  }
+
+  func mappingStyles(_ change: (inout InlineStyle) -> Void) -> RichText {
     RichText(
       spans.map { span in
         var span = span
-        span.style.target = span.style.target.flatMap(transform)
+        change(&span.style)
         return span
       })
   }
@@ -198,7 +206,8 @@ public struct RichText: Hashable, Sendable {
 
   private static func normalized(_ spans: [InlineSpan]) -> [InlineSpan] {
     var result = [InlineSpan]()
-    for span in spans where !span.text.isEmpty {
+    for var span in spans where !span.text.isEmpty {
+      if !span.style.rest.isEmpty { span.style.rest = span.style.rest.settled(under: span.style.members) }
       if result.last?.style == span.style, !span.style.isMention {
         result[result.count - 1].text += span.text
       } else {
@@ -216,13 +225,24 @@ extension RichText: ExpressibleByStringLiteral {
 }
 
 extension InlineSpan: StoredValue {
-  /// Plain text is a bare string; the member names are frozen.
+  /// Plain text is a bare string. A span has its words whatever else is said of them, so a newer build's are shown as words; the member names are frozen.
   public init?(stored: JSONValue) {
     if let text = stored.stringValue {
       self.init(text)
       return
     }
-    guard let members = stored.objectValue, let text = members["t"]?.stringValue else { return nil }
+    guard var members = stored.objectValue, let text = members.removeValue(forKey: "t")?.stringValue else { return nil }
+    self.init(text, InlineStyle(members: members))
+  }
+
+  public var stored: JSONValue {
+    guard style != .plain else { return .string(text) }
+    return .object(style.rest.completing(style.members).merging(["t": .string(text)]) { $1 })
+  }
+}
+
+extension InlineStyle {
+  fileprivate init(members: [String: JSONValue]) {
     let target: InlineTarget? =
       if let url = members["l"]?.stringValue {
         .url(url)
@@ -232,19 +252,17 @@ extension InlineSpan: StoredValue {
         members["d"].flatMap(DateValue.init(stored:)).map { .date($0) }
       }
     self.init(
-      text,
-      InlineStyle(
-        marks: TextMarks(letters: members["m"]?.stringValue ?? ""), color: members["c"]?.stringValue.flatMap(FolioColor.init(rawValue:)),
-        highlight: members["h"]?.stringValue.flatMap(FolioColor.init(rawValue:)), target: target))
+      marks: TextMarks(letters: members["m"]?.stringValue ?? ""), color: members["c"].flatMap(FolioColor.init(stored:)), highlight: members["h"].flatMap(FolioColor.init(stored:)),
+      target: target)
+    rest = StoredRest(of: members, readAs: self.members)
   }
 
-  public var stored: JSONValue {
-    guard style != .plain else { return .string(text) }
-    var members: [String: JSONValue] = ["t": .string(text)]
-    if !style.marks.isEmpty { members["m"] = .string(style.marks.letters) }
-    members["c"] = style.color.map { .string($0.rawValue) }
-    members["h"] = style.highlight.map { .string($0.rawValue) }
-    switch style.target {
+  fileprivate var members: [String: JSONValue] {
+    var members = [String: JSONValue]()
+    if !marks.isEmpty { members["m"] = .string(marks.letters) }
+    members["c"] = color?.stored
+    members["h"] = highlight?.stored
+    switch target {
     case .url(let url): members["l"] = .string(url)
     case .page(let page): members["p"] = page.stored
     case .block(let page, let block):
@@ -253,7 +271,7 @@ extension InlineSpan: StoredValue {
     case .date(let date): members["d"] = date.stored
     case nil: break
     }
-    return .object(members)
+    return members
   }
 }
 

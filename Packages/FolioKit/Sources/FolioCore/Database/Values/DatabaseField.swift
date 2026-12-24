@@ -159,6 +159,7 @@ public struct DatabaseField: Sendable, Equatable, Identifiable {
       case .tags: .tags
       case .created: .type(.createdTime)
       case .edited: .type(.editedTime)
+      case .unknown: .unsupported(key.text)
       }
     self.init(key, name: "", form: form, config: PropertyConfig(), shape: Self.shape(of: form), isVisible: isVisible, width: width)
   }

@@ -43,6 +43,15 @@ extension Bool: StoredValue {
   public var stored: JSONValue { .bool(self) }
 }
 
+extension StoredValue where Self: RawRepresentable, RawValue == String {
+  public init?(stored: JSONValue) {
+    guard let name = stored.stringValue else { return nil }
+    self.init(rawValue: name)
+  }
+
+  public var stored: JSONValue { .string(rawValue) }
+}
+
 extension UUID: StoredValue {
   public init?(stored: JSONValue) {
     guard let text = stored.stringValue, let id = UUID(uuidString: text), id.lowercasedString.utf8.elementsEqual(text.utf8) else { return nil }

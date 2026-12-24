@@ -107,15 +107,29 @@ public enum FilterOperand: Hashable, Sendable, StoredValue {
   }
 }
 
-public struct FilterCondition: Hashable, Sendable {
+public struct FilterCondition: OpenObject {
   public var field: FieldKey
   public var comparison: FilterOperator
   public var operand: FilterOperand
+  var rest = StoredRest()
 
   public init(_ field: FieldKey, _ comparison: FilterOperator, _ operand: FilterOperand = .none) {
     self.field = field
     self.comparison = comparison
     self.operand = operand
+  }
+
+  init?(members: [String: JSONValue]) {
+    guard let field = members["field"].flatMap(FieldKey.init(stored:)), !field.isUnknown,
+      let comparison = members["is"]?.stringValue.flatMap(FilterOperator.init(rawValue:)), let operand = FilterOperand(stored: members["value"] ?? .null)
+    else { return nil }
+    self.init(field, comparison, operand)
+  }
+
+  var members: [String: JSONValue] {
+    var members: [String: JSONValue] = ["field": field.stored, "is": .string(comparison.rawValue)]
+    if operand != .none { members["value"] = operand.stored }
+    return members
   }
 }
 
@@ -123,60 +137,87 @@ public indirect enum FilterNode: Hashable, Sendable, StoredValue {
   case condition(FilterCondition)
   case all([FilterNode])
   case any([FilterNode])
+  /// A condition, or a kind of group, of a newer build. It is left out like a condition that cannot be asked, and stays in the filter until the owner takes it out.
+  case unknown(JSONValue)
 
   public static let maximumDepth = 8
 
   public init?(stored: JSONValue) {
-    self.init(stored: stored, depth: 0)
+    self.init(stored, depth: 0)
   }
 
-  private init?(stored: JSONValue, depth: Int) {
-    guard depth < Self.maximumDepth, let members = stored.objectValue else { return nil }
-    if let nodes = members["all"]?.arrayValue ?? members["any"]?.arrayValue {
-      let read = nodes.compactMap { FilterNode(stored: $0, depth: depth + 1) }
-      guard read.count == nodes.count else { return nil }
-      self = members["all"] == nil ? .any(read) : .all(read)
-    } else {
-      guard let field = members["field"].flatMap(FieldKey.init(stored:)), let comparison = members["is"]?.stringValue.flatMap(FilterOperator.init(rawValue:)),
-        let operand = FilterOperand(stored: members["value"] ?? .null)
-      else { return nil }
-      self = .condition(FilterCondition(field, comparison, operand))
+  private init(_ stored: JSONValue, depth: Int) {
+    if depth < Self.maximumDepth, let members = stored.objectValue {
+      if members.count == 1, let nodes = members["all"]?.arrayValue ?? members["any"]?.arrayValue {
+        let read = nodes.map { FilterNode($0, depth: depth + 1) }
+        self = members["all"] == nil ? .any(read) : .all(read)
+        return
+      }
+      if let condition = FilterCondition(stored: stored) {
+        self = .condition(condition)
+        return
+      }
     }
+    self = .unknown(stored)
   }
 
   public var stored: JSONValue {
     switch self {
-    case .condition(let condition):
-      .object(
-        ["field": condition.field.stored, "is": .string(condition.comparison.rawValue)].merging(condition.operand == .none ? [:] : ["value": condition.operand.stored]) { $1 })
+    case .condition(let condition): condition.stored
     case .all(let nodes): .object(["all": nodes.stored])
     case .any(let nodes): .object(["any": nodes.stored])
+    case .unknown(let json): json
     }
   }
 
+  /// The conditions this build can ask.
   public var conditions: [FilterCondition] {
     switch self {
     case .condition(let condition): [condition]
     case .all(let nodes), .any(let nodes): nodes.flatMap(\.conditions)
+    case .unknown: []
+    }
+  }
+
+  /// Whether a part of it is left out because only a newer build knows it.
+  public var holdsUnknown: Bool {
+    switch self {
+    case .condition: false
+    case .all(let nodes), .any(let nodes): nodes.contains(where: \.holdsUnknown)
+    case .unknown: true
+    }
+  }
+
+  /// How many levels it nests, a condition alone being one. What this build does not know adds none, so a filter that nests deeper than it allows can be saved again.
+  public var depth: Int {
+    switch self {
+    case .condition: 1
+    case .all(let nodes), .any(let nodes): 1 + (nodes.map(\.depth).max() ?? 0)
+    case .unknown: 0
     }
   }
 }
 
-public struct SortRule: Hashable, Sendable, StoredValue {
+public struct SortRule: OpenObject {
   public var field: FieldKey
   public var isAscending: Bool
+  var rest = StoredRest()
 
   public init(_ field: FieldKey, ascending: Bool = true) {
     self.field = field
     isAscending = ascending
   }
 
-  public init?(stored: JSONValue) {
-    guard let field = stored["field"].flatMap(FieldKey.init(stored:)) else { return nil }
-    self.init(field, ascending: stored["descending"]?.boolValue != true)
+  init?(members: [String: JSONValue]) {
+    guard let field = members["field"].flatMap(FieldKey.init(stored:)) else { return nil }
+    self.init(field, ascending: members["descending"]?.boolValue != true)
   }
 
-  public var stored: JSONValue { .object(["field": field.stored].merging(isAscending ? [:] : ["descending": .bool(true)]) { $1 }) }
+  var members: [String: JSONValue] {
+    var members = ["field": field.stored]
+    if !isAscending { members["descending"] = .bool(true) }
+    return members
+  }
 }
 
 public enum DateGranularity: String, CaseIterable, Hashable, Sendable {
@@ -186,12 +227,13 @@ public enum DateGranularity: String, CaseIterable, Hashable, Sendable {
   case year
 }
 
-public struct GroupingRule: Hashable, Sendable, StoredValue {
+public struct GroupingRule: OpenObject {
   public var field: FieldKey
   public var granularity: DateGranularity
   public var hidesEmpty: Bool
   /// The groups folded or taken off the board, by `RowGroup.Key.text`.
   public var hidden: [String]
+  var rest = StoredRest()
 
   public init(_ field: FieldKey, granularity: DateGranularity = .month, hidesEmpty: Bool = false, hidden: [String] = []) {
     self.field = field
@@ -200,26 +242,27 @@ public struct GroupingRule: Hashable, Sendable, StoredValue {
     self.hidden = hidden
   }
 
-  public init?(stored: JSONValue) {
-    guard let field = stored["field"].flatMap(FieldKey.init(stored:)) else { return nil }
+  init?(members: [String: JSONValue]) {
+    guard let field = members["field"].flatMap(FieldKey.init(stored:)) else { return nil }
     self.init(
-      field, granularity: stored["by"]?.stringValue.flatMap(DateGranularity.init(rawValue:)) ?? .month, hidesEmpty: stored["hides_empty"]?.boolValue ?? false,
-      hidden: stored["hidden"].flatMap([String].init(stored:)) ?? [])
+      field, granularity: members["by"]?.stringValue.flatMap(DateGranularity.init(rawValue:)) ?? .month, hidesEmpty: members["hides_empty"]?.boolValue ?? false,
+      hidden: members["hidden"].flatMap([String].init(stored:)) ?? [])
   }
 
-  public var stored: JSONValue {
+  var members: [String: JSONValue] {
     var members: [String: JSONValue] = ["field": field.stored, "by": .string(granularity.rawValue)]
     if hidesEmpty { members["hides_empty"] = .bool(true) }
     if !hidden.isEmpty { members["hidden"] = hidden.stored }
-    return .object(members)
+    return members
   }
 }
 
 /// A property as one view shows it. A property a view does not list is shown last in a table and hidden elsewhere.
-public struct ViewColumn: Hashable, Sendable, StoredValue {
+public struct ViewColumn: OpenObject {
   public var field: FieldKey
   public var isVisible: Bool
   public var width: Int?
+  var rest = StoredRest()
 
   public init(_ field: FieldKey, visible: Bool = true, width: Int? = nil) {
     self.field = field
@@ -227,20 +270,20 @@ public struct ViewColumn: Hashable, Sendable, StoredValue {
     self.width = width
   }
 
-  public init?(stored: JSONValue) {
-    guard let field = stored["field"].flatMap(FieldKey.init(stored:)) else { return nil }
-    self.init(field, visible: stored["hidden"]?.boolValue != true, width: stored["width"].flatMap(Int.init(stored:)))
+  init?(members: [String: JSONValue]) {
+    guard let field = members["field"].flatMap(FieldKey.init(stored:)) else { return nil }
+    self.init(field, visible: members["hidden"]?.boolValue != true, width: members["width"].flatMap(Int.init(stored:)))
   }
 
-  public var stored: JSONValue {
+  var members: [String: JSONValue] {
     var members: [String: JSONValue] = ["field": field.stored]
     if !isVisible { members["hidden"] = .bool(true) }
     members["width"] = width?.stored
-    return .object(members)
+    return members
   }
 }
 
-public enum CardSize: String, CaseIterable, Hashable, Sendable {
+public enum CardSize: String, CaseIterable, Hashable, Sendable, StoredValue {
   case small
   case medium
   case large
@@ -274,7 +317,7 @@ public enum CardPreview: Hashable, Sendable, StoredValue {
   }
 }
 
-public enum TimelineScale: String, CaseIterable, Hashable, Sendable {
+public enum TimelineScale: String, CaseIterable, Hashable, Sendable, StoredValue {
   case week
   case month
   case quarter
@@ -318,14 +361,28 @@ public struct ViewOptions: StoredObject {
     set { setFlag("wrap", newValue) }
   }
 
-  /// What the foot of each table column works out.
+  /// What the foot of each table column works out. One this build does not know is no part of it, and stays until the column gets another.
   public var calculations: [FieldKey: RollupFunction] {
     get {
-      let entries = (members["calculations"]?.objectValue ?? [:]).compactMap { name, value in
-        FieldKey(name).flatMap { key in value.stringValue.flatMap(RollupFunction.init(rawValue:)).map { (key, $0) } }
-      }
+      let entries = storedCalculations.compactMap { name, value in FieldKey(name).flatMap { key in Self.function(value).map { (key, $0) } } }
       return Dictionary(entries) { first, _ in first }
     }
-    set { members["calculations"] = newValue.isEmpty ? nil : .object(Dictionary(uniqueKeysWithValues: newValue.map { ($0.key.text, JSONValue.string($0.value.rawValue)) })) }
+    set {
+      let all = unknownCalculations.merging(newValue.map { ($0.key.text, JSONValue.string($0.value.rawValue)) }) { $1 }
+      members["calculations"] = all.isEmpty ? nil : .object(all)
+    }
   }
+
+  /// Whether its icon, the size or the picture of its cards, or the scale of a timeline is one this build does not know.
+  var holdsUnknownAppearance: Bool {
+    func isUnknown<Value: StoredValue>(_ name: String, _ type: Value.Type) -> Bool { members[name].map { !$0.isNull && Value(stored: $0) == nil } ?? false }
+    return isUnknown("card_size", CardSize.self) || isUnknown("scale", TimelineScale.self) || isUnknown("preview", CardPreview.self)
+      || isUnknown("icon", PageIcon.self)
+  }
+
+  var holdsUnknownCalculations: Bool { !unknownCalculations.isEmpty }
+
+  private var unknownCalculations: [String: JSONValue] { storedCalculations.filter { FieldKey($0.key) == nil || Self.function($0.value) == nil } }
+  private var storedCalculations: [String: JSONValue] { members["calculations"]?.objectValue ?? [:] }
+  private static func function(_ stored: JSONValue) -> RollupFunction? { stored.stringValue.flatMap(RollupFunction.init(rawValue:)) }
 }

@@ -57,7 +57,7 @@ extension JSONValue {
 
 extension ContentBundle {
   var mentions: AttachmentMentions {
-    var stored = templates.compactMap { $0.icon?.stored }
+    var stored = templates.compactMap(\.keptIcon.stored)
     for content in pages.values { stored += content.attachmentHolders }
     return AttachmentMentions(stored)
   }
@@ -66,22 +66,28 @@ extension ContentBundle {
     guard !blobs.isEmpty else { return self }
     var bundle = self
     bundle.pages = pages.mapValues { $0.replacing(blobs) }
-    for (index, template) in templates.enumerated() { bundle.templates[index].icon = template.icon?.replacing(blobs) }
+    for (index, template) in templates.enumerated() { bundle.templates[index].keptIcon = template.keptIcon.mapping { $0.replacing(blobs) } }
     return bundle
   }
 }
 
 extension PageContent {
   fileprivate var attachmentHolders: [JSONValue] {
-    [page.icon?.stored, page.cover?.stored].compactMap(\.self) + blocks.placed.values.map(\.block.attributes.stored) + cells.values.map(\.stored)
+    [page.keptIcon.stored, page.keptCover.stored].compactMap(\.self) + blocks.placed.values.map(\.block.attributes.stored) + cells.values.map(\.stored)
+      + blocks.placed.values.flatMap { $0.block.text.spans.filter { !$0.style.rest.isEmpty }.map(\.stored) }
   }
 
   fileprivate func replacing(_ blobs: [BlobID: BlobID]) -> PageContent {
     var content = self
-    content.page.icon = page.icon?.replacing(blobs)
-    content.page.cover = page.cover?.replacing(blobs)
-    for (id, entry) in blocks.placed where !entry.block.attributes.isEmpty {
-      content.blocks.update(id) { block in block.attributes.members = block.attributes.members.mapValues { $0.replacing(blobs) } }
+    content.page.keptIcon = page.keptIcon.mapping { $0.replacing(blobs) }
+    content.page.keptCover = page.keptCover.mapping { $0.replacing(blobs) }
+    for (id, entry) in blocks.placed {
+      let isStyled = entry.block.text.spans.contains { !$0.style.rest.isEmpty }
+      guard isStyled || !entry.block.attributes.isEmpty else { continue }
+      content.blocks.update(id) { block in
+        block.attributes.members = block.attributes.members.mapValues { $0.replacing(blobs) }
+        if isStyled { block.text = block.text.mappingStyles { style in style.rest = style.rest.mapping { $0.replacing(blobs) } } }
+      }
     }
     content.cells = cells.mapValues { $0.replacing(blobs) }
     return content

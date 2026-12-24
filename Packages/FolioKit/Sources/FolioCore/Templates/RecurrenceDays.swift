@@ -1,18 +1,18 @@
 /// The days a rule is due on, worked out from its first day each time, so that a rule for the 31st comes back to the 31st after a shorter month. A month without the
 /// day, and a year without 29 February, take the month's last day. Weeks start on Monday, which decides which weeks a rule for every second week means. A paused
-/// rule is due on no day.
+/// rule is due on no day, and neither is one of a kind only a newer build knows: a page made on a wrong day would be worse than none.
 extension RecurrenceRule {
   public func isDue(on day: CivilDate) -> Bool { latest(onOrBefore: day) == day }
 
   /// The first day after another one that the rule is due on.
   public func next(after day: CivilDate) -> CivilDate? {
-    guard !isPaused, let next = first(after: day), end.map({ next <= $0 }) ?? true else { return nil }
+    guard isRunning, let next = first(after: day), end.map({ next <= $0 }) ?? true else { return nil }
     return next
   }
 
   public func latest(onOrBefore day: CivilDate) -> CivilDate? {
     let day = end.map { min($0, day) } ?? day
-    guard !isPaused, day >= start else { return nil }
+    guard isRunning, day >= start else { return nil }
     guard frequency == .weekly else {
       let guess = period(of: day)
       return occurrence(guess).flatMap { $0 <= day ? $0 : occurrence(guess - 1) }
@@ -34,6 +34,8 @@ extension RecurrenceRule {
     }
     return days
   }
+
+  private var isRunning: Bool { !isPaused && unknownFrequency == nil }
 
   private func first(after day: CivilDate) -> CivilDate? {
     guard frequency == .weekly else {

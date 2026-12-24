@@ -127,8 +127,8 @@ public struct TemplateRunner: Sendable {
     if variant == .page {
       try PageRecord.edit(page, in: &transaction) { record in
         if takesTitle { record.title = made.page.title }
-        if record.icon == nil { record.icon = made.page.icon }
-        if record.cover == nil { record.cover = made.page.cover }
+        if record.keptIcon.stored == nil { record.keptIcon = made.page.keptIcon }
+        if record.keptCover.stored == nil { record.keptCover = made.page.keptCover }
       }
     }
     return made.blocks.branches

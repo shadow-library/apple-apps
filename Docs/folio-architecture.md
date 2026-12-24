@@ -25,7 +25,7 @@ Everything is a record of one of twelve kinds in one store (`FolioSchema`, versi
 | `fo_cell` | filled cell | Keyed by row and property, so two cells of one row merge |
 | `fo_template` | template | Its content is a real page in the container `template`, edited like any other |
 | `fo_version` | page snapshot | Small ones inline, large ones in a blob; lists every attachment it names |
-| `fo_conflict` | replaced text | See below |
+| `fo_conflict` | replaced text of a block, caption or cell | See below |
 | `fo_settings` | workspace | One record; choices about one device are defaults, never here |
 
 A database is a page of variant `database`; its rows are pages whose container is that database, so a row opens as a full page. A template's page, and pages inside it, have a container chain that ends in the template and are never listed among the owner's pages.
@@ -40,20 +40,83 @@ Attachments are blobs of the same store (`FileReference`). A blob stays only whi
 - A record can arrive before the change that created it, or name something that is gone. Reads are total: they repair a loop or a missing parent the same way on every device and write nothing.
 - Trash is `trashed` on the page itself; what is inside follows. Only deleting forever purges, and a purged id can never be used again.
 - Computed values (rollups, formulas, the far side of a two-way relation, backlinks) are worked out when read and never stored.
-- A name this build does not know (`StoredChoice.unknown`, extra members of a `StoredObject`) is shown as unsupported and written back unchanged.
+- What a newer version wrote is shown as far as this one knows it and written back unchanged (see [What a later version may write](#what-a-later-version-may-write)).
 - Schema version 1 is frozen in `Packages/FolioKit/Fixtures/schema/registry-v1.json`. Adding a kind or field raises `FolioSchema.version` and saves a new description beside it. New settings of a block, view, property or page layout go into their `StoredObject` and need no new version.
+
+### What a later version may write
+
+Two devices of one owner seldom update at the same moment, so a version has to bear what a later one writes. The rule of the reads is one: **a member is written back as it came for as long as what this build reads in its place is unchanged.** An owner who edits one part loses nothing a newer version wrote in another, and one who sets the very part this version could not read wins.
+
+- An object behind typed properties (`StoredObject`: a block's attributes, a property's config, a view's options, a page's layout) keeps its members as they are and reads through them.
+- An object that is a value of its own (`OpenObject`: a place, a block's text, a file, a form's question, a repeat rule, a section's condition, a sort, a grouping, a column, a filter's condition) and the style of a span (`InlineStyle`) carry what they could not read as a `StoredRest`.
+- A field that is one value of several kinds (`Kept`: an icon, a cover, a color, a status group) carries the form it was stored in.
+- A name that stands alone is a `StoredChoice`; a kind of cell value, filter part, field or conflict place that is not known is a case `unknown`.
+
+Reads say where something is that this version does not know:
+
+| Not known | Here it is | Said by |
+|---|---|---|
+| A filter's condition, operand or kind of group | left out, like a condition that cannot be asked | `FilterNode.unknown`, `holdsUnknown`, `ViewRecord.unknownParts` |
+| The field of a sort, grouping, column, date or calculation; how a date is grouped | left out; a board groups by what it falls back to, a date by month | `FieldKey.unknown`, `ViewRecord.unknownParts` |
+| A view's layout, card size, preview, scale or icon | a table; the usual one | `ViewRecord.layout`, `unknownParts` |
+| A property's type; what a rollup looks up or works out; a cell's value | `ComputedValue.unsupported`, read-only | the value itself |
+| A question's type | a text question | `FormField.unknownType` |
+| How often a template repeats | due on no day | `RecurrenceRule.unknownFrequency` |
+| A section's condition | the section stays | `BlockAttributes.holdsUnknownCondition`, `TemplateInspection.sectionsWithUnknownCondition` |
+| The type of a block, the variant of a page or a template | its words and name; a template of an unknown variant is listed and not used | `StoredChoice.unknown` |
+| A page's icon or cover | none | `hasUnknownIcon`, `hasUnknownCover` |
+| A page's container | at the top of the workspace | nothing: the page is there to be moved |
+| A mark, color, font or link of text | plain words | nothing: it is decoration, and the words are there |
+
+Ids inside what is not known are followed by their form (a lowercase UUID, wherever it stands): a copy renames them, merging tags or options replaces them, and a version keeps the blobs it names.
+
+What a later version has to keep to in return, or this one cannot read its records at all:
+
+- It may add members, names and kinds. It never changes the JSON type of what is there, and never leaves out what a value cannot be without: `in` and `rank` of a page's place, `page` and `rank` of a block's, `t` of a span, `text` of a block's text, `field` of a sort, grouping or column, `key` of a question, `frequency` and `start` of a repeat rule, `blob` of a file.
+- Ids, ranks, the counts of a text's version and a mark being one small letter are frozen formats. Null means not there.
+- An added member has to be safe to ignore. One that changes what the value beside it means needs a new operator, frequency, type or kind instead, which this version then leaves out as a whole.
+- A cell's value and a filter's group have one member, which names the kind. With another beside it they are of a kind this version does not know.
+- An icon, a cover, a cell's value and a filter's condition are one value each: the owner setting another replaces all of it.
+- What belongs to a block goes into its attributes. A member beside a block's text or place outlives edits, moves and the merge, but no copy and no version of the page has it.
+- A new kind or field of the schema is kept by the store and carried on by sync, but older versions copy pages without it.
 
 ## The index
 
-`FolioReconciler` keeps one table for each kind (`fo_index_*`), a table of links and a full-text table equal to the merged records, in the same transaction as every write and every sync. Each row depends on one record alone, so an index kept up to date equals one built from scratch, which a property test checks. A changed layout is rebuilt when the store opens. `IndexReads` is the only way the index is read.
+`FolioReconciler` keeps the `fo_index_*` tables equal to the merged records, in the same transaction as every write and every sync. Each row depends on one record alone, so an index kept up to date equals one built from scratch, which a property test checks. A changed layout is rebuilt when the store opens. `IndexReads` is the only way the index is read.
+
+| Table | Holds |
+|---|---|
+| `fo_index_<kind>` (`fo_index_page`, `fo_index_block` …) | The live records of each of the twelve kinds: owner, parent, rank and members |
+| `fo_index_link` | Which page points to which, from text, blocks and relation cells |
+| `fo_index_text`, `fo_index_search` | The words of every title, summary, block and cell, and the trigram index over them |
+| `fo_index_removed` | What each removed record hung from, since the kinds' tables hold live records only and deleting a page for good has to reach what was removed from it before |
+| `fo_index_fault` | The records this build cannot read, each with the reason, so that they can be counted without loading the workspace |
+| `fo_index_layout` | The fingerprint of the layout the tables were made with |
 
 Tables named `fo_local_*` belong to this device: they never sync, are created by the write that first needs them, are read only after checking that they exist, and are cleared with their owner.
+
+| Table | Holds | Cleared |
+|---|---|---|
+| `fo_local_fold` | The folded blocks of each page | with the page or block, by the daily upkeep (`FoldStore.cleanUp`) |
+| `fo_local_recent` | When each page was last opened, 100 at most | when the page is deleted, by the next page opened, or by the owner |
+| `fo_local_upkeep` | When each upkeep step last ran | never; one row for each step |
+| `fo_local_lost_text` | Texts a sync replaced or removed that `ConflictKeeper` has not settled yet | once each is settled |
 
 ## Editing and conflicts
 
 The editor holds a `BlockTree`, the tree it was read as (`base`), and commits the difference (`BlockWrites.commit`) after a pause in typing, on every structural edit's own pace and when the page or the app goes away. When another device's change arrives, `BlockTree.rebased(from:onto:)` keeps what was edited here and takes everything else. Undo keeps `BlockPatch`es and changes a field only where it still has the value the edit gave it.
 
-Text inside one block is one unit: there is no merging of characters. Each text carries how often each device changed it (`TextVersion`), so a text that was replaced by a device that had not seen it is recognized. The replaced text is kept as a `fo_conflict` record until the owner takes it back or lets it go. No words are lost silently.
+A text is one unit: there is no merging of characters. A text is a block's own, a caption or one cell of a table row. Each carries how often each device changed it (`TextVersion`), so a text that was replaced by a device that had not seen it is recognized. A block's own text has its version beside it (`text` holds `{"text", "version"}`). The captions and cells have theirs in the attributes they are part of, under `versions`, laid out like the texts: `{"caption": <version>, "cells": {"<column>": <version>}}`. Whichever device's attributes win a merge, the versions of its texts come with them. A caption or cell nobody changed since its block was made has no version, and a page without concurrent edits gets no write from any of this.
+
+All attributes of a block are one field, so the later of two devices takes the whole field: a device that changed one cell of a row takes away what another wrote in the cell beside it. What a sync takes away is noted in `fo_local_lost_text`, since a record cannot be written from inside a sync, and `ConflictKeeper` settles each note:
+
+- Where the lost text is newer than the one in its place, because only one device had changed it, it is **put back** with the version it had. Every device that notices writes the same, and one that sees it has nothing left to write.
+- Where two devices changed the same text without having seen each other's, the later stays and the other is **kept as a conflict**, a `fo_conflict` record that says the block, the `place` (absent for the block's own text, `"caption"`, or `{"cell": "<column>"}`) and the words, until the owner takes them back or lets them go.
+- Where the words are the same, or the device had seen them, there is nothing to settle. A caption or cell this version cannot read is left to the devices that can.
+
+A block's removal says which texts the owner saw go: `removed` holds `{"seen": <version>, "attributes": <versions of the captions and cells>}` (`BlockRecord.remove`). A text another device was still writing is not among them and is kept as a conflict, a cell in a removed row included. Removing a column empties its cells, which is an edit of each like any other: a cell another device typed in later brings the column back, and one it typed in earlier is kept as a conflict whose words, once taken, bring the column back.
+
+The other attributes are last writer wins, as is everything that is not words: a color, an icon, the width of a picture or a column, the language of code, a table's columns and headers, the condition of a section. Two devices that change such a setting of one block at once keep the later one's attributes, and the earlier one's setting is gone without a notice, whether they changed the same setting or two different ones. So are a page's title, icon and cover and a row's values, each of which is a field or a record of its own and only competes with itself. No words of a block are lost silently.
 
 ## Content bundles
 
