@@ -48,8 +48,8 @@ final class WorkspaceDeletion {
     case deleted
     /// The app has nothing of it any more, but some files could not be removed yet. The next launch tries again.
     case leftovers
-    /// The workspace could not be set aside, so all of it is still here. Sync is off.
-    case kept
+    /// The workspace could not be set aside, so all of it is still here. What it synced with is disconnected by then.
+    case kept(wasSyncing: Bool)
   }
 
   nonisolated private static var logger: Logger { Logger(subsystem: AppIdentity.folio.id, category: "deletion") }
@@ -114,8 +114,10 @@ final class WorkspaceDeletion {
   private func run() async -> Result<Void, WorkspaceDeletionError> {
     defer { isRunning = false }
     guard let workspace = vault.opened, let folders else { return .failure(.notOpen) }
+    var wasSyncing = false
     if !sync.isInert {
       guard let runtime = sync.runtime else { return .failure(.syncNotReady) }
+      wasSyncing = await runtime.currentPhase != .detached
       do {
         try await runtime.detach()
       } catch {
@@ -125,9 +127,9 @@ final class WorkspaceDeletion {
     await sync.shutDown()
     await holder.close()
     let store = workspace.store
-    await vault.reopen { [self] in
+    await vault.reopen { [self, wasSyncing] in
       guard await Self.close(store, then: setAside, folders) else {
-        notice = .kept
+        notice = .kept(wasSyncing: wasSyncing)
         return
       }
       DeviceChoices.forget(in: defaults)
@@ -160,7 +162,7 @@ final class WorkspaceDeletion {
     AttachmentStore.clearLeftovers()
     TransferFolder.clearLeftovers()
     DiagnosticsArchives.clearLeftovers(identity: .folio)
-    let isRidOfBackups = folders.removeBackups()
+    let isRidOfBackups = folders.setBackupsAside()
     return folders.clearAway() && isRidOfBackups
   }
 
@@ -168,7 +170,10 @@ final class WorkspaceDeletion {
   nonisolated static func endInterrupted(at location: FolioVaultLocation, defaults: UserDefaults = AppDefaults.suite(for: .folio)) {
     guard case .vault(let vault) = location else { return }
     let folders = WorkspaceFolders(vault)
-    if folders.wasInterrupted { DeviceChoices.forget(in: defaults) }
+    if folders.wasInterrupted {
+      folders.setBackupsAside()
+      DeviceChoices.forget(in: defaults)
+    }
     Task.detached(priority: .utility) { folders.clearAway() }
   }
 }
