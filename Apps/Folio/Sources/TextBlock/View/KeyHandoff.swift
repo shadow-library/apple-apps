@@ -27,8 +27,9 @@ final class KeyHandoff {
     deadline?.cancel()
     deadline = Task { [weak self] in
       try? await Task.sleep(for: patience)
-      guard let self, !Task.isCancelled, isOpen, let owner else { return }
-      finish(owner)
+      guard let self, !Task.isCancelled, isOpen else { return }
+      // Without the text they were typed into there is nowhere to put them, least of all into whatever comes next.
+      if let owner { finish(owner) } else { drop() }
     }
   }
 
@@ -44,6 +45,11 @@ final class KeyHandoff {
     deadline?.cancel()
     isOpen = false
     while !isOpen, !waiting.isEmpty { controller.replay(waiting.removeFirst()) }
+  }
+
+  private func drop() {
+    isOpen = false
+    waiting = []
   }
 
   func isHolding(for controller: BlockTextController) -> Bool { isOpen && owner === controller }

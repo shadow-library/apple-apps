@@ -30,13 +30,15 @@
     func hide() { hide(keepingSide: false) }
 
     private func hide(keepingSide: Bool) {
-      if !keepingSide { side = nil }
+      if !keepingSide {
+        side = nil
+        // Otherwise watching the page goes on, so that a menu scrolled out of sight comes back with its words.
+        scrolling = nil
+      }
       guard let host else { return }
       host.view.removeFromSuperview()
       self.host = nil
       content = .zero
-      // Watching the page goes on, so that a menu scrolled out of sight comes back with its words.
-      if !keepingSide { scrolling = nil }
     }
 
     private func open(_ controller: BlockTextController, in window: UIWindow, beside surface: BlockTextView) {

@@ -110,9 +110,11 @@ final class BlockTextController {
     prepareTyping()
   }
 
-  func detach() {
-    if let surface, surface.isComposing || wasComposing { report(from: surface) }
-    surface = nil
+  /// The view goes away. Another one can have taken its place already.
+  func detach(_ old: any BlockTextSurface) {
+    guard let surface, surface === old else { return }
+    if surface.isComposing || wasComposing { report(from: surface) }
+    self.surface = nil
     close()
   }
 
@@ -335,7 +337,13 @@ final class BlockTextController {
     apply { surface.show(rendering.attributed(new), selecting: units.shown(range)) }
     prepareTyping()
     surface.sizeChanged()
-    emit(.changed(new, selection: range))
+    tell(new)
+  }
+
+  /// The page has the text from here on, whatever its last update said.
+  private func tell(_ new: RichText) {
+    input.text = new
+    emit(.changed(new, selection: selection))
   }
 
   private func prepareTyping() {
@@ -374,7 +382,7 @@ final class BlockTextController {
         isWaitingForUpdate = true
         KeyHandoff.shared.begin(self, for: .milliseconds(60))
       }
-      emit(.changed(new, selection: selection))
+      tell(new)
       surface.revealCaret()
       hideBar()
       followTrigger(typed: true)
@@ -413,8 +421,10 @@ final class BlockTextController {
       apply { surface.place(place) }
     }
     let isElsewhere = reached != requested(focus.place)
+    // A page that answers a style asked for at this caret puts the caret where it is already.
+    let kept = reached == selection ? pending : nil
     selection = reached
-    pending = focus.typing.flatMap { $0 == text.typingStyle(over: reached) ? nil : $0 }
+    pending = focus.typing.map { $0 == text.typingStyle(over: reached) ? nil : $0 } ?? kept
     prepareTyping()
     surface.revealCaret()
     if isElsewhere { emit(.selected(reached)) }

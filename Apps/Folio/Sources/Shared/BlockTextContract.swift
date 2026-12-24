@@ -43,7 +43,8 @@ nonisolated struct BlockTextFocus: Hashable {
 
   var place: Place
   var token: Int
-  /// The style of what is typed next there, when a menu changed it at the caret; nil leaves it to the words around the caret.
+  /// The style of what is typed next there, when a menu changed it at the caret; nil leaves it to the words around the caret, or
+  /// to what was asked for in the text itself at the same place.
   var typing: InlineStyle?
 }
 
