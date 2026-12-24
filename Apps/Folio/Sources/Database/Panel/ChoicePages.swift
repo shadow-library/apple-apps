@@ -281,7 +281,7 @@ private struct NewTemplateField: View {
   var body: some View {
     HStack(spacing: Spacing.space2) {
       Image(systemName: "plus").foregroundStyle(ShadowColor.textSecondary).accessibilityHidden(true)
-      TextField(text: $name, prompt: Text("New template", tableName: "Database")) { Text("New template", tableName: "Database") }
+      TextField(text: $name, prompt: Text("Name a new template", tableName: "Database")) { Text("Name a new template", tableName: "Database") }
         .textFieldStyle(.plain)
         .submitLabel(.done)
         .onSubmit(add)

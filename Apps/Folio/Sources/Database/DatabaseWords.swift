@@ -227,8 +227,8 @@ nonisolated enum FilterWords {
     case .pastMonth: LocalizedStringResource("Past month", table: "Database")
     case .nextMonth: LocalizedStringResource("Next month", table: "Database")
     case .thisYear: LocalizedStringResource("This year", table: "Database")
-    case .pastYear: LocalizedStringResource("Past year", table: "Database")
-    case .nextYear: LocalizedStringResource("Next year", table: "Database")
+    case .pastYear: LocalizedStringResource("Past 12 months", table: "Database")
+    case .nextYear: LocalizedStringResource("Next 12 months", table: "Database")
     }
   }
 
