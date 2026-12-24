@@ -14,35 +14,43 @@ extension TemplateWrites {
     try await workspace.write { _, transaction in try TemplateRecord.restore(template, in: &transaction) }
   }
 
-  /// Deletes for good the templates that were deleted longer ago than the trash keeps pages, and returns how many. Run it now and then, as the trash is emptied.
+  /// Deletes for good the templates that were deleted longer ago than the trash keeps pages, and returns how many. Run it when the trash is emptied with
+  /// `PageWrites.expireTrash`.
   @discardableResult
-  public func purgeExpired() async throws(FolioError) -> Int {
+  public func purgeExpired(by clock: ExpiryClock = .device) async throws(FolioError) -> Int {
     let now = workspace.moment().now
-    let expired = try await workspace.read { reads -> [TemplateID] in
-      let days = try reads.settings().trashDays
-      guard days > 0 else { return [] }
-      return try DeletedTemplates.load(in: reads).templates.filter { now.timeIntervalSince($0.deletedAt) >= Double(days) * 86_400 }.map(\.id)
+    let expired = try await workspace.read { reads -> [DeletedTemplates.Item] in
+      guard let days = try reads.trashDays() else { return [] }
+      return try DeletedTemplates.load(in: reads).templates.filter { now.timeIntervalSince($0.deletedAt) >= Double(days) * 86_400 }
     }
-    for template in expired { try await deleteForever(template) }
-    return expired.count
+    let ripe = try await TrashExpiry(kind: .template, clock: clock).ripe(expired.map(\.id.text), in: workspace)
+    var count = 0
+    for item in expired where ripe.contains(item.id.text) { if try await purge(item.id, deletedAt: item.deletedAt) { count += 1 } }
+    return count
   }
 
   /// Deletes a template with its content for good, whether it was deleted before or not. Every synced block that shows it becomes a copy first.
   public func deleteForever(_ template: TemplateID) async throws(FolioError) {
+    guard try await purge(template, deletedAt: nil) else { throw .absent(template.ref) }
+  }
+
+  /// With `deletedAt` it stops as soon as the template is not the one deleted then any more, since the owner can take it back meanwhile. False when nothing was deleted.
+  func purge(_ template: TemplateID, deletedAt: Date?) async throws(FolioError) -> Bool {
     let pages = try await workspace.read { reads in try SyncedUses.pages(showing: template, reads) }
-    for page in pages { try await unlinkAll(of: template, on: page) }
-    try await workspace.write { _, transaction in
+    for page in pages { try await unlinkAll(of: template, deletedAt: deletedAt, on: page) }
+    return try await workspace.write { _, transaction in
       let reads = IndexReads(transaction)
-      guard let record = try DeletedTemplates.recordOrLive(template, reads) else { throw FolioError.absent(template.ref) }
+      guard let record = try DeletedTemplates.record(template, deletedAt: deletedAt, reads) else { return false }
       for ref in try TemplateRefs.all(of: record, reads) { _ = try transaction.purge(ref) }
+      return true
     }
   }
 
   /// One page at a time, so that no write grows with the number of places. A page that went to the trash gets its copy too, in case it comes back.
-  private func unlinkAll(of template: TemplateID, on page: PageID) async throws(FolioError) {
+  private func unlinkAll(of template: TemplateID, deletedAt: Date?, on page: PageID) async throws(FolioError) {
     try await workspace.write { moment, transaction in
       let reads = IndexReads(transaction)
-      guard let record = try DeletedTemplates.recordOrLive(template, reads), try reads.page(record.root) != nil else { return }
+      guard let record = try DeletedTemplates.record(template, deletedAt: deletedAt, reads), try reads.page(record.root) != nil else { return }
       let content = try TemplateContent.load(record, in: reads)
       guard !content.bundle.pages.keys.contains(page) else { return }
       let tree = try reads.blocks(of: page)
@@ -50,6 +58,15 @@ extension TemplateWrites {
       _ = try SyncedBlocks.unlink(blocks, on: page, with: content, at: moment, in: &transaction)
     }
   }
+}
+
+extension CommonField {
+  private static let restored = "restored_at"
+
+  /// What `removed` says of a record that a backup brings back removed: it counts as removed from then, or its time would be over at once.
+  static func removed(_ value: JSONValue, restoredAt millis: Int64) -> JSONValue { .object((value.objectValue ?? [:]).merging([restored: millis.stored]) { $1 }) }
+
+  fileprivate static func restoredAt(_ value: JSONValue) -> Date? { value[restored]?.intValue.map { Date(timeIntervalSince1970: Double($0) / 1000) } }
 }
 
 /// Templates that can still be taken back. Observe `template`.
@@ -73,13 +90,24 @@ public struct DeletedTemplates: Sendable, Equatable {
   /// A template, also one that was deleted, which the index no longer lists.
   static func recordOrLive(_ id: TemplateID, _ reads: IndexReads) throws(FolioError) -> TemplateRecord? {
     if let live = try reads.template(id) { return live }
-    let state = try reads.run { database in try ReadTransaction(database: database, registry: FolioSchema.registry).state(of: id.ref) }
-    return item(state, id.ref)?.template
+    return try item(id, reads)?.template
+  }
+
+  /// With `deletedAt`, the template only while it is the one deleted then: not once the owner took it back.
+  static func record(_ id: TemplateID, deletedAt: Date?, _ reads: IndexReads) throws(FolioError) -> TemplateRecord? {
+    guard let deletedAt else { return try recordOrLive(id, reads) }
+    guard let item = try item(id, reads), item.deletedAt == deletedAt else { return nil }
+    return item.template
+  }
+
+  private static func item(_ id: TemplateID, _ reads: IndexReads) throws(FolioError) -> Item? {
+    item(try reads.run { database in try ReadTransaction(database: database, registry: FolioSchema.registry).state(of: id.ref) }, id.ref)
   }
 
   private static func item(_ state: EntityState?, _ ref: EntityRef) -> Item? {
     guard case .record(let fields) = state, let entry = TemplateRecord.reading(state, of: ref).entry, entry.isRemoved else { return nil }
-    return Item(template: entry.record, deletedAt: fields[field: CommonField.removed.rawValue]?.clock.date ?? .distantPast)
+    let removed = fields[field: CommonField.removed.rawValue]
+    return Item(template: entry.record, deletedAt: max(removed?.clock.date ?? .distantPast, removed.flatMap { CommonField.restoredAt($0.value) } ?? .distantPast))
   }
 }
 
@@ -119,26 +147,12 @@ enum TemplateRefs {
       } else if let page = pages.popLast() {
         guard seen.insert(page).inserted else { continue }
         refs.append(page.ref)
-        refs += try contents(of: page, reads)
+        refs += try reads.recordsOwned(by: [page], PagePurge.ownedKinds.filter { $0 != .template }, limit: .max)
         pages += try (reads.pages(in: .page(page)) + reads.pages(in: .database(page))).map(\.id)
         templates += try reads.records(TemplateRecord.self, owner: page.text) + deleted.filter { $0.database == page }
       } else {
         return refs
       }
     }
-  }
-
-  private static func contents(of page: PageID, _ reads: IndexReads) throws(FolioError) -> [EntityRef] {
-    let owner = page.text
-    let properties = try reads.properties(of: page)
-    var refs = properties.map(\.ref)
-    for property in properties { refs += try reads.options(of: property.id).map(\.ref) }
-    refs += try reads.views(of: page).map(\.ref)
-    refs += try reads.records(BlockRecord.self, owner: owner).map(\.ref)
-    refs += try reads.records(CellRecord.self, owner: owner).map(\.ref)
-    refs += try reads.pageTags(of: page).map(\.ref)
-    refs += try reads.versions(of: page).map(\.ref)
-    refs += try reads.conflicts(on: page).map(\.ref)
-    return refs
   }
 }

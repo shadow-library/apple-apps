@@ -57,13 +57,13 @@ nonisolated final class DriveFiles: Sendable {
     refusal.withLock { $0 = refused }
   }
 
-  func folder(_ kind: SyncProviderKind, of owner: String) -> URL {
-    folder(of: DriveFixture.binding(kind, owner))
+  func folder(_ kind: SyncProviderKind, of owner: String, named name: String = "Sync") -> URL {
+    folder(of: DriveFixture.binding(kind, owner), named: name)
   }
 
   /// The binding differs between the drives too.
-  private func folder(of account: SyncAccountBinding) -> URL {
-    root.appending(path: account.digest, directoryHint: .isDirectory)
+  private func folder(of account: SyncAccountBinding, named name: String) -> URL {
+    root.appending(path: account.digest, directoryHint: .isDirectory).appending(path: name, directoryHint: .isDirectory)
   }
 
   func remove() {
@@ -73,8 +73,8 @@ nonisolated final class DriveFiles: Sendable {
   /// A drive nobody is signed in to is left to the app's own wiring, which turns it away.
   func override(for wiring: SyncWiring) -> SettingsDevice.Override {
     { [self] settings in
-      guard settings.kind.needsSignIn, case .available(let binding?) = wiring.drives.account(for: settings) else { return nil }
-      return (try? LocalFolderProvider(root: folder(of: binding))).map { DriveProvider(inner: $0) { [self] in refusal.withLock(\.self) } }
+      guard let name = DriveFixture.folder(of: settings), case .available(let binding?) = wiring.drives.account(for: settings) else { return nil }
+      return (try? LocalFolderProvider(root: folder(of: binding, named: name))).map { DriveProvider(inner: $0) { [self] in refusal.withLock(\.self) } }
     }
   }
 }
@@ -132,6 +132,14 @@ nonisolated enum DriveFixture {
     SyncAccountBinding(kind: kind, account: kind == .oneDrive ? "drive-\(owner)" : "id-\(owner)")
   }
 
+  static func folder(of settings: SyncProviderSettings) -> String? {
+    switch settings {
+    case .oneDrive(let drive): drive.vaultFolder
+    case .googleDrive(let drive): drive.vaultFolder
+    case .iCloud, .localFolder, .s3: nil
+    }
+  }
+
   static func label(_ kind: SyncProviderKind, _ owner: String) -> String {
     kind == .oneDrive ? owner : "\(owner)@example.com"
   }
@@ -180,6 +188,27 @@ struct DriveDevice {
     await connect.attach(choice(discovery))
     #expect(connect.step.isFinished, "\(connect.step), \(String(describing: connect.failure))")
     await model.closeConnect()
+  }
+
+  /// Moves the vault to a drive; `givingUp` gives the move up once its copy is there.
+  func move(to kind: SyncProviderKind, as owner: String, givingUp: Bool = false) async throws {
+    try await SyncWorld.until("the vault is idle") { settings.sync.status == .upToDate }
+    await model.refresh()
+    model.startMove()
+    let connect = try await signIn(to: kind, as: owner)
+    guard case .confirmingMove = connect.step else {
+      Issue.record("the drive was not offered for the move: \(connect.step), \(String(describing: connect.failure))")
+      return
+    }
+    if givingUp { files.refuse(.readingChanges) }
+    await connect.move()
+    files.refuse(.nothing)
+    #expect(connect.step.isFinished != givingUp, "\(connect.step), \(String(describing: connect.failure))")
+    await model.closeConnect()
+    guard givingUp else { return }
+    model.confirm(.abandonMove)
+    await model.abandonMove()
+    #expect(model.failure == nil && model.notice == .moveAbandoned, "\(String(describing: model.failure))")
   }
 
   func attached() throws -> SyncLocation {

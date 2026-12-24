@@ -39,6 +39,8 @@ Attachments are blobs of the same store (`FileReference`). A blob stays only whi
 - Ranks (`Rank`, `RankPlan`) order every list. Only a moved item gets a new rank, unless neighbours share one.
 - A record can arrive before the change that created it, or name something that is gone. Reads are total: they repair a loop or a missing parent the same way on every device and write nothing.
 - Trash is `trashed` on the page itself; what is inside follows. Only deleting forever purges, and a purged id can never be used again.
+- What the trash held for its days is deleted for good only by a device that has just taken in everything its storage holds, and only by a time it can trust. Without one, the device's own clock has to have said the same the day before (`ExpiryClock`, `TrashExpiry`).
+- What several devices make alike without knowing of each other (the starter pages, the page of a recurring template, a recovered page) is written with a clock older than any edit (`WriteStamp`), so nobody's work loses to it. An exact restore keeps the time its backup was made for the same reason.
 - Computed values (rollups, formulas, the far side of a two-way relation, backlinks) are worked out when read and never stored.
 - A name this build does not know (`StoredChoice.unknown`, extra members of a `StoredObject`) is shown as unsupported and written back unchanged.
 - Schema version 1 is frozen in `Packages/FolioKit/Fixtures/schema/registry-v1.json`. Adding a kind or field raises `FolioSchema.version` and saves a new description beside it. New settings of a block, view, property or page layout go into their `StoredObject` and need no new version.
@@ -54,6 +56,8 @@ Tables named `fo_local_*` belong to this device: they never sync, are created by
 The editor holds a `BlockTree`, the tree it was read as (`base`), and commits the difference (`BlockWrites.commit`) after a pause in typing, on every structural edit's own pace and when the page or the app goes away. When another device's change arrives, `BlockTree.rebased(from:onto:)` keeps what was edited here and takes everything else. Undo keeps `BlockPatch`es and changes a field only where it still has the value the edit gave it.
 
 Text inside one block is one unit: there is no merging of characters. Each text carries how often each device changed it (`TextVersion`), so a text that was replaced by a device that had not seen it is recognized. The replaced text is kept as a `fo_conflict` record until the owner takes it back or lets it go. No words are lost silently.
+
+When another device deleted a page for good while this one had restored it or still held edits of it that were not sent, `PageRecovery` puts what this device has of its text into a new page. What was sent before went with the page.
 
 ## Content bundles
 

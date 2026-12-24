@@ -32,6 +32,19 @@ public struct ReadTransaction {
   }
 }
 
+/// When and by whom writes count as made, for records that several devices make on their own or that come from an older copy: an edit made since then on any
+/// device wins over them.
+public struct WriteStamp: Sendable {
+  public let date: Date
+  /// An id of its own for each batch, the same on every device that writes that batch, and never a device's.
+  public let replica: ReplicaID
+
+  public init(date: Date, replica: ReplicaID) {
+    self.date = date
+    self.replica = replica
+  }
+}
+
 public struct WriteTransaction: ~Copyable {
   /// For the caller's own tables in the same transaction; the kernel's tables must never be written through it.
   public let database: Database
@@ -41,6 +54,7 @@ public struct WriteTransaction: ~Copyable {
   let registry: SchemaRegistry
   let clock: HybridLogicalClock
   let ids: UUIDv7Generator
+  private var stampClock: HybridLogicalClock?
 
   init(database: Database, registry: SchemaRegistry, clock: HybridLogicalClock, ids: UUIDv7Generator) {
     self.database = database
@@ -59,6 +73,16 @@ public struct WriteTransaction: ~Copyable {
 
   public func states(ofKind kind: EntityKind, scope: StateScope = .vault) throws(StoreError) -> [(ref: EntityRef, state: EntityState)] {
     try StateLoader(registry: registry).entities(ofKind: kind, scope: scope, in: database)
+  }
+
+  /// Gives every write of `body` the stamp instead of this device's time. The device's clock moves past it, so that its later writes win even when it runs behind.
+  public mutating func stamped<Value, Failure: Error>(
+    as stamp: WriteStamp, _ body: (inout WriteTransaction) throws(Failure) -> Value
+  ) throws(Failure) -> Value {
+    let outer = stampClock
+    stampClock = HybridLogicalClock(replica: stamp.replica, wallClock: { stamp.date })
+    defer { stampClock = outer }
+    return try body(&self)
   }
 
   public mutating func set(_ ref: EntityRef, _ fields: [String: JSONValue]) throws(StoreError) -> ChangeRecord {
@@ -96,7 +120,7 @@ public struct WriteTransaction: ~Copyable {
     }
     let highest: Int64? = try vaultRow("SELECT MAX(generation) AS highest FROM revision WHERE scope = ? AND kind = ? AND key = ?", ref)?.stored("highest")
     let generation = highest.map { $0 == Int64.max ? $0 : $0 + 1 } ?? 0
-    let created = clock.now()
+    let created = nextClock()
     let item = RevisionItem(parent: parentID, body: body, created: created, generation: generation)
     let record = ChangeRecord.revise(id: ids.next(), clock: created, schema: registry.version, entity: ref.kind, key: ref.key, item: item, head: head, marks: marks)
     return (try commit(record), item.id)
@@ -105,7 +129,14 @@ public struct WriteTransaction: ~Copyable {
   public mutating func reassert(_ ref: EntityRef, revision: String, head: Bool, marks: [String] = []) throws(StoreError) -> ChangeRecord {
     try requireRevisioned(ref)
     let item = try storedRevision(ref, revision)
-    return try commit(.revise(id: ids.next(), clock: clock.now(), schema: registry.version, entity: ref.kind, key: ref.key, item: item, head: head, marks: marks))
+    return try commit(.revise(id: ids.next(), clock: nextClock(), schema: registry.version, entity: ref.kind, key: ref.key, item: item, head: head, marks: marks))
+  }
+
+  func nextClock() -> HLCTimestamp {
+    guard let stampClock else { return clock.now() }
+    let stamped = stampClock.now()
+    clock.observe(stamped)
+    return stamped
   }
 
   mutating func apply(_ record: ChangeRecord, scope: StateScope = .vault) throws(StoreError) {
@@ -144,7 +175,7 @@ public struct WriteTransaction: ~Copyable {
   }
 
   private func record(_ kind: ChangeKind, _ ref: EntityRef, _ fields: [String: JSONValue]) -> ChangeRecord {
-    ChangeRecord(id: ids.next(), clock: clock.now(), schema: registry.version, entity: ref.kind, key: ref.key, kind: kind, fields: fields)
+    ChangeRecord(id: ids.next(), clock: nextClock(), schema: registry.version, entity: ref.kind, key: ref.key, kind: kind, fields: fields)
   }
 
   mutating func commit(_ record: ChangeRecord) throws(StoreError) -> ChangeRecord {
@@ -153,9 +184,11 @@ public struct WriteTransaction: ~Copyable {
     let line = record.canonicalBytes()
     guard line.count <= VaultStore.maximumChangeBytes else { throw .changeTooLarge(line.count) }
     let merge = MergeRoutine(registry: registry)
+    // A stamped record keeps its clock wherever it goes, as one relayed for another device does.
+    let isRelayed = stampClock != nil
     try savepoint {
       for scope in StateScope.allCases { try merge.apply(record, scope: scope, in: database) }
-      try database.storeExecute("INSERT INTO change_log (seq, line) VALUES (?, ?)", [try KernelRow.takeSequence(database), line])
+      try database.storeExecute("INSERT INTO change_log (seq, line, relayed) VALUES (?, ?, ?)", [try KernelRow.takeSequence(database), line, isRelayed ? 1 : 0])
     }
     changes.append(record)
     for scope in StateScope.allCases { touched.insert(record.ref, scope: scope) }

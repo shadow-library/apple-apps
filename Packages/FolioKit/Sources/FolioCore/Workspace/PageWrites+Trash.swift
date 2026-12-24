@@ -68,17 +68,13 @@ extension PageWrites {
     try await purge(try await workspace.read { try $0.trashedStubs().map(\.id) })
   }
 
-  /// Deletes what has been in the trash longer than the workspace keeps it. Call it at launch and now and then; it does nothing when the owner empties the trash
-  /// by hand.
+  /// Deletes what has been in the trash longer than the workspace keeps it. Call it now and then, in a workspace that syncs only once what other devices did is
+  /// here; it does nothing when the owner empties the trash by hand.
   @discardableResult
-  public func expireTrash() async throws(FolioError) -> DeletedPages {
+  public func expireTrash(by clock: ExpiryClock = .device) async throws(FolioError) -> DeletedPages {
     let now = workspace.moment().millis
-    let expired = try await workspace.read { reads in
-      let days = try reads.settings().trashDays
-      guard days > 0 else { return [PageID]() }
-      return try reads.trashedStubs().filter { page in TrashList.expiry(of: page, days: days).map { $0 <= now } ?? false }.map(\.id)
-    }
-    return try await purge(expired)
+    let expired = try await workspace.read { reads in try reads.expiries(of: try reads.trashedStubs()).filter { $0.value <= now }.map(\.key.text) }
+    return try await purge(try await TrashExpiry(kind: .page, clock: clock).ripe(expired, in: workspace).compactMap { PageID($0) })
   }
 
   private func purge(_ pages: [PageID]) async throws(FolioError) -> DeletedPages {

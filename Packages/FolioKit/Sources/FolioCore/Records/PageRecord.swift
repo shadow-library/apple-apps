@@ -84,9 +84,11 @@ public enum PageIcon: Hashable, Sendable, StoredValue {
   case emoji(String)
   case symbol(String, FolioColor?)
   case image(BlobID)
+  /// One this build does not know, such as a newer version's, kept as it is: it is shown as none, and the page stays readable.
+  case unsupported(JSONValue)
 
   public init?(stored: JSONValue) {
-    guard let members = stored.objectValue else { return nil }
+    let members = stored.objectValue ?? [:]
     if let emoji = members["emoji"]?.stringValue {
       self = .emoji(emoji)
     } else if let symbol = members["symbol"]?.stringValue {
@@ -94,7 +96,7 @@ public enum PageIcon: Hashable, Sendable, StoredValue {
     } else if let blob = members["blob"].flatMap(BlobID.init(stored:)) {
       self = .image(blob)
     } else {
-      return nil
+      self = .unsupported(stored)
     }
   }
 
@@ -103,6 +105,7 @@ public enum PageIcon: Hashable, Sendable, StoredValue {
     case .emoji(let text): .object(["emoji": .string(text)])
     case .symbol(let name, let color): .object(["symbol": .string(name)].merging(color.map { ["color": .string($0.rawValue)] } ?? [:]) { $1 })
     case .image(let blob): .object(["blob": blob.stored])
+    case .unsupported(let stored): stored
     }
   }
 }
@@ -111,15 +114,17 @@ public enum PageCover: Hashable, Sendable, StoredValue {
   case color(FolioColor)
   /// The offset is how far down the picture the visible band sits, in thousandths.
   case image(FileReference, offset: Int)
+  /// One this build does not know, or a color it does not, as with `PageIcon`.
+  case unsupported(JSONValue)
 
   public init?(stored: JSONValue) {
-    guard let members = stored.objectValue else { return nil }
+    let members = stored.objectValue ?? [:]
     if let color = members["color"]?.stringValue.flatMap(FolioColor.init(rawValue:)) {
       self = .color(color)
     } else if let file = members["file"].flatMap(FileReference.init(stored:)) {
       self = .image(file, offset: min(max(members["offset"].flatMap(Int.init(stored:)) ?? 500, 0), 1000))
     } else {
-      return nil
+      self = .unsupported(stored)
     }
   }
 
@@ -127,6 +132,7 @@ public enum PageCover: Hashable, Sendable, StoredValue {
     switch self {
     case .color(let color): .object(["color": .string(color.rawValue)])
     case .image(let file, let offset): .object(["file": file.stored, "offset": offset.stored])
+    case .unsupported(let stored): stored
     }
   }
 }

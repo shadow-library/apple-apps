@@ -487,6 +487,84 @@ struct SyncRuntimeTests {
     #expect(try await harness.hasPendingChanges())
   }
 
+  @Test("should return the vault to backups while a drive waits for a new sign-in, and take it out once that syncs again", arguments: SignInFixture.kinds)
+  func signInEndedReturnsToBackups(_ kind: SyncProviderKind) async throws {
+    let directory = try TemporaryDirectory()
+    let binding = SignInFixture.binding(kind, "ada")
+    let account = AccountSwitch(.available(binding))
+    let provider = ControlledProvider()
+    let store = try RuntimeHarness.fileStore(in: directory)
+    let harness = try RuntimeHarness(
+      InMemoryKeychain().device("phone"), makeProvider: { _ in provider }, account: account, directory: directory, store: store, automatic: nil)
+    defer { Task { await harness.runtime.shutdown() } }
+    let vaultDirectory = RuntimeHarness.vaultDirectory(of: directory)
+    await harness.runtime.start()
+    _ = try await harness.runtime.attach(try SignInFixture.settings(kind), choice: .create)
+    await harness.runtime.foreground()
+    #expect(try await RuntimeHarness.backupFlagSettles(on: true, vaultDirectory))
+
+    account.set(.noAccount)
+    await harness.runtime.foreground()
+
+    #expect(harness.runtime.status == .attentionNeeded(.accountUnavailable))
+    #expect(!BackupExclusion.isExcluded(vaultDirectory))
+    try await harness.write("n1")
+
+    account.set(.available(binding))
+    await harness.runtime.foreground()
+
+    #expect(harness.runtime.status == .upToDate)
+    #expect(try await !harness.hasPendingChanges())
+    #expect(try await RuntimeHarness.backupFlagSettles(on: true, vaultDirectory))
+
+    provider.fail(.list, with: .unauthenticated)
+    await harness.runtime.foreground()
+    #expect(harness.runtime.status == .attentionNeeded(.accountUnavailable))
+    #expect(!BackupExclusion.isExcluded(vaultDirectory))
+  }
+
+  @Test("should keep the vault out of backups while iCloud's account is away for a moment")
+  func iCloudAwayStaysExcluded() async throws {
+    let directory = try TemporaryDirectory()
+    let account = AccountSwitch(.available(RuntimeHarness.userOne))
+    let harness = try RuntimeHarness(
+      InMemoryKeychain().device("phone"), provider: ControlledProvider(), account: account, directory: directory, store: try RuntimeHarness.fileStore(in: directory))
+    defer { Task { await harness.runtime.shutdown() } }
+    await harness.runtime.start()
+    await harness.runtime.foreground()
+
+    account.set(.temporarilyUnavailable)
+    await harness.runtime.foreground()
+
+    #expect(harness.runtime.status == .attentionNeeded(.accountUnavailable))
+    #expect(BackupExclusion.isExcluded(RuntimeHarness.vaultDirectory(of: directory)))
+  }
+
+  @Test("should have caught up only once the storage was read just now")
+  func catchesUp() async throws {
+    let provider = ControlledProvider()
+    let account = AccountSwitch(.available(RuntimeHarness.userOne))
+    let harness = try RuntimeHarness(InMemoryKeychain().device("phone"), provider: provider, account: account)
+    defer { Task { await harness.runtime.shutdown() } }
+    #expect(await !harness.runtime.catchUp(), "nothing was looked at yet")
+    await harness.runtime.start()
+    let before = provider.downloads
+
+    #expect(await harness.runtime.catchUp())
+    #expect(provider.downloads == before + 1)
+
+    provider.fail(.list, with: .unavailable("offline"), times: 2)
+    #expect(await !harness.runtime.catchUp())
+    #expect(await !harness.runtime.catchUp(), "the next try has to wait")
+    await harness.runtime.foreground()
+    account.set(.temporarilyUnavailable)
+    await harness.runtime.foreground()
+    #expect(await !harness.runtime.catchUp())
+
+    try await harness.runtime.detach()
+    #expect(await harness.runtime.catchUp(), "a vault that syncs nowhere is behind nothing")
+  }
+
   @Test("should report unreadable sync settings apart from a disconnect and sync again once attached")
   func corruptLocation() async throws {
     let harness = try await Self.started()

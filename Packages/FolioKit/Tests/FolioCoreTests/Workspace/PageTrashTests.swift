@@ -156,14 +156,59 @@ struct PageTrashTests {
     try await desk.pages.trash([old])
     desk.advance(by: 29 * 86_400)
     try await desk.pages.trash([new])
-    #expect(try await desk.pages.expireTrash() == DeletedPages())
+    #expect(try await desk.pages.expireTrash(by: .trusted) == DeletedPages())
     desk.advance(by: 86_400)
     try await settings.update { $0.trashDays = 0 }
-    #expect(try await desk.pages.expireTrash() == DeletedPages())
+    #expect(try await desk.pages.expireTrash(by: .trusted) == DeletedPages())
     #expect(try await Self.list(desk).items.map(\.expiresAt) == [nil, nil])
     try await settings.update { $0.trashDays = 30 }
-    #expect(try await desk.pages.expireTrash().pages == 1)
+    #expect(try await desk.pages.expireTrash(by: .trusted).pages == 1)
     #expect(try await Self.list(desk).items.map(\.page.title) == ["new"])
+  }
+
+  @Test func shouldExpireByItsOwnClockOnlyWhatWasOldTheDayBeforeToo() async throws {
+    let desk = try TestDesk()
+    let page = try await desk.make("Page")
+    try await desk.pages.trash([page])
+    desk.advance(by: 365 * 86_400)
+    #expect(try await desk.pages.expireTrash() == DeletedPages(), "the clock may have jumped ahead")
+    desk.advance(by: 3_600)
+    #expect(try await desk.pages.expireTrash() == DeletedPages())
+    desk.advance(by: -364 * 86_400)
+    #expect(try await desk.pages.expireTrash() == DeletedPages())
+    desk.advance(by: 30 * 86_400)
+    #expect(try await desk.pages.expireTrash() == DeletedPages(), "what a wrong clock said counts for nothing")
+    desk.advance(by: 86_400)
+    #expect(try await desk.pages.expireTrash().pages == 1)
+  }
+
+  @Test func shouldKeepAPageForItsDaysWhenTheDeviceThatTrashedItRunsBehind() async throws {
+    let (desk, behind) = (try TestDesk(), try TestDesk(seed: 2, start: TestDesk.start - 400 * 86_400))
+    let page = try await desk.make("Page")
+    desk.advance(by: 90 * 86_400)
+    _ = try await desk.make("Another")
+    try await desk.send(to: behind)
+    try await behind.pages.trash([page])
+    try await behind.send(to: desk)
+    #expect(try await desk.pages.expireTrash(by: .trusted) == DeletedPages())
+    let expires = try #require(try await Self.list(desk).items.first?.expiresAt)
+    #expect(expires - desk.workspace.moment().millis > 29 * 86_400_000)
+  }
+
+  @Test func shouldKeepTheTrashWhileTheSettingsCannotBeRead() async throws {
+    let desk = try TestDesk()
+    let page = try await desk.make("Page")
+    let template = try await desk.templates.create(.page, named: "Notes")
+    try await desk.pages.trash([page])
+    try await desk.templates.delete(template.id)
+    try await desk.workspace.write { _, transaction in
+      try SettingsRecord(trashDays: 0).create(in: &transaction)
+      _ = try transaction.set(FolioKey.settings.ref, [SettingsField.name.rawValue: .int(7)])
+    }
+    desk.advance(by: 90 * 86_400)
+    #expect(try await desk.pages.expireTrash(by: .trusted) == DeletedPages())
+    #expect(try await desk.templates.purgeExpired(by: .trusted) == 0)
+    #expect(try await Self.list(desk).items.map(\.expiresAt) == [nil])
   }
 
   @Test func shouldKeepAPageAnotherDevicePutIntoOneDeletedForGood() async throws {

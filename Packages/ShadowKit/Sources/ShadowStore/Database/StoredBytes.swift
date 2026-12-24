@@ -63,6 +63,11 @@ extension ReadTransaction {
     try StoredBytes.hasPendingChanges(database)
   }
 
+  /// This device's own changes that were never sent, oldest first, without those it only passes on.
+  public func unsentChanges() throws(StoreError) -> [ChangeRecord] {
+    try StoreError.wrapping { try PendingChange.all(in: database) }.filter { !$0.isRelayed }.map(\.record)
+  }
+
   /// The sequence the newest change was logged under, unsent ones included; 0 before the first.
   public func lastSequence() throws(StoreError) -> Int64 {
     try StoreError.wrapping { try KernelRow.load(database).nextSequence - 1 }

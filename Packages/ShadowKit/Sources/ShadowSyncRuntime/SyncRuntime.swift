@@ -57,6 +57,7 @@ public actor SyncRuntime {
   private var lastMaintenance: Duration?
   private var lastFailureWasUnreachable = false
   private(set) var completedRuns = 0
+  private var completeDownloads = 0
   private var record = SyncRunRecord()
   private var runFailureCode: String?
 
@@ -296,6 +297,22 @@ public actor SyncRuntime {
     feed.finish()
   }
 
+  /// Looks at the storage now and says whether the store holds all it has, for work that must not act on an old copy. False while the storage cannot be read or
+  /// what it holds cannot; a store nothing is attached to is never behind.
+  public func catchUp() async -> Bool {
+    await untilIdle()
+    guard isStarted, !isShutDown else { return false }
+    let before = completeDownloads
+    if phase?.canSync == true {
+      noteChange()
+      await untilIdle()
+    }
+    switch phase {
+    case .detached, .vault(.noVault), .vault(.noStorageAccount): return true
+    default: return completeDownloads > before
+    }
+  }
+
   func settle() async {
     pump()
     await untilIdle()
@@ -483,11 +500,11 @@ public actor SyncRuntime {
   }
 
   private func apply(_ result: SyncStartupResult) -> SyncRunResult? {
-    apply(result.phase, attachment: result.attachment)
+    apply(result.phase, attachment: result.attachment, location: result.location)
   }
 
   /// Returns the retry of a phase that passes on its own, nil otherwise.
-  private func apply(_ phase: SyncPhase, attachment: SyncAttachment? = nil) -> SyncRunResult? {
+  private func apply(_ phase: SyncPhase, attachment: SyncAttachment? = nil, location: SyncLocation? = nil) -> SyncRunResult? {
     self.phase = phase
     if case .vault = phase { keyAttachment = attachment } else { keyAttachment = nil }
     defer {
@@ -512,6 +529,11 @@ public actor SyncRuntime {
     case .vault(.noStorageAccount), .vault(.noVault), .detached:
       stop(nil, cadence: .idle)
       includeInBackup()
+    case .accountUnavailable where (location ?? engine?.location)?.kind.needsSignIn == true:
+      // The owner may not sign in again for weeks, and until then only the device's backup has what is written.
+      stop(SyncAttentionReason(phase: phase), cadence: .idle)
+      includeInBackup()
+      return .failed(retry: .launch)
     case .deviceLocked, .accountUnavailable:
       attention = SyncAttentionSlots(phase: SyncAttentionReason(phase: phase))
       scheduler.setCadence(.idle, at: clock.now())
@@ -584,6 +606,7 @@ public actor SyncRuntime {
       return await failure(of: error, retry: .sync)
     }
     guard !outcome.postponed else { return .failed(retry: .launch) }
+    if outcome.held.isEmpty, outcome.moved == nil { completeDownloads += 1 }
     await startup.noteMissingKeys(outcome.missingKeys, vault: attached.ring.vault)
     if let notice = outcome.moved { return apply(.vaultMoved(notice)) ?? .completed }
     let replicas = Set(outcome.missingKeys.values.joined())

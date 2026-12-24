@@ -26,7 +26,12 @@ final class FolioServices {
     let fetch: AttachmentStore.Fetch = { blob in try await AttachmentStore.fetch(blob, through: sync) }
     attachments = AttachmentStore(workspace: workspace, fetch: fetch)
     editors = PageEditors(workspace: workspace, fetch: fetch)
-    upkeep = UpkeepRunner(workspace: workspace)
+    upkeep = UpkeepRunner(workspace: workspace) {
+      switch await sync.freshness() {
+      case .behind: nil
+      case .current(let isTimeTrusted): isTimeTrusted ? .trusted : .device
+      }
+    }
     day = DayClock(workspace: workspace)
     library = WorkspaceLibrary(workspace: workspace, defaults: defaults)
   }

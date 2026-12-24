@@ -35,7 +35,6 @@ public struct RecurringTemplates: Sendable {
   /// when the day turns.
   @discardableResult
   public func run() async throws(FolioError) -> Outcome {
-    try await SharedText.takeBack(in: workspace)
     let today = workspace.moment().today
     let due = try await workspace.read { reads in try Self.due(on: today, reads) }
     var outcome = Outcome()
@@ -61,9 +60,14 @@ public struct RecurringTemplates: Sendable {
       let bundle = try TemplateRunner.make(content, answers: FormAnswers(), in: container, context: context, reads) { old in
         old == content.template.root.uuid ? item.page.uuid : TemplateIDs.copy(of: old, of: item.template, on: item.day)
       }
-      try BundleWriter.write(bundle, into: container, at: moment.shared(), in: &transaction)
+      try transaction.stamped(as: Self.stamp(item)) { transaction in try BundleWriter.write(bundle, into: container, at: moment.shared(), in: &transaction) }
       return true
     }
+  }
+
+  /// Before the day has begun anywhere, so that a device that makes the page after another one did undoes nothing that was done to it since.
+  private static func stamp(_ item: Made) -> WriteStamp {
+    WriteStamp(date: item.day.date(in: .gmt).addingTimeInterval(-14 * 3600), replica: ReplicaID(derivedID("\(FolioCore.identifier).recurring-stamp", item.page.text)))
   }
 
   private static func due(on today: CivilDate, _ reads: IndexReads) throws(FolioError) -> [Made] {
@@ -87,54 +91,5 @@ public struct RecurringTemplates: Sendable {
       if template.variant == .page { return .database(destination) }
     }
     return template.database.map { .database($0) } ?? .workspace
-  }
-}
-
-/// Texts of pages that several devices make on their own.
-enum SharedText {
-  static let version = TextVersion([EditMoment.sharedDevice: 1])
-
-  /// Gives a text the owner wrote its place back when a page made later on another device, which had not seen it, wrote the template's text over it. Without this
-  /// every line written in the morning's page would come up as a conflict once a second device made the same page.
-  static func takeBack(in workspace: FolioWorkspace) async throws(FolioError) {
-    guard try await workspace.read({ reads in try !Self.lost(reads).isEmpty }) else { return }
-    try await workspace.write { moment, transaction in
-      for lost in try Self.lost(IndexReads(transaction)) {
-        guard var block = try BlockRecord.read(lost.block, in: transaction).live, block.text?.version == version else { continue }
-        block.text = BlockText(lost.text, version: version.advanced(by: moment.device))
-        try block.save(in: &transaction)
-        switch lost.source {
-        case .conflict(let id): try ConflictRecord.remove(id, in: &transaction)
-        case .note(let id): try transaction.database.execute(sql: "DELETE FROM \(LostTextTable.name) WHERE id = ?", arguments: [id])
-        }
-      }
-    }
-  }
-
-  private struct Lost {
-    enum Source {
-      case conflict(ConflictID)
-      /// Noted while a sync arrived and not yet made into a conflict.
-      case note(String)
-    }
-
-    let block: BlockID
-    let text: RichText
-    let source: Source
-  }
-
-  /// Every lost text whose block now holds a text nobody has changed since a template made it.
-  private static func lost(_ reads: IndexReads) throws(FolioError) -> [Lost] {
-    var lost = try reads.all(ConflictRecord.self).map { Lost(block: $0.block, text: $0.text, source: .conflict($0.id)) }
-    lost += try reads.run { database in
-      guard try database.tableExists(LostTextTable.name) else { return [] }
-      return try Row.fetchAll(database, sql: "SELECT id, block, text FROM \(LostTextTable.name) ORDER BY id").compactMap { row in
-        guard let block = BlockID(row["block"] as String), let json = try? CanonicalJSON.decode(Data((row["text"] as String).utf8), mode: .lenient),
-          let text = RichText(stored: json)
-        else { return nil }
-        return Lost(block: block, text: text, source: .note(row["id"]))
-      }
-    }
-    return try lost.filter { lost throws(FolioError) in try reads.record(BlockRecord.self, lost.block.ref)?.text?.version == version }
   }
 }

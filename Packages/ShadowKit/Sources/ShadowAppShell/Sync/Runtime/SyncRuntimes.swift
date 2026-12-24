@@ -187,6 +187,14 @@ public final class SyncRuntimes {
     }
   }
 
+  /// Looks at the storage now, for work that must not act on an old copy of the vault or on a wrong clock, as deleting for good what is past its time.
+  public func freshness() async -> VaultFreshness {
+    guard !isInert else { return .current(isTimeTrusted: false) }
+    guard hasStarted, let runtime, await runtime.catchUp() else { return .behind }
+    guard case .estimate = trustedClock.now() else { return .current(isTimeTrusted: false) }
+    return .current(isTimeTrusted: true)
+  }
+
   /// For a silent push: false when no vault syncs, true once the syncs it started are done.
   public func changeNotice() async -> Bool {
     guard runtime != nil else { return false }
@@ -388,6 +396,13 @@ public final class SyncRuntimes {
       for await _ in changes { await runtime.localWrite() }
     }
   }
+}
+
+public enum VaultFreshness: Sendable, Equatable {
+  /// The storage could not be read just now, or not all it holds.
+  case behind
+  /// The vault holds what its storage does, or syncs nowhere. Without a trusted time only the device's own clock says how late it is.
+  case current(isTimeTrusted: Bool)
 }
 
 /// A routed store's runtime and the location it was started for: a new location, store or configuration starts a new one.

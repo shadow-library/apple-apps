@@ -22,8 +22,11 @@ public enum StarterContent {
       }
       var builder = TemplateBuilder(at: moment.millis, makeID)
       let welcome = build(with: &builder, on: moment.today)
-      try BundleWriter.write(builder.bundle, at: moment.shared(), in: &transaction)
-      _ = try TemplateGallery.add(.meetingNotes, at: moment.shared(), in: &transaction, makeID)
+      // A second device that adds its own copy undoes nothing that was done to the first one's.
+      try transaction.stamped(as: .beforeAnyEdit("starter", "\(edition)")) { transaction in
+        try BundleWriter.write(builder.bundle, at: moment.shared(), in: &transaction)
+        _ = try TemplateGallery.add(.meetingNotes, at: moment.shared(), in: &transaction, makeID)
+      }
       settings.starterAdded = true
       try settings.save(in: &transaction)
       return welcome

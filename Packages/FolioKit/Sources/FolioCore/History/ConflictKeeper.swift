@@ -3,7 +3,7 @@ import GRDB
 import ShadowCore
 import ShadowStore
 
-/// Turns the lost texts a sync noted into conflict records, which every device then shows until the owner settles them.
+/// Turns the lost texts a sync noted into conflict records, which every device then shows until the owner settles them, and what it deleted unseen into new pages.
 public struct ConflictKeeper: Sendable {
   private static let batch = 200
 
@@ -16,7 +16,9 @@ public struct ConflictKeeper: Sendable {
   /// Follows the store and keeps what each sync lost, until its task is cancelled or the store fails. Run one for each open workspace.
   public func follow() async throws(FolioError) {
     // The noted ids rather than how many there are: one that leaves as another comes would not change the number.
-    let changes = workspace.store.observeReads(writingTo: [LostTextTable.name]) { transaction in try Self.noted(in: transaction.database).map(\.id) }
+    let changes = workspace.store.observeReads(writingTo: [LostTextTable.name, LostPageTable.name]) { transaction in
+      try Self.noted(in: transaction.database).map(\.id) + PageRecovery.noted(in: transaction.database).map(\.key)
+    }
     do {
       for try await noted in changes where !noted.isEmpty { try await keep() }
     } catch {
@@ -28,6 +30,7 @@ public struct ConflictKeeper: Sendable {
   /// whose page has not arrived yet stays noted.
   @discardableResult
   public func keep() async throws(FolioError) -> Int {
+    try await PageRecovery(workspace: workspace).run()
     var made = 0
     var after = ""
     while true {
