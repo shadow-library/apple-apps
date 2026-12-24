@@ -2,8 +2,9 @@ import FolioCore
 import Foundation
 import SwiftUI
 
-struct ImportSheet: View {
-  let files: [URL]
+struct RestoreSheet: View {
+  let file: URL
+  var onFinish: () -> Void = {}
 
   var body: some View { EmptyView() }
 }

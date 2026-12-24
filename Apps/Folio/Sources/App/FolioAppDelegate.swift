@@ -54,6 +54,7 @@ final class FolioAppDelegate: NSObject {
   private func launched() {
     DiagnosticsArchives.clearLeftovers(identity: .folio)
     AttachmentStore.clearLeftovers()
+    ImportFiles.clearLeftovers()
   }
 
   private func observe(_ name: Notification.Name, _ handle: @escaping @MainActor () async -> Void) {

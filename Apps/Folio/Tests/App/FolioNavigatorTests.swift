@@ -86,4 +86,19 @@ struct FolioNavigatorTests {
     #expect(navigator.takeFocus(on: first) == block)
     #expect(navigator.takeFocus(on: first) == nil)
   }
+
+  @Test("should keep a sheet that has something to lose until it goes by itself")
+  func shouldKeepABusySheet() {
+    let navigator = FolioNavigator(layout: .columns)
+    navigator.sheet = .importFiles([])
+    navigator.sheet = .rename(first)
+    #expect(navigator.sheet == .rename(first))
+    navigator.isSheetBusy = true
+    navigator.sheet = .importFiles([])
+    #expect(navigator.sheet == .rename(first))
+    navigator.sheet = nil
+    #expect(navigator.sheet == nil)
+    navigator.sheet = .importFiles([])
+    #expect(navigator.sheet == .importFiles([]))
+  }
 }
