@@ -27,9 +27,10 @@ public struct UpkeepStep: Sendable {
 
   public let name: Name
   public let pace: Pace
-  let work: @Sendable (FolioWorkspace) async throws -> Int
+  let work: @Sendable (FolioWorkspace) async throws -> Int?
 
-  public init(_ name: Name, _ pace: Pace, _ work: @escaping @Sendable (FolioWorkspace) async throws -> Int) {
+  /// `work` returns nil when this is no time for it: it is asked again with the next run, whatever its pace.
+  public init(_ name: Name, _ pace: Pace, _ work: @escaping @Sendable (FolioWorkspace) async throws -> Int?) {
     self.name = name
     self.pace = pace
     self.work = work
@@ -90,7 +91,7 @@ public struct UpkeepReport: Equatable, Sendable {
   }
 }
 
-/// Runs the steps that are due. The app calls `run()` at launch, on returning to the front and about every hour while it is open; how long ago each step ran is
+/// Runs the steps that are due. The app calls `run()` once the first sync of a launch has ended or failed, on returning to the front and about every hour while it is open; how long ago each step ran is
 /// kept on the device, so calling it more often costs nothing.
 public actor WorkspaceUpkeep {
   private static let hour: Int64 = 3_600_000
@@ -109,20 +110,22 @@ public actor WorkspaceUpkeep {
   /// The usual steps in their order: pages are made and thrown away before the files they name are looked at. `recurring` makes the pages recurring templates owe
   /// and `trash` deletes for good what has been in the trash too long; each returns how many pages that was.
   public init(
-    _ workspace: FolioWorkspace, recurring: @escaping @Sendable (FolioWorkspace) async throws -> Int, trash: @escaping @Sendable (FolioWorkspace) async throws -> Int
+    _ workspace: FolioWorkspace, recurring: @escaping @Sendable (FolioWorkspace) async throws -> Int, trash: @escaping @Sendable (FolioWorkspace) async throws -> Int?
   ) {
     self.init(workspace, steps: [.conflicts, UpkeepStep(.recurring, .eachTime, recurring), UpkeepStep(.trash, .hourly, trash), .versions, .attachments])
   }
 
-  /// The steps with FolioCore's own work in them. `language` is what recurring templates fill their dates in with.
-  public init(_ workspace: FolioWorkspace, language: TemplateLanguage) {
+  /// The steps with FolioCore's own work in them. `language` is what recurring templates fill their dates in with. `expiry` is asked right before the trash
+  /// is looked at, and answers nil while another device may have taken something back that is not here yet.
+  public init(_ workspace: FolioWorkspace, language: TemplateLanguage, expiry: @escaping @Sendable () async -> ExpiryClock? = { .device }) {
     self.init(workspace) { workspace in
       let outcome = try await RecurringTemplates(workspace, language: language).run()
       if let failure = outcome.failed.first { throw failure.error }
       return outcome.made.count
     } trash: { workspace in
-      let pages = try await PageWrites(workspace).expireTrash().pages
-      let templates = try await TemplateWrites(workspace).purgeExpired()
+      guard let clock = await expiry() else { return nil }
+      let pages = try await PageWrites(workspace).expireTrash(by: clock).pages
+      let templates = try await TemplateWrites(workspace).purgeExpired(by: clock)
       try await FoldStore(workspace).cleanUp()
       return pages + templates
     }
@@ -139,7 +142,7 @@ public actor WorkspaceUpkeep {
     for step in steps where isDue(step, last: last[step.name.rawValue]) {
       guard !Task.isCancelled else { break }
       do {
-        let count = try await step.work(workspace)
+        guard let count = try await step.work(workspace) else { continue }
         entries.append(UpkeepReport.Entry(step: step.name, outcome: .done(count)))
         // Unnoted, it only runs again the next time.
         if step.pace != .eachTime { try? await note(step.name) }

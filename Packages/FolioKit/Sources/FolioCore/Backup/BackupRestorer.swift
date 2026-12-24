@@ -40,10 +40,11 @@ public struct BackupRestorer: Sendable {
     return try await BackupWork.run {
       let reader = try ArchiveReader(url, as: .backup)
       guard try await isEmpty() else { throw FolioError.workspaceHoldsPages }
+      let now = workspace.moment()
       var entities = [ImportedEntity]()
       for (index, part) in reader.manifest.parts.enumerated() {
         try Task.checkCancellation()
-        entities += try reader.records(part)
+        entities += try reader.records(part).map { $0.restored(at: now) }
         progress(BackupProgress(.records, index + 1, of: reader.manifest.parts.count))
       }
       var staging = Staging(blobs: workspace.blobs, work: work)
@@ -51,7 +52,9 @@ public struct BackupRestorer: Sendable {
         try await staging.stage(reader, AttachmentFinder(source), progress)
         try Task.checkCancellation()
         let staged = staging.staged
-        let part = StoreImport(store: workspace.store, entities: entities, kinds: Self.kinds, alongside: { database in for blob in staged { try blob.record(in: database) } })
+        let stamp = WriteStamp(madeWith: reader.manifest, before: now.now)
+        let part = StoreImport(
+          store: workspace.store, entities: entities, kinds: Self.kinds, stamp: stamp, alongside: { database in for blob in staged { try blob.record(in: database) } })
         do {
           _ = try await VaultStore.importEntities([part])
         } catch StoreError.importRefused(let reason) {
@@ -75,6 +78,31 @@ public struct BackupRestorer: Sendable {
       var copier = ContentCopier(reader, through: scratch, into: workspace, source: source)
       return try await copier.copy(into: page.map { .page($0) } ?? .workspace, folder: title, progress)
     }
+  }
+}
+
+extension WriteStamp {
+  /// What a backup brings back counts as written when the backup was made, so that what other devices did since wins once the workspace syncs with them.
+  fileprivate init(madeWith manifest: ArchiveManifest, before now: Date) {
+    let content = ([String(manifest.created)] + manifest.parts.map(\.digest)).joined(separator: "|")
+    self.init(
+      date: min(Date(timeIntervalSince1970: Double(manifest.created) / 1000), now), replica: ReplicaID(derivedID("\(FolioCore.identifier).backup-stamp", content)))
+  }
+}
+
+extension ImportedEntity {
+  /// What was in the trash, or a template that was deleted, is kept as long again from now: its days may be over since the backup was made.
+  fileprivate func restored(at now: EditMoment) -> ImportedEntity {
+    guard case .record(let ref, var fields) = self else { return self }
+    switch FolioKind(ref.kind) {
+    case .page: if let trashed = fields[PageField.trashed.rawValue], !trashed.isNull { fields[PageField.trashed.rawValue] = now.millis.stored }
+    case .template:
+      if let removed = fields[CommonField.removed.rawValue], CommonField.isRemoved(removed) {
+        fields[CommonField.removed.rawValue] = CommonField.removed(removed, restoredAt: now.millis)
+      }
+    default: return self
+    }
+    return .record(ref, fields: fields)
   }
 }
 

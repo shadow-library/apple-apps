@@ -233,7 +233,7 @@ struct FolioUITestScenarioTests {
     let before = try await FolioScenarioFingerprint.lines(of: desk.workspace)
     let upkeep = WorkspaceUpkeep(
       desk.workspace, recurring: { try await RecurringTemplates($0, language: .english).run().made.count },
-      trash: { try await PageWrites($0).expireTrash().pages + TemplateWrites($0).purgeExpired() })
+      trash: { try await PageWrites($0).expireTrash(by: .trusted).pages + TemplateWrites($0).purgeExpired(by: .trusted) })
     let report = try #require(await upkeep.run())
     #expect(report.failures.isEmpty)
     #expect(try await FolioScenarioFingerprint.lines(of: desk.workspace) == before)

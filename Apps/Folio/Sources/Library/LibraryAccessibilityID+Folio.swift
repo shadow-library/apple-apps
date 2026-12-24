@@ -32,7 +32,7 @@ extension LibraryAccessibilityID {
     switch icon {
     case .emoji(let text): "folio.library.icon.emoji.row.\(RowKey.make(text))"
     case .symbol(let name, _): "folio.library.icon.symbol.row.\(RowKey.make(name))"
-    case .image: "folio.library.icon.picture.row.current"
+    case .image, .unsupported: "folio.library.icon.picture.row.current"
     }
   }
 }

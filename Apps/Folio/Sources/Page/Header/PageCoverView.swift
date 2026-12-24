@@ -20,6 +20,7 @@ struct PageCoverView: View {
       switch cover {
       case .color(let color): FolioPalette.cover(color).ground.color
       case .image(let file, let place): GeometryReader { if $0.size.width > 0 { picture(file, place, in: $0.size) } }
+      case .unsupported: ShadowColor.surfaceWell
       }
     }
     .frame(height: sizeClass == .compact ? Self.compactHeight : Self.height)

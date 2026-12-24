@@ -188,7 +188,7 @@ struct TemplateWritesTests {
     let deleted = try await desk.workspace.read { try DeletedTemplates.load(in: $0) }.templates
     #expect(deleted.map(\.id) == [template.id] && deleted.first?.deletedAt == desk.now)
     desk.advance(by: 29 * 86_400)
-    #expect(try await desk.templates.purgeExpired() == 0)
+    #expect(try await desk.templates.purgeExpired(by: .trusted) == 0)
     try await desk.templates.restore(template.id)
     #expect(try await desk.workspace.read { try TemplateContent.load(template.id, in: $0) }.bundle.pages[template.root]?.blocks.count == 1)
     #expect(try await desk.workspace.read { try DeletedTemplates.load(in: $0) }.templates.isEmpty)
@@ -197,9 +197,22 @@ struct TemplateWritesTests {
   @Test func shouldLeaveNothingOfATemplateDeletedForGood() async throws {
     let desk = try TestDesk()
     let template = try await TemplateGallery.add(.habitTracker, to: desk.workspace)
+    let choice = PropertyRecord(id: .new(), database: template.root, name: "Mood", type: .select, rank: .first)
+    let blocks = [Block(.paragraph, "gone"), Block(.paragraph, "stays")]
+    try await desk.edit(template.root) { $0.insert(blocks.map { BlockBranch($0) }, at: BlockPosition(index: 0)) }
+    try await desk.edit(template.root) { $0.remove(blocks[0].id) }
+    try await desk.workspace.write { _, transaction in
+      try choice.create(in: &transaction)
+      for name in ["good", "bad"] { try OptionRecord(id: .new(), property: choice.id, name: name, color: .gray, rank: .first).create(in: &transaction) }
+      if let view = try IndexReads(transaction).views(of: template.root).first { try ViewRecord.remove(view.id, in: &transaction) }
+    }
+    try await desk.workspace.write { _, transaction in
+      for option in try IndexReads(transaction).options(of: choice.id) where option.name == "bad" { try OptionRecord.remove(option.id, in: &transaction) }
+      try PropertyRecord.remove(choice.id, in: &transaction)
+    }
     try await desk.templates.delete(template.id)
     desk.advance(by: 30 * 86_400)
-    #expect(try await desk.templates.purgeExpired() == 1)
+    #expect(try await desk.templates.purgeExpired(by: .trusted) == 1)
     let left = try await desk.workspace.store.read { transaction in
       try FolioKind.allCases.flatMap { kind in
         try transaction.states(ofKind: kind.entityKind).filter { _, state in if case .purged(_) = state { false } else { true } }.map(\.ref)
@@ -209,13 +222,31 @@ struct TemplateWritesTests {
     #expect(await reason { try await desk.templates.restore(template.id) } == .absent)
   }
 
+  @Test func shouldLeaveATemplateThatWasTakenBackMeanwhile() async throws {
+    let desk = try TestDesk()
+    let footer = try await desk.addReusable("Footer", ["Thanks"])
+    let page = try await desk.addPage("Page")
+    try await desk.synced.insert(footer.id, into: page)
+    try await desk.templates.delete(footer.id)
+    let deleted = try #require(try await desk.workspace.read { try DeletedTemplates.load(in: $0) }.templates.first)
+    try await desk.templates.restore(footer.id)
+    #expect(try await !desk.templates.purge(footer.id, deletedAt: deleted.deletedAt))
+    desk.advance(by: 60)
+    try await desk.templates.delete(footer.id)
+    #expect(try await !desk.templates.purge(footer.id, deletedAt: deleted.deletedAt), "it was deleted again since, which starts its days anew")
+    try await desk.templates.restore(footer.id)
+    #expect(try await desk.blocks(of: page).ordered.count == 1)
+    #expect(try await desk.synced.block(footer.id, for: page).type == .synced)
+    #expect(try await desk.texts(of: footer.root) == ["Thanks"])
+  }
+
   @Test func shouldKeepDeletedTemplatesWhenTheTrashKeepsEverything() async throws {
     let desk = try TestDesk()
     let template = try await desk.templates.create(.page, named: "Notes")
     try await desk.workspace.write { _, transaction in _ = try SettingsRecord(trashDays: 0).save(in: &transaction) }
     try await desk.templates.delete(template.id)
     desk.advance(by: 900 * 86_400)
-    #expect(try await desk.templates.purgeExpired() == 0)
+    #expect(try await desk.templates.purgeExpired(by: .trusted) == 0)
   }
 
   @Test func shouldNameThePageOfAReusableBlockLikeTheBlock() async throws {

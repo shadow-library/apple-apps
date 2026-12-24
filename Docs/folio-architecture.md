@@ -39,6 +39,8 @@ Attachments are blobs of the same store (`FileReference`). A blob stays only whi
 - Ranks (`Rank`, `RankPlan`) order every list. Only a moved item gets a new rank, unless neighbours share one.
 - A record can arrive before the change that created it, or name something that is gone. Reads are total: they repair a loop or a missing parent the same way on every device and write nothing.
 - Trash is `trashed` on the page itself; what is inside follows. Only deleting forever purges, and a purged id can never be used again.
+- What the trash held for its days is deleted for good only by a device that has just taken in everything its storage holds, and only by a time it can trust. Without one, the device's own clock has to have said the same the day before (`ExpiryClock`, `TrashExpiry`).
+- What several devices make alike without knowing of each other (the starter pages, the page of a recurring template, a recovered page) is written with a clock older than any edit (`WriteStamp`), so nobody's work loses to it. An exact restore keeps the time its backup was made for the same reason.
 - Computed values (rollups, formulas, the far side of a two-way relation, backlinks) are worked out when read and never stored.
 - What a newer version wrote is shown as far as this one knows it and written back unchanged (see [What a later version may write](#what-a-later-version-may-write)).
 - Schema version 1 is frozen in `Packages/FolioKit/Fixtures/schema/registry-v1.json`. Adding a kind or field raises `FolioSchema.version` and saves a new description beside it. New settings of a block, view, property or page layout go into their `StoredObject` and need no new version.
@@ -117,6 +119,8 @@ All attributes of a block are one field, so the later of two devices takes the w
 A block's removal says which texts the owner saw go: `removed` holds `{"seen": <version>, "attributes": <versions of the captions and cells>}` (`BlockRecord.remove`). A text another device was still writing is not among them and is kept as a conflict, a cell in a removed row included. Removing a column empties its cells, which is an edit of each like any other: a cell another device typed in later brings the column back, and one it typed in earlier is kept as a conflict whose words, once taken, bring the column back.
 
 The other attributes are last writer wins, as is everything that is not words: a color, an icon, the width of a picture or a column, the language of code, a table's columns and headers, the condition of a section. Two devices that change such a setting of one block at once keep the later one's attributes, and the earlier one's setting is gone without a notice, whether they changed the same setting or two different ones. So are a page's title, icon and cover and a row's values, each of which is a field or a record of its own and only competes with itself. No words of a block are lost silently.
+
+When another device deleted a page for good while this one had restored it or still held edits of it that were not sent, `PageRecovery` puts what this device has of its text into a new page. What was sent before went with the page.
 
 ## Content bundles
 

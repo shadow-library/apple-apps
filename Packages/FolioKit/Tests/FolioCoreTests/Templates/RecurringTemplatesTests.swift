@@ -148,52 +148,50 @@ struct RecurringTemplatesTests {
     #expect(templates[0] != nil && templates[0] == templates[1])
   }
 
-  @Test(arguments: [false, true])
-  func shouldKeepWhatTheOwnerWroteBeforeTheOtherDeviceMadeThePage(_ isKeptAsConflict: Bool) async throws {
+  @Test func shouldKeepWhatTheOwnerDidBeforeTheOtherDeviceMadeThePage() async throws {
     let (desk, other) = (try TestDesk(), try TestDesk(seed: 2))
+    let habits = try await desk.runner.create(try await TemplateGallery.add(.habitTracker, to: desk.workspace).id)
+    let row = try #require(try await desk.workspace.read { try RowTemplates.load(for: habits, in: $0) }.templates.first)
+    try await desk.templates.setRecurrence(RecurrenceRule(.daily, start: .on("2026-03-09")), of: row.id)
     _ = try await Self.journal(desk)
+    let folder = try await desk.addPage("Folder", variant: .folder)
     try await desk.send(to: other)
-    let page = try #require(try await desk.recurring.run().made.first).page
+    let made = try await desk.recurring.run().made
+    let page = try #require(made.first { $0.template != row.id }).page
+    let entry = try #require(made.first { $0.template == row.id }).page
+    let date = try #require(try await desk.workspace.read { try $0.cells(of: entry) }.keys.first)
+    try await desk.workspace.write { _, transaction in
+      try PageRecord.edit(page, in: &transaction) { page in
+        page.title = "A good day"
+        page.icon = .emoji("*")
+        page.place = PagePlace(.page(folder), rank: .first)
+      }
+      try CellRecord.edit(FolioKey.cell(row: entry, date).ref, in: &transaction) { $0.value = .date(DateValue(.on("2026-03-08"))) }
+    }
     let tree = try await desk.blocks(of: page)
     let (dateLine, todo, last) = (tree.roots[0], tree.roots[1], tree.roots[2])
     try await desk.edit(page) { tree in
       tree.update(last) { $0.text = "Slept well" }
       tree.update(todo) { block in
         block.isChecked = true
+        block.type = .known(.heading1)
         block.attributes.color = .red
       }
       tree.remove(dateLine)
       tree.insert([TemplateRunnerTests.line("A line of my own")], at: BlockPosition(index: 2))
     }
-    // The other device was away and makes the page hours after it was written in.
+    // The other device was away and makes the page hours after it was worked on.
     other.advance(by: 6 * 3_600)
-    try await other.recurring.run()
-    try await desk.exchange(with: other)
-    #expect(try await Self.lostTexts(desk) == 1)
-    if isKeptAsConflict { try await Self.keepLostTexts(desk) }
-    try await desk.send(to: other)
-    try await (isKeptAsConflict ? other : desk).recurring.run()
+    #expect(try await other.recurring.run().made.count == 2)
     try await desk.exchange(with: other)
     for device in [desk, other] {
       let merged = try await device.blocks(of: page)
       #expect(merged.ordered.compactMap { merged[$0]?.text.plain } == ["Plan", "Slept well", "A line of my own"])
-      #expect(merged[todo]?.isChecked == true && merged[todo]?.attributes.color == .red)
+      #expect(merged[todo]?.isChecked == true && merged[todo]?.type == .known(.heading1) && merged[todo]?.attributes.color == .red)
+      let record = try #require(try await device.page(page))
+      #expect(record.title == "A good day" && record.icon == .emoji("*") && record.place.container == .page(folder))
+      #expect(try await device.workspace.read { try $0.cells(of: entry) }[date] == .date(DateValue(.on("2026-03-08"))))
       #expect(try await Self.lostTexts(device) == 0)
-    }
-  }
-
-  /// Turns the notes of a sync into conflict records, as the history does.
-  private static func keepLostTexts(_ desk: TestDesk) async throws {
-    try await desk.workspace.write { moment, transaction in
-      for row in try IndexReads(transaction).run({ database in try Row.fetchAll(database, sql: "SELECT * FROM \(LostTextTable.name)") }) {
-        let text = try CanonicalJSON.decode(Data((row["text"] as String).utf8), mode: .lenient)
-        guard let id = ConflictID(row["id"] as String), let page = PageID(row["page"] as String), let block = BlockID(row["block"] as String), let lost = RichText(stored: text)
-        else {
-          continue
-        }
-        try ConflictRecord(id: id, page: page, block: block, text: lost, keptAt: moment.millis).create(in: &transaction)
-      }
-      do { try transaction.database.execute(sql: "DELETE FROM \(LostTextTable.name)") } catch { throw FolioError(.invalidRecord, "\(error)") }
     }
   }
 
