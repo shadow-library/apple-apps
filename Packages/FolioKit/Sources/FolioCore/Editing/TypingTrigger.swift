@@ -18,7 +18,7 @@ public struct TypingTrigger: Hashable, Sendable {
 
   /// The trigger nearest to the caret in one line of text. Characters inside a word, code, a link or a mention are none, and a query that is too long, starts with a
   /// space or has two in a row ends one.
-  static func before(_ caret: Int, in text: RichText, _ kinds: Set<Kind> = Set(Kind.allCases)) -> TypingTrigger? {
+  public static func before(_ caret: Int, in text: RichText, _ kinds: Set<Kind> = Set(Kind.allCases)) -> TypingTrigger? {
     var query = [Character]()
     var offset = caret
     var closesLink = false
