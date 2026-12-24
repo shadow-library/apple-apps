@@ -193,6 +193,28 @@ struct MarkdownWriterTests {
     expect(outline(document.branches), is: "heading_1 A # title\nparagraph Body")
   }
 
+  /// Names and texts of any signs, combining accents after a quotation mark or the hyphen of a list included.
+  @Test func shouldReadBackEveryHead() throws {
+    let accent = "\u{301}"
+    let signs = ["\"", "'", "\\", ":", ": ", " #", "-", "- ", ",", "[", "]", "n", " ", accent, "a"]
+    try forAll(iterations: 300) { generator in
+      func text(_ generator: inout SeededGenerator) -> String {
+        let text = (0..<generator.int(in: 1...6)).map { _ in generator.chance(0.2) ? generator.unicodeString(maxLength: 3) : generator.pick(from: signs) }.joined()
+        return text.withPlainBreaks.replacing("\0", with: "")
+      }
+      let fields = (0..<generator.int(in: 1...5)).map { number in
+        let name = "\(generator.chance(0.7) ? text(&generator).split(whereSeparator: \.isNewline).joined() : "")\(number)"
+        let values = (0..<generator.int(in: 0...3)).map { _ in text(&generator) }
+        return MarkupField(name, values, isList: generator.chance(0.5))
+      }
+      let text = written([]) { $0.frontMatter = fields }
+      let read = try MarkdownReader.read(text).frontMatter
+      if read != fields { throw FolioError(.markupUnreadable, "\(read) in place of \(fields) from \(text)") }
+    }
+    let long = MarkupField(String(repeating: "long ", count: 60) + "name", "value")
+    #expect(try MarkdownReader.read(written([]) { $0.frontMatter = [long] }).frontMatter == [long])
+  }
+
   @Test func shouldNotOpenAHeadWithADivider() throws {
     let text = written([BlockBranch(Block(.divider)), BlockBranch(Block(.paragraph, "a: b")), BlockBranch(Block(.divider))])
     #expect(try MarkdownReader.read(text).frontMatter.isEmpty)
