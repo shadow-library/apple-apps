@@ -193,6 +193,7 @@ struct LineMarker: View {
         Button(action: change) { iconMark.contentShape(Rectangle().inset(by: isTouch ? -8 : -2)) }
           .buttonStyle(.plain)
           .accessibilityLabel(Text("Icon", tableName: "Blocks"))
+          .accessibilityValue(block.attributes.hasUnknownIcon ? Text(NewerVersion.name) : Text(verbatim: ""))
           .accessibilityIdentifier(BlocksAccessibilityID.part(.icon, block.id))
       } else {
         iconMark.accessibilityHidden(true)
@@ -206,7 +207,7 @@ struct LineMarker: View {
       if let icon = block.attributes.icon {
         PageIconView(icon: icon, variant: .page, side: size * 1.25)
       } else {
-        Image(systemName: "lightbulb").font(.system(size: size)).foregroundStyle(ShadowColor.textSecondary)
+        Image(systemName: block.attributes.hasUnknownIcon ? NewerVersion.symbol : "lightbulb").font(.system(size: size)).foregroundStyle(ShadowColor.textSecondary)
       }
     }
     .frame(width: BlockMeasure.calloutIcon, height: line, alignment: .leading)

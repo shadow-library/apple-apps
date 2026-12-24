@@ -28,7 +28,7 @@ struct PageHeaderView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
       PageBanners(model: model, contents: contents)
-      if let cover = page.cover { PageCoverView(model: model, cover: cover, isEditable: isEditable) }
+      if let cover = page.cover { PageCoverView(model: model, cover: cover, isEditable: isEditable) } else if page.hasUnknownCover { newerCover }
       VStack(alignment: .leading, spacing: Spacing.space1) {
         if !header.path.isEmpty { PageBreadcrumb(path: header.path) }
         switch style {
@@ -57,7 +57,7 @@ struct PageHeaderView: View {
   private var heading: some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       HStack(alignment: .bottom, spacing: Spacing.space2) {
-        if page.icon != nil { icon(side: 52) }
+        if page.icon != nil || page.hasUnknownIcon { icon(side: 52) }
         if isEditable { additions }
       }
       .popover(isPresented: $isChoosingIcon) { picker }
@@ -80,7 +80,7 @@ struct PageHeaderView: View {
 
   @ViewBuilder
   private func icon(side: CGFloat) -> some View {
-    let picture = PageIconView(icon: page.icon, variant: page.variant.known ?? .page, side: side)
+    let picture = PageIconView(icon: page.icon, variant: page.variant.known ?? .page, side: side, isNewer: page.hasUnknownIcon)
     if isEditable {
       Button {
         isChoosingIcon = true
@@ -90,6 +90,7 @@ struct PageHeaderView: View {
       .buttonStyle(.plain)
       .help(Text("Change Icon", tableName: "Page"))
       .accessibilityLabel(Text("Change Icon", tableName: "Page"))
+      .accessibilityValue(page.hasUnknownIcon ? Text(NewerVersion.name) : Text(verbatim: ""))
       .accessibilityIdentifier(PageAccessibilityID.icon)
     } else {
       picture
@@ -97,7 +98,8 @@ struct PageHeaderView: View {
   }
 
   private var picker: some View {
-    IconPicker(selection: Binding(get: { model.contents.state.value??.header.page.icon }, set: { model.setIcon($0) }))
+    let icon = model.contents.state.value??.header.page.keptIcon
+    return IconPicker(selection: Binding(get: { icon?.value }, set: { model.setIcon($0) }), isNewer: icon?.isUnknown == true)
       // On an iPhone it is a sheet, which the bar at its top closes.
       .presentationDetents([.medium, .large])
       .presentationDragIndicator(.visible)
@@ -110,8 +112,8 @@ struct PageHeaderView: View {
     let isShown = isHovering || isTitleFocused || isChoosingIcon
     if ShadowDensity.current == .compact || isShown {
       ShadowFlowLayout(spacing: Spacing.space1, lineSpacing: Spacing.space1) {
-        if page.icon == nil { addition(Text("Add Icon", tableName: "Page"), "face.smiling", PageAccessibilityID.addIcon) { isChoosingIcon = true } }
-        if page.cover == nil { coverAddition }
+        if page.icon == nil, !page.hasUnknownIcon { addition(Text("Add Icon", tableName: "Page"), "face.smiling", PageAccessibilityID.addIcon) { isChoosingIcon = true } }
+        if page.cover == nil, !page.hasUnknownCover { coverAddition }
         if !showsSummary { addition(Text("Add Summary", tableName: "Page"), "text.alignleft", PageAccessibilityID.addSummary, addSummary) }
       }
       .opacity(isShown ? 1 : 0)
@@ -126,9 +128,30 @@ struct PageHeaderView: View {
       .accessibilityIdentifier(identifier)
   }
 
+  /// Stands where the cover would, with the way to replace it or to take it away.
+  private var newerCover: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
+      NewerNote(consequence: Text("Until then the page shows no cover.", tableName: "Page"))
+      Spacer(minLength: 0)
+      if isEditable {
+        Menu {
+          CoverMenuItems(model: model, cover: nil, isNewer: true)
+        } label: {
+          Text("Change Cover", tableName: "Page")
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.shadowBordered)
+        .controlSize(.small)
+        .fixedSize()
+        .accessibilityIdentifier(PageAccessibilityID.coverMenu)
+      }
+    }
+  }
+
   private var coverAddition: some View {
     Menu {
-      CoverMenuItems(model: model, cover: nil)
+      CoverMenuItems(model: model, cover: nil, isNewer: false)
     } label: {
       additionLabel(Text("Add Cover", tableName: "Page"), "photo")
     }

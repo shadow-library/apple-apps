@@ -70,7 +70,8 @@ struct DatabaseBar: View {
     if isWide {
       panelButton(.sort, Text("Sort", tableName: "Database"), "arrow.up.arrow.down", DatabaseAccessibilityID.barSort, isActive: model.view?.sorts.isEmpty == false)
       if snapshot.layout.groupsRows {
-        panelButton(.group, Text("Group", tableName: "Database"), "rectangle.3.group", DatabaseAccessibilityID.barGroup, isActive: snapshot.grouping != nil)
+        let isGrouped = snapshot.grouping != nil || model.view?.grouping != nil
+        panelButton(.group, Text("Group", tableName: "Database"), "rectangle.3.group", DatabaseAccessibilityID.barGroup, isActive: isGrouped)
       }
       panelButton(.properties, Text("Properties", tableName: "Database"), "list.bullet.rectangle", DatabaseAccessibilityID.barProperties, isActive: false)
     }
@@ -200,7 +201,7 @@ private struct ViewTab: View {
     Button {
       open(view.id, .layout)
     } label: {
-      Label(title: { Text("Layout…", tableName: "Database") }, icon: { Image(systemName: DatabaseWords.symbol(of: view.layout.known ?? .table)) })
+      Label(title: { Text("Layout…", tableName: "Database") }, icon: { Image(systemName: DatabaseWords.symbol(of: view.layout)) })
     }
     .accessibilityIdentifier(DatabaseAccessibilityID.viewLayout)
     Divider()

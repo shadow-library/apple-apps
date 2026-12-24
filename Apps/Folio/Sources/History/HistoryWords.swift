@@ -25,7 +25,7 @@ nonisolated enum HistoryWords {
     return "\(blocks) \u{B7} \(Int64(version.bytes).formatted(.byteCount(style: .file)))"
   }
 
-  /// As the menus of the page call them.
+  /// As the menus of the page call them. Nil is one of a newer version.
   static func name(of type: BlockType?) -> String {
     switch type {
     case .paragraph: String(localized: "Text", table: "History")
@@ -52,7 +52,7 @@ nonisolated enum HistoryWords {
     case .synced: String(localized: "Reusable Block", table: "History")
     case .conditional: String(localized: "Condition", table: "History")
     case .contents: String(localized: "Table of Contents", table: "History")
-    case nil: String(localized: "Block", table: "History")
+    case nil: String(localized: NewerVersion.name)
     }
   }
 

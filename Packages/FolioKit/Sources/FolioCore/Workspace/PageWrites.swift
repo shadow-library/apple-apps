@@ -71,8 +71,11 @@ public struct PageWrites: Sendable {
 
   public func rename(_ page: PageID, to title: String) async throws(FolioError) { try await edit(page) { $0.title = PageTitle.oneLine(title) } }
   /// Takes the place of whatever is there, one only a newer build knows included.
-  public func setIcon(_ icon: PageIcon?, of page: PageID) async throws(FolioError) { try await edit(page) { $0.keptIcon = Kept(icon) } }
-  public func setCover(_ cover: PageCover?, of page: PageID) async throws(FolioError) { try await edit(page) { $0.keptCover = Kept(cover) } }
+  public func setIcon(_ icon: PageIcon?, of page: PageID) async throws(FolioError) { try await setIcon(Kept(icon), of: page) }
+  public func setCover(_ cover: PageCover?, of page: PageID) async throws(FolioError) { try await setCover(Kept(cover), of: page) }
+  /// Puts back one that was there before, however much of it this build can read.
+  public func setIcon(_ icon: Kept<PageIcon>, of page: PageID) async throws(FolioError) { try await edit(page) { $0.keptIcon = icon } }
+  public func setCover(_ cover: Kept<PageCover>, of page: PageID) async throws(FolioError) { try await edit(page) { $0.keptCover = cover } }
   public func setSummary(_ summary: String, of page: PageID) async throws(FolioError) { try await edit(page) { $0.summary = summary } }
 
   /// Changes how a page looks, which a locked page allows.

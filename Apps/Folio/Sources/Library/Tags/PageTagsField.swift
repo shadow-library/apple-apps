@@ -157,8 +157,9 @@ private struct PageTagsEditor: View {
       }
       .accessibilityIdentifier(LibraryAccessibilityID.chipOpen)
       Menu {
+        if tag.hasUnknownColor { NewerMenuChoice() }
         ForEach(FolioColor.allCases, id: \.self) { color in
-          ShadowMenuChoice(isSelected: tag.color == color, identifier: LibraryAccessibilityID.chipColor(color.rawValue)) {
+          ShadowMenuChoice(isSelected: tag.color == color && !tag.hasUnknownColor, identifier: LibraryAccessibilityID.chipColor(color.rawValue)) {
             model.setColor(color, of: tag)
           } title: {
             Text(FolioPalette.name(color))

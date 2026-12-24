@@ -54,6 +54,7 @@ struct PageOptionsMenu: View {
   private var looks: some View {
     Section {
       Menu {
+        if layout.hasUnknownFont { NewerMenuChoice() }
         font(.sans, Text("Sans Serif", tableName: "Page"), PageAccessibilityID.optionsFontSans)
         font(.serif, Text("Serif", tableName: "Page"), PageAccessibilityID.optionsFontSerif)
         font(.mono, Text("Monospaced", tableName: "Page"), PageAccessibilityID.optionsFontMono)
@@ -86,7 +87,7 @@ struct PageOptionsMenu: View {
   }
 
   private func font(_ font: PageFont, _ title: Text, _ identifier: String) -> some View {
-    ShadowMenuChoice(isSelected: layout.font == font, identifier: identifier) {
+    ShadowMenuChoice(isSelected: !layout.hasUnknownFont && layout.font == font, identifier: identifier) {
       model.setLayout { $0.font = font }
     } title: {
       title
@@ -96,7 +97,7 @@ struct PageOptionsMenu: View {
   private var decorations: some View {
     Section {
       Menu {
-        CoverMenuItems(model: model, cover: header.page.cover)
+        CoverMenuItems(model: model, cover: header.page.cover, isNewer: header.page.hasUnknownCover)
       } label: {
         Label {
           Text("Cover", tableName: "Page")

@@ -36,6 +36,7 @@ private struct AnswerField: View {
       if !field.help.isEmpty {
         Text(verbatim: field.help).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).accessibilityHidden(true)
       }
+      if field.unknownType != nil { NewerNote(consequence: Text("Until then it is answered with text here.", tableName: "Templates")) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }

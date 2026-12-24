@@ -15,9 +15,17 @@ struct ChoicesPage: View {
       if snapshot.field(.property(property))?.form.type == .status {
         ForEach(StatusGroup.allCases, id: \.self) { group in
           Section {
-            rows(options.filter { ($0.group ?? .todo) == group }, group)
+            rows(options.filter { ($0.group ?? .todo) == group && !$0.hasUnknownGroup }, group)
           } header: {
             PanelHeading(Text(DatabaseWords.name(of: group)))
+          }
+        }
+        let newer = options.filter(\.hasUnknownGroup)
+        if !newer.isEmpty {
+          Section {
+            rows(newer, nil, isOpen: false)
+          } header: {
+            PanelHeading(Text(NewerVersion.name))
           }
         }
       } else {
@@ -30,17 +38,17 @@ struct ChoicesPage: View {
   }
 
   @ViewBuilder
-  private func rows(_ options: [OptionRecord], _ group: StatusGroup?) -> some View {
+  private func rows(_ options: [OptionRecord], _ group: StatusGroup?, isOpen: Bool = true) -> some View {
     let ids = options.map(\.id)
     ForEach(options) { option in
-      ChoiceRow(model: model, option: option, property: property, ids: ids, showsDot: group != nil).panelRow()
+      ChoiceRow(model: model, option: option, property: property, ids: ids, showsDot: group != nil || !isOpen).panelRow()
     }
     .onMove { offsets, destination in
       // Within its group a last place is behind the last of the group, which is not the last of all.
       guard let move = ListStep.spot(moving: offsets, to: destination, in: ids), let last = ids.last else { return }
       model.configure { writes in try await writes.moveOption(move.id, to: move.spot == .last ? .after(last) : move.spot) }
     }
-    NewOptionField(model: model, property: property, group: group).panelRow()
+    if isOpen { NewOptionField(model: model, property: property, group: group).panelRow() }
   }
 }
 
@@ -136,24 +144,33 @@ struct OptionPage: View {
           }
           if snapshot.field(.property(property))?.form.type == .status {
             Picker(
-              selection: Binding(get: { record.group ?? .todo }, set: { group in model.configure { writes in try await writes.setStatusGroup(group, of: option) } })
+              selection: Binding(record.group ?? .todo, isNewer: record.hasUnknownGroup) { group in
+                model.configure { writes in try await writes.setStatusGroup(group, of: option) }
+              }
             ) {
-              ForEach(StatusGroup.allCases, id: \.self) { Text(DatabaseWords.name(of: $0)).tag($0) }
+              StoredPick<StatusGroup>.line(record.hasUnknownGroup)
+              ForEach(StatusGroup.allCases, id: \.self) { Text(DatabaseWords.name(of: $0)).tag(StoredPick.known($0)) }
             } label: {
               Text("Counts As", tableName: "Database")
             }
             .accessibilityIdentifier(DatabaseAccessibilityID.optionGroup)
           }
+        } footer: {
+          if record.hasUnknownGroup, snapshot.field(.property(property))?.form.type == .status {
+            NewerNote(consequence: Text("Until then it counts as “\(String(localized: DatabaseWords.name(of: StatusGroup.todo)))”.", tableName: "Database"))
+          }
         }
         Section {
           ColorPickerRow(
             selection: Binding {
-              record.color
+              record.hasUnknownColor ? nil : record.color
             } set: { color in
               if let color { model.configure { writes in try await writes.recolorOption(option, color) } }
             }, allowsNone: false)
         } header: {
           PanelHeading(Text("Color", tableName: "Database"))
+        } footer: {
+          if record.hasUnknownColor { NewerNote(consequence: Text("Until then it shows in gray.", tableName: "Database")) }
         }
         Section {
           if snapshot.lookup.options(of: property).count > 1 {

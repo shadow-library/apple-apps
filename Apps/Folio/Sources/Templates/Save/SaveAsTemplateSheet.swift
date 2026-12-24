@@ -171,7 +171,7 @@ struct SaveBlocksSheet: View {
         } set: { chosen in
           icon = chosen
           isChoosingIcon = false
-        }
+        }, isNewer: false
       )
       .templateIconPicker()
     }

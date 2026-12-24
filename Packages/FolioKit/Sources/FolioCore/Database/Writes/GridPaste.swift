@@ -68,7 +68,25 @@ public struct GridPaste: Sendable, Equatable {
   public let added: [PageID]
   /// The cells of the grid whose words do not fit their column, or whose row is locked. They were left as they are.
   public let skipped: [Position]
+  /// The cells that hold what only a newer build can read. A paste or a clear covers many at once, so it leaves them as they are.
+  public let kept: [Position]
 }
+
+/// The cells a paste left alone, by why it did.
+private struct GridLeft {
+  var skipped = [GridPaste.Position]()
+  var kept = [GridPaste.Position]()
+
+  mutating func note(_ outcome: CellPaste, _ position: GridPaste.Position) {
+    switch outcome {
+    case .written: break
+    case .skipped: skipped.append(position)
+    case .kept: kept.append(position)
+    }
+  }
+}
+
+private enum CellPaste { case written, skipped, kept }
 
 extension DatabaseWrites {
   /// Writes a grid of texts, each read as `setText` reads it. An empty text empties its cell, one over a column that is worked out is passed over, and what reaches
@@ -105,36 +123,34 @@ extension DatabaseWrites {
         }
       }
       let columns = target.writable(in: shape)
-      var skipped = [GridPaste.Position]()
+      var left = GridLeft()
       for (position, (row, cells)) in zip(target.rows + added, grid).enumerated() {
         for (column, cell) in cells.prefix(columns.count).enumerated() where columns[column] {
           // A new row keeps what it started with where the grid says nothing.
           if position >= target.rows.count, cell.isBlank { continue }
-          if try writer.paste(cell, into: target.fields[column], of: row, locale: locale, &transaction) { continue }
-          skipped.append(GridPaste.Position(row: position, column: column))
+          left.note(try writer.paste(cell, into: target.fields[column], of: row, locale: locale, &transaction), GridPaste.Position(row: position, column: column))
         }
       }
-      return (added, skipped)
+      return (added, left)
     }
-    return GridPaste(patch: patch, added: result.0, skipped: result.1)
+    return GridPaste(patch: patch, added: result.0, skipped: result.1.skipped, kept: result.1.kept)
   }
 
   /// Writes one copied cell into all cells of a target, however many they are; without words it empties them. What a paste passes over this does too.
   @discardableResult
   public func fill(_ target: GridTarget, with cell: GridCell = GridCell(), locale: Locale) async throws(FolioError) -> GridPaste {
-    let (skipped, patch) = try await editRows { writer, transaction in
+    let (left, patch) = try await editRows { writer, transaction in
       _ = try writer.editing.database(target.database)
       let columns = target.writable(in: try writer.shape(of: target.database))
-      var skipped = [GridPaste.Position]()
+      var left = GridLeft()
       for (position, row) in target.rows.enumerated() {
         for (column, field) in target.fields.enumerated() where columns[column] {
-          if try writer.paste(cell, into: field, of: row, locale: locale, &transaction) { continue }
-          skipped.append(GridPaste.Position(row: position, column: column))
+          left.note(try writer.paste(cell, into: field, of: row, locale: locale, &transaction), GridPaste.Position(row: position, column: column))
         }
       }
-      return skipped
+      return left
     }
-    return GridPaste(patch: patch, added: [], skipped: skipped)
+    return GridPaste(patch: patch, added: [], skipped: left.skipped, kept: left.kept)
   }
 }
 
@@ -152,15 +168,16 @@ extension GridTarget {
 }
 
 extension CellWriter {
-  /// False, with the cell left as it is, when its words do not fit or the row is locked.
+  /// Leaves the cell as it is when its words do not fit, the row is locked or its value is a newer build's.
   fileprivate mutating func paste(
     _ cell: GridCell, into field: FieldKey, of row: PageID, locale: Locale, _ transaction: inout WriteTransaction
-  ) throws(FolioError) -> Bool {
+  ) throws(FolioError) -> CellPaste {
+    if case .property(let id) = field, case .unknown? = try stored(id, in: row, transaction) { return .kept }
     do throws(FolioError) {
-      return try setCell(cell, of: field, in: row, locale: locale, &transaction)
+      return try setCell(cell, of: field, in: row, locale: locale, &transaction) ? .written : .skipped
     } catch {
       guard error.reason == .databaseLocked else { throw error }
-      return false
+      return .skipped
     }
   }
 }

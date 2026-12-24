@@ -135,7 +135,7 @@ public struct SettingsRecord: KeyedFolioRecord {
   public static let trashDayChoices = [7, 30, 90, 0]
 
   public var name: String
-  var keptIcon: Kept<PageIcon>
+  public internal(set) var keptIcon: Kept<PageIcon>
   /// ISO weekday, 1 for Monday; nil follows the device.
   public var weekStart: Int?
   /// How long the trash keeps a page; 0 keeps it until the owner empties it.

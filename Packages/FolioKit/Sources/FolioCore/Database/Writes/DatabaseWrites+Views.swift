@@ -182,7 +182,8 @@ extension DatabaseWrites {
     try await changeView(id) { view, _ in change(&view.options) }
   }
 
+  /// Takes the place of whatever the column works out, one only a newer build knows included.
   public func setCalculation(_ function: RollupFunction?, of field: FieldKey, in id: ViewID) async throws(FolioError) {
-    try await editOptions(of: id) { $0.calculations[field] = function }
+    try await editOptions(of: id) { $0.setCalculation(function, of: field) }
   }
 }

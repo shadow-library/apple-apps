@@ -33,7 +33,7 @@ nonisolated enum BlockNames {
   /// The kind of a block, for its handle and for VoiceOver.
   static func title(of block: Block?) -> String {
     guard let block else { return String(localized: "Block", table: "Blocks") }
-    return block.type.known.map { title(of: $0, isToggleable: block.attributes.isToggleable) } ?? String(localized: "Newer Block", table: "Blocks")
+    return block.type.known.map { title(of: $0, isToggleable: block.attributes.isToggleable) } ?? String(localized: NewerVersion.name)
   }
 
   static func title(of type: BlockType, isToggleable: Bool = false) -> String {

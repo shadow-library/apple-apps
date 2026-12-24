@@ -21,6 +21,7 @@ struct PropertiesPage: View {
         model.moveColumn(move.id, to: move.spot)
       }
       .moveDisabled(model.isLocked)
+      if NewerParts(of: model.view ?? snapshot.view).parts.contains(.properties) { NewerNote().padding(.vertical, Spacing.space2).panelRow() }
       if !model.isLocked { actions.panelRow() }
     }
     .listStyle(.plain)
@@ -206,20 +207,23 @@ struct FieldPage: View {
         identifier: DatabaseAccessibilityID.propertyType
       ) { path.push(.type(id)) }
     } else {
-      PanelNote(Text("A newer version of Shadow Folio made this property.", tableName: "Database"))
+      NewerNote(consequence: Text("Until then its values can’t be shown or changed.", tableName: "Database"))
     }
   }
 
   private func inView(_ field: DatabaseField) -> some View {
-    Section {
+    let options = (model.view ?? snapshot.view).options
+    let isNewer = options.hasUnknownCalculation(of: key)
+    return Section {
       if key != .title {
         Toggle(isOn: Binding(get: { field.isVisible }, set: { model.setColumns([key], visible: $0) })) { Text("Show in This View", tableName: "Database") }
           .accessibilityIdentifier(DatabaseAccessibilityID.propertyShown)
       }
-      if snapshot.layout == .table || snapshot.layout == .board {
-        Picker(selection: Binding(get: { (model.view ?? snapshot.view).options.calculations[key] }, set: { model.setCalculation($0, of: key) })) {
-          Text("None", tableName: "Database").tag(RollupFunction?.none)
-          ForEach(RollupFunction.offered(for: field.shape), id: \.self) { Text(DatabaseWords.name(of: $0)).tag(RollupFunction?.some($0)) }
+      if snapshot.layout.calculates {
+        Picker(selection: Binding(options.calculations[key], isNewer: isNewer) { model.setCalculation($0, of: key) }) {
+          StoredPick<RollupFunction?>.line(isNewer)
+          Text("None", tableName: "Database").tag(StoredPick<RollupFunction?>.known(nil))
+          ForEach(RollupFunction.offered(for: field.shape), id: \.self) { Text(DatabaseWords.name(of: $0)).tag(StoredPick<RollupFunction?>.known($0)) }
         } label: {
           Text("Calculate", tableName: "Database")
         }
@@ -233,6 +237,8 @@ struct FieldPage: View {
       }
     } header: {
       PanelHeading(Text("In this view", tableName: "Database"))
+    } footer: {
+      if isNewer, snapshot.layout.calculates { NewerNote() }
     }
   }
 }

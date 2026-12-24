@@ -164,13 +164,15 @@ final class DatabaseModel {
 
   /// Between groups or board columns, and within one when a spot is named.
   func move(_ rows: [PageID], from source: RowGroup.Key?, to group: RowGroup.Key, at spot: ListSpot<PageID>? = nil) {
-    guard let view = view?.id else { return }
+    let rows = source == group ? rows : writable(rows, [snapshot?.grouping?.field])
+    guard let view = view?.id, !rows.isEmpty else { return }
     changes.apply(LocalizedStringResource("Move Row", table: "Database")) { writes in try await writes.moveRows(rows, from: source, to: group, in: view, at: spot) }
   }
 
   /// Rows of different groups, each of which leaves its own.
   func move(_ rows: [PageID], from sources: [PageID: RowGroup.Key], to group: RowGroup.Key, at spot: ListSpot<PageID>? = nil) {
-    guard let view = view?.id else { return }
+    let rows = writable(rows, [snapshot?.grouping?.field])
+    guard let view = view?.id, !rows.isEmpty else { return }
     changes.apply(LocalizedStringResource("Move Row", table: "Database")) { writes in try await writes.moveRows(rows, from: sources, to: group, in: view, at: spot) }
   }
 
@@ -189,12 +191,14 @@ final class DatabaseModel {
   func move(_ row: PageID, to day: CivilDate) {
     guard let snapshot else { return }
     let (field, end) = (snapshot.dateField, snapshot.endField)
+    guard !writable([row], [field, end]).isEmpty else { return }
     changes.apply(LocalizedStringResource("Move Row", table: "Database")) { writes in try await writes.moveRow(row, to: day, of: field, endField: end) }
   }
 
   func setDays(_ days: ClosedRange<CivilDate>, of row: PageID) {
     guard let snapshot else { return }
     let (field, end) = (snapshot.dateField, snapshot.endField)
+    guard !writable([row], [field, end]).isEmpty else { return }
     changes.apply(LocalizedStringResource("Edit Value", table: "Database")) { writes in try await writes.setDays(days, of: field, endField: end, in: row) }
   }
 

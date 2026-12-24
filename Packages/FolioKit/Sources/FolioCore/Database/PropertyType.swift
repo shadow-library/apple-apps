@@ -79,7 +79,7 @@ public enum FieldKey: Hashable, Sendable, StoredValue {
     return json
   }
 
-  var isUnknown: Bool {
+  public var isUnknown: Bool {
     guard case .unknown = self else { return false }
     return true
   }
@@ -122,6 +122,9 @@ public struct PropertyConfig: StoredObject {
     get { choice("number_style", .plain) }
     set { setChoice("number_style", newValue, default: .plain) }
   }
+
+  /// Whether the format is one only a newer build knows, where `numberStyle` is plain.
+  public var hasUnknownNumberStyle: Bool { isUnread("number_style", choosing: NumberStyle.self) }
 
   /// Digits after the point; nil shows the number as it was entered.
   public var decimals: Int? {
@@ -166,10 +169,11 @@ public struct PropertyConfig: StoredObject {
     set { setChoice("rollup_function", newValue, default: .showAll) }
   }
 
+  /// Whether it works out something only a newer build knows, where `rollupFunction` shows every value.
+  public var hasUnknownRollupFunction: Bool { isUnread("rollup_function", choosing: RollupFunction.self) }
+
   /// Whether the rollup looks up a field, or works something out, that only a newer build knows, so that it has no value here.
-  var holdsUnknownRollup: Bool {
-    rollupField?.isUnknown == true || members["rollup_function"].flatMap(StoredChoice<RollupFunction>.init(stored:)).map { $0.known == nil } ?? false
-  }
+  public var holdsUnknownRollup: Bool { rollupField?.isUnknown == true || hasUnknownRollupFunction }
 
   /// Names properties by id, as `prop("<id>")`, so that a rename never breaks it.
   public var formula: String {
