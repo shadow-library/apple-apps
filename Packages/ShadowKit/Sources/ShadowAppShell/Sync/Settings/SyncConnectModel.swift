@@ -5,7 +5,8 @@ import ShadowSyncRuntime
 import ShadowSyncS3
 
 /// One pass through choosing a storage: turning sync on (with an explicit create or join, except on iCloud), moving the vault to another storage, or
-/// following a move another device made. Nothing is attached, moved or followed until the last step, and cancelling puts back any S3 keys it saved.
+/// following a move another device made. Nothing is attached, moved or followed until the last step, and cancelling puts back any S3 keys it saved and signs
+/// out of any drive the vault does not use.
 @MainActor
 @Observable
 final class SyncConnectModel {
@@ -18,6 +19,7 @@ final class SyncConnectModel {
 
   enum Work: Equatable {
     case checking
+    case signingIn(SyncProviderKind)
     case attaching
     case moving
     case following
@@ -32,6 +34,8 @@ final class SyncConnectModel {
   enum Step: Equatable {
     case choosing
     case s3Form
+    /// The settings name a drive to sign in to, or to go on with as whoever is signed in already.
+    case signIn(SyncProviderSettings)
     case discovered(SyncProviderSettings, VaultDiscovery)
     case confirmingMove(SyncProviderSettings)
     case working(Work)
@@ -50,6 +54,10 @@ final class SyncConnectModel {
   private(set) var s3Issue: SyncS3Form.Issue?
   /// The S3 storage answered that it does not honour conditional writes; two devices setting up at the same moment could then both win.
   private(set) var conditionalWritesUnsupported = false
+  /// Who is signed in to the drive this pass has got to: for the screen only.
+  private(set) var account: StorageAccount?
+  /// The drive that turned its saved sign-in away while a move or follow ran, which no phase says.
+  private(set) var refusingDrive: SyncProviderKind?
   var isImporterPresented = false
   var failure: PresentedError?
 
@@ -57,6 +65,10 @@ final class SyncConnectModel {
   private let wiring: SyncWiring
   /// Every S3 keychain item this pass wrote, by item name, with what it held before the first write.
   private var savedKeys: [String: SavedKeys] = [:]
+  private let signInRun: SyncSignInRun
+  /// Set once another account than the location's was refused, which the browser would only offer again.
+  private var signsInPrivately = false
+  private var signingOut: Task<Void, Never>?
 
   private var errors: SyncSettingsErrors { SyncSettingsErrors(app: wiring.identity) }
 
@@ -64,7 +76,8 @@ final class SyncConnectModel {
     self.purpose = purpose
     self.runtime = runtime
     self.wiring = wiring
-    options = SyncProviderOption.all(hasICloud: wiring.cloudKit != nil)
+    signInRun = SyncSignInRun(drives: wiring.drives)
+    options = SyncProviderOption.all(hasICloud: wiring.cloudKit != nil, registrations: wiring.drives.registrations, movingFrom: purpose == .move ? wiring.attachedKind : nil)
   }
 
   var isWorking: Bool {
@@ -97,9 +110,20 @@ final class SyncConnectModel {
       } else {
         await check(target)
       }
-    case .oneDrive, .googleDrive:
-      failure = PresentedError(headline: SyncProviderOption(kind: target.kind, unavailability: .noAppRegistration).reason(app: wiring.identity) ?? "", detail: nil)
+    case .oneDrive, .googleDrive: await followDrive(target)
     }
+  }
+
+  /// The notice's folder is reached under this build's own registration, never with the client id or the redirect address another device wrote into it.
+  private func followDrive(_ target: SyncProviderSettings) async {
+    guard let settings = wiring.driveSettings(following: target) else {
+      let isRegistered = wiring.drives.registrations.kinds.contains(target.kind)
+      let missing = SyncProviderOption(kind: target.kind, unavailability: .noAppRegistration).reason(app: wiring.identity) ?? ""
+      failure = PresentedError(headline: isRegistered ? SyncLocationText(app: wiring.identity).unregisteredAdvice(target.kind) : missing, detail: nil)
+      return
+    }
+    askToSignIn(settings)
+    if account != nil { await check(settings) }
   }
 
   func choose(_ kind: SyncProviderKind) async {
@@ -115,7 +139,53 @@ final class SyncConnectModel {
       s3Issue = nil
       step = .s3Form
     case .oneDrive, .googleDrive:
+      guard let settings = wiring.driveSettings(kind) else { return }
+      askToSignIn(settings)
+    }
+  }
+
+  /// Shows the drive's sign-in page through `sheet`, then looks at the storage. Closing the page or giving up leaves the step as it was. `asAnother` keeps the
+  /// accounts the browser is signed in to out of the page.
+  func signIn(asAnother: Bool = false, through sheet: @escaping SyncSignInSheet) async {
+    guard case .signIn(let settings) = step else { return }
+    failure = nil
+    step = .working(.signingIn(settings.kind))
+    let locations = try? wiring.locationStore()
+    let signedIn: StorageAccount?
+    do throws(SyncSignInError) {
+      signedIn = try await signInRun.signIn(
+        settings.kind, expecting: locations.flatMap { wiring.drives.accountInUse(settings.kind, locations: $0) }, isPrivate: asAnother || signsInPrivately, through: sheet)
+    } catch {
+      signsInPrivately = error == .otherAccount
+      askToSignIn(settings)
+      failure = errors.presented(error, kind: settings.kind)
       return
+    }
+    askToSignIn(settings)
+    if signedIn != nil { await check(settings) }
+  }
+
+  func stopSigningIn() {
+    signInRun.stop()
+  }
+
+  /// Goes on with the account signed in already.
+  func continueSignedIn() async {
+    guard case .signIn(let settings) = step, account != nil else { return }
+    await check(settings)
+  }
+
+  private func askToSignIn(_ settings: SyncProviderSettings) {
+    account = wiring.signedInAccount(settings.kind)
+    step = .signIn(settings)
+  }
+
+  /// Back to where the storage was named, after it could not be used.
+  private func ask(again settings: SyncProviderSettings) {
+    switch settings.kind {
+    case .s3: step = .s3Form
+    case .oneDrive, .googleDrive: askToSignIn(settings)
+    case .iCloud, .localFolder: step = .choosing
     }
   }
 
@@ -188,6 +258,7 @@ final class SyncConnectModel {
       finish(try await runtime.moveVault(to: settings))
     } catch {
       step = .confirmingMove(settings)
+      refusingDrive = error.refusingDrive(source: wiring.attachedKind, target: settings.kind)
       failure = errors.presented(error, kind: settings.kind)
     }
   }
@@ -199,9 +270,11 @@ final class SyncConnectModel {
     step = .choosing
   }
 
-  /// Puts back every S3 item this pass saved, unless the attached location or a move in progress now names it.
+  /// Puts back every S3 item this pass saved, unless the attached location or a move in progress now names it, and signs out of the drives neither uses.
   func cancel() {
     defer { savedKeys = [:] }
+    signInRun.stop()
+    signingOut = Task { [wiring] in await wiring.signOutUnusedDrives() }
     let named = namedKeyItems()
     for (item, saved) in savedKeys where !named.contains(item) {
       do throws(SyncCredentialError) {
@@ -216,6 +289,11 @@ final class SyncConnectModel {
     }
   }
 
+  /// Returns once `cancel()` has signed out.
+  func cancelled() async {
+    await signingOut?.value
+  }
+
   private func check(_ settings: SyncProviderSettings) async {
     failure = nil
     if case .follow = purpose {
@@ -227,14 +305,14 @@ final class SyncConnectModel {
     do throws(SyncStartupError) {
       discovery = try await runtime.discover(settings)
     } catch {
-      step = settings.kind == .s3 ? .s3Form : .choosing
+      ask(again: settings)
       failure = errors.presented(error, kind: settings.kind)
       return
     }
     switch (purpose, discovery, settings.kind) {
     case (.move, .empty, _): step = .confirmingMove(settings)
     case (.move, _, _):
-      step = settings.kind == .s3 ? .s3Form : .choosing
+      ask(again: settings)
       failure = errors.presented(SyncMoveError.targetHoldsVault, kind: settings.kind)
     case (_, .empty, .iCloud): await attach(settings, choice: .create)
     case (_, .found(let vault), .iCloud): await attach(settings, choice: .join(vault))
@@ -251,6 +329,7 @@ final class SyncConnectModel {
       failure = errors.presented(error, kind: settings.kind)
       switch error {
       case .setup(.vaultMismatch), .setup(.vaultNotFound): await check(settings)
+      case .noStorageAccount where settings.kind.needsSignIn, .setup(.storage(.unauthenticated)) where settings.kind.needsSignIn: askToSignIn(settings)
       default: step = settings.kind == .iCloud ? .choosing : .discovered(settings, Self.discovery(for: choice))
       }
     }
@@ -261,7 +340,8 @@ final class SyncConnectModel {
     do throws(SyncMoveError) {
       finish(try await runtime.followMove(to: settings))
     } catch {
-      step = settings.kind == .s3 ? .s3Form : .choosing
+      ask(again: settings)
+      refusingDrive = error.refusingDrive(source: wiring.attachedKind, target: settings.kind)
       failure = errors.presented(error, kind: settings.kind)
     }
   }
@@ -289,18 +369,12 @@ final class SyncConnectModel {
 
   /// The S3 items the attached location and a move in progress use; when either cannot be read, every item this pass saved counts as used.
   private func namedKeyItems() -> Set<String> {
-    let everything = Set(savedKeys.keys)
-    guard let store = try? wiring.locationStore(), let record = try? store.load() else { return everything }
-    let journal: SyncMoveJournal?
-    do throws(SyncMoveError) {
-      journal = try SyncMoveJournalStore(beside: store).load()
-    } catch {
-      return everything
-    }
-    var named: Set<String> = []
-    if case .attached(let location) = record, case .s3(let settings) = location.settings { named.insert(S3CredentialStore.itemName(for: settings)) }
-    if case .s3(let settings)? = journal?.target.settings { named.insert(S3CredentialStore.itemName(for: settings)) }
-    return named
+    guard let used = (try? wiring.locationStore())?.settingsInUse() else { return Set(savedKeys.keys) }
+    return Set(
+      used.compactMap { settings in
+        guard case .s3(let settings) = settings else { return nil }
+        return S3CredentialStore.itemName(for: settings)
+      })
   }
 
   /// The app's own files (the vault, the location file, CloudKit's index) must never sit in a sync folder, nor a sync folder in them.
@@ -315,5 +389,18 @@ final class SyncConnectModel {
     case .create: .empty
     case .join(let vault): .found(vault)
     }
+  }
+}
+
+extension SyncMoveError {
+  /// The end of the move that turned its sign-in away, when that is a drive.
+  func refusingDrive(source: SyncProviderKind?, target: SyncProviderKind) -> SyncProviderKind? {
+    let refusing: SyncProviderKind? =
+      switch self {
+      case .target(.unauthenticated): target
+      case .source(.unauthenticated), .sync(.storage(.unauthenticated)), .startup(.unavailable(.accountUnavailable)): source
+      default: nil
+      }
+    return refusing?.needsSignIn == true ? refusing : nil
   }
 }

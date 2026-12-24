@@ -1,5 +1,6 @@
 import ShadowCore
 import ShadowDesignSystem
+import ShadowSyncRuntime
 import SwiftUI
 
 /// The quiet sync indicator in the sidebar's toolbar: hidden while sync is off, otherwise an icon whose popover says how sync stands and, when it needs
@@ -42,6 +43,7 @@ private struct SyncStatusDetail: View {
   let indicator: SyncIndicator
   @Environment(SyncRuntimes.self) private var sync
   @State private var offer: RecoveryPhraseOffer?
+  @State private var drive: SyncProviderKind?
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
@@ -56,12 +58,13 @@ private struct SyncStatusDetail: View {
       }
       if sync.status.needsKey { SyncKeysButton(start: .overview).buttonStyle(.shadowPlain) }
       if let offer, offer.vault != nil { RecoveryPhraseOfferCallout(offer: offer, open: nil) }
-      SyncSettingsButton().buttonStyle(.shadowPlain)
+      SyncSettingsButton(signsInTo: drive).buttonStyle(.shadowPlain)
     }
     .fixedSize(horizontal: false, vertical: true)
     .frame(idealWidth: 300, maxWidth: 360, alignment: .leading)
     .padding(Spacing.space4)
     .presentationCompactAdaptation(.popover)
+    .onChange(of: sync.status, initial: true) { drive = sync.driveToSignInTo() }
     .task {
       let offer = RecoveryPhraseOffer(sync: sync)
       await offer.refresh()

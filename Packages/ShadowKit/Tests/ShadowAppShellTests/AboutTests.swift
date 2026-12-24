@@ -100,6 +100,17 @@ struct AboutTests {
     #expect(String(localized: disclosures[3].text).contains("Shell Test has no account"))
   }
 
+  @Test("should tell the owner of an app that offers drives where each sign-in and key is kept")
+  func shouldTellTheOwnerOfAnAppThatOffersDrivesWhereEachSignInAndKeyIsKept() {
+    let accounts = AboutDisclosure.storageAccounts(app: .fixture)
+    let keychain = AboutDisclosure.syncKeychain(app: .fixture)
+
+    for disclosure in [accounts, keychain] { #expect(disclosure.text.isInCatalog, "\(disclosure.id)") }
+    #expect(Set([accounts.id, keychain.id, AboutDisclosure.keychain(app: .fixture).id]).count == 3)
+    #expect(String(localized: accounts.text).contains("Shell Test can then use only its own folder there"))
+    #expect(String(localized: keychain.text).contains("your library’s sync keys and any S3 access key") && !String(localized: keychain.text).contains("AI"))
+  }
+
   @Test("should find every word the About screen shows in the About catalog")
   func shouldFindEveryWordTheAboutScreenShowsInTheAboutCatalog() {
     let keys = [

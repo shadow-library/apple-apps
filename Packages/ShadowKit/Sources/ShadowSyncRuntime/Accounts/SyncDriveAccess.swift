@@ -128,6 +128,17 @@ public actor SyncDriveAccess {
     Self.logger.info("Signed out kind=\(kind.rawValue, privacy: .public)")
   }
 
+  /// Whether anything of a sign-in is kept, a damaged or half-saved one included.
+  nonisolated func holdsSignIn(_ kind: SyncProviderKind) -> Bool {
+    guard let client = registrations.client(for: kind) else { return false }
+    let tokens = try? stores.tokens.data(forKey: KeychainOAuthTokenStore.itemName(kind: kind, clientID: client.clientID))
+    do throws(SyncCredentialError) {
+      return try stores.accounts.load(kind: kind, clientID: client.clientID) != nil || tokens != nil
+    } catch {
+      return error == .unreadable || tokens != nil
+    }
+  }
+
   private func save(
     _ account: StorageAccount, _ binding: SyncAccountBinding, _ tokens: OAuthTokens, kind: SyncProviderKind, client: OAuthClientConfiguration
   ) async throws(SyncSignInError) {

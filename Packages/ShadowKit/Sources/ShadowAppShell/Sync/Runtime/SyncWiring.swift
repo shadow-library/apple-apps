@@ -13,29 +13,40 @@ import ShadowSyncS3
   import SystemConfiguration
 #endif
 
-/// What `SyncRuntime` needs on this device: the location file, keychain stores, providers and account checks. iCloud is attached on its own on first
-/// use and offered at all only when the build was signed with it; a local folder and S3 work in every build, and OneDrive and Google Drive wait for their
-/// sign-in.
+/// What `SyncRuntime` needs on this device: the location file, keychain stores, providers and account checks. iCloud is offered only when the build was
+/// signed with it, and then attached on its own on first use unless the app lets its owner choose; a local folder and S3 work in every build, OneDrive and
+/// Google Drive in one registered with them. Make one per process: `drives` holds each drive's one session.
 nonisolated struct SyncWiring: Sendable {
   private static let logger = Logger(category: "sync")
+  /// The folder a vault is kept in inside the app's own folder of a drive, the same in every app and version, so every device looks in the same place.
+  static let driveFolder: VaultFolderName = {
+    guard let name = VaultFolderName("Sync") else { preconditionFailure("the drive folder's name is valid") }
+    return name
+  }()
 
   let identity: AppIdentity
   let paths: SyncPaths
   let stores: SyncSecureStores
   let cloudKit: CloudKitAccess?
+  let attachesICloudOnFirstUse: Bool
+  let drives: SyncDriveAccess
   let device: ReplicaDevice
   let folders: LocalFolderAccess
   let s3Transport: any HTTPTransport
   let awaitVaultConfirmation: @Sendable () async -> Void
 
   init(
-    identity: AppIdentity, paths: SyncPaths, stores: SyncSecureStores, cloudKit: CloudKitAccess?, device: ReplicaDevice, folders: LocalFolderAccess = LocalFolderAccess(),
-    s3Transport: any HTTPTransport = URLSessionTransport(), awaitVaultConfirmation: @escaping @Sendable () async -> Void = VaultSetup.awaitConfirmationDelay
+    identity: AppIdentity, paths: SyncPaths, stores: SyncSecureStores, cloudKit: CloudKitAccess?, attachesICloudOnFirstUse: Bool = true,
+    registrations: SyncProviderRegistrations = .none, device: ReplicaDevice, folders: LocalFolderAccess = LocalFolderAccess(),
+    s3Transport: any HTTPTransport = URLSessionTransport(), driveTransport: any HTTPTransport = URLSessionTransport(),
+    awaitVaultConfirmation: @escaping @Sendable () async -> Void = VaultSetup.awaitConfirmationDelay
   ) {
     self.identity = identity
     self.paths = paths
     self.stores = stores
     self.cloudKit = cloudKit
+    self.attachesICloudOnFirstUse = attachesICloudOnFirstUse
+    drives = SyncDriveAccess(registrations: registrations, stores: stores, directory: paths.directory, transport: driveTransport)
     self.device = device
     self.folders = folders
     self.s3Transport = s3Transport
@@ -44,12 +55,24 @@ nonisolated struct SyncWiring: Sendable {
 
   @MainActor
   static func live(
-    identity: AppIdentity, capabilities: SyncCapabilities = .current, bundleIdentifier: String? = Bundle.main.bundleIdentifier
+    identity: AppIdentity, attachesICloudOnFirstUse: Bool = true, capabilities: SyncCapabilities = .current, info: [String: Any] = Bundle.main.infoDictionary ?? [:],
+    bundleIdentifier: String? = Bundle.main.bundleIdentifier
   ) throws(VaultOpenError) -> SyncWiring {
     let paths = try SyncPaths.live(bundleIdentifier: bundleIdentifier)
     return SyncWiring(
       identity: identity, paths: paths, stores: secureStores(app: identity.id, sharedAccessGroup: capabilities.sharedKeychainGroup),
-      cloudKit: capabilities.cloudKit.map { CloudKitAccess.live(configuration: $0, paths: paths) }, device: thisDevice())
+      cloudKit: capabilities.cloudKit.map { CloudKitAccess.live(configuration: $0, paths: paths) }, attachesICloudOnFirstUse: attachesICloudOnFirstUse,
+      registrations: registrations(in: info, identity: identity), device: thisDevice())
+  }
+
+  /// An id that is not one is a mistake in the build's settings: a Debug build stops on it, and any other goes without that drive.
+  private static func registrations(in info: [String: Any], identity: AppIdentity) -> SyncProviderRegistrations {
+    let (registrations, refused) = SyncProviderRegistrations.reading(info, oneDriveRedirect: identity.oneDriveCallback)
+    for error in refused {
+      logger.fault("A storage registration of this build cannot be used code=\(error.code, privacy: .public)")
+      assertionFailure(error.errorDescription ?? error.code)
+    }
+    return registrations
   }
 
   private static func secureStores(app: String, sharedAccessGroup: String?) -> SyncSecureStores {
@@ -73,7 +96,7 @@ nonisolated struct SyncWiring: Sendable {
   func environment() throws(SyncLocationError) -> SyncStartupEnvironment {
     let firstUnlock = FirstUnlockProbe(url: paths.firstUnlock)
     return SyncStartupEnvironment(
-      locationStore: try locationStore(), stores: stores, automatic: cloudKit.map { .iCloud($0.settings) },
+      locationStore: try locationStore(), stores: stores, automatic: attachesICloudOnFirstUse ? cloudKit.map { .iCloud($0.settings) } : nil,
       provider: { settings throws(StorageError) in try provider(for: settings) }, account: { settings in await account(for: settings) },
       hasUnlockedSinceBoot: { firstUnlock.hasUnlockedSinceBoot() }, awaitVaultConfirmation: awaitVaultConfirmation)
   }
@@ -102,7 +125,7 @@ nonisolated struct SyncWiring: Sendable {
     case .s3(let s3):
       return try s3Provider(s3)
     case .oneDrive, .googleDrive:
-      throw .unavailable("This version of \(identity.displayName) cannot sign in to \(settings.kind.rawValue) yet.")
+      return try drives.provider(for: settings)
     }
   }
 
@@ -110,7 +133,56 @@ nonisolated struct SyncWiring: Sendable {
     switch settings {
     case .iCloud: await cloudKit?.account() ?? .noAccount
     case .localFolder, .s3: .available(nil)
-    case .oneDrive, .googleDrive: .temporarilyUnavailable
+    case .oneDrive, .googleDrive: drives.account(for: settings)
+    }
+  }
+
+  /// Where a drive new to the vault keeps it; nil for a drive this build is not registered with.
+  func driveSettings(_ kind: SyncProviderKind) -> SyncProviderSettings? {
+    drives.registrations.settings(for: kind, vaultFolder: Self.driveFolder)
+  }
+
+  /// This build's way to the folder of a drive that another device moved the vault to; nil when it has none, being registered under another client id or not at all.
+  func driveSettings(following target: SyncProviderSettings) -> SyncProviderSettings? {
+    guard drives.registrations.refusal(of: target) == nil else { return nil }
+    let folder: String
+    switch target {
+    case .oneDrive(let drive): folder = drive.vaultFolder
+    case .googleDrive(let drive): folder = drive.vaultFolder
+    case .iCloud, .localFolder, .s3: return nil
+    }
+    return VaultFolderName(folder).flatMap { drives.registrations.settings(for: target.kind, vaultFolder: $0) }
+  }
+
+  /// Who is signed in to a drive, for the screen only: never logged, saved or put in diagnostics. Nil too while the keychain cannot say.
+  func signedInAccount(_ kind: SyncProviderKind) -> StorageAccount? {
+    do throws(SyncCredentialError) {
+      return try drives.signedInAccount(kind)
+    } catch {
+      return nil
+    }
+  }
+
+  var attachedKind: SyncProviderKind? {
+    do throws(SyncLocationError) {
+      guard case .attached(let location) = try locationStore().load() else { return nil }
+      return location.kind
+    } catch {
+      return nil
+    }
+  }
+
+  /// Forgets every drive's account the vault no longer has a use for (`SyncDriveAccess.signOutUnused`); what failed is logged, and returned for a screen that promised it.
+  @discardableResult
+  func signOutUnusedDrives() async -> (any ShadowError)? {
+    guard !drives.registrations.kinds.isEmpty else { return nil }
+    do {
+      try await drives.signOutUnused(locations: try locationStore())
+      return nil
+    } catch {
+      let failure = error as? any ShadowError
+      Self.logger.warning("An unused storage sign-in was not forgotten code=\(failure?.code ?? "unknown", privacy: .public)")
+      return failure
     }
   }
 

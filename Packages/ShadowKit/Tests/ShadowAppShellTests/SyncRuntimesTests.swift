@@ -20,12 +20,15 @@ struct SyncWorld {
   let wiring: SyncWiring
   let provider: CountingProvider
 
-  /// `storage` shares one storage folder between worlds; `stores` replaces the in-memory keychain of `keychain`.
+  /// `storage` shares one storage folder between worlds; `stores` replaces the in-memory keychain of `keychain`; `directory` is an earlier world's, for the same device's next
+  /// launch; `signIn` answers for the drives of `registrations`.
   init(
-    cloudKit: CloudKitAccess? = nil, keychain: InMemoryKeychain.Device = InMemoryKeychain().device("mac"), storage: URL? = nil, stores: SyncSecureStores? = nil,
-    s3Transport: StubHTTPTransport? = nil
+    cloudKit: CloudKitAccess? = nil, attachesICloudOnFirstUse: Bool = true, keychain: InMemoryKeychain.Device = InMemoryKeychain().device("mac"), directory: URL? = nil,
+    storage: URL? = nil, stores: SyncSecureStores? = nil, registrations: SyncProviderRegistrations = .none, s3Transport: StubHTTPTransport? = nil, signIn: FakeSignIn? = nil
   ) throws {
-    directory = FileManager.default.temporaryDirectory.appending(path: "ShadowAppShellSyncTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+    let directory =
+      directory ?? FileManager.default.temporaryDirectory.appending(path: "ShadowAppShellSyncTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+    self.directory = directory
     folder = storage ?? directory.appending(path: "Storage", directoryHint: .isDirectory)
     let support = directory.appending(path: "Application Support", directoryHint: .isDirectory)
     let paths = SyncPaths(
@@ -38,12 +41,10 @@ struct SyncWorld {
         credentials: keychain.store(service: "\(AppIdentity.fixture.id).sync.credentials", scope: .synced),
         marker: keychain.store(service: "\(AppIdentity.fixture.id).sync.device", scope: .device),
         tokens: keychain.store(service: "\(AppIdentity.fixture.id).sync.tokens", scope: .device))
-    if let s3Transport {
-      wiring = SyncWiring(
-        identity: .fixture, paths: paths, stores: stores, cloudKit: cloudKit, device: Self.device, s3Transport: s3Transport, awaitVaultConfirmation: {})
-    } else {
-      wiring = SyncWiring(identity: .fixture, paths: paths, stores: stores, cloudKit: cloudKit, device: Self.device, awaitVaultConfirmation: {})
-    }
+    wiring = SyncWiring(
+      identity: .fixture, paths: paths, stores: stores, cloudKit: cloudKit, attachesICloudOnFirstUse: attachesICloudOnFirstUse, registrations: registrations,
+      device: Self.device, s3Transport: s3Transport ?? StubHTTPTransport { _ in throw URLError(.notConnectedToInternet) }, driveTransport: signIn ?? FakeSignIn(),
+      awaitVaultConfirmation: {})
     provider = try CountingProvider(root: folder)
   }
 

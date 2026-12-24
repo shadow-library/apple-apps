@@ -1,7 +1,10 @@
 import ShadowCore
+import ShadowSyncRuntime
 import SwiftUI
 
+/// Opens the sync settings, or, named after a drive that needs its owner to sign in again, opens them for that.
 struct SyncSettingsButton: View {
+  var signsInTo: SyncProviderKind?
   #if os(macOS)
     @Environment(SettingsTabs.self) private var tabs
     @Environment(\.openSettings) private var openSettings
@@ -19,23 +22,27 @@ struct SyncSettingsButton: View {
       } label: {
         label
       }
-      .shellID(.syncSettingsButton)
+      .shellID(signsInTo == nil ? .syncSettingsButton : .syncSettingsButtonSignIn)
     #else
       Button {
         isPresented = true
       } label: {
         label
       }
-      .shellID(.syncSettingsButton)
+      .shellID(signsInTo == nil ? .syncSettingsButton : .syncSettingsButtonSignIn)
       .sheet(isPresented: $isPresented) { SyncSettingsSheet(sync: sync) }
     #endif
   }
 
   private var label: some View {
     Label {
-      Text("Sync Settings", tableName: "SyncSettings", bundle: .module)
+      if let signsInTo {
+        Text("Sign In to \(SyncProviderOption.name(of: signsInTo)) Again", tableName: "SyncSettings", bundle: .module)
+      } else {
+        Text("Sync Settings", tableName: "SyncSettings", bundle: .module)
+      }
     } icon: {
-      Image(systemName: "arrow.triangle.2.circlepath")
+      Image(systemName: signsInTo == nil ? "arrow.triangle.2.circlepath" : "person.badge.key")
     }
   }
 }

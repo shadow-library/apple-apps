@@ -12,7 +12,8 @@ nonisolated struct SyncPaths: Equatable, Sendable {
   var cloudKitIndex: URL { directory.appending(path: "cloudkit-index.json", directoryHint: .notDirectory) }
   var cloudKitEngineState: URL { directory.appending(path: "cloudkit-engine.state", directoryHint: .notDirectory) }
 
-  private var directory: URL { location.deletingLastPathComponent() }
+  /// Also holds the index of each drive the owner signs in to.
+  var directory: URL { location.deletingLastPathComponent() }
 
   static func live(fileManager: FileManager = .default, bundleIdentifier: String? = Bundle.main.bundleIdentifier) throws(VaultOpenError) -> SyncPaths {
     guard let bundleIdentifier else { throw .locationUnavailable("the app has no bundle identifier") }

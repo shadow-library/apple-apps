@@ -35,6 +35,24 @@ public nonisolated struct AboutDisclosure: Identifiable, Sendable {
         table: "About", bundle: .shell))
   }
 
+  /// In place of `keychain` for an app without AI, or whose storage may be a drive the owner signs in to, since those sign-ins are not in iCloud Keychain.
+  public static func syncKeychain(app: AppIdentity) -> AboutDisclosure {
+    AboutDisclosure(
+      id: "sync-keychain", systemImage: "key",
+      text: LocalizedStringResource(
+        "While iCloud Keychain is on, \(app.displayName) keeps your \(app.vaultNoun)’s sync keys and any S3 access key you entered in it, end-to-end encrypted by Apple.",
+        table: "About", bundle: .shell))
+  }
+
+  /// For an app whose builds may be registered with OneDrive or Google Drive, beside `syncKeychain`.
+  public static func storageAccounts(app: AppIdentity) -> AboutDisclosure {
+    AboutDisclosure(
+      id: "storage-accounts", systemImage: "person.badge.key",
+      text: LocalizedStringResource(
+        "If you sync with OneDrive or Google Drive, you sign in on Microsoft’s or Google’s own page. \(app.displayName) can then use only its own folder there. It asks which account that is, to show you and to notice another one, and keeps the sign-in in this device’s keychain, outside iCloud, until you stop using that storage.",
+        table: "About", bundle: .shell))
+  }
+
   public static func nothingElse(app: AppIdentity) -> AboutDisclosure {
     AboutDisclosure(
       id: "nothing-else", systemImage: "lock",

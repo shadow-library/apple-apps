@@ -1640,6 +1640,416 @@
           }
         }
       }
+    },
+    "Sign in to %@ first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to %@ first."
+          }
+        }
+      }
+    },
+    "Your sign-in to %@ no longer works. Sign in again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your sign-in to %@ no longer works. Sign in again."
+          }
+        }
+      }
+    },
+    "That is not the %@ account your %@ syncs with, so nothing changed. Sign in with the account you used before.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is not the %@ account your %@ syncs with, so nothing changed. Sign in with the account you used before."
+          }
+        }
+      }
+    },
+    "The saved sign-in could not be read. Sign in again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved sign-in could not be read. Sign in again."
+          }
+        }
+      }
+    },
+    "The sign-in to %@ expired before it was finished. Sign in again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sign-in to %@ expired before it was finished. Sign in again."
+          }
+        }
+      }
+    },
+    "The sign-in to %@ did not finish, and nothing was saved. Try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sign-in to %@ did not finish, and nothing was saved. Try again."
+          }
+        }
+      }
+    },
+    "%@ was not allowed to use its folder in %@. Sign in again and allow it, or choose other storage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ was not allowed to use its folder in %@. Sign in again and allow it, or choose other storage."
+          }
+        }
+      }
+    },
+    "The storage’s sign-in could not be removed from this device yet. %@ tries again when it next opens.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The storage’s sign-in could not be removed from this device yet. %@ tries again when it next opens."
+          }
+        }
+      }
+    },
+    "Sign In to %@ Again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign In to %@ Again"
+          }
+        }
+      }
+    },
+    "This Device Only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Device Only"
+          }
+        }
+      }
+    },
+    "Turns sync off instead of moving: your %@ stays here, and the synced copy stays where it is.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns sync off instead of moving: your %@ stays here, and the synced copy stays where it is."
+          }
+        }
+      }
+    },
+    "Your %@ already syncs with %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %@ already syncs with %@."
+          }
+        }
+      }
+    },
+    "%@’s own folder in your OneDrive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@’s own folder in your OneDrive"
+          }
+        }
+      }
+    },
+    "%@’s hidden folder in your Google Drive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@’s hidden folder in your Google Drive"
+          }
+        }
+      }
+    },
+    "Sign in again with the %@ account your %@ syncs with. Your changes are kept on this device until then.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in again with the %@ account your %@ syncs with. Your changes are kept on this device until then."
+          }
+        }
+      }
+    },
+    "This copy of %@ cannot use the %@ folder your %@ is in. Another edition of the app made it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This copy of %@ cannot use the %@ folder your %@ is in. Another edition of the app made it."
+          }
+        }
+      }
+    },
+    "Your %@ moved to %@. Sign in with the account your other device moved it to.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %@ moved to %@. Sign in with the account your other device moved it to."
+          }
+        }
+      }
+    },
+    "Use Another Account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Another Account"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "Sign In to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign In to %@"
+          }
+        }
+      }
+    },
+    "Google’s own page asks you to sign in. %@ never sees your password, and it can use only its own hidden folder in your Google Drive, none of your files.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google’s own page asks you to sign in. %@ never sees your password, and it can use only its own hidden folder in your Google Drive, none of your files."
+          }
+        }
+      }
+    },
+    "Microsoft’s own page asks you to sign in. %@ never sees your password, and it can use only its own folder in your OneDrive, none of your other files.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft’s own page asks you to sign in. %@ never sees your password, and it can use only its own folder in your OneDrive, none of your other files."
+          }
+        }
+      }
+    },
+    "Signed in as %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in as %@"
+          }
+        }
+      }
+    },
+    "Signed in to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in to %@"
+          }
+        }
+      }
+    },
+    "Waiting for you to sign in to %@…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for you to sign in to %@…"
+          }
+        }
+      }
+    },
+    "Stop Signing In": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Signing In"
+          }
+        }
+      }
+    },
+    "Account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        }
+      }
+    },
+    "Sign in to %@ again to go on with the move.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to %@ again to go on with the move."
+          }
+        }
+      }
+    },
+    "Your %@ stays on this device, and its synced copy and keys stay where they are, so your other devices keep syncing. This device signs out of %@ and stops sending and receiving changes until you turn sync on again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %@ stays on this device, and its synced copy and keys stay where they are, so your other devices keep syncing. This device signs out of %@ and stops sending and receiving changes until you turn sync on again."
+          }
+        }
+      }
+    },
+    "Where to keep your %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where to keep your %@"
+          }
+        }
+      }
+    },
+    "Whatever syncs is end-to-end encrypted before it leaves this device, so the company that runs the storage cannot read it. You can change your choice later in Settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whatever syncs is end-to-end encrypted before it leaves this device, so the company that runs the storage cannot read it. You can change your choice later in Settings."
+          }
+        }
+      }
+    },
+    "Other storage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other storage"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        }
+      }
+    },
+    "Collapsed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        }
+      }
+    },
+    "Your %@ does not sync. It stays here and in this device’s own backups.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %@ does not sync. It stays here and in this device’s own backups."
+          }
+        }
+      }
+    },
+    "Getting sync ready…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting sync ready…"
+          }
+        }
+      }
+    },
+    "Syncs with your other devices through your iCloud account. There is nothing to sign in to here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syncs with your other devices through your iCloud account. There is nothing to sign in to here."
+          }
+        }
+      }
+    },
+    "Syncs through the app’s own folder in your OneDrive. You sign in once on each device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syncs through the app’s own folder in your OneDrive. You sign in once on each device."
+          }
+        }
+      }
+    },
+    "Syncs through the app’s hidden folder in your Google Drive. You sign in once on each device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syncs through the app’s hidden folder in your Google Drive. You sign in once on each device."
+          }
+        }
+      }
+    },
+    "Sync does not run in this copy of %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync does not run in this copy of %@."
+          }
+        }
+      }
+    },
+    "Sync cannot run on this device right now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync cannot run on this device right now."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
