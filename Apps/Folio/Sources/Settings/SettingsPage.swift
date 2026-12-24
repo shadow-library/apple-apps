@@ -4,9 +4,6 @@ import Foundation
 nonisolated enum SettingsPage: String, CaseIterable {
   case general, sync, data, backups, recovery, schedule, delete, about
 
-  /// Those the settings list; the others open from one of these.
-  static let listed: [Self] = [.general, .sync, .data, .recovery, .schedule, .about]
-
   var title: LocalizedStringResource {
     switch self {
     case .general: LocalizedStringResource("General", table: "Settings")

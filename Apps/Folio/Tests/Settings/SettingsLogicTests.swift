@@ -2,6 +2,7 @@ import FolioCore
 import Foundation
 import ShadowAppShell
 import ShadowCore
+import ShadowSync
 import ShadowSyncRuntime
 import Testing
 
@@ -10,18 +11,19 @@ import Testing
 @MainActor
 @Suite("Settings logic", TestTimeLimit.standard)
 struct SettingsLogicTests {
-  private static func report(orphans: Int = 0, unreadable: [FolioKind: Int] = [:], loose: Int = 0, files: Int = 0) -> HealthReport {
-    HealthReport(
-      unreadable: unreadable, orphanedPages: orphans, orphanedRows: orphans, loops: 0, orphanedBlocks: 0, looseBlocks: loose, missingFiles: files, missingBytes: files * 100)
-  }
-
-  @Test("should say what a check found, and nothing for a sound workspace")
-  func shouldListFindings() {
-    #expect(HealthFinding.all(in: Self.report()).isEmpty)
-    #expect(
-      HealthFinding.all(in: Self.report(orphans: 2, unreadable: [.page: 1, .block: 4], loose: 1, files: 3)) == [
-        .lost(4), .unreadable(5), .looseBlocks(1), .missingFiles(3, bytes: 300),
-      ])
+  @Test("should say what a check found, one line for each kind of trouble, and nothing for a sound workspace")
+  func shouldListFindings() async throws {
+    let bench = try await LibraryBench()
+    let health = WorkspaceHealth(bench.workspace)
+    #expect(HealthFinding.all(in: try await health.check()).isEmpty)
+    let absent = FileReference(blob: .random(), name: "a.png", type: "public.png", bytes: 300)
+    try await bench.workspace.write { _, transaction in
+      try PageRecord.edit(bench.home, in: &transaction) {
+        $0.place = PagePlace(.page(.new()), rank: .first)
+        $0.cover = .image(absent, offset: 0)
+      }
+    }
+    #expect(HealthFinding.all(in: try await health.check()) == [.lost(1), .missingFiles(1, bytes: 300)])
     let keys = [HealthFinding.lost(1), .unreadable(1), .unseenBlocks(1), .looseBlocks(1), .missingFiles(1, bytes: 1)].map(\.key)
     #expect(keys == SettingsAccessibilityID.findingKeys)
   }
