@@ -37,10 +37,24 @@ nonisolated struct BlockTextFocus: Hashable {
     /// Coming from the block above or below: the line nearest to it, as close to this distance from the leading edge as its words allow.
     case firstLine(x: CGFloat)
     case lastLine(x: CGFloat)
+    /// The range, with a dialog of the text itself open for it: what a menu asks for by itself.
+    case dialog(BlockTextDialog, Range<Int>)
   }
 
   var place: Place
   var token: Int
+  /// The style of what is typed next there, when a menu changed it at the caret; nil leaves it to the words around the caret, or
+  /// to what was asked for in the text itself at the same place.
+  var typing: InlineStyle?
+}
+
+/// What a text block can ask the owner beside its own words.
+nonisolated enum BlockTextDialog: Hashable {
+  /// The address and the words of a link.
+  case link
+  /// A page to mention.
+  case page
+  case date
 }
 
 /// What pasting or dropping onto text brought, best form first; what becomes of it is for the page to say.
