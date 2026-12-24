@@ -2,6 +2,7 @@ import Foundation
 
 nonisolated enum LibraryAccessibilityID {
   static let sidebarRetry = "folio.library.sidebar.retry"
+  static let sidebarWorkspace = "folio.library.sidebar.workspace"
   static let sidebarNew = "folio.library.sidebar.new"
   static let sidebarFirstPage = "folio.library.sidebar.first-page"
   static let sidebarManageTags = "folio.library.sidebar.manage-tags"
@@ -17,6 +18,7 @@ nonisolated enum LibraryAccessibilityID {
   static let homeImport = "folio.library.home.import"
 
   static let newMenuPage = "folio.library.new-menu.page"
+  static let newMenuQuickNote = "folio.library.new-menu.quick-note"
   static let newMenuDatabase = "folio.library.new-menu.database"
   static let newMenuFolder = "folio.library.new-menu.folder"
   static let newMenuTemplate = "folio.library.new-menu.template"
@@ -124,9 +126,11 @@ nonisolated enum LibraryAccessibilityID {
   static func tagSort(_ sort: String) -> String { "folio.library.tag.sort.row.\(RowKey.make(sort))" }
 
   static let fixed: [String] = [
-    sidebarRetry, sidebarNew, sidebarFirstPage, sidebarManageTags, sidebarSwipeTrash, sidebarFavorites, sidebarTags, favoriteUp, favoriteDown, homeRetry, homeNewPage,
+    sidebarRetry, sidebarWorkspace, sidebarNew, sidebarFirstPage, sidebarManageTags, sidebarSwipeTrash, sidebarFavorites, sidebarTags, favoriteUp, favoriteDown, homeRetry,
+    homeNewPage,
     homeNewFromTemplate,
-    homeImport, newMenuPage, newMenuDatabase, newMenuFolder, newMenuTemplate, newMenuImport, newKind, newTitle, newPlace, newPlaceDone, newFromTemplate, newCancel, newCreate,
+    homeImport, newMenuPage, newMenuQuickNote, newMenuDatabase, newMenuFolder, newMenuTemplate, newMenuImport, newKind, newTitle, newPlace, newPlaceDone, newFromTemplate,
+    newCancel, newCreate,
     menuOpen,
     menuNewWindow, menuNewInside, menuNewFolder, menuFavorite, menuRename, menuIcon, menuTags, menuDuplicate, menuMove, menuUp, menuDown, menuTemplate, menuHistory,
     menuExport, menuLock, menuTrash, renameTitle, renameCancel, renameConfirm, moveRetry, moveCancel, moveConfirm, pickerField, pickerClear, iconRetry, iconKind, iconSearch,

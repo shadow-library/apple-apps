@@ -56,7 +56,7 @@ struct FolioSheetView: View {
     case .move(let pages): MovePagesSheet(pages: pages)
     case .tags(let page): PageTagsSheet(page: page)
     case .rename(let page): RenamePageSheet(page: page)
-    case .icon(let page): PageIconSheet(page: page)
+    case .icon(let page): IconSheet(owner: .page(page))
     case .saveAsTemplate(let page): SaveAsTemplateSheet(page: page)
     case .importFiles(let files): ImportSheet(files: files)
     case .export(let scope): ExportSheet(scope: scope)

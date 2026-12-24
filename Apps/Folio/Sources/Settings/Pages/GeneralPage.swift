@@ -36,6 +36,9 @@ private struct WorkspaceSection: View {
   @Environment(FolioServices.self) private var services
   @Environment(FolioWindowModel.self) private var window
   @State private var name: EditedText
+  @State private var isChoosingIcon = false
+  /// What Quick Note can begin with.
+  @State private var templates = ReadObserver<[TemplateSummary]>()
   @FocusState private var isNaming: Bool
 
   init(settings: SettingsRecord) {
@@ -62,6 +65,37 @@ private struct WorkspaceSection: View {
         save()
       }
       .onDisappear(perform: save)
+      LabeledContent {
+        Button {
+          isChoosingIcon = true
+        } label: {
+          if let icon = settings.icon {
+            PageIconView(icon: icon, variant: .folder, side: Spacing.space6).accessibilityLabel(Text("Change Icon", tableName: "Settings"))
+          } else {
+            Text("Add Icon", tableName: "Settings")
+          }
+        }
+        .accessibilityIdentifier(SettingsAccessibilityID.generalIcon)
+      } label: {
+        Text("Icon", tableName: "Settings")
+      }
+      .sheet(isPresented: $isChoosingIcon) { IconSheet(owner: .workspace).environment(services).shadowTheme() }
+      Picker(selection: quickNote) {
+        Text("Empty Page", tableName: "Settings").tag(TemplateID?.none)
+        if let templates = templates.state.value, !templates.isEmpty {
+          Divider()
+          ForEach(templates) { Text(verbatim: PageWords.title($0.name)).tag(TemplateID?.some($0.id)) }
+        }
+      } label: {
+        VStack(alignment: .leading, spacing: Spacing.space05) {
+          Text("Quick Note Starts With", tableName: "Settings")
+          if let templates = templates.state.value {
+            Text(verbatim: SettingsWords.quickNote(settings.quickNoteTemplate, among: templates)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+          }
+        }
+      }
+      .accessibilityIdentifier(SettingsAccessibilityID.generalQuickNote)
+      .task { await templates.run { services.workspace.observe([.template]) { try TemplateList.load(in: $0).pages } } }
       Picker(selection: weekStart) {
         Text("As on This Device", tableName: "Settings").tag(Int?.none)
         Divider()
@@ -72,6 +106,16 @@ private struct WorkspaceSection: View {
       .accessibilityIdentifier(SettingsAccessibilityID.generalWeekStart)
     } footer: {
       Text("These are the same on all your devices.", tableName: "Settings")
+    }
+  }
+
+  /// A template that is not there counts as none, as it does for Quick Note itself.
+  private var quickNote: Binding<TemplateID?> {
+    Binding {
+      templates.state.value?.first { $0.id == settings.quickNoteTemplate }?.id
+    } set: { template in
+      let workspace = services.workspace
+      window.perform { try await WorkspaceSettings(workspace).update { $0.quickNoteTemplate = template } }
     }
   }
 

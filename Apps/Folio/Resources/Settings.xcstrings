@@ -237,6 +237,16 @@
         }
       }
     },
+    "Add Icon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Icon"
+          }
+        }
+      }
+    },
     "After %lld Days": {
       "localizations": {
         "en": {
@@ -335,6 +345,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Change Icon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change Icon"
           }
         }
       }
@@ -551,6 +571,16 @@
         }
       }
     },
+    "Empty Page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty Page"
+          }
+        }
+      }
+    },
     "Emptying the trash": {
       "localizations": {
         "en": {
@@ -647,6 +677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Go back"
+          }
+        }
+      }
+    },
+    "Icon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon"
           }
         }
       }
@@ -981,6 +1021,36 @@
         }
       }
     },
+    "Quick Note Starts With": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Note Starts With"
+          }
+        }
+      }
+    },
+    "Quick Note asks this template’s questions first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Note asks this template’s questions first."
+          }
+        }
+      }
+    },
+    "Quick Note makes a page at the top of your workspace and opens it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Note makes a page at the top of your workspace and opens it."
+          }
+        }
+      }
+    },
     "Reading your settings": {
       "localizations": {
         "en": {
@@ -1279,6 +1349,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The keys in your keychain"
+          }
+        }
+      }
+    },
+    "The template you chose isn’t there anymore, so Quick Note makes an empty page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The template you chose isn’t there anymore, so Quick Note makes an empty page."
           }
         }
       }

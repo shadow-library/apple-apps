@@ -21,6 +21,29 @@ struct PageActions {
     }
   }
 
+  /// Makes a page at the top of the workspace and opens it, from the template chosen for this in the settings.
+  func quickNote() {
+    window.perform(LibraryErrors.headline) {
+      switch try await services.workspace.read({ try QuickNote.load(in: $0) }) {
+      case .blank: show(try await make(.page, titled: "", in: .workspace), from: nil)
+      case .template(let template, let hasForm): use(template, hasForm: hasForm)
+      }
+    }
+  }
+
+  /// Makes a page from a template at the top of the workspace and opens it. One with questions asks them in the template sheet first.
+  func use(_ template: TemplateID, hasForm: Bool) {
+    guard !hasForm else {
+      navigator.sheet = .templatePicker(.newPage(.workspace), chosen: template)
+      return
+    }
+    window.perform(TemplateErrors.headline) {
+      // The last words written into the template belong to it, although they may not be stored yet.
+      if let root = try await services.workspace.read({ try $0.template(template)?.root }) { await services.editors.flush(root) }
+      show(try await TemplateRunner(services.workspace, language: .device).create(template), from: nil)
+    }
+  }
+
   func make(_ variant: PageVariant, titled title: String, in container: PageContainer) async throws -> PageID {
     if case .database(let database) = container { return try await DatabaseWrites(services.workspace).addRow(to: database, title: title) }
     let made =

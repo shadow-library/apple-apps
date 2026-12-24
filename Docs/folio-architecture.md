@@ -26,7 +26,7 @@ Everything is a record of one of twelve kinds in one store (`FolioSchema`, versi
 | `fo_template` | template | Its content is a real page in the container `template`, edited like any other |
 | `fo_version` | page snapshot | Small ones inline, large ones in a blob; lists every attachment it names |
 | `fo_conflict` | replaced text of a block, caption or cell | See below |
-| `fo_settings` | workspace | One record; choices about one device are defaults, never here |
+| `fo_settings` | workspace | One record; choices about one device are defaults, never here. The template Quick Note starts with is looked up when it is used, so a deleted one leaves an empty page |
 
 A database is a page of variant `database`; its rows are pages whose container is that database, so a row opens as a full page. A template's page, and pages inside it, have a container chain that ends in the template and are never listed among the owner's pages.
 

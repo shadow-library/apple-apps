@@ -72,6 +72,7 @@ No run has been recorded yet.
 | 3.10 | Fill in a template's form by keyboard with a required answer missing. | The question scrolls into view and has the keyboard. | |
 | 3.11 | In a time zone far from GMT, set a repeating template's first day. | The chosen day is the one stored and the first of the next pages. | |
 | 3.12 | On iPhone and iPad, edit a cell, move a card, a calendar entry and a timeline bar, duplicate and delete a row; then use Undo and Redo in the page's options menu, on the database and on a row opened as a page. | The two are enabled only while there is something to take back or bring back, and go step by step, typing included. Shake and the three-finger gesture agree with them. The Undo in the message about a deleted row brings the row back even when a title was typed since. | |
+| 3.13 | Choose a template under Settings > General > Quick Note Starts With, then Quick Note from the menu of the New button and with Control-Command-N; again with a template that asks questions, and after deleting it. | A page from the template opens; the questions come first; an empty page opens, and Settings says why. | |
 
 ## 4. Finding, moving and accessibility
 
@@ -86,6 +87,7 @@ No run has been recorded yet.
 | 4.7 | Restore an older version, then Undo; restore while the page has unsaved typing. | Nothing typed is lost: it is in the version history. | |
 | 4.8 | Every screen in a 320-point window and on a small iPhone, and every sheet on Mac, iPad and iPhone. | Nothing is clipped, and buttons stay above the keyboard. | |
 | 4.9 | Scroll and type with about 10,000 pages open in the sidebar's outline. | It stays smooth. | |
+| 4.10 | Give the workspace an emoji, a symbol and a picture as its icon in Settings > General. | It shows beside the workspace's name in the sidebar and on an iPhone's first screen, on the other device too; pressing it opens General. | |
 
 ## 5. Sync (two devices)
 
