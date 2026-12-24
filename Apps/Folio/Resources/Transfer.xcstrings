@@ -655,6 +655,16 @@
         }
       }
     },
+    "Everything is as it was on %@, except for what is listed below.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything is as it was on %@, except for what is listed below."
+          }
+        }
+      }
+    },
     "Everything is as it was on %@.": {
       "localizations": {
         "en": {
@@ -1919,12 +1929,12 @@
         }
       }
     },
-    "This device keeps the last %lld daily backups, one for each of the %lld weeks before, and those made before a restore or a large import. They hold every page, but only list attachments without containing them, and they are lost if you lose this device. For real safety, also keep a backup you saved yourself.": {
+    "This device keeps the last %lld daily backups, one for each of the %lld weeks before, and the last %lld made before a restore and before a large import. They hold every page, but only name the attachments, so one comes back only while your workspace still holds it. They are lost if you lose this device. For real safety, also keep a backup you saved yourself.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device keeps the last %1$lld daily backups, one for each of the %2$lld weeks before, and those made before a restore or a large import. They hold every page, but only list attachments without containing them, and they are lost if you lose this device. For real safety, also keep a backup you saved yourself."
+            "value": "This device keeps the last %1$lld daily backups, one for each of the %2$lld weeks before, and the last %3$lld made before a restore and before a large import. They hold every page, but only name the attachments, so one comes back only while your workspace still holds it. They are lost if you lose this device. For real safety, also keep a backup you saved yourself."
           }
         }
       }

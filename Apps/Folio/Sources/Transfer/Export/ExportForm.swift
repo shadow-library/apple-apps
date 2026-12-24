@@ -59,7 +59,7 @@ struct ExportForm: View {
         CountRow(counts.pages, Text("Pages", tableName: "Transfer"))
         CountRow(counts.databases, Text("Databases", tableName: "Transfer"))
         CountRow(counts.rows, Text("Rows", tableName: "Transfer"))
-        if takesFiles, counts.attachments > 0 {
+        if model.choices.takesEveryAttachment, counts.attachments > 0 {
           LabeledContent {
             Text(verbatim: "\(counts.attachments.formatted()) · \(Int64(overview.attachmentBytes).formatted(.byteCount(style: .file)))")
           } label: {
@@ -69,7 +69,7 @@ struct ExportForm: View {
       } header: {
         Text("In this file", tableName: "Transfer")
       } footer: {
-        if takesFiles, overview.distantAttachments > 0 {
+        if model.choices.takesEveryAttachment, overview.distantAttachments > 0 {
           if model.canFetch {
             Text("\(overview.distantAttachments) attachments are not on this device and are downloaded first.", tableName: "Transfer")
           } else {
@@ -77,14 +77,6 @@ struct ExportForm: View {
           }
         }
       }
-    }
-  }
-
-  private var takesFiles: Bool {
-    switch model.choices.kind {
-    case .csv: false
-    case .pages, .backup: true
-    case .pdf, .markdown, .html: model.choices.includesAttachments
     }
   }
 }
