@@ -9,6 +9,18 @@ import Testing
 struct RowWritesTests {
   private static let today = DatabaseDay.today
 
+  @Test func shouldTakeBackRowsMadeInAnotherWay() async throws {
+    let tasks = try await TaskDatabase.make()
+    let row = try await tasks.add("Made from a template", [tasks.points: .number(3)])
+    let patch = RowPatch(added: [row], at: tasks.desk.workspace.moment().millis)
+    #expect(patch.rows == [row])
+    let redo = try await tasks.desk.databases.undo(patch)
+    #expect(try await tasks.desk.stored(row)?.trashedAt != nil)
+    try await tasks.desk.databases.undo(redo)
+    #expect(try await tasks.desk.stored(row)?.trashedAt == nil)
+    #expect(try await tasks.desk.cell(tasks.points, in: row) == .number(3))
+  }
+
   @Test func shouldAddRowsWhereAsked() async throws {
     let tasks = try await TaskDatabase.make()
     let writes = tasks.desk.databases
