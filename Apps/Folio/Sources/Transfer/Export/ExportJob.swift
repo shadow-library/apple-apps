@@ -74,7 +74,7 @@ nonisolated struct ExportJob: Sendable {
     let words = PrintWords(
       contents: String(localized: "Contents", table: "Transfer"), tags: String(localized: "Tags", table: "Transfer"), created: String(localized: "Created", table: "Transfer"),
       edited: String(localized: "Edited", table: "Transfer"))
-    let hasContents = choices.hasContents && document.contents.count > 1
+    let hasContents = choices.hasContents == true && document.contents.count > 1
     let sheets = try await PDFRenderer(setup: choices.sheet, hasContents: hasContents, words: words, locale: locale).render(document, pictures: pictures.urls, to: url) {
       report(TransferStep(title: LocalizedStringResource("Laying out pages", table: "Transfer"), fraction: $0))
     }

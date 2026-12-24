@@ -336,8 +336,17 @@ struct HTMLBlockWriter {
     }
     var image = "<img src=\"" + HTMLEscape.attribute(address) + "\" alt=\"" + HTMLEscape.attribute(attributes.caption.isBlank ? file.name : attributes.caption.plain) + "\""
     if let width = file.width, let height = file.height { image += " width=\"\(width)\" height=\"\(height)\"" }
-    if let width = attributes.widthPermille { image += " style=\"width:\(Self.percent(width))\"" }
+    let look = [attributes.widthPermille.map { "width:" + Self.percent($0) }, Self.placing(attributes.alignment)].compactMap(\.self).joined(separator: ";")
+    if !look.isEmpty { image += " style=\"\(look)\"" }
     writeFigure(block, ["image"], Self.link(attributes.url, image + ">"))
+  }
+
+  private static func placing(_ alignment: BlockAlignment) -> String? {
+    switch alignment {
+    case .leading: nil
+    case .center: "display:block;margin-inline:auto"
+    case .trailing: "display:block;margin-inline:auto 0"
+    }
   }
 
   private mutating func writeBookmark(_ block: Block) {

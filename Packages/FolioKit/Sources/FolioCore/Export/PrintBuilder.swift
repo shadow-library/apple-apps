@@ -207,7 +207,10 @@ struct PrintBuilder {
     case .image, .file:
       guard let file = attributes.file else { return (.paragraph(text(attributes.caption)), false) }
       guard block.type == .image, options.includesAttachments else { return (.file(file, caption: text(attributes.caption)), false) }
-      return (.picture(file, width: attributes.widthPermille.map { min(max($0, 1), 1000) }, caption: text(attributes.caption), link: attributes.url.flatMap(Self.link)), false)
+      let width = attributes.widthPermille.map { min(max($0, 1), 1000) }
+      return (
+        .picture(file, width: width, alignment: attributes.alignment, caption: text(attributes.caption), link: attributes.url.flatMap(Self.link)), false
+      )
     case .bookmark:
       guard let url = attributes.url, Self.link(url) != nil else { return (.paragraph(text(Self.words(of: attributes))), false) }
       return (.bookmark(url: url, title: attributes.linkTitle ?? "", summary: attributes.linkSummary ?? "", caption: text(attributes.caption)), false)

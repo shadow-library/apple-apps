@@ -10,7 +10,8 @@ nonisolated struct ExportChoices: Equatable, Sendable {
   /// The databases of the chosen rows instead of the rows.
   var takesDatabases = false
   var sheet = SheetSetup()
-  var hasContents = true
+  /// Nil until the owner says: then it is there as soon as there are several pages to find one’s way through.
+  var hasContents: Bool?
   var hasEveryRow = false
   var values = ValueText.Form.display
   var protectsFormulas = false

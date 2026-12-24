@@ -136,8 +136,8 @@ public struct PrintBlock: Sendable, Equatable, Identifiable {
     case callout(PrintText, icon: PageIcon?, color: FolioColor?, [PrintBlock])
     case code(String, language: String?, caption: PrintText)
     case divider
-    /// `width` is in thousandths of the room there is; nil fills it, as far as the picture has the pixels.
-    case picture(FileReference, width: Int?, caption: PrintText, link: PrintLink?)
+    /// `width` is in thousandths of the room there is; nil fills it, as far as the picture has the pixels. A narrower one stands where `alignment` says.
+    case picture(FileReference, width: Int?, alignment: BlockAlignment, caption: PrintText, link: PrintLink?)
     case file(FileReference, caption: PrintText)
     case bookmark(url: String, title: String, summary: String, caption: PrintText)
     /// A link to a page on a line of its own; without a link when the page is not in the document.

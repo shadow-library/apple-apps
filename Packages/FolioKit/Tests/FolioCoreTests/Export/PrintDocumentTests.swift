@@ -32,7 +32,7 @@ struct PrintDocumentTests {
           look(at: icon)
           look(at: blocks)
         case .divider: break
-        case .picture(let file, _, let text, let link):
+        case .picture(let file, _, _, let text, let link):
           pictures.insert(file.blob)
           look(at: text)
           look(at: link)
@@ -82,7 +82,7 @@ struct PrintDocumentTests {
       case .callout(let text, _, let color, let blocks): return [inset + "!\(color?.rawValue ?? "") " + text.plain] + nested(blocks)
       case .code(let text, let language, _): return [inset + "`\(language ?? "")` " + text]
       case .divider: return [inset + "---"]
-      case .picture(let file, let width, let caption, _): return [inset + "picture \(file.name) \(width ?? 0) " + caption.plain]
+      case .picture(let file, let width, _, let caption, _): return [inset + "picture \(file.name) \(width ?? 0) " + caption.plain]
       case .file(let file, _): return [inset + "file \(file.name)"]
       case .bookmark(let url, let title, _, _): return [inset + "bookmark \(url) \(title)"]
       case .pageLink(let title, _, let link): return [inset + (link == nil ? "page " : "→ ") + title]
@@ -134,6 +134,20 @@ struct PrintDocumentTests {
     let blocks = try await desk.printed(.pages([page], withSubpages: true)).pages[0].blocks
     #expect(Self.lines(blocks) == ["Still on its way", "Card\nWhy", "bookmark https://example.com "])
     #expect(blocks.map(\.anchor) == [picture.id, script.id, bookmark.id])
+  }
+
+  @Test func shouldSayWhereANarrowPictureStands() async throws {
+    let desk = try TestDesk()
+    let pictures = BlockAlignment.allCases.map { alignment in
+      Block.with(.image) { attributes in
+        attributes.file = FileReference(blob: .random(), name: "Sea.png", type: "public.png", bytes: 5)
+        attributes.alignment = alignment
+      }
+    }
+    let page = try await desk.addPage("Page", pictures.map { BlockBranch($0) })
+    let blocks = try await desk.printed(.pages([page], withSubpages: true)).pages[0].blocks
+    let places = blocks.map { block in if case .picture(_, _, let alignment, _, _) = block.content { alignment } else { BlockAlignment?.none } }
+    #expect(places == [.leading, .center, .trailing])
   }
 
   @Test func shouldNumberListsAsThePageDoes() async throws {
