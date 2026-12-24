@@ -5,28 +5,56 @@ import UniformTypeIdentifiers
 /// Files another app hands over as item providers. Loading starts at once, since a provider is good only while the drop is being answered. It answers on a thread of its
 /// own, so nothing here belongs to the main actor.
 nonisolated enum ProvidedFile {
+  /// What to ask a provider for that brings a file.
+  enum Part: Hashable {
+    case content(UTType)
+    /// It only says where the file is.
+    case address
+  }
+
   /// Nil for a provider that brings words, an address or blocks.
   static func source(of provider: NSItemProvider) -> IncomingFile? {
-    let types = provider.registeredTypeIdentifiers.compactMap { UTType($0) }
-    guard !types.contains(BlockDropTypes.blocks), let type = types.first(where: isFile) else { return nil }
+    guard let part = part(among: provider.registeredTypeIdentifiers.compactMap { UTType($0) }) else { return nil }
     let name = provider.suggestedName ?? ""
     let (stream, continuation) = AsyncThrowingStream.makeStream(of: IncomingFile.self)
-    _ = provider.loadFileRepresentation(for: type) { url, _, _ in
-      if let url, let kept = try? keep(url, named: name) {
-        continuation.yield(.temporary(kept))
-        continuation.finish()
-      } else {
-        continuation.finish(throwing: AttachmentRefusal.unreadable(name: name))
+    let refusal = AttachmentRefusal.unreadable(name: name)
+    switch part {
+    case .content(let type):
+      _ = provider.loadFileRepresentation(for: type) { url, _, _ in
+        if let url, let kept = try? keep(url, named: name) {
+          continuation.yield(.temporary(kept))
+          continuation.finish()
+        } else {
+          continuation.finish(throwing: refusal)
+        }
+      }
+    case .address:
+      _ = provider.loadObject(ofClass: URL.self) { @Sendable url, _ in
+        if let url, url.isFileURL {
+          continuation.yield(.file(url))
+          continuation.finish()
+        } else {
+          continuation.finish(throwing: refusal)
+        }
       }
     }
     return .promised {
       for try await source in stream { return source }
-      throw AttachmentRefusal.unreadable(name: name)
+      throw refusal
     }
   }
 
+  static func part(among types: [UTType]) -> Part? {
+    guard !types.contains(BlockDropTypes.blocks) else { return nil }
+    if let type = types.first(where: isFile) { return .content(type) }
+    if types.contains(.fileURL) { return .address }
+    // Words of another app come as plain text or HTML too. A text file, such as a table or Markdown, has its own type alone.
+    guard !types.contains(where: ProvidedWords.isReadable) else { return nil }
+    return types.first { $0.conforms(to: .text) }.map(Part.content)
+  }
+
   private static func isFile(_ type: UTType) -> Bool {
-    if type.conforms(to: .image) || type.conforms(to: .audiovisualContent) || type.conforms(to: .pdf) || type.conforms(to: .archive) || type.conforms(to: .fileURL) { return true }
+    if type.conforms(to: .image) || type.conforms(to: .audiovisualContent) || type.conforms(to: .pdf) || type.conforms(to: .archive) { return true }
     return type.conforms(to: .content) && !type.conforms(to: .text) && !type.conforms(to: .url)
   }
 
@@ -50,12 +78,18 @@ nonisolated struct ProvidedWords {
   private let text: AsyncStream<Data>
   private let url: AsyncStream<Data>
 
-  init(_ provider: NSItemProvider) {
+  /// Nil for a provider that has none of them.
+  init?(_ provider: NSItemProvider) {
+    guard Self.types.contains(where: { provider.hasItemConformingToTypeIdentifier($0.identifier) }) else { return nil }
     blocks = Self.load(BlockDropTypes.blocks, from: provider)
     html = Self.load(.html, from: provider)
     text = Self.load(.utf8PlainText, from: provider)
     url = Self.load(.url, from: provider)
   }
+
+  private static let types = [BlockDropTypes.blocks, .html, .utf8PlainText, .url]
+
+  static func isReadable(_ type: UTType) -> Bool { types.contains { type.conforms(to: $0) } }
 
   func items() async -> PasteboardItems {
     var items = PasteboardItems()

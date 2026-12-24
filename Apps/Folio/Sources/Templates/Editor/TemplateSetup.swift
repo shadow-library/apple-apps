@@ -129,6 +129,7 @@ private struct TemplateDetailsSection: View {
       )
       .templateIconPicker()
     }
+    .iconPictures()
   }
 }
 
@@ -275,7 +276,7 @@ private struct TemplateVariablesSection: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(DragSourceButtonStyle { $0.buttonStyle(.plain) })
     .draggable(variable.text)
     .accessibilityElement(children: .combine)
     .accessibilityHint(Text("Copies it", tableName: "Templates"))

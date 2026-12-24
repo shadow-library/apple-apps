@@ -18,7 +18,7 @@ struct OutlineRow: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(LibraryAccessibilityID.outlinePage(line.id))
         .accessibilityActions { if line.hasChildren { toggle } }
-        .simultaneousGesture(TapGesture().onEnded { outline.choose(.place(.page(line.id))) })
+        .choosing(.place(.page(line.id)), in: outline)
       if isHovered { addButton }
       if Self.isTouch { chevron }
     }
@@ -27,7 +27,12 @@ struct OutlineRow: View {
     .onHover { isHovered = $0 }
     .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
     .overlay { OutlineDropMark(page: line.id, outline: outline) }
-    .onDrag { PageDrag.begin(line.page) }
+    #if os(macOS)
+      // The list drags its rows by itself; `onDrag` would take the click that chooses one.
+      .itemProvider { PageDrag.begin(line.page) }
+    #else
+      .onDrag { PageDrag.begin(line.page) }
+    #endif
     .onDrop(of: [PageDrag.type], delegate: OutlineDropDelegate(page: line.id, outline: outline, size: size, isMirrored: direction == .rightToLeft))
     .contextMenu {
       PageActionsMenu(page: line.id, known: line.page)

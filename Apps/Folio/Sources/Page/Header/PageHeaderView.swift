@@ -61,13 +61,14 @@ struct PageHeaderView: View {
         if isEditable { additions }
       }
       .popover(isPresented: $isChoosingIcon) { picker }
+      .iconPictures()
       title(.largeTitle)
     }
   }
 
   private var compactHeading: some View {
     HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
-      icon(side: 28).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Spacing.space2 }.popover(isPresented: $isChoosingIcon) { picker }
+      icon(side: 28).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Spacing.space2 }.popover(isPresented: $isChoosingIcon) { picker }.iconPictures()
       title(.title2)
     }
   }
