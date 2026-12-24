@@ -163,8 +163,10 @@ struct QuestionSheet: View {
     Section {
       switch draft.type {
       case .toggle:
-        Toggle(isOn: Binding(get: { ConditionTest.flag(draft.defaultText) ?? false }, set: { draft.defaultText = $0 ? "true" : "" })) { Text("On to begin with", tableName: "Templates") }
-          .accessibilityIdentifier(TemplatesAccessibilityID.questionDefaultFlag)
+        Toggle(isOn: Binding(get: { ConditionTest.flag(draft.defaultText) ?? false }, set: { draft.defaultText = $0 ? "true" : "" })) {
+          Text("On to begin with", tableName: "Templates")
+        }
+        .accessibilityIdentifier(TemplatesAccessibilityID.questionDefaultFlag)
       case .choice:
         Picker(selection: $draft.defaultText) {
           Text("No answer", tableName: "Templates").tag("")
@@ -187,7 +189,10 @@ struct QuestionSheet: View {
 
   private var standardText: some View {
     HStack(spacing: Spacing.space2) {
-      TextField(text: $draft.defaultText, prompt: draft.type == .date ? Text("2026-03-09 or {{today}}", tableName: "Templates") : nil, axis: draft.type == .longText ? .vertical : .horizontal) {
+      TextField(
+        text: $draft.defaultText, prompt: draft.type == .date ? Text("2026-03-09 or {{today}}", tableName: "Templates") : nil,
+        axis: draft.type == .longText ? .vertical : .horizontal
+      ) {
         Text("Answer to begin with", tableName: "Templates")
       }
       .focused($focus, equals: .standard)
@@ -233,7 +238,7 @@ struct QuestionSheet: View {
 
   private func variable(_ problems: [FolioError.Code]) -> some View {
     Section {
-      TextField(text: Binding(get: { draft.key }, set: { draft.rename($0) }), prompt: Text("name", tableName: "Templates")) { Text("Variable name", tableName: "Templates") }
+      TextField(text: Binding(get: { draft.key }, set: { draft.rename($0) })) { Text("Variable name", tableName: "Templates") }
         .autocorrectionDisabled()
         #if os(iOS)
           .textInputAutocapitalization(.never)
@@ -262,15 +267,5 @@ struct QuestionSheet: View {
     if let code = problems.first(where: codes.contains) {
       ShadowValidationMessage(Text(verbatim: TemplateErrors.words(code)), identifier: TemplatesAccessibilityID.questionProblem)
     }
-  }
-}
-
-nonisolated extension [FormField] {
-  /// The form with a question in the place of the one it changes, or at the end.
-  func setting(_ field: FormField, over key: String?) -> [FormField] {
-    guard let key, let index = firstIndex(where: { $0.key == key }) else { return self + [field] }
-    var form = self
-    form[index] = field
-    return form
   }
 }

@@ -62,8 +62,10 @@ struct TemplateRepeatSection: View {
       Text("Starts", tableName: "Templates")
     }
     .accessibilityIdentifier(TemplatesAccessibilityID.repeatStart)
-    Toggle(isOn: Binding(get: { rule.end != nil }, set: { change(rule, \.end, $0 ? max(rule.start, model.today).adding(months: 3) : nil) })) { Text("Ends on a day", tableName: "Templates") }
-      .accessibilityIdentifier(TemplatesAccessibilityID.repeatHasEnd)
+    Toggle(isOn: Binding(get: { rule.end != nil }, set: { change(rule, \.end, $0 ? max(rule.start, model.today).adding(months: 3) : nil) })) {
+      Text("Ends on a day", tableName: "Templates")
+    }
+    .accessibilityIdentifier(TemplatesAccessibilityID.repeatHasEnd)
     if let end = rule.end {
       DatePicker(
         selection: Binding(get: { end.date(in: .gmt) }, set: { change(rule, \.end, CivilDate($0, in: .gmt)) }), in: rule.start.date(in: .gmt)..., displayedComponents: .date
@@ -100,11 +102,12 @@ struct TemplateRepeatSection: View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       Text("Next pages", tableName: "Templates").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       if next.isEmpty {
-        (rule.isPaused ? Text("None while it is paused", tableName: "Templates") : Text("None, since it has ended", tableName: "Templates")).foregroundStyle(ShadowColor.textPrimary)
+        rule.isPaused ? Text("None while it is paused", tableName: "Templates") : Text("None, since it has ended", tableName: "Templates")
       }
-      ForEach(next, id: \.self) { day in Text(verbatim: TemplateWords.weekdayAndDay(day, from: model.today)).foregroundStyle(ShadowColor.textPrimary) }
+      ForEach(next, id: \.self) { day in Text(verbatim: TemplateWords.weekdayAndDay(day, from: model.today)) }
     }
     .shadowFont(.subheadline)
+    .foregroundStyle(ShadowColor.textPrimary)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(TemplatesAccessibilityID.repeatNext)
     if let item = shown.repeating, let page = item.page, let day = item.day {
