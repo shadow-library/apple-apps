@@ -31,7 +31,11 @@ public enum BlockWrites {
       let before = entry.before
       if before?.parent != after.parent || before?.rank != after.rank { record.place = place }
       if before?.block.type != after.block.type { record.type = after.block.type }
-      if before?.block.attributes != after.block.attributes { record.attributes = after.block.attributes }
+      if let old = before?.block.attributes {
+        record.attributes = .merged(old, after.block.attributes, over: record.attributes)
+      } else {
+        record.attributes = after.block.attributes
+      }
       if before?.block.isChecked != after.block.isChecked { record.isChecked = after.block.isChecked }
       if before?.block.text != after.block.text, stored.record.text?.text != after.block.text {
         let current = stored.record.text?.version ?? TextVersion()
