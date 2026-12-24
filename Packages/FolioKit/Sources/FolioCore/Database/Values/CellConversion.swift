@@ -123,6 +123,27 @@ extension CellConversion {
     return (date, hour * 60 + minute)
   }
 
+  /// A web address. One typed without a scheme gets one, as a browser gives it.
+  public static func address(in text: String) -> String? {
+    let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !text.isEmpty, !text.contains(where: \.isWhitespace) else { return nil }
+    let hasPort = text.wholeMatch(of: /(localhost|[^\/:]+\.[^\/:]+):\d+([\/?#].*)?/) != nil
+    if !hasPort, text.wholeMatch(of: /[A-Za-z][A-Za-z0-9+.\-]*:.+/) != nil { return text }
+    return text.contains(".") || text.hasPrefix("localhost") ? "https://" + text : nil
+  }
+
+  public static func email(in text: String) -> String? {
+    var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    if text.lowercased().hasPrefix("mailto:") { text = String(text.dropFirst("mailto:".count)) }
+    return text.wholeMatch(of: /[^\s@]+@[^\s@]+/) == nil ? nil : text
+  }
+
+  public static func phone(in text: String) -> String? {
+    var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    if text.lowercased().hasPrefix("tel:") { text = String(text.dropFirst("tel:".count)) }
+    return text.contains(where: \.isNumber) && !text.contains(where: \.isNewline) ? text : nil
+  }
+
   /// A number with grouping, a currency sign or a percent sign around it; `12%` is 0.12. A locale settles what its own separators mean; without one a single comma
   /// is a decimal comma unless three digits follow it.
   public static func number(in text: String, locale: Locale? = nil) -> Decimal? {

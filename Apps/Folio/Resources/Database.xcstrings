@@ -1503,6 +1503,36 @@
         }
       }
     },
+    "Enter a phone number.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a phone number."
+          }
+        }
+      }
+    },
+    "Enter a web address.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a web address."
+          }
+        }
+      }
+    },
+    "Enter an email address.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter an email address."
+          }
+        }
+      }
+    },
     "Every row with “%@” gets “%@” instead. This can’t be undone.": {
       "localizations": {
         "en": {

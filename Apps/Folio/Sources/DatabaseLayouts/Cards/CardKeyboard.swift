@@ -65,9 +65,8 @@ struct CardKeyboard: ViewModifier {
     let actions = LayoutActions(model)
     let (isAlong, step) = step(key)
     if isAlong {
-      let siblings = RowSiblings(snapshot, group: place.group)
-      guard actions.canArrange, let spot = step < 0 ? siblings.up([place.row]) : siblings.down([place.row]) else { return .handled }
-      model.move([place.row], to: spot)
+      guard actions.canArrange else { return .handled }
+      model.move(place.row, by: step, among: RowSiblings(snapshot, group: place.group).rows)
     } else if let group = place.group, actions.canChangeGroup(snapshot), let next = neighbor(of: group, by: step) {
       model.move([place.row], from: group, to: next)
       cursor = RowPlace(row: place.row, group: next)

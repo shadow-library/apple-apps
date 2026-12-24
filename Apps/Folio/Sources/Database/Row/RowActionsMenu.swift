@@ -73,6 +73,8 @@ struct SelectionBar: View {
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(DatabaseAccessibilityID.selection)
+    .onChange(of: field) { if field == nil { model.query.hidden = nil } }
+    .onDisappear { model.query.hidden = nil }
   }
 
   private var setMenu: some View {
@@ -144,11 +146,19 @@ struct SelectionBar: View {
   private func setting(_ field: DatabaseField, _ rows: [PageID]) -> some View {
     HStack(spacing: Spacing.space2) {
       Text(verbatim: DatabaseWords.name(of: field)).foregroundStyle(ShadowColor.textSecondary).lineLimit(1)
-      CellEditor(rows: rows, field: field, value: common(field.key, rows), lookup: snapshot.lookup, changes: model.changes) { _ in self.field = nil }
-        .id(field.key)
-        .padding(.horizontal, Spacing.space2)
-        .frame(minHeight: IconButton.side)
-        .background(ShadowColor.surfaceWell, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+      if snapshot.rows.first?.holds(field.key) == true {
+        CellEditor(rows: rows, field: field, value: common(field.key, rows), lookup: snapshot.lookup, changes: model.changes) { _ in self.field = nil }
+          .id(field.key)
+          .padding(.horizontal, Spacing.space2)
+          .frame(minHeight: IconButton.side)
+          .background(ShadowColor.surfaceWell, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+      } else {
+        // The view hides the property, so its values are loaded first. They would all pass for empty.
+        ProgressView()
+          .controlSize(.small)
+          .frame(maxWidth: .infinity, minHeight: IconButton.side, alignment: .leading)
+          .task(id: field.key) { model.query.hidden = field.key }
+      }
       IconButton(title: Text("Cancel", tableName: "Database"), systemImage: "xmark", identifier: DatabaseAccessibilityID.selectionCancel) { self.field = nil }
     }
   }

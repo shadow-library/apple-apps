@@ -53,10 +53,10 @@ final class BoardState {
   /// Follows a drag at a point of the viewport and says whether it can be dropped there.
   func drag(at point: CGPoint, _ model: DatabaseModel, _ snapshot: DatabaseSnapshot) -> Bool {
     if let group = LayoutDrag.shared.group(in: model.database) { return dragColumn(group, at: point) }
-    guard let (_, source) = LayoutDrag.shared.rows(in: model.database) else { return false }
+    guard let (rows, source) = LayoutDrag.shared.rows(in: model.database) else { return false }
     let actions = LayoutActions(model)
     let update = { @MainActor [self] in
-      let new = place(at: point, source, actions, snapshot)
+      let new = place(at: point, rows, source, actions, snapshot)
       if new != insertion { insertion = new }
     }
     update()
@@ -69,14 +69,15 @@ final class BoardState {
     return insertion != nil
   }
 
-  private func place(at point: CGPoint, _ source: RowGroup.Key?, _ actions: LayoutActions, _ snapshot: DatabaseSnapshot) -> BoardInsertion? {
+  private func place(
+    at point: CGPoint, _ rows: [PageID], _ source: RowGroup.Key?, _ actions: LayoutActions, _ snapshot: DatabaseSnapshot
+  ) -> BoardInsertion? {
     let x = scroll.frame(at: point).x
     guard let group = frames.frames.min(by: { BoardOrder.distance($0.value, x) < BoardOrder.distance($1.value, x) })?.key else { return nil }
-    guard group == source || snapshot.groups.isEmpty || actions.canChangeGroup(snapshot) else { return nil }
+    guard actions.canDrop(rows, from: source, to: group, snapshot) else { return nil }
     let column = column(group)
     let y = column.scroll.place.offset.y + point.y - column.top
-    let insertion = BoardInsertion(group, at: y, in: column.frames.ordered.map { ($0.id, $0.frame) }, arranges: actions.canArrange, spacing: Spacing.space2)
-    return group == source && !actions.canArrange ? nil : insertion
+    return BoardInsertion(group, at: y, in: column.frames.ordered.map { ($0.id, $0.frame) }, arranges: actions.canArrange, spacing: Spacing.space2)
   }
 
   private func dragColumn(_ group: RowGroup.Key, at point: CGPoint) -> Bool {

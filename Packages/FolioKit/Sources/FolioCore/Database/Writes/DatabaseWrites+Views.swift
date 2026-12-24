@@ -114,7 +114,15 @@ extension DatabaseWrites {
     try await changeView(id) { view, _ in view.sorts = sorts }
   }
 
-  public func setGrouping(_ grouping: GroupingRule?, of id: ViewID) async throws(FolioError) { try await changeView(id) { view, _ in view.grouping = grouping } }
+  /// Refuses the title and files, whose groups no row could be put into.
+  public func setGrouping(_ grouping: GroupingRule?, of id: ViewID) async throws(FolioError) {
+    try await changeView(id) { view, properties throws(FolioError) in
+      if let field = grouping?.field, field != view.grouping?.field, field == .title || properties.contains(where: { .property($0.id) == field && $0.type == .files }) {
+        throw FolioError(.databaseInvalidValue, "Rows are not grouped by \(field.text).")
+      }
+      view.grouping = grouping
+    }
+  }
 
   /// Folds groups or takes them off the board, or brings them back.
   public func setGroups(_ groups: [RowGroup.Key], hidden: Bool, of id: ViewID) async throws(FolioError) {

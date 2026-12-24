@@ -1,6 +1,7 @@
 import Foundation
 import ShadowCore
 import ShadowStore
+import ShadowSync
 import Testing
 
 @testable import FolioCore
@@ -154,6 +155,38 @@ struct CellWritesTests {
     #expect(same == option && patch.isEmpty)
   }
 
+  @Test func shouldPutAnOptionOnOrOffWhateverEachRowHas() async throws {
+    let tasks = try await TaskDatabase.make()
+    let writes = tasks.desk.databases
+    let (home, work) = (tasks.labelOptions[0], tasks.labelOptions[1])
+    let rows = [try await tasks.add("One", [tasks.labels: .options([home])]), try await tasks.add("Two", [tasks.labels: .options([work, home])])]
+    func labels() async throws -> [CellValue?] { [try await tasks.desk.cell(tasks.labels, in: rows[0]), try await tasks.desk.cell(tasks.labels, in: rows[1])] }
+    try await writes.setOption(work, false, of: tasks.labels, in: rows)
+    #expect(try await labels() == [.options([home]), .options([home])], "one row had it")
+    #expect(try await writes.setOption(home, true, of: tasks.labels, in: rows).isEmpty, "all rows have it")
+    try await writes.setOption(tasks.priorities[0], true, of: tasks.priority, in: rows)
+    #expect(try await writes.setOption(tasks.priorities[1], false, of: tasks.priority, in: rows).isEmpty)
+    #expect(try await tasks.desk.cell(tasks.priority, in: rows[1]) == .option(tasks.priorities[0]))
+  }
+
+  @Test func shouldChangeOnlyOneFileOfWhatEachRowHolds() async throws {
+    let tasks = try await TaskDatabase.make()
+    let writes = tasks.desk.databases
+    let property = try await writes.addProperty(PropertyDraft("Files", .files), to: tasks.id)
+    let files = ["a", "b", "c"].map { FileReference(blob: .random(), name: $0, type: "public.data", bytes: 1) }
+    let rows = [try await tasks.add("One", [property: .files([files[0], files[1]])]), try await tasks.add("Two", [property: .files([files[1]])]), try await tasks.add("Three")]
+    func held() async throws -> [CellValue?] {
+      var held = [CellValue?]()
+      for row in rows { held.append(try await tasks.desk.cell(property, in: row)) }
+      return held
+    }
+    let patch = try await writes.editFiles(of: property, in: rows) { $0.filter { $0 != files[1] } }
+    #expect(try await held() == [.files([files[0]]), nil, nil])
+    try await writes.undo(patch)
+    try await writes.editFiles(of: property, in: rows) { $0 + [files[2]] }
+    #expect(try await held() == [.files(files), .files([files[1], files[2]]), .files([files[2]])])
+  }
+
   @Test func shouldKeepADeletedOptionOfAMultiSelectWhenAnotherIsAdded() async throws {
     let tasks = try await TaskDatabase.make()
     let (home, work) = (tasks.labelOptions[0], tasks.labelOptions[1])
@@ -243,6 +276,23 @@ struct RelationWritesTests {
     #expect(try await pair.links(pair.project, in: pair.tasks) == [[], [], []])
     try await writes.undo(patch)
     #expect(try await pair.links(pair.items, in: pair.projects) == [[pair.taskRows[0]], [pair.taskRows[0]], []])
+  }
+
+  @Test func shouldAddAndTakeOneLinkOfSeveralRowsAndLeaveTheOthers() async throws {
+    let pair = try await Self.make()
+    let writes = pair.desk.databases
+    let (projects, tasks) = (pair.projectRows, pair.taskRows)
+    try await writes.set(.relation([projects[0]]), of: .property(pair.project), in: [tasks[0]])
+    try await writes.set(.relation([projects[1]]), of: .property(pair.project), in: [tasks[1]])
+    try await writes.setLink(to: projects[1], true, of: pair.project, in: tasks)
+    #expect(try await pair.links(pair.project, in: pair.tasks) == [[projects[0], projects[1]], [projects[1]], [projects[1]]])
+    try await writes.setLink(to: projects[1], false, of: pair.project, in: Array(tasks.prefix(2)))
+    #expect(try await pair.links(pair.project, in: pair.tasks) == [[projects[0]], [], [projects[1]]])
+    try await writes.setLink(to: tasks[2], true, of: pair.items, in: projects)
+    #expect(try await pair.links(pair.items, in: pair.projects) == [[tasks[0], tasks[2]], [tasks[2]], [tasks[2]]], "from the far side")
+    let (made, _) = try await writes.addLinkedRow(titled: "P3", of: pair.project, in: tasks)
+    #expect(try await pair.links(pair.project, in: pair.tasks).map(\.last) == [made, made, made])
+    #expect(try await pair.links(pair.project, in: pair.tasks)[0] == [projects[0], made])
   }
 
   @Test func shouldKeepOneLinkWhereOneIsAllowed() async throws {

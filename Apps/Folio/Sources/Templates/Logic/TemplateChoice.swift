@@ -102,7 +102,7 @@ nonisolated enum TemplateCatalog {
 
   static func fits(_ entry: TemplateEntry, _ target: TemplateTarget) -> Bool {
     switch target {
-    case .newPage(.database): entry.variant == .page && !isRepeatingGallery(entry)
+    case .newRow, .newPage(.database): entry.variant == .page && !isRepeatingGallery(entry)
     case .newPage: entry.variant != .block
     // Pages that a built-in template makes by itself have no place inside another page.
     case .blocks: entry.variant != .database && !isRepeatingGallery(entry)

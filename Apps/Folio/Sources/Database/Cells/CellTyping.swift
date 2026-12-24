@@ -68,8 +68,14 @@ nonisolated enum CellTyping {
 
   /// Whether the words say something the property can hold. Clearing always can.
   static func fits(_ text: String, as input: CellEditorKind.TextInput, locale: Locale) -> Bool {
-    guard case .number = input, !text.allSatisfy(\.isWhitespace) else { return true }
-    return CellConversion.number(in: text, locale: locale) != nil
+    guard !text.allSatisfy(\.isWhitespace) else { return true }
+    return switch input {
+    case .title, .words: true
+    case .number: CellConversion.number(in: text, locale: locale) != nil
+    case .url: CellConversion.address(in: text) != nil
+    case .email: CellConversion.email(in: text) != nil
+    case .phone: CellConversion.phone(in: text) != nil
+    }
   }
 
   /// A typed number as it is stored: in a property of percentages 25 means what 25% does.

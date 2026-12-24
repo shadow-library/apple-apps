@@ -130,22 +130,25 @@ struct FilesCellEditor: View {
       .buttonStyle(.plain)
       .accessibilityIdentifier(DatabaseAccessibilityID.cellFile(RowKey.make(file.blob.description)))
       Menu {
-        Button {
-          move(index, by: -1)
-        } label: {
-          Label(title: { Text("Move Up", tableName: "Database") }, icon: { Image(systemName: "arrow.up") })
+        // Several rows each have files of their own around this one.
+        if cell.rows.count == 1 {
+          Button {
+            move(file, by: -1)
+          } label: {
+            Label(title: { Text("Move Up", tableName: "Database") }, icon: { Image(systemName: "arrow.up") })
+          }
+          .disabled(index == 0)
+          .accessibilityIdentifier(DatabaseAccessibilityID.cellFileUp)
+          Button {
+            move(file, by: 1)
+          } label: {
+            Label(title: { Text("Move Down", tableName: "Database") }, icon: { Image(systemName: "arrow.down") })
+          }
+          .disabled(index == files.count - 1)
+          .accessibilityIdentifier(DatabaseAccessibilityID.cellFileDown)
         }
-        .disabled(index == 0)
-        .accessibilityIdentifier(DatabaseAccessibilityID.cellFileUp)
-        Button {
-          move(index, by: 1)
-        } label: {
-          Label(title: { Text("Move Down", tableName: "Database") }, icon: { Image(systemName: "arrow.down") })
-        }
-        .disabled(index == files.count - 1)
-        .accessibilityIdentifier(DatabaseAccessibilityID.cellFileDown)
         Button(role: .destructive) {
-          write(files.filter { $0 != file })
+          change { $0.filter { $0 != file } }
         } label: {
           Label(title: { Text("Remove", tableName: "Database") }, icon: { Image(systemName: "minus.circle") })
         }
@@ -169,17 +172,20 @@ struct FilesCellEditor: View {
     }
   }
 
-  private func move(_ index: Int, by step: Int) {
-    var files = files
-    guard files.indices.contains(index + step) else { return }
-    files.swapAt(index, index + step)
-    write(files)
+  private func move(_ file: FileReference, by step: Int) {
+    change { files in
+      var files = files
+      guard let index = files.firstIndex(of: file), files.indices.contains(index + step) else { return files }
+      files.swapAt(index, index + step)
+      return files
+    }
   }
 
-  private func write(_ files: [FileReference]) {
-    self.files = files
-    let (rows, key) = (cell.rows, cell.field.key)
-    cell.apply { writes in try await writes.set(files.isEmpty ? nil : .files(files), of: key, in: rows) }
+  /// Made here at once, and in each row to the files that it holds.
+  private func change(_ change: @escaping @Sendable ([FileReference]) -> [FileReference]) {
+    files = change(files)
+    let (property, rows) = (property, cell.rows)
+    cell.apply { writes in try await writes.editFiles(of: property, in: rows, change) }
   }
 
   private func add(_ urls: [URL]) {
@@ -208,21 +214,8 @@ struct FilesCellEditor: View {
       let added = try await read(cell.changes.workspace)
       guard !added.isEmpty else { return }
       files += added.filter { !files.contains($0) }
-      let patch = try await cell.changes.writes.append(added, to: property, in: cell.rows, workspace: cell.changes.workspace)
+      let patch = try await cell.changes.writes.editFiles(of: property, in: cell.rows) { held in held + added.filter { !held.contains($0) } }
       cell.changes.register(patch, named: LocalizedStringResource("Add Files", table: "Database"))
     }
-  }
-}
-
-extension DatabaseWrites {
-  /// Adds files at the end of what each row holds now.
-  func append(_ files: [FileReference], to property: PropertyID, in rows: [PageID], workspace: FolioWorkspace) async throws -> RowPatch {
-    let held = try await workspace.read { reads in
-      try rows.map { row in
-        let files: [FileReference] = if case .files(let files)? = try reads.cells(of: row)[property] { files } else { [] }
-        return (row, files)
-      }
-    }
-    return try await set(held.map { row, held in CellEdit(row, .property(property), .files(held + files.filter { !held.contains($0) })) })
   }
 }

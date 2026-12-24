@@ -5,27 +5,26 @@ import SwiftUI
 /// Sets a date. It is written once, when the panel closes, so that trying days out leaves one step to undo.
 struct DateCellEditor: View {
   let cell: EditedCell
-  @State private var date: DateValue?
+  @State private var draft: EditDraft<DateValue?>
   @State private var isShown = false
+  @State private var isCleared = false
   @State private var isKept = false
   @Environment(FolioServices.self) private var services
 
-  private let original: DateValue?
-
   init(cell: EditedCell) {
     self.cell = cell
-    let held: DateValue? = if case .date(let date) = cell.value { date } else { nil }
-    original = held
-    let typed = cell.typed.flatMap { CellConversion.date(in: $0) }
-    _date = State(initialValue: typed ?? held)
+    _draft = State(initialValue: EditDraft(cell.value.heldDate, typed: cell.typed.flatMap { CellConversion.date(in: $0) }.map(Optional.some)))
   }
+
+  private var date: DateValue? { draft.value }
 
   var body: some View {
     CellView(value: date.map { .date($0) } ?? .empty, field: cell.field, lookup: cell.lookup)
       .onAppear { isShown = true }
       .databasePopover(isPresented: $isShown, title: cell.title, closeIdentifier: DatabaseAccessibilityID.cellDateDone) {
-        ScrollView { DateValueEditor(value: edited, today: services.day.today).padding(Spacing.space4) }.scrollBounceBehavior(.basedOnSize)
+        ScrollView { DateValueEditor(value: edited, today: services.day.today, clear: clear).padding(Spacing.space4) }.scrollBounceBehavior(.basedOnSize)
       }
+      .onChange(of: cell.value) { _, value in draft.follow(value.heldDate) }
       .onChange(of: isShown) { _, shown in
         guard !shown else { return }
         keep()
@@ -40,15 +39,25 @@ struct DateCellEditor: View {
       date
     } set: { new in
       guard date == nil, let first = new, !first.hasTime, cell.field.config.includesTime else {
-        date = new
+        draft.value = new
         return
       }
-      date = DateValue(first.start, minute: 9 * 60, end: first.end, endMinute: first.end == nil ? nil : 10 * 60)
+      draft.value = DateValue(first.start, minute: 9 * 60, end: first.end, endMinute: first.end == nil ? nil : 10 * 60)
+    }
+  }
+
+  /// Several rows may have dates that differ, where the editor shows none.
+  private var clear: (() -> Void)? {
+    guard cell.rows.count > 1 else { return nil }
+    return {
+      draft.value = nil
+      isCleared = true
+      isShown = false
     }
   }
 
   private func keep() {
-    guard !isKept, date != original else { return }
+    guard !isKept, draft.isChanged || isCleared else { return }
     isKept = true
     let (rows, key, date) = (cell.rows, cell.field.key, date)
     cell.apply { writes in try await writes.set(date.map { .date($0) }, of: key, in: rows) }

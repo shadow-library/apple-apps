@@ -15,6 +15,7 @@ final class GroupFolds {
 
   func set(_ groups: [RowGroup], folded: Bool, _ model: DatabaseModel) {
     for group in groups { changed[group.key] = folded }
+    if folded, let editing = model.editing, groups.contains(where: { $0.key == editing.group }) { model.editing = nil }
     guard !model.isLocked else { return }
     LayoutActions(model).setGroups(groups.map(\.key), hidden: folded)
   }

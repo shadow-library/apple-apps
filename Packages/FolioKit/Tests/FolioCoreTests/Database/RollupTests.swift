@@ -100,6 +100,29 @@ struct RollupTests {
     #expect(item?[.property(shop.usedIn)]?.stored == nil && item?[.property(shop.usedIn)]?.field.isEditable == true)
   }
 
+  /// The value of one field as it is.
+  private struct Echo: CompiledFormula {
+    let source: String
+    var references: Set<FieldKey> { Set([FieldKey(source)].compactMap(\.self)) }
+    func value(for row: FormulaRow) -> ComputedValue { FieldKey(source).map(row.value) ?? .empty }
+  }
+
+  @Test func shouldFilterByTheFirstAndLastDateOfAFormula() async throws {
+    let shop = try await Shop.make()
+    let writes = shop.desk.databases
+    let made = try await writes.addProperty(PropertyDraft("Made", .date), to: shop.items)
+    var formula = PropertyDraft("Copy of Made", .formula)
+    formula.config.formula = made.text
+    let copy = try await writes.addProperty(formula, to: shop.items)
+    for (index, row) in shop.itemRows.enumerated() { try await writes.set(.day(Self.day.adding(days: index)), of: .property(made), in: [row]) }
+    let first = try await shop.addRollup("First", to: shop.orders, through: shop.lines, .property(copy), .minimum)
+    func found(_ comparison: FilterOperator, _ operand: FilterOperand) async throws -> [String] {
+      try await shop.desk.snapshot(shop.orders, formulas: { Echo(source: $0) }) { $0.filter = .condition(FilterCondition(.property(first), comparison, operand)) }.rows.map(\.title)
+    }
+    #expect(try await found(.before, .day(Self.day.adding(days: 1))) == ["Order 1"])
+    #expect(try await found(.onOrAfter, .relativeDay(.tomorrow)) == ["Order 2"])
+  }
+
   @Test func shouldSayWhenARollupHasNothingToLookThrough() async throws {
     let shop = try await Shop.make()
     let gone = try await shop.addRollup("Gone", to: shop.orders, through: .new(), .title, .countAll)

@@ -40,7 +40,7 @@ struct RowPresets {
     switch (rule.field, group) {
     case (.tags, .tag(let tag)): tags = [tag]
     case (.property(let id), _):
-      guard let property = shape[id], property.type.known?.isComputed == false, cells[id] == nil else { return }
+      guard let property = shape[id], property.type.known?.isComputed == false, property.type != .files, cells[id] == nil else { return }
       if let cell = try GroupValue.cell(group, of: property, options: shape.options(of: id), today: context.today) { cells[id] = cell } else { empty.insert(id) }
     default: break
     }

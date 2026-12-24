@@ -335,7 +335,7 @@ struct RowDateActions: ViewModifier {
       if let dated, LayoutActions.canChangeDates(snapshot) {
         ForEach([DateNudge.dayEarlier, .dayLater, .weekEarlier, .weekLater], id: \.self) { nudge in
           Button {
-            nudge.apply(to: [dated], model, snapshot)
+            nudge.apply(to: [dated.id], model, snapshot)
           } label: {
             Text(nudge.title)
           }
