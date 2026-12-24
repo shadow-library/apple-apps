@@ -22,10 +22,24 @@ final class PageModel {
   let commands = EditorCommands()
   let contents = ReadObserver<PageContents?>()
   private(set) var editor: PageEditorModel?
+  /// Whether the title was scrolled away, so that the bar shows it.
+  private(set) var isTitleAway = false
+  /// Where the title ends, from the top of the page.
+  @ObservationIgnored var titleEnd: CGFloat = 0
   /// The first line on screen, which the outline follows.
   private(set) var topLine: BlockID?
   /// Counts the attempts to read the page after a failure.
   private(set) var attempts = 0
+  /// The cover's place while the owner moves its picture.
+  var coverPlace: Int?
+  var isChoosingCoverPhoto = false
+  var isChoosingCoverFile = false
+  /// Counts the times a menu asked for the summary's field.
+  private(set) var summaryRequests = 0
+  /// Asks the title to take the caret; the title takes the request away once it did.
+  var titleRequest: TitleRequest?
+  /// The heading the owner chose in the outline.
+  private(set) var chosenHeading: ChosenHeading?
 
   @ObservationIgnored let services: FolioServices
   @ObservationIgnored let window: FolioWindowModel
@@ -35,8 +49,8 @@ final class PageModel {
       summary.undoManager = undoManager
     }
   }
-  /// Whether the page was scrolled to where it was left, which happens once.
-  @ObservationIgnored private var hasArrived = false
+  /// The editor whose text was scrolled to where the page was left, which happens once for each.
+  @ObservationIgnored private weak var arrived: PageEditorModel?
 
   init(page: PageID, services: FolioServices, window: FolioWindowModel) {
     self.page = page
@@ -51,9 +65,20 @@ final class PageModel {
   var writes: PageWrites { PageWrites(services.workspace) }
   var navigator: FolioNavigator { window.navigator }
 
+  enum TitleRequest {
+    case all, end
+  }
+
+  struct ChosenHeading: Equatable {
+    let block: BlockID
+    let count: Int
+  }
+
   // Following the page
 
   func follow() async {
+    services.editors.setFields(of: page, in: view) { [weak self] in await self?.flushFields() }
+    defer { services.editors.setFields(of: page, in: view, nil) }
     await contents.run {
       services.workspace.observe(PageHeader.kinds) { [page] reads in
         guard let header = try PageHeader.load(page, in: reads) else { return nil }
@@ -70,6 +95,7 @@ final class PageModel {
   }
 
   func tryAgain() { attempts += 1 }
+  func askForSummary() { summaryRequests += 1 }
 
   /// Keeps the page's text open for as long as the calling task runs.
   func openText(isEditable: Bool) async {
@@ -90,11 +116,9 @@ final class PageModel {
     rememberPlace()
   }
 
-  /// Saves everything typed on the page, before something works on it as it is stored.
-  func flush() async {
+  private func flushFields() async {
     await title.flush()
     await summary.flush()
-    await services.editors.flush(page)
   }
 
   // The place in the page
@@ -107,9 +131,10 @@ final class PageModel {
 
   /// The line to scroll to when the text is first there: what a link or a search named, else where the page was left.
   func arrive() -> BlockID? {
-    defer { hasArrived = true }
+    let isNew = arrived !== editor
+    arrived = editor
     if let named = takeFocus() { return named }
-    guard !hasArrived, let editor, let last = PagePlaces(in: services.defaults).block(on: page) else { return nil }
+    guard isNew, let editor, let last = PagePlaces(in: services.defaults).block(on: page) else { return nil }
     return editor.line(of: last)
   }
 
@@ -120,8 +145,15 @@ final class PageModel {
     return line
   }
 
-  private func rememberPlace() {
-    guard let editor, editor.phase == .ready, hasArrived else { return }
+  func scrolled(to offset: CGFloat) {
+    let isAway = titleEnd > 0 && offset > titleEnd
+    if isAway != isTitleAway { isTitleAway = isAway }
+  }
+
+  func show(heading: BlockID) { chosenHeading = ChosenHeading(block: heading, count: (chosenHeading?.count ?? 0) + 1) }
+
+  func rememberPlace() {
+    guard let editor, editor.phase == .ready, arrived === editor else { return }
     var places = PagePlaces(in: services.defaults)
     let old = places
     places.leave(page, at: topLine == editor.rows.first?.id ? nil : topLine)
@@ -130,9 +162,24 @@ final class PageModel {
 
   // The caret
 
+  /// The line with the caret of this view.
+  var caretLine: BlockID? {
+    guard let editor, editor.activeView == view, case .text(let caret) = editor.selection else { return nil }
+    return editor.line(of: caret.place.block)
+  }
+
+  /// Nothing was written yet.
+  var isBlank: Bool {
+    guard let editor, editor.phase == .ready else { return false }
+    let tree = editor.editor.tree
+    return tree.count < 2 && tree.roots.allSatisfy { tree[$0]?.type == .known(.paragraph) && tree[$0]?.text.isEmpty == true }
+  }
+
+  var canEnterText: Bool { editor?.phase == .ready && editor?.isEditable == true }
+
   /// Takes the caret from the title to the first line.
   func enterText() {
-    guard let editor, editor.phase == .ready, editor.isEditable else { return }
+    guard let editor, canEnterText else { return }
     editor.activate(view)
     guard let first = editor.editor.firstBlock else { return enterEnd() }
     let isText = editor.editor.tree[first]?.type.known?.hasText ?? false
@@ -149,15 +196,5 @@ final class PageModel {
   func leaveText() {
     guard let editor, editor.activeView == view, editor.selection != .none else { return }
     editor.select(.none, in: view)
-  }
-
-  // Changes, each one step to undo
-
-  func setIcon(_ icon: PageIcon?) {
-    guard let old = contents.value?.header.page.icon ?? nil, old != icon else {
-      if contents.value?.header.page.icon == nil, icon != nil { change(LocalizedStringResource("Change Icon", table: "Page"), from: nil, to: icon, setIcon) }
-      return
-    }
-    change(LocalizedStringResource("Change Icon", table: "Page"), from: old, to: icon, setIcon)
   }
 }

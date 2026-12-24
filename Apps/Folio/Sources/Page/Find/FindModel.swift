@@ -18,7 +18,7 @@ final class FindModel {
   private(set) var reveals = 0
 
   @ObservationIgnored private let view: UUID
-  @ObservationIgnored private var editor: PageEditorModel?
+  private var editor: PageEditorModel?
   @ObservationIgnored private var looking: Task<Void, Never>?
   /// Where the search goes on from: the caret when it began, then the last match.
   @ObservationIgnored private var origin: (block: BlockID, offset: Int)?
@@ -30,8 +30,9 @@ final class FindModel {
   var count: Int { result?.matches.count ?? 0 }
   /// From 1 on; nil while no match is chosen.
   var position: Int? { current.flatMap { result?.index(of: $0) }.map { $0 + 1 } }
-  var canReplace: Bool { editor?.isEditable == true && current?.isReplaceable == true }
-  var canReplaceAll: Bool { editor?.isEditable == true && result?.matches.contains(where: \.isReplaceable) == true }
+  var isEditable: Bool { editor?.isEditable == true }
+  var canReplace: Bool { isEditable && current?.isReplaceable == true }
+  var canReplaceAll: Bool { isEditable && result?.matches.contains(where: \.isReplaceable) == true }
 
   func show(on editor: PageEditorModel) {
     self.editor = editor
