@@ -34,32 +34,8 @@ public struct AISettingsView: View {
     }
     .background(ShadowColor.surfaceApp)
     .task { await model.load() }
-    .confirmationDialog(
-      Text("Remove this key?", tableName: "AISettings", bundle: .module), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-      titleVisibility: .visible,
-      presenting: removing
-    ) { provider in
-      Button(role: .destructive) {
-        Task { await model.removeKey(provider) }
-      } label: {
-        Text("Remove Key", tableName: "AISettings", bundle: .module)
-      }
-    } message: { provider in
-      Text("\(provider.displayName) stops working on every device that shares your keychain until you add a key again.", tableName: "AISettings", bundle: .module)
-    }
-    .alert(
-      Text("Something went wrong", tableName: "AISettings", bundle: .module), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
-      presenting: model.failure
-    ) { _ in
-      Button {
-        model.failure = nil
-      } label: {
-        Text("OK", tableName: "AISettings", bundle: .module)
-      }
-      .shellID(.aiSettingsFailureDismiss)
-    } message: { failure in
-      failure.text
-    }
+    .modifier(RemoveKeyAlert(model: model, removing: $removing))
+    .modifier(FailureAlert(model: model))
   }
 
   private var demoSection: some View {
@@ -108,6 +84,56 @@ public struct AISettingsView: View {
   }
 }
 
+private struct RemoveKeyAlert: ViewModifier {
+  let model: AISettingsModel
+  @Binding var removing: ModelProviderKind?
+
+  func body(content: Content) -> some View {
+    content
+      .shadowAlert(
+        Text("Remove this key?", tableName: "AISettings", bundle: .module), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+        presenting: removing
+      ) { provider in
+        Button(role: .destructive) {
+          Task { await model.removeKey(provider) }
+        } label: {
+          Text("Remove Key", tableName: "AISettings", bundle: .module)
+        }
+        .shadowDestructiveDialogAction()
+        .shellID(.aiSettingsRemoveKeyConfirm)
+        Button(role: .cancel) {
+        } label: {
+          Text("Cancel", tableName: "AISettings", bundle: .module)
+        }
+        .shadowDialogCancelAction()
+        .shellID(.aiSettingsRemoveKeyCancel)
+      } message: { provider in
+        Text("\(provider.displayName) stops working on every device that shares your keychain until you add a key again.", tableName: "AISettings", bundle: .module)
+      }
+  }
+}
+
+private struct FailureAlert: ViewModifier {
+  let model: AISettingsModel
+
+  func body(content: Content) -> some View {
+    content
+      .shadowAlert(
+        Text("Something went wrong", tableName: "AISettings", bundle: .module), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
+        presenting: model.failure
+      ) { _ in
+        Button {
+          model.failure = nil
+        } label: {
+          Text("OK", tableName: "AISettings", bundle: .module)
+        }
+        .shellID(.aiSettingsFailureDismiss)
+      } message: { failure in
+        failure.text
+      }
+  }
+}
+
 private struct KeySection: View {
   let model: AISettingsModel
   let provider: ModelProviderKind
@@ -129,6 +155,7 @@ private struct KeySection: View {
             } label: {
               Text("Remove Key", tableName: "AISettings", bundle: .module)
             }
+            .buttonStyle(.shadowPlain)
             .shellID(.aiKeyRemove, row: provider.rawValue)
           }
         }
@@ -158,6 +185,7 @@ struct ModelsSection: View {
           } label: {
             Text("Save Models", tableName: "AISettings", bundle: .module)
           }
+          .buttonStyle(.shadowBordered)
           .disabled(!model.canSaveModels)
           .shellID(.aiModelsSave)
         }
@@ -179,7 +207,8 @@ struct ModelsSection: View {
       Text(verbatim: pace.displayName).shadowFont(.subheadline)
       HStack(spacing: Spacing.space2) {
         TextField(
-          text: Binding(get: { model.modelDrafts[pace] ?? "" }, set: { model.modelDrafts[pace] = $0 }), prompt: Text("Model identifier", tableName: "AISettings", bundle: .module)
+          text: Binding(get: { model.modelDrafts[pace] ?? "" }, set: { model.modelDrafts[pace] = $0 }),
+          prompt: Text("Model identifier", tableName: "AISettings", bundle: .module).shadowPrompt()
         ) {
           Text(verbatim: pace.displayName)
         }
@@ -201,6 +230,7 @@ struct ModelsSection: View {
             Text("Choose", tableName: "AISettings", bundle: .module)
           }
           .menuStyle(.button)
+          .buttonStyle(.shadowBordered)
           .fixedSize()
           .shellID(.aiModelChoose, row: pace.rawValue)
         }
@@ -236,6 +266,7 @@ private struct CapsSection: View {
           } label: {
             Text("Save Caps", tableName: "AISettings", bundle: .module)
           }
+          .buttonStyle(.shadowBordered)
           .disabled(!model.canSaveCaps)
           .shellID(.aiCapsSave)
         }
@@ -253,7 +284,7 @@ private struct CapsSection: View {
   private func capField(_ title: Text, text: Binding<String>, issue: SpendCapIssue?, field: ShellAccessibilityID, issueID: ShellAccessibilityID) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       title.shadowFont(.subheadline)
-      TextField(text: text, prompt: Text("No cap", tableName: "AISettings", bundle: .module)) { title }
+      TextField(text: text, prompt: Text("No cap", tableName: "AISettings", bundle: .module).shadowPrompt()) { title }
         .shadowField(identifier: field.id)
         .autocorrectionDisabled()
         #if os(iOS)
@@ -304,6 +335,7 @@ private struct ConsentSection: View {
             } label: {
               Text("Revoke", tableName: "AISettings", bundle: .module)
             }
+            .buttonStyle(.shadowPlain)
             .shellID(.aiConsentRevoke, row: consent.id)
           }
         }

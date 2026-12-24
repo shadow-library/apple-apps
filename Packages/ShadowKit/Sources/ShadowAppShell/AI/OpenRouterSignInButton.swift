@@ -20,6 +20,7 @@ struct OpenRouterSignInButton: View {
             Image(systemName: "person.badge.key")
           }
         }
+        .buttonStyle(.shadowBordered)
         .disabled(model.signIn == .signingIn)
         .shellID(.aiSignInOpenRouter)
         if model.signIn == .signingIn {

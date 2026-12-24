@@ -235,6 +235,8 @@ struct DiagnosticsArchiveTests {
     #expect(!built.summary.contains("vaultsBytes"))
     #expect(DiagnosticsModel(builder: demoBuilder).describesDemo)
     #expect(!DiagnosticsModel(builder: world.builder(sources: DiagnosticsSources(primary: store))).describesDemo)
+    #expect(DiagnosticsModel(builder: world.builder(sources: DiagnosticsSources(ai: demo))).describesAI)
+    #expect(!DiagnosticsModel(builder: world.builder(sources: DiagnosticsSources(primary: store))).describesAI)
   }
 
   @Test("should report an unreadable log in the summary and still build the archive")

@@ -109,7 +109,7 @@ struct ProviderConnectionSheet: View {
           } label: {
             Text("Use Your Saved \(model.choice.displayName) Key", tableName: "AISettings", bundle: .module)
           }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.shadowProminent)
           .shellID(.useSavedKey)
         } else {
           if model.choice == .openRouter { OpenRouterSignInButton(model: model.settings) }

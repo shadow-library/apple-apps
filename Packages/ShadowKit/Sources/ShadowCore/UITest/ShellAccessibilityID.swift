@@ -20,6 +20,8 @@ nonisolated public enum ShellAccessibilityID: String, Sendable, CaseIterable {
   case aiSettingsMissingKeyNotice = "shell.ai-settings.missing-key-notice"
   case aiSettingsMissingModelsNotice = "shell.ai-settings.missing-models-notice"
   case aiSettingsFailureDismiss = "shell.ai-settings.failure-dismiss"
+  case aiSettingsRemoveKeyConfirm = "shell.ai-settings.remove-key-confirm"
+  case aiSettingsRemoveKeyCancel = "shell.ai-settings.remove-key-cancel"
   case aiSignInOpenRouter = "shell.ai-settings.sign-in-openrouter"
   case aiSignInFailure = "shell.ai-settings.sign-in-failure"
   case aiModelsFailure = "shell.ai-settings.models-failure"

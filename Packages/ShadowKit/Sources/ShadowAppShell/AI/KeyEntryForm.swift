@@ -25,6 +25,7 @@ struct KeyEntryForm: View {
         } label: {
           Text("Check and Save", tableName: "AISettings", bundle: .module)
         }
+        .buttonStyle(.shadowBordered)
         .disabled(!model.canSubmitKey(provider))
         .shellID(.aiKeySave, row: provider.rawValue)
       }

@@ -9,7 +9,7 @@ struct UnrestrictedModelSection: View {
     @Bindable var model = model
     ShadowGroupedSection {
       VStack(alignment: .leading, spacing: Spacing.space3) {
-        TextField(text: $model.unrestrictedDraft, prompt: Text("Model identifier", tableName: "AISettings", bundle: .module)) {
+        TextField(text: $model.unrestrictedDraft, prompt: Text("Model identifier", tableName: "AISettings", bundle: .module).shadowPrompt()) {
           Text("Unrestricted writing model", tableName: "AISettings", bundle: .module)
         }
         .shadowField(identifier: ShellAccessibilityID.aiUnrestrictedField.id)
@@ -28,6 +28,7 @@ struct UnrestrictedModelSection: View {
           } label: {
             Text("Save Model", tableName: "AISettings", bundle: .module)
           }
+          .buttonStyle(.shadowBordered)
           .disabled(!model.canSaveUnrestricted)
           .shellID(.aiUnrestrictedSave)
         }

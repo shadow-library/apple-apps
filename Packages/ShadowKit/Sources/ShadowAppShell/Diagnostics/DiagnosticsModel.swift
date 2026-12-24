@@ -46,6 +46,7 @@ final class DiagnosticsModel {
     if !isShown { clear() }
   }
 
+  var describesAI: Bool { builder.sources?.ai != nil }
   var describesDemo: Bool { builder.sources?.isDemo == true }
 
   var file: DiagnosticsFile? {

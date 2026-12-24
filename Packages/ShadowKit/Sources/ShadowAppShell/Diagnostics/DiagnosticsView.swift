@@ -8,6 +8,7 @@ struct DiagnosticsView: View {
   private let identity: AppIdentity
   @State private var model: DiagnosticsModel
   @State private var showsSummary = false
+  @ScaledMetric(relativeTo: .body) private var iconWidth = Spacing.space6
 
   init(identity: AppIdentity, model: DiagnosticsModel) {
     self.identity = identity
@@ -47,7 +48,9 @@ struct DiagnosticsView: View {
         line(
           "arrow.triangle.2.circlepath",
           Text("Whether sync is on, the kind of storage, and each store’s sync state, counts and error codes", tableName: "Diagnostics", bundle: .module))
-        line("sparkles", Text("The AI provider you chose, whether a key is saved, and which kinds of data you allowed", tableName: "Diagnostics", bundle: .module))
+        if model.describesAI {
+          line("sparkles", Text("The AI provider you chose, whether a key is saved, and which kinds of data you allowed", tableName: "Diagnostics", bundle: .module))
+        }
         if model.describesDemo {
           line("internaldrive", Text("The format versions of the demo’s \(identity.vaultNoun)", tableName: "Diagnostics", bundle: .module))
         } else {
@@ -83,7 +86,7 @@ struct DiagnosticsView: View {
     Label {
       text.fixedSize(horizontal: false, vertical: true)
     } icon: {
-      Image(systemName: systemImage).foregroundStyle(ShadowColor.textSecondary)
+      Image(systemName: systemImage).foregroundStyle(ShadowColor.textSecondary).frame(width: iconWidth)
     }
   }
 

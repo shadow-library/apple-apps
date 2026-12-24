@@ -33,6 +33,8 @@ public struct TryDemoButton: View {
         } icon: {
           Image(systemName: "play.circle")
         }
+        .frame(minHeight: ShadowMetrics.tapTarget)
+        .contentShape(.rect)
       }
       .disabled(entry.isEntering)
       .shellID(.demoTry)
@@ -87,7 +89,7 @@ public struct DemoBanner: View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       ViewThatFits(in: .horizontal) {
         HStack(spacing: Spacing.space3) {
-          details
+          details.frame(maxWidth: .infinity, alignment: .leading)
           leaveButton
         }
         VStack(alignment: .leading, spacing: Spacing.space1) {
@@ -104,13 +106,6 @@ public struct DemoBanner: View {
     .overlay(alignment: .bottom) { ShadowColor.borderSubtle.frame(height: 1) }
     .accessibilityElement(children: .contain)
     .shellID(.demoBanner)
-    .confirmationDialog(Text("Leave the demo?", tableName: "Demo", bundle: .module), isPresented: $isConfirming, titleVisibility: .visible) {
-      Button(role: .destructive, action: leave) {
-        Text("Leave Demo", tableName: "Demo", bundle: .module)
-      }
-    } message: {
-      Text("Everything made in the demo is deleted, and \(identity.displayName) opens your own data as you left it.", tableName: "Demo", bundle: .module)
-    }
     .appIdentity(identity)
   }
 
@@ -160,6 +155,13 @@ public struct DemoBanner: View {
     .buttonStyle(ShadowButtonStyle(.bordered))
     .controlSize(.small)
     .shellID(.demoLeave)
+    .shadowConfirmationDialog(Text("Leave the demo?", tableName: "Demo", bundle: .module), isPresented: $isConfirming, titleVisibility: .visible) {
+      Button(role: .destructive, action: leave) {
+        Text("Leave Demo", tableName: "Demo", bundle: .module)
+      }
+    } message: {
+      Text("Everything made in the demo is deleted, and \(identity.displayName) opens your own data as you left it.", tableName: "Demo", bundle: .module)
+    }
   }
 }
 
@@ -197,7 +199,7 @@ private struct DemoSessionChrome<Demo>: ViewModifier {
       }
       content.demoOffer(session)
     }
-    .alert(
+    .shadowAlert(
       Text("The demo could not start", tableName: "Demo", bundle: .module), isPresented: Binding(get: { session.failure != nil }, set: { if !$0 { session.failure = nil } })
     ) {
       Button {

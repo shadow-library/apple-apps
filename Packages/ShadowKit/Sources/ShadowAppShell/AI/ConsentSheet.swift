@@ -54,32 +54,55 @@ struct ConsentSheet: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
+      title.shadowFont(.title3).foregroundStyle(ShadowColor.textPrimary).accessibilityAddTraits(.isHeader)
+      details
+      answers
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(Spacing.space4)
+    .shadowFittedDetents()
+    .shadowSheetStyle(.form)
+    .interactiveDismissDisabled(model.isBusy)
+  }
+
+  private var title: Text {
+    model.request.provider == .demo
+      ? Text("Let the demo use this?", tableName: "AISettings", bundle: .module)
+      : Text("Send this to \(model.request.provider.displayName)?", tableName: "AISettings", bundle: .module)
+  }
+
+  private var details: some View {
+    VStack(alignment: .leading, spacing: Spacing.space4) {
       if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.consentFailure.id) }
       destination
       explanation
       Text("You can revoke this at any time in AI settings.", tableName: "AISettings", bundle: .module).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .contain)
     .shellID(.consentContent)
-    .padding(.bottom, Spacing.space4)
-    .shadowFittedDetents()
-    .shadowSheetHeader(
-      model.request.provider == .demo
-        ? Text("Let the demo use this?", tableName: "AISettings", bundle: .module)
-        : Text("Send this to \(model.request.provider.displayName)?", tableName: "AISettings", bundle: .module),
-      cancel: ShadowSheetCancel(
-        Text("Don’t Allow", tableName: "AISettings", bundle: .module), isDisabled: model.isBusy, identifier: ShellAccessibilityID.consentDeny.id, action: onDeclined),
-      confirm: ShadowSheetConfirm(
-        Text("Allow", tableName: "AISettings", bundle: .module), isDisabled: !model.canAllow, submitShortcut: true, identifier: ShellAccessibilityID.consentAllow.id
-      ) {
+  }
+
+  private var answers: some View {
+    ShadowButtonRow(spacing: Spacing.space3, fillsWidth: true) {
+      Button(action: onDeclined) {
+        Text("Don’t Allow", tableName: "AISettings", bundle: .module).frame(maxWidth: .infinity)
+      }
+      .buttonStyle(.shadowBordered)
+      .disabled(model.isBusy)
+      .keyboardShortcut(.cancelAction)
+      .shellID(.consentDeny)
+      Button {
         Task {
           if await model.allow() { onAllowed() }
         }
+      } label: {
+        Text("Allow", tableName: "AISettings", bundle: .module).frame(maxWidth: .infinity)
       }
-    )
-    .shadowSheetStyle(.form)
-    .interactiveDismissDisabled(model.isBusy)
+      .buttonStyle(.shadowFilled)
+      .disabled(!model.canAllow)
+      .keyboardShortcut(.defaultAction)
+      .shellID(.consentAllow)
+    }
   }
 
   private var destination: some View {
