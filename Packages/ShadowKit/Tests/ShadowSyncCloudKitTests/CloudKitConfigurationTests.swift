@@ -24,4 +24,16 @@ struct CloudKitConfigurationTests {
       try CloudKitConfiguration(containerIdentifier: "iCloud.com.shadow.apps.a", zoneName: "_defaultZone")
     }
   }
+
+  @Test("should name the same vault zones in every version, the first one first, and keep a UI test's prefix")
+  func shouldNameTheVaultZones() throws {
+    let zones = try CloudKitConfiguration(containerIdentifier: "iCloud.com.shadow.apps.a").vaultZones
+    let uiTest = try CloudKitConfiguration(containerIdentifier: "iCloud.com.shadow.apps.a", zoneName: "uitest-x").vaultZones
+
+    #expect(zones.count == 99)
+    #expect(zones.prefix(3).map(\.zoneName) == ["vault-default", "vault-default-2", "vault-default-3"])
+    #expect(zones.last?.zoneName == "vault-default-99")
+    #expect(Set(zones.map(\.containerIdentifier)) == ["iCloud.com.shadow.apps.a"])
+    #expect(uiTest.allSatisfy { $0.zoneName.hasPrefix("uitest-") })
+  }
 }

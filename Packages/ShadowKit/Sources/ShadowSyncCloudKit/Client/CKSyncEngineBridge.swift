@@ -4,20 +4,24 @@ import OSLog
 import ShadowCore
 import Synchronization
 
-/// The sync engine's delegate: it sends nothing, keeps the engine away from the vault zone's records, saves the engine's state and turns its
-/// events into `CloudKitZoneEvent`s.
+/// The sync engine's delegate: it sends nothing, keeps the engine away from the vault zones' records, saves the engine's state and turns its events into
+/// each zone's `CloudKitZoneEvent`s.
 final class CKSyncEngineBridge: CKSyncEngineDelegate {
   private static let logger = Logger(category: "ShadowSyncCloudKit.Engine")
 
-  let events = Broadcast<CloudKitZoneEvent>()
-
-  private let zoneID: CKRecordZone.ID
+  private let events: [CKRecordZone.ID: Broadcast<CloudKitZoneEvent>]
   private let stateURL: URL
-  private let hintedDuringFetch = Mutex(false)
+  private let hintedDuringFetch = Mutex<Set<CKRecordZone.ID>>([])
 
-  init(zoneID: CKRecordZone.ID, stateURL: URL) {
-    self.zoneID = zoneID
+  init(zoneIDs: Set<CKRecordZone.ID>, stateURL: URL) {
+    events = Dictionary(uniqueKeysWithValues: zoneIDs.map { ($0, Broadcast<CloudKitZoneEvent>()) })
     self.stateURL = stateURL
+  }
+
+  /// `zoneID` is one of the zones the bridge was made with.
+  func events(of zoneID: CKRecordZone.ID) -> AsyncStream<CloudKitZoneEvent> {
+    guard let events = events[zoneID] else { preconditionFailure("the sync engine passes on no events of the zone \(zoneID.zoneName)") }
+    return events.stream()
   }
 
   func savedState() -> CKSyncEngine.State.Serialization? {
@@ -31,17 +35,16 @@ final class CKSyncEngineBridge: CKSyncEngineDelegate {
       save(update.stateSerialization)
     case .accountChange(let change):
       guard let mapped = Self.accountChange(change.changeType) else { return }
-      events.yield(.accountChanged(mapped))
+      for zone in events.values { zone.yield(.accountChanged(mapped)) }
     case .fetchedDatabaseChanges(let changes):
-      for deletion in changes.deletions where deletion.zoneID == zoneID { events.yield(.zoneDeleted(Self.loss(deletion.reason))) }
-      if changes.modifications.contains(where: { $0.zoneID == zoneID }) { hint() }
+      for deletion in changes.deletions { noteDeletion(of: deletion.zoneID, Self.loss(deletion.reason)) }
+      noteChanges(in: Set(changes.modifications.map(\.zoneID)))
     case .fetchedRecordZoneChanges(let changes):
-      if changes.modifications.contains(where: { $0.record.recordID.zoneID == zoneID }) || changes.deletions.contains(where: { $0.recordID.zoneID == zoneID }) { hint() }
+      noteChanges(in: Set(changes.modifications.map(\.record.recordID.zoneID) + changes.deletions.map(\.recordID.zoneID)))
     case .willFetchChanges:
-      hintedDuringFetch.withLock { $0 = false }
+      noteFetchStarted()
     case .didFetchChanges:
-      guard !hintedDuringFetch.withLock({ $0 }) else { return }
-      hint()
+      noteFetchFinished()
     default:
       return
     }
@@ -53,21 +56,34 @@ final class CKSyncEngineBridge: CKSyncEngineDelegate {
 
   func nextFetchChangesOptions(_ context: CKSyncEngine.FetchChangesContext, syncEngine: CKSyncEngine) async -> CKSyncEngine.FetchChangesOptions {
     var options = context.options
-    options.scope = Self.fetchScope(excluding: zoneID)
+    options.scope = Self.fetchScope(excluding: Set(events.keys))
     return options
   }
 
-  static func fetchScope(excluding zoneID: CKRecordZone.ID) -> CKSyncEngine.FetchChangesOptions.Scope {
+  static func fetchScope(excluding zoneIDs: Set<CKRecordZone.ID>) -> CKSyncEngine.FetchChangesOptions.Scope {
     #if DEBUG
-      UITestZoneGuard.current.fetchScope(excluding: zoneID)
+      UITestZoneGuard.current.fetchScope(excluding: zoneIDs)
     #else
-      .allExcluding([zoneID])
+      .allExcluding(.init(zoneIDs))
     #endif
   }
 
-  private func hint() {
-    hintedDuringFetch.withLock { $0 = true }
-    events.yield(.remoteChange)
+  func noteDeletion(of zoneID: CKRecordZone.ID, _ loss: CloudKitZoneLoss) {
+    events[zoneID]?.yield(.zoneDeleted(loss))
+  }
+
+  func noteChanges(in zoneIDs: Set<CKRecordZone.ID>) {
+    hintedDuringFetch.withLock { $0.formUnion(zoneIDs) }
+    for zoneID in zoneIDs { events[zoneID]?.yield(.remoteChange) }
+  }
+
+  func noteFetchStarted() {
+    hintedDuringFetch.withLock { $0 = [] }
+  }
+
+  /// The engine says nothing of the zones it was told to skip, so every fetch ends with a look at each.
+  func noteFetchFinished() {
+    noteChanges(in: Set(events.keys).subtracting(hintedDuringFetch.withLock { $0 }))
   }
 
   private func save(_ state: CKSyncEngine.State.Serialization) {

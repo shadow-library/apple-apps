@@ -131,6 +131,31 @@ public final class CloudKitStorageProvider: StorageProvider {
     try await index.currentCondition()
   }
 
+  /// Looks at the zone afresh, for an owner who chooses this storage anew: an account that changed is taken as it is now, and a lost zone is asked for again, since
+  /// another device may have made it anew. Returns the loss that stands; nothing is created.
+  public func lookAgain() async throws(StorageError) -> CloudKitZoneLoss? {
+    try await index.rebindAccount()
+    guard try await index.currentCondition() != nil else {
+      do {
+        try await index.catchUp()
+        return nil
+      } catch {
+        guard case .zoneLost(let loss)? = try await index.currentCondition() else { throw error }
+        return loss
+      }
+    }
+    try await index.usable(allowingLostZone: true)
+    do throws(CloudKitZoneError) {
+      _ = try await client.fetchChanges(since: nil)
+    } catch .zoneMissing(let loss) {
+      return loss
+    } catch {
+      throw Self.mapped(error)
+    }
+    try await index.zoneRecreated()
+    return nil
+  }
+
   /// Creates the zone again after it was lost, with an empty index. Only after the user agreed: the vault's other copies may hold data the old zone held.
   public func recreateZone() async throws(StorageError) {
     try await index.usable(allowingLostZone: true)

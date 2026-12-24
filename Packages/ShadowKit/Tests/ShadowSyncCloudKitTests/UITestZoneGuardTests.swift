@@ -150,19 +150,20 @@ struct UITestZoneGuardTests {
     #expect(fake.callCount(.ensureZone) == 1)
   }
 
-  @Test("should let the sync engine fetch only the admitted zone in UI-test mode, never every other zone")
+  @Test("should let the sync engine fetch only the admitted zones in UI-test mode, never every other zone")
   func shouldNarrowTheEngineScope() {
     let enforced = UITestZoneGuard(UITestProcess(arguments: ["-ShadowUITest"]))
     let uiTestZone = CKRecordZone.ID(zoneName: "uitest-x", ownerName: CKCurrentUserDefaultName)
     let ownerZone = CKRecordZone.ID(zoneName: "vault-default", ownerName: CKCurrentUserDefaultName)
 
-    #expect(enforced.fetchScope(excluding: uiTestZone) == .zoneIDs([uiTestZone]))
-    #expect(enforced.fetchScope(excluding: ownerZone) == .zoneIDs([]))
-    #expect(UITestZoneGuard(UITestProcess(arguments: [])).fetchScope(excluding: ownerZone) == .allExcluding([ownerZone]))
+    #expect(enforced.fetchScope(excluding: [uiTestZone]) == .zoneIDs([uiTestZone]))
+    #expect(enforced.fetchScope(excluding: [ownerZone]) == .zoneIDs([]))
+    #expect(enforced.fetchScope(excluding: [ownerZone, uiTestZone]) == .zoneIDs([uiTestZone]))
+    #expect(UITestZoneGuard(UITestProcess(arguments: [])).fetchScope(excluding: [ownerZone]) == .allExcluding([ownerZone]))
     UITestZoneGuard.$process.withValue(UITestProcess(arguments: ["-ShadowUITest"])) {
-      #expect(CKSyncEngineBridge.fetchScope(excluding: uiTestZone) == .zoneIDs([uiTestZone]))
+      #expect(CKSyncEngineBridge.fetchScope(excluding: [uiTestZone]) == .zoneIDs([uiTestZone]))
     }
-    #expect(CKSyncEngineBridge.fetchScope(excluding: ownerZone) == .allExcluding([ownerZone]))
+    #expect(CKSyncEngineBridge.fetchScope(excluding: [ownerZone]) == .allExcluding([ownerZone]))
   }
 
   private static func call(_ operation: FakeCloudKitZone.Operation, on zone: any CloudKitZoneClient) async throws {

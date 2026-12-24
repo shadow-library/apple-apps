@@ -40,4 +40,24 @@ struct CKZoneClientTests {
     first = nil
     #expect(CloudKitEngineClaim.claim("iCloud.com.shadow.apps.claim-test") != nil)
   }
+
+  @Test("should tell each zone of the container only of its own changes and deletion, and every zone once a fetch is over")
+  func shouldPassOnEachZonesEvents() async throws {
+    let other = CKRecordZone.ID(zoneName: "vault-default-2", ownerName: CKCurrentUserDefaultName)
+    let state = FileManager.default.temporaryDirectory.appending(path: "CKZoneClientTests-\(UUID().uuidString).json")
+    let bridge = CKSyncEngineBridge(zoneIDs: [Self.zone, other], stateURL: state)
+    var first = bridge.events(of: Self.zone).makeAsyncIterator()
+    var second = bridge.events(of: other).makeAsyncIterator()
+
+    bridge.noteFetchStarted()
+    bridge.noteDeletion(of: other, .purged)
+    bridge.noteChanges(in: [Self.zone, CKRecordZone.ID(zoneName: "unrelated", ownerName: CKCurrentUserDefaultName)])
+    bridge.noteFetchFinished()
+    bridge.noteDeletion(of: Self.zone, .missing)
+
+    #expect(await first.next() == .remoteChange)
+    #expect(await first.next() == .zoneDeleted(.missing))
+    #expect(await second.next() == .zoneDeleted(.purged))
+    #expect(await second.next() == .remoteChange)
+  }
 }
