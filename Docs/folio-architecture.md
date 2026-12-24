@@ -104,6 +104,8 @@ Tables named `fo_local_*` belong to this device: they never sync, are created by
 | `fo_local_import` | The outermost pages of an import that is still being written, which stand in the trash until it is done | when it ends, or by the upkeep after the process ended first (`Importer.cleanUp`) |
 | `fo_local_upkeep` | When each upkeep step last ran | never; one row for each step |
 | `fo_local_lost_text` | Texts a sync replaced or removed that `ConflictKeeper` has not settled yet | once each is settled |
+| `fo_local_lost_page` | Pages and blocks another device deleted for good while this one had edits of them that were not sent | once `PageRecovery` has put them on new pages |
+| `fo_local_expiry` | When this device first found each thing in the trash too old, where no server vouches for the time | when the thing goes, or is young enough again |
 
 ## Editing and conflicts
 
@@ -126,6 +128,12 @@ When another device deleted a page for good while this one had restored it or st
 ## Content bundles
 
 `ContentBundle` is pages with everything that belongs to them, out of the store. Duplicating, templates, import, export and restoring a copy all read or write bundles: an importer makes one from files, an exporter turns one into files, and `BundleIDs` gives a copy new ids and rewrites every reference inside it.
+
+Every way out reads through `Exporter` or `Backup`, every way in writes through `Importer` or `BackupRestorer`. An import is planned first (`Importer.plan`, which writes nothing) and written in parts that stand in the trash until the last one, so one that was cut off never shows half a workspace; `Importer.cleanUp` clears it away. A Markdown export carries `folio.json` (`ExportSidecar`) for what Markdown cannot say, valid for a page only while its file still has the digest it was written with. `.foliobackup` and `.foliopages` hold the records themselves, with those this build cannot read. What each format keeps and loses is in [folio-files.md](folio-files.md).
+
+## Opening the app
+
+`FolioWorkspaceHolder` opens the workspace, or shows onboarding while this device has no answer to where it is kept (`OnboardingAnswer`, a default of the device and never a record). The order after that matters, and `FolioAppDelegate.workspaceOpened()` keeps it: a deletion that was cut off is finished first, then the services are built so that windows can show the pages, then sync is launched, and only when it has looked at the storage does `UpkeepRunner.beginSteps()` let upkeep make recurring pages and empty the trash. `ConflictKeeper` listens from the start. Daily backups follow the day (`AutomaticBackups`).
 
 ## Sync and storage
 
