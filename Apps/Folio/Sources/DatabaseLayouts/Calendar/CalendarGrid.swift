@@ -88,7 +88,6 @@ private struct CalendarWeekView: View {
   let snapshot: DatabaseSnapshot
   let mode: CalendarMode
   let data: CalendarData
-  @Environment(\.layoutDirection) private var direction
 
   var body: some View {
     let lanes = geometry.shownLanes(of: week.laneCount)
@@ -105,13 +104,13 @@ private struct CalendarWeekView: View {
           let frame = geometry.frame(columns: bar.columns, lane: bar.lane)
           CalendarBarView(bar: bar, row: row, dated: data.dates[bar.row], color: data.colors[bar.row], isTall: mode == .week, model: model, snapshot: snapshot)
             .frame(width: max(frame.width - 1, 0), height: frame.height)
-            .leadingOffset(x: frame.minX, y: frame.minY, direction)
+            .placed(x: frame.minX, y: frame.minY)
         }
       }
       ForEach(Array(hidden.enumerated()), id: \.offset) { column, count in
         if count > 0 {
           let frame = geometry.frame(columns: column...column, lane: lanes)
-          more(count, on: week.days[column]).frame(width: frame.width, height: frame.height).leadingOffset(x: frame.minX, y: frame.minY, direction)
+          more(count, on: week.days[column]).frame(width: frame.width, height: frame.height).placed(x: frame.minX, y: frame.minY)
         }
       }
     }

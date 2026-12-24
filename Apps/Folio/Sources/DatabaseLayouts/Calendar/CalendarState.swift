@@ -65,6 +65,13 @@ final class CalendarState {
   @ObservationIgnored private var origin: (drag: Int, day: CivilDate)?
   @ObservationIgnored private var cached: (snapshot: DatabaseSnapshot, mode: CalendarMode, day: CivilDate, firstWeekday: Int, data: CalendarData)?
 
+  /// Another view starts from its own settings; the day that shows stays.
+  func reset() {
+    mode = nil
+    opened = nil
+    showsUndated = false
+  }
+
   func data(_ snapshot: DatabaseSnapshot, _ mode: CalendarMode, _ day: CivilDate) -> CalendarData {
     let start = week.start
     if let cached, cached.mode == mode, cached.day == day, cached.firstWeekday == start, cached.snapshot == snapshot { return cached.data }

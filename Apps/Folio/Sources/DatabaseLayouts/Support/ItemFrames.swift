@@ -50,19 +50,24 @@ extension View {
   }
 
   /// Keeps a view at the leading edge of the scroll view it is in, on top of what passes under it.
-  func pinnedToLeadingEdge(_ direction: LayoutDirection) -> some View {
-    visualEffect { content, proxy in
-      let shown = proxy.bounds(of: .scrollView)
-      let hidden = direction == .rightToLeft ? shown.map { proxy.size.width - $0.maxX } : shown?.minX
-      return content.offset(x: max(hidden ?? 0, 0))
-    }
-    .zIndex(1)
-  }
-}
+  func pinnedToLeadingEdge(_ direction: LayoutDirection) -> some View { slides(direction) { hidden, _ in hidden }.zIndex(1) }
 
-extension View {
-  /// Moves a view away from the leading edge. `offset` by itself always counts to the right.
-  func leadingOffset(x: CGFloat, y: CGFloat = 0, _ direction: LayoutDirection) -> some View { offset(x: direction == .rightToLeft ? -x : x, y: y) }
+  /// Moves a view along by a distance worked out from how much of it is hidden before the leading edge, and from its width.
+  func slides(_ direction: LayoutDirection, by distance: @escaping @Sendable (_ hidden: CGFloat, _ width: CGFloat) -> CGFloat) -> some View {
+    let isReversed = direction == .rightToLeft
+    // The effect moves in a space that runs from left to right, so that its sign means the same in every language.
+    return environment(\.layoutDirection, direction)
+      .visualEffect { content, proxy in
+        let shown = proxy.bounds(of: .scrollView)
+        let hidden = isReversed ? shown.map { proxy.size.width - $0.maxX } : shown?.minX
+        let moved = distance(max(hidden ?? 0, 0), proxy.size.width)
+        return content.offset(x: isReversed ? -moved : moved)
+      }
+      .environment(\.layoutDirection, .leftToRight)
+  }
+
+  /// Places a view away from the top leading corner of a stack that starts there.
+  func placed(x: CGFloat, y: CGFloat = 0) -> some View { padding(.leading, x).padding(.top, y) }
 }
 
 /// The line that marks where something dragged would go, in the content of a scroll view. Its frame counts from the left, as the frames of views do.

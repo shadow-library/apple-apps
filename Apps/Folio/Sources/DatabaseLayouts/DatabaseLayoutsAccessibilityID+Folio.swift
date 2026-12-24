@@ -35,5 +35,11 @@ nonisolated extension DatabaseLayoutsAccessibilityID {
   static func calendarListRow(_ row: PageID) -> String { calendarListRow(RowKey.make(row.uuid)) }
   static func calendarPlace(_ row: PageID) -> String { calendarPlace(RowKey.make(row.uuid)) }
 
+  static func timelineGroup(_ key: RowGroup.Key) -> String { timelineGroup(RowKey.make(key.text)) }
+  static func timelineNewRow(_ key: RowGroup.Key?) -> String { timelineNewRow(RowKey.make(key?.text ?? "all")) }
+  static func timelineRow(_ row: PageID) -> String { timelineRow(RowKey.make(row.uuid)) }
+  static func timelineBar(_ row: PageID) -> String { timelineBar(RowKey.make(row.uuid)) }
+  static func timelineJump(_ row: PageID) -> String { timelineJump(RowKey.make(row.uuid)) }
+
   static func card(_ row: PageID) -> String { card(RowKey.make(row.uuid)) }
 }

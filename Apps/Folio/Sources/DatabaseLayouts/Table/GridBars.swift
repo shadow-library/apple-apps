@@ -53,7 +53,6 @@ private struct GridHeading: View {
   @State private var isHovering = false
   @State private var startWidth: CGFloat?
   @Environment(\.horizontalSizeClass) private var sizeClass
-  @Environment(\.layoutDirection) private var direction
 
   private var field: DatabaseField { column.field }
   private var sort: SortRule? { model.view?.sorts.first { $0.field == field.key } }
@@ -169,7 +168,6 @@ private struct GridHeading: View {
     Color.clear
       .frame(width: ShadowDensity.current == .compact ? 8 : 28)
       .contentShape(Rectangle())
-      .offset(x: (ShadowDensity.current == .compact ? 4 : 14) * (direction == .rightToLeft ? -1 : 1))
       #if os(macOS)
         .pointerStyle(.columnResize)
       #endif
@@ -187,6 +185,7 @@ private struct GridHeading: View {
           }
       )
       .accessibilityHidden(true)
+      .padding(.trailing, ShadowDensity.current == .compact ? -4 : -14)
   }
 }
 

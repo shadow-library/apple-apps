@@ -150,7 +150,6 @@ private struct GridDropMarks: View {
   let columns: GridColumns
   let viewport: CGSize
   let height: CGFloat
-  @Environment(\.layoutDirection) private var direction
 
   var body: some View {
     ZStack(alignment: .topLeading) {
@@ -158,7 +157,7 @@ private struct GridDropMarks: View {
         ShadowColor.accent.frame(height: 2).offset(y: y - 1)
       }
       if let index = state.columnInsertion {
-        ShadowColor.accent.frame(width: 2).leadingOffset(x: columns.position(of: index, offset: state.scroll.place.offset.x) - 1, direction)
+        ShadowColor.accent.frame(width: 2).placed(x: columns.position(of: index, offset: state.scroll.place.offset.x) - 1)
       }
     }
     .allowsHitTesting(false)
