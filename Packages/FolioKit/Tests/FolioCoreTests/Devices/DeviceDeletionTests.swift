@@ -179,6 +179,18 @@ struct DeviceDeletionTests {
     try await Self.expect([areSaved ? "Plan" : "", "- late", "- second"], in: world)
   }
 
+  /// What was made anew carries no time of its own, but the device that deletes the page did not know of it all the same.
+  @Test func shouldKeepWhatOneDeviceBroughtBackWhenAnotherDeletesThePageAgain() async throws {
+    let (world, page) = try await Self.shared(3)
+    try await world[1].addLine("one", to: page)
+    try await world[2].edit(page) { $0.insert([BlockBranch(Block(.paragraph, "two"))], at: BlockPosition(index: 1)) }
+    try await world[0].deleteForever(page)
+    for device in [0, 2, 1, 1, 0] { try await world[device].sync() }
+    try await world[0].deleteForever(PageRecovery.recovered(page))
+    for device in [0, 2] { try await world[device].sync() }
+    try await Self.expect(["Plan", "- first", "- two", "- second", "- one"], in: world)
+  }
+
   @Test func shouldLetGoOfUnsavedWordsOnAPageThatCameBackAndWasDeletedOnTheSameDevice() async throws {
     let (world, page) = try await Self.shared()
     let saver = EditorSaver(world[1].workspace)
@@ -366,6 +378,27 @@ struct DeviceDeletionTests {
       let content = try await device.workspace.read { reads in try templates.first.map { try reads.blocks(of: $0.root) } }
       let lines = content.map { tree in tree.ordered.compactMap { tree[$0]?.text.plain } }
       #expect(lines == ["first", "second"] + (isRestored ? [] : ["added"]))
+    }
+    #expect(try await DeviceAgreement.faults(among: world.devices).isEmpty)
+    await world.end()
+  }
+
+  @Test func shouldKeepATemplateThatCameBackWhenItsDatabaseIsDeleted() async throws {
+    let world = try DeviceWorld()
+    try await world.connect()
+    let database = try await world[0].pages.createDatabase(DatabaseDraft(title: "Tasks"), in: .workspace).page
+    let template = try await world[0].templates.create(.page, named: "Call", for: database)
+    try await world.settle()
+    try await world[1].addLine("asked them", to: template.root)
+    try await world[0].templates.deleteForever(template.id)
+    for device in [0, 1] { try await world[device].sync() }
+    try await world[0].deleteForever(database)
+    try await world.settle()
+    for device in world.devices {
+      let (templates, databases) = try await device.workspace.read { (try $0.templates(), try $0.pages(in: .workspace).map(\.id)) }
+      #expect(databases.count == 1 && templates.map(\.database) == databases)
+      let content = try await device.workspace.read { reads in try templates.first.map { try reads.blocks(of: $0.root) } }
+      #expect(content.map { tree in tree.ordered.contains { tree[$0]?.text.plain == "asked them" } } == true)
     }
     #expect(try await DeviceAgreement.faults(among: world.devices).isEmpty)
     await world.end()

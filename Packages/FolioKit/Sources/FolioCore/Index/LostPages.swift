@@ -20,8 +20,12 @@ struct LostPages {
     /// What becomes of the page for the sake of changes; nil without any.
     func fate(_ changes: [HLCTimestamp]) -> Fate? { changes.isEmpty ? nil : changes.allSatisfy(wasThrownAway) ? .trashed : .live }
 
-    /// Whether the owner threw the page away after a change, on the device that made it.
-    private func wasThrownAway(after change: HLCTimestamp) -> Bool { isInTrash && trashings.contains { $0.replica == change.replica && $0 >= change } }
+    /// Whether the owner threw the page away after a change, on the device that made it. What was made anew has no device: it counts where that was done here.
+    private func wasThrownAway(after change: HLCTimestamp) -> Bool {
+      guard isInTrash else { return false }
+      guard !change.isRecovered else { return isThrownAwayHere || trashings.contains(where: \.isRecovered) }
+      return trashings.contains { $0.replica == change.replica && $0 >= change }
+    }
   }
 
   /// Where a lost page comes back.
@@ -292,10 +296,10 @@ struct LostPages {
 
   // Changes
 
-  /// Those that say that somebody did something on the page. Merging a tag changes the records of pages nobody looked at.
+  /// Those that say that somebody did something on the page, or had when it was made anew. Merging a tag changes the records of pages nobody looked at.
   private func changes(_ clocks: Set<HLCTimestamp>, to kind: FolioKind) -> [HLCTimestamp] {
     switch kind {
-    case .page, .template, .block, .cell, .conflict, .property, .option: clocks.filter { !$0.isStamped }.sorted()
+    case .page, .template, .block, .cell, .conflict, .property, .option: clocks.filter { !$0.isStamped || $0.isRecovered }.sorted()
     case .pageTag, .view, .version, .tag, .settings: []
     }
   }

@@ -178,7 +178,7 @@ struct PageRecovery {
   private static func fill(_ record: some RecoverableRecord, removed: JSONValue?, in transaction: inout WriteTransaction) throws(FolioError) {
     let ref = record.ref
     let held = record is BlockRecord ? try BlockRecord.read(ref, in: transaction).entry?.record : nil
-    try record.fill(removed: removed, as: .beforeAnyEdit("recovered", ref.key.rawValue), in: &transaction)
+    try record.fill(removed: removed, as: .recovered(ref), in: &transaction)
     guard let block = record as? BlockRecord else { return }
     // Another device can have made it with another text, and either can be the one that stays.
     let reads = IndexReads(transaction)
