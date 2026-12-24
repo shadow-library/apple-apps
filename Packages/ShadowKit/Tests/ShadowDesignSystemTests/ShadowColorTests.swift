@@ -24,7 +24,7 @@ struct ShadowColorTests {
   @Test("should resolve alias chains within the same theme")
   func resolvesAliasChains() {
     #expect(ShadowColorToken.accentText.light == ShadowColorToken.accent.light)
-    #expect(ShadowColorToken.accentText.dark == ShadowRGBA(red: 0x82 / 255, green: 0x83 / 255, blue: 0xF0 / 255))
+    #expect(ShadowColorToken.accentText.dark == ShadowRGBA(red: 0x88 / 255, green: 0x89 / 255, blue: 0xF1 / 255))
     #expect(ShadowColorToken.selectionRow.light == ShadowColorToken.accent.light)
     #expect(ShadowColorToken.selectionRow.dark == ShadowColorToken.accent.dark)
     #expect(ShadowColorToken.onAccent.light == ShadowRGBA(red: 1, green: 1, blue: 1))

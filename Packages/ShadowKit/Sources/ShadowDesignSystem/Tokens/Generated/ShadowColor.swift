@@ -34,7 +34,7 @@ nonisolated public enum ShadowColor {
   public static let textSecondary: Color = ShadowColorToken.textSecondary.color
 
   /// Footnotes, section footers, timestamps and hints on surface-app, surface-card, surface-raised and surface-well. At least 4.5:1 on all four
-  /// in both themes (5.5:1 on surface-well in light, 4.7:1 in dark); 7:1 or better with Increase Contrast.
+  /// in both themes (5.5:1 on surface-well in light, 5.2:1 in a dark sheet); 7:1 or better with Increase Contrast.
   public static let textTertiary: Color = ShadowColorToken.textTertiary.color
 
   /// Placeholder text in empty fields; the same colour as text-tertiary (lighter than text-secondary, and still 4.5:1 or better with Increase
@@ -45,7 +45,7 @@ nonisolated public enum ShadowColor {
   /// Text on surface-tooltip.
   public static let textOnTooltip: Color = ShadowColorToken.textOnTooltip.color
 
-  /// The app tint: filled buttons, selected controls, switch on-track, progress fill, selection checkmarks. One accent per screen.
+  /// Accent fills: filled buttons, selected controls, switch on-track, progress fill, selection checkmarks. One accent per screen.
   public static let accent: Color = ShadowColorToken.accent.color
 
   /// Filled button under the iPad/Mac pointer.
@@ -60,7 +60,8 @@ nonisolated public enum ShadowColor {
   /// Labels and glyphs on accent and accent-hover fills.
   public static let onAccent: Color = ShadowColorToken.onAccent.color
 
-  /// Accent used as text: links, plain buttons, nav bar buttons, selected sidebar label. 4.5:1 on surface-card and accent-soft.
+  /// Accent used as text, and the tint of a touch window: links, plain buttons, picker values, selected sidebar label. 4.5:1 on surface-card,
+  /// surface-raised, accent-soft and the system's grouped rows in a dark sheet. Never a fill under white text: that is accent.
   public static let accentText: Color = ShadowColorToken.accentText.color
 
   /// Hairlines inside a card: list row separators on surface-card, dividers between grouped controls.
@@ -127,8 +128,7 @@ nonisolated public enum ShadowColor {
   /// Text on success-bg-subtle. At least 4.5:1 in both themes.
   public static let successTextOnSubtle: Color = ShadowColorToken.successTextOnSubtle.color
 
-  /// Success glyphs and 3:1 marks (checkmarks, status dots) on surface-card. Source pair flagged: 3.3:1 in light, below 4.5:1 for text; set
-  /// success copy in success-text-on-subtle on success-bg-subtle or pair the glyph with text-secondary words.
+  /// Success copy and glyphs (checkmarks, status words) on surface-card and surface-app; at least 4.5:1 in both themes.
   public static let successText: Color = ShadowColorToken.successText.color
 
   /// Border of success callouts and tags.

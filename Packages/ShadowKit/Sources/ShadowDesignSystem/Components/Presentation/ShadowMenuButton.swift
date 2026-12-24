@@ -11,4 +11,9 @@ extension View {
       buttonStyle(.shadowBordered)
     #endif
   }
+
+  /// For the content of a `Menu` or `contextMenu`: under the window's tint the system draws every symbol in the accent, a destructive or disabled item's too.
+  public func shadowMenuContent() -> some View {
+    tint(nil)
+  }
 }

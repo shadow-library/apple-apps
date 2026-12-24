@@ -93,6 +93,10 @@ public struct ShadowTag: View {
   }
 }
 
+extension EnvironmentValues {
+  @Entry var shadowParentShowsDisabled = false
+}
+
 enum ShadowTagAppearance: Hashable {
   case outlined
   case selected
@@ -108,6 +112,7 @@ struct ShadowTagChrome<Content: View>: View {
 
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.controlSize) private var controlSize
+  @Environment(\.shadowParentShowsDisabled) private var parentShowsDisabled
   @Environment(\.colorSchemeContrast) private var contrast
   @Environment(\.shadowPreviewInteraction) private var previewInteraction
   @ScaledMetric(relativeTo: .subheadline) private var scale = 1
@@ -126,11 +131,15 @@ struct ShadowTagChrome<Content: View>: View {
       .background(fill, in: .capsule)
       .overlay { Capsule().strokeBorder(border, lineWidth: border == .clear ? 0 : 1) }
       .contentShape(Capsule().inset(by: -metrics.hitOutset))
-      .opacity(isEnabled ? 1 : ShadowOpacity.disabled)
+      .opacity(isEnabled || parentShowsDisabled ? 1 : ShadowOpacity.disabled)
   }
 
+  /// The parent dims the whole field, which an accent on its own pale fill does not survive.
+  private var isDimmedByParent: Bool { !isEnabled && parentShowsDisabled }
+
   private var foreground: Color {
-    switch appearance {
+    if isDimmedByParent { return ShadowColor.textPrimary }
+    return switch appearance {
     case .outlined, .quiet: ShadowColor.textPrimary
     case .selected: ShadowColor.onAccent
     case .soft: ShadowColor.accentText
@@ -138,7 +147,8 @@ struct ShadowTagChrome<Content: View>: View {
   }
 
   private var fill: Color {
-    switch (appearance, phase) {
+    if isDimmedByParent { return ShadowColor.surfaceWell }
+    return switch (appearance, phase) {
     case (.outlined, .idle): ShadowColor.surfaceCard
     case (.outlined, .hovered): ShadowColor.bgHover
     case (.outlined, .pressed): ShadowColor.bgPressed

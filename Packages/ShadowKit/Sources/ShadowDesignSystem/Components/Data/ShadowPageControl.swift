@@ -24,7 +24,7 @@ public struct ShadowPageControl: View {
       HStack(spacing: 0) {
         ForEach(0..<count, id: \.self) { index in
           Circle()
-            .fill(index == current ? ShadowColor.textPrimary : ShadowColor.borderStrong)
+            .fill(index == current ? ShadowColor.textPrimary : ShadowColor.borderControl)
             .frame(width: dot, height: dot)
             .frame(width: Spacing.space5, height: ShadowDensity.current == .touch ? ShadowMetrics.tapTarget : Spacing.space6)
             .contentShape(.rect)

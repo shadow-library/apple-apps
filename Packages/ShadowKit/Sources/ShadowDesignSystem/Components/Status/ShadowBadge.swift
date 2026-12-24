@@ -277,6 +277,7 @@ private struct ShadowBadgeOverlay: ViewModifier {
       content.modifier(ShadowBadgeAccessibilityValue(value: isShown ? value : nil))
       if isShown {
         badge
+          .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
           .padding(ring == nil ? 0 : Self.ringWidth)
           .background(ring ?? .clear, in: .capsule)
           .allowsHitTesting(false)

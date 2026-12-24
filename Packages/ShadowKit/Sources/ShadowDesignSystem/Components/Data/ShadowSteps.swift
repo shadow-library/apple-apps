@@ -203,7 +203,7 @@ private struct ShadowStepMarker: View {
   }
 
   private var fill: Color { state == .upcoming ? .clear : ShadowColor.accent }
-  private var stroke: Color { ShadowColor.borderStrong }
+  private var stroke: Color { ShadowColor.borderControl }
 
   @ViewBuilder
   private var glyph: some View {

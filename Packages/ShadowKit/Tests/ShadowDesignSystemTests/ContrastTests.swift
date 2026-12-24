@@ -1,7 +1,8 @@
 import Foundation
-import ShadowDesignSystem
 import SwiftUI
 import Testing
+
+@testable import ShadowDesignSystem
 
 struct ContrastCase: Sendable, CustomTestStringConvertible {
   let foreground: ShadowColorToken
@@ -37,6 +38,7 @@ struct ContrastCase: Sendable, CustomTestStringConvertible {
     + pairs([.textOnTooltip], on: [.surfaceTooltip])
     + pairs([.accentText], on: [.accentSoft])
     + pairs([.neutralText, .infoText], on: [.surfaceCard, .surfaceApp])
+    + pairs([.successText], on: [.surfaceCard, .surfaceApp])
     + pairs([.dangerText], on: [.surfaceCard, .surfaceApp])
     + pairs([.neutralTextOnSubtle], on: [.neutralBgSubtle])
     + pairs([.successTextOnSubtle], on: [.successBgSubtle])
@@ -48,7 +50,7 @@ struct ContrastCase: Sendable, CustomTestStringConvertible {
     + pairs([.warningOnSolid], on: [.warningSolidStrong])
     + pairs([.neutralOnSolid], on: [.neutralSolid])
     + pairs([.textPrimary], on: [.bgHover, .bgPressed, .surfaceWell])
-    + pairs([.accentText], on: [.surfaceCard])
+    + pairs([.accentText], on: [.surfaceCard, .surfaceRaised])
     + pairs([.readerPaperTextPrimary, .readerPaperTextSecondary, .readerPaperTextTertiary], on: [.readerPaperSurface])
     + pairs([.readerBlackTextPrimary, .readerBlackTextSecondary, .readerBlackTextTertiary], on: [.readerBlackSurface])
     + CoverPalette.all.flatMap { pairs([$0.ink], on: [$0.ground]) + pairs([$0.onTint], on: [$0.tint]) }
@@ -119,6 +121,45 @@ struct ContrastTests {
     ]
     for token in tokens { #expect(token.light == token.dark, "\(token.rawValue)") }
     #expect(ShadowColorToken.readerBlackSurface.light == ShadowRGBA(red: 0, green: 0, blue: 0))
+  }
+
+  @Test("should tint a touch window with an accent that reads on every dark sheet surface, the system's own greys included")
+  func touchTintReadsAsText() {
+    let tint = ShadowTheme.tint(for: .touch).rgba(for: .dark)
+    let systemSheet = ShadowRGBA(hex: 0x1C1C1E)
+    let systemRow = ShadowRGBA(hex: 0x2C2C2E)
+    let surfaces = [ShadowColorToken.surfaceApp, .surfaceCard, .surfaceRaised].map { $0.rgba(for: .dark) } + [systemSheet, systemRow]
+    for surface in surfaces { #expect(tint.contrastRatio(against: surface) >= 4.5) }
+  }
+
+  @Test("should keep hints and placeholders readable in a field on a dark sheet, the system's own greys included", arguments: [ShadowColorToken.textTertiary, .textPlaceholder])
+  func fieldHintsReadInSheets(token: ShadowColorToken) {
+    let hint = token.rgba(for: .dark)
+    let well = ShadowColorToken.surfaceWell.rgba(for: .dark)
+    let sheets = [ShadowColorToken.surfaceRaised.rgba(for: .dark), ShadowRGBA(hex: 0x1C1C1E)].map { well.composited(over: $0) } + [ShadowRGBA(hex: 0x2C2C2E)]
+    for sheet in sheets { #expect(hint.contrastRatio(against: sheet) >= 4.5) }
+  }
+
+  @Test("should give a selected sidebar row's white label an accent that reads, which the touch tint does not", arguments: ColorScheme.allCases)
+  func sidebarSelectionReads(scheme: ColorScheme) {
+    #expect(ShadowColorToken.onAccent.rgba(for: scheme).contrastRatio(against: ShadowColorToken.accent.rgba(for: scheme)) >= 4.5)
+    #expect(ShadowColorToken.onAccent.rgba(for: .dark).contrastRatio(against: ShadowTheme.tint(for: .touch).rgba(for: .dark)) < 4.5)
+  }
+
+  @Test("should keep white labels on the accent and danger fills of prominent buttons", arguments: ColorScheme.allCases, [false, true])
+  func prominentLabelsRead(scheme: ColorScheme, isDestructive: Bool) {
+    let pair = ContrastCase(foreground: ShadowProminentButton.label(isEnabled: true), background: ShadowProminentButton.fill(isDestructive: isDestructive), colorScheme: scheme)
+    #expect(ShadowProminentButton.label(isEnabled: true) == .onAccent)
+    #expect(pair.ratio >= 4.5, "\(pair.testDescription) is \(pair.ratio):1")
+  }
+
+  @Test("should draw a disabled prominent label that reads on the pale fill the system gives it", arguments: ColorScheme.allCases)
+  func disabledProminentLabelReads(scheme: ColorScheme) {
+    let label = ShadowProminentButton.label(isEnabled: false)
+    for surface in [ShadowColorToken.surfaceCard, .surfaceRaised, .surfaceWell] {
+      let pair = ContrastCase(foreground: label, background: surface, colorScheme: scheme)
+      #expect(pair.ratio >= 4.5, "\(pair.testDescription) is \(pair.ratio):1")
+    }
   }
 
   @Test("should compute WCAG contrast at its extremes")
