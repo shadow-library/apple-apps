@@ -119,9 +119,9 @@ final class TemplateModel {
   func setDestination(_ place: PageContainer) { perform { [id] in try await $0.setDestination(place.parent, of: id) } }
 
   /// Makes the page of a day that is already due, which happens by itself only when the app comes to the front.
-  func makeDuePage() {
+  func makeDuePage(_ template: TemplateRecord) {
     window.perform(TemplateErrors.headline) { [id, services, window] in
-      await services.editors.flush()
+      await services.editors.flush(template.root)
       let outcome = try await RecurringTemplates(services.workspace, language: .device).run()
       if let failed = outcome.failed.first(where: { $0.template == id }) { throw failed.error }
       if let made = outcome.made.first(where: { $0.template == id }) { window.navigator.push(.page(made.page)) }
@@ -130,14 +130,14 @@ final class TemplateModel {
 
   func setCondition(_ condition: TemplateCondition?, of section: TemplateSection) {
     window.perform(TemplateErrors.headline) { [services] in
-      await services.editors.flush()
+      await services.editors.flush(section.page)
       try await TemplateBlocks(services.workspace).setCondition(condition, of: section.id, on: section.page)
     }
   }
 
   func addSection(_ condition: TemplateCondition?, to root: PageID) {
     window.perform(TemplateErrors.headline) { [services, window] in
-      await services.editors.flush()
+      await services.editors.flush(root)
       _ = try await TemplateBlocks(services.workspace).addSection(condition, to: root)
       window.say(LocalizedStringResource("Added a section at the end of the content", table: "Templates"), systemImage: "checkmark", intent: .success)
     }
@@ -152,15 +152,15 @@ final class TemplateModel {
 
   func remove(_ section: TemplateSection) {
     window.perform(TemplateErrors.headline) { [services] in
-      await services.editors.flush()
+      await services.editors.flush(section.page)
       try await TemplateBlocks(services.workspace).remove([section.id], from: section.page)
     }
   }
 
-  func duplicate(_ template: TemplateRecord) { actions.duplicate(id, named: template.name, opening: true) }
+  func duplicate(_ template: TemplateRecord) { actions.duplicate(id, of: template.root, named: template.name, opening: true) }
 
   func delete(_ template: TemplateRecord) {
-    actions.delete(id, named: template.name) { [window, id] in Self.leave(id, window.navigator) }
+    actions.delete(id, of: template.root, named: template.name) { [window, id] in Self.leave(id, window.navigator) }
   }
 
   /// Takes the template's screen off the stack, unless the owner has gone somewhere else meanwhile.

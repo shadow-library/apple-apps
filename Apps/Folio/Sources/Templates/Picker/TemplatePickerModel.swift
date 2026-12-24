@@ -158,6 +158,8 @@ final class TemplatePickerModel {
       context = TemplateContext(at: workspace.moment(), language: .device, parentTitle: destination.parentTitle)
       guard let chosen else { return }
       if content == nil {
+        // The last words written into the template belong to it, although they may not be stored yet.
+        if case .own(let id) = chosen, let root = try await workspace.read({ reads in try reads.template(id)?.root }) { await services.editors.flush(root) }
         let loaded = try await Self.content(of: chosen, on: context.day, in: workspace)
         guard chosen == self.chosen else { return }
         content = loaded
@@ -230,7 +232,7 @@ final class TemplatePickerModel {
 
   private func insert(_ choice: TemplateChoice, into page: PageID, after block: BlockID?) async throws {
     let entry = entry
-    await services.editors.flush()
+    await services.editors.flush(page)
     let template = try await own(choice)
     let inserted =
       if isSynced {
@@ -247,7 +249,7 @@ final class TemplatePickerModel {
   private func offerUndo(of blocks: [BlockID], on page: PageID, named name: String) {
     let undo = ShadowToastButton(LocalizedStringResource("Undo", table: "Templates"), identifier: TemplatesAccessibilityID.undo) { [services, window] in
       window.perform(TemplateErrors.headline) {
-        await services.editors.flush()
+        await services.editors.flush(page)
         try await TemplateBlocks(services.workspace).remove(blocks, from: page)
       }
     }

@@ -76,8 +76,8 @@ final class TemplatesModel {
     }
   }
 
-  func duplicate(_ template: TemplateSummary) { TemplateActions(services: services, window: window).duplicate(template.id, named: template.name) }
-  func delete(_ template: TemplateSummary) { TemplateActions(services: services, window: window).delete(template.id, named: template.name) }
+  func duplicate(_ template: TemplateSummary) { TemplateActions(services: services, window: window).duplicate(template.id, of: template.root, named: template.name) }
+  func delete(_ template: TemplateSummary) { TemplateActions(services: services, window: window).delete(template.id, of: template.root, named: template.name) }
 
   func move(_ template: TemplateID, _ step: ListOrder.Step, in ids: [TemplateID]) { reorder(template, ListOrder.moving(template, step, in: ids)) }
 
@@ -101,17 +101,17 @@ struct TemplateActions {
 
   private var writes: TemplateWrites { TemplateWrites(services.workspace) }
 
-  func duplicate(_ template: TemplateID, named name: String, opening: Bool = false) {
+  func duplicate(_ template: TemplateID, of root: PageID, named name: String, opening: Bool = false) {
     window.perform(TemplateErrors.headline) { [services, writes, window] in
-      await services.editors.flush()
+      await services.editors.flush(root)
       let copy = try await writes.duplicate(template, named: String(localized: "\(TemplateWords.name(name)) copy", table: "Templates"))
       if opening { window.navigator.push(.template(copy.id)) }
     }
   }
 
-  func delete(_ template: TemplateID, named name: String, afterwards: @escaping @MainActor () -> Void = {}) {
+  func delete(_ template: TemplateID, of root: PageID, named name: String, afterwards: @escaping @MainActor () -> Void = {}) {
     window.perform(TemplateErrors.headline) { [services, writes, window] in
-      await services.editors.flush()
+      await services.editors.flush(root)
       try await writes.delete(template)
       afterwards()
       let undo = ShadowToastButton(LocalizedStringResource("Undo", table: "Templates"), identifier: TemplatesAccessibilityID.undo) {
