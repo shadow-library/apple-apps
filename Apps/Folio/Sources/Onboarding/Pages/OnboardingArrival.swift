@@ -19,7 +19,7 @@ struct OnboardingArrival: View {
 
   var body: some View {
     page
-      .task(id: attempt) { await model.look() }
+      .task(id: attempt) { await model.watch() }
       .onChange(of: sync.status) { Task { await model.glance() } }
       .onChange(of: sync.runtime.map(ObjectIdentifier.init)) { Task { await model.look() } }
       .sheet(item: $sheet) {
@@ -43,7 +43,7 @@ struct OnboardingArrival: View {
           news
         }
       } actions: {
-        openNow
+        otherWays
       }
     case .needsKey:
       OnboardingPage(
@@ -62,7 +62,7 @@ struct OnboardingArrival: View {
         .buttonStyle(.shadowFilled)
         .keyboardShortcut(.defaultAction)
         .accessibilityIdentifier(OnboardingAccessibilityID.arrivalKeys)
-        openNow
+        otherWays
       }
     case .stuck:
       OnboardingPage(
@@ -80,10 +80,11 @@ struct OnboardingArrival: View {
         .buttonStyle(.shadowFilled)
         .keyboardShortcut(.defaultAction)
         .accessibilityIdentifier(OnboardingAccessibilityID.arrivalSettings)
-        openNow
+        otherWays
       }
     }
   }
+
   @ViewBuilder
   private var news: some View {
     if let failure = model.failure {
@@ -105,8 +106,9 @@ struct OnboardingArrival: View {
     }
   }
 
+  /// The ways on that are there whatever the storage says: it can take long, or turn out to be another than the owner meant.
   @ViewBuilder
-  private var openNow: some View {
+  private var otherWays: some View {
     Button {
       model.openNow()
     } label: {
@@ -119,5 +121,13 @@ struct OnboardingArrival: View {
       .foregroundStyle(ShadowColor.textSecondary)
       .multilineTextAlignment(.center)
       .fixedSize(horizontal: false, vertical: true)
+    Button {
+      model.backToStorage()
+    } label: {
+      Text("Back", tableName: "Onboarding").frame(maxWidth: .infinity)
+    }
+    .buttonStyle(.shadowBordered)
+    .disabled(model.isWorking)
+    .accessibilityIdentifier(OnboardingAccessibilityID.arrivalBack)
   }
 }

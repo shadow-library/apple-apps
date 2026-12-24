@@ -6,7 +6,7 @@ struct OnboardingSync {
   nonisolated enum Reading: Equatable {
     /// Nothing is on its way: no storage can bring anything here, or a whole read of it has ended.
     case settled
-    /// The storage is being read, or cannot be reached for the moment.
+    /// The storage is being read, cannot be reached for the moment, or does not have all of its files yet.
     case looking
     /// No storage is connected.
     case off
@@ -28,9 +28,8 @@ struct OnboardingSync {
       guard !sync.isInert else { return .settled }
       guard let runtime = await runtime(of: sync) else { return .off }
       await runtime.start()
-      // Up to date is also what the status says between connecting a storage and the first look into it, so a run that began after this call has to end first.
-      await runtime.changeNotice()
-      return reading(runtime.status, phase: await runtime.currentPhase)
+      let isWhole = await runtime.catchUp()
+      return reading(runtime.status, phase: await runtime.currentPhase, isWhole: isWhole)
     } glance: {
       guard !sync.isInert else { return .settled }
       guard let runtime = sync.runtime else { return .looking }
@@ -49,7 +48,15 @@ struct OnboardingSync {
     return sync.runtime
   }
 
-  /// Only a status with nothing in the way counts as settled: a full storage, for example, may have stopped the run before anything was read.
+  /// After a look: up to date is also what the status says between connecting a storage and the first look into it, and while files are missing there that others need, as
+  /// when another program keeps a folder in step. So only a read that left nothing out counts as the end, and then it does whatever else is in the way.
+  nonisolated static func reading(_ status: SyncStatus, phase: SyncPhase?, isWhole: Bool) -> Reading {
+    if isWhole, phase?.canSync == true { return .settled }
+    let glanced = reading(status, phase: phase)
+    return glanced == .settled ? .looking : glanced
+  }
+
+  /// What the status alone tells. That nothing seems to be on its way is worth a look.
   nonisolated static func reading(_ status: SyncStatus, phase: SyncPhase?) -> Reading {
     switch status {
     case .upToDate: .settled

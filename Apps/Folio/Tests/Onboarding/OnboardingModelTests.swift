@@ -2,6 +2,7 @@ import FolioCore
 import Foundation
 import ShadowAppShell
 import ShadowCore
+import ShadowSync
 import ShadowSyncRuntime
 import ShadowTestSupport
 import Testing
@@ -113,6 +114,37 @@ struct OnboardingModelTests {
     #expect(storage.looks == 2 && model.stage == .beginning)
   }
 
+  @Test("should not read the storage over and over while files are missing in it, but as soon as something was in the way")
+  func shouldNotLookAgainBecauseItLooked() async throws {
+    var glanced = OnboardingSync.Reading.settled
+    var looks = 0
+    let sync = OnboardingSync {
+      looks += 1
+      return .looking
+    } glance: {
+      glanced
+    } lacksPhrase: {
+      false
+    }
+    let model = OnboardingModel(workspace: try workspace(), sync: sync)
+    model.start()
+    await model.stored(.connected(.localFolder))
+    await model.look()
+    // Each look has sync say that it is busy, and then that it is up to date.
+    for reading in [OnboardingSync.Reading.looking, .settled, .looking, .settled] {
+      glanced = reading
+      await model.glance()
+    }
+    #expect(looks == 1 && model.stage == .arriving && model.arrival == .looking)
+
+    glanced = .stuck
+    await model.glance()
+    #expect(model.arrival == .stuck)
+    glanced = .settled
+    await model.glance()
+    #expect(looks == 2 && model.arrival == .looking)
+  }
+
   @Test("should skip the ways to begin when a workspace has arrived")
   func shouldSkipTheChoiceForAnArrivedWorkspace() async throws {
     let workspace = try workspace()
@@ -206,6 +238,86 @@ struct OnboardingModelTests {
     #expect(model.outcome == OnboardingModel.Outcome(answer: .local, landing: page))
   }
 
+  @Test("should not go on while a sheet that brings pages in is open in another window")
+  func shouldLeaveAnotherWindowsSheetAlone() async throws {
+    let workspace = try workspace()
+    let model = model(workspace)
+    await atTheBeginning(model)
+    let importing = FolioWindowModel()
+    model.cover(importing, true)
+    model.cover(FolioWindowModel(), false)
+    try await PageWrites(workspace).createPage(PageDraft(title: "Imported"), in: .workspace)
+    await model.pagesMayHaveCome()
+    #expect(model.isCovered && model.stage == .beginning && model.outcome == nil)
+    model.cover(importing, false)
+    await model.pagesMayHaveCome()
+    #expect(!model.isCovered && model.outcome?.answer == .local)
+
+    var closed: FolioWindowModel? = FolioWindowModel()
+    model.cover(try #require(closed), true)
+    #expect(model.isCovered)
+    closed = nil
+    #expect(!model.isCovered, "a window that was closed under its sheet holds nobody up")
+  }
+
+  private final class Looks {
+    var waiting: [CheckedContinuation<OnboardingSync.Reading, Never>] = []
+  }
+
+  @Test("should lead back from the wait to the choice of a storage, and not believe what was seen in an earlier one")
+  func shouldLeadBackFromTheWait() async throws {
+    let looks = Looks()
+    let sync = OnboardingSync {
+      await withCheckedContinuation { looks.waiting.append($0) }
+    } glance: {
+      .looking
+    } lacksPhrase: {
+      false
+    }
+    let model = OnboardingModel(workspace: try workspace(), sync: sync)
+    model.start()
+    await model.stored(.connected(.iCloud))
+    let first = Task { await model.look() }
+    try await LibraryBench.until { looks.waiting.count == 1 }
+    model.backToStorage()
+    #expect(model.stage == .storage)
+
+    await model.stored(.connected(.oneDrive))
+    looks.waiting[0].resume(returning: .settled)
+    await first.value
+    #expect(model.stage == .arriving, "the first storage was read to its end, not this one")
+    let second = Task { await model.look() }
+    try await LibraryBench.until { looks.waiting.count == 2 }
+    looks.waiting[1].resume(returning: .settled)
+    await second.value
+    #expect(model.stage == .beginning)
+  }
+
+  @Test("should look again by itself while the storage does not have everything yet")
+  func shouldKeepLooking() async throws {
+    let model = OnboardingModel(workspace: try workspace(), sync: storage.sync, pause: .milliseconds(5))
+    storage.reading = .looking
+    model.start()
+    await model.stored(.connected(.localFolder))
+    let watching = Task { await model.watch() }
+    try await LibraryBench.until { storage.looks > 2 }
+    storage.reading = .settled
+    await watching.value
+    #expect(model.stage == .beginning)
+  }
+
+  @Test("should take only a whole read of the storage for the end")
+  func shouldTellAWholeReadFromAPart() throws {
+    let vault = try #require(VaultID("vault"))
+    let ready = SyncPhase.vault(.ready(vault: vault))
+    #expect(OnboardingSync.reading(.upToDate, phase: ready, isWhole: true) == .settled)
+    #expect(OnboardingSync.reading(.upToDate, phase: ready, isWhole: false) == .looking)
+    #expect(OnboardingSync.reading(.attentionNeeded(.quotaFull), phase: ready, isWhole: true) == .settled, "nothing more can come from a full storage")
+    #expect(OnboardingSync.reading(.attentionNeeded(.quotaFull), phase: ready, isWhole: false) == .stuck)
+    #expect(OnboardingSync.reading(.attentionNeeded(.awaitingKey), phase: .vault(.awaitingKey(vault: vault)), isWhole: false) == .needsKey)
+    #expect(OnboardingSync.reading(.off, phase: .detached, isWhole: true) == .off)
+  }
+
   @Test("should read what sync says, and take nothing but a clean end for the end")
   func shouldReadTheStatus() {
     #expect(OnboardingSync.reading(.upToDate, phase: nil) == .settled)
@@ -276,6 +388,39 @@ struct OnboardingSyncTests {
     onboarding.skipPhrase()
     #expect(onboarding.outcome == OnboardingModel.Outcome(answer: .synced, landing: nil))
     #expect(try await WorkspaceWorld.pages(second) == ["Diary"])
+    await phone.end()
+    await mac.end()
+  }
+
+  @Test("should offer nothing beside a workspace of which only a part has reached the storage")
+  func shouldWaitForWhatTheStorageDoesNotHaveYet() async throws {
+    let phone = try WorkspaceWorld()
+    let first = try await phone.open()
+    try await phone.attach()
+    let segments = { try await phone.storage.listAll(prefix: "replicas/").map(\.key).filter { if case .segment = VaultPath.classify($0) { true } else { false } } }
+    try await PageWrites(first).createPage(PageDraft(title: "Diary"), in: .workspace)
+    await phone.sync.runtime?.background()
+    let early = try #require(try await segments().first)
+    try await PageWrites(first).createPage(PageDraft(title: "Tasks"), in: .workspace)
+    await phone.sync.runtime?.background()
+    #expect(try await segments().count > 1)
+    // Another program that keeps a folder in step brings its files in any order.
+    let late = try await phone.storage.get(early)
+    try await phone.storage.delete([early])
+
+    let mac = try WorkspaceWorld(beside: phone)
+    let second = try await mac.open()
+    let onboarding = try #require(mac.holder.services).onboarding
+    onboarding.start()
+    try await mac.attach()
+    await onboarding.stored(.connected(.localFolder))
+    await onboarding.look()
+    #expect(onboarding.stage == .arriving && onboarding.arrival == .looking && onboarding.outcome == nil)
+    _ = try await phone.storage.put(early, data: late, condition: .overwrite)
+    await onboarding.look()
+    onboarding.skipPhrase()
+    #expect(onboarding.outcome == OnboardingModel.Outcome(answer: .synced, landing: nil))
+    #expect(try await WorkspaceWorld.pages(second).sorted() == ["Diary", "Tasks"])
     await phone.end()
     await mac.end()
   }
