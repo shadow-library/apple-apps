@@ -39,10 +39,13 @@ public struct MarkupField: Hashable, Sendable {
   public var name: String
   /// Several for a list, none for an entry without a value.
   public var values: [String]
+  /// Whether it is a list, which one value alone does not tell: many programs take tags only from a list.
+  public var isList: Bool
 
-  public init(_ name: String, _ values: [String]) {
+  public init(_ name: String, _ values: [String], isList: Bool = false) {
     self.name = name
     self.values = values
+    self.isList = values.count > 1 || isList && !values.isEmpty
   }
 
   public init(_ name: String, _ value: String) {
