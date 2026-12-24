@@ -27,7 +27,7 @@ public struct FormulaField: Hashable, Sendable, Identifiable {
       case .title: .text
       case .created, .edited: .date
       case .tags: .tags
-      case .property: .unknown
+      case .property, .unknown: .unknown
       }
   }
 }

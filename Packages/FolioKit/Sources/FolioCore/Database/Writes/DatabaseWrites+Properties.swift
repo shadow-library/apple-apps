@@ -171,9 +171,11 @@ extension DatabaseWrites {
       if case .unknown = property.type { try PropertyRecord.edit(copy, in: &transaction) { $0.type = property.type } }
       var options = [OptionID: OptionID]()
       for option in try editing.reads.options(of: id) {
-        let own: OptionID = editing.moment.newID()
-        options[option.id] = own
-        try OptionRecord(id: own, property: copy, name: option.name, color: option.color, group: option.group, rank: option.rank).create(in: &transaction)
+        var own = option
+        own.id = editing.moment.newID()
+        own.property = copy
+        options[option.id] = own.id
+        try own.create(in: &transaction)
       }
       if let near = try editing.reads.nearSide(of: property) {
         for (row, links) in try editing.links(from: near) { try editing.write(.relation(links), of: copy, in: row, &transaction) }

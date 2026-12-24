@@ -5,8 +5,8 @@ public struct PropertyRecord: IdentifiedFolioRecord, RemovableFolioRecord {
 
   public static let kind = FolioKind.property
 
-  public let id: PropertyID
-  public let database: PageID
+  public internal(set) var id: PropertyID
+  public internal(set) var database: PageID
   public var name: String
   public var type: StoredChoice<PropertyType>
   public var config: PropertyConfig
@@ -47,37 +47,49 @@ public struct OptionRecord: IdentifiedFolioRecord, RemovableFolioRecord {
 
   public static let kind = FolioKind.option
 
-  public let id: OptionID
-  public let property: PropertyID
+  public internal(set) var id: OptionID
+  public internal(set) var property: PropertyID
   public var name: String
-  public var color: FolioColor
-  /// Which part of the work a status belongs to.
-  public var group: StatusGroup?
+  var keptColor: Kept<FolioColor>
+  var keptGroup: Kept<StatusGroup>
   public var rank: Rank
+
+  /// Gray for one only a newer build knows.
+  public var color: FolioColor {
+    get { keptColor.value ?? .gray }
+    set { keptColor.value = newValue }
+  }
+
+  /// Which part of the work a status belongs to.
+  public var group: StatusGroup? {
+    get { keptGroup.value }
+    set { keptGroup.value = newValue }
+  }
 
   public init(id: OptionID, property: PropertyID, name: String, color: FolioColor = .gray, group: StatusGroup? = nil, rank: Rank) {
     self.id = id
     self.property = property
     self.name = name
-    self.color = color
-    self.group = group
+    keptColor = Kept(color)
+    keptGroup = Kept(group)
     self.rank = rank
   }
 
   public init(id: OptionID, reading reader: FolioMemberReader<OptionField>) throws(FolioUnreadable) {
-    let color: String? = try reader.optional(.color)
-    let group: String? = try reader.optional(.group)
-    self.init(
-      id: id, property: try reader.required(.property), name: try reader.optional(.name) ?? "", color: color.flatMap(FolioColor.init(rawValue:)) ?? .gray,
-      group: group.flatMap(StatusGroup.init(rawValue:)), rank: try reader.required(.rank))
+    self.id = id
+    property = try reader.required(.property)
+    name = try reader.optional(.name) ?? ""
+    keptColor = reader.kept(.color)
+    keptGroup = reader.kept(.group)
+    rank = try reader.required(.rank)
   }
 
   public var members: FolioMembers<OptionField> {
     var members = FolioMembers<OptionField>()
     members.put(.property, property)
     members.put(.name, name)
-    members.put(.color, color.rawValue)
-    members.put(.group, group?.rawValue)
+    members.put(.color, keptColor)
+    members.put(.group, keptGroup)
     members.put(.rank, rank)
     return members
   }
@@ -116,8 +128,8 @@ public struct ViewRecord: IdentifiedFolioRecord, RemovableFolioRecord {
 
   public static let kind = FolioKind.view
 
-  public let id: ViewID
-  public let database: PageID
+  public internal(set) var id: ViewID
+  public internal(set) var database: PageID
   public var name: String
   public var layout: StoredChoice<ViewLayout>
   public var filter: FilterNode?

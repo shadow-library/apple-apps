@@ -52,7 +52,8 @@ public struct TemplateWrites: Sendable {
       let variant: TemplateVariant = source.variant == .database ? .database : .page
       let ids = BundleIDs(renaming: bundle) { _ in moment.newUUID() }
       let copy = TemplateEngine.copy(bundle, at: moment.millis) { ids(PageID($0)).uuid }
-      let template = try Self.record(moment.newID(), variant, ids(page), named: name ?? source.title, icon: source.icon, for: database, reads)
+      var template = try Self.record(moment.newID(), variant, ids(page), named: name ?? source.title, icon: nil, for: database, reads)
+      template.keptIcon = source.keptIcon
       return try Self.write(template, copy, at: moment, in: &transaction)
     }
   }
@@ -78,17 +79,17 @@ public struct TemplateWrites: Sendable {
     try await workspace.write { moment, transaction in
       let reads = IndexReads(transaction)
       let content = try TemplateContent.load(template, in: reads)
-      guard let variant = content.template.variant.known else { throw FolioError.templateUnsupported(template) }
+      guard content.template.variant.known != nil else { throw FolioError.templateUnsupported(template) }
       let root: PageID = moment.newID()
       let copy = TemplateEngine.copy(content.bundle, at: moment.millis) { $0 == content.template.root.uuid ? root.uuid : moment.newUUID() }
-      let original = content.template
-      var recurrence = original.recurrence
-      recurrence?.isPaused = true
-      let siblings = try reads.records(TemplateRecord.self, owner: original.indexOwner)
+      let siblings = try reads.records(TemplateRecord.self, owner: content.template.indexOwner)
       let plan = RankPlan(inserting: 1, at: (siblings.firstIndex { $0.id == template } ?? siblings.count) + 1, in: siblings.map { ($0.id, $0.rank) })
-      let record = TemplateRecord(
-        id: moment.newID(), variant: variant, root: root, database: original.database, name: TemplateFiller.line(name), icon: original.icon, summary: original.summary,
-        form: original.form, recurrence: recurrence, destination: original.destination, rank: plan.inserted[0])
+      var record = content.template
+      record.id = moment.newID()
+      record.root = root
+      record.name = TemplateFiller.line(name)
+      record.recurrence?.isPaused = true
+      record.rank = plan.inserted[0]
       for (id, rank) in plan.shifted { try TemplateRecord.edit(id, in: &transaction) { $0.rank = rank } }
       return try Self.write(record, copy, at: moment, in: &transaction)
     }
@@ -105,7 +106,8 @@ public struct TemplateWrites: Sendable {
     }
   }
 
-  public func setIcon(_ icon: PageIcon?, of template: TemplateID) async throws(FolioError) { try await edit(template) { $0.icon = icon } }
+  /// Takes the place of whatever is there, one only a newer build knows included.
+  public func setIcon(_ icon: PageIcon?, of template: TemplateID) async throws(FolioError) { try await edit(template) { $0.keptIcon = Kept(icon) } }
   public func setSummary(_ summary: String, of template: TemplateID) async throws(FolioError) { try await edit(template) { $0.summary = summary } }
 
   /// Sets the questions. A template that repeats needs a default for each one that has to be answered.

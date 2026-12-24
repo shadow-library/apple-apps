@@ -135,7 +135,7 @@ public struct SettingsRecord: KeyedFolioRecord {
   public static let trashDayChoices = [7, 30, 90, 0]
 
   public var name: String
-  public var icon: PageIcon?
+  var keptIcon: Kept<PageIcon>
   /// ISO weekday, 1 for Monday; nil follows the device.
   public var weekStart: Int?
   /// How long the trash keeps a page; 0 keeps it until the owner empties it.
@@ -144,9 +144,17 @@ public struct SettingsRecord: KeyedFolioRecord {
   /// The template Quick Note uses.
   public var quickNoteTemplate: TemplateID?
 
+  /// Nil for one of a kind only a newer build knows, which stays until another is set.
+  public var icon: PageIcon? {
+    get { keptIcon.value }
+    set { keptIcon.value = newValue }
+  }
+
+  public var hasUnknownIcon: Bool { keptIcon.isUnknown }
+
   public init(name: String = "", icon: PageIcon? = nil, weekStart: Int? = nil, trashDays: Int = 30, starterAdded: Bool = false, quickNoteTemplate: TemplateID? = nil) {
     self.name = name
-    self.icon = icon
+    keptIcon = Kept(icon)
     self.weekStart = weekStart.flatMap { (1...7).contains($0) ? $0 : nil }
     self.trashDays = max(trashDays, 0)
     self.starterAdded = starterAdded
@@ -155,8 +163,9 @@ public struct SettingsRecord: KeyedFolioRecord {
 
   public init(key: FolioKey, reading reader: FolioMemberReader<SettingsField>) throws(FolioUnreadable) {
     self.init(
-      name: try reader.optional(.name) ?? "", icon: try reader.optional(.icon), weekStart: try reader.optional(.weekStart), trashDays: try reader.optional(.trashDays) ?? 30,
+      name: try reader.optional(.name) ?? "", weekStart: try reader.optional(.weekStart), trashDays: try reader.optional(.trashDays) ?? 30,
       starterAdded: try reader.optional(.starterAdded) ?? false, quickNoteTemplate: try reader.optional(.quickNoteTemplate))
+    keptIcon = reader.kept(.icon)
   }
 
   public var key: FolioKey { .settings }
@@ -164,7 +173,7 @@ public struct SettingsRecord: KeyedFolioRecord {
   public var members: FolioMembers<SettingsField> {
     var members = FolioMembers<SettingsField>()
     members.put(.name, name.isEmpty ? nil : name)
-    members.put(.icon, icon)
+    members.put(.icon, keptIcon)
     members.put(.weekStart, weekStart)
     members.put(.trashDays, trashDays == 30 ? nil : trashDays)
     members.put(.starterAdded, starterAdded ? true : nil)

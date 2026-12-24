@@ -13,19 +13,27 @@ public struct TemplateRecord: IdentifiedFolioRecord, RemovableFolioRecord {
 
   public static let kind = FolioKind.template
 
-  public let id: TemplateID
+  public internal(set) var id: TemplateID
   public let variant: StoredChoice<TemplateVariant>
-  public let root: PageID
+  public internal(set) var root: PageID
   /// The database whose new rows it makes; nil for a template offered everywhere.
   public var database: PageID?
   public var name: String
-  public var icon: PageIcon?
+  var keptIcon: Kept<PageIcon>
   public var summary: String
   public var form: [FormField]
   public var recurrence: RecurrenceRule?
   /// Where a page it makes by itself goes; nil is the top of the workspace.
   public var destination: PageID?
   public var rank: Rank
+
+  /// Nil for one of a kind only a newer build knows, which stays until another is set.
+  public var icon: PageIcon? {
+    get { keptIcon.value }
+    set { keptIcon.value = newValue }
+  }
+
+  public var hasUnknownIcon: Bool { keptIcon.isUnknown }
 
   public init(
     id: TemplateID, variant: TemplateVariant, root: PageID, database: PageID? = nil, name: String, icon: PageIcon? = nil, summary: String = "", form: [FormField] = [],
@@ -36,7 +44,7 @@ public struct TemplateRecord: IdentifiedFolioRecord, RemovableFolioRecord {
     self.root = root
     self.database = database
     self.name = name
-    self.icon = icon
+    keptIcon = Kept(icon)
     self.summary = summary
     self.form = form
     self.recurrence = recurrence
@@ -50,7 +58,7 @@ public struct TemplateRecord: IdentifiedFolioRecord, RemovableFolioRecord {
     root = try reader.required(.root)
     database = try reader.optional(.database)
     name = try reader.optional(.name) ?? ""
-    icon = try reader.optional(.icon)
+    keptIcon = reader.kept(.icon)
     summary = try reader.optional(.summary) ?? ""
     form = try reader.optional(.form) ?? []
     recurrence = try reader.optional(.recurrence)
@@ -64,7 +72,7 @@ public struct TemplateRecord: IdentifiedFolioRecord, RemovableFolioRecord {
     members.put(.root, root)
     members.put(.database, database)
     members.put(.name, name)
-    members.put(.icon, icon)
+    members.put(.icon, keptIcon)
     members.put(.summary, summary.isEmpty ? nil : summary)
     members.put(.form, form.isEmpty ? nil : form)
     members.put(.recurrence, recurrence)

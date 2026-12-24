@@ -58,10 +58,9 @@ extension DatabaseWrites {
       let (view, _) = try editing.view(id, transaction)
       try editing.requireUnlocked(view.database)
       let names = try editing.reads.views(of: view.database).map(\.name)
-      var copy = ViewRecord(
-        id: editing.moment.newID(), database: view.database, name: name.map(OptionList.clean) ?? (view.name.isEmpty ? "" : DatabaseNames.free(view.name, among: names)),
-        layout: .table, filter: view.filter, sorts: view.sorts, grouping: view.grouping, columns: view.columns, options: view.options, rank: .first)
-      copy.layout = view.layout
+      var copy = view
+      copy.id = editing.moment.newID()
+      copy.name = name.map(OptionList.clean) ?? (view.name.isEmpty ? "" : DatabaseNames.free(view.name, among: names))
       return try editing.addView(copy, at: .after(id), &transaction)
     }
   }
@@ -105,7 +104,7 @@ extension DatabaseWrites {
   /// Nil, like a group without conditions, shows every row.
   public func setFilter(_ filter: FilterNode?, of id: ViewID) async throws(FolioError) {
     if let filter, filter.depth > FilterNode.maximumDepth { throw FolioError(.databaseFilterTooDeep, "A filter nests at most \(FilterNode.maximumDepth) levels.") }
-    try await changeView(id) { view, _ in view.filter = filter?.conditions.isEmpty == true ? nil : filter }
+    try await changeView(id) { view, _ in view.filter = filter?.conditions.isEmpty == true && filter?.holdsUnknown == false ? nil : filter }
   }
 
   /// The first rule decides, the next ones among rows it finds equal. A field counts once.
@@ -123,7 +122,8 @@ extension DatabaseWrites {
       guard var rule = view.grouping(in: DatabaseShape(id: view.database, properties: properties, options: [:])) else { return }
       let names = groups.map(\.text)
       rule.hidden = hidden ? CellRules.unique(rule.hidden + names) : rule.hidden.filter { !names.contains($0) }
-      view.grouping = rule
+      // A rule only a newer build can follow stays, though a board falls back to another one here.
+      if view.grouping?.field.isUnknown == true { view.grouping?.hidden = rule.hidden } else { view.grouping = rule }
     }
   }
 
@@ -176,15 +176,5 @@ extension DatabaseWrites {
 
   public func setCalculation(_ function: RollupFunction?, of field: FieldKey, in id: ViewID) async throws(FolioError) {
     try await editOptions(of: id) { $0.calculations[field] = function }
-  }
-}
-
-extension FilterNode {
-  /// How many levels it nests, a condition alone being one.
-  public var depth: Int {
-    switch self {
-    case .condition: 1
-    case .all(let nodes), .any(let nodes): 1 + (nodes.map(\.depth).max() ?? 0)
-    }
   }
 }

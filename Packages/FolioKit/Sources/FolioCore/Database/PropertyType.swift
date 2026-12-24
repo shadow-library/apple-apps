@@ -30,7 +30,7 @@ public enum PropertyType: String, CaseIterable, Hashable, Sendable {
   public var hasOptions: Bool { self == .select || self == .multiSelect || self == .status }
 }
 
-public enum StatusGroup: String, CaseIterable, Hashable, Sendable {
+public enum StatusGroup: String, CaseIterable, Hashable, Sendable, StoredValue {
   case todo
   case active
   case done
@@ -43,12 +43,14 @@ public enum FieldKey: Hashable, Sendable, StoredValue {
   case edited
   case tags
   case property(PropertyID)
+  /// One only a newer build knows. No row has it here, as if its property were deleted, and a rule that names it stays as it is.
+  case unknown(JSONValue)
 
   public init?(stored: JSONValue) {
-    guard let text = stored.stringValue else { return nil }
-    self.init(text)
+    self = stored.stringValue.flatMap(Self.init) ?? .unknown(stored)
   }
 
+  /// Nil for the name of a field this build does not know.
   public init?(_ text: String) {
     switch text {
     case "title": self = .title
@@ -68,10 +70,19 @@ public enum FieldKey: Hashable, Sendable, StoredValue {
     case .edited: "edited"
     case .tags: "tags"
     case .property(let id): id.text
+    case .unknown(let json): json.stringValue ?? String(decoding: CanonicalJSON.encode(json), as: UTF8.self)
     }
   }
 
-  public var stored: JSONValue { .string(text) }
+  public var stored: JSONValue {
+    guard case .unknown(let json) = self else { return .string(text) }
+    return json
+  }
+
+  var isUnknown: Bool {
+    guard case .unknown = self else { return false }
+    return true
+  }
 }
 
 public enum NumberStyle: String, CaseIterable, Hashable, Sendable {
@@ -153,6 +164,11 @@ public struct PropertyConfig: StoredObject {
   public var rollupFunction: RollupFunction {
     get { choice("rollup_function", .showAll) }
     set { setChoice("rollup_function", newValue, default: .showAll) }
+  }
+
+  /// Whether the rollup looks up a field, or works something out, that only a newer build knows, so that it has no value here.
+  var holdsUnknownRollup: Bool {
+    rollupField?.isUnknown == true || members["rollup_function"].flatMap(StoredChoice<RollupFunction>.init(stored:)).map { $0.known == nil } ?? false
   }
 
   /// Names properties by id, as `prop("<id>")`, so that a rename never breaks it.

@@ -112,8 +112,8 @@ struct SnapshotRestorer {
   func write(_ target: PageSnapshot, over current: PageSnapshot, in transaction: inout WriteTransaction) throws(FolioError) {
     try PageRecord.edit(page, in: &transaction) { page in
       page.title = target.title
-      page.icon = target.icon
-      page.cover = target.cover
+      page.keptIcon = target.keptIcon
+      page.keptCover = target.keptCover
       page.summary = target.summary
       page.layout = target.layout
       page.touch(at: moment.millis)

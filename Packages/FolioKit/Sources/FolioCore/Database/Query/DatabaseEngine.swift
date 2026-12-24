@@ -78,6 +78,7 @@ extension DatabaseEngine {
     case .created: return .created
     case .edited: return .edited
     case .tags: return .tags
+    case .unknown: return .fixed(.unsupported)
     case .property(let id):
       guard let property = sheets[sheet].shape[id] else { return .fixed(.absentProperty) }
       switch property.type.known {
@@ -103,6 +104,7 @@ extension DatabaseEngine {
     let config = property.config
     guard let relation = config.rollupRelation else { return .fixed(.empty) }
     guard let link = sheets[sheet].shape[relation], link.type == .relation, let database = link.config.relatedDatabase else { return .fixed(.brokenRollup) }
+    guard !config.holdsUnknownRollup else { return .fixed(.unsupported) }
     let related = try number(of: database)
     let field = config.rollupField ?? .title
     if case .property(let id) = field, sheets[related].shape[id] == nil { return .fixed(.brokenRollup) }

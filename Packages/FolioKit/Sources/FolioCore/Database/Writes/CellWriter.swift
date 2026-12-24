@@ -23,7 +23,7 @@ struct CellWriter {
     let (page, shape) = try self.row(row, transaction)
     switch field {
     case .title: try setTitle(value.map { CellConversion.plainText(of: $0, options: .empty) } ?? "", of: page, &transaction)
-    case .created, .edited, .tags: throw .computedField(field)
+    case .created, .edited, .tags, .unknown: throw .computedField(field)
     case .property(let id):
       let property = try self.property(id, in: shape)
       guard property.type != .relation else { return try setLinks(value, of: property, in: row, &transaction) }
@@ -129,8 +129,7 @@ extension CellWriter {
     guard var page = try page(row, transaction), page.place.rank != rank else { return }
     patch.entries.append(RowPatch.Entry(row: row, change: .rank(before: page.place.rank, after: rank)))
     page.place.rank = rank
-    let place = page.place
-    try PageRecord.edit(row, in: &transaction) { $0.place = place }
+    try PageRecord.edit(row, in: &transaction) { $0.place.rank = rank }
     pages[row] = .some(page)
   }
 }

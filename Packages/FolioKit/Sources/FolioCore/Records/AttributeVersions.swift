@@ -112,14 +112,19 @@ extension BlockRecord {
 
   func versionedText(at place: AttributePlace?) -> VersionedText { VersionedText(place: place, text: text(at: place), version: versions[place]) }
 
-  /// The block's own text and every other one somebody changed since the block was made.
+  /// The block's own text and every other one somebody changed since the block was made. One this build cannot read is left to the devices that can: here it would
+  /// pass for an emptied one.
   var versionedTexts: [VersionedText] {
-    (text == nil ? [] : [versionedText(at: nil)]) + attributeVersions.places.map { versionedText(at: $0) }
+    let places = attributeVersions.places.filter { place in attributes.json(at: place).map { RichText(stored: $0) != nil } ?? true }
+    return (text == nil ? [] : [versionedText(at: nil)]) + places.map { versionedText(at: $0) }
   }
 
   mutating func setText(_ text: RichText, at place: AttributePlace?, version: TextVersion) {
     guard let place else {
-      self.text = BlockText(text, version: version)
+      var changed = self.text ?? BlockText(text)
+      changed.text = text
+      changed.version = version
+      self.text = changed
       return
     }
     attributes.setText(text, at: place)

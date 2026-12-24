@@ -176,10 +176,12 @@ extension FilterNode {
     switch self {
     case .all(let nodes): return .all(nodes.map { $0.replacing(tag, with: other) })
     case .any(let nodes): return .any(nodes.map { $0.replacing(tag, with: other) })
-    case .condition(let condition):
+    case .unknown(let json): return .unknown(json.mappingStrings { $0 == tag.text ? other.text : $0 })
+    case .condition(var condition):
       guard case .tags(let tags) = condition.operand, tags.contains(tag) else { return self }
       var seen = Set<TagID>()
-      return .condition(FilterCondition(condition.field, condition.comparison, .tags(tags.map { $0 == tag ? other : $0 }.filter { seen.insert($0).inserted })))
+      condition.operand = .tags(tags.map { $0 == tag ? other : $0 }.filter { seen.insert($0).inserted })
+      return .condition(condition)
     }
   }
 }

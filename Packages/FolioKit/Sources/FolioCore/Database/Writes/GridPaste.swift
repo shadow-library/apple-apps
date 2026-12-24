@@ -76,7 +76,7 @@ extension DatabaseWrites {
       let columns = target.fields.map { field in
         switch field {
         case .title, .tags: true
-        case .created, .edited: false
+        case .created, .edited, .unknown: false
         case .property(let id): shape[id]?.type.known?.isComputed == false
         }
       }

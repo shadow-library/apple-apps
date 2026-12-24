@@ -84,7 +84,36 @@ extension ViewOptions {
   }
 }
 
+/// What a view can say in a way that only a newer build knows.
+public enum ViewPart: CaseIterable, Hashable, Sendable {
+  case filter
+  case sorts
+  case grouping
+  case columns
+  /// Where a calendar or a timeline puts a row.
+  case dates
+  case calculations
+  /// Its icon, the size and the picture of its cards, or the scale of a timeline.
+  case appearance
+}
+
 extension ViewRecord {
+  /// The parts that hold something this build does not know. It is left out of what the view shows, and stays in the view however the rest is changed.
+  public var unknownParts: Set<ViewPart> {
+    Set(
+      ViewPart.allCases.filter { part in
+        switch part {
+        case .filter: filter?.holdsUnknown == true
+        case .sorts: sorts.contains(where: \.field.isUnknown)
+        case .grouping: grouping.map { $0.field.isUnknown || $0.unread("by") != nil } ?? false
+        case .columns: columns.contains(where: \.field.isUnknown)
+        case .dates: [options.dateField, options.endField].contains { $0?.isUnknown == true }
+        case .calculations: options.holdsUnknownCalculations
+        case .appearance: options.holdsUnknownAppearance
+        }
+      })
+  }
+
   /// Stands in for the views of a database that has none, which two devices deleting one each can leave. Saving it makes it real, under the same id everywhere.
   static func fallback(of database: PageID) -> ViewRecord {
     ViewRecord(id: ViewID(derivedID("\(FolioCore.identifier).default-view", database.text)), database: database, name: "", layout: .table, rank: .first)
@@ -111,10 +140,10 @@ extension ViewRecord {
     func add(_ key: FieldKey, visible: Bool, width: Int?) {
       guard seen.insert(key).inserted else { return }
       let width = width.map { min(max($0, ViewDefaults.widths.lowerBound), ViewDefaults.widths.upperBound) }
-      if case .property(let id) = key {
-        if let property = byID[id] { fields.append(DatabaseField(property, isVisible: visible, width: width)) }
-      } else {
-        fields.append(DatabaseField(key, isVisible: visible || key == .title, width: width))
+      switch key {
+      case .property(let id): if let property = byID[id] { fields.append(DatabaseField(property, isVisible: visible, width: width)) }
+      case .title, .created, .edited, .tags: fields.append(DatabaseField(key, isVisible: visible || key == .title, width: width))
+      case .unknown: break
       }
     }
     if !columns.contains(where: { $0.field == .title }) { add(.title, visible: true, width: nil) }

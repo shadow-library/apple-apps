@@ -19,11 +19,15 @@ public struct WorkspaceSettings: Sendable {
     try await workspace.write { _, transaction in
       var settings = try SettingsRecord.read(.settings, in: transaction).entry?.record ?? SettingsRecord()
       change(&settings)
-      let settled = SettingsRecord(
-        name: PageTitle.oneLine(settings.name).trimmingCharacters(in: .whitespaces), icon: settings.icon, weekStart: settings.weekStart, trashDays: settings.trashDays,
+      var settled = SettingsRecord(
+        name: PageTitle.oneLine(settings.name).trimmingCharacters(in: .whitespaces), weekStart: settings.weekStart, trashDays: settings.trashDays,
         starterAdded: settings.starterAdded, quickNoteTemplate: settings.quickNoteTemplate)
+      settled.keptIcon = settings.keptIcon
       try settled.save(in: &transaction)
       return settled
     }
   }
+
+  /// Takes the place of whatever is there, one only a newer build knows included, which `update` leaves alone when it sets none.
+  public func setIcon(_ icon: PageIcon?) async throws(FolioError) { try await update { $0.keptIcon = Kept(icon) } }
 }

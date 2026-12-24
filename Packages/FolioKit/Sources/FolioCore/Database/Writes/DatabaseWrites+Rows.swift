@@ -108,7 +108,7 @@ extension CellWriter {
   /// Gives a row the value of a group.
   mutating func place(_ row: PageID, in group: RowGroup.Key, from source: RowGroup.Key?, _ field: FieldKey, _ transaction: inout WriteTransaction) throws(FolioError) {
     switch field {
-    case .title, .created, .edited: throw .computedField(field)
+    case .title, .created, .edited, .unknown: throw .computedField(field)
     case .tags:
       if case .tag(let old)? = source { try setTag(old, false, on: row, &transaction) }
       if case .tag(let new) = group { try setTag(new, true, on: row, &transaction) }

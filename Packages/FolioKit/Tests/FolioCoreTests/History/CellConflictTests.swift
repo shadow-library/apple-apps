@@ -127,6 +127,20 @@ struct CellConflictTests {
     #expect(try await shared.texts([shared.cell("a"), shared.cell("b")]) == ["", "snow"])
   }
 
+  @Test func shouldLeaveALostCellItCannotReadToNewerVersions() async throws {
+    let shared = try await SharedTable(3)
+    let chart: JSONValue = ["cells": ["a": ["chart": [1, 2]], "b": ["rain"]], "versions": ["cells": ["a": ["newer": 1]]]]
+    try await shared.desks[0].workspace.store.write { transaction in _ = try transaction.set(shared.row.id.ref, ["attributes": chart]) }
+    try await shared.desks[0].send(to: shared.desks[1])
+    try await shared.write("snow", at: shared.cell("b"), on: 2, after: 10)
+    try await shared.desks[2].send(to: shared.desks[1])
+    let before = try await shared.stored(shared.row.id, on: 1)
+    #expect(try await ConflictKeeper(shared.desks[1].workspace).keep() == 0)
+    // An empty text under the version of the chart would take it away from the device that can put it back.
+    #expect(try await shared.stored(shared.row.id, on: 1) == before)
+    #expect(try await shared.texts([shared.cell("a"), shared.cell("b")], on: 1) == ["Monday", "snow"])
+  }
+
   @Test(arguments: ConflictChoice.allCases)
   func shouldAskAboutACellTwoDevicesChanged(_ choice: ConflictChoice) async throws {
     let shared = try await SharedTable(3)

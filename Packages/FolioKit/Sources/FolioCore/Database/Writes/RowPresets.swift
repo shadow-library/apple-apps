@@ -46,24 +46,30 @@ struct RowPresets {
     }
   }
 
-  /// Whether the row passes now, with whatever had to be set for it.
-  private mutating func meet(_ node: FilterNode) -> Bool {
+  /// Whether the row passes now, with whatever had to be set for it. Nil for what the filter leaves out, which says nothing about the row.
+  private mutating func meet(_ node: FilterNode) -> Bool? {
     switch node {
-    case .all(let nodes): return nodes.reduce(true) { meet($1) && $0 }
+    case .all(let nodes):
+      var passes: Bool?
+      for node in nodes { if let isMet = meet(node) { passes = isMet && passes ?? true } }
+      return passes
     case .any(let nodes):
+      var isAsked = false
       for node in nodes {
         var tried = self
-        if tried.meet(node) {
-          self = tried
-          return true
-        }
+        guard let isMet = tried.meet(node) else { continue }
+        isAsked = true
+        guard isMet else { continue }
+        self = tried
+        return true
       }
-      return nodes.isEmpty
+      return isAsked ? false : nil
     case .condition(let condition): return meet(condition)
+    case .unknown: return nil
     }
   }
 
-  private mutating func meet(_ condition: FilterCondition) -> Bool {
+  private mutating func meet(_ condition: FilterCondition) -> Bool? {
     let type: PropertyType?
     let valueShape: ValueShape
     switch condition.field {
@@ -71,11 +77,11 @@ struct RowPresets {
     case .tags: (type, valueShape) = (nil, .tags)
     case .created, .edited: (type, valueShape) = (nil, .date)
     case .property(let id):
-      // A condition on a property that is gone is not asked.
-      guard let property = shape[id] else { return true }
+      guard let property = shape[id] else { return nil }
       (type, valueShape) = (property.type.known, property.type.known?.shape ?? .unknown)
+    case .unknown: return nil
     }
-    guard let test = PreparedFilter.test(condition.comparison, condition.operand, on: valueShape, context, names) else { return true }
+    guard let test = PreparedFilter.test(condition.comparison, condition.operand, on: valueShape, context, names) else { return nil }
     if test(value(of: condition.field, type)) { return true }
     switch condition.field {
     case .tags:
@@ -89,7 +95,7 @@ struct RowPresets {
       cells[id] = candidate
       starts.remove(id)
       return true
-    case .title, .created, .edited: return false
+    case .title, .created, .edited, .unknown: return false
     }
   }
 
@@ -99,6 +105,7 @@ struct RowPresets {
     case .tags: tags.isEmpty ? .empty : .tags(tags)
     case .created, .edited: .date(DateValue(context.today, minute: context.minute))
     case .property(let id): type.map { CellConversion.value(of: cells[id], as: $0, options: shape.options(of: id)) } ?? .empty
+    case .unknown: .unsupported
     }
   }
 
@@ -138,8 +145,16 @@ extension ViewRecord {
   /// What the view's rows are grouped by: its own rule while the field is there, else what a board falls back to.
   func grouping(in shape: DatabaseShape) -> GroupingRule? {
     if let grouping {
-      guard case .property(let id) = grouping.field, shape[id] == nil else { return grouping }
+      let isThere =
+        switch grouping.field {
+        case .title, .created, .edited, .tags: true
+        case .property(let id): shape[id] != nil
+        case .unknown: false
+        }
+      if isThere { return grouping }
     }
-    return layout == .board ? ViewDefaults.grouping(shape.properties) : nil
+    guard layout == .board, var fallback = ViewDefaults.grouping(shape.properties) else { return nil }
+    if let grouping, grouping.field.isUnknown { fallback.hidden = grouping.hidden }
+    return fallback
   }
 }

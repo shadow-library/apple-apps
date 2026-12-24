@@ -11,18 +11,21 @@ public enum FormFieldType: String, CaseIterable, Hashable, Sendable {
 }
 
 /// One question a template asks before it makes a page. Its answer fills `{{key}}` and decides conditional sections.
-public struct FormField: Hashable, Sendable, StoredValue, Identifiable {
+public struct FormField: OpenObject, Identifiable {
   /// The name `{{…}}` uses: letters, digits and underscores.
   public var key: String
   public var label: String
+  /// Text for a question of a type this build does not know, which `unknownType` names and which stays until another type is set.
   public var type: FormFieldType
   public var help: String
   public var isRequired: Bool
   public var choices: [String]
   /// Text, which may hold variables of its own, such as `{{today}}`.
   public var defaultText: String
+  var rest = StoredRest()
 
   public var id: String { key }
+  public var unknownType: String? { unread("type")?.stringValue }
 
   public init(key: String, label: String, type: FormFieldType = .text, help: String = "", required: Bool = false, choices: [String] = [], defaultText: String = "") {
     self.key = key
@@ -34,20 +37,21 @@ public struct FormField: Hashable, Sendable, StoredValue, Identifiable {
     self.defaultText = defaultText
   }
 
-  public init?(stored: JSONValue) {
-    guard let key = stored["key"]?.stringValue, let type = stored["type"]?.stringValue.flatMap(FormFieldType.init(rawValue:)) else { return nil }
+  init?(members: [String: JSONValue]) {
+    guard let key = members["key"]?.stringValue else { return nil }
     self.init(
-      key: key, label: stored["label"]?.stringValue ?? key, type: type, help: stored["help"]?.stringValue ?? "", required: stored["required"]?.boolValue ?? false,
-      choices: stored["choices"].flatMap([String].init(stored:)) ?? [], defaultText: stored["default"]?.stringValue ?? "")
+      key: key, label: members["label"]?.stringValue ?? key, type: members["type"]?.stringValue.flatMap(FormFieldType.init(rawValue:)) ?? .text,
+      help: members["help"]?.stringValue ?? "", required: members["required"]?.boolValue ?? false, choices: members["choices"].flatMap([String].init(stored:)) ?? [],
+      defaultText: members["default"]?.stringValue ?? "")
   }
 
-  public var stored: JSONValue {
+  var members: [String: JSONValue] {
     var members: [String: JSONValue] = ["key": .string(key), "label": .string(label), "type": .string(type.rawValue)]
     if !help.isEmpty { members["help"] = .string(help) }
     if isRequired { members["required"] = .bool(true) }
     if !choices.isEmpty { members["choices"] = choices.stored }
     if !defaultText.isEmpty { members["default"] = .string(defaultText) }
-    return .object(members)
+    return members
   }
 }
 
@@ -60,10 +64,11 @@ public enum ConditionOperator: String, CaseIterable, Hashable, Sendable {
 }
 
 /// When a conditional section of a template stays.
-public struct TemplateCondition: Hashable, Sendable, StoredValue {
+public struct TemplateCondition: OpenObject {
   public var key: String
   public var comparison: ConditionOperator
   public var value: String
+  var rest = StoredRest()
 
   public init(key: String, _ comparison: ConditionOperator, _ value: String = "") {
     self.key = key
@@ -71,12 +76,12 @@ public struct TemplateCondition: Hashable, Sendable, StoredValue {
     self.value = value
   }
 
-  public init?(stored: JSONValue) {
-    guard let key = stored["key"]?.stringValue, let comparison = stored["is"]?.stringValue.flatMap(ConditionOperator.init(rawValue:)) else { return nil }
-    self.init(key: key, comparison, stored["value"]?.stringValue ?? "")
+  init?(members: [String: JSONValue]) {
+    guard let key = members["key"]?.stringValue, let comparison = members["is"]?.stringValue.flatMap(ConditionOperator.init(rawValue:)) else { return nil }
+    self.init(key: key, comparison, members["value"]?.stringValue ?? "")
   }
 
-  public var stored: JSONValue { .object(["key": .string(key), "is": .string(comparison.rawValue), "value": .string(value)]) }
+  var members: [String: JSONValue] { ["key": .string(key), "is": .string(comparison.rawValue), "value": .string(value)] }
 }
 
 public enum RecurrenceFrequency: String, CaseIterable, Hashable, Sendable {
@@ -87,9 +92,10 @@ public enum RecurrenceFrequency: String, CaseIterable, Hashable, Sendable {
 }
 
 /// The days a template makes a page on by itself. Each page's id derives from the template and the day, so two devices never make it twice.
-public struct RecurrenceRule: Hashable, Sendable, StoredValue {
+public struct RecurrenceRule: OpenObject {
   public static let intervals = 1...366
 
+  /// Daily for one this build does not know, which `unknownFrequency` names and which stays until another is set. Such a rule is due on no day here.
   public var frequency: RecurrenceFrequency
   public var interval: Int
   /// ISO weekdays, 1 for Monday, for a weekly rule; empty takes the first day's.
@@ -97,6 +103,9 @@ public struct RecurrenceRule: Hashable, Sendable, StoredValue {
   public var start: CivilDate
   public var end: CivilDate?
   public var isPaused: Bool
+  var rest = StoredRest()
+
+  public var unknownFrequency: String? { unread("frequency")?.stringValue }
 
   public init(_ frequency: RecurrenceFrequency, every interval: Int = 1, weekdays: [Int] = [], start: CivilDate, end: CivilDate? = nil, isPaused: Bool = false) {
     self.frequency = frequency
@@ -107,20 +116,19 @@ public struct RecurrenceRule: Hashable, Sendable, StoredValue {
     self.isPaused = isPaused
   }
 
-  public init?(stored: JSONValue) {
-    guard let frequency = stored["frequency"]?.stringValue.flatMap(RecurrenceFrequency.init(rawValue:)), let start = stored["start"].flatMap(CivilDate.init(stored:)) else {
-      return nil
-    }
+  init?(members: [String: JSONValue]) {
+    guard let frequency = members["frequency"]?.stringValue, let start = members["start"].flatMap(CivilDate.init(stored:)) else { return nil }
     self.init(
-      frequency, every: stored["interval"].flatMap(Int.init(stored:)) ?? 1, weekdays: stored["weekdays"].flatMap([Int].init(stored:)) ?? [], start: start,
-      end: stored["end"].flatMap(CivilDate.init(stored:)), isPaused: stored["paused"]?.boolValue ?? false)
+      RecurrenceFrequency(rawValue: frequency) ?? .daily, every: members["interval"].flatMap(Int.init(stored:)) ?? 1,
+      weekdays: members["weekdays"].flatMap([Int].init(stored:)) ?? [], start: start, end: members["end"].flatMap(CivilDate.init(stored:)),
+      isPaused: members["paused"]?.boolValue ?? false)
   }
 
-  public var stored: JSONValue {
+  var members: [String: JSONValue] {
     var members: [String: JSONValue] = ["frequency": .string(frequency.rawValue), "interval": interval.stored, "start": start.stored]
     if !weekdays.isEmpty { members["weekdays"] = weekdays.stored }
     members["end"] = end?.stored
     if isPaused { members["paused"] = .bool(true) }
-    return .object(members)
+    return members
   }
 }
