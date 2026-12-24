@@ -46,9 +46,16 @@ enum PDFPrinter {
       }
       return controller.present(animated: true, completionHandler: ended)
     #else
+      guard let document = PDFDocument(url: url) else { return false }
       let info = NSPrintInfo.shared.copy() as? NSPrintInfo ?? NSPrintInfo()
       info.orientation = isLandscape ? .landscape : .portrait
-      guard let document = PDFDocument(url: url), let operation = document.printOperation(for: info, scalingMode: .pageScaleDownToFit, autoRotate: true) else { return false }
+      if let sheet = document.page(at: 0)?.bounds(for: .mediaBox).size { info.paperSize = sheet }
+      // The sheets have margins of their own, and further ones would make everything smaller.
+      info.topMargin = 0
+      info.bottomMargin = 0
+      info.leftMargin = 0
+      info.rightMargin = 0
+      guard let operation = document.printOperation(for: info, scalingMode: .pageScaleDownToFit, autoRotate: true) else { return false }
       operation.jobTitle = title
       operation.showsPrintPanel = true
       operation.showsProgressPanel = true

@@ -10,16 +10,30 @@ nonisolated extension PrintComposer {
     guard !table.columns.isEmpty else { return captioned(SolidPiece(marks: [], height: 0), table.caption, in: room, type) }
     let padding = CGSize(width: type.size * 0.5, height: type.size * 0.36)
     let wishes = table.columns.indices.map { wish(of: $0, in: table, type) + padding.width * 2 }
-    let scale = PrintColumnWidths.scale(wishes, enough: type.size * 6, in: room.width)
-    let widths = PrintColumnWidths.fitting(wishes, isOpen: table.columns.map { $0.width == nil }, in: room.width)
+    let enough = type.size * 6
+    let scale = PrintColumnWidths.scale(wishes, enough: enough, in: room.width)
     let isRight = table.header.map { isRightToLeft($0.map(\.plain).joined()) } ?? table.rows.first.map { isRightToLeft($0.map(\.plain).joined()) } ?? isMirrored
-    var x = isRight ? room.x + room.width : room.x
-    let columns = widths.map { width in
-      if isRight { x -= width }
-      defer { if !isRight { x += width } }
-      return PrintGrid.Column(x: x, width: width)
+    var stack = StackPiece()
+    let bands = PrintColumnWidths.bands(wishes, enough: enough, in: room.width)
+    for (index, band) in bands.enumerated() {
+      let isLast = index == bands.count - 1
+      let widths = PrintColumnWidths.fitting(band.map { wishes[$0] }, isOpen: band.map { table.columns[$0].width == nil }, in: room.width)
+      var x = isRight ? room.x + room.width : room.x
+      let columns = zip(band, widths).map { column, width in
+        if isRight { x -= width }
+        defer { if !isRight { x += width } }
+        return PrintGrid.Column(index: column, x: x, width: width)
+      }
+      let grid = PrintGrid(columns: columns, padding: padding, hasHeaderColumn: table.hasHeaderColumn)
+      stack.add(piece(of: table, in: grid, type, scale: scale), gap: type.size, holds: isLast && (table.note != nil || !table.caption.isEmpty))
     }
-    let grid = PrintGrid(columns: columns, padding: padding, hasHeaderColumn: table.hasHeaderColumn)
+    if let note = table.note { stack.add(text(note, type.caption, in: room), gap: 4, holds: !table.caption.isEmpty) }
+    if !table.caption.isEmpty { stack.add(text(table.caption, type.caption, in: room), gap: 4) }
+    return stack
+  }
+
+  /// The rows of a table with the columns that the grid has.
+  private func piece(of table: PrintTable, in grid: PrintGrid, _ type: PrintType, scale: CGFloat) -> TablePiece {
     let header = table.header.map { row($0, of: table, in: grid, type, scale: scale, isHeader: true) }
     var rows: [PrintRow] = []
     // A document that nobody waits for any longer is thrown away.
@@ -27,18 +41,15 @@ nonisolated extension PrintComposer {
     // A heading that fills half a sheet stands once, as the first row.
     let isRepeated = header.map { $0.height < size.height * 0.35 } ?? false
     if !isRepeated, let header { rows.insert(header, at: 0) }
-    var stack = StackPiece()
-    stack.add(TablePiece(grid: grid, header: isRepeated ? header : nil, rows: rows[...]), holds: table.note != nil || !table.caption.isEmpty)
-    if let note = table.note { stack.add(text(note, type.caption, in: room), gap: 4, holds: !table.caption.isEmpty) }
-    if !table.caption.isEmpty { stack.add(text(table.caption, type.caption, in: room), gap: 4) }
-    return stack
+    return TablePiece(grid: grid, header: isRepeated ? header : nil, rows: rows[...])
   }
 
   private func row(_ cells: [PrintText], of table: PrintTable, in grid: PrintGrid, _ type: PrintType, scale: CGFloat, isHeader: Bool) -> PrintRow {
-    let pieces: [TextPiece?] = zip(cells.indices, grid.columns).map { index, column in
-      guard !cells[index].isEmpty else { return nil }
-      let look = type.cell(isHeader: isHeader || (table.hasHeaderColumn && index == 0), isNumber: table.columns[index].isNumber, scale: scale)
-      return text(cells[index], look, in: Room(x: column.x + grid.padding.width, width: max(column.width - grid.padding.width * 2, 1)))
+    let pieces: [TextPiece?] = grid.columns.map { column in
+      guard cells.indices.contains(column.index), !cells[column.index].isEmpty else { return nil }
+      let isNamed = isHeader || (table.hasHeaderColumn && column.index == 0)
+      let look = type.cell(isHeader: isNamed, isNumber: table.columns[column.index].isNumber, scale: scale)
+      return text(cells[column.index], look, in: Room(x: column.x + grid.padding.width, width: max(column.width - grid.padding.width * 2, 1)))
     }
     return PrintRow(pieces, padding: grid.padding.height, least: type.cell(isHeader: false, isNumber: false, scale: scale).face.size * 1.2)
   }
