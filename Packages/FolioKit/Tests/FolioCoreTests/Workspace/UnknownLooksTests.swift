@@ -18,7 +18,7 @@ struct UnknownLooksTests {
     try await desk.workspace.write { _, transaction in _ = try transaction.set(page.ref, [field.rawValue: stored]) }
     #expect(try await desk.outline() == ["Page"])
     let record = try #require(try await desk.page(page))
-    #expect(field == .icon ? record.icon == .unsupported(stored) : record.cover == .unsupported(stored))
+    #expect(field == .icon ? record.icon == nil && record.hasUnknownIcon : record.cover == nil && record.hasUnknownCover)
 
     try await desk.pages.rename(page, to: "Renamed")
     let copy = try await desk.pages.duplicate(page, suffix: " copy")
@@ -40,7 +40,7 @@ struct UnknownLooksTests {
       _ = try transaction.set(FolioKey.settings.ref, [SettingsField.icon.rawValue: Self.icon])
     }
     let settings = try await desk.workspace.read { try $0.settings() }
-    #expect(settings.name == "Notes" && settings.trashDays == 0 && settings.icon == .unsupported(Self.icon))
+    #expect(settings.name == "Notes" && settings.trashDays == 0 && settings.icon == nil && settings.hasUnknownIcon)
     try await desk.pages.trash([page])
     desk.advance(by: 90 * 86_400)
     #expect(try await desk.pages.expireTrash(by: .trusted).pages == 0)

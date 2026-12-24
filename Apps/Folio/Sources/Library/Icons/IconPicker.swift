@@ -23,7 +23,7 @@ private struct IconPickerPanel: View {
     init(of icon: PageIcon?) {
       self =
         switch icon {
-        case .emoji, .unsupported, nil: .emoji
+        case .emoji, nil: .emoji
         case .symbol: .symbol
         case .image: .picture
         }
@@ -244,7 +244,7 @@ private struct IconPickerPanel: View {
     switch icon {
     case .emoji(let text): text
     case .symbol(let name, _): SymbolCatalog.label(of: name)
-    case .image, .unsupported: ""
+    case .image: ""
     }
   }
 

@@ -337,13 +337,14 @@ private struct ExportJob: Sendable {
   private func reportDetails(of page: ExportPage, _ medium: ExportReach.Medium, _ report: inout ExportReport) {
     let record = page.record
     switch record.icon {
-    case .symbol, .unsupported: report.add(.icons, on: record.id)
+    case .symbol: report.add(.icons, on: record.id)
     case .image: if medium == .markdown { report.add(.icons, on: record.id) }
-    case .emoji, nil: break
+    case .emoji: break
+    case nil: if record.hasUnknownIcon { report.add(.icons, on: record.id) }
     }
-    var hasMore = record.layout.font != .sans || record.layout.isFullWidth || record.layout.usesSmallText
+    var hasMore = record.layout.font != .sans || record.layout.isFullWidth || record.layout.usesSmallText || record.hasUnknownCover
     switch record.cover {
-    case .color, .unsupported: hasMore = true
+    case .color: hasMore = true
     case .image: if medium == .markdown { hasMore = true }
     case nil: break
     }
