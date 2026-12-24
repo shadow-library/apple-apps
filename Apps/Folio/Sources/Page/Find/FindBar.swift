@@ -47,7 +47,7 @@ struct FindBar: View {
     .padding(.horizontal, Spacing.space4)
     .padding(.vertical, Spacing.space2)
     .frame(maxWidth: .infinity)
-    .onChange(of: find.focusRequests, initial: true) { focus = .words }
+    .task(id: find.focusRequests) { focus = .words }
     .onKeyPress(.escape) {
       find.close()
       return .handled

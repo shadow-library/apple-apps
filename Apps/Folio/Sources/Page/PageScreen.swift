@@ -96,8 +96,8 @@ private struct LoadedPage: View {
 
   var body: some View {
     screen
-      .navigationTitle(Text(verbatim: PageTitle.shown(model.title.text)))
-      .toolbar { PageToolbar(model: model, contents: contents, isOutlineShown: outline, isInfoShown: $isInfoShown) }
+      .modifier(WindowTitle(title: model.title))
+      .toolbar { PageToolbar(model: model, contents: contents, isCompact: isCompact, isOutlineShown: outline, isInfoShown: $isInfoShown) }
       .modifier(CoverPickers(model: model))
       .focusedSceneValue(\.folioPage, pageCommands)
       .focusedSceneValue(\.folioEditor, editorCommands)
@@ -158,4 +158,11 @@ private struct LoadedPage: View {
     guard isShown, header.isEditable, header.page.variant == .page, let editor = model.editor, editor.phase == .ready else { return nil }
     return model.commands.target(for: editor, in: model.view)
   }
+}
+
+/// The page's title in the window's bar, on its own so that typing it draws nothing else anew.
+private struct WindowTitle: ViewModifier {
+  let title: PageField
+
+  func body(content: Content) -> some View { content.navigationTitle(Text(verbatim: PageTitle.shown(title.text))) }
 }
