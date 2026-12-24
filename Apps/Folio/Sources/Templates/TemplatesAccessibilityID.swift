@@ -21,6 +21,8 @@ nonisolated enum TemplatesAccessibilityID {
   static let cardEarlier = "folio.templates.card.earlier"
   static let cardLater = "folio.templates.card.later"
   static let cardDelete = "folio.templates.card.delete"
+  static let cardDeleteConfirm = "folio.templates.card.delete-confirm"
+  static let cardDeleteCancel = "folio.templates.card.delete-cancel"
   static let galleryClose = "folio.templates.gallery.close"
   static let galleryConfirm = "folio.templates.gallery.confirm"
   static let galleryRepeats = "folio.templates.gallery.repeats"
@@ -151,7 +153,8 @@ nonisolated enum TemplatesAccessibilityID {
 
   static let fixed: [String] = [
     undo, toastOpen, preview, listNew, listNewPage, listNewDatabase, listNewBlock, listMore, listDeleted, listFailed, listTryAgain, listNoResults, listEmptyNew, cardUse, cardEdit,
-    cardDuplicate, cardEarlier, cardLater, cardDelete, galleryClose, galleryConfirm, galleryRepeats, repeatingAdd, repeatingCancel, deletedDone, deletedEmpty, deletedFailed,
+    cardDuplicate, cardEarlier, cardLater, cardDelete, cardDeleteConfirm, cardDeleteCancel,
+    galleryClose, galleryConfirm, galleryRepeats, repeatingAdd, repeatingCancel, deletedDone, deletedEmpty, deletedFailed,
     deletedFailure,
     deletedTryAgain, deletedConfirm, deletedCancel, pickerCancel, pickerCreate, pickerDiscard, pickerKeepEditing, pickerSearch, pickerBack, pickerNoResults,
     pickerNothingChosen, pickerFailed, pickerFailure, pickerTryAgain, pickerListTryAgain, pickerRepeats, pickerCopy, pickerSynced, pickerTitle, pickerPlace, placeCancel,

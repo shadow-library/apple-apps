@@ -11,9 +11,11 @@ final class SearchModel {
   nonisolated struct Request: Equatable {
     var text: String
     var choices: SearchChoices
+    /// The names of the tags among the choices.
+    var tags: [String]
     var today: CivilDate
 
-    var query: SearchQuery { choices.query(text, today: today, in: .current) }
+    var query: SearchQuery { choices.query(text, tags: tags, today: today, in: .current) }
   }
 
   enum Outcome: Equatable {
@@ -96,6 +98,35 @@ final class SearchModel {
     }
   }
 
+  /// What the results show of a page that its own menu can change.
+  private nonisolated struct Shown: Equatable {
+    let page: PageSummary?
+    let container: PageContainer?
+    let isFavorite: Bool
+    let isLive: Bool
+
+    init(_ id: PageID, in reads: IndexReads) throws {
+      let record = try reads.page(id)
+      page = record.map(PageSummary.init)
+      container = record?.place.container
+      isFavorite = record?.favorite != nil
+      isLive = try reads.isLive(id)
+    }
+  }
+
+  /// Calls `onChange` whenever a page that was found is renamed, moved, put in the trash or taken out of it, so that the search is asked again. What is typed in
+  /// one is left for the next search, since asking after every word would keep the results moving.
+  func followHits(in workspace: FolioWorkspace, onChange: () -> Void) async {
+    let ids = hits.map(\.id)
+    guard !ids.isEmpty else { return }
+    let shown = workspace.observe([.page]) { reads in try ids.map { try Shown($0, in: reads) } }
+    do {
+      for try await _ in shown.dropFirst() { onChange() }
+    } catch {
+      // The next search says what is wrong.
+    }
+  }
+
   /// What Return opens.
   var target: SearchTarget? { selection.flatMap { id in SearchTarget.all(in: hits).first { $0.id == id } } }
 
@@ -120,7 +151,7 @@ final class SearchModel {
     next = found.next
     more = .none
     outcome = .found
-    if !isSame { selection = nil }
+    if !isSame || target == nil { selection = nil }
   }
 
   private func clear() {

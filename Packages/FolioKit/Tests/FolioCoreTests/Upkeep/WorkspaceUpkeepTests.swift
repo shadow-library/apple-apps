@@ -44,7 +44,7 @@ struct WorkspaceUpkeepTests {
     let desk = try TestDesk()
     let upkeep = WorkspaceUpkeep(
       desk.workspace, recurring: { workspace in throw FolioError.absent(PageID(UUID()).ref) }, trash: { _ in 4 })
-    let report = await upkeep.run()
+    let report = await upkeep.run(isCaughtUp: true)
     let outcomes = Self.outcomes(report)
     #expect(outcomes == ["conflicts": .done(0), "recurring": .failed(FolioError.Code.absent.rawValue), "trash": .done(4), "versions": .done(0), "attachments": .done(0)])
     #expect(report?.count(.trash) == 4 && report?.failures.map(\.step) == [.recurring])
@@ -106,9 +106,32 @@ struct WorkspaceUpkeepTests {
     try await other.send(to: desk)
     desk.advance(by: 2 * 86_400)
     let upkeep = WorkspaceUpkeep(desk.workspace, recurring: { _ in 0 }, trash: { _ in 0 })
-    let outcomes = Self.outcomes(await upkeep.run())
+    let outcomes = Self.outcomes(await upkeep.run(isCaughtUp: true))
     #expect(outcomes == ["conflicts": .done(1), "recurring": .done(0), "trash": .done(0), "versions": .done(2), "attachments": .done(1)])
     #expect(try await desk.workspace.versions(of: page).count == 1)
+  }
+
+  @Test func shouldDeleteForGoodOnlyOnceCaughtUp() async throws {
+    let desk = try TestDesk()
+    let upkeep = WorkspaceUpkeep(desk.workspace, recurring: { _ in 0 }, trash: { _ in 1 })
+    #expect(Self.outcomes(await upkeep.run())["trash"] == nil)
+    #expect(await upkeep.run(isCaughtUp: true)?.count(.trash) == 1, "the step stayed due")
+    #expect(Self.outcomes(await upkeep.run(isCaughtUp: true))["trash"] == nil, "and is noted like any other once it ran")
+  }
+
+  @Test func shouldNotDeleteWhatAnotherDeviceRestored() async throws {
+    let (desk, other) = (try TestDesk(), try TestDesk(seed: 2))
+    let page = try await desk.addPage("Taken back")
+    try await desk.pages.trash([page])
+    try await desk.send(to: other)
+    other.advance(by: 86_400)
+    try await other.pages.restore([page])
+    desk.advance(by: 31 * 86_400)
+    let upkeep = WorkspaceUpkeep(desk.workspace, language: .english)
+    #expect(await upkeep.run()?.failures.isEmpty == true)
+    try await other.send(to: desk)
+    #expect(await upkeep.run(isCaughtUp: true)?.count(.trash) == 0)
+    #expect(try await desk.workspace.read { try $0.isLive(page) })
   }
 
   @Test func shouldLeaveAFreshFileAloneAndRunInMemory() async throws {
@@ -116,7 +139,7 @@ struct WorkspaceUpkeepTests {
     _ = try await desk.workspace.addFile(Data("just added".utf8), name: "a", type: "public.data")
     #expect(await WorkspaceUpkeep(desk.workspace, steps: [.attachments]).run()?.count(.attachments) == 0)
     let memory = FolioWorkspace(try FolioStore.openInMemory())
-    #expect(await WorkspaceUpkeep(memory, recurring: { _ in 0 }, trash: { _ in 0 }).run()?.failures.isEmpty == true)
+    #expect(await WorkspaceUpkeep(memory, recurring: { _ in 0 }, trash: { _ in 0 }).run(isCaughtUp: true)?.failures.isEmpty == true)
   }
 
   @Test func shouldMakeRecurringPagesAndForgetWhatIsGoneForGood() async throws {
@@ -132,7 +155,7 @@ struct WorkspaceUpkeepTests {
     let upkeep = WorkspaceUpkeep(desk.workspace, language: .english)
     #expect(await upkeep.run()?.count(.recurring) == 1)
     desk.advance(by: 31 * 86_400)
-    #expect(await upkeep.run()?.count(.trash) == 1)
+    #expect(await upkeep.run(isCaughtUp: true)?.count(.trash) == 1)
     #expect(try await desk.workspace.read { try $0.page(page) } == nil)
     #expect(try await FoldStore(desk.workspace).folded(on: page).isEmpty)
   }

@@ -234,7 +234,7 @@ struct FolioUITestScenarioTests {
     let upkeep = WorkspaceUpkeep(
       desk.workspace, recurring: { try await RecurringTemplates($0, language: .english).run().made.count },
       trash: { try await PageWrites($0).expireTrash().pages + TemplateWrites($0).purgeExpired() })
-    let report = try #require(await upkeep.run())
+    let report = try #require(await upkeep.run(isCaughtUp: true))
     #expect(report.failures.isEmpty)
     #expect(try await FolioScenarioFingerprint.lines(of: desk.workspace) == before)
     #expect(try await StarterContent.add(to: desk.workspace) == nil)

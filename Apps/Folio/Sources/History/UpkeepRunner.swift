@@ -21,6 +21,8 @@ final class UpkeepRunner {
 
   private(set) var status = UpkeepStatus()
   @ObservationIgnored private let workspace: FolioWorkspace
+  /// Brings in what other devices changed and says whether this one has all of it.
+  @ObservationIgnored private let catchUp: @MainActor () async -> Bool
   @ObservationIgnored private var upkeep: (language: TemplateLanguage, steps: WorkspaceUpkeep)?
   @ObservationIgnored private var running: Task<Void, Never>?
   @ObservationIgnored private var hourly: Task<Void, Never>?
@@ -28,13 +30,20 @@ final class UpkeepRunner {
   /// Another run was asked for while one was going.
   @ObservationIgnored private var isOwed = false
 
-  init(workspace: FolioWorkspace) {
+  init(workspace: FolioWorkspace, catchUp: @escaping @MainActor () async -> Bool) {
     self.workspace = workspace
+    self.catchUp = catchUp
   }
 
+  /// Keeps the texts syncs lose, from the moment the workspace opens.
   func start() {
-    guard hourly == nil else { return }
+    guard keeper == nil else { return }
     keeper = Task { [workspace] in await Self.keepConflicts(of: workspace) }
+  }
+
+  /// Begins the steps, once the launch has had its sync or failed at it: a page another device made or restored meanwhile must not be made or deleted here.
+  func beginSteps() {
+    guard keeper != nil, hourly == nil else { return }
     hourly = Task { [weak self] in
       while !Task.isCancelled {
         self?.runIfDue()
@@ -52,7 +61,7 @@ final class UpkeepRunner {
     status.isRunning = false
   }
 
-  /// Does nothing before `start` and after `stop`. A run asked for while one is going follows it, so that a day that began meanwhile is not left out.
+  /// Does nothing before `beginSteps` and after `stop`. A run asked for while one is going follows it, so that a day that began meanwhile is not left out.
   func runIfDue() {
     guard hourly != nil else { return }
     guard running == nil else {
@@ -61,8 +70,10 @@ final class UpkeepRunner {
     }
     let steps = steps()
     status.isRunning = true
-    running = Task { [weak self] in
-      let report = await steps.run()
+    running = Task { [weak self, catchUp] in
+      let isCaughtUp = await catchUp()
+      guard !Task.isCancelled else { return }
+      let report = await steps.run(isCaughtUp: isCaughtUp)
       guard !Task.isCancelled else { return }
       self?.finish(report)
     }

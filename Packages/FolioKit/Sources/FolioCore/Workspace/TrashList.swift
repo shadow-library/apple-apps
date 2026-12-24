@@ -5,6 +5,16 @@ import ShadowCore
 public struct TrashList: Sendable, Equatable {
   public static let kinds: Set<FolioKind> = [.page, .template, .settings]
 
+  /// Where restoring puts a page.
+  public enum Home: Sendable, Hashable {
+    /// Back where it was.
+    case itsPlace
+    /// At the top of the workspace, since a page it was in is in the trash too. Once that one is restored, this one goes back where it was.
+    case topWhileParentIsTrashed
+    /// At the top of the workspace, since a page it was in is gone.
+    case top
+  }
+
   public struct Item: Sendable, Hashable, Identifiable {
     public let page: PageSummary
     /// In milliseconds.
@@ -13,12 +23,13 @@ public struct TrashList: Sendable, Equatable {
     public let expiresAt: Int64?
     /// Where it was, outermost first.
     public let path: [PageSummary]
-    /// Whether it goes back there. Otherwise restoring puts it at the top of the workspace, since the page it was in is gone or in the trash too.
-    public let hasHome: Bool
+    public let home: Home
     /// How many pages and rows are inside it and go with it.
     public let insideCount: Int
 
     public var id: PageID { page.id }
+    /// Whether it goes back where it was.
+    public var hasHome: Bool { home == .itsPlace }
   }
 
   public let items: [Item]
@@ -35,7 +46,7 @@ public struct TrashList: Sendable, Equatable {
       page.trashedAt.map { trashedAt in
         Item(
           page: page.summary, trashedAt: trashedAt, expiresAt: expiry(of: page, days: days), path: ancestry.path(of: page.id).map(\.summary),
-          hasHome: ancestry.hasHome(page.id, restoring: [page.id]), insideCount: counts[page.id] ?? 0)
+          home: ancestry.home(of: page.id, restoring: [page.id]), insideCount: counts[page.id] ?? 0)
       }
     }
     return TrashList(items: items.sorted { $0.trashedAt == $1.trashedAt ? $0.id < $1.id : $0.trashedAt > $1.trashedAt })

@@ -30,11 +30,13 @@ final class FolioAppDelegate: NSObject {
     return tabs
   }
 
-  /// Runs whenever the open workspace changes: the services first, so that windows show it, then sync.
+  /// Runs whenever the open workspace changes: the services first, so that windows show it, then sync, then the upkeep that waits for it.
   func workspaceOpened() async {
     guard let workspace = vault.opened else { return await holder.close() }
     holder.open(workspace)
     await sync.launch(SyncedVault(primary: workspace.store, schemaFloor: FolioSchema.syncFloor), trustedClock: vault.trustedClock)
+    // Another workspace may have been opened in its place while this one synced.
+    if let services = holder.services, services.workspace.store === workspace.store { services.upkeep.beginSteps() }
   }
 
   private func openAndSync() async {

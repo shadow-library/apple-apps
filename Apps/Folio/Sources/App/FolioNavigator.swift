@@ -186,7 +186,7 @@ final class FolioNavigator {
     func names(_ page: PageID) -> Bool { root.page == page || path.contains { $0.page == page } }
   }
 
-  struct BlockFocus: Equatable {
+  nonisolated struct BlockFocus: Hashable, Sendable {
     let page: PageID
     let block: BlockID
   }

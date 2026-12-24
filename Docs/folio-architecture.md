@@ -38,7 +38,7 @@ Attachments are blobs of the same store (`FileReference`). A blob stays only whi
 - One user action is one `FolioWorkspace.write`. Inside a write the index shows what it held when the write began, not the body's own changes.
 - Ranks (`Rank`, `RankPlan`) order every list. Only a moved item gets a new rank, unless neighbours share one.
 - A record can arrive before the change that created it, or name something that is gone. Reads are total: they repair a loop or a missing parent the same way on every device and write nothing.
-- Trash is `trashed` on the page itself; what is inside follows. Only deleting forever purges, and a purged id can never be used again.
+- Trash is `trashed` on the page itself; what is inside follows. Only deleting forever purges, and a purged id can never be used again. What has been there past its time is purged only once this device has caught up with the others (`WorkspaceUpkeep.run(isCaughtUp:)`), since one of them may have restored it.
 - Computed values (rollups, formulas, the far side of a two-way relation, backlinks) are worked out when read and never stored.
 - A name this build does not know (`StoredChoice.unknown`, extra members of a `StoredObject`) is shown as unsupported and written back unchanged.
 - Schema version 1 is frozen in `Packages/FolioKit/Fixtures/schema/registry-v1.json`. Adding a kind or field raises `FolioSchema.version` and saves a new description beside it. New settings of a block, view, property or page layout go into their `StoredObject` and need no new version.

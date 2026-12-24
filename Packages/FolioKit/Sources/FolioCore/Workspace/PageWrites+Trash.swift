@@ -38,7 +38,7 @@ extension PageWrites {
       let ancestry = try PageAncestry(of: pages, in: reads)
       var seen = Set<PageID>()
       let found = pages.filter { seen.insert($0).inserted && ancestry.standing(of: $0).isTrashed }
-      let homeless = found.filter { !ancestry.hasHome($0, restoring: seen) }
+      let homeless = found.filter { ancestry.home(of: $0, restoring: seen) != .itsPlace }
       let plan = try PagePlacement(.workspace, in: reads).plan(homeless.count, at: .last, leavingOut: Set(homeless), in: reads)
       try PageRecord.shift(plan, in: &transaction)
       let ranks = Dictionary(uniqueKeysWithValues: zip(homeless, plan.inserted))
@@ -108,16 +108,16 @@ extension PageWrites {
 }
 
 extension PageAncestry {
-  /// Whether the place a page goes back to is there and out of the trash once the chosen pages are.
-  func hasHome(_ id: PageID, restoring chosen: Set<PageID>) -> Bool {
-    guard let parent = stubs[id]?.container.parent else { return true }
+  /// Where a page goes once the chosen pages are out of the trash.
+  func home(of id: PageID, restoring chosen: Set<PageID>) -> TrashList.Home {
+    guard let parent = stubs[id]?.container.parent else { return .itsPlace }
     var next: PageID? = parent
     while let current = next {
-      guard let stub = stubs[current] else { return false }
-      if chosen.contains(current) { return true }
-      if stub.trashedAt != nil { return false }
+      guard let stub = stubs[current] else { return .top }
+      if chosen.contains(current) { return .itsPlace }
+      if stub.trashedAt != nil { return .topWhileParentIsTrashed }
       next = self.parent(of: current)
     }
-    return true
+    return .itsPlace
   }
 }

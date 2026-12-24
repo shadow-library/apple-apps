@@ -545,6 +545,16 @@
         }
       }
     },
+    "Goes to the top of your workspace, unless you restore the page it was in first": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes to the top of your workspace, unless you restore the page it was in first"
+          }
+        }
+      }
+    },
     "Good afternoon": {
       "localizations": {
         "en": {

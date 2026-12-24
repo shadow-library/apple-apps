@@ -90,7 +90,7 @@ nonisolated enum PaletteAction: String, CaseIterable, Hashable {
 }
 
 nonisolated enum PaletteTarget: Hashable {
-  case place(FolioPlace, focus: BlockID?)
+  case place(FolioPlace, focus: FolioNavigator.BlockFocus?)
   case action(PaletteAction)
   /// One with questions is asked in the template sheet first.
   case template(TemplateID, hasForm: Bool)
@@ -163,7 +163,7 @@ nonisolated extension PaletteItem {
     let snippet = match.snippet
     let start = snippet.isCutAtStart ? 1 : 0
     return PaletteItem(
-      id: "text/\(target.id)", target: .place(hit.destination, focus: target.block), icon: .page(hit.page.icon, hit.page.variant.known ?? .page),
+      id: "text/\(target.id)", target: .place(hit.destination, focus: target.focus), icon: .page(hit.page.icon, hit.page.variant.known ?? .page),
       title: (snippet.isCutAtStart ? "…" : "") + snippet.text + (snippet.isCutAtEnd ? "…" : ""),
       marks: snippet.matches.map { $0.lowerBound + start..<$0.upperBound + start }, subtitle: SearchWords.title(of: hit.page))
   }

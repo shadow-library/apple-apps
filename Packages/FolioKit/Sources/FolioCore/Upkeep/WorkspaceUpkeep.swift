@@ -27,11 +27,14 @@ public struct UpkeepStep: Sendable {
 
   public let name: Name
   public let pace: Pace
+  /// Another device may have taken back what this one is about to delete, so such a step waits until this device has caught up with them.
+  let deletesForGood: Bool
   let work: @Sendable (FolioWorkspace) async throws -> Int
 
-  public init(_ name: Name, _ pace: Pace, _ work: @escaping @Sendable (FolioWorkspace) async throws -> Int) {
+  public init(_ name: Name, _ pace: Pace, deletesForGood: Bool = false, _ work: @escaping @Sendable (FolioWorkspace) async throws -> Int) {
     self.name = name
     self.pace = pace
+    self.deletesForGood = deletesForGood
     self.work = work
   }
 }
@@ -90,7 +93,7 @@ public struct UpkeepReport: Equatable, Sendable {
   }
 }
 
-/// Runs the steps that are due. The app calls `run()` at launch, on returning to the front and about every hour while it is open; how long ago each step ran is
+/// Runs the steps that are due. The app calls `run` at launch, on returning to the front and about every hour while it is open; how long ago each step ran is
 /// kept on the device, so calling it more often costs nothing.
 public actor WorkspaceUpkeep {
   private static let hour: Int64 = 3_600_000
@@ -111,7 +114,8 @@ public actor WorkspaceUpkeep {
   public init(
     _ workspace: FolioWorkspace, recurring: @escaping @Sendable (FolioWorkspace) async throws -> Int, trash: @escaping @Sendable (FolioWorkspace) async throws -> Int
   ) {
-    self.init(workspace, steps: [.conflicts, UpkeepStep(.recurring, .eachTime, recurring), UpkeepStep(.trash, .hourly, trash), .versions, .attachments])
+    self.init(
+      workspace, steps: [.conflicts, UpkeepStep(.recurring, .eachTime, recurring), UpkeepStep(.trash, .hourly, deletesForGood: true, trash), .versions, .attachments])
   }
 
   /// The steps with FolioCore's own work in them. `language` is what recurring templates fill their dates in with.
@@ -129,14 +133,16 @@ public actor WorkspaceUpkeep {
   }
 
   /// Nil when a run is still going. A step that fails is reported and does not keep the others from running; a cancelled run stops after what it has done.
+  /// `isCaughtUp` says that this device has what the others changed, or that there are no others; until then nothing is deleted for good, and the step that would
+  /// stays due.
   @discardableResult
-  public func run() async -> UpkeepReport? {
+  public func run(isCaughtUp: Bool = false) async -> UpkeepReport? {
     guard !isRunning else { return nil }
     isRunning = true
     defer { isRunning = false }
     var entries = [UpkeepReport.Entry]()
     let last = (try? await workspace.store.read { transaction in try UpkeepTable.load(in: transaction.database) }) ?? [:]
-    for step in steps where isDue(step, last: last[step.name.rawValue]) {
+    for step in steps where (isCaughtUp || !step.deletesForGood) && isDue(step, last: last[step.name.rawValue]) {
       guard !Task.isCancelled else { break }
       do {
         let count = try await step.work(workspace)
