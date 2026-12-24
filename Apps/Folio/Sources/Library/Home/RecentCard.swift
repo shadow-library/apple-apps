@@ -11,6 +11,7 @@ struct RecentCard: View {
   let identifier: String
   let open: () -> Void
   @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = Spacing.space6
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     Button(action: open) {
@@ -29,7 +30,7 @@ struct RecentCard: View {
         }
         .padding([.horizontal, .bottom], Spacing.space3)
       }
-      .frame(width: width, alignment: .leading)
+      .frame(width: width.map { typeSize.isAccessibilitySize ? $0 * Self.largeTypeScale : $0 }, alignment: .leading)
       .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
       .clipShape(RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
       .shadowCard()
@@ -44,6 +45,7 @@ struct RecentCard: View {
   }
 
   static let width: CGFloat = 168
+  static let largeTypeScale = 1.6
 }
 
 /// The band of a page's cover, or the quiet ground of a card without one.

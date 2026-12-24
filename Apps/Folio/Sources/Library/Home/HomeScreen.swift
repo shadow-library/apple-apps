@@ -10,7 +10,8 @@ struct HomeScreen: View {
   @Environment(\.horizontalSizeClass) private var sizeClass
 
   var body: some View {
-    if sizeClass == .compact {
+    // A narrow column of a split view calls itself compact too.
+    if sizeClass == .compact, window.navigator.layout != .columns {
       WorkspaceList(kind: .screen, services: services, window: window)
         .navigationTitle(Text(verbatim: PageWords.workspace(services.library.settings)))
         .toolbar { ToolbarItem { SyncStatusIndicator().shadowBarItem() } }

@@ -9,6 +9,7 @@ struct StartPage: View {
   let services: FolioServices
   let window: FolioWindowModel
   @State private var model: StartPageModel
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   init(services: FolioServices, window: FolioWindowModel) {
     self.services = services
@@ -74,7 +75,11 @@ struct StartPage: View {
   private func cards(_ pages: [RecentPage]) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
       ShadowSectionHeader(Text("Recent", tableName: "Workspace"))
-      LazyVGrid(columns: [GridItem(.adaptive(minimum: RecentCard.width), spacing: Spacing.space4, alignment: .top)], alignment: .leading, spacing: Spacing.space4) {
+      LazyVGrid(
+        columns: [
+          GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? RecentCard.width * RecentCard.largeTypeScale : RecentCard.width), spacing: Spacing.space4, alignment: .top)
+        ], alignment: .leading, spacing: Spacing.space4
+      ) {
         ForEach(pages) { page in
           RecentCard(page: page, cover: model.covers[page.id], width: nil, identifier: LibraryAccessibilityID.homeCard(page.id)) { navigator.open(.page(page.id)) }
         }
