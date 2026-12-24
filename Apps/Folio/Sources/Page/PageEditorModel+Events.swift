@@ -20,7 +20,7 @@ extension PageEditorModel {
     case .focused: select(editor.selection.isText(at: place) ? editor.selection : .text(TextSelection(place, caret: 0)), in: view, placing: false)
     case .blurred: break
     case .returned(let range): finishLine(at: place, range)
-    case .backspaceAtStart: if case .text(let id) = place { perform { $0.mergeBackward(id) } }
+    case .backspaceAtStart: if case .text(let id) = place { mergeBackward(id, in: view) }
     case .deleteAtEnd: if case .text(let id) = place { perform { $0.mergeForward(id) } }
     case .tab(let backward): tab(at: place, backward: backward)
     case .escape: if trigger == nil { select(.blocks([place.block]), in: view) } else { dismissTrigger() }
@@ -58,6 +58,10 @@ extension PageEditorModel {
     }
   }
 
+  private func mergeBackward(_ id: BlockID, in view: UUID) {
+    if !perform({ $0.mergeBackward(id) }), editor.firstBlock == id { leaveTop(in: view) }
+  }
+
   private func finishLine(at place: TextPlace, _ range: Range<Int>) {
     switch place {
     case .text(let id): perform { $0.splitBlock(id, at: range) }
@@ -82,10 +86,17 @@ extension PageEditorModel {
         return select(.text(TextSelection(cell, caret: isBack ? end : 0)), in: view, at: line)
       }
       let table = editor.tree.parent(of: row) ?? row
-      if let target = isBack ? editor.focus(above: table) : editor.focus(below: table) { select(target, in: view, at: line) }
-      return
+      return leave(table, isBack: isBack, in: view, at: line)
     }
-    if let target = isBack ? editor.focus(above: place.block) : editor.focus(below: place.block) { select(target, in: view, at: line) }
+    leave(place.block, isBack: isBack, in: view, at: line)
+  }
+
+  private func leave(_ block: BlockID, isBack: Bool, in view: UUID, at line: BlockTextFocus.Place?) {
+    if let target = isBack ? editor.focus(above: block) : editor.focus(below: block) {
+      select(target, in: view, at: line)
+    } else if isBack {
+      leaveTop(in: view)
+    }
   }
 }
 

@@ -14,7 +14,7 @@ extension PageEditorModel {
     case .underline: restyle(.toggle(.underline))
     case .strikethrough: restyle(.toggle(.strikethrough))
     case .code: restyle(.toggle(.code))
-    case .highlight: restyle(.highlight(isHighlighted ? nil : .yellow))
+    case .highlight: restyle(.highlight(editor.isHighlighted ? nil : FolioColor.yellow))
     case .link: request = .link
     case .text: perform { $0.turnInto(.paragraph, ids) }
     case .heading1: perform { $0.turnInto(.heading1, ids) }
@@ -103,11 +103,5 @@ extension PageEditorModel {
     var block = Block(.bookmark)
     block.attributes.url = url.absoluteString
     return block
-  }
-
-  private var isHighlighted: Bool {
-    guard case .text(let current) = editor.selection, let text = editor.tree.text(at: current.place) else { return false }
-    let spans = text.slice(current.range).spans
-    return !spans.isEmpty && spans.allSatisfy { $0.style.highlight != nil }
   }
 }

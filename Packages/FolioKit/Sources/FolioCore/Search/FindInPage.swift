@@ -28,6 +28,15 @@ public struct FindInPage: Sendable, Hashable {
     public let range: Range<Int>
     /// A mention shows another page's title or a date, which is not this page's to replace.
     public let isReplaceable: Bool
+
+    /// Where the caret goes for it.
+    public var place: TextPlace {
+      switch part {
+      case .text: .text(block)
+      case .caption: .caption(block)
+      case .cell(let column): .cell(block, column: column)
+      }
+    }
   }
 
   public let text: String

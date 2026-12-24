@@ -14,6 +14,8 @@ final class PageEditors {
   private var views: [PageID: Int] = [:]
   /// Pages without a view, the one left last at the end.
   private var left: [PageID] = []
+  /// What else is typed on a page and saved a moment later, for each view that shows it: its title and its summary.
+  private var fields: [PageID: [UUID: () async -> Void]] = [:]
 
   init(workspace: FolioWorkspace, fetch: @escaping @Sendable (BlobID) async throws -> URL) {
     self.workspace = workspace
@@ -51,7 +53,16 @@ final class PageEditors {
   }
 
   /// Saves one page, for what works on it as it is stored: history, export, moving its subpages.
-  func flush(_ page: PageID) async { await models[page]?.flush() }
+  func flush(_ page: PageID) async {
+    for save in (fields[page] ?? [:]).values { await save() }
+    await models[page]?.flush()
+  }
+
+  /// Has `flush` save the fields above a page's text too. Nil when their view goes.
+  func setFields(of page: PageID, in view: UUID, _ save: (() async -> Void)?) {
+    fields[page, default: [:]][view] = save
+    if fields[page]?.isEmpty == true { fields[page] = nil }
+  }
 
   private func leave(_ page: PageID) async {
     await models[page]?.close()
