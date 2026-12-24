@@ -13,7 +13,3 @@ struct ExportSheet: View {
 
   var body: some View { EmptyView() }
 }
-
-struct BackupsView: View {
-  var body: some View { EmptyView() }
-}

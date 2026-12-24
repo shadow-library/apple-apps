@@ -9,6 +9,11 @@ import Testing
 @Suite("Restoring a backup", TestTimeLimit.standard)
 @MainActor
 struct RestoreModelTests {
+  @MainActor
+  private final class Sync {
+    var standing = SyncStanding.looking
+  }
+
   @Test("should make an empty workspace exactly what the backup holds")
   func shouldRestoreExactlyIntoAnEmptyWorkspace() async throws {
     let bench = try TransferBench()
@@ -79,14 +84,14 @@ struct RestoreModelTests {
     let old = try bench.workspace("Old")
     _ = try await bench.page("Plan", in: old)
     let new = try bench.workspace("New")
-    var standing = SyncStanding.looking
-    let model = RestoreModel(file: try await bench.backup(of: old), workspace: new, backups: bench.backups(of: new), standing: { standing })
+    let sync = Sync()
+    let model = RestoreModel(file: try await bench.backup(of: old), workspace: new, backups: bench.backups(of: new), standing: { sync.standing })
     await model.check()
     #expect(model.placement == .copyWhileSyncLooks)
-    standing = .stuck
+    sync.standing = .stuck
     await model.placeAgain()
     #expect(model.placement == .copyWhileSyncIsStuck)
-    standing = .settled
+    sync.standing = .settled
     await model.placeAgain()
     #expect(model.placement == .exactly)
   }
