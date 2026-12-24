@@ -14,7 +14,7 @@ struct AnswerFields: View {
     let problems = TemplateForm.problems(with: draft.given, for: form, in: context)
     VStack(alignment: .leading, spacing: Spacing.space4) {
       ForEach(form) { field in
-        AnswerField(field: field, draft: $draft, completed: completed, problem: draft.problem(with: field, among: problems), today: context.day, focus: focus)
+        AnswerField(field: field, draft: $draft, completed: completed, problem: draft.problem(with: field, among: problems), today: context.day, focus: focus).id(field.key)
       }
     }
   }

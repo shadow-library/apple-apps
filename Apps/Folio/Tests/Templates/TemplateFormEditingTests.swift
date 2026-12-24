@@ -158,6 +158,20 @@ struct TemplateConditionTests {
     #expect(ConditionTest(test.condition(on: subject.key, value: "x"), about: subject) == test)
   }
 
+  @Test func shouldNotTakeATestWithNothingToCompareWith() {
+    #expect(ConditionWords.isUnfinished(TemplateCondition(key: "guest", .contains, " "), fields: Self.fields))
+    #expect(ConditionWords.isUnfinished(TemplateCondition(key: "guest", .equals, "Ada"), fields: Self.fields) == false)
+    #expect(ConditionWords.isUnfinished(TemplateCondition(key: "guest", .isNotAnswered), fields: Self.fields) == false)
+    #expect(ConditionWords.isUnfinished(TemplateCondition(key: "remote", .equals), fields: Self.fields) == false, "a toggle is off without a value")
+  }
+
+  @Test func shouldNameAStoredDayInTheOwnersLanguage() {
+    #expect(ConditionWords.weekday(of: "tuesday") == 1)
+    #expect(ConditionWords.weekday(of: "Dienstag") == nil)
+    #expect(ConditionWords.value("Tuesday", of: .weekday, today: Self.day) == TemplateLanguage.device.weekdays[1])
+    #expect(ConditionWords.value("whenever", of: .weekday, today: Self.day) == "whenever")
+  }
+
   @Test func shouldReadEveryWayAToggleCanBeAskedFor() {
     let remote = ConditionSubject.question(Self.fields[1])
     #expect(ConditionTest(TemplateCondition(key: "remote", .isAnswered), about: remote) == .isOn)

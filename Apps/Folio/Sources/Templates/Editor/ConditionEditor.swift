@@ -125,10 +125,9 @@ struct ConditionEditor: View {
       .frame(width: Self.fieldWidth)
   }
 
-  /// Names of days are stored in English and shown in the owner's language, so that a template means the same on every device.
   private func weekday(_ condition: TemplateCondition) -> some View {
     let (stored, shown) = (TemplateLanguage.english.weekdays, TemplateLanguage.device.weekdays)
-    let current = stored.firstIndex { $0.caseInsensitiveCompare(condition.value) == .orderedSame }
+    let current = ConditionWords.weekday(of: condition.value)
     return valueMenu(current.map { shown[$0] } ?? condition.value) {
       ForEach(DeviceWeek.days, id: \.self) { day in
         ShadowMenuChoice(isSelected: day - 1 == current, identifier: TemplatesAccessibilityID.valueChoice(stored[day - 1])) {

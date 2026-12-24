@@ -86,6 +86,10 @@ struct SectionSheet: View {
 
   private var isNew: Bool { draft.section == nil }
   private var isUnreadable: Bool { draft.section?.isUnreadable == true }
+  private var canSave: Bool {
+    guard let condition else { return !isNew && draft.section?.condition != nil }
+    return condition != draft.section?.condition && !ConditionWords.isUnfinished(condition, fields: fields)
+  }
 
   var body: some View {
     ScrollView {
@@ -115,7 +119,7 @@ struct SectionSheet: View {
       isNew ? Text("New Section", tableName: "Templates") : Text("Section", tableName: "Templates"), contentInsets: .none,
       cancel: ShadowSheetCancel(Text("Cancel", tableName: "Templates"), identifier: TemplatesAccessibilityID.sectionCancel) { dismiss() },
       confirm: ShadowSheetConfirm(
-        isNew ? Text("Add", tableName: "Templates") : Text("Save", tableName: "Templates"), isDisabled: isNew ? condition == nil : condition == draft.section?.condition,
+        isNew ? Text("Add", tableName: "Templates") : Text("Save", tableName: "Templates"), isDisabled: !canSave,
         identifier: TemplatesAccessibilityID.sectionSave
       ) {
         onSave(condition)

@@ -35,7 +35,8 @@ private struct TemplatesList: View {
     .task(id: model.observing) { await model.observe() }
     .sheet(item: $model.using) { use in TemplatePickerSheet(target: use.target, chosen: use.choice) }
     .sheet(item: $previewed) { template in GalleryPreviewSheet(template: template) { model.add(template, isConfirmed: true) } }
-    .sheet(isPresented: $showsDeleted) { DeletedTemplatesSheet() }
+    // How many were deleted is not in the index, which is what the screen observes.
+    .sheet(isPresented: $showsDeleted, onDismiss: { model.attempt += 1 }, content: { DeletedTemplatesSheet() })
     .modifier(RepeatingGalleryDialog(model: model))
   }
 
