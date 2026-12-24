@@ -96,6 +96,25 @@ struct ImportModelTests {
     #expect(try await bench.trashed() == 0)
   }
 
+  @Test("should read a dropped file again after it failed, since its copy is the only one there is")
+  func shouldReadADroppedFileAgain() async throws {
+    let bench = try ImportBench()
+    let folder = FileManager.default.temporaryDirectory.appending(path: "Dropped/\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let copy = folder.appending(path: "Saved.foliopages", directoryHint: .notDirectory)
+    try Data("no archive".utf8).write(to: copy)
+    let model = ImportModel(hold: .none)
+    model.read([copy], in: bench.workspace)
+    try await LibraryBench.until { model.phase == .failed }
+    try FileManager.default.removeItem(at: copy)
+    try FileManager.default.copyItem(at: try await bench.pages(), to: copy)
+    model.readAgain(in: bench.workspace)
+    try await LibraryBench.until { model.phase == .review }
+    #expect(model.lines.map(\.title) == ["Saved", "Under it"])
+    model.close()
+    try await LibraryBench.until { !FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) }
+  }
+
   @Test("should keep the device awake only while it works")
   func shouldHoldWhileWorking() async throws {
     let bench = try ImportBench()
@@ -119,7 +138,7 @@ struct ImportModelTests {
     model.read([try bench.notes()], in: bench.workspace)
     try await LibraryBench.until { model.phase == .review }
     let all = model.lines.count
-    let parent = try #require(model.lines.first(where: \.hasChildren))
+    let parent = try #require(model.lines.first { $0.hasChildren })
     model.setOpen(false, parent)
     #expect(model.lines.count < all)
     model.setOpen(true, parent)

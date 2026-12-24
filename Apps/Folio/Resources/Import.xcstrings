@@ -1271,12 +1271,12 @@
         }
       }
     },
-    "Nothing is added before you have seen what it is, and nothing leaves this device.": {
+    "Nothing is added before you have seen what it is.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing is added before you have seen what it is, and nothing leaves this device."
+            "value": "Nothing is added before you have seen what it is."
           }
         }
       }
@@ -1941,12 +1941,12 @@
         }
       }
     },
-    "text": {
+    "as text": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "text"
+            "value": "as text"
           }
         }
       }

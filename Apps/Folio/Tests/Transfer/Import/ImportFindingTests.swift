@@ -1,5 +1,6 @@
 import FolioCore
 import Foundation
+import ShadowSync
 import Testing
 
 @testable import Folio
@@ -7,7 +8,7 @@ import Testing
 @MainActor
 @Suite("ImportFinding", TestTimeLimit.quick)
 struct ImportFindingTests {
-  private static let kinds = ImportWarning.Kind.allCases.map(ImportFinding.Kind.warning) + [.backupAside, .pagesUnreadable, .attachmentAbsent]
+  nonisolated private static let kinds = ImportWarning.Kind.allCases.map(ImportFinding.Kind.warning) + [.backupAside, .pagesUnreadable, .attachmentAbsent]
 
   @Test("should put all of one kind together, with what is lost first and what nobody needs last")
   func shouldGroup() {
@@ -34,7 +35,7 @@ struct ImportFindingTests {
   @Test("should list every name for the clipboard, with the attachments that could not be read")
   func shouldListForTheClipboard() {
     let finding = ImportFinding(.warning(.unsupportedBlock), [ImportFinding.Place(file: "Page.html", detail: "form", count: 2)])
-    let list = ImportWords.list([finding], missing: [MissingAttachment(id: BlobID(hashing: Data([1])), name: "Plan.pdf")])
+    let list = ImportWords.list([finding], missing: [MissingAttachment(id: BlobID.random(), name: "Plan.pdf")])
     #expect(list.contains("- Page.html \u{B7} form ("))
     #expect(list.contains("- Plan.pdf"))
   }

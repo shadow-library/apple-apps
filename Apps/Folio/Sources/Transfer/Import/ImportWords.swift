@@ -8,7 +8,7 @@ nonisolated enum ImportWords {
     ImportOptions.Words(
       files: String(localized: "Files", table: "Import"), pictures: String(localized: "Pictures", table: "Import"), picture: String(localized: "Picture", table: "Import"),
       database: String(localized: "Database", table: "Import"), view: String(localized: "Table", table: "Import"), column: String(localized: "Column", table: "Import"),
-      asText: String(localized: "text", table: "Import"))
+      asText: String(localized: "as text", table: "Import"))
   }
 
   /// What there is of each kind, the largest first in the order people think of it; nil when there is nothing.

@@ -30,7 +30,7 @@ struct ImportRunTests {
     #expect(loose.place == .page(parent))
     let gathered = try await bench.run(draft, into: .page(parent), folder: "Together").start { _ in }
     let page = try #require(gathered.roots.first)
-    #expect(try await bench.workspace.read { try $0.page(page) }?.variant == .page)
+    #expect(try await bench.workspace.read { try $0.page(page)?.variant.known } == .page)
   }
 
   @Test("should leave nothing behind when a later file fails")
