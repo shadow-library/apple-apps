@@ -150,7 +150,8 @@ nonisolated struct ChangeList: Equatable, Sendable {
       return ChangeLine(id: "value/\(value.id.text)", mark: .changed, title: name.isEmpty ? HistoryWords.name(of: .property(value.id)) : name, pieces: pieces)
     }
     definitions = diff.definitions.enumerated().map { index, change in
-      ChangeLine(id: "definition/\(index)", mark: ChangeLine.Mark(change.kind), title: "\(HistoryWords.name(of: change.subject)) “\(change.name)”")
+      let (subject, name) = (HistoryWords.name(of: change.subject), HistoryWords.title(change.name))
+      return ChangeLine(id: "definition/\(index)", mark: ChangeLine.Mark(change.kind), title: String(localized: "\(subject) “\(name)”", table: "History"))
     }
     var columns = [String]()
     sections = diff.tree.isSame ? [] : diff.tree.sections().compactMap { Self.section($0, &columns) }

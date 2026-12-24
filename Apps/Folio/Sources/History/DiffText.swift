@@ -45,7 +45,8 @@ nonisolated enum DiffText {
     let whole = pieces.map(\.text.plain).joined()
     let own = pieces.filter { $0.change != .same }.map { $0.text.plain.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     guard !own.isEmpty, own.count < pieces.count else { return whole }
-    return "\(whole). \(String(localized: "Only here: \(own.joined(separator: ", "))", table: "History"))"
+    let words = own.joined(separator: ", ")
+    return "\(whole). \(String(localized: "Only here: \(words)", table: "History"))"
   }
 
   private static func intent(of marks: TextMarks) -> InlinePresentationIntent? {

@@ -63,7 +63,7 @@ private struct HistoryContent: View {
       .task(id: model.attempts) { await model.observe() }
       .task(id: model.previewRequest) { await model.loadDetail(model.previewRequest) }
       .task(id: model.changesRequest) { await model.loadChanges(model.changesRequest) }
-      .onChange(of: model.listing.state.value?.versions.map(\.id)) { model.settleSelection() }
+      .onChange(of: model.versions.map(\.id)) { model.settleSelection() }
       .onChange(of: isWide) { _, isWide in
         model.isWide = isWide == true
         model.settleSelection()
@@ -93,7 +93,7 @@ private struct HistoryContent: View {
           Text("This page is gone", tableName: "History"), systemImage: "doc", message: Text("It was deleted for good, and its versions with it.", tableName: "History"),
           identifier: HistoryAccessibilityID.gone
         ) {}
-      } else if listing.versions.isEmpty {
+      } else if model.versions.isEmpty {
         ShadowContentUnavailable(
           Text("No versions yet", tableName: "History"), systemImage: "clock.arrow.circlepath",
           message: Text("While you edit this page, a version is kept every ten minutes or so. You can also save one yourself.", tableName: "History"),
