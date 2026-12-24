@@ -93,6 +93,9 @@ final class FolioNavigator {
     future.removeAll { $0.names(page) }
   }
 
+  /// Marks a block of a page that shows inside another place, such as the content of a template, without going anywhere.
+  func point(to block: BlockID, on page: PageID) { focus = BlockFocus(page: page, block: block) }
+
   func takeFocus(on page: PageID) -> BlockID? {
     guard let focus, focus.page == page else { return nil }
     self.focus = nil

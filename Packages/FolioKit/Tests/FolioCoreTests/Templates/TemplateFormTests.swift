@@ -47,6 +47,16 @@ struct TemplateFormTests {
     #expect(answered["note"] == nil && answered["seats"] == nil, "an answer that was cleared stays empty")
   }
 
+  @Test func shouldFillDefaultsFromTheAnswersGivenSoFar() {
+    let form = [
+      FormField(key: "project", label: "Project"), FormField(key: "file", label: "File", defaultText: "{{project|lower}}.txt"), FormField(key: "seats", label: "Seats", type: .number),
+    ]
+    #expect(TemplateForm.completed([:], for: form, in: .sample)["file"] == .text(".txt"))
+    let answers = TemplateForm.completed(["project": .text("Roof"), "seats": .text("many")], for: form, in: .sample)
+    #expect(answers["file"] == .text("roof.txt"))
+    #expect(answers["seats"] == .text("many"), "an answer that does not fit is kept as it was typed")
+  }
+
   @Test func shouldRefuseQuestionsThatCannotWork() {
     let form = [
       FormField(key: "name", label: "Name"), FormField(key: "Name", label: "Again"), FormField(key: "", label: "None"), FormField(key: "two words", label: "Two"),

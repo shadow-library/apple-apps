@@ -88,7 +88,10 @@ struct TemplateResolver: Sendable {
     if case .number(let number) = value, let other = DecimalText.number(text) { return number == other }
     if case .flag(let isOn) = value, let other = FormField.flag(text) { return isOn == other }
     if case .date(let date, _) = value, let other = DateValue(text) { return date == other || (other.startMinute == nil && other.end == nil && date.start == other.start) }
-    return value.text(in: context.language).trimmingCharacters(in: .whitespacesAndNewlines).compare(text, options: .caseInsensitive) == .orderedSame
+    if value.reads(text, in: context.language) { return true }
+    // Names of days and months are stored in English, so that a template means the same on a device set to another language.
+    if case .date(_, _?) = value { return value.reads(text, in: .english) }
+    return false
   }
 
   private func value(named name: String, argument: String?) -> TemplateValue? {
@@ -128,6 +131,12 @@ struct TemplateResolver: Sendable {
   private static let week = DatePattern(parts: [.field("w", 1)])
   private static let month = DatePattern(parts: [.field("L", 4)])
   private static let year = DatePattern(parts: [.field("y", 4)])
+}
+
+extension TemplateValue {
+  fileprivate func reads(_ text: String, in language: TemplateLanguage) -> Bool {
+    self.text(in: language).trimmingCharacters(in: .whitespacesAndNewlines).compare(text, options: .caseInsensitive) == .orderedSame
+  }
 }
 
 /// `+7d`, `-1m`, `+1y-1d`: days, weeks, months and years, applied in the order they are written.
