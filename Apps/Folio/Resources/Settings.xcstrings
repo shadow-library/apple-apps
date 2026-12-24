@@ -1149,16 +1149,6 @@
         }
       }
     },
-    "Sync": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sync"
-          }
-        }
-      }
-    },
     "Sync is still sending changes from this device. Wait until it is up to date, or they are lost.": {
       "localizations": {
         "en": {

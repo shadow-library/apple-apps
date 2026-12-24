@@ -12,7 +12,7 @@ struct PickedBackup: Identifiable {
 
 extension View {
   func picksBackup(isPresented: Binding<Bool>, onPick: @escaping (PickedBackup) -> Void, onFailure: @escaping (PresentedError) -> Void) -> some View {
-    fileImporter(isPresented: isPresented, allowedContentTypes: [UTType(exportedAs: BackupExporter.typeIdentifier)]) { result in
+    fileImporter(isPresented: isPresented, allowedContentTypes: [UTType(exportedAs: BackupExporter.typeIdentifier), .zip]) { result in
       switch result {
       case .success(let file): onPick(PickedBackup(file: file))
       case .failure(let error): onFailure(FolioErrors.presented(error))

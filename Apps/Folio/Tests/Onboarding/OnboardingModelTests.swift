@@ -3,6 +3,7 @@ import Foundation
 import ShadowAppShell
 import ShadowCore
 import ShadowSyncRuntime
+import ShadowTestSupport
 import Testing
 
 @testable import Folio
@@ -249,6 +250,32 @@ struct OnboardingSyncTests {
     other.skipPhrase()
     #expect(other.outcome == OnboardingModel.Outcome(answer: .synced, landing: nil))
     #expect(try await WorkspaceWorld.pages(second) == titles)
+    await phone.end()
+    await mac.end()
+  }
+
+  @Test("should wait for the key of a workspace that is there already, offering nothing to add beside it")
+  func shouldWaitForTheKey() async throws {
+    let phone = try WorkspaceWorld()
+    let first = try await phone.open()
+    try await phone.attach()
+    try await PageWrites(first).createPage(PageDraft(title: "Diary"), in: .workspace)
+    await phone.sync.runtime?.changeNotice()
+
+    let mac = try WorkspaceWorld(beside: phone)
+    let second = try await mac.open()
+    let onboarding = try #require(mac.holder.services).onboarding
+    onboarding.start()
+    try await mac.attach(withKey: false)
+    await onboarding.stored(.connected(.localFolder))
+    await onboarding.look()
+    #expect(onboarding.stage == .arriving && onboarding.arrival == .needsKey && onboarding.outcome == nil)
+    mac.keychain.deliver()
+    await mac.sync.runtime?.keysImported()
+    await onboarding.look()
+    onboarding.skipPhrase()
+    #expect(onboarding.outcome == OnboardingModel.Outcome(answer: .synced, landing: nil))
+    #expect(try await WorkspaceWorld.pages(second) == ["Diary"])
     await phone.end()
     await mac.end()
   }
