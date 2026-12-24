@@ -231,8 +231,12 @@ struct ViewWritesTests {
     var options = ViewOptions()
     options.groupsByStatus = true
     options.icon = .emoji("🌿")
-    #expect(options.members == ["status_groups": true, "icon": ["emoji": "🌿"]])
+    options.fitsPictures = true
+    options.sharesLanes = true
+    #expect(options.members == ["status_groups": true, "icon": ["emoji": "🌿"], "fit": true, "shared_lanes": true])
     options.groupsByStatus = false
+    options.fitsPictures = false
+    options.sharesLanes = false
     options.icon = nil
     #expect(options.isEmpty)
   }

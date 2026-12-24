@@ -35,8 +35,8 @@ let project = Project.app(
         "UTTypeConformsTo": ["public.data"],
       ],
       [
-        "UTTypeIdentifier": "com.shadow.apps.folio.page",
-        "UTTypeDescription": "Shadow Folio Page",
+        "UTTypeIdentifier": "com.shadow.apps.folio.rows",
+        "UTTypeDescription": "Shadow Folio Rows",
         "UTTypeConformsTo": ["public.data"],
       ],
     ],
