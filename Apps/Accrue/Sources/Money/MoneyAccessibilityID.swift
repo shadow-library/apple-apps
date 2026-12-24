@@ -276,7 +276,47 @@ nonisolated enum MoneyAccessibilityID {
   static let presetFormAddBudget = "accrue.money.preset-form.add-budget"
   static let expensesMenuImport = "accrue.money.expenses.menu-import"
 
+  static let formDiscard = "accrue.money.form.discard"
+  static let formKeepEditing = "accrue.money.form.keep-editing"
+  static let expenseFormClosedNote = "accrue.money.expense-form.closed-note"
+  static let expenseFormGoalIssue = "accrue.money.expense-form.goal-issue"
+  static let goalBuyFrom = "accrue.money.goal.buy-from"
+  static let savingsOrderNote = "accrue.money.goals.order-note"
+  static let expenseSubscription = "accrue.money.expense.subscription"
+  static let expenseFromSavings = "accrue.money.expense.from-savings"
+  static let expenseGoal = "accrue.money.expense.goal"
+
+  static let categoriesAdd = "accrue.money.categories.add"
+  static let categoryNameField = "accrue.money.categories.name-field"
+  static let categoryNameSave = "accrue.money.categories.name-save"
+  static let categoryNameCancel = "accrue.money.categories.name-cancel"
+
+  static let overviewDueUndo = "accrue.money.overview.due-undo"
+  static let subscriptionsUndo = "accrue.money.subscriptions.undo"
+  static let expensesEmpty = "accrue.money.expenses.empty"
+
+  static let presetFormDelete = "accrue.money.preset-form.delete"
+  static let refundFullAmount = "accrue.money.refund.full-amount"
+
   static let fixed: [String] = [
+    presetFormDelete,
+    refundFullAmount,
+    overviewDueUndo,
+    subscriptionsUndo,
+    expensesEmpty,
+    categoriesAdd,
+    categoryNameField,
+    categoryNameSave,
+    categoryNameCancel,
+    formDiscard,
+    formKeepEditing,
+    expenseFormClosedNote,
+    expenseFormGoalIssue,
+    goalBuyFrom,
+    savingsOrderNote,
+    expenseSubscription,
+    expenseFromSavings,
+    expenseGoal,
     budgetChipOnly,
     budgetChipReasonMonthly,
     budgetChipReasonMissing,
@@ -557,9 +597,11 @@ nonisolated enum MoneyAccessibilityID {
   static func categoryRowEssentialState(_ category: String, _ state: String) -> String {
     "accrue.money.categories.row.\(key(category)).essential-state.\(key(state))"
   }
+  static func categoryRowRename(_ category: String) -> String { "accrue.money.categories.row.\(key(category)).rename" }
   static func categoryRowDefault(_ category: String) -> String { "accrue.money.categories.row.\(key(category)).default" }
   static func categoryRowArchive(_ category: String) -> String { "accrue.money.categories.row.\(key(category)).archive" }
   static func subscriptionCollision(_ date: String) -> String { "accrue.money.subscriptions.collision.row.\(key(date))" }
+  static func subscriptionsTotal(_ code: String) -> String { "accrue.money.subscriptions.total.row.\(key(code))" }
   static func subscriptionRow(_ id: UUID) -> String { "accrue.money.subscriptions.row.\(key(id))" }
   static func subscriptionRowConfirm(_ id: UUID) -> String { "accrue.money.subscriptions.row.\(key(id)).confirm" }
   static func subscriptionRowResume(_ id: UUID) -> String { "accrue.money.subscriptions.row.\(key(id)).resume" }

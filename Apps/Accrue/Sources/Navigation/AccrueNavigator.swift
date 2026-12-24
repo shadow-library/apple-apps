@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 /// The place in the app, kept across layouts: the sidebar's screen with the details pushed above it, and each tab's stack. A layout change carries the
@@ -24,6 +25,11 @@ final class AccrueNavigator {
     }
   }
 
+  /// How often a move was held back by a form with unsaved changes, which answers each one with its discard question.
+  private(set) var leaveRequests = 0
+  @ObservationIgnored private var heldMove: (() -> Void)?
+  @ObservationIgnored private var unsavedForm: UUID?
+
   init(layout: AccrueLayout? = nil) {
     self.layout = layout
   }
@@ -39,7 +45,16 @@ final class AccrueNavigator {
     paths[chosen] = []
   }
 
+  func select(_ destination: AccrueDestination) {
+    guard destination != selection else { return }
+    move { [self] in selection = destination }
+  }
+
   func open(_ destination: AccrueDestination, pushing routes: [AccrueRoute] = []) {
+    move { [self] in show(destination, pushing: routes) }
+  }
+
+  private func show(_ destination: AccrueDestination, pushing routes: [AccrueRoute]) {
     guard layout == .tabs else {
       selection = destination
       detailPath = []
@@ -58,6 +73,34 @@ final class AccrueNavigator {
   func push(_ route: AccrueRoute) {
     guard layout == .tabs else { return detailPath.append(route) }
     paths[tab, default: []].append(route)
+  }
+
+  func setUnsaved(_ hasChanges: Bool, form: UUID) {
+    if hasChanges {
+      unsavedForm = form
+    } else if unsavedForm == form {
+      unsavedForm = nil
+    }
+  }
+
+  /// Makes the move the owner asked for before the discard question; false when there was none, and the form is only closed.
+  func leaveForm() -> Bool {
+    unsavedForm = nil
+    guard let move = heldMove else { return false }
+    heldMove = nil
+    move()
+    return true
+  }
+
+  func dropHeldMove() {
+    heldMove = nil
+  }
+
+  private func move(_ make: @escaping () -> Void) {
+    let stack = layout == .tabs ? paths[tab] ?? [] : detailPath
+    guard unsavedForm != nil, !stack.isEmpty else { return make() }
+    heldMove = make
+    leaveRequests += 1
   }
 
   /// A split view's detail stack drops what is pushed before its new root is on screen, so the root asks for its details once it shows.

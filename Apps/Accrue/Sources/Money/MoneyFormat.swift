@@ -41,6 +41,10 @@ nonisolated enum MoneyText {
     return "18\(format.decimalSeparator)40" + String(repeating: "0", count: max(0, exponent - 2))
   }
 
+  static func limitExample(_ format: AmountFormat) -> String {
+    "1\(format.groupingSeparator.map(String.init) ?? "")500"
+  }
+
   /// The currency's name in the owner's language, with its code.
   static func currencyName(_ currency: CurrencyCode, locale: Locale) -> String {
     guard let name = locale.localizedString(forCurrencyCode: currency.code) else { return currency.code }

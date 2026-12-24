@@ -48,7 +48,7 @@ private struct QuickAddButton: View {
         Button(action: add) { symbol }
       } else {
         Menu {
-          ForEach(entries) { entry in item(entry) }
+          ForEach(entries) { entry in item(entry) }.shadowMenuContent()
         } label: {
           symbol
         } primaryAction: {

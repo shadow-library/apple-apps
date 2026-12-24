@@ -14,7 +14,7 @@ struct AccrueSidebarShell: View {
 
   var body: some View {
     NavigationSplitView {
-      List(selection: Binding(get: { navigator.selection }, set: { if let destination = $0 { navigator.selection = destination } })) {
+      List(selection: Binding(get: { navigator.selection }, set: { if let destination = $0 { navigator.select(destination) } })) {
         ForEach(AccrueSection.allCases) { section in
           Section {
             ForEach(AccrueDestination.destinations(in: section)) { destination in
@@ -27,19 +27,32 @@ struct AccrueSidebarShell: View {
           }
         }
       }
+      // A refused selection leaves the tapped row highlighted, so the list is drawn again from the section still shown.
+      .id(navigator.leaveRequests)
       .listStyle(.sidebar)
+      .tint(ShadowColor.accent)
       .navigationTitle(Text("Shadow Accrue", tableName: "Navigation"))
       .shadowColumnWidth(.sidebar)
       .toolbar {
         ToolbarItem(placement: Self.syncPlacement) { SyncStatusIndicator().shadowBarItem() }
       }
     } detail: {
-      NavigationStack(path: $navigator.detailPath) {
-        AccrueDestinationView(destination: navigator.selection, context: context)
-          .navigationDestination(for: AccrueRoute.self) { AccrueRouteView(route: $0, context: context) }
-      }
-      .id(navigator.selection)
+      AccrueSectionStack(context: context, navigator: navigator).id(navigator.selection)
     }
     .shadowToastPresenter()
+  }
+}
+
+private struct AccrueSectionStack: View {
+  let context: AccrueScreenContext
+  @Bindable var navigator: AccrueNavigator
+  @State private var runs = SectionRuns()
+
+  var body: some View {
+    NavigationStack(path: $navigator.detailPath) {
+      AccrueDestinationView(destination: navigator.selection, context: context)
+        .environment(\.sectionRuns, runs)
+        .navigationDestination(for: AccrueRoute.self) { AccrueRouteView(route: $0, context: context).environment(\.sectionRuns, nil) }
+    }
   }
 }

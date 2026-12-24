@@ -215,4 +215,68 @@ struct AccrueNavigatorTests {
     #expect(navigator.detailPath == [Self.expense, Self.goal])
     #expect(navigator.paths[.budgets] == [Self.expense])
   }
+
+  @Test("should hold a move away from a form with unsaved changes until it is discarded, in the sidebar and in the menus")
+  func holdsAMoveFromAnUnsavedForm() {
+    let navigator = AccrueNavigator(layout: .sidebar)
+    let form = UUID()
+    navigator.detailPath = [Self.expense]
+    navigator.setUnsaved(true, form: form)
+
+    navigator.select(.budgets)
+    #expect(navigator.selection == .overview && navigator.detailPath == [Self.expense])
+    #expect(navigator.leaveRequests == 1)
+
+    #expect(navigator.leaveForm())
+    #expect(navigator.selection == .budgets && navigator.detailPath.isEmpty)
+
+    navigator.detailPath = [Self.goal]
+    navigator.setUnsaved(true, form: form)
+    navigator.add(.expense)
+    #expect(navigator.selection == .budgets && navigator.leaveRequests == 2)
+    navigator.dropHeldMove()
+    #expect(!navigator.leaveForm(), "the owner stayed, so discarding later only closes the form")
+    #expect(navigator.selection == .budgets)
+  }
+
+  @Test("should move at once when the form has no changes, or another form reports it has none")
+  func movesFromACleanForm() {
+    let navigator = AccrueNavigator(layout: .sidebar)
+    let form = UUID()
+    navigator.detailPath = [Self.expense]
+    navigator.setUnsaved(true, form: form)
+    navigator.setUnsaved(false, form: UUID())
+    navigator.select(.budgets)
+    #expect(navigator.selection == .overview, "only the form itself can say it has none")
+
+    navigator.setUnsaved(false, form: form)
+    navigator.select(.savings)
+    #expect(navigator.selection == .savings)
+  }
+
+  @Test("should cancel what a section observes once the section is gone, and count only the latest run")
+  func stopsASectionsRuns() async throws {
+    var section: SectionRuns? = SectionRuns()
+    let probe = RunProbe()
+    section?.start(UUID()) { await probe.run() }
+    try await TestClock.until("the run") { probe.isRunning }
+    section = nil
+    try await TestClock.until("the end of the run") { !probe.isRunning }
+
+    var runs = LatestRun()
+    let first = runs.begin()
+    let second = runs.begin()
+    #expect(!runs.isLatest(first) && runs.isLatest(second))
+  }
+}
+
+@MainActor
+private final class RunProbe {
+  private(set) var isRunning = false
+
+  func run() async {
+    isRunning = true
+    try? await Task.sleep(for: .seconds(60))
+    isRunning = false
+  }
 }

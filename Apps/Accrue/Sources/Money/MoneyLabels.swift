@@ -157,7 +157,9 @@ nonisolated enum MoneyLabels {
   }
 
   /// What the amount field says about an amount `AmountInput` refused.
-  static func amountIssue(_ refusal: AmountInputRefusal, currency: CurrencyCode, format: AmountFormat, locale: Locale = .autoupdatingCurrent) -> String {
+  static func amountIssue(
+    _ refusal: AmountInputRefusal, typed: String = "", currency: CurrencyCode, format: AmountFormat, locale: Locale = .autoupdatingCurrent
+  ) -> String {
     switch refusal {
     case .empty: String(localized: "Enter an amount, for example \(MoneyText.example(currency, format: format))", table: "Money")
     case .negative: String(localized: "An amount can’t be negative.", table: "Money")
@@ -169,12 +171,26 @@ nonisolated enum MoneyLabels {
       String(localized: "An amount can’t contain a hidden character. Retype it.", table: "Money")
     case .unexpectedCharacter(let character): String(localized: "“\(String(character))” can’t be part of an amount.", table: "Money")
     case .repeatedDecimalSeparator: String(localized: "An amount has only one decimal separator.", table: "Money")
+    case .misplacedGrouping where meantDecimals(typed, currency: currency, format: format) != nil:
+      String(
+        localized: "Use “\(String(format.decimalSeparator))” for decimals: \(meantDecimals(typed, currency: currency, format: format) ?? "")", table: "Money")
     case .misplacedGrouping: String(localized: "Check the digit grouping: the last group before the decimal separator has three digits.", table: "Money")
     case .tooPrecise(let places) where places == 0: String(localized: "\(currency.code) amounts have no decimal places.", table: "Money")
     case .tooPrecise(let places): String(localized: "\(currency.code) amounts have at most \(places) decimal places.", table: "Money")
     case .outOfRange: String(localized: "That amount is too large.", table: "Money")
     case .unknownCurrency: String(localized: "\(currency.code) can’t be used for an amount.", table: "Money")
     }
+  }
+}
+
+nonisolated extension MoneyLabels {
+  /// What an amount such as 12,50 was meant as where the comma groups digits; nil when it cannot be that.
+  fileprivate static func meantDecimals(_ typed: String, currency: CurrencyCode, format: AmountFormat) -> String? {
+    let typed = typed.trimmingCharacters(in: .whitespaces)
+    guard let grouping = format.groupingSeparator, let places = MoneyText.exponent(of: currency), places > 0, !typed.contains(format.decimalSeparator) else { return nil }
+    let parts = typed.split(separator: grouping, omittingEmptySubsequences: false)
+    guard parts.count == 2, !parts[0].isEmpty, (1...places).contains(parts[1].count), parts.allSatisfy({ $0.allSatisfy(\.isNumber) }) else { return nil }
+    return "\(parts[0])\(format.decimalSeparator)\(parts[1])"
   }
 }
 
