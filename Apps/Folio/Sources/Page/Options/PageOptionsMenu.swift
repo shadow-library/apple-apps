@@ -33,7 +33,7 @@ struct PageOptionsMenu: View {
       if !header.standing.isTrashed { PageActionsMenu(page: model.page) }
     } label: {
       Label {
-        Text("Page Options", tableName: "Page")
+        Text("More Options", tableName: "Page")
       } icon: {
         Image(systemName: "ellipsis")
       }
