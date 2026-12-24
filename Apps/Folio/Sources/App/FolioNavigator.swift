@@ -16,6 +16,8 @@ final class FolioNavigator {
   var paths: [FolioTab: [FolioPlace]] = [:]
   var sheet: FolioSheet?
   var isPaletteShown = false
+  /// Raised each time the search is asked for, also while it shows, so that its field takes the caret again.
+  private(set) var searchRequests = 0
   /// The block a page scrolls to and marks once it shows, as after a search or a link to a block.
   private(set) var focus: BlockFocus?
   private var pending: PendingPath?
@@ -50,6 +52,7 @@ final class FolioNavigator {
   func open(_ place: FolioPlace, focus block: BlockID? = nil) {
     remember()
     setFocus(place, block)
+    if place == .search { searchRequests += 1 }
     guard layout == .tabs else {
       pending = nil
       root = place
@@ -75,6 +78,7 @@ final class FolioNavigator {
       tab = chosen
       return
     }
+    if chosen == .search, paths[chosen]?.isEmpty ?? true { searchRequests += 1 }
     paths[chosen] = []
   }
 
