@@ -6,14 +6,15 @@ struct BlockKeyCatcher: View {
   let context: BlockContext
 
   var body: some View {
-    KeyView(context: context, wantsKeys: wantsKeys)
+    KeyView(context: context, chosen: chosen)
       .frame(width: 1, height: 1)
       .accessibilityHidden(true)
   }
 
-  private var wantsKeys: Bool {
-    guard case .blocks = context.model.selection else { return false }
-    return context.model.activeView == context.view && context.surface.sheet == nil
+  /// Nil while the keys belong to something else.
+  private var chosen: [BlockID]? {
+    guard case .blocks(let ids) = context.model.selection, context.model.activeView == context.view, context.surface.sheet == nil else { return nil }
+    return ids
   }
 }
 
@@ -22,46 +23,55 @@ struct BlockKeyCatcher: View {
 
   private struct KeyView: NSViewRepresentable {
     let context: BlockContext
-    let wantsKeys: Bool
+    let chosen: [BlockID]?
 
     func makeNSView(context: Context) -> BlockKeyNSView { BlockKeyNSView() }
 
     func updateNSView(_ view: BlockKeyNSView, context: Context) {
       view.block = self.context
       view.pageUndo.page.model = self.context.model
-      view.setWantsKeys(wantsKeys)
+      view.choose(chosen)
     }
   }
 
   final class BlockKeyNSView: NSView, NSMenuItemValidation {
     var block: BlockContext?
     let pageUndo = BlockUndoManager.make()
-    private var wantsKeys = false
+    private var chosen: [BlockID]?
 
-    override var acceptsFirstResponder: Bool { wantsKeys }
+    override var acceptsFirstResponder: Bool { chosen != nil }
     override var undoManager: UndoManager? { pageUndo }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    func setWantsKeys(_ wants: Bool) {
-      let changed = wants != wantsKeys
-      wantsKeys = wants
-      guard changed || (wants && window?.firstResponder !== self) else { return }
+    /// Only a new choice takes the keyboard: the owner may have gone on to type somewhere else meanwhile.
+    func choose(_ new: [BlockID]?) {
+      guard new != chosen else { return }
+      chosen = new
       // The window does not take a new responder while SwiftUI is still laying the page out.
       Task { [weak self] in self?.settle() }
     }
 
     private func settle() {
       guard let window else { return }
-      if wantsKeys, window.firstResponder !== self {
+      if chosen != nil, window.firstResponder !== self {
         _ = window.makeFirstResponder(self)
-      } else if !wantsKeys, window.firstResponder === self {
+      } else if chosen == nil, window.firstResponder === self {
         _ = window.makeFirstResponder(nil)
       }
     }
 
+    /// Typing in the title or in a search field ends the choice, which its keys no longer act on.
+    override func resignFirstResponder() -> Bool {
+      Task { [weak self] in
+        guard let self, chosen != nil, window?.firstResponder is NSText, let block, case .blocks = block.model.selection else { return }
+        block.model.select(.none)
+      }
+      return super.resignFirstResponder()
+    }
+
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
-      if window != nil, wantsKeys { Task { [weak self] in self?.settle() } }
+      if window != nil, chosen != nil { Task { [weak self] in self?.settle() } }
     }
 
     override func keyDown(with event: NSEvent) {
@@ -120,41 +130,41 @@ struct BlockKeyCatcher: View {
 
   private struct KeyView: UIViewRepresentable {
     let context: BlockContext
-    let wantsKeys: Bool
+    let chosen: [BlockID]?
 
     func makeUIView(context: Context) -> BlockKeyUIView { BlockKeyUIView() }
 
     func updateUIView(_ view: BlockKeyUIView, context: Context) {
       view.block = self.context
       view.pageUndo.page.model = self.context.model
-      view.setWantsKeys(wantsKeys)
+      view.choose(chosen)
     }
   }
 
   final class BlockKeyUIView: UIView {
     var block: BlockContext?
     let pageUndo = BlockUndoManager.make()
-    private var wantsKeys = false
+    private var chosen: [BlockID]?
 
-    override var canBecomeFirstResponder: Bool { wantsKeys }
+    override var canBecomeFirstResponder: Bool { chosen != nil }
     override var undoManager: UndoManager? { pageUndo }
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { false }
 
-    func setWantsKeys(_ wants: Bool) {
-      let changed = wants != wantsKeys
-      wantsKeys = wants
-      guard changed || (wants && !isFirstResponder) else { return }
+    /// Only a new choice takes the keys: the owner may have gone on to type somewhere else meanwhile.
+    func choose(_ new: [BlockID]?) {
+      guard new != chosen else { return }
+      chosen = new
       Task { [weak self] in self?.settle() }
     }
 
     private func settle() {
       guard window != nil else { return }
-      if wantsKeys, !isFirstResponder { becomeFirstResponder() } else if !wantsKeys, isFirstResponder { resignFirstResponder() }
+      if chosen != nil, !isFirstResponder { becomeFirstResponder() } else if chosen == nil, isFirstResponder { resignFirstResponder() }
     }
 
     override func didMoveToWindow() {
       super.didMoveToWindow()
-      if window != nil, wantsKeys { Task { [weak self] in self?.settle() } }
+      if window != nil, chosen != nil { Task { [weak self] in self?.settle() } }
     }
 
     private static let keys: [(input: String, key: BlockKeyPress.Key, flags: [UIKeyModifierFlags])] = [
@@ -181,10 +191,10 @@ struct BlockKeyCatcher: View {
 
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
       switch action {
-      case #selector(copy(_:)), #selector(selectAll(_:)): wantsKeys
-      case #selector(cut(_:)), #selector(delete(_:)): wantsKeys && block?.isEditable == true
-      case #selector(paste(_:)): wantsKeys && block?.isEditable == true && BlockPasteboard.hasContent
-      case #selector(pressed(_:)): wantsKeys
+      case #selector(copy(_:)), #selector(selectAll(_:)): chosen != nil
+      case #selector(cut(_:)), #selector(delete(_:)): chosen != nil && block?.isEditable == true
+      case #selector(paste(_:)): chosen != nil && block?.isEditable == true && BlockPasteboard.hasContent
+      case #selector(pressed(_:)): chosen != nil
       default: super.canPerformAction(action, withSender: sender)
       }
     }

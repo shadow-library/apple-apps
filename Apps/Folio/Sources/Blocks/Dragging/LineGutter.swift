@@ -15,9 +15,7 @@ struct LineGutter: View {
   var body: some View {
     HStack(spacing: 0) {
       if width >= BlockMeasure.gutter, !isOutside {
-        InsertMenu(context: context, identifier: BlocksAccessibilityID.part(.insert, id)) { command in
-          InsertCommand.run(command, in: context, at: .block(id))
-        } label: {
+        InsertMenu(context: context, identifier: BlocksAccessibilityID.part(.insert, id), anchor: .block(id)) {
           Image(systemName: "plus").font(.system(size: 13, weight: .medium)).foregroundStyle(ShadowColor.textTertiary).frame(width: 24, height: height).contentShape(Rectangle())
         }
       }

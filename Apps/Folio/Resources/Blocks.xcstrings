@@ -107,16 +107,6 @@
         }
       }
     },
-    "A Copy": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A Copy"
-          }
-        }
-      }
-    },
     "A condition asks about an answer. This template has no questions yet; add one to its form, then come back.": {
       "localizations": {
         "en": {
@@ -763,6 +753,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fold"
+          }
+        }
+      }
+    },
+    "From Template…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Template…"
           }
         }
       }
