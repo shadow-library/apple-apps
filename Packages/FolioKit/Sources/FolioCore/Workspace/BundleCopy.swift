@@ -56,13 +56,15 @@ extension ContentBundle {
 
 extension PageContent {
   func renamed(_ ids: BundleIDs) -> PageContent {
-    PageContent(
+    var content = PageContent(
       page.renamed(ids), blocks: blocks.renamed(ids), tags: tags,
       cells: Dictionary(uniqueKeysWithValues: cells.map { (ids($0.key), $0.value.renamed(ids)) }),
       database: database.map { database in
         DatabaseContent(
           properties: database.properties.map { $0.renamed(ids) }, options: database.options.map { $0.renamed(ids) }, views: database.views.map { $0.renamed(ids) })
       })
+    for (id, rest) in blockRests { content.blockRests[ids(id)] = rest.mapping { ids($0) } }
+    return content
   }
 }
 
