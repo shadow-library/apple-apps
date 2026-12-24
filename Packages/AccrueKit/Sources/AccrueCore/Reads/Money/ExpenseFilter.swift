@@ -75,9 +75,9 @@ public struct ExpenseFilter: Sendable, Hashable {
     currencies.isEmpty && budgets.isEmpty && categories.isEmpty && amount == nil && kinds.isEmpty
   }
 
-  /// The expenses every dimension admits whose note or merchant holds `search`, trimmed and in any case, in the order given.
+  /// The expenses every dimension admits whose note, merchant or subscription's name holds `search`, trimmed, whatever its case and accents, in the order given.
   func matching(_ expenses: [ExpenseRecord], book: MoneyBook, budgets: BudgetBook, search: String) -> [ExpenseRecord] {
-    let needle = search.jsTrim().jsToLowerCase()
+    let needle = Self.folded(search.jsTrim())
     let span = span(in: budgets)
     if case .trip = dates, span == nil { return [] }
     return expenses.filter { expense in
@@ -85,8 +85,12 @@ public struct ExpenseFilter: Sendable, Hashable {
         && (self.budgets.isEmpty || budgets.assignments.assignments[expense.id].map { self.budgets.contains($0.budget) } == true)
         && (categories.isEmpty || categories.contains(book.category(of: expense))) && (amount?.admits(expense) ?? true)
         && (kinds.isEmpty || kinds.contains { Self.matches(expense, kind: $0, book: book) })
-        && (needle.isEmpty || "\(expense.note ?? "") \(expense.merchant ?? "")".jsToLowerCase().jsIncludes(needle))
+        && (needle.isEmpty || Self.folded([expense.note, expense.merchant, book.chargeName(of: expense)].compactMap(\.self).joined(separator: " ")).contains(needle))
     }
+  }
+
+  private static func folded(_ text: String) -> String {
+    text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
   }
 
   /// The days `dates` names; nil for any day, or for a trip that is no longer live.

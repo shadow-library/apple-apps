@@ -1,9 +1,17 @@
+import ShadowCore
+
 /// The thresholds of savings and goals, from the approved plan.
 public enum SavingsRules {
   /// At most this many goals are active at once in one currency; two devices creating at the same time can leave more, which every read still orders.
   public static let maximumActiveGoals = 3
   /// A goal can be bought from this many days after the day it was created.
   public static let coolingOffDays = 3
+
+  /// The first day a goal created on `day` can be bought; nil past the calendar's end.
+  public static func buyFrom(createdOn day: LocalDate) -> LocalDate? {
+    day.adding(days: coolingOffDays)
+  }
+
   /// A month's deposit reference is the typical month times this, in thousandths, capped at the limit.
   public static let referenceThousandths: Int64 = 1100
   /// The pace is the mean of the deposits of up to this many closed months.

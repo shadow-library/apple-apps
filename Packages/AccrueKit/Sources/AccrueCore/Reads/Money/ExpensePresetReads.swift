@@ -18,6 +18,7 @@ public enum ExpensePresetReadiness: Hashable, Sendable {
 public struct ExpensePresetEntry: Hashable, Sendable, Identifiable {
   public let preset: ExpensePresetRecord
   public let readiness: ExpensePresetReadiness
+  public let categoryLabel: String?
 
   public var id: UUID { preset.id }
 }
@@ -43,7 +44,10 @@ public enum ExpensePresetReads {
       let presets = try ExpensePresetRecord.listing(in: transaction).entries.filter { !$0.isRemoved }.map(\.record).sorted(by: ExpensePresetRecord.precedes)
       let categories = try ExpenseCategoryRecord.listing(in: transaction).entries.map(\.record)
       let available = Set(MoneyBook.builtInCategories).union(categories.map(\.categoryKey)).subtracting(categories.filter(\.archived).map(\.categoryKey))
-      return presets.map { preset in ExpensePresetEntry(preset: preset, readiness: readiness(of: preset, offered: offered, available: available)) }
+      let labels = Dictionary(categories.map { ($0.categoryKey, $0.label) }) { first, _ in first }
+      return presets.map { preset in
+        ExpensePresetEntry(preset: preset, readiness: readiness(of: preset, offered: offered, available: available), categoryLabel: labels[preset.category])
+      }
     } catch {
       throw AccrueReadError(error)
     }

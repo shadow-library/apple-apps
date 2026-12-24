@@ -147,7 +147,7 @@ public struct GoalForecast: Sendable, Hashable, Identifiable {
     }
     let state: GoalForecastState
     if share.remainingMinor == 0 {
-      let cooled = share.goal.createdOn.adding(days: SavingsRules.coolingOffDays) ?? share.goal.createdOn
+      let cooled = SavingsRules.buyFrom(createdOn: share.goal.createdOn) ?? share.goal.createdOn
       state = .reached(buyFrom: max(inputs.today, cooled))
     } else if inputs.allocation.owedMinor > 0 {
       state = .repaying(owedMinor: inputs.allocation.owedMinor)

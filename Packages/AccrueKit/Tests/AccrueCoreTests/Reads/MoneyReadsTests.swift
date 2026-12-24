@@ -131,10 +131,11 @@ struct MoneyReadsTests {
         .next(subscription: gym.id, dueOn: MoneyReadsFixture.date("2026-11-25")), .next(subscription: music.id, dueOn: MoneyReadsFixture.date("2026-11-25")),
         .overdue(subscription: paper.id, dueOn: MoneyReadsFixture.date("2026-11-18"), count: 1),
       ], "each currency has its own")
-    #expect(overview.upcoming.map(\.subscription) == [gym.id, music.id])
+    #expect(overview.upcoming.map(\.subscription) == [gym.id, music.id, paper.id, paper.id, paper.id, paper.id], "every cycle in the window, none already overdue")
+    #expect(overview.upcoming.map(\.dueOn.isoString) == ["2026-11-25", "2026-11-25", "2026-11-25", "2026-12-02", "2026-12-09", "2026-12-16"])
     let collision = try #require(overview.collisions.first)
     #expect(collision.date == MoneyReadsFixture.date("2026-11-25"))
-    #expect(collision.totals.map(\.amountMinor) == [3000, 12_000], "never added up across currencies")
+    #expect(collision.totals.map(\.amountMinor) == [3000, 12_000, 1000], "never added up across currencies")
 
     try await MoneyReadsFixture.write(store) { transaction in
       _ = try SubscriptionCycles.confirm(
@@ -146,6 +147,11 @@ struct MoneyReadsTests {
     #expect(confirmed.nextDue == MoneyReadsFixture.date("2026-11-25"))
     #expect(overview.totals.last?.highlight == .next(subscription: paper.id, dueOn: MoneyReadsFixture.date("2026-11-25")))
     #expect(overview.collisions.first?.totals.map(\.currency.code) == ["EUR", "USD", "JPY"])
+
+    let charges = try await MoneyReads.expenses(in: store, matching: ExpenseQuery(search: "PAPER"))
+    #expect(charges.rows.items.map(\.chargeName) == ["Paper"], "a charge is found and named by its subscription")
+    try await MoneyReadsFixture.write(store) { transaction in try SubscriptionEdits.delete(paper.id, in: &transaction) }
+    #expect(try await MoneyReads.expenses(in: store, matching: ExpenseQuery()).rows.items.map(\.chargeName) == ["Paper"], "also once the subscription is deleted")
   }
 
   @Test func shouldListCategoriesWithTheirArchivedState() async throws {

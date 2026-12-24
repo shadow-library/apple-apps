@@ -79,6 +79,8 @@ public struct BudgetMonthStanding: Sendable, Hashable, Identifiable {
   /// The full limit and the days on a trip it was reduced for, as read now, only while that reading still gives `month.limitMinor`; nil without a
   /// limit, or once a later change of the limit or the reduction means a closed month's frozen limit no longer follows from it.
   public let limit: BudgetLimit?
+  /// What the month's expenses come to now less what its close counted: logged or raised since then, or below zero when some were deleted or refunded.
+  public let changedSinceCloseMinor: Int64
 
   public var id: UUID { budget.id }
   public var isClosed: Bool { month.isClosed }
@@ -92,6 +94,8 @@ public struct BudgetMonthStanding: Sendable, Hashable, Identifiable {
     let (recorded, logged) = RecordedMonth.read(budget, month: period, book: book)
     self.budget = budget
     month = recorded
+    let current = BudgetSpend.tally(book.expenses(of: budget.id, in: period)).spentMinor
+    changedSinceCloseMinor = recorded.isClosed ? Int64(clamping: Int128(current) - Int128(recorded.spentMinor)) : 0
     if let logged {
       limit = logged
     } else {

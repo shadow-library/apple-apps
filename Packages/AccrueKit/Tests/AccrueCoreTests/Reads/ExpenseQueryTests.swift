@@ -118,6 +118,7 @@ struct ExpenseQueryTests {
 
   @Test func shouldSearchNotesAndMerchantsTrimmedInAnyCase() throws {
     #expect(try Self.ids(ExpenseFilter(), search: "  CAFÉ ") == Self.numbers(1))
+    #expect(try Self.ids(ExpenseFilter(), search: "cafe") == Self.numbers(1), "without the accent")
     #expect(try Self.ids(ExpenseFilter(), search: "train") == Self.numbers(3))
     #expect(try Self.ids(ExpenseFilter(), search: "shopping").isEmpty, "a category's name is not searched")
   }

@@ -69,7 +69,7 @@ private struct InsightRows: Sendable {
       throw .finance(error)
     }
     let goals = savings.goals.filter { $0.state == .known(.active) }
-    let labels = Dictionary(money.categoryRecords.map { ($0.categoryKey, $0.label) }) { first, _ in first }
+    let labels = money.categoryLabels
     self.today = today
     expenses = money.expenses.sorted { ($0.occurredOn, $0.loggedAtMillis) < ($1.occurredOn, $1.loggedAtMillis) }.map { expense in
       let category = money.category(of: expense)

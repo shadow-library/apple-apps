@@ -62,9 +62,11 @@ public enum ExpenseRefundState: Sendable, Hashable {
 
 public struct ExpenseRow: Sendable, Equatable {
   public let expense: ExpenseRecord
+  public let categoryLabel: String?
   /// The budget the expense counts in; nil when none covers it.
   public let budget: UUID?
   public let refund: ExpenseRefundState?
+  public let chargeName: String?
 }
 
 /// A run of a listing's rows under one header: a day's for the date orders, a currency's for `largest`. Its totals are those of every matching expense
@@ -94,6 +96,7 @@ public struct ExpenseListing: Sendable, Equatable {
   /// The page's rows under their headers, in the listing's order.
   public let sections: [ExpenseSection]
   public let summary: ExpenseSummary
+  public let hasExpenses: Bool
   public let unreadable: Int
 
   public static func make(_ book: MoneyBook, budgets: BudgetBook, query: ExpenseQuery) throws(FinanceError) -> ExpenseListing {
@@ -101,8 +104,8 @@ public struct ExpenseListing: Sendable, Equatable {
     let currencies = try budgets.budgets.totals(matched)
     let rows = order(matched, by: query.sort, currencies: currencies.map(\.currency)).map { expense in
       ExpenseRow(
-        expense: expense, budget: budgets.assignments.assignments[expense.id]?.budget,
-        refund: ExpenseRefundState(expense, refundedMinor: book.refundedMinor[expense.id]))
+        expense: expense, categoryLabel: book.categoryLabels[expense.category], budget: budgets.assignments.assignments[expense.id]?.budget,
+        refund: ExpenseRefundState(expense, refundedMinor: book.refundedMinor[expense.id]), chargeName: book.chargeName(of: expense))
     }
     let page = ReadPage(rows, page: query.page)
     let groups = Dictionary(grouping: matched) { section(of: $0, sort: query.sort) }
@@ -116,7 +119,8 @@ public struct ExpenseListing: Sendable, Equatable {
         sections.append(ExpenseSection(key: key, totals: try budgets.budgets.totals(groups[key] ?? []), rows: [row]))
       }
     }
-    return ExpenseListing(rows: page, sections: sections, summary: ExpenseSummary(count: matched.count, currencies: currencies), unreadable: book.unreadable)
+    return ExpenseListing(
+      rows: page, sections: sections, summary: ExpenseSummary(count: matched.count, currencies: currencies), hasExpenses: !book.expenses.isEmpty, unreadable: book.unreadable)
   }
 
   private static func section(of expense: ExpenseRecord, sort: ExpenseSort) -> ExpenseSection.Key {

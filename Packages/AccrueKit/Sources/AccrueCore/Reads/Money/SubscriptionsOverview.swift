@@ -54,7 +54,7 @@ public struct SubscriptionStanding: Sendable, Equatable {
   }
 }
 
-/// An active subscription's next charge within the coming 30 days.
+/// One of an active subscription's charges within the coming 30 days.
 public struct UpcomingCharge: Sendable, Hashable {
   public let subscription: UUID
   public let dueOn: LocalDate
@@ -115,14 +115,28 @@ public struct SubscriptionsOverview: Sendable, Equatable {
     }
     items.sort { ($0.nextDue, $0.subscription.id.uuidString) < ($1.nextDue, $1.subscription.id.uuidString) }
     let active = items.filter(\.subscription.active)
-    let upcoming = active.filter { (0...upcomingWindowDays).contains($0.daysUntilDue) }.map { standing in
-      UpcomingCharge(
-        subscription: standing.subscription.id, dueOn: standing.nextDue,
-        amount: MoneyAmount(amountMinor: standing.subscription.amountMinor, currency: standing.subscription.currency))
-    }
+    var upcoming = [UpcomingCharge]()
+    for standing in active { upcoming += try charges(of: standing, today: today) }
+    upcoming.sort { ($0.dueOn, $0.subscription.uuidString) < ($1.dueOn, $1.subscription.uuidString) }
     return SubscriptionsOverview(
       items: items, totals: try totals(active, budgets: budgets, today: today), upcoming: upcoming, collisions: try collisions(upcoming, budgets: budgets),
       unreadable: unreadable + book.unreadable)
+  }
+
+  /// Every cycle due in the window; one overdue is not among them, but the ones after it are.
+  private static func charges(of standing: SubscriptionStanding, today: LocalDate) throws(FinanceError) -> [UpcomingCharge] {
+    let subscription = standing.subscription
+    let terms = try BillingTerms(subscription)
+    var charges = [UpcomingCharge]()
+    var due = standing.nextDue
+    while due.days(since: today) <= upcomingWindowDays {
+      if due >= today {
+        charges.append(
+          UpcomingCharge(subscription: subscription.id, dueOn: due, amount: MoneyAmount(amountMinor: subscription.amountMinor, currency: subscription.currency)))
+      }
+      due = try terms.nextDueDate(after: due)
+    }
+    return charges
   }
 
   private static func totals(_ active: [SubscriptionStanding], budgets: Budgets, today: LocalDate) throws(FinanceError) -> [SubscriptionTotals] {

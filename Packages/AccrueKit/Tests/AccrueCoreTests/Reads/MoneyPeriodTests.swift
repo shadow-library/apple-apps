@@ -143,7 +143,17 @@ struct MoneyPeriodTests {
     #expect(closed.limit?.tripDays == 10, "the reduction still gives the frozen limit, so it is said")
     #expect(closed.leftMinor == 27_742)
 
+    #expect(closed.changedSinceCloseMinor == 0)
+
+    let late = [F.expense(3, 70_000, on: "2026-10-20", loggedOn: "2026-11-20")]
+    #expect(try month(F.book(budgets: budgets, expenses: expenses + late, closes: [key: close(67_742)])).monthly.first?.changedSinceCloseMinor == 70_000)
+    let afterLate = try #require(try month(F.book(budgets: budgets, expenses: expenses + late, closes: [key: close(67_742)])).monthly.first)
+    #expect(afterLate.month.spentMinor == 40_000 && afterLate.leftMinor == 27_742, "what the close froze stays")
+    let refunded = [F.expense(1, 30_000, on: "2026-10-20"), F.expense(2, 60_000, F.usd, on: "2026-10-12")]
+    #expect(try month(F.book(budgets: budgets, expenses: refunded, closes: [key: close(67_742)])).monthly.first?.changedSinceCloseMinor == -10_000)
+
     let open = try #require(october.monthly.last)
+    #expect(open.changedSinceCloseMinor == 0)
     #expect(!open.isClosed)
     #expect(open.month.spentMinor == 60_000 && open.month.limitMinor == 50_000)
     #expect(open.leftMinor == -10_000)

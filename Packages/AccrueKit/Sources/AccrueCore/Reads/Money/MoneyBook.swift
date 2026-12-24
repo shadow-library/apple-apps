@@ -11,8 +11,12 @@ public struct MoneyBook: Sendable, Equatable {
   public let settings: AccountSettingsRecord?
   public let expenses: [ExpenseRecord]
   public let subscriptions: [SubscriptionRecord]
+  /// Every subscription's name, deleted ones included, since their charges stay.
+  public let subscriptionNames: [UUID: String]
   public let confirmations: [CycleConfirmation]
   public let categoryRecords: [ExpenseCategoryRecord]
+  /// The names in the category records; a built-in category without one has none.
+  public let categoryLabels: [CategoryKey: String]
   /// Per refunded expense: the total of all its refunds, kept after a later edit of the amount.
   public let refundedMinor: [UUID: Int64]
   /// Per expense whose latest amount-moving edit is a refund: what the refunds since the amount was last set by anything else returned, so that the
@@ -23,15 +27,17 @@ public struct MoneyBook: Sendable, Equatable {
   public let categoryKeys: [CategoryKey]
 
   public init(
-    settings: AccountSettingsRecord?, expenses: [ExpenseRecord], subscriptions: [SubscriptionRecord] = [],
+    settings: AccountSettingsRecord?, expenses: [ExpenseRecord], subscriptions: [SubscriptionRecord] = [], subscriptionNames: [UUID: String]? = nil,
     confirmations: [CycleConfirmation] = [], categoryRecords: [ExpenseCategoryRecord] = [], refundedMinor: [UUID: Int64] = [:],
     latestRefundRunMinor: [UUID: Int64] = [:], unreadable: Int = 0
   ) {
     self.settings = settings
     self.expenses = expenses
     self.subscriptions = subscriptions
+    self.subscriptionNames = subscriptionNames ?? Dictionary(subscriptions.map { ($0.id, $0.name) }) { first, _ in first }
     self.confirmations = confirmations
     self.categoryRecords = categoryRecords
+    categoryLabels = Dictionary(categoryRecords.map { ($0.categoryKey, $0.label) }) { first, _ in first }
     self.refundedMinor = refundedMinor
     self.latestRefundRunMinor = latestRefundRunMinor
     self.unreadable = unreadable
@@ -52,18 +58,23 @@ public struct MoneyBook: Sendable, Equatable {
       throw .finance(error)
     }
     do throws(StoreError) {
-      let subscriptions = try ReadSources.listing(SubscriptionRecord.self, in: transaction)
+      let subscriptions = try SubscriptionRecord.listing(in: transaction)
       let categories = try ExpenseCategoryRecord.listing(in: transaction)
       let changes = try ExpenseChangeRecord.listing(in: transaction)
       let refunds = ExpenseRefundState.refunded(changes.entries)
       return MoneyBook(
-        settings: ledger.settings, expenses: ledger.expenses, subscriptions: subscriptions.records, confirmations: ledger.confirmations,
+        settings: ledger.settings, expenses: ledger.expenses, subscriptions: subscriptions.entries.filter { !$0.isRemoved }.map(\.record),
+        subscriptionNames: Dictionary(subscriptions.entries.map { ($0.record.id, $0.record.name) }) { first, _ in first }, confirmations: ledger.confirmations,
         categoryRecords: categories.entries.map(\.record),
         refundedMinor: refunds.totals, latestRefundRunMinor: refunds.latestRun,
         unreadable: ledger.unreadable + subscriptions.unreadable + categories.unreadable + changes.unreadable)
     } catch {
       throw AccrueReadError(error)
     }
+  }
+
+  public func chargeName(of expense: ExpenseRecord) -> String? {
+    expense.cycle.flatMap { subscriptionNames[$0.subscription] }
   }
 
   func category(of expense: ExpenseRecord) -> CategoryKey {
@@ -75,6 +86,7 @@ public struct MoneyBook: Sendable, Equatable {
 /// One category's share of what a stretch spent in one currency.
 public struct CategorySlice: Sendable, Hashable {
   public let category: CategoryKey
+  public let label: String?
   public let count: Int
   public let totalMinor: Int64
 }
@@ -103,7 +115,7 @@ extension MoneyBook {
       totals.append((offset, key, members.count, try MoneyAmount.sum(of: members, in: currency)))
     }
     totals.sort { $0.minor != $1.minor ? $0.minor > $1.minor : $0.offset < $1.offset }
-    return totals.map { CategorySlice(category: $0.key, count: $0.count, totalMinor: $0.minor) }
+    return totals.map { CategorySlice(category: $0.key, label: categoryLabels[$0.key], count: $0.count, totalMinor: $0.minor) }
   }
 }
 

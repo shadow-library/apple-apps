@@ -49,7 +49,7 @@ enum SavingsWithdrawals {
     guard let goal = book.goals.first(where: { $0.id == id }) else { throw .goalAbsent(id) }
     guard goal.currency == currency else { throw .currencyMismatch(currency, goal.currency) }
     guard goal.state == .known(.active) else { throw .goalNotActive(id) }
-    guard let buyFrom = goal.createdOn.adding(days: SavingsRules.coolingOffDays) else { throw .dateOutOfRange }
+    guard let buyFrom = SavingsRules.buyFrom(createdOn: goal.createdOn) else { throw .dateOutOfRange }
     guard min(date, today) >= buyFrom else { throw .coolingOffNotMet(buyFrom: buyFrom) }
   }
 
