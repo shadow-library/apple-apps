@@ -216,7 +216,7 @@ nonisolated enum DatabaseAccessibilityID {
   static func sortField(_ key: String) -> String { "folio.database.sort.field.row.\(key)" }
   static func sortMenu(_ key: String) -> String { "folio.database.sort.menu.row.\(key)" }
   static func template(_ key: String) -> String { "folio.database.templates.row.\(key)" }
-  static func type(_ key: String) -> String { "folio.database.types.row.\(key)" }
+  static func type(_ key: String) -> String { "folio.database.types.row.\(RowKey.name(key))" }
   static func view(_ key: String) -> String { "folio.database.views.row.\(key)" }
   static func viewMenu(_ key: String) -> String { "folio.database.view.menu.row.\(key)" }
 

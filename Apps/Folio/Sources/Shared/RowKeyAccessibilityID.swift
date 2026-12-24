@@ -14,5 +14,8 @@ nonisolated enum RowKey {
     return folded.isEmpty ? digest : "\(folded)-\(digest)"
   }
 
+  /// For keys that are words of this app and never the owner's, such as the name of a command.
+  static func name(_ key: String) -> String { key.lowercased().replacing("_", with: "-").replacing(".", with: "-") }
+
   private static func isKept(_ scalar: Unicode.Scalar) -> Bool { ("a"..."z").contains(scalar) || ("0"..."9").contains(scalar) }
 }
