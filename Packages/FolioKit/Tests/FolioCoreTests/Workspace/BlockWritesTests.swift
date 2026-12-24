@@ -95,4 +95,17 @@ struct BlockWritesTests {
     try await desk.edit(page) { tree in tree.insert([BlockBranch(Block(.divider))], at: BlockPosition(index: 0)) }
     #expect(try await desk.blocks(of: page)[block]?.type == .unknown("hologram"))
   }
+
+  @Test func shouldSayWhichTextWasSeenWhenABlockIsRemoved() async throws {
+    let (desk, _, page, block) = try await Self.pair()
+    let version = try #require(try await desk.blocks(of: page).versions[block])
+    try await desk.edit(page) { tree in tree.remove(block) }
+    let state = try await desk.workspace.store.read { transaction in try transaction.state(of: block.ref) }
+    guard case .record(let record) = state else {
+      Issue.record("the block is not there any more")
+      return
+    }
+    #expect(record[field: CommonField.removed.rawValue]?.value == ["seen": version.stored])
+    #expect(BlockRecord.reading(state, of: block.ref).entry?.isRemoved == true)
+  }
 }
