@@ -191,7 +191,8 @@ struct RuntimeHarness {
     _ keychain: InMemoryKeychain.Device, makeProvider: @escaping @Sendable (SyncProviderSettings) -> any StorageProvider,
     account: AccountSwitch = AccountSwitch(.available(Self.userOne)), directory: TemporaryDirectory? = nil, store: VaultStore? = nil,
     trustedClock: TrustedClock = TrustedClock(wallClock: { RuntimeFixture.start }), wallClock: @escaping @Sendable () -> Date = { RuntimeFixture.start },
-    clock: ManualClock = ManualClock(), stores: SyncSecureStores? = nil, configuration: SyncConfiguration = .init()
+    clock: ManualClock = ManualClock(), stores: SyncSecureStores? = nil, configuration: SyncConfiguration = .init(),
+    automatic: SyncProviderSettings? = RuntimeFixture.iCloud
   ) throws {
     self.clock = clock
     self.keychain = keychain
@@ -200,7 +201,7 @@ struct RuntimeHarness {
     let store = try store ?? RuntimeFixture.openStore()
     self.store = store
     let environment = SyncStartupEnvironment(
-      locationStore: try directory.locationStore(), stores: stores ?? RuntimeFixture.stores(keychain), automatic: RuntimeFixture.iCloud, provider: { makeProvider($0) },
+      locationStore: try directory.locationStore(), stores: stores ?? RuntimeFixture.stores(keychain), automatic: automatic, provider: { makeProvider($0) },
       account: { _ in account.current }, hasUnlockedSinceBoot: { true }, awaitVaultConfirmation: {})
     runtime = SyncRuntime(
       environment: environment, store: store, device: RuntimeFixture.phone, trustedClock: trustedClock, configuration: configuration, clock: clock,

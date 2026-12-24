@@ -15,6 +15,13 @@ public enum SyncKernelSchema {
   static let adoptionKind = kind("_adoption")
   static let kinds = [replicaKind, schemaFloorKind, keyFloorKind, recoveryKind, adoptionKind]
 
+  /// True for a record that says something only of the vault it was written in: its replicas, its keys and its recovery phrases. The schema floor is about the content
+  /// itself and goes wherever that goes, and `kept` replicas are this database's own earlier ids, which its content may name. A kernel kind this build does not know is
+  /// taken to stay.
+  static func staysInVault(_ ref: EntityRef, keeping kept: Set<EntityRef>) -> Bool {
+    ref.kind != schemaFloorKind && ref.kind.rawValue.hasPrefix(reservedPrefix) && !kept.contains(ref)
+  }
+
   enum Field {
     static let state = "state"
     static let name = "name"

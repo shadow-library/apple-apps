@@ -92,22 +92,10 @@ struct SyncBlobCollector {
     }
   }
 
-  /// One listing of every blob, so a held blob some record names is put again if storage lost it; a listing that omits a recent put only repeats that put.
+  /// Held blobs some record names, to be put again if storage lost them.
   private func missingFromStorage(_ held: [SyncBlobRow]) async throws(SyncError) -> [BlobID] {
     guard !held.isEmpty else { return [] }
-    let listing: [StorageObject]
-    do {
-      listing = try await context.provider.listAll(prefix: VaultPath.blobsPrefix)
-    } catch {
-      throw .storage(error)
-    }
-    var stored = Set<BlobID>()
-    var parts: [BlobID: [Int: Set<Int>]] = [:]
-    for object in listing {
-      guard case .blobPart(let name, let part, let count) = VaultPath.classify(object.key), let id = BlobID(name) else { continue }
-      parts[id, default: [:]][count, default: []].insert(part)
-    }
-    for (id, sets) in parts where sets.contains(where: { $0.value.count == $0.key }) { stored.insert(id) }
+    let stored = try await context.storedBlobs()
     return held.map(\.id).filter { !stored.contains($0) }
   }
 

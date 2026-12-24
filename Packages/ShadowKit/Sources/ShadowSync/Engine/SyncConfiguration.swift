@@ -103,6 +103,12 @@ public enum SyncDeviceClock: Sendable, Equatable {
 }
 
 extension StorageClassPolicy {
+  /// Nil is the class of a kind the registry does not declare, which goes only where every class does.
+  func admits(_ syncClass: SyncClass?, under configuration: SyncConfiguration) -> Bool {
+    guard let syncClass else { return SyncClass.allCases.allSatisfy { admits($0, under: configuration) } }
+    return admits(syncClass, under: configuration)
+  }
+
   func admits(_ syncClass: SyncClass, under configuration: SyncConfiguration) -> Bool {
     switch (self, syncClass) {
     case (.unrestricted, _), (.iCloud, .general): true

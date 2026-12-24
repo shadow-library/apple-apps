@@ -25,6 +25,22 @@ struct SyncBlobContext: Sendable {
     try await read { try SyncBlobTable.rows(in: states, in: $0) }
   }
 
+  /// The blobs one listing of them all shows with every part; a listing that omits a recent put only repeats that put.
+  func storedBlobs() async throws(SyncError) -> Set<BlobID> {
+    let listing: [StorageObject]
+    do {
+      listing = try await provider.listAll(prefix: VaultPath.blobsPrefix)
+    } catch {
+      throw .storage(error)
+    }
+    var parts: [BlobID: [Int: Set<Int>]] = [:]
+    for object in listing {
+      guard case .blobPart(let name, let part, let count) = VaultPath.classify(object.key), let id = BlobID(name) else { continue }
+      parts[id, default: [:]][count, default: []].insert(part)
+    }
+    return Set(parts.filter { $0.value.contains { $0.value.count == $0.key } }.keys)
+  }
+
   func read<T: Sendable>(_ body: @Sendable (Database) throws -> T) async throws(SyncError) -> T {
     do {
       return try await store.read { try body($0.database) }
@@ -60,6 +76,9 @@ struct SyncBlobContext: Sendable {
 
 /// Puts every waiting blob before the segments of the same upload, so a reader that applies a reference usually finds its blob already stored.
 struct SyncBlobUploader {
+  /// More blobs than this are looked up in one listing of them all, as after a change of vault, when every blob held here is in question at once.
+  static let blobsListedOneByOne = 8
+
   let context: SyncBlobContext
 
   func run(sealedWith key: VaultKey) async throws(SyncError) {
@@ -92,26 +111,32 @@ struct SyncBlobUploader {
     let matcher = BlobIDMatcher(held.map(\.id))
     var named = Set<BlobID>()
     for change in lines where matcher.scan(change.line, into: &named) {}
-    var restored: [SyncBlobRow] = []
-    for row in held where named.contains(row.id) {
-      let listing: [StorageObject]
-      do {
-        listing = try await context.provider.listAll(prefix: row.id.prefix)
-      } catch {
-        throw .storage(error)
-      }
-      if SyncBlobFetcher.completeSets(listing, of: row.id).isEmpty { restored.append(row) }
-    }
+    let restored = try await missingFromStorage(held.filter { named.contains($0.id) })
     guard !restored.isEmpty else { return }
-    let restoring = restored
     try await context.write { db in
-      for var row in restoring {
+      for var row in restored {
         row.state = .pending
         row.hold()
         row.deleted = nil
         try SyncBlobTable.save(row, in: db)
       }
     }
+  }
+
+  private func missingFromStorage(_ rows: [SyncBlobRow]) async throws(SyncError) -> [SyncBlobRow] {
+    guard rows.count <= Self.blobsListedOneByOne else {
+      let stored = try await context.storedBlobs()
+      return rows.filter { !stored.contains($0.id) }
+    }
+    var missing: [SyncBlobRow] = []
+    for row in rows {
+      do {
+        if SyncBlobFetcher.completeSets(try await context.provider.listAll(prefix: row.id.prefix), of: row.id).isEmpty { missing.append(row) }
+      } catch {
+        throw .storage(error)
+      }
+    }
+    return missing
   }
 
   private func upload(_ row: SyncBlobRow, sealedWith key: VaultKey) async throws(SyncError) {

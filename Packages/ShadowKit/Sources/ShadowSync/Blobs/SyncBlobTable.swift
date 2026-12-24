@@ -105,6 +105,14 @@ enum SyncBlobTable {
     try db.execute(sql: "UPDATE sync_blob SET released = NULL, release_points = NULL, release_retired = NULL")
   }
 
+  /// Every blob counts as one another database put, until this one puts it at the storage it goes to.
+  static func leaveStorage(in db: Database) throws {
+    try restartReleases(in: db)
+    try db.execute(
+      sql: "UPDATE sync_blob SET state = ?, parts = NULL, uploaded = NULL, deleted = NULL WHERE state <> ?",
+      arguments: [SyncBlobState.cached.rawValue, SyncBlobState.pending.rawValue])
+  }
+
   private static let columns = "(id, state, sync_class, size, digest, parts, added, uploaded, released, release_points, release_retired, deleted)"
   private static let placeholders = "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 

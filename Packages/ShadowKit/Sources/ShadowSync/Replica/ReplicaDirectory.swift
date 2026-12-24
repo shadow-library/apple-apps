@@ -127,6 +127,16 @@ public struct ReplicaDirectory: Sendable, Equatable {
     entry(for: replica)?.state == .retired
   }
 
+  /// These replicas and every one whose chain of successors leads to one of them.
+  func lineage(of heirs: Set<ReplicaID>) -> Set<ReplicaID> {
+    var lineage = heirs
+    var found = Array(heirs)
+    while let next = found.popLast() {
+      for entry in replicas where entry.successor == next && lineage.insert(entry.replica).inserted { found.append(entry.replica) }
+    }
+    return lineage
+  }
+
   static func isRetired(_ state: EntityState?) -> Bool {
     guard case .record(let record)? = state else { return false }
     return record.text(SyncKernelSchema.Field.state) == ReplicaState.retired.rawValue

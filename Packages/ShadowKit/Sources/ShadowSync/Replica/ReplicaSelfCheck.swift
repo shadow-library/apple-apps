@@ -39,6 +39,8 @@ public enum RemintReason: Sendable, Equatable {
   case replicaCollision(found: ReplicaID)
   /// The vault moved to another location, where this database continues as a new replica.
   case vaultMoved
+  /// The database was attached to another vault than its last, where it continues as a new replica and sends everything it holds.
+  case vaultChanged
 }
 
 public enum ReplicaSelfCheckVerdict: Sendable, Equatable {

@@ -79,6 +79,7 @@ struct SyncHarness {
     store: VaultStore,
     provider: any StorageProvider,
     keychain: InMemoryKeychain = InMemoryKeychain(),
+    vault: VaultID = SyncFixture.vault,
     device deviceName: String = "phone",
     configuration: SyncConfiguration = .init(),
     trustedClock: TrustedClock = TrustedClock(wallClock: { SyncFixture.start }, monotonic: SyncFixedMonotonic()),
@@ -96,12 +97,12 @@ struct SyncHarness {
     self.keychain = keychain
     self.trustedClock = trustedClock
     let device = keychain.device(deviceName)
-    ring = KeyRing(vault: SyncFixture.vault, store: device.store(service: "keys", scope: .synced))
+    ring = KeyRing(vault: vault, store: device.store(service: "keys", scope: .synced))
     let lifecycleCheckpoint: @Sendable (ReplicaLifecycleStep) throws(ReplicaLifecycleError) -> Void = { reached throws(ReplicaLifecycleError) in
       if reached == lifecycleStep { throw ReplicaFixture.crash }
     }
     lifecycle = ReplicaLifecycle(
-      store: store, vault: SyncFixture.vault, marker: DeviceMarker(store: markerStore ?? device.store(service: "marker", scope: .device)), device: ReplicaFixture.phone,
+      store: store, vault: vault, marker: DeviceMarker(store: markerStore ?? device.store(service: "marker", scope: .device)), device: ReplicaFixture.phone,
       wallClock: wallClock, makeReplicaID: { ReplicaID(UUID.v7()) }, checkpoint: lifecycleCheckpoint)
     let checkpoint: @Sendable (SyncUploadStep) throws(SyncError) -> Void = { reached throws(SyncError) in
       if reached == step { throw SyncFixture.crash }
@@ -110,7 +111,7 @@ struct SyncHarness {
       if reached == downloadStep { throw SyncFixture.crash }
     }
     engine = SyncEngine(
-      store: store, provider: provider, vault: SyncFixture.vault, ring: ring, lifecycle: lifecycle, trustedClock: trustedClock, configuration: configuration,
+      store: store, provider: provider, vault: vault, ring: ring, lifecycle: lifecycle, trustedClock: trustedClock, configuration: configuration,
       wallClock: wallClock, publicFloor: { publicFloor() }, checkpoint: checkpoint, downloadCheckpoint: downloadCheckpoint, compactionCheckpoint: compactionCheckpoint,
       adoptionCheckpoint: adoptionCheckpoint)
   }
@@ -357,7 +358,7 @@ enum SyncPlant {
     var parts: [String: [BasePart]] = [:]
     for object in try await provider.listAll(prefix: VaultPath.replicasPrefix) {
       guard case .basePart(let replica, let upTo, let tag, _, _) = VaultPath.classify(object.key) else { continue }
-      let part = try BaseCodec.openPart(try await provider.get(object.key), at: object.key, vault: SyncFixture.vault) { ring.key($0) }
+      let part = try BaseCodec.openPart(try await provider.get(object.key), at: object.key, vault: ring.vault) { ring.key($0) }
       parts["\(replica)/\(upTo)/\(tag)", default: []].append(part)
     }
     return try parts.values.flatMap { try BaseCodec.assemble($0) { ring.key($0) }.lines }.map { try ChangeRecord(json: CanonicalJSON.decode($0)) }
@@ -409,7 +410,7 @@ struct SyncStoredSegment {
     for object in try await provider.listAll(prefix: prefix) {
       guard case .segment(_, _, let last, let tag) = VaultPath.classify(object.key) else { continue }
       let data = try await provider.get(object.key)
-      let file = try SegmentCodec.open(data, at: object.key, vault: SyncFixture.vault) { ring.key($0) }
+      let file = try SegmentCodec.open(data, at: object.key, vault: ring.vault) { ring.key($0) }
       segments.append(SyncStoredSegment(key: object.key, point: StreamPoint(last: last, tag: tag), data: data, file: file))
     }
     return segments.sorted { ($0.file.header.first, $0.key) < ($1.file.header.first, $1.key) }

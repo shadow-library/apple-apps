@@ -203,14 +203,19 @@ public final class VaultStore: Sendable {
   }
 
   public func remint(to newReplica: ReplicaID, mode: RemintMode, also body: @Sendable (Database) throws -> Void = { _ in }) async throws(StoreError) {
+    try await remint(to: newReplica, mode: mode, logging: { db in try PendingChange.all(in: db) }, also: body)
+  }
+
+  /// `logging` runs first in the transaction and returns the whole change log the new replica starts with.
+  func remint(
+    to newReplica: ReplicaID, mode: RemintMode, logging log: @Sendable (Database) throws -> [PendingChange], also body: @Sendable (Database) throws -> Void
+  ) async throws(StoreError) {
     try await writing { db in
       var row = try KernelRow.load(db)
       guard row.replica != newReplica else { throw StoreError.replicaReused(newReplica) }
-      let pending = try db.storeFetchAll("SELECT line, relayed FROM change_log ORDER BY seq", []).map { row throws(StoreError) in
-        (record: try Stored.record(row.stored("line")), relayed: (try row.stored("relayed") as Int64) == 1)
-      }
+      let pending = try log(db)
       let merge = MergeRoutine(registry: self.registry)
-      let relogged: [(record: ChangeRecord, relayed: Bool)]
+      let relogged: [PendingChange]
       let scopes: [StateScope]
       var touched = TouchedRefs()
       switch mode {
@@ -223,23 +228,22 @@ public final class VaultStore: Sendable {
         for scope in scopes { try KernelSchema.clear(scope, in: db) }
         let clock = HybridLogicalClock(replica: newReplica, wallClock: self.wallClock, latest: row.rebuildFloor)
         relogged = pending.map { change in
-          guard !change.relayed else { return change }
+          guard !change.isRelayed else { return change }
           let record = change.record
-          return (
-            ChangeRecord(id: self.ids.next(), clock: clock.now(), schema: record.schema, entity: record.entity, key: record.key, kind: record.kind, fields: record.fields), false
-          )
+          return PendingChange(
+            record: ChangeRecord(
+              id: self.ids.next(), clock: clock.now(), schema: record.schema, entity: record.entity, key: record.key, kind: record.kind, fields: record.fields),
+            isRelayed: false)
         }
         row.clock = clock.latest
       }
-      for (record, _) in relogged {
+      for change in relogged {
         for scope in scopes {
-          if try merge.apply(record, scope: scope, in: db) { touched.insert(record.ref, scope: scope) }
+          if try merge.apply(change.record, scope: scope, in: db) { touched.insert(change.record.ref, scope: scope) }
         }
       }
       try db.execute(sql: "DELETE FROM change_log")
-      for (index, change) in relogged.enumerated() {
-        try db.storeExecute("INSERT INTO change_log (seq, line, relayed) VALUES (?, ?, ?)", [index + 1, change.record.canonicalBytes(), change.relayed ? 1 : 0])
-      }
+      for (index, change) in relogged.enumerated() { try change.insert(at: Int64(index) + 1, in: db) }
       row.replica = newReplica
       row.nextSequence = Int64(relogged.count) + 1
       try row.saveIdentity(db)

@@ -556,13 +556,27 @@ public actor SyncEngine {
 
   private func bootstrap() async throws(SyncError) -> ReplicaBootstrap {
     let result: ReplicaBootstrap
+    let (policy, configuration) = (provider.capabilities.classPolicy, configuration)
     do {
-      result = try await lifecycle.bootstrap()
+      result = try await lifecycle.bootstrap(admitting: { policy.admits($0, under: configuration) }, leaving: Self.leaveStorage)
     } catch {
       throw SyncError(converting: error)
     }
     readiness = .started
     return result
+  }
+
+  /// Forgets what this database knew of the storage it leaves, whose files say nothing of those at the next one. What is kept by vault or by replica stays: a move
+  /// notice still counts when the database returns.
+  private static let leaveStorage: @Sendable (Database) throws -> Void = { db in
+    try SyncOutbox.clear(db)
+    try SyncAppliedTable.clear(db)
+    try SyncPublishedTable.clear(db)
+    try SyncHeldTable.replace(with: [], in: db)
+    try SyncCompactionTable.clear(db)
+    try SyncAdoptionTable.clear(db)
+    try SyncFloorTable.forgetKey(db)
+    try SyncBlobTable.leaveStorage(in: db)
   }
 
   private func repairDroppedChanges(of replica: ReplicaID) async throws(SyncError) {
@@ -741,7 +755,7 @@ public actor SyncEngine {
     let policy = provider.capabilities.classPolicy
     for change in pending {
       let syncClass = store.registry[change.record.entity]?.syncClass
-      guard let syncClass, policy.admits(syncClass, under: configuration) else { throw .syncClassRefused(kind: change.record.entity, syncClass: syncClass) }
+      guard policy.admits(syncClass, under: configuration) else { throw .syncClassRefused(kind: change.record.entity, syncClass: syncClass) }
     }
   }
 

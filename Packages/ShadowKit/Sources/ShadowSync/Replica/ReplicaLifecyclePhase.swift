@@ -34,6 +34,20 @@ enum ReplicaLifecyclePhase: Sendable, Equatable {
     }
   }
 
+  var retiring: ReplicaID? {
+    switch self {
+    case .fresh, .claiming, .claimed: nil
+    case .preparing(_, let retiring, _, _), .moving(_, let retiring, _, _): retiring
+    }
+  }
+
+  var token: ReplicaID? {
+    switch self {
+    case .fresh, .claiming, .claimed: nil
+    case .preparing(_, _, let token, _), .moving(_, _, let token, _): token
+    }
+  }
+
   static func load(_ db: Database) throws -> ReplicaLifecyclePhase {
     guard let row = try Row.fetchOne(db, sql: "SELECT phase, replica, previous, retiring, token, reason FROM sync_replica_lifecycle WHERE id = 1") else {
       throw ReplicaLifecycleError.corruptState("the lifecycle row is missing")
@@ -94,6 +108,7 @@ extension RemintReason {
       case .clockCorrected: ["kind": "clock-corrected"]
       case .replicaCollision(let found): ["kind": "replica-collision", "replica": .string(found.description)]
       case .vaultMoved: ["kind": "vault-moved"]
+      case .vaultChanged: ["kind": "vault-changed"]
       }
     return String(decoding: CanonicalJSON.encode(.object(members)), as: UTF8.self)
   }
@@ -106,6 +121,7 @@ extension RemintReason {
     case "retired": self = .retired
     case "clock-corrected": self = .clockCorrected
     case "vault-moved": self = .vaultMoved
+    case "vault-changed": self = .vaultChanged
     case "marker-other":
       guard let replica = members["replica"]?.stringValue.flatMap(ReplicaID.init) else { return nil }
       self = .markerNamesOther(replica)

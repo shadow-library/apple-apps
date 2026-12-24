@@ -203,7 +203,8 @@ struct SyncCompactor {
     return .sealed(SyncSealedBase(point: StreamPoint(last: snapshot.upTo, tag: tag), parts: parts))
   }
 
-  /// An opaque line or a kind this registry does not declare reaches the own writes only by adoption, from a file a newer app already stored with this provider.
+  /// An opaque line or a kind this registry does not declare reaches the own writes only by adoption, from a file a newer app already stored with this provider, or by
+  /// a change of vault to a provider that takes every class.
   private func refuseUnstorable(_ lines: [Data]) throws(SyncError) {
     let policy = context.provider.capabilities.classPolicy
     var admitted: Set<EntityKind> = []

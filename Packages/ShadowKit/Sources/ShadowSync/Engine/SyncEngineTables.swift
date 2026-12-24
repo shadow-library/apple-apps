@@ -375,4 +375,8 @@ enum SyncFloorTable {
       arguments: [raised.key?.description, raised.schema])
     return raised
   }
+
+  static func forgetKey(_ db: Database) throws {
+    try db.execute(sql: "UPDATE sync_floor SET key_floor = NULL")
+  }
 }
