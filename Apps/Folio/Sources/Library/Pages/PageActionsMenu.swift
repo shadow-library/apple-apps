@@ -28,7 +28,7 @@ struct PageActionsMenu: View {
       if variant != nil {
         item(Text("Duplicate", tableName: "Workspace"), "plus.square.on.square", LibraryAccessibilityID.menuDuplicate) { actions.duplicate(page) }
       }
-      item(Text("Move To…", tableName: "Workspace"), "arrow.turn.down.right", LibraryAccessibilityID.menuMove) { window.navigator.sheet = .move([page]) }.disabled(isLocked)
+      item(Text("Move to…", tableName: "Workspace"), "arrow.turn.down.right", LibraryAccessibilityID.menuMove) { window.navigator.sheet = .move([page]) }.disabled(isLocked)
     }
     if let variant { moreItems(variant, isLocked: isLocked) }
     Section {
