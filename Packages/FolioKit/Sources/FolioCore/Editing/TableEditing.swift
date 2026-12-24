@@ -119,7 +119,7 @@ extension EditorState {
     guard grid.columns.count > 1, let row = selectedRow(in: grid) ?? grid.rows.first else { return remove(grid) }
     let neighbor = grid.columns[index + 1 < grid.columns.count ? index + 1 : index - 1].id
     return perform { tree in
-      for row in grid.rows { if tree[row]?.attributes.members["cells"]?[column] != nil { tree.setText(.empty, at: .cell(row, column: column)) } }
+      for row in grid.rows { if tree[row]?.attributes.json(at: .cell(column: column)) != nil { tree.setText(.empty, at: .cell(row, column: column)) } }
       tree.setColumns(grid.columns.filter { $0.id != column }, of: table)
       return .text(TextSelection(.cell(row, column: neighbor), caret: 0))
     }

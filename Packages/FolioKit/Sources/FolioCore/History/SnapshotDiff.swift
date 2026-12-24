@@ -75,8 +75,8 @@ public struct BlockChange: Equatable, Sendable, Identifiable {
 
   private static func settings(_ block: Block) -> BlockAttributes {
     var attributes = block.attributes
-    attributes.members["caption"] = nil
-    attributes.members["cells"] = nil
+    attributes.members[AttributeMember.caption] = nil
+    attributes.members[AttributeMember.cells] = nil
     return attributes
   }
 }

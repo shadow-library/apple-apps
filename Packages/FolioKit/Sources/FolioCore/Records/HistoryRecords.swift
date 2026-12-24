@@ -89,7 +89,7 @@ public struct VersionRecord: IdentifiedFolioRecord {
   }
 }
 
-/// A block's text that another device replaced without having seen it, kept until the owner takes it back or lets it go.
+/// A text of a block that another device replaced without having seen it, kept until the owner takes it back or lets it go.
 public struct ConflictRecord: IdentifiedFolioRecord, RemovableFolioRecord {
   public typealias Scope = ConflictScope
 
@@ -98,26 +98,31 @@ public struct ConflictRecord: IdentifiedFolioRecord, RemovableFolioRecord {
   public let id: ConflictID
   public let page: PageID
   public let block: BlockID
+  /// Which caption or cell of the block; nil for the block's own text.
+  public let place: AttributePlace?
   public let text: RichText
   public let keptAt: Int64
 
-  public init(id: ConflictID, page: PageID, block: BlockID, text: RichText, keptAt: Int64) {
+  public init(id: ConflictID, page: PageID, block: BlockID, place: AttributePlace? = nil, text: RichText, keptAt: Int64) {
     self.id = id
     self.page = page
     self.block = block
+    self.place = place
     self.text = text
     self.keptAt = keptAt
   }
 
   public init(id: ConflictID, reading reader: FolioMemberReader<ConflictField>) throws(FolioUnreadable) {
     self.init(
-      id: id, page: try reader.required(.page), block: try reader.required(.block), text: try reader.required(.text), keptAt: try reader.optional(.keptAt) ?? 0)
+      id: id, page: try reader.required(.page), block: try reader.required(.block), place: try reader.optional(.place), text: try reader.required(.text),
+      keptAt: try reader.optional(.keptAt) ?? 0)
   }
 
   public var members: FolioMembers<ConflictField> {
     var members = FolioMembers<ConflictField>()
     members.put(.page, page)
     members.put(.block, block)
+    members.put(.place, place)
     members.put(.text, text)
     members.put(.keptAt, keptAt)
     return members

@@ -5,9 +5,10 @@ import ShadowStore
 public enum ConflictChoice: Hashable, Sendable, CaseIterable {
   /// The block stays as it is, removed if it was removed.
   case keepCurrent
-  /// The block says the kept text, and is put back if it was removed. One that holds no text any more stays, and the kept text goes after it.
+  /// The kept text takes its place again, and its block is put back if it was removed; so is a cell's column. A block that holds no such text any more stays, and the
+  /// kept text goes after it.
   case useKept
-  /// The kept text becomes a block of its own right after.
+  /// The kept text becomes a block of its own right after, or after the table when it is a cell's.
   case keepBoth
 }
 
@@ -35,7 +36,7 @@ public struct ConflictWrites: Sendable {
         if choice != .keepCurrent, try PageRecord.read(page, in: transaction) != .purged {
           _ = try PageRecord.present(page, in: transaction)
           var tree = try trees[page] ?? IndexReads(transaction).blocks(of: page)
-          if choice == .useKept, let block, block.record.type.known?.hasText ?? true {
+          if choice == .useKept, let block, block.record.holdsText(at: conflict.place) {
             try Self.use(conflict, in: block.record, in: &transaction)
           } else {
             try Self.add(conflict, after: block, to: &tree, in: &transaction)
@@ -57,7 +58,9 @@ public struct ConflictWrites: Sendable {
 
   private static func use(_ conflict: ConflictRecord, in block: BlockRecord, in transaction: inout WriteTransaction) throws(FolioError) {
     var block = block
-    if block.text?.text != conflict.text { block.text = BlockText(conflict.text, version: (block.text?.version ?? TextVersion()).advanced(by: mark(conflict))) }
+    if block.text(at: conflict.place) != conflict.text {
+      block.setText(conflict.text, at: conflict.place, version: block.versions[conflict.place].advanced(by: mark(conflict)))
+    }
     try block.put(in: &transaction)
   }
 
@@ -67,10 +70,10 @@ public struct ConflictWrites: Sendable {
     // The other device that kept both has made it already.
     guard case .absent = try BlockRecord.read(id, in: transaction) else { return }
     let record = original?.record
-    let type = record?.type.known.flatMap { $0.hasText ? $0 : nil }
+    let type = conflict.place == nil ? record?.type.known.flatMap { $0.hasText ? $0 : nil } : nil
     let attributes = type == nil ? BlockAttributes() : record?.attributes ?? BlockAttributes()
     let before = tree.placed
-    tree.insert([BlockBranch(Block(id: id, type ?? .paragraph, conflict.text, attributes: attributes))], at: position(after: record, in: tree))
+    tree.insert([BlockBranch(Block(id: id, type ?? .paragraph, conflict.text, attributes: attributes))], at: position(after: try outermost(record, in: transaction), in: tree))
     guard let entry = tree.placed[id] else { return }
     try BlockRecord(
       id: id, place: BlockPlace(page: tree.page, parent: entry.parent, rank: entry.rank), type: .known(entry.block.type.known ?? .paragraph),
@@ -82,6 +85,14 @@ public struct ConflictWrites: Sendable {
     }
   }
 
+  /// The table of a row, which nothing but rows can be put into.
+  private static func outermost(_ record: BlockRecord?, in transaction: borrowing WriteTransaction) throws(FolioError) -> BlockRecord? {
+    guard let record, record.type == .tableRow, let parent = record.place.parent, let table = try BlockRecord.read(parent, in: transaction).entry?.record,
+      table.type == .table, table.place.page == record.place.page
+    else { return record }
+    return table
+  }
+
   /// Right after the block, or where it was before it was removed.
   private static func position(after record: BlockRecord?, in tree: BlockTree) -> BlockPosition {
     guard let record else { return BlockPosition(index: tree.roots.count) }
@@ -90,5 +101,17 @@ public struct ConflictWrites: Sendable {
     let siblings = tree.children(of: record.place.parent)
     let index = siblings.firstIndex { id in tree.placed[id].map { record.place.rank < $0.rank } ?? false } ?? siblings.count
     return BlockPosition(parent: record.place.parent, index: index)
+  }
+}
+
+extension BlockRecord {
+  /// Whether the block's type has a text at a place. One only a newer build knows may.
+  fileprivate func holdsText(at place: AttributePlace?) -> Bool {
+    switch place {
+    case nil: type.known?.hasText ?? true
+    case .caption: type.known?.hasCaption ?? true
+    case .cell: type.known.map { $0 == .tableRow } ?? true
+    case .unknown: false
+    }
   }
 }

@@ -32,7 +32,7 @@ enum FolioSchemaRules {
     case .view: removable(registers(ViewField.self, firstWriter: [.database]))
     case .template: removable(registers(TemplateField.self, firstWriter: [.variant, .root]))
     case .version: registers(VersionField.self, firstWriter: [.page, .createdAt, .reason, .title, .digest, .blockCount, .attachments, .body, .bodyBlob])
-    case .conflict: removable(registers(ConflictField.self, firstWriter: [.page, .block, .text, .keptAt]))
+    case .conflict: removable(registers(ConflictField.self, firstWriter: [.page, .block, .place, .text, .keptAt]))
     case .settings: keyed(registers(SettingsField.self))
     }
   }

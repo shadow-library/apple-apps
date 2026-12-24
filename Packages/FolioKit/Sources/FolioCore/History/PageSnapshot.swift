@@ -181,7 +181,7 @@ extension PageSnapshot {
         attributes: entry["attributes"].flatMap(BlockAttributes.init(stored:)) ?? BlockAttributes(), isChecked: entry["checked"]?.boolValue ?? false)
     }
     var tree = BlockTree(records: records, of: page)
-    tree.setVersions([:])
+    tree.setVersions([:], [:])
     return tree
   }
 

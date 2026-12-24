@@ -9,7 +9,7 @@ extension BlockAttributes {
     guard before != after else { return current }
     var result = current
     for (name, change) in changes(from: before.members, to: after.members) {
-      guard name == cellsMember else {
+      guard name == AttributeMember.cells else {
         if allows(change.before, current.members[name]) { result.members[name] = change.after }
         continue
       }
@@ -22,7 +22,11 @@ extension BlockAttributes {
     return result
   }
 
-  private static let cellsMember = "cells"
+  /// The captions and cells that differ.
+  static func changedPlaces(from before: BlockAttributes, to after: BlockAttributes) -> [AttributePlace] {
+    guard before != after else { return [] }
+    return before.places.filter { before.json(at: $0) != after.json(at: $0) } + after.places.filter { before.json(at: $0) == nil }
+  }
 
   private static func changes(from before: [String: JSONValue], to after: [String: JSONValue]) -> [String: (before: JSONValue?, after: JSONValue?)] {
     var changes = [String: (before: JSONValue?, after: JSONValue?)]()

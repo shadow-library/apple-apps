@@ -21,10 +21,17 @@ public struct TableColumn: Hashable, Sendable, StoredValue {
 
 /// What a block has beyond its text. Each block type reads the members that concern it; the others stay as they are, so turning a block into another type and
 /// back loses nothing.
-public struct BlockAttributes: StoredObject {
+public struct BlockAttributes: AttributeTexts {
   public var members: [String: JSONValue] = [:]
 
   public init() {}
+
+  /// The versions of the texts among them are the record's.
+  public init?(stored: JSONValue) {
+    guard let members = stored.objectValue else { return nil }
+    self.members = members
+    self.members[AttributeMember.versions] = nil
+  }
 
   /// The colour of the block's text or, for a callout, its background.
   public var color: FolioColor? {
@@ -59,8 +66,8 @@ public struct BlockAttributes: StoredObject {
   }
 
   public var caption: RichText {
-    get { value("caption") ?? .empty }
-    set { set("caption", newValue.isEmpty ? nil : newValue) }
+    get { text(at: .caption) }
+    set { setText(newValue, at: .caption) }
   }
 
   /// An image's width in thousandths of the page; nil fills it.
@@ -107,9 +114,12 @@ public struct BlockAttributes: StoredObject {
 
   /// A table row's cells by column id.
   public var cells: [String: RichText] {
-    get { members["cells"]?.objectValue?.compactMapValues(RichText.init(stored:)) ?? [:] }
-    set { members["cells"] = .object(newValue.filter { !$0.value.isEmpty }.mapValues(\.stored)) }
+    get { members[AttributeMember.cells]?.objectValue?.compactMapValues(RichText.init(stored:)) ?? [:] }
+    set { members[AttributeMember.cells] = .object(newValue.filter { !$0.value.isEmpty }.mapValues(\.stored)) }
   }
+
+  func text(at place: AttributePlace) -> RichText { json(at: place).flatMap(RichText.init(stored:)) ?? .empty }
+  mutating func setText(_ text: RichText, at place: AttributePlace) { setValue(text.isEmpty ? nil : text, at: place) }
 
   /// The page a page link shows, or the database a database view shows.
   public var page: PageID? {
