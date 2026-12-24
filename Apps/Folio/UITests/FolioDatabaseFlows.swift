@@ -163,35 +163,50 @@ nonisolated final class FolioDatabaseFlows: XCTestCase {
 
   @MainActor
   func testShouldMoveACardOnTheBoard() throws {
-    let dig = FolioRow.card("dig-beds")
-    let done = DatabaseLayoutsAccessibilityID.menuGroup(Seeded.option("tasks", "status", "done"))
     try Flow(
       id: "folio.database.board", title: "A card moved to another column changes its status", app: FolioFlows.app, tags: ["database"], launch: FolioFlows.workspace,
-      coverageExemptions: .folio,
-      steps: [
-        Step("Open the board", expected: "The card stands in the column of what is to do.") { context in
-          try context.waitForLaunch()
-          try context.openTasks()
-          try context.showView("tasks", "board")
-          try context.waitFor(dig)
-        },
-        Step("Move it to Done", expected: "The card's menu moves it, as a drag does.") { context in
-          try context.openMenu(of: dig)
-          try context.chooseItem(DatabaseLayoutsAccessibilityID.menuMoveTo)
-          try context.chooseItem(done)
-        },
-        Step("Look at it in the table", expected: "The row's status is the column's.") { context in
-          try context.showView("tasks", "table")
-        } assertions: { context in
-          try context.requireValue(FolioRow.cell("dig-beds", "status"), "Done", because: "the column wrote its status into the row")
-        },
+      devices: [.phone, .pad], coverageExemptions: .folio, steps: Self.moveToDone
+    ).run(in: self)
+  }
+
+  /// A database has no Undo of its own on iOS, where the system's gestures reach it and no test can make them.
+  @MainActor
+  func testShouldMoveACardOnTheBoardAndUndoIt() throws {
+    try Flow(
+      id: "folio.database.board-undo", title: "A card moved to another column changes its status, and Undo moves it back", app: FolioFlows.app, tags: ["database"],
+      launch: FolioFlows.workspace, devices: [.mac], coverageExemptions: .folio,
+      steps: Self.moveToDone + [
         Step("Take it back", expected: "Undo moves it to where it was.") { context in
           try context.undo()
         } assertions: { context in
           try context.requireValue(FolioRow.cell("dig-beds", "status"), "To do", because: "the move is one step to undo")
-        },
+        }
       ]
     ).run(in: self)
+  }
+
+  @MainActor
+  private static var moveToDone: [Step] {
+    let dig = FolioRow.card("dig-beds")
+    let done = DatabaseLayoutsAccessibilityID.menuGroup(Seeded.option("tasks", "status", "done"))
+    return [
+      Step("Open the board", expected: "The card stands in the column of what is to do.") { context in
+        try context.waitForLaunch()
+        try context.openTasks()
+        try context.showView("tasks", "board")
+        try context.waitFor(dig)
+      },
+      Step("Move it to Done", expected: "The card's menu moves it, as a drag does.") { context in
+        try context.openMenu(of: dig)
+        try context.chooseItem(DatabaseLayoutsAccessibilityID.menuMoveTo)
+        try context.chooseItem(done)
+      },
+      Step("Look at it in the table", expected: "The row's status is the column's.") { context in
+        try context.showView("tasks", "table")
+      } assertions: { context in
+        try context.requireValue(FolioRow.cell("dig-beds", "status"), "Done", because: "the column wrote its status into the row")
+      },
+    ]
   }
 }
 
