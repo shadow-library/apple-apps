@@ -33,6 +33,8 @@ struct ExportContent: Sendable {
   private(set) var distantTables: [PageID: ExportTable] = [:]
   private(set) var views: [ViewKey: ExportView] = [:]
   private(set) var synced: [PageID: SyncedContent] = [:]
+  /// The values pages still have of databases they were taken out of, for when they come back. Only the app's own record holds them.
+  private(set) var spare: [PageID: [PropertyID: CellValue]] = [:]
   /// The titles of pages that are named here, not in the export and not in the trash.
   private(set) var outside: [PageID: String] = [:]
   /// The pages its texts point to, and the blocks they point to in them.
@@ -99,6 +101,12 @@ struct ExportContent: Sendable {
     }
     for (database, rows) in distant where try reads.page(database)?.variant.known == .database {
       distantTables[database] = try ExportTable(database, .some(rows, includingTrashed: true), context, reads)
+    }
+    let properties = Set(tables.values.flatMap { $0.database.properties.map(\.id) })
+    guard !properties.isEmpty else { return }
+    let others = try reads.fetch(CellRecord.self, "WHERE owner IN (SELECT value FROM json_each(?))", [KeyList.text(order.filter { table(of: $0) == nil })])
+    for cell in others + tables.values.flatMap(\.others) + distantTables.values.flatMap(\.others) where properties.contains(cell.property) {
+      if let value = cell.value { spare[cell.row, default: [:]][cell.property] = value }
     }
   }
 
@@ -248,6 +256,8 @@ struct ExportTable: Sendable {
   let lookup: DatabaseLookup
   /// The values as they are stored, those that are worked out left out.
   let cells: [PageID: [PropertyID: CellValue]]
+  /// What its rows have of other databases, and of properties that were deleted.
+  let others: [CellRecord]
   private let positions: [PageID: Int]
   private let columns: [FieldKey: [ComputedValue]]
 
@@ -270,9 +280,9 @@ struct ExportTable: Sendable {
       case .all: try reads.fetch(CellRecord.self, "WHERE owner IN (SELECT key FROM \(IndexTable.name(of: .page)) WHERE owner = ?)", [ContainerKey.text(.database(id))])
       case .some(let rows, _): try reads.fetch(CellRecord.self, "WHERE owner IN (SELECT value FROM json_each(?))", [KeyList.text(rows)])
       }
-    // The cells of a deleted property are still there.
     let known = Set(database.properties.map(\.id))
     cells = found.reduce(into: [:]) { cells, cell in if let value = cell.value, known.contains(cell.property) { cells[cell.row, default: [:]][cell.property] = value } }
+    others = found.filter { !known.contains($0.property) }
   }
 
   var properties: ArraySlice<DatabaseField> { fields.dropLast(3) }

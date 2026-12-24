@@ -36,8 +36,10 @@ extension SetImport {
     try pair({ list(values($0)) }, { list(written($0)) })
   }
 
+  /// The page of a line that has no file, or one the owner made something else than a row of.
   private mutating func addRow(_ page: PageRecord, _ item: Int, to database: Int) throws -> Int {
-    try add(ImportNode(id: recorded?.ids(page.id) ?? moment.newID(), variant: .page, parent: database, name: page.title, folder: nodes[database].folder, item: item))
+    if let known = recorded.flatMap({ places[$0.ids(page.id)] }) { return known }
+    return try add(ImportNode(id: recorded?.ids(page.id) ?? moment.newID(), variant: .page, parent: database, name: page.title, folder: nodes[database].folder, item: item))
   }
 
   /// Which column is which property: those of one name in turn, and a column of another name that stands where a property with values of its own did was renamed.
@@ -54,14 +56,13 @@ extension SetImport {
     return found.enumerated().compactMap { column, property in property.map { (column, $0) } }
   }
 
-  /// A value as it stands in a file, line breaks and the space around it aside.
-  private static func told(_ text: String) -> String { text.withPlainBreaks.trimmingCharacters(in: .whitespacesAndNewlines) }
+  /// A value as it stands in a file, but for line breaks, the space around it and what no line shows.
+  private static func told(_ text: String) -> String { text.withPlainBreaks.withoutControls.trimmingCharacters(in: .whitespacesAndNewlines) }
 
   // Pages.
 
   mutating func applyRecord() {
     guard let record, let recorded else { return }
-    let exact = exactPages()
     var found = Set<Int>()
     for node in nodes.indices {
       guard let item = nodes[node].item, let content = recorded[record.items[item]] else { continue }
@@ -70,37 +71,57 @@ extension SetImport {
       if let path = entry.path, nodes[node].file == nil { notes.add(.missingPage, ImportPath.joined(record.base, path)) }
       if let path = entry.table, nodes[node].tables.isEmpty { notes.add(.missingPage, ImportPath.joined(record.base, path)) }
       let line = nodes[node].row.flatMap { row in nodes[node].parent.flatMap { nodes[$0].table?.rows[row].title } }
-      apply(content, entry, line: line, exact, to: node)
+      apply(content, entry, line: line, to: node)
     }
     for (index, item) in record.items.enumerated() where !found.contains(index) {
       if let path = item.path ?? item.table ?? item.folder { notes.add(.missingPage, ImportPath.joined(record.base, path)) }
     }
   }
 
-  private mutating func apply(_ content: PageContent, _ item: ExportSidecar.Item, line: String?, _ exact: [Int: [BlockBranch]], to node: Int) {
+  private mutating func apply(_ content: PageContent, _ item: ExportSidecar.Item, line: String?, to node: Int) {
     let page = content.page
     let file = nodes[node].content
     let isUnchanged = nodes[node].file == nil || file.isUnchanged
+    /// What the file does not say was taken out if the file would have said it, and else is as it was.
+    func left<Value>(_ value: Value, _ none: Value, isWritten: Bool) -> Value { file.hasHead && isWritten ? none : value }
     var own = file
-    own.icon = isUnchanged ? page.icon : file.icon ?? page.icon
-    own.cover = isUnchanged ? page.cover : file.cover ?? page.cover
-    own.summary = isUnchanged || file.summary.isEmpty ? page.summary : file.summary
-    if isUnchanged || file.tags.isEmpty { own.tags = item.tags.compactMap { record?.tags[$0]?.name } }
     own.layout = page.layout
     own.layout.defaultTemplate = nil
     own.isLocked = page.isLocked
     own.createdAt = Self.time(page.createdAt, isUnchanged ? nil : file.createdAt)
     own.editedAt = Self.time(page.editedAt, isUnchanged ? nil : file.editedAt)
     own.title = page.title
-    if !isUnchanged, let title = file.title, RowMatcher.exact(title) != RowMatcher.exact(page.title) {
-      own.title = title
-      // The old title is still the first heading when only the front matter was changed.
-      if let first = own.branches.first, first.block.type == .heading1, RowMatcher.exact(first.block.text.plain) == RowMatcher.exact(page.title) { own.branches.removeFirst() }
-    } else if let line, RowMatcher.exact(line) != RowMatcher.exact(page.title) {
-      own.title = line
+    let tags = item.tags.compactMap { record?.tags[$0]?.name }
+    if isUnchanged {
+      (own.icon, own.cover, own.summary, own.tags, own.table) = (page.icon, page.cover, page.summary, tags, nil)
+      // The name of a folder or table is all its files say of it.
+      if nodes[node].file == nil, nodes[node].isRenamed { own.title = nodes[node].name }
+    } else {
+      let isEmoji = if case .emoji = page.icon { true } else { false }
+      own.icon = file.icon ?? left(page.icon, nil, isWritten: isEmoji)
+      own.cover = file.cover ?? page.cover
+      own.summary = file.summary.map { RowMatcher.exact($0) == RowMatcher.exact(page.summary) ? page.summary : $0 } ?? left(page.summary, "", isWritten: !page.summary.isEmpty)
+      own.tags = file.tags.map { $0.map(RowMatcher.exact) == tags.map(RowMatcher.exact) ? tags : $0 } ?? left(tags, [], isWritten: !tags.isEmpty)
+      takeTitle(of: &own, file.title, page.title)
     }
-    if let branches = exact[node] { own.branches = relinked(branches, like: file.branches, exact) }
+    if let line, own.title == page.title, RowMatcher.exact(line) != RowMatcher.exact(page.title) { own.title = line }
     nodes[node].content = own
+    // The values a page has of a database it is in no more, for when it comes back. Those of the one it is in are read with its table.
+    let database = nodes[node].row == nil ? nil : nodes[node].parent.map { nodes[$0].id }
+    let columns = Set(database.flatMap { recorded?[page: $0]?.database?.properties.map(\.id) } ?? [])
+    for (property, value) in content.cells where recorded?.properties.contains(property) ?? false && !columns.contains(property) { nodes[node].cells[property] = shown(value) }
+    mergeBlocks(of: node, item, content)
+  }
+
+  /// The title stands in a file twice, and an editor that hides the front matter shows only the heading.
+  private func takeTitle(of page: inout ImportedPage, _ told: String?, _ title: String) {
+    let first = page.branches.first.flatMap { $0.block.type == .heading1 && $0.children.isEmpty && !$0.block.text.isBlank ? RowMatcher.exact($0.block.text.plain) : nil }
+    if let told, RowMatcher.exact(told) != RowMatcher.exact(title) {
+      page.title = told
+      if first == RowMatcher.exact(title) { page.branches.removeFirst() }
+    } else if let first, page.hasHead, !title.isEmpty, first != RowMatcher.exact(title), first != page.told?.first.map({ RowMatcher.exact($0.block.text.plain) }) {
+      page.title = page.branches.removeFirst().block.text.plain
+    }
   }
 
   /// A file gives times to the minute.
@@ -109,53 +130,21 @@ extension SetImport {
     return told
   }
 
-  /// The blocks the record has for pages whose text cannot say all of them, as long as the text is the one it was written with.
-  private func exactPages() -> [Int: [BlockBranch]] {
-    var exact = [Int: [BlockBranch]]()
-    for node in nodes.indices where nodes[node].content.isUnchanged {
-      guard let item = nodes[node].item.flatMap({ record?.items[$0] }), item.blocks != nil, let branches = recorded?[item]?.blocks.branches, isWhole(branches) else { continue }
-      exact[node] = branches
-    }
-    return exact
-  }
-
-  /// A link to a heading names its block, and the blocks of a page that was read from its file have new ids. The text has the same links in the same order, and in it
-  /// they name the heading.
-  private func relinked(_ branches: [BlockBranch], like file: [BlockBranch], _ exact: [Int: [BlockBranch]]) -> [BlockBranch] {
-    var hasBlocks = false
-    var count = 0
-    _ = branches.mappingPages { target in
-      if case .block = target { hasBlocks = true }
-      count += 1
-      return target
-    }
-    guard hasBlocks else { return branches }
-    var named = [InlineTarget]()
-    _ = file.mappingPages { target in
-      named.append(target)
-      return target
-    }
-    guard named.count == count else { return branches }
-    var turn = -1
-    return branches.mappingPages { target in
-      turn += 1
-      guard case .block(let page, _) = target, case .block(page, _) = named[turn], let node = places[page], exact[node] == nil else { return target }
-      return named[turn]
-    }
-  }
-
-  /// Whether everything the blocks show from elsewhere is there to be shown. The file has it as words, which are better than an empty place.
-  private func isWhole(_ branches: [BlockBranch]) -> Bool {
-    branches.allSatisfy { branch in
-      let block = branch.block
-      let isShown: Bool =
-        switch block.type.known {
-        case .synced: block.attributes.template.map { outside.templates.contains($0) } ?? true
-        case .databaseView, .pageLink: block.attributes.page.map { places[$0] != nil || outside.pages.contains($0) } ?? true
-        default: true
-        }
-      return isShown && isWhole(branch.children)
-    }
+  /// Brings back what the text of the page cannot say.
+  private mutating func mergeBlocks(of node: Int, _ item: ExportSidecar.Item, _ content: PageContent) {
+    let file = nodes[node].content
+    guard item.blocks != nil, let told = file.told ?? (file.isUnchanged ? file.branches : nil) else { return }
+    let own = content.blocks.branches
+    let (places, outside) = (places, outside)
+    var merge = BlockMerge(isPage: { places[$0] != nil || outside.pages.contains($0) }, isTemplate: { outside.templates.contains($0) }, files: recorded?.files ?? [])
+    var branches = merge.merged(own, told: told, now: file.branches)
+    var (kept, lost) = (merge.kept, merge.lost)
+    if file.isUnchanged, own.allSatisfy(merge.isKnown) { (branches, kept, lost) = (own, Set(content.blocks.placed.keys), 0) }
+    nodes[node].content.branches = branches
+    nodes[node].content.kept = kept
+    nodes[node].content.headings = HeadingNames(title: item.page.title, told).mapped(merge.ids)
+    if lost > 0 { notes.add(.detailsLost, path(of: node), count: lost) }
+    for (page, count) in merge.ignored.sorted(by: { $0.key < $1.key }) { notes.add(.changesIgnored, path(of: node), places[page].map { title(of: $0) } ?? "", count: count) }
   }
 
   // Columns.
@@ -163,6 +152,7 @@ extension SetImport {
   mutating func makeRecordedColumns(of database: Int, _ table: ImportedTable, _ reader: ColumnReader) {
     guard let record, let recorded, let own = nodes[database].item, let content = recorded[record.items[own]] else { return }
     var known = content.database ?? DatabaseContent()
+    let places = Dictionary(uniqueKeysWithValues: known.properties.enumerated().map { ($1.id, $0) })
     let old = (record.items[own].database?.properties ?? []).reduce(into: [PropertyID: PropertyID]()) { $0[recorded.ids($1.id)] = $1.id }
     let hasTable = !nodes[database].tables.isEmpty && !table.columns.isEmpty
     var columnOf = [PropertyID: Int]()
@@ -181,9 +171,8 @@ extension SetImport {
       func change(_ row: Int, _ line: String?) -> String? {
         let written = rows[row].flatMap { $0.item.written[old[property.id] ?? property.id] }.map(Self.told) ?? ""
         let node = table.rows[row].node
-        let isEdited = node.map { nodes[$0].file != nil && !nodes[$0].content.isUnchanged } ?? false
-        if isEdited, let own = node.flatMap({ nodes[$0].content.values.first { OptionList.key($0.column.name) == OptionList.key(property.name) } }) {
-          let told = Self.told(own.cell.plain)
+        if let page = node.map({ nodes[$0].content }), page.hasHead, !page.isUnchanged {
+          let told = places[property.id].flatMap { page.fields[$0] }.map(Self.told) ?? ""
           if told != written { return told }
         }
         return line.map(Self.told).flatMap { $0 == written ? nil : $0 }
@@ -313,24 +302,6 @@ extension SetImport {
 extension PropertyRecord {
   /// Whether its values are its own, not worked out from others or the other side of a relation.
   fileprivate var holdsValues: Bool { type.known.map { !$0.isComputed } ?? false && config.mirrors == nil }
-}
-
-extension [BlockBranch] {
-  /// Goes over every page and block the texts name, in reading order.
-  fileprivate func mappingPages(in columns: [String] = [], _ change: (InlineTarget) -> InlineTarget) -> [BlockBranch] {
-    func mapped(_ text: RichText) -> RichText { text.mappingTargets { $0.page == nil ? $0 : change($0) } }
-    return map { branch in
-      var block = branch.block
-      if !block.text.isEmpty { block.text = mapped(block.text) }
-      if !block.attributes.caption.isEmpty { block.attributes.caption = mapped(block.attributes.caption) }
-      if block.type == .tableRow {
-        var cells = block.attributes.cells
-        for column in columns { if let text = cells[column] { cells[column] = mapped(text) } }
-        block.attributes.cells = cells
-      }
-      return BlockBranch(block, branch.children.mappingPages(in: block.attributes.tableColumns.map(\.id), change))
-    }
-  }
 }
 
 extension ViewRecord {

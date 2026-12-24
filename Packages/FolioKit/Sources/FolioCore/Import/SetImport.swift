@@ -23,6 +23,8 @@ struct SetImport {
   var places: [PageID: Int]
   /// Colors the app's own record has for its tags, by name.
   var tagColors: [String: FolioColor] = [:]
+  /// The pages of a site the app wrote, in the order of its list of contents.
+  var contents = [Int]()
   /// Pages the record names that are in the workspace and not in the import.
   var outside = RecordedPages.Outside()
 
@@ -30,7 +32,12 @@ struct SetImport {
     var set = chosen
     var notes = ImportNotes()
     isNotion = Self.isNotion(chosen)
-    record = Self.takeRecord(of: &set, &reader, &notes)
+    var record = Self.takeRecord(of: &set, &reader, &notes)
+    if let known = record {
+      let moved = try MovedFiles(set, known, zone: moment.zone, limits: options.limits.markup, &reader)
+      record?.apply(moved)
+      record?.markAttachments(in: &set)
+    }
     if isNotion {
       // Its list of contents says nothing the folders do not.
       for file in set.files where file.name.lowercased() == "index.html" { notes.add(.skippedFile, file.path) }
@@ -61,6 +68,7 @@ struct SetImport {
     }
 
     if let record {
+      for (path, before) in record.before.sorted(by: { $0.key < $1.key }) { index.add(before, for: path) }
       let items = layout.nodes.compactMap { node in node.item.map { (record.items[$0].page.id, node.id) } }
       recorded = RecordedPages(record, nodes: Dictionary(items) { first, _ in first }, shelf: shelf, files: paths) { (moment.newID() as PageID).uuid }
       tagColors = Dictionary(record.tags.values.map { (TagName.folded($0.name), $0.color) }) { first, _ in first }
@@ -68,6 +76,7 @@ struct SetImport {
       recorded = nil
     }
     self.set = set
+    self.record = record
     self.options = options
     self.moment = moment
     self.scratch = scratch
@@ -91,6 +100,7 @@ struct SetImport {
     try adoptTables()
     settleOwners()
     try matchRows()
+    showValues()
     applyRecord()
     try makeDatabases()
     dropDeadLinks()
@@ -107,12 +117,23 @@ struct SetImport {
     let found = set.files.filter { $0.kind == .sidecar }.sorted { (ImportPath.depth(of: $0.path), $0.path) < (ImportPath.depth(of: $1.path), $1.path) }
     set.files.removeAll { $0.kind == .sidecar }
     guard let file = found.first else { return nil }
-    for other in found.dropFirst() { notes.add(.skippedFile, other.path) }
     guard file.bytes <= ExportSidecar.maximumBytes, let data = try? reader.content(of: file), let sidecar = ExportSidecar(data) else {
+      for other in found.dropFirst() { notes.add(.skippedFile, other.path) }
       notes.add(.recordUnreadable, file.path)
       return nil
     }
-    return ExportRecord(sidecar, base: file.folder)
+    let record = ExportRecord(sidecar, base: file.folder)
+    for other in found.dropFirst() {
+      // A page can keep the record of another export as an attachment.
+      if let known = record.reference(of: other.path) {
+        var other = other
+        other.kind = .attachment(type: known.type)
+        set.files.append(other)
+      } else {
+        notes.add(.skippedFile, other.path)
+      }
+    }
+    return record
   }
 
   // Reading.
@@ -140,19 +161,44 @@ struct SetImport {
       guard let file = nodes[node].file.map({ set.files[$0] }) else { continue }
       defer { step() }
       nodes[node].isRead = false
-      let follower = LinkFollower(index, pages: ids, shelf: shelf, anchors: anchors, folder: file.folder, node: node)
       guard let data = try content(of: file, &reader) else { continue }
-      let columns = columns(of: node)
+      let item = nodes[node].item.flatMap { record?.items[$0] }
+      let isUnchanged = item?.digest.map { $0 == sha256Hex(data) } ?? false
+      let before = record?.before[file.path].map(ImportPath.folder(of:))
+      let folders = isUnchanged ? [before, file.folder] : [file.folder, before]
+      func follower() -> LinkFollower { LinkFollower(index, pages: ids, shelf: shelf, anchors: anchors, folders: folders.compactMap(\.self), node: node) }
+      let (columns, links) = (columns(of: node), follower())
       var found = ImportNotes()
-      guard let page = parsed(file, { () throws(FolioError) in try pages.read(data, file, columns: columns, follower, &found) }) else { continue }
-      let isUnchanged = nodes[node].item.flatMap { record?.items[$0].digest }.map { $0 == sha256Hex(data) } ?? false
-      follower.noteMissing(of: file.path, in: &found) { Self.isLocal($0, in: file.folder, record, isUnchanged: isUnchanged) }
+      guard let page = parsed(file, { () throws(FolioError) in try pages.read(data, file, columns: columns, links, &found) }) else { continue }
+      let own = Self.addresses(in: item?.blocks ?? [])
+      links.noteMissing(of: file.path, in: &found) { Self.isLocal($0, in: folders.compactMap(\.self), record, isUnchanged: isUnchanged, own) }
+      if page.isIndex {
+        // Its links say in which order the outermost pages stand; the folders say the rest.
+        notes.add(.skippedFile, file.path)
+        contents = page.mentions
+        continue
+      }
       notes.add(found)
       nodes[node].content = page
       nodes[node].isRead = true
       nodes[node].content.isUnchanged = isUnchanged
+      if !isUnchanged, let text = item?.text {
+        var quiet = ImportNotes()
+        nodes[node].content.told = try? pages.read(Data(text.utf8), file, columns: columns, follower(), &quiet).branches
+      }
       if nodes[node].content.createdAt == nil { nodes[node].content.createdAt = file.createdAt }
       if nodes[node].content.editedAt == nil { nodes[node].content.editedAt = file.editedAt }
+    }
+  }
+
+  /// The values of a page that is in no database stand in a table at its top, and their files below it.
+  private mutating func showValues() {
+    let moment = moment
+    for node in nodes.indices where nodes[node].row == nil && nodes[node].item == nil && nodes[node].content.table == nil {
+      let values = nodes[node].content.values.filter { !$0.cell.isEmpty }
+      guard !values.isEmpty else { continue }
+      nodes[node].content.table = PageFileReader.table(of: values.map { ($0.column.name, $0.cell.shown) }) { (moment.newID() as BlockID).uuid }
+      nodes[node].content.branches.insert(contentsOf: blocks(showing: values.flatMap { $0.cell.rich?.files ?? [] }), at: 0)
     }
   }
 

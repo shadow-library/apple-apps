@@ -77,17 +77,26 @@ struct PageFileReader: Sendable {
     options.takesTitle = isOwn
     options.keepsLineBreaks = !isOwn && (isVault || !Self.isWrapped(text))
     let document = try MarkdownReader.read(text, options: options)
-    let keys = Dictionary(zip(PageHead.keys(of: columns ?? []), columns ?? [])) { first, _ in first }
+    let places = Dictionary(FrontMatterNames.names(of: columns ?? []).enumerated().map { ($1.lowercased(), $0) }) { first, _ in first }
     var page = ImportedPage()
-    page.values = document.frontMatter.compactMap { field in keys[field.name.lowercased()].map { (HTMLTable.Column(name: $0), ImportCell(field.text)) } }
-    let head = PageHead(document.frontMatter.filter { keys[$0.name.lowercased()] == nil }, isOwn: isOwn, zone: zone, file: follower.resolver.file)
+    var rest = [MarkupField]()
+    for field in document.frontMatter {
+      guard let place = places[field.name.lowercased()], let columns else {
+        rest.append(field)
+        continue
+      }
+      page.values.append((HTMLTable.Column(name: columns[place]), ImportCell(field.text, entries: field.isList ? field.values : nil)))
+      page.fields[place] = field.text
+    }
+    let head = PageHead(rest, zone: zone, file: follower.resolver.file)
+    page.hasHead = rest.contains { ["title", "created", "edited"].contains($0.name) }
     page.branches = document.branches
     page.title = head.title ?? document.title
     if !isOwn { takeTitle(of: &page) }
     page.icon = head.icon
     page.cover = head.cover
-    page.summary = head.summary ?? ""
-    page.tags = head.tags ?? []
+    page.summary = head.summary
+    page.tags = head.tags
     page.createdAt = head.createdAt
     page.editedAt = head.editedAt
     if !head.others.isEmpty { page.table = table(of: head.others) }
@@ -107,9 +116,11 @@ struct PageFileReader: Sendable {
   }
 
   private func table(of fields: [MarkupField]) -> BlockBranch {
-    BlockMaker(resolver: MarkupResolver(), makeID: makeID).table(
-      fields.map { [(0, RichText($0.name)), (1, RichText($0.values.joined(separator: $0.values.contains { $0.contains(",") } ? "\n" : ", ")))] }, width: 2, hasHeaderRow: false,
-      hasHeaderColumn: true)
+    Self.table(of: fields.map { ($0.name, RichText($0.values.joined(separator: $0.values.contains { $0.contains(",") } ? "\n" : ", "))) }, makeID)
+  }
+
+  static func table(of values: [(name: String, text: RichText)], _ makeID: @escaping @Sendable () -> UUID) -> BlockBranch {
+    BlockMaker(resolver: MarkupResolver(), makeID: makeID).table(values.map { [(0, RichText($0.name)), (1, $0.text)] }, width: 2, hasHeaderRow: false, hasHeaderColumn: true)
   }
 
   /// Whether the lines of the text end where an editor's margin was, so that a line break means a space.
@@ -143,12 +154,20 @@ struct PageFileReader: Sendable {
     page.cover = document.cover.map { .image($0, offset: Self.offset(of: text)) }
     page.summary = document.summary ?? (isExport ? "" : document.meta["description"]?.text ?? "")
     page.branches = document.branches
+    page.anchors = document.anchors
+    page.isIndex = document.meta[HTMLExport.indexMark] != nil
+    let tags = isExport ? document.meta.filter { $0.name == HTMLExport.tagMark }.map(\.text) : []
+    if !tags.isEmpty { page.tags = tags }
+    if isExport {
+      page.createdAt = document.meta["created"].flatMap { PageHead.instant($0.text, zone) }
+      page.editedAt = document.meta["edited"].flatMap { PageHead.instant($0.text, zone) }
+    }
     for table in document.tables {
       guard table.role == .properties else {
         page.tables.append(table)
         continue
       }
-      for (column, cell) in zip(table.columns, table.rows.first ?? []) { page.values.append((column, ImportCell(cell))) }
+      for (column, cell) in zip(table.columns, table.rows.first ?? []) where tags.isEmpty || cell.options.map(\.name) != tags { page.values.append((column, ImportCell(cell))) }
     }
     return page
   }

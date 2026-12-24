@@ -9,7 +9,7 @@ struct ArchiveNameTests {
   @Test(arguments: [
     ("Plan", "Plan"), ("", "Untitled"), ("   ", "Untitled"), ("...", "Untitled"), ("a/b\\c:d|e", "a-b-c-d-e"), (".hidden", "hidden"), ("Ends with dots. . .", "Ends with dots"),
     ("line\nbreak\u{2028}and\ttab", "line break and tab"), ("what? \"why\" <now>*", "what why now"), ("../../etc/passwd", "-..-etc-passwd"), ("CON", "_CON"),
-    ("nul.txt", "_nul.txt"),
+    ("nul.txt", "_nul.txt"), ("Desktop.ini", "_Desktop.ini"), ("desktop", "desktop"), ("__MACOSX", "___MACOSX"),
     ("com1 .x", "_com1 .x"), ("Console", "Console"), ("a\u{202E}gnp.exe", "a gnp.exe"), ("👩‍👩‍👧 family", "👩‍👩‍👧 family"), ("cafe\u{301}", "caf\u{E9}"),
   ])
   func shouldMakeANameAnySystemTakes(_ title: String, _ name: String) {

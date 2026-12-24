@@ -14,6 +14,10 @@ struct HTMLExport: Sendable {
   /// The export's own name.
   let title: String
 
+  /// The `meta` elements an import of the site reads: what only the index has, and one for each tag of a page.
+  static let indexMark = "folio-index"
+  static let tagMark = "article:tag"
+
   /// The index goes no deeper; what is further inside is listed at this level.
   private static let deepest = 24
 
@@ -44,14 +48,15 @@ struct HTMLExport: Sendable {
       options.meta = [
         MarkupField("created", context.date(ofMillis: page.record.createdAt).text), MarkupField("edited", context.date(ofMillis: page.record.editedAt).text),
       ]
+      options.meta += page.tags.compactMap { content.tags[$0] }.map { MarkupField(Self.tagMark, $0.name) }
       options.properties = properties(of: page, values)
     }
     var branches = shown.branches
     if let table = content.tables[id] { branches.append(self.table(table, values)) }
-    branches += subpages(of: page, linkedFrom: shown)
-    let text = HTMLWriter.document(branches, options: options)
-    guard !isSingle, let start = text.range(of: "<body>\n") else { return text }
-    return text[..<start.upperBound] + breadcrumb(of: page, from: path) + text[start.upperBound...]
+    let text = HTMLWriter.document(branches, options: options).withoutZeros
+    guard !isSingle, let start = text.range(of: "<body>\n"), let end = text.range(of: "</main>\n", options: .backwards) else { return text }
+    return text[..<start.upperBound] + breadcrumb(of: page, from: path) + text[start.upperBound..<end.lowerBound] + subpages(of: page, linkedFrom: shown, from: path)
+      + text[end.lowerBound...]
   }
 
   func index() -> String {
@@ -67,7 +72,9 @@ struct HTMLExport: Sendable {
       depths[id] = depth
       list.entries.append(FlatBranches.Entry(depth: depth, block: ExportValues.block(.bulleted, entry(for: page))))
     }
-    return HTMLWriter.document(list.branches, options: options(from: ExportPaths.index, titled: title, values(from: ExportPaths.index)))
+    var options = options(from: ExportPaths.index, titled: title, values(from: ExportPaths.index))
+    options.meta = [MarkupField(Self.indexMark, title)]
+    return HTMLWriter.document(list.branches, options: options).withoutZeros
   }
 
   private func options(from path: String, titled title: String, _ values: ExportValues) -> HTMLWriter.Options {
@@ -132,17 +139,21 @@ struct HTMLExport: Sendable {
     return columns.isEmpty ? nil : HTMLTable(role: .properties, columns: columns, rows: [cells])
   }
 
-  /// The pages inside a page that its text does not lead to by itself.
-  private func subpages(of page: ExportPage, linkedFrom shown: ShownBlocks) -> [BlockBranch] {
+  /// The pages inside a page that its text does not lead to by itself. They are no part of the text, which `nav` says to other programs and to an import.
+  private func subpages(of page: ExportPage, linkedFrom shown: ShownBlocks, from path: String) -> String {
     var named = Set<PageID>()
     shown.branches.visit { block in for case .page(let page) in block.targets { named.insert(page) } }
     let rest = page.children.filter { !named.contains($0) }.compactMap { content.pages[$0] }.filter { child in
       if case .database = child.record.place.container { false } else { true }
     }
-    guard !rest.isEmpty else { return [] }
-    let list = rest.map { BlockBranch(ExportValues.block(.bulleted, entry(for: $0))) }
-    if shown.branches.isEmpty { return list }
-    return [BlockBranch(ExportValues.block(.divider)), BlockBranch(ExportValues.block(.paragraph, RichText(words.pages, InlineStyle(marks: .bold))))] + list
+    guard !rest.isEmpty else { return "" }
+    let items = rest.compactMap { child in paths[child.record.id]?.file.map { "<li>" + icon(of: child) + Self.link($0, from: path, words.title(child.record.title)) + "</li>\n" } }
+    let head = shown.branches.isEmpty ? "" : "<hr>\n<p><strong>" + HTMLEscape.text(words.pages) + "</strong></p>\n"
+    return "<nav class=\"subpages\" aria-label=\"" + HTMLEscape.attribute(words.pages) + "\">\n" + head + "<ul>\n" + items.joined() + "</ul>\n</nav>\n"
+  }
+
+  private func icon(of page: ExportPage) -> String {
+    if hasProperties, case .emoji(let icon) = page.record.icon { HTMLEscape.text(icon) + " " } else { "" }
   }
 
   private func entry(for page: ExportPage) -> RichText {

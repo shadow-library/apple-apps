@@ -33,6 +33,8 @@ struct ColumnReader {
   /// The one row of all databases but this one that has a title.
   let row: (String) -> PageID?
 
+  private static let mostOptions = 200
+  private static let longestOption = 100
   private static let created: Set<String> = ["created", "created time", "created at", "created on", "date created", "creation time"]
   private static let edited: Set<String> = [
     "last edited time", "last edited", "last edited at", "edited", "edited at", "edited time", "updated", "updated at", "last updated", "last updated time", "modified",
@@ -48,8 +50,8 @@ struct ColumnReader {
   }
 
   /// One column, and a second of text when some values are none of the first one's type.
-  func read(_ column: HTMLTable.Column, _ cells: [ImportCell], note: (ImportWarning.Kind) -> Void) -> [ReadColumn] {
-    guard let type = column.type else { return unnamed(column.name, cells, note: note) }
+  func read(_ column: HTMLTable.Column, _ cells: [ImportCell], isList: Bool = false, note: (ImportWarning.Kind) -> Void) -> [ReadColumn] {
+    guard let type = column.type else { return unnamed(column.name, cells, isList: isList, note: note) }
     switch type {
     case .text: return [text(column.name, cells)]
     case .formula, .rollup:
@@ -72,15 +74,22 @@ struct ColumnReader {
 
   // Without a word from the export.
 
-  private func unnamed(_ name: String, _ cells: [ImportCell], note: (ImportWarning.Kind) -> Void) -> [ReadColumn] {
+  private func unnamed(_ name: String, _ cells: [ImportCell], isList: Bool, note: (ImportWarning.Kind) -> Void) -> [ReadColumn] {
     if let found = linkedPages(name, cells, note: note) { return [found] }
     if let found = files(name, cells) { return found }
-    if isNotion, let relation = namedRows(name, cells) { return [relation] }
+    if isNotion || isList, let relation = namedRows(name, cells) { return [relation] }
     let key = OptionList.key(name)
     if Self.created.contains(key), let times = times(name, .createdTime, cells) { return [times] }
     if Self.edited.contains(key), let times = times(name, .editedTime, cells) { return [times] }
     if cells.contains(where: { $0.rich?.isChecked != nil }) { return checkboxes(name, cells, note: note) }
+    if isList, Self.isChoice(cells) { return [choices(name, .multiSelect, cells)] }
     return [guess(name, cells, note: note)]
+  }
+
+  /// Whether the entries of lists are few and short enough to choose from.
+  private static func isChoice(_ cells: [ImportCell]) -> Bool {
+    let names = Set(cells.flatMap { $0.entries ?? OptionList.names(in: $0.plain) })
+    return names.count <= mostOptions && names.allSatisfy { $0.count <= longestOption }
   }
 
   private func guess(_ name: String, _ cells: [ImportCell], note: (ImportWarning.Kind) -> Void) -> ReadColumn {
@@ -147,7 +156,11 @@ struct ColumnReader {
     var seen = Set<String>()
     for (index, cell) in cells.enumerated() where !cell.isEmpty {
       var found = cell.rich?.options ?? []
-      if found.isEmpty { found = (type == .multiSelect ? OptionList.names(in: cell.plain) : [OptionList.clean(cell.plain)]).map { HTMLCell.Option(name: $0) } }
+      if found.isEmpty {
+        found = (type == .multiSelect ? cell.entries?.map(OptionList.clean).filter { !$0.isEmpty } ?? OptionList.names(in: cell.plain) : [OptionList.clean(cell.plain)]).map {
+          HTMLCell.Option(name: $0)
+        }
+      }
       for option in found where seen.insert(OptionList.key(option.name)).inserted { column.options.append(option) }
       if !found.isEmpty { column.values[index] = .options(found.map(\.name)) }
     }
@@ -251,7 +264,7 @@ struct ColumnReader {
         continue
       }
       guard words.utf8.count <= 4000 else { return nil }
-      let titles = row(words) == nil ? words.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } : [words]
+      let titles = cell.entries ?? (row(words) == nil ? words.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) } : [words])
       let links = titles.map { Link(title: $0, page: row($0)) }
       guard !links.contains(where: { $0.page == nil }) else { return nil }
       pages.formUnion(links.compactMap(\.page))

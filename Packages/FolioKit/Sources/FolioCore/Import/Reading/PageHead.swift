@@ -18,17 +18,16 @@ struct PageHead {
   private(set) var editedAt: Int64?
   private(set) var others = [MarkupField]()
 
-  /// The app's `own` files have every tag on a line of its own, with whatever signs are in it.
-  init(_ fields: [MarkupField], isOwn: Bool, zone: TimeZone, file: (String) -> FileReference?) {
+  init(_ fields: [MarkupField], zone: TimeZone, file: (String) -> FileReference?) {
     // A note with both has the day it is about in `date`.
     let hasCreated = fields.contains { Self.key($0.name) != "date" && Self.created.contains(Self.key($0.name)) }
-    for field in fields where !take(field, Self.key(field.name), hasCreated: hasCreated, isOwn: isOwn, zone, file) { others.append(field) }
+    for field in fields where !take(field, Self.key(field.name), hasCreated: hasCreated, zone, file) { others.append(field) }
   }
 
-  private mutating func take(_ field: MarkupField, _ key: String, hasCreated: Bool, isOwn: Bool, _ zone: TimeZone, _ file: (String) -> FileReference?) -> Bool {
+  private mutating func take(_ field: MarkupField, _ key: String, hasCreated: Bool, _ zone: TimeZone, _ file: (String) -> FileReference?) -> Bool {
     let text = field.text.trimmingCharacters(in: .whitespacesAndNewlines)
     if key == "tags" || key == "tag" {
-      tags = (tags ?? []) + (isOwn ? field.values : Self.tags(field))
+      tags = (tags ?? []) + Self.tags(field)
       return true
     }
     // An entry without a value says nothing.
@@ -54,29 +53,13 @@ struct PageHead {
     return true
   }
 
-  /// The names the columns of a database go by in the front matter of its rows, in lowercase, each once and none that a page has of its own.
-  static func keys(of columns: [String]) -> [String] {
-    var taken: Set<String> = ["title", "icon", "tags", "created", "edited", "summary"]
-    return columns.map { column in
-      let name = column.split(whereSeparator: \.isNewline).joined(separator: " ")
-      var key = name.lowercased()
-      var number = 1
-      while key.allSatisfy(\.isWhitespace) || !taken.insert(key).inserted {
-        number += 1
-        key = name.lowercased() + " \(number)"
-      }
-      return key
-    }
-  }
-
   private static func key(_ name: String) -> String { name.lowercased().filter { $0 != " " && $0 != "_" && $0 != "-" } }
 
-  /// A list, or one text with commas between the tags or, where each begins with a number sign or none has a comma, spaces.
+  /// The entries of a list, whatever is in them, or one text with commas between the tags or, where it has none, spaces.
   private static func tags(_ field: MarkupField) -> [String] {
-    field.values.flatMap { value -> [String] in
-      if field.values.count > 1 { return [value] }
-      return value.contains(",") ? value.split(separator: ",").map(String.init) : value.split(whereSeparator: \.isWhitespace).map(String.init)
-    }.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    let text = field.text
+    let names = field.isList ? field.values : text.contains(",") ? text.split(separator: ",").map(String.init) : text.split(whereSeparator: \.isWhitespace).map(String.init)
+    return names.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
   }
 
   private static func picture(_ text: String, _ file: (String) -> FileReference?) -> FileReference? {

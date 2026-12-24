@@ -4,20 +4,30 @@ import Foundation
 struct ImportCell: Hashable, Sendable {
   let plain: String
   let rich: HTMLCell?
+  /// The entries of a list, which a row's own file writes one by one.
+  let entries: [String]?
 
-  init(_ text: String) {
+  init(_ text: String, entries: [String]? = nil) {
     plain = text
     rich = nil
+    self.entries = entries
   }
 
   init(_ cell: HTMLCell) {
     plain = cell.text.plain
     rich = cell
+    entries = nil
   }
 
   /// A web page draws a check box where a table file has a word.
   var isEmpty: Bool { rich?.isChecked == nil && rich?.files.isEmpty ?? true && plain.allSatisfy(\.isWhitespace) }
   var text: RichText { rich?.text ?? RichText(plain) }
+
+  /// The words with the names of the files, for a place that holds words alone.
+  var shown: RichText {
+    let names = (rich?.files ?? []).map(\.name).filter { !$0.isEmpty }.joined(separator: ", ")
+    return names.isEmpty ? text : text.isEmpty ? RichText(names) : text + RichText("\n" + names)
+  }
 }
 
 /// A database as its files tell it, before its columns have types. The column of titles stands apart.
@@ -37,6 +47,8 @@ struct ImportedTable: Sendable {
   var prefersDecimalComma = false
   /// The names of the columns a view showed, in its order; nil shows all.
   var shown: [String]?
+  /// Columns that hold lists, as the rows' own files have them.
+  private(set) var lists = Set<Int>()
   /// Where the names of rows are, in a table that says nothing else about its columns.
   private var places: [String: Int] = [:]
 
@@ -57,7 +69,7 @@ struct ImportedTable: Sendable {
     rows = table.rows.dropFirst(hasHeader ? 1 : 0).filter { row in isExport || !row.allSatisfy { $0.allSatisfy(\.isWhitespace) } }.map { row in
       var cells = row
       let name = title < cells.count ? cells.remove(at: title) : ""
-      return Row(title: name.trimmingCharacters(in: .whitespacesAndNewlines), cells: cells.map(ImportCell.init))
+      return Row(title: name.trimmingCharacters(in: .whitespacesAndNewlines), cells: cells.map { ImportCell($0) })
     }
   }
 
@@ -117,7 +129,9 @@ struct ImportedTable: Sendable {
   mutating func fill(_ row: Int, _ values: [(column: HTMLTable.Column, cell: ImportCell)]) throws(FolioError) {
     for (column, cell) in values {
       let place = try place(of: column)
-      if !cell.isEmpty, cell.rich != nil || rows[row].cells[place].isEmpty { rows[row].cells[place] = cell }
+      if cell.entries != nil { lists.insert(place) }
+      let known = rows[row].cells[place]
+      if !cell.isEmpty, cell.rich != nil || known.isEmpty || (cell.entries != nil && known.plain == cell.plain) { rows[row].cells[place] = cell }
     }
   }
 

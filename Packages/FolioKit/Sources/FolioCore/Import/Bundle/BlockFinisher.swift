@@ -12,6 +12,7 @@ struct BlockFinisher {
   }
 
   private let views: [[BlockID: Int]]
+  private let pages: [(isRecorded: Bool, isUnchanged: Bool, kept: Set<BlockID>)]
   private let ids: [PageID]
   private let titles: [PageID: String]
   private let known: Set<PageID>
@@ -28,6 +29,7 @@ struct BlockFinisher {
     let nodes = content.nodes
     ids = nodes.map(\.id)
     views = nodes.map(\.content.views)
+    pages = nodes.map { ($0.item != nil, $0.content.isUnchanged, $0.content.kept) }
     moment = content.moment
     let live = nodes.indices.filter { shown[$0] }
     titles = Dictionary(uniqueKeysWithValues: nodes.indices.map { (nodes[$0].id, content.title(of: $0)) })
@@ -45,9 +47,15 @@ struct BlockFinisher {
     let places = content.anchors.places
     var names = [Int: HeadingNames]()
     for node in Set(places.values.map(\.node)) where shown[node] { names[node] = HeadingNames(title: content.title(of: node), nodes[node].content.branches) }
-    headings = places.mapValues { place in names[place.node]?[place.name] }
     var blocks = Set<BlockID>()
-    if content.recorded != nil { for node in live { Self.collect(nodes[node].content.branches, &blocks) } }
+    for node in live where content.recorded != nil || !nodes[node].content.anchors.isEmpty { Self.collect(nodes[node].content.branches, &blocks) }
+    headings = places.mapValues { [blocks] place in
+      guard shown[place.node] else { return nil }
+      let page = nodes[place.node].content
+      if let before = page.headings?[place.name], page.kept.contains(before) { return before }
+      if let named = page.anchors[place.name], blocks.contains(named) { return named }
+      return names[place.node]?[place.name]
+    }
     self.blocks = blocks
   }
 
@@ -80,6 +88,11 @@ struct BlockFinisher {
       }
       if branch.children.isEmpty, let database = database(shownBy: branch.block) {
         let table = index < branches.count ? view(of: database, in: branches[index]) : nil
+        // The app's own export never writes a view without its table.
+        if table == nil, pages[node].isRecorded {
+          result.append(BlockBranch(finished(branch.block)))
+          continue
+        }
         if table != nil {
           index += 1
           if index < branches.count, Self.tells(branches[index], rows: branches[index - 1].children.count - 1, of: database.rows) { index += 1 }
@@ -136,6 +149,7 @@ struct BlockFinisher {
 
   /// The database a link on a line of its own leads to.
   private func database(shownBy block: Block) -> Shown? {
+    if pages[node].isUnchanged || pages[node].kept.contains(block.id) { return nil }
     switch block.type.known {
     case .pageLink: return block.attributes.page.flatMap { databases[$0] }
     case .paragraph:

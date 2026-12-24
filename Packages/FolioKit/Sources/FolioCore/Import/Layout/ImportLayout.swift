@@ -78,6 +78,7 @@ struct ImportLayout {
       let key = name.id ?? path
       let node = tables[key] ?? add(.database, name.title, in: folder, of: holder, item: item)
       tables[key] = node
+      nodes[node].isRenamed = record?.isRenamed(path) ?? false
       if name.isWhole { nodes[node].tables.insert(file, at: 0) } else { nodes[node].tables.append(file) }
     }
     var databases = Directory()
@@ -108,6 +109,7 @@ struct ImportLayout {
     let name = Name(folder: ImportPath.name(of: path), isNotion)
     if let item = record?.item(ofFolder: path) {
       let node = byItem[item] ?? add(record?.items[item].page.variant.known ?? .folder, name.title, in: folder, of: holder, item: item)
+      if nodes[node].variant == .folder { nodes[node].isRenamed = record?.isRenamed(path) ?? false }
       return walk(path, holder: node)
     }
     if let found = named[name] {
@@ -130,7 +132,8 @@ struct ImportLayout {
     return nodes.count - 1
   }
 
-  /// The app's own record knows where each page was, also where names were changed to fit into a folder. What it does not know stays where its file is.
+  /// The app's own record knows where each page was, also where names were changed to fit into a folder. What it does not know, or was put elsewhere since, stays where its
+  /// file is.
   private mutating func placeByRecord() {
     guard let record else { return }
     let top = owners[record.base]?.first
@@ -139,6 +142,10 @@ struct ImportLayout {
     }
     for index in nodes.indices {
       guard let item = nodes[index].item else { continue }
+      if record.rehoused.contains(item) {
+        if let file = nodes[index].tables.first ?? nodes[index].file { nodes[index].parent = owners[set.files[file].folder]?.first }
+        continue
+      }
       let parent = record.items[item].page.place.container.parent.flatMap { record.index[$0] }
       if let parent, let node = byItem[parent] { nodes[index].parent = node } else if parent == nil { nodes[index].parent = top }
     }

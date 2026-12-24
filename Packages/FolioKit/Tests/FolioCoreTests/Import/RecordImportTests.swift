@@ -80,6 +80,7 @@ struct RecordImportTests {
     #expect(first.bundle.tags.count == 2)
   }
 
+  /// The fixture's record has no texts, as one written before there were any, so the file is all there is to go by.
   @Test func shouldTakeTheWordsOfAFileThatWasChanged() async throws {
     let desk = try ImportDesk()
     let found = try await desk.bring(
@@ -151,7 +152,8 @@ struct RecordImportTests {
     #expect(!found.warnings(.attachmentMissing).isEmpty)
     #expect(found.outcome.missing.map(\.name) == ["Beds.png"])
     #expect(found.outline.contains("  -North shed"))
-    #expect(found.lines(try found.page("Garden")).first == "paragraph Start with the first week.")
+    // A link shows the title of its page, so that is what is left of it.
+    #expect(found.lines(try found.page("Garden")).first == "paragraph Start with Spring.")
   }
 
   @Test(arguments: ["{\"format\":\"com.shadow.apps.folio.export\",\"version\":2,\"pages\":[]}", "not json", "{\"other\":true}"]) func shouldDoWithoutTheRecord(_ record: String)
