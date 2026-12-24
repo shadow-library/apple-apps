@@ -146,7 +146,13 @@ extension EditorState {
     guard tree.type(of: table) == .table, let grid = tree.table(table), grid.columns.contains(where: { $0.id == column }) else { return nil }
     let selection = selection
     return perform { tree in
-      tree.setColumns(grid.columns.map { $0.id == column ? TableColumn(id: column, width: width.map { min(max($0, 40), 2000) }) : $0 }, of: table)
+      let columns = grid.columns.map { shown in
+        guard shown.id == column else { return shown }
+        var changed = shown
+        changed.width = width.map { min(max($0, 40), 2000) }
+        return changed
+      }
+      tree.setColumns(columns, of: table)
       return selection
     }
   }

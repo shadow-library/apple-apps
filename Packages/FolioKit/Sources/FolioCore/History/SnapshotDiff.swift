@@ -213,8 +213,8 @@ public struct SnapshotDiff: Equatable, Sendable {
     title = TextDiff(from: RichText(old.title), to: RichText(new.title))
     summary = TextDiff(from: RichText(old.summary), to: RichText(new.summary))
     var fields = Set<Field>()
-    if old.icon != new.icon { fields.insert(.icon) }
-    if old.cover != new.cover { fields.insert(.cover) }
+    if old.keptIcon != new.keptIcon { fields.insert(.icon) }
+    if old.keptCover != new.keptCover { fields.insert(.cover) }
     if old.layout != new.layout { fields.insert(.layout) }
     if old.tags != new.tags { fields.insert(.tags) }
     self.fields = fields

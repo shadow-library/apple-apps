@@ -20,19 +20,21 @@ public enum BlockWrites {
         try BlockRecord.remove(id, seeing: seen, in: &transaction)
         continue
       }
-      let place = BlockPlace(page: edited.page, parent: after.parent, rank: after.rank)
       guard let stored = reading.entry?.record else {
         // A purged block's id is spent, and a record this build cannot read is left for one that can.
         guard case .absent = reading else { continue }
         let version = TextVersion().advanced(by: moment.device)
         let text = after.block.type.known?.hasText ?? true || !after.block.text.isEmpty ? BlockText(after.block.text, version: version) : nil
-        try BlockRecord(id: id, place: place, type: after.block.type, text: text, attributes: after.block.attributes, isChecked: after.block.isChecked).create(in: &transaction)
+        try BlockRecord(
+          id: id, place: BlockPlace(page: edited.page, parent: after.parent, rank: after.rank), type: after.block.type, text: text, attributes: after.block.attributes,
+          isChecked: after.block.isChecked
+        ).create(in: &transaction)
         written.versions[id] = text?.version
         continue
       }
       var record = stored
       let before = entry.before
-      if before?.parent != after.parent || before?.rank != after.rank { record.place = place }
+      if before?.parent != after.parent || before?.rank != after.rank { record.place.move(to: edited.page, parent: after.parent, rank: after.rank) }
       if before?.block.type != after.block.type { record.type = after.block.type }
       if let old = before?.block.attributes {
         record.attributes = .merged(old, after.block.attributes, over: record.attributes)
@@ -44,7 +46,7 @@ public enum BlockWrites {
       if before?.block.text != after.block.text, stored.text?.text != after.block.text {
         try keep(stored.versionedText(at: nil), of: id, unlessSeen: seen, on: edited.page, at: moment, in: &transaction)
         let version = stored.versions.text.joined(with: seen.text).advanced(by: moment.device)
-        record.text = BlockText(after.block.text, version: version)
+        record.setText(after.block.text, at: nil, version: version)
         written.versions[id] = version
       }
       for place in BlockAttributes.changedPlaces(from: stored.attributes, to: record.attributes) {

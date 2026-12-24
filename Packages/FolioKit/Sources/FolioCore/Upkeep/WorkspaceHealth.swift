@@ -84,7 +84,7 @@ public struct WorkspaceHealth: Sendable {
         for (page, rank) in zip(batch, ranks) {
           // Moved or deleted since, by the owner or by a sync, it is not lost any more.
           guard let record = try PageRecord.read(page.id, in: transaction).entry?.record, record.place.container == page.container else { continue }
-          try PageRecord.edit(page.id, in: &transaction) { $0.place = PagePlace(container, rank: rank) }
+          try PageRecord.edit(page.id, in: &transaction) { $0.place.move(to: container, rank: rank) }
           moved += 1
         }
         return moved

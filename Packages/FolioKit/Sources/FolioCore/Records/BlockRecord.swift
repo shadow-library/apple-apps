@@ -1,9 +1,10 @@
 import ShadowCore
 
-public struct BlockPlace: Hashable, Sendable, StoredValue {
+public struct BlockPlace: OpenObject {
   public var page: PageID
   public var parent: BlockID?
   public var rank: Rank
+  var rest = StoredRest()
 
   public init(page: PageID, parent: BlockID? = nil, rank: Rank) {
     self.page = page
@@ -11,15 +12,22 @@ public struct BlockPlace: Hashable, Sendable, StoredValue {
     self.rank = rank
   }
 
-  public init?(stored: JSONValue) {
-    guard let page = stored["page"].flatMap(PageID.init(stored:)), let rank = stored["rank"].flatMap(Rank.init(stored:)) else { return nil }
-    self.init(page: page, parent: stored["parent"].flatMap(BlockID.init(stored:)), rank: rank)
+  init?(members: [String: JSONValue]) {
+    guard let page = members["page"].flatMap(PageID.init(stored:)), let rank = members["rank"].flatMap(Rank.init(stored:)) else { return nil }
+    self.init(page: page, parent: members["parent"].flatMap(BlockID.init(stored:)), rank: rank)
   }
 
-  public var stored: JSONValue {
+  var members: [String: JSONValue] {
     var members: [String: JSONValue] = ["page": page.stored, "rank": rank.stored]
     members["parent"] = parent?.stored
-    return .object(members)
+    return members
+  }
+
+  /// Changes where a block is and keeps what a newer build says of its place.
+  mutating func move(to page: PageID, parent: BlockID?, rank: Rank) {
+    self.page = page
+    self.parent = parent
+    self.rank = rank
   }
 }
 
@@ -46,21 +54,22 @@ public struct TextVersion: Hashable, Sendable, StoredValue {
   public func joined(with other: TextVersion) -> TextVersion { TextVersion(counts.merging(other.counts) { max($0, $1) }) }
 }
 
-public struct BlockText: Hashable, Sendable, StoredValue {
+public struct BlockText: OpenObject {
   public var text: RichText
   public var version: TextVersion
+  var rest = StoredRest()
 
   public init(_ text: RichText, version: TextVersion = TextVersion()) {
     self.text = text
     self.version = version
   }
 
-  public init?(stored: JSONValue) {
-    guard let text = stored["text"].flatMap(RichText.init(stored:)) else { return nil }
-    self.init(text, version: stored["version"].flatMap(TextVersion.init(stored:)) ?? TextVersion())
+  init?(members: [String: JSONValue]) {
+    guard let text = members["text"].flatMap(RichText.init(stored:)) else { return nil }
+    self.init(text, version: members["version"].flatMap(TextVersion.init(stored:)) ?? TextVersion())
   }
 
-  public var stored: JSONValue { .object(["text": text.stored, "version": version.stored]) }
+  var members: [String: JSONValue] { ["text": text.stored, "version": version.stored] }
 }
 
 /// One block of a page. Type, text and attributes merge separately, so a device can turn a line into a heading while another types in it.

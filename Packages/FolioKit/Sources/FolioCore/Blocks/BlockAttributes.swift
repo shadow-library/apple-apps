@@ -1,22 +1,27 @@
 import ShadowCore
 import ShadowSync
 
-public struct TableColumn: Hashable, Sendable, StoredValue {
+public struct TableColumn: OpenObject {
   public let id: String
   /// In points; nil shares what is left.
   public var width: Int?
+  var rest = StoredRest()
 
   public init(id: String, width: Int? = nil) {
     self.id = id
     self.width = width
   }
 
-  public init?(stored: JSONValue) {
-    guard let id = stored["id"]?.stringValue, !id.isEmpty else { return nil }
-    self.init(id: id, width: stored["width"].flatMap(Int.init(stored:)))
+  init?(members: [String: JSONValue]) {
+    guard let id = members["id"]?.stringValue, !id.isEmpty else { return nil }
+    self.init(id: id, width: members["width"].flatMap(Int.init(stored:)))
   }
 
-  public var stored: JSONValue { .object(["id": .string(id)].merging(width.map { ["width": $0.stored] } ?? [:]) { $1 }) }
+  var members: [String: JSONValue] {
+    var members: [String: JSONValue] = ["id": .string(id)]
+    members["width"] = width?.stored
+    return members
+  }
 }
 
 /// What a block has beyond its text. Each block type reads the members that concern it; the others stay as they are, so turning a block into another type and
@@ -114,9 +119,15 @@ public struct BlockAttributes: AttributeTexts {
 
   /// A table row's cells by column id.
   public var cells: [String: RichText] {
-    get { members[AttributeMember.cells]?.objectValue?.compactMapValues(RichText.init(stored:)) ?? [:] }
-    set { members[AttributeMember.cells] = .object(newValue.filter { !$0.value.isEmpty }.mapValues(\.stored)) }
+    get { storedCells.compactMapValues(RichText.init(stored:)) }
+    set {
+      // A cell this build cannot read is no part of what it set.
+      let unread = storedCells.filter { RichText(stored: $0.value) == nil }
+      members[AttributeMember.cells] = .object(unread.merging(newValue.filter { !$0.value.isEmpty }.mapValues(\.stored)) { $1 })
+    }
   }
+
+  private var storedCells: [String: JSONValue] { members[AttributeMember.cells]?.objectValue ?? [:] }
 
   func text(at place: AttributePlace) -> RichText { json(at: place).flatMap(RichText.init(stored:)) ?? .empty }
   mutating func setText(_ text: RichText, at place: AttributePlace) { setValue(text.isEmpty ? nil : text, at: place) }
@@ -142,4 +153,7 @@ public struct BlockAttributes: AttributeTexts {
     get { value("condition") }
     set { set("condition", newValue) }
   }
+
+  /// Whether there is a condition that only a newer build can read, where `condition` is nil.
+  public var holdsUnknownCondition: Bool { condition == nil && members["condition"]?.isNull == false }
 }

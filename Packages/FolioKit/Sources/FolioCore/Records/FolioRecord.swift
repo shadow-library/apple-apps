@@ -48,6 +48,8 @@ public struct FolioMembers<Field: FolioField>: Sendable, Equatable {
     values[field.rawValue] = value?.stored
   }
 
+  mutating func put(_ field: Field, _ kept: Kept<some StoredValue>) { values[field.rawValue] = kept.stored }
+
   /// A setting still at its default is not written.
   public mutating func put(_ field: Field, unlessEmpty value: some StoredObject) {
     put(field, value.isEmpty ? nil : value)
@@ -72,6 +74,8 @@ public struct FolioMemberReader<Field: FolioField>: Sendable {
     guard let value = Value(stored: json) else { throw .invalid(field: field.rawValue) }
     return value
   }
+
+  func kept<Value>(_ field: Field) -> Kept<Value> { Kept(stored: values[ExactString(field.rawValue)]) }
 
   func common(_ field: CommonField) -> JSONValue? { values[ExactString(field.rawValue)] }
 }

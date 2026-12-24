@@ -68,7 +68,7 @@ public struct RecurringTemplates: Sendable {
   private static func due(on today: CivilDate, _ reads: IndexReads) throws(FolioError) -> [Made] {
     var due = [Made]()
     for template in try reads.templates() {
-      guard let day = template.recurrence?.latest(onOrBefore: today), try home(of: template, reads) != nil else { continue }
+      guard template.variant.known != nil, let day = template.recurrence?.latest(onOrBefore: today), try home(of: template, reads) != nil else { continue }
       let page = TemplateIDs.page(of: template.id, on: day)
       // A page in the trash is there and one deleted for good is purged: either way it is not made again.
       let state = try reads.run { database in try ReadTransaction(database: database, registry: FolioSchema.registry).state(of: page.ref) }
@@ -101,7 +101,7 @@ enum SharedText {
     try await workspace.write { moment, transaction in
       for conflict in try Self.conflicts(IndexReads(transaction)) {
         guard var block = try BlockRecord.read(conflict.block, in: transaction).live, block.text?.version == version else { continue }
-        block.text = BlockText(conflict.text, version: version.advanced(by: moment.device))
+        block.setText(conflict.text, at: nil, version: version.advanced(by: moment.device))
         try block.save(in: &transaction)
         try ConflictRecord.remove(conflict.id, in: &transaction)
       }

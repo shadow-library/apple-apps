@@ -159,6 +159,7 @@ extension DatabaseEngine {
   func shape(of field: DatabaseField) -> ValueShape {
     guard case .property(let id) = field.key, let property = root.shape[id], property.type == .rollup else { return field.shape }
     let config = property.config
+    guard !config.holdsUnknownRollup else { return .unknown }
     var over = config.rollupField == nil ? ValueShape.text : .unknown
     if case .property(let target)? = config.rollupField {
       let related = config.rollupRelation.flatMap { root.shape[$0]?.config.relatedDatabase }.flatMap { database in sheets.first { $0.shape.id == database } }

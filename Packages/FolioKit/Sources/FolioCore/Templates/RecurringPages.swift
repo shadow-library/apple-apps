@@ -2,11 +2,11 @@
 public struct RecurringPages: Sendable, Equatable {
   public struct Item: Sendable, Equatable, Identifiable {
     public let template: TemplateSummary
-    /// The last day a page was due on; nil before the first one.
+    /// The last day a page was due on; nil before the first one, and for a rule only a newer build knows.
     public let day: CivilDate?
     /// The page of that day; nil when it is not made yet, in the trash or deleted.
     public let page: PageRecord?
-    /// Nil when the rule has ended or is paused.
+    /// Nil when the rule has ended, is paused or is one only a newer build knows.
     public let next: CivilDate?
 
     public var id: TemplateID { template.id }
