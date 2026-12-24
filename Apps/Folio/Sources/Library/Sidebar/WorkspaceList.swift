@@ -274,11 +274,8 @@ struct WorkspaceList: View {
   }
 
   private func takeFiles(_ providers: [NSItemProvider]) -> Bool {
-    guard !providers.isEmpty else { return false }
-    Task {
-      let files = await DroppedFiles.urls(from: providers)
-      if !files.isEmpty { window.navigator.sheet = .importFiles(files) }
-    }
+    guard let dropped = DroppedFiles(providers) else { return false }
+    Task { window.importFiles(await dropped.urls()) }
     return true
   }
 

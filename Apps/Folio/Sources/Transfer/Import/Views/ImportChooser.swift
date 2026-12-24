@@ -1,4 +1,3 @@
-import FolioCore
 import ShadowDesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
@@ -42,12 +41,11 @@ struct ImportChooser: View {
     }
     .shadowAnimation(.fast, value: isTargeted)
     .onDrop(of: DroppedFiles.types, isTargeted: $isTargeted) { providers in
-      guard !providers.isEmpty, !isReceiving else { return false }
+      guard !isReceiving, let dropped = DroppedFiles(providers) else { return false }
       isReceiving = true
       Task {
-        let urls = await DroppedFiles.urls(from: providers)
+        choose(await dropped.urls())
         isReceiving = false
-        if urls.isEmpty { refuse(FolioError(.importFile, "Nothing that was dropped could be read.")) } else { choose(urls) }
       }
       return true
     }

@@ -7,6 +7,7 @@ import SwiftUI
 struct FolioWindow: View {
   let services: FolioServices
   let incoming: IncomingFiles
+  let mark: WindowMark
   /// The place a window of its own was opened for; nil for a main window, which keeps its place in the scene's storage.
   let place: FolioPlace?
   @State private var model = FolioWindowModel()
@@ -42,6 +43,8 @@ struct FolioWindow: View {
       services.backups.runIfDue()
     }
     .onChange(of: services.day.today) { services.backups.runIfDue() }
+    // Another window may have closed without taking its own.
+    .onChange(of: scenePhase) { _, phase in if phase == .active { takeFiles() } }
   }
 
   private var layout: FolioLayout { sizeClass == .compact ? .tabs : .columns }
@@ -49,8 +52,7 @@ struct FolioWindow: View {
   /// Files that arrive over another sheet wait until it has gone.
   private func takeFiles() {
     guard model.navigator.sheet == nil else { return }
-    let files = incoming.takeAll()
-    if !files.isEmpty { model.navigator.sheet = .importFiles(files) }
+    model.importFiles(incoming.take(in: mark))
   }
 
   private func restore() {
