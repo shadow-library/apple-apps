@@ -58,6 +58,20 @@ struct WorkspaceHealthTests {
     #expect(report.needsRepair)
   }
 
+  @Test func shouldListEachMissingFileOnceSmallestFirst() async throws {
+    let desk = try TestDesk()
+    let held = try await desk.workspace.addFile(Data("here".utf8), name: "here.txt", type: "public.plain-text")
+    let large = FileReference(blob: .random(), name: "large.pdf", type: "com.adobe.pdf", bytes: 700)
+    let small = FileReference(blob: .random(), name: "small.png", type: "public.png", bytes: 30)
+    let blocks = [large, held, small, large].map { file in
+      var attributes = BlockAttributes()
+      attributes.file = file
+      return BlockBranch(Block(.file, attributes: attributes))
+    }
+    try await desk.addPage("Files", blocks)
+    #expect(try await WorkspaceHealth(desk.workspace).missingFiles().map(\.name) == ["small.png", "large.pdf"])
+  }
+
   @Test func shouldForgetAFaultThatWasMended() async throws {
     let desk = try TestDesk()
     let page = PageID.new()
