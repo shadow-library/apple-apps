@@ -7,8 +7,7 @@ let project = Project.app(
   platform: .phoneAndMac,
   category: .productivity,
   dependencies: [
-    .product(.folioCore), .shared(.core), .shared(.store), .shared(.sync), .shared(.syncRuntime), .shared(.syncOneDrive), .shared(.syncGoogleDrive),
-    .shared(.designSystem), .shared(.appShell),
+    .product(.folioCore), .shared(.core), .shared(.store), .shared(.sync), .shared(.syncRuntime), .shared(.designSystem), .shared(.appShell),
   ],
   testDependencies: [
     .product(.folioCore), .shared(.core), .shared(.store), .shared(.sync), .shared(.syncRuntime), .shared(.testSupport), .shared(.appShell),

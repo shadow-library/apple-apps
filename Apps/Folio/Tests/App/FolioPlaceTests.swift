@@ -7,7 +7,7 @@ import Testing
 
 @Suite("FolioPlace", TestTimeLimit.quick)
 struct FolioPlaceTests {
-  private static let places: [FolioPlace] = [
+  nonisolated private static let places: [FolioPlace] = [
     .home, .page(PageID(UUID.v7())), .tag(TagID(UUID.v7())), .search, .templates, .template(TemplateID(UUID.v7())), .conflicts, .trash, .settings,
   ]
 

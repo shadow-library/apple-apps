@@ -48,7 +48,11 @@ struct FolioWindow: View {
     }
     .onAppear { restore() }
     .onChange(of: navigator.place) { _, place in if self.place == nil { stored = place.text } }
-    .onChange(of: scenePhase, initial: true) { _, phase in if phase == .active { services.upkeep.runIfDue() } }
+    .onChange(of: scenePhase, initial: true) { _, phase in
+      guard phase == .active else { return }
+      services.day.refresh()
+      services.upkeep.runIfDue()
+    }
   }
 
   private var layout: FolioLayout { sizeClass == .compact ? .tabs : .columns }
