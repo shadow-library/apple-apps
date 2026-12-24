@@ -162,8 +162,20 @@ nonisolated enum ConditionWords {
   }
 
   static func value(_ value: String, of subject: ConditionSubject, today: CivilDate) -> String {
-    guard case .question(let field) = subject, field.type == .date, let date = DateValue(value) else { return value }
-    return DateText.string(date, today: today)
+    switch subject {
+    case .weekday: weekday(of: value).map { TemplateLanguage.device.weekdays[$0] } ?? value
+    case .question(let field) where field.type == .number: ConditionNumber.shown(value)
+    case .question(let field) where field.type == .date: DateValue(value).map { DateText.string($0, today: today) } ?? value
+    default: value
+    }
+  }
+
+  /// Names of days are stored in English and shown in the owner's language, so that a template means the same on every device.
+  static func weekday(of stored: String) -> Int? { TemplateLanguage.english.weekdays.firstIndex { $0.caseInsensitiveCompare(stored) == .orderedSame } }
+
+  /// Whether a test has nothing to compare with yet, which would hold for every answer or for none.
+  static func isUnfinished(_ condition: TemplateCondition, fields: [FormField]) -> Bool {
+    ConditionTest(condition, about: ConditionSubject(key: condition.key, fields: fields)).needsValue && condition.value.allSatisfy(\.isWhitespace)
   }
 }
 

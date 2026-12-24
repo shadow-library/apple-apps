@@ -43,6 +43,8 @@ final class TemplatePickerModel {
   private(set) var isWorking = false
   private(set) var failure: PresentedError?
   private(set) var attempt = 0
+  /// Counts the tries that stopped at a question, so that each one brings that question into sight.
+  private(set) var refusals = 0
   @ObservationIgnored private var recent: [TemplateID]
   @ObservationIgnored private var hasOffered = false
   /// What was answered for the templates looked at before, for when one is chosen again.
@@ -196,6 +198,7 @@ final class TemplatePickerModel {
     guard !isWorking, let chosen, content != nil else { return false }
     guard startsRepeating || isSynced || problems.isEmpty else {
       draft.showsMissing = true
+      refusals += 1
       return false
     }
     isWorking = true
