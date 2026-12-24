@@ -11,7 +11,7 @@ public struct FolioReconciler: StoreReconciler {
 
   static let migrationPrefix = FolioCore.identifier + ".index."
   private static let layoutTable = IndexTable.prefix + "layout"
-  private static let definitions = FolioKind.allCases.map(IndexTable.definition(of:)) + [LinkTable.definition, TextTable.definition]
+  private static let definitions = FolioKind.allCases.map(IndexTable.definition(of:)) + [LinkTable.definition, TextTable.definition, RemovedTable.definition]
 
   public let registry: SchemaRegistry
   private let fingerprint: String
@@ -67,7 +67,7 @@ public struct FolioReconciler: StoreReconciler {
   }
 
   private func clear(in database: Database) throws {
-    for table in FolioKind.allCases.map(IndexTable.name(of:)) + [LinkTable.name, TextTable.name] { try database.execute(sql: "DELETE FROM \(table)") }
+    for table in FolioKind.allCases.map(IndexTable.name(of:)) + [LinkTable.name, TextTable.name, RemovedTable.name] { try database.execute(sql: "DELETE FROM \(table)") }
   }
 
   @discardableResult
@@ -112,7 +112,9 @@ public struct FolioReconciler: StoreReconciler {
   /// The live record, after its row was written, or deleted when there is none.
   private func replace<Record: IndexedRecord>(_: Record.Type, _ ref: EntityRef, _ state: EntityState?, in database: Database) throws -> Record? {
     let table = IndexTable.name(of: Record.kind)
-    guard let record = Record.reading(state, of: ref).live else {
+    let reading = Record.reading(state, of: ref)
+    if FolioSchemaRules.isRemovable(Record.kind) { try RemovedTable.replace(reading.entry.flatMap { $0.isRemoved ? $0.record.indexOwner : nil }, of: ref, in: database) }
+    guard let record = reading.live else {
       try database.execute(sql: "DELETE FROM \(table) WHERE key = ?", arguments: [ref.key.rawValue])
       return nil
     }

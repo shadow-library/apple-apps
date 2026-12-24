@@ -12,7 +12,7 @@ struct FolioReconcilerTests {
   /// Everything the index holds, the rows' own numbers left out.
   static func contents(in database: Database) throws -> [String: [String]] {
     var contents = [String: [String]]()
-    for table in FolioKind.allCases.map(IndexTable.name(of:)) + [LinkTable.name] {
+    for table in FolioKind.allCases.map(IndexTable.name(of:)) + [LinkTable.name, RemovedTable.name] {
       contents[table] = try Row.fetchAll(database, sql: "SELECT * FROM \(table)").map(\.description).sorted()
     }
     contents[TextTable.name] = try Row.fetchAll(database, sql: "SELECT source, field, page, text FROM \(TextTable.name)").map(\.description).sorted()
@@ -50,6 +50,20 @@ struct FolioReconcilerTests {
     try await Self.expectEqualToRebuild(other.workspace.store)
     let trees = (try await desk.blocks(of: page), try await other.blocks(of: page))
     #expect(trees.0 == trees.1)
+  }
+
+  @Test func shouldKnowWhatWasRemovedFromAPageUntilItComesBack() async throws {
+    let desk = try TestDesk()
+    let block = Block(.paragraph, "words")
+    let page = try await desk.addPage("Page", [BlockBranch(block)])
+    let before = try await desk.blocks(of: page)
+    func removed() async throws -> [String] {
+      try await desk.workspace.read { reads in try reads.run { try String.fetchAll($0, sql: "SELECT kind || ' ' || key || ' ' || owner FROM \(RemovedTable.name)") } }
+    }
+    try await desk.edit(page) { $0.remove(block.id) }
+    #expect(try await removed() == ["fo_block \(block.id.text) \(page.text)"])
+    try await desk.workspace.write { moment, transaction in _ = try BlockWrites.commit(before, from: BlockTree(page), at: moment, in: &transaction) }
+    #expect(try await removed().isEmpty)
   }
 
   @Test func shouldBuildTheIndexOfAStoreThatHasNone() async throws {
