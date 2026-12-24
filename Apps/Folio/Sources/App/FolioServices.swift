@@ -21,8 +21,9 @@ final class FolioServices {
     self.workspace = workspace
     self.sync = sync
     self.defaults = defaults
-    attachments = AttachmentStore(workspace: workspace, sync: sync)
-    editors = PageEditors(workspace: workspace)
+    let fetch: AttachmentStore.Fetch = { blob in try await AttachmentStore.fetch(blob, through: sync) }
+    attachments = AttachmentStore(workspace: workspace, fetch: fetch)
+    editors = PageEditors(workspace: workspace, fetch: fetch)
     upkeep = UpkeepRunner(workspace: workspace)
     day = DayClock(workspace: workspace)
   }
@@ -35,7 +36,7 @@ final class FolioServices {
   func stop() async {
     day.stop()
     upkeep.stop()
-    await editors.flush()
+    await editors.close()
   }
 }
 

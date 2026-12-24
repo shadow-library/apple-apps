@@ -34,10 +34,6 @@ final class AttachmentStore {
     pictures.totalCostLimit = 192 * 1024 * 1024
   }
 
-  convenience init(workspace: FolioWorkspace, sync: SyncRuntimes) {
-    self.init(workspace: workspace) { blob in try await Self.fetch(blob, through: sync) }
-  }
-
   func url(of file: FileReference) async throws -> URL {
     if let held = try await workspace.localURL(of: file.blob) { return held }
     return try await fetch(file.blob)
@@ -79,7 +75,7 @@ final class AttachmentStore {
     return [128, 256, 512, 1024, 2048].first { Double($0) >= wanted } ?? 3072
   }
 
-  private nonisolated static func fetch(_ blob: BlobID, through sync: SyncRuntimes) async throws -> URL {
+  nonisolated static func fetch(_ blob: BlobID, through sync: SyncRuntimes) async throws -> URL {
     guard let runtime = await MainActor.run(body: { sync.runtime }) else { throw AttachmentError.syncOff }
     do throws(BlobError) {
       return try await runtime.fetchBlob(blob)
