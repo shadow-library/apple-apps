@@ -26,6 +26,10 @@ struct RecordedPages {
 
   let ids: BundleIDs
   let outside: Outside
+  /// The attachments that came along.
+  let files: Set<BlobID>
+  /// The properties of all databases.
+  let properties: Set<PropertyID>
   private let pages: [PageID: PageContent]
 
   /// `nodes` are the ids of the pages that have files, by the ids of the record.
@@ -45,20 +49,33 @@ struct RecordedPages {
     for (blob, path) in record.places { if let file = files[path].flatMap({ shelf[$0] }) { blobs[blob] = file.blob } }
     self.ids = ids
     self.outside = outside
+    self.files = Set(blobs.values)
     pages = bundle.replacing(blobs).renamed(ids).pages
+    properties = Set(pages.values.flatMap { $0.database?.properties.map(\.id) ?? [] })
   }
 
   subscript(item: ExportSidecar.Item) -> PageContent? { pages[ids(item.page.id)] }
 
-  /// Each record once, and only those that belong together.
+  subscript(page page: PageID) -> PageContent? { pages[page] }
+
+  /// Each record once, and only those that belong together, in the order they were shown in.
   private static func checked(_ database: DatabaseContent, of page: PageID) -> DatabaseContent {
     var seen = Set<UUID>()
     let properties = database.properties.filter { $0.database == page && seen.insert($0.id.uuid).inserted }
-    let known = Set(properties.map(\.id))
+    let options = Dictionary(grouping: database.options.filter { seen.insert($0.id.uuid).inserted }, by: \.property)
     return DatabaseContent(
-      properties: properties.sorted { ($0.rank, $0.id) < ($1.rank, $1.id) },
-      options: database.options.filter { known.contains($0.property) && seen.insert($0.id.uuid).inserted }.sorted { ($0.rank, $0.id) < ($1.rank, $1.id) },
-      views: database.views.filter { $0.database == page && seen.insert($0.id.uuid).inserted })
+      properties: ranked(properties, \.id, \.rank), options: properties.flatMap { ranked(options[$0.id] ?? [], \.id, \.rank) },
+      views: ranked(database.views.filter { $0.database == page && seen.insert($0.id.uuid).inserted }, \.id, \.rank))
+  }
+
+  /// Two devices can give one rank to two records, whose ids then say which is first. Those are others now.
+  private static func ranked<Record, Scope: FolioScope>(_ records: [Record], _ id: KeyPath<Record, FolioID<Scope>>, _ rank: WritableKeyPath<Record, Rank>) -> [Record] {
+    var sorted = records.sorted { ($0[keyPath: rank], $0[keyPath: id]) < ($1[keyPath: rank], $1[keyPath: id]) }
+    guard zip(sorted, sorted.dropFirst()).contains(where: { $0[keyPath: rank] == $1[keyPath: rank] }), let ranks = Rank.between(nil, nil, count: sorted.count) else {
+      return sorted
+    }
+    for (index, new) in ranks.enumerated() { sorted[index][keyPath: rank] = new }
+    return sorted
   }
 }
 

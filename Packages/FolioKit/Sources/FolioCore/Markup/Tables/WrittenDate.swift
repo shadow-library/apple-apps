@@ -1,6 +1,6 @@
 import Foundation
 
-/// A date as people and programs write it: `2026-03-09`, `March 9, 2026 9:30 AM`, `9 Mar 2026`, `09.03.2026`, `3/9/2026`, and ranges of them with an arrow between.
+/// A date as people and programs write it: `2026-03-09`, `March 9, 2026 9:30 AM`, `9 Mar 2026`, `09.03.2026`, `3/9/2026`, and ranges of them with an arrow or a dash between.
 /// Which number of `3/9/2026` is the month cannot be told from one text, so that is asked for when the value is taken.
 struct WrittenDate {
   enum Order: CaseIterable {
@@ -39,7 +39,7 @@ struct WrittenDate {
     guard let start = scanner.point() else { return nil }
     self.start = start
     scanner.skipSpaces()
-    if scanner.take("→") {
+    if scanner.take("→") || scanner.take("–") {
       scanner.skipSpaces()
       if let end = scanner.point() {
         self.end = end

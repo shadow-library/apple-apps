@@ -86,6 +86,13 @@ struct HTMLReaderTests {
     #expect(offered.all == ["data:image/png;base64,iVBORw0K"])
   }
 
+  @Test func shouldTellWhereLinksIntoADocumentLead() throws {
+    let document = try HTMLReader.document(
+      "<p>Top</p><section id='part'><h2 id=start>One</h2><p><a name='mid'></a>Two <b id=bold>three</b></p></section><ul><li id=item>Four</li></ul><p id=end></p>")
+    let words = Dictionary(uniqueKeysWithValues: BlockTree(.new(), document.branches).placed.values.map { ($0.block.id, $0.block.text.plain) })
+    #expect(document.anchors.compactMapValues { words[$0] } == ["part": "One", "start": "One", "mid": "Two three", "bold": "Two three", "item": "Four"])
+  }
+
   @Test func shouldReadTheHeadOfADocument() throws {
     let document = try HTMLReader.document(
       "<!DOCTYPE html><html lang='de'><head><title> A &amp; B\n</title><meta name='author' content='Ada'><meta property='og:title' content='O'><meta charset=utf-8></head><body><h1>A & B</h1><p>x</p></body></html>"

@@ -41,8 +41,9 @@ public enum MarkdownReader {
     document.title = document.frontMatter["title"]?.text
     if options.takesTitle, let first = document.branches.first, first.block.type == .heading1, first.children.isEmpty, !first.block.text.isBlank {
       let words = first.block.text.plain
-      if document.title == nil || document.title == words {
-        document.title = words
+      // A heading has no spaces around it, which a title can have.
+      if document.title.map({ $0.trimmingCharacters(in: .whitespaces) == words.trimmingCharacters(in: .whitespaces) }) ?? true {
+        document.title = document.title ?? words
         document.branches.removeFirst()
       }
     }

@@ -14,7 +14,8 @@ struct WrittenDateTests {
     ("Sept 1, 2026", "2026-09-01"), ("9.3.2026", "2026-03-09"),
     ("March 9, 2026 → March 12, 2026", "2026-03-09/2026-03-12"), ("March 9, 2026 9:30 AM → 11:00 AM", "2026-03-09T09:30/2026-03-09T11:00"),
     ("March 9, 2026 9:30 AM (GMT+1) → March 10, 2026 8:00 AM (GMT+1)", "2026-03-09T09:30/2026-03-10T08:00"),
-    ("2026-03-09 → 2026-03-12", "2026-03-09/2026-03-12"), ("@March 9, 2026".replacing("@", with: ""), "2026-03-09"),
+    ("2026-03-09 → 2026-03-12", "2026-03-09/2026-03-12"), ("Mar 9, 2026 at 9:00\u{202F}AM – Mar 11, 2026 at 5:30\u{202F}PM", "2026-03-09T09:00/2026-03-11T17:30"),
+    ("@March 9, 2026".replacing("@", with: ""), "2026-03-09"),
   ])
   func shouldReadWhatPeopleAndProgramsWrite(_ text: String, _ wanted: String) { #expect(WrittenDate.value(of: text)?.text == wanted) }
 

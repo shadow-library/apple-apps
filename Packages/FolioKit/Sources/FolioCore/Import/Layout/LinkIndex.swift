@@ -57,6 +57,9 @@ struct LinkIndex: Sendable {
     if isPage, stem != name { names[stem, default: Namesakes()].add(Named(path: FileType.stem(of: key), target: target)) }
   }
 
+  /// Lets links that name where a file was before find it, unless there is another one now.
+  mutating func add(_ before: String, for path: String) { if let target = paths[path] { add(target, at: before, isFolder: true) } }
+
   mutating func add(_ node: Int, id: String) { if ids[id] == nil { ids[id] = node } }
 
   func callAsFunction(_ address: String, from folder: String) -> (target: Target, fragment: String?)? {
@@ -71,8 +74,8 @@ struct LinkIndex: Sendable {
 
   private func place(_ path: String, from folder: String) -> Target? {
     let path = ImportPath.composed(path)
-    let places = [path.hasPrefix("/") ? ImportPath.joined(base, path) : path, ImportPath.joined(base, path)]
-    for (place, start) in zip(places, [path.hasPrefix("/") ? "" : folder, ""]) {
+    let places = [ImportPath.isAbsolute(path) ? ImportPath.joined(base, path) : path, ImportPath.joined(base, path)]
+    for (place, start) in zip(places, [ImportPath.isAbsolute(path) ? "" : folder, ""]) {
       guard let found = ImportPath.resolved(place, from: start), !found.isEmpty else { continue }
       if let target = paths[found] ?? folded[TextFolding.caseFolded(found)] { return target }
     }
@@ -90,8 +93,10 @@ struct LinkIndex: Sendable {
       let key = TextFolding.caseFolded(name.trimmingCharacters(in: .whitespaces))
       guard !key.isEmpty, let named = names[ImportPath.name(of: key)] else { continue }
       let nearest: Target?
-      if key.contains("/") {
-        let found = (named.near[ImportPath.name(of: ImportPath.folder(of: key))] ?? []).filter { $0.path == key || $0.path.hasSuffix("/" + key) }
+      if ImportPath.depth(of: key) > 0 {
+        let found = (named.near[ImportPath.name(of: ImportPath.folder(of: key))] ?? []).filter {
+          $0.path == key || $0.path.utf8.suffix(key.utf8.count + 1).elementsEqual(("/" + key).utf8)
+        }
         nearest = (found.first { ImportPath.folder(of: $0.path) == here } ?? found.min { $0.precedes($1) })?.target
       } else {
         nearest = named.byFolder[here] ?? named.first?.target

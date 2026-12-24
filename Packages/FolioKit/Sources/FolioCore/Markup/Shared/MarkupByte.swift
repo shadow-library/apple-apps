@@ -117,6 +117,9 @@ extension String {
   var withPlainBreaks: String {
     utf8.contains(0x0D) ? replacing("\r\n", with: "\n").replacingSigns { $0 == 0x0D ? "\n" : nil } : self
   }
+
+  /// A file with one zero in it is no text to most programs.
+  var withoutZeros: String { utf8.contains(0) ? replacingSigns { $0 == 0 ? "" : nil } : self }
 }
 
 extension [UInt8] {
