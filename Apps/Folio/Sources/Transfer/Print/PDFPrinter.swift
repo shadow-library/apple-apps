@@ -1,0 +1,90 @@
+import Foundation
+import PDFKit
+import SwiftUI
+
+#if canImport(UIKit)
+  import UIKit
+#else
+  import AppKit
+#endif
+
+/// The view the print panel belongs to.
+@MainActor
+final class PrintAnchor {
+  #if canImport(UIKit)
+    fileprivate weak var view: UIView?
+  #else
+    fileprivate weak var view: NSView?
+  #endif
+}
+
+/// Shows the system’s print panel for a PDF.
+@MainActor
+enum PDFPrinter {
+  static var isAvailable: Bool {
+    #if canImport(UIKit)
+      UIPrintInteractionController.isPrintingAvailable
+    #else
+      true
+    #endif
+  }
+
+  /// False when the panel could not be shown. `failed` is called when the printer refuses later on.
+  static func show(_ url: URL, title: String, isLandscape: Bool, from anchor: PrintAnchor, failed: @escaping @MainActor () -> Void) -> Bool {
+    #if canImport(UIKit)
+      guard UIPrintInteractionController.canPrint(url) else { return false }
+      let info = UIPrintInfo.printInfo()
+      info.jobName = title
+      info.outputType = .general
+      info.orientation = isLandscape ? .landscape : .portrait
+      let controller = UIPrintInteractionController.shared
+      controller.printInfo = info
+      controller.printingItem = url
+      let ended: UIPrintInteractionController.CompletionHandler = { _, _, error in if error != nil { failed() } }
+      if let view = anchor.view, view.traitCollection.userInterfaceIdiom == .pad {
+        return controller.present(from: view.bounds, in: view, animated: true, completionHandler: ended)
+      }
+      return controller.present(animated: true, completionHandler: ended)
+    #else
+      let info = NSPrintInfo.shared.copy() as? NSPrintInfo ?? NSPrintInfo()
+      guard let document = PDFDocument(url: url), let operation = document.printOperation(for: info, scalingMode: .pageScaleDownToFit, autoRotate: true) else { return false }
+      operation.jobTitle = title
+      operation.showsPrintPanel = true
+      operation.showsProgressPanel = true
+      if let window = anchor.view?.window {
+        operation.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
+      } else {
+        operation.run()
+      }
+      return true
+    #endif
+  }
+}
+
+/// Lies behind the button that prints, where the panel of an iPad points to.
+struct PrintAnchorView {
+  let anchor: PrintAnchor
+}
+
+#if canImport(UIKit)
+  extension PrintAnchorView: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+      let view = UIView()
+      view.isUserInteractionEnabled = false
+      anchor.view = view
+      return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) { anchor.view = view }
+  }
+#else
+  extension PrintAnchorView: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+      let view = NSView()
+      anchor.view = view
+      return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) { anchor.view = view }
+  }
+#endif

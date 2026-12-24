@@ -471,6 +471,16 @@
         }
       }
     },
+    "Print…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Print…"
+          }
+        }
+      }
+    },
     "Quote": {
       "localizations": {
         "en": {
