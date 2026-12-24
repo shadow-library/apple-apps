@@ -9,6 +9,8 @@ struct TemplatePickerList: View {
   /// Off where choosing leaves the list, since every step would.
   let choosesWithArrows: Bool
   var focus: FocusState<String?>.Binding
+  /// The row the arrow keys went to last, which has to be in sight. A click never moves the list.
+  @State private var stepped: RowID?
 
   /// No question can have this name, since names hold no spaces.
   static let searchFocus = "search field"
@@ -17,14 +19,21 @@ struct TemplatePickerList: View {
     @Bindable var model = model
     VStack(spacing: 0) {
       search($model.search)
-        .padding(.horizontal, Spacing.space4)
-        .padding(.vertical, Spacing.space3)
+        .padding(.bottom, Spacing.space2)
+        .modifier(PickerInsets(isLeading: true))
       switch model.library.state {
       case .loading: ShadowLoading(Text("Loading templates", tableName: "Templates"))
       case .failed(let error):
         ShadowContentUnavailable(
           Text(verbatim: error.headline), kind: .error, message: error.detail.map { Text(verbatim: $0) }, identifier: TemplatesAccessibilityID.pickerFailed
-        )
+        ) {
+          Button {
+            model.tryAgain()
+          } label: {
+            Text("Try Again", tableName: "Templates")
+          }
+          .accessibilityIdentifier(TemplatesAccessibilityID.pickerListTryAgain)
+        }
         .frame(maxHeight: .infinity)
       case .loaded: list
       }
@@ -76,10 +85,7 @@ struct TemplatePickerList: View {
           .padding(.bottom, Spacing.space4)
         }
         .scrollDismissesKeyboard(.interactively)
-        .onChange(of: model.chosen) { _, chosen in
-          guard let chosen, let section = sections.first(where: { $0.entries.contains { $0.choice == chosen } }) else { return }
-          proxy.scrollTo(RowID(kind: section.kind, choice: chosen))
-        }
+        .onChange(of: stepped) { _, row in if let row { proxy.scrollTo(row) } }
       }
     }
   }
@@ -114,12 +120,15 @@ struct TemplatePickerList: View {
   }
 
   private func step(_ offset: Int) -> KeyPress.Result {
-    var choices = [TemplateChoice]()
-    for entry in model.sections.flatMap(\.entries) where !choices.contains(entry.choice) { choices.append(entry.choice) }
-    guard choosesWithArrows, !choices.isEmpty else { return .ignored }
-    let current = model.chosen.flatMap { choices.firstIndex(of: $0) }
-    let next = current.map { min(max($0 + offset, 0), choices.count - 1) } ?? (offset > 0 ? 0 : choices.count - 1)
-    model.choose(choices[next])
+    var rows = [RowID]()
+    for section in model.sections {
+      for entry in section.entries where !rows.contains(where: { $0.choice == entry.choice }) { rows.append(RowID(kind: section.kind, choice: entry.choice)) }
+    }
+    guard choosesWithArrows, !rows.isEmpty else { return .ignored }
+    let current = rows.firstIndex { $0.choice == model.chosen }
+    let next = current.map { min(max($0 + offset, 0), rows.count - 1) } ?? (offset > 0 ? 0 : rows.count - 1)
+    model.choose(rows[next].choice)
+    stepped = rows[next]
     return .handled
   }
 }
