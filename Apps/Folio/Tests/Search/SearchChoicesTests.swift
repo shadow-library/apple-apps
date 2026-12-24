@@ -92,6 +92,15 @@ struct SearchChoicesTests {
     #expect(RecentSearches.adding("new", to: many) == ["new"] + many.dropLast())
   }
 
+  @Test func shouldNotKeepOrRepeatAWholePastedText() {
+    let text = String(repeating: "word\n", count: 10_000)
+    let kept = RecentSearches.adding(text, to: [])
+    #expect(kept.count == 1 && kept[0].count <= SearchQuery.maximumLength)
+    #expect(RecentSearches.adding(text, to: kept) == kept)
+    #expect(SearchWords.short(text).hasPrefix("word word") && SearchWords.short(text).count <= 81 && SearchWords.short(text).hasSuffix("\u{2026}"))
+    #expect(SearchWords.short(" two\n words ") == "two words")
+  }
+
   @Test func shouldMarkWhatWasFoundAndNothingOutsideTheText() {
     let marked = MatchText.attributed("Plan 🚀 plans", [5..<7, 8..<12, 10..<40])
     let words = marked.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }.map { String(marked[$0.range].characters) }
