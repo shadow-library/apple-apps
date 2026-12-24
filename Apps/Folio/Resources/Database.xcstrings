@@ -2405,6 +2405,16 @@
         }
       }
     },
+    "Name a new template": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name a new template"
+          }
+        }
+      }
+    },
     "Names several values, one after the other. Each can use the ones before it.": {
       "localizations": {
         "en": {
@@ -2465,12 +2475,12 @@
         }
       }
     },
-    "New template": {
+    "Next 12 months": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New template"
+            "value": "Next 12 months"
           }
         }
       }
@@ -2501,16 +2511,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Next week"
-          }
-        }
-      }
-    },
-    "Next year": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next year"
           }
         }
       }
@@ -2855,6 +2855,16 @@
         }
       }
     },
+    "Past 12 months": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Past 12 months"
+          }
+        }
+      }
+    },
     "Past month": {
       "localizations": {
         "en": {
@@ -2871,16 +2881,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Past week"
-          }
-        }
-      }
-    },
-    "Past year": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Past year"
           }
         }
       }
