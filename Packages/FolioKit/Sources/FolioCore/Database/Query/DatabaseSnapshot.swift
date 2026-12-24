@@ -41,7 +41,9 @@ public struct DatabaseSnapshot: Sendable, Equatable {
   public let fields: [DatabaseField]
   public let lookup: DatabaseLookup
   /// The rows that pass the filter, in the view's order.
-  public let rows: [DatabaseRow]
+  public private(set) var rows: [DatabaseRow]
+  /// How many rows `showing(first:)` left out of `rows`.
+  public private(set) var omittedRows = 0
   /// What the rows are grouped by: the view's own rule, or a board's default when that names nothing any more. Nil when `groups` is empty.
   public let grouping: GroupingRule?
   /// Hidden groups included, each with its rows.
@@ -56,6 +58,16 @@ public struct DatabaseSnapshot: Sendable, Equatable {
   public var layout: ViewLayout { view.layout.known ?? .table }
   public var columns: [DatabaseField] { fields.filter(\.isVisible) }
   public func field(_ key: FieldKey) -> DatabaseField? { fields.first { $0.key == key } }
+
+  /// The same view with only its first rows, for a place that has little room. What the feet of the columns say is still about all of them. A grouped view stays
+  /// whole, since the size of a group is read from its rows.
+  public func showing(first count: Int) -> DatabaseSnapshot {
+    guard groups.isEmpty, rows.count > count else { return self }
+    var part = self
+    part.omittedRows = rows.count - max(count, 0)
+    part.rows = Array(rows.prefix(max(count, 0)))
+    return part
+  }
 
   /// Nil when the database is gone. A view that is gone gives way to the first one. `search` keeps the rows that hold each of its words in a field the view shows.
   public static func load(

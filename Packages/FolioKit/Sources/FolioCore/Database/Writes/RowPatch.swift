@@ -43,6 +43,11 @@ public struct RowPatch: Sendable, Equatable {
 
   public init() {}
 
+  /// For rows just made in another way than by a patch, such as from a template: undoing it puts them into the trash.
+  public init(added rows: [PageID], at millis: Int64) {
+    entries = rows.map { Entry(row: $0, change: .trash(before: millis, after: nil)) }
+  }
+
   public var isEmpty: Bool { entries.isEmpty }
   public var rows: Set<PageID> { Set(entries.map(\.row)) }
 }
