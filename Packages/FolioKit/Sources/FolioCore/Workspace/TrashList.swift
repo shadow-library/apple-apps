@@ -19,7 +19,8 @@ public struct TrashList: Sendable, Equatable {
     public let page: PageSummary
     /// In milliseconds.
     public let trashedAt: Int64
-    /// When it is deleted for good; nil when the workspace keeps the trash.
+    /// When it is deleted for good at the earliest; nil when the workspace keeps the trash. It happens later while no device can be sure of the time and of what the
+    /// others did.
     public let expiresAt: Int64?
     /// Where it was, outermost first.
     public let path: [PageSummary]

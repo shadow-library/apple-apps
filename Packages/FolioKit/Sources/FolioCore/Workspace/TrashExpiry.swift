@@ -51,6 +51,26 @@ private enum ExpiryTable {
   }
 }
 
+/// What the trash has held for so many days already, by the same reckoning as what is deleted when its time is over: a question to ask before the owner makes that
+/// time shorter.
+public struct TrashReach: Sendable, Equatable {
+  /// Pages and rows, those inside a page that goes included.
+  public let pages: Int
+  public let templates: Int
+
+  public var isEmpty: Bool { pages == 0 && templates == 0 }
+
+  /// `days` of zero is a trash that keeps everything.
+  public static func load(days: Int, at moment: EditMoment, in reads: IndexReads) throws(FolioError) -> TrashReach {
+    guard days > 0 else { return TrashReach(pages: 0, templates: 0) }
+    let expired = try reads.expiries(of: try reads.trashedStubs(), after: days).filter { $0.value <= moment.millis }.map(\.key)
+    let ancestry = try PageAncestry(of: expired, in: reads)
+    let outermost = expired.filter { id in !expired.contains { $0 != id && ancestry.isInside(id, $0) } }
+    return TrashReach(
+      pages: try reads.countsInside(outermost).values.reduce(outermost.count, +), templates: try DeletedTemplates.load(in: reads).expired(after: days, at: moment).count)
+  }
+}
+
 extension IndexReads {
   /// How many days the trash is kept; nil when nothing in it is deleted by itself, because the owner empties it by hand or this build cannot read what they chose.
   func trashDays() throws(FolioError) -> Int? {
@@ -60,9 +80,13 @@ extension IndexReads {
     return days > 0 ? days : nil
   }
 
-  /// When each page in the trash is deleted for good; one that is kept has no time.
+  /// When each page in the trash is deleted for good at the earliest; one that is kept has no time.
   func expiries(of trashed: [PageStub]) throws(FolioError) -> [PageID: Int64] {
     guard let days = try trashDays() else { return [:] }
+    return try expiries(of: trashed, after: days)
+  }
+
+  func expiries(of trashed: [PageStub], after days: Int) throws(FolioError) -> [PageID: Int64] {
     let transaction = ReadTransaction(database: database, registry: FolioSchema.registry)
     var expiries = [PageID: Int64]()
     for page in trashed {
