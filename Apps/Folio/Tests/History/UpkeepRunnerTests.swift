@@ -11,7 +11,8 @@ private final class UpkeepWorld {
   let workspace: FolioWorkspace
 
   private final class Clock: Sendable {
-    let now = Mutex(Date(timeIntervalSince1970: 1_790_000_000))
+    /// Begins at the real time, which the store stamps its writes with.
+    let now = Mutex(Date())
   }
 
   private let clock: Clock
