@@ -130,6 +130,21 @@ struct WorkspaceSearchTests {
     #expect(hit.path.map(\.title) == ["alpha folder", "alpha page"])
   }
 
+  @Test func shouldNarrowByTheTimeOfTheLastEdit() async throws {
+    let desk = try TestDesk()
+    _ = try await desk.make("Plan old")
+    desk.advance(by: 86_400)
+    let since = desk.workspace.moment().millis
+    _ = try await desk.make("Plan new")
+    var filters = SearchFilters()
+    filters.editedSince = since
+    func titles(_ text: String) async throws -> [String] { try await WorkspaceSearch(desk.workspace).search(SearchQuery(text, filters: filters)).hits.map(\.page.title) }
+    #expect(try await titles("plan") == ["Plan new"])
+    #expect(try await titles("") == ["Plan new"], "the filter alone lists pages")
+    filters.editedSince = since + 1
+    #expect(try await titles("plan").isEmpty)
+  }
+
   @Test func shouldFindValuesOfRowsUnderTheirColumn() async throws {
     let desk = try TestDesk()
     let database = try await desk.pages.createDatabase(DatabaseDraft(title: "People")).page
