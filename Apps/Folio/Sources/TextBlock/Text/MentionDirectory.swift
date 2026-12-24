@@ -83,7 +83,7 @@ final class MentionDirectory {
     case .emoji(let text): .emoji(text)
     case .symbol(let name, let color): .symbol(name, color)
     case .image(let blob): picture(blob).map { .picture($0) } ?? plain
-    case .unsupported, nil: plain
+    case nil: plain
     }
   }
 

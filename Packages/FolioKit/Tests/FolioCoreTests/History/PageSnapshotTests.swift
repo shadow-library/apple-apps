@@ -91,7 +91,7 @@ struct PageSnapshotTests {
       "cells": ["nothing": 1], "database": ["properties": [["name": "no id"]], "views": 3],
     ]
     let read = try PageSnapshot(stored: json, of: .new(), page: page)
-    #expect(read.title.isEmpty && read.icon == .unsupported(["what": 1]) && read.tags.isEmpty && read.cells == [:] && read.database == DatabaseContent())
+    #expect(read.title.isEmpty && read.icon == nil && read.tags.isEmpty && read.cells == [:] && read.database == DatabaseContent())
     #expect(read.blocks.ordered == [good] && read.blocks[good]?.text.plain == "fine odd")
     #expect(read.skippedBlocks == 3)
   }
