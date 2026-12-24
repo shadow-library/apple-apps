@@ -65,6 +65,7 @@ private struct GridView: View {
         guard let place, state.selection?.anchor != place else { return }
         state.select(place, reveals: true)
       }
+      .onChange(of: editedColumn) { _, field in if let field { state.reveal(field) } }
   }
 
   private var columns: GridColumns {
@@ -74,6 +75,9 @@ private struct GridView: View {
       snapshot.columns, widths: state.widths, scale: scale, viewport: viewport.width, share: sizeClass == .compact ? 0.5 : 0.6, gutter: gutter,
       trailing: model.isLocked ? 0 : ShadowMetrics.tapTarget)
   }
+
+  /// The column whose settings are open once it has arrived, as after adding a property.
+  private var editedColumn: FieldKey? { state.editedProperty.flatMap { property in snapshot.columns.first { $0.key == .property(property) }?.key } }
 
   /// The cell being edited once it is on screen. An edit that starts elsewhere, as with a new row, brings the table to it.
   private var shownEdit: CellPlace? { model.editing.flatMap { state.map.position(of: $0) == nil ? nil : $0 } }

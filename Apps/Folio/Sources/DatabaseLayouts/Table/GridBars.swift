@@ -335,7 +335,6 @@ struct GridAdder: View {
   let model: DatabaseModel
   let columns: GridColumns
   let height: CGFloat
-  @State private var isHovering = false
   @Environment(\.layoutDirection) private var direction
 
   var body: some View {

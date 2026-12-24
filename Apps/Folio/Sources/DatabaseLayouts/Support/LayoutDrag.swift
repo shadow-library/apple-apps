@@ -32,7 +32,7 @@ final class LayoutDrag {
     self.content = content
     number += 1
     let provider = NSItemProvider(object: names.joined(separator: "\n") as NSString)
-    provider.registerDataRepresentation(forTypeIdentifier: UTType.folioRows.identifier, visibility: .all) { completion in
+    provider.registerDataRepresentation(forTypeIdentifier: UTType.folioRows.identifier, visibility: .all) { @Sendable completion in
       completion(Data(), nil)
       return nil
     }

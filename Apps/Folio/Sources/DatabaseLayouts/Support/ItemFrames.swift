@@ -6,11 +6,18 @@ import SwiftUI
 @MainActor
 final class ItemFrames<ID: Hashable> {
   private(set) var frames: [ID: CGRect] = [:]
+  /// Where items were when they went out of sight. One that comes back can be the same view as before, which has nothing new to report.
+  private var left: [ID: CGRect] = [:]
 
   subscript(id: ID) -> CGRect? { frames[id] }
 
-  func set(_ frame: CGRect, for id: ID) { frames[id] = frame }
-  func remove(_ id: ID) { frames[id] = nil }
+  func set(_ frame: CGRect, for id: ID) {
+    frames[id] = frame
+    left[id] = nil
+  }
+
+  func appeared(_ id: ID) { if frames[id] == nil, let frame = left.removeValue(forKey: id) { frames[id] = frame } }
+  func disappeared(_ id: ID) { left[id] = frames.removeValue(forKey: id) }
 
   /// The loaded items from top to bottom.
   var ordered: [(id: ID, frame: CGRect)] { frames.map { ($0.key, $0.value) }.sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) } }
@@ -24,7 +31,8 @@ extension View {
     } action: {
       frames.set($0, for: id)
     }
-    .onDisappear { frames.remove(id) }
+    .onAppear { frames.appeared(id) }
+    .onDisappear { frames.disappeared(id) }
   }
 
   /// Follows where a scroll view stands. `action` runs for each change.
