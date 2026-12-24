@@ -147,16 +147,6 @@
         }
       }
     },
-    "Add Link": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add Link"
-          }
-        }
-      }
-    },
     "Add Row": {
       "localizations": {
         "en": {
@@ -683,16 +673,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edit Condition…"
-          }
-        }
-      }
-    },
-    "Edit Link": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit Link"
           }
         }
       }
@@ -1287,16 +1267,6 @@
         }
       }
     },
-    "No": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No"
-          }
-        }
-      }
-    },
     "No Color": {
       "localizations": {
         "en": {
@@ -1543,16 +1513,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove Column"
-          }
-        }
-      }
-    },
-    "Remove Link": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove Link"
           }
         }
       }
@@ -2143,16 +2103,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wrap Lines"
-          }
-        }
-      }
-    },
-    "Yes": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yes"
           }
         }
       }

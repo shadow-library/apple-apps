@@ -97,7 +97,6 @@ struct EditorAnswer {
 
   func take(_ request: EditorRequest) {
     switch request {
-    case .link: surface.sheet = .textLink
     case .template: chooseTemplate()
     case .need(let need): take(need)
     }
