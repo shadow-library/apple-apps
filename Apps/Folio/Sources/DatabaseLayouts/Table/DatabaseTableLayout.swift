@@ -129,7 +129,7 @@ private struct GridContent: View {
   private var isEmpty: Bool { snapshot.rows.isEmpty && (snapshot.groups.isEmpty || LayoutActions(model).hiding(snapshot) != nil) }
 
   @ViewBuilder
-  private func line(_ item: GridItem) -> some View {
+  private func line(_ item: GridLine) -> some View {
     switch item.id {
     case .row(let place):
       if let row = item.row {
@@ -150,6 +150,7 @@ private struct GridDropMarks: View {
   let columns: GridColumns
   let viewport: CGSize
   let height: CGFloat
+  @Environment(\.layoutDirection) private var direction
 
   var body: some View {
     ZStack(alignment: .topLeading) {
@@ -157,7 +158,7 @@ private struct GridDropMarks: View {
         ShadowColor.accent.frame(height: 2).offset(y: y - 1)
       }
       if let index = state.columnInsertion {
-        ShadowColor.accent.frame(width: 2).offset(x: columns.position(of: index, offset: state.scroll.place.offset.x) - 1)
+        ShadowColor.accent.frame(width: 2).leadingOffset(x: columns.position(of: index, offset: state.scroll.place.offset.x) - 1, direction)
       }
     }
     .allowsHitTesting(false)
