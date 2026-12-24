@@ -83,7 +83,10 @@ struct KeyFlowSection<Content: View, Footer: View>: View {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         if let failure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.syncKeysFlowFailure.id) }
         content
-        HStack(spacing: Spacing.space2) { footer }
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: Spacing.space2) { footer }
+          VStack(alignment: .trailing, spacing: Spacing.space2) { footer }.frame(maxWidth: .infinity, alignment: .trailing)
+        }
       }
       .padding(Spacing.space3)
     } header: {

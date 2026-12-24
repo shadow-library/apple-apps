@@ -33,6 +33,9 @@ final class SyncStorageChooserModel {
   private(set) var selection: Selection?
   private(set) var connect: SyncConnectModel?
   private(set) var isStaying = false
+  /// The owner wants another storage than the connected one, and is asked before that one is given up.
+  var isAskingToDisconnect = false
+  private(set) var isDisconnecting = false
   private var ownFailure: PresentedError?
 
   init(sync: SyncRuntimes) {
@@ -60,9 +63,12 @@ final class SyncStorageChooserModel {
   var failure: PresentedError? { ownFailure ?? connect?.failure }
 
   var canContinue: Bool {
-    guard !isStaying, connect?.isWorking != true else { return false }
+    guard !isStaying, !isDisconnecting, connect?.isWorking != true else { return false }
     return attached != nil || (selection == .thisDevice ? !attachesOnItsOwn || readiness != .starting : selection != nil)
   }
+
+  /// Turning sync off takes the runtime that runs it.
+  var canDisconnect: Bool { attached != nil && !isDisconnecting && sync.runtime != nil }
 
   /// Staying on this device then has to turn sync off, which only a runtime can.
   private var attachesOnItsOwn: Bool { sync.wiring.map { $0.attachesICloudOnFirstUse && $0.cloudKit != nil } ?? false }
@@ -74,11 +80,7 @@ final class SyncStorageChooserModel {
     guard let wiring = sync.wiring else {
       return refuse(String(localized: "Sync cannot run on this device right now.", table: "SyncSettings", bundle: .module))
     }
-    guard let runtime = sync.runtime else {
-      readiness = .starting
-      return
-    }
-    guard await runtime.keychainUsable() else { return refuse(words.teamlessHeadline) }
+    if let runtime = sync.runtime, await !runtime.keychainUsable() { return refuse(words.teamlessHeadline) }
     let record: SyncLocationRecord
     do throws(SyncLocationError) {
       record = try wiring.locationStore().load()
@@ -86,13 +88,24 @@ final class SyncStorageChooserModel {
       return refuse(words.presented(error, kind: nil).headline)
     }
     if record == .turnedOff(.newerFormat) { return refuse(SyncLocationText(app: sync.identity).offReason(.newerFormat)) }
-    readiness = .ready
+    readiness = sync.runtime == nil ? .starting : .ready
     guard case .attached(let location) = record else {
       attached = nil
+      isAskingToDisconnect = false
       return
     }
-    guard connect == nil || connect?.step == .choosing else { return }
+    guard isOvertaken else { return }
+    leave()
     attached = location.kind
+  }
+
+  /// A storage was connected elsewhere, as in another window, so what this pass still asks could only be refused. One at work ends by itself, and one that has finished
+  /// connected the storage.
+  private var isOvertaken: Bool {
+    switch connect?.step {
+    case nil, .choosing, .s3Form, .signIn, .discovered, .confirmingMove: true
+    case .working, .finished: false
+    }
   }
 
   func select(_ selection: Selection) {
@@ -103,9 +116,13 @@ final class SyncStorageChooserModel {
     connect?.failure = nil
   }
 
-  /// Goes on with the picked card. The choice, once it is made; nil while the storage still has something to ask.
+  /// Goes on with the picked card. The choice, once it is made; nil while the storage still has something to ask, and when one turns out to be connected already, which
+  /// is shown first.
   func proceed() async -> SyncStorageChoice? {
     guard canContinue, !isConnecting else { return nil }
+    let shown = attached
+    await refresh()
+    guard shown == attached, !isConnecting else { return nil }
     if let attached { return .connected(attached) }
     switch selection {
     case nil: return nil
@@ -125,6 +142,23 @@ final class SyncStorageChooserModel {
     guard let connect, connect.step.isFinished, case .storage(let kind) = selection else { return nil }
     await end(connect)
     return .connected(kind)
+  }
+
+  /// Gives up the connected storage, so that the cards are there again. What it holds stays there, and what came from it stays here.
+  func disconnect() async {
+    guard canDisconnect, let runtime = sync.runtime else { return }
+    isAskingToDisconnect = false
+    ownFailure = nil
+    isDisconnecting = true
+    defer { isDisconnecting = false }
+    do throws(SyncStartupError) {
+      try await runtime.detach()
+      selection = nil
+      if let kept = await sync.wiring?.signOutUnusedDrives() { ownFailure = words.signOutFailed(kept) }
+    } catch {
+      ownFailure = words.presented(error, kind: attached)
+    }
+    await refresh()
   }
 
   /// The page went away: an idle pass is cancelled, and one with work in flight finishes.

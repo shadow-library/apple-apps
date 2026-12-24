@@ -2050,6 +2050,36 @@
           }
         }
       }
+    },
+    "Use Another Storage…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Another Storage…"
+          }
+        }
+      }
+    },
+    "Stop syncing with %@?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop syncing with %@?"
+          }
+        }
+      }
+    },
+    "Nothing is deleted: your %@ stays on this device, and what %@ holds already stays there. Then choose again where to keep it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is deleted: your %@ stays on this device, and what %@ holds already stays there. Then choose again where to keep it."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

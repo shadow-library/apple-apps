@@ -69,6 +69,7 @@ final class SyncConnectModel {
   /// Set once another account than the location's was refused, which the browser would only offer again.
   private var signsInPrivately = false
   private var signingOut: Task<Void, Never>?
+  private var stopLooking: (() -> Void)?
 
   private var errors: SyncSettingsErrors { SyncSettingsErrors(app: wiring.identity) }
 
@@ -224,11 +225,12 @@ final class SyncConnectModel {
       validated = value
     }
     s3Issue = nil
-    step = .working(.checking)
+    let provider = wiring.s3Provider(validated.configuration, credentials: validated.credentials)
     let supported: Bool
-    do throws(StorageError) {
-      supported = try await wiring.s3Provider(validated.configuration, credentials: validated.credentials).probeConditionalWrites()
-    } catch {
+    switch await checking({ () async throws(StorageError) in try await provider.probeConditionalWrites() }) {
+    case nil: return
+    case .success(let value): supported = value
+    case .failure(let error):
       step = .s3Form
       failure = errors.presented(error, kind: .s3)
       return
@@ -263,8 +265,9 @@ final class SyncConnectModel {
     }
   }
 
+  /// To the choice of a storage, also from a look into one that does not answer.
   func back() {
-    guard !isWorking else { return }
+    if step == .working(.checking) { stopLooking?() } else if isWorking { return }
     failure = nil
     s3Issue = nil
     step = .choosing
@@ -300,11 +303,11 @@ final class SyncConnectModel {
       await follow(storage)
       return
     }
-    step = .working(.checking)
     let (settings, discovery): (SyncProviderSettings, VaultDiscovery)
-    do throws(SyncStartupError) {
-      (settings, discovery) = try await look(in: storage)
-    } catch {
+    switch await checking({ () async throws(SyncStartupError) in try await self.look(in: storage) }) {
+    case nil: return
+    case .success(let found): (settings, discovery) = found
+    case .failure(let error):
       ask(again: storage)
       failure = errors.presented(error, kind: storage.kind)
       return
@@ -318,6 +321,19 @@ final class SyncConnectModel {
     case (_, .found(let vault), .iCloud): await attach(settings, choice: .join(vault))
     default: step = .discovered(settings, discovery)
     }
+  }
+
+  /// What a look into a storage found. Nil once the owner went back instead of waiting for it.
+  private func checking<Value: Sendable, Failure: Error>(_ look: @escaping @MainActor () async throws(Failure) -> Value) async -> Result<Value, Failure>? {
+    step = .working(.checking)
+    let looking = Task { () async -> Result<Value, Failure> in
+      do throws(Failure) { return .success(try await look()) } catch { return .failure(error) }
+    }
+    stopLooking = { looking.cancel() }
+    let result = await looking.value
+    guard !looking.isCancelled else { return nil }
+    stopLooking = nil
+    return result
   }
 
   /// Which place of the storage to use, and what it holds. What the vault left behind stays there, the copy of a move given up too, so a move passes over that to the first empty
