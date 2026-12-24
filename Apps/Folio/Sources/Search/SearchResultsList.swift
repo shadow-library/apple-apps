@@ -137,8 +137,18 @@ struct SearchHitView: View {
   private var details: some View {
     HStack(spacing: Spacing.space2) {
       switch hit.standing {
-      case .trashed: Label { Text("In the trash", tableName: "Search") } icon: { Image(systemName: "trash") }
-      case .template: Label { Text("Template", tableName: "Search") } icon: { Image(systemName: "square.on.square.dashed") }
+      case .trashed:
+        Label {
+          Text("In the trash", tableName: "Search")
+        } icon: {
+          Image(systemName: "trash")
+        }
+      case .template:
+        Label {
+          Text("Template", tableName: "Search")
+        } icon: {
+          Image(systemName: "square.on.square.dashed")
+        }
       case .live, .absent: EmptyView()
       }
       Text(verbatim: editedDay)
