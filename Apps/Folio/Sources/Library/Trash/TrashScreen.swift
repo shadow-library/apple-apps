@@ -93,7 +93,9 @@ struct TrashScreen: View {
     let found = found(in: list)
     return List {
       Section {
-        ForEach(found) { item in TrashRow(item: item, today: services.day.today, restore: { actions.restore([item.id]) }, delete: { deleting = item }) }
+        ForEach(found) { item in
+          TrashRow(item: item, today: services.day.today, open: { window.navigator.push(.page(item.id)) }, restore: { actions.restore([item.id]) }, delete: { deleting = item })
+        }
         if found.isEmpty {
           ShadowContentUnavailable(Text("Nothing in the trash matches", tableName: "Workspace"), kind: .noResults).frame(maxWidth: .infinity).listRowSeparator(.hidden)
         }
@@ -127,6 +129,7 @@ struct TrashScreen: View {
 private struct TrashRow: View {
   let item: TrashList.Item
   let today: CivilDate
+  let open: () -> Void
   let restore: () -> Void
   let delete: () -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -134,16 +137,21 @@ private struct TrashRow: View {
   var body: some View {
     let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2)) : AnyLayout(HStackLayout(spacing: Spacing.space2))
     layout {
-      HStack(spacing: Spacing.space3) {
-        PageIconView(icon: item.page.icon, variant: item.page.variant.known ?? .page, side: Spacing.space6)
-        VStack(alignment: .leading, spacing: Spacing.space05) {
-          PageWords.text(item.page).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary).lineLimit(2)
-          place.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).lineLimit(2)
-          if let expiry { expiry.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary) }
+      Button(action: open) {
+        HStack(spacing: Spacing.space3) {
+          PageIconView(icon: item.page.icon, variant: item.page.variant.known ?? .page, side: Spacing.space6)
+          VStack(alignment: .leading, spacing: Spacing.space05) {
+            PageWords.text(item.page).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary).lineLimit(2)
+            place.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).lineLimit(2)
+            if let expiry { expiry.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary) }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
       }
+      .buttonStyle(.plain)
       .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.isButton)
       .accessibilityIdentifier(LibraryAccessibilityID.trashRow(item.id))
       HStack(spacing: Spacing.space1) {
         IconButton(
@@ -156,6 +164,8 @@ private struct TrashRow: View {
     }
     .padding(.vertical, Spacing.space1)
     .contextMenu {
+      Button(action: open) { Label(title: { Text("Open", tableName: "Workspace") }, icon: { Image(systemName: "arrow.up.forward") }) }
+        .accessibilityIdentifier(LibraryAccessibilityID.trashMenuOpen)
       Button(action: restore) { Label(title: { Text("Restore", tableName: "Workspace") }, icon: { Image(systemName: "arrow.uturn.backward") }) }
         .accessibilityIdentifier(LibraryAccessibilityID.trashMenuRestore)
       Button(role: .destructive, action: delete) { Label(title: { Text("Delete Forever…", tableName: "Workspace") }, icon: { Image(systemName: "trash") }) }
@@ -167,16 +177,18 @@ private struct TrashRow: View {
         .accessibilityIdentifier(LibraryAccessibilityID.trashSwipeRestore)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-      Button(role: .destructive, action: delete) { Label(title: { Text("Delete Forever…", tableName: "Workspace") }, icon: { Image(systemName: "trash") }) }
+      // Without the destructive role, which would take the row away before the question is answered.
+      Button(action: delete) { Label(title: { Text("Delete Forever…", tableName: "Workspace") }, icon: { Image(systemName: "trash") }) }
+        .tint(ShadowColor.dangerSolid)
         .accessibilityIdentifier(LibraryAccessibilityID.trashSwipeDelete)
     }
   }
 
   /// Where restoring puts it, which is not always where it was.
   private var place: Text {
-    item.hasHome
-      ? Text("Goes back to \(PageWords.path(item.path))", tableName: "Workspace")
-      : Text("Goes to the top of your workspace, since the page it was in is gone", tableName: "Workspace")
+    guard item.hasHome else { return Text("Goes to the top of your workspace, since the page it was in is gone", tableName: "Workspace") }
+    guard !item.path.isEmpty else { return Text("Goes back to the top of your workspace", tableName: "Workspace") }
+    return Text("Goes back to \(PageWords.path(item.path))", tableName: "Workspace")
   }
 
   private var expiry: Text? {

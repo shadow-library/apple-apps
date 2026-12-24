@@ -3,7 +3,7 @@ import Foundation
 import Observation
 
 /// What a place is chosen for, which says where it can be.
-nonisolated enum PagePlaces: Hashable {
+nonisolated enum PickerPlaces: Hashable {
   /// Anywhere a page can go, inside pages and folders.
   case pages
   /// For folders, which go only into other folders.
@@ -22,7 +22,7 @@ nonisolated enum PagePlaces: Hashable {
 }
 
 /// A line of the picker: the workspace itself, or a page in it.
-nonisolated struct PagePlace: Identifiable, Equatable {
+nonisolated struct PickerPlace: Identifiable, Equatable {
   let container: PageContainer
   let page: PageSummary?
   var depth = 0
@@ -35,7 +35,7 @@ nonisolated struct PagePlace: Identifiable, Equatable {
 
   var id: PageContainer { container }
 
-  static let workspace = PagePlace(container: .workspace, page: nil)
+  static let workspace = PickerPlace(container: .workspace, page: nil)
 
   init(container: PageContainer, page: PageSummary?) {
     self.container = container
@@ -47,7 +47,7 @@ nonisolated struct PagePlace: Identifiable, Equatable {
   }
 
   /// The tree without what cannot be chosen, and without everything inside it.
-  static func lines(of tree: SidebarTree, open: Set<PageID>, places: PagePlaces, excluding: Set<PageID>) -> [PagePlace] {
+  static func lines(of tree: SidebarTree, open: Set<PageID>, places: PickerPlaces, excluding: Set<PageID>) -> [PickerPlace] {
     var hidden: Int?
     return [workspace]
       + tree.lines(open: open.subtracting(excluding)).compactMap { line in
@@ -59,7 +59,7 @@ nonisolated struct PagePlace: Identifiable, Equatable {
           hidden = line.depth
           return nil
         }
-        var place = PagePlace(line.page)
+        var place = PickerPlace(line.page)
         place.depth = line.depth
         place.hasChildren = tree.children(of: line.id).contains { places.offers($0) && !excluding.contains($0.id) }
         place.isOpen = line.isOpen && place.hasChildren
@@ -67,10 +67,10 @@ nonisolated struct PagePlace: Identifiable, Equatable {
       }
   }
 
-  static func found(_ matches: [QuickOpenMatch], places: PagePlaces, excluding: Set<PageID>) -> [PagePlace] {
+  static func found(_ matches: [QuickOpenMatch], places: PickerPlaces, excluding: Set<PageID>) -> [PickerPlace] {
     matches.compactMap { match in
       guard places.offers(match.page), !excluding.contains(match.page.id), !match.path.contains(where: { excluding.contains($0.id) }) else { return nil }
-      var place = PagePlace(match.page)
+      var place = PickerPlace(match.page)
       place.path = PageWords.path(match.path)
       place.matches = match.ranges
       return place
@@ -82,7 +82,9 @@ nonisolated struct PagePlace: Identifiable, Equatable {
 @Observable
 final class PagePickerModel {
   var query = ""
-  private(set) var found: [PagePlace]?
+  private(set) var found: [PickerPlace]?
+  /// What `found` answers. Until it is what is typed, the choice may be about to change.
+  private(set) var answered = ""
   private(set) var open: Set<PageID> = []
   @ObservationIgnored private var titles: QuickOpen?
   @ObservationIgnored private let services: FolioServices
@@ -99,26 +101,42 @@ final class PagePickerModel {
 
   func setOpen(_ isOpen: Bool, _ page: PageID) { if isOpen { open.insert(page) } else { open.remove(page) } }
 
-  func lines(_ places: PagePlaces, excluding: Set<PageID>) -> [PagePlace] {
+  func lines(_ places: PickerPlaces, excluding: Set<PageID>) -> [PickerPlace] {
     if let found { return found }
     guard let tree = services.library.tree else { return [.workspace] }
-    return PagePlace.lines(of: tree, open: open, places: places, excluding: excluding)
+    return PickerPlace.lines(of: tree, open: open, places: places, excluding: excluding)
   }
 
-  /// Runs in the task of the query, which ends when more is typed.
-  func search(_ places: PagePlaces, excluding: Set<PageID>) async throws {
-    let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !text.isEmpty else {
-      found = nil
-      return
+  private var typed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+  /// Whether the list shows the choice, so that it can be taken.
+  var isSettled: Bool { typed == answered && found?.isEmpty != true }
+
+  /// Runs in the task of the query, which ends when more is typed. A search that fails leaves the tree, which is still there to choose from.
+  func search(_ places: PickerPlaces, excluding: Set<PageID>) async {
+    let text = typed
+    var found: [PickerPlace]?
+    if !text.isEmpty {
+      do {
+        found = try await self.found(for: text, places, excluding: excluding)
+      } catch is CancellationError {
+        return
+      } catch {
+        found = nil
+      }
+      if Task.isCancelled { return }
     }
+    self.found = found
+    answered = text
+  }
+
+  private func found(for text: String, _ places: PickerPlaces, excluding: Set<PageID>) async throws -> [PickerPlace] {
     try await Task.sleep(for: Self.typingRest)
     let titles: QuickOpen
     if let loaded = self.titles { titles = loaded } else { titles = try await services.workspace.read { try QuickOpen.load(in: $0) } }
     self.titles = titles
     let matches = await Self.matches(for: text, in: titles)
-    try Task.checkCancellation()
-    found = Array(PagePlace.found(matches, places: places, excluding: excluding).prefix(Self.shown))
+    return Array(PickerPlace.found(matches, places: places, excluding: excluding).prefix(Self.shown))
   }
 
   @concurrent private static func matches(for text: String, in titles: QuickOpen) async -> [QuickOpenMatch] { titles.matches(for: text, limit: considered) }

@@ -108,7 +108,7 @@ struct StartPage: View {
     Button {
       navigator.open(.page(page.id))
     } label: {
-      PageRowLabel(page: page).frame(minHeight: ShadowDensity.current == .touch ? ShadowMetrics.rowTouch : ShadowMetrics.rowMac)
+      OutlinePageLabel(page: page).frame(minHeight: ShadowDensity.current == .touch ? ShadowMetrics.rowTouch : ShadowMetrics.rowMac)
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier(identifier)

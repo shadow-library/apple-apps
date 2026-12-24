@@ -5,6 +5,7 @@ nonisolated enum LibraryAccessibilityID {
   static let sidebarNew = "folio.library.sidebar.new"
   static let sidebarFirstPage = "folio.library.sidebar.first-page"
   static let sidebarManageTags = "folio.library.sidebar.manage-tags"
+  static let sidebarSwipeTrash = "folio.library.sidebar.swipe-trash"
   static let sidebarFavorites = "folio.library.sidebar.favorites"
   static let sidebarTags = "folio.library.sidebar.tags"
   static let favoriteUp = "folio.library.sidebar.favorite-up"
@@ -24,6 +25,7 @@ nonisolated enum LibraryAccessibilityID {
   static let newKind = "folio.library.new.kind"
   static let newTitle = "folio.library.new.title"
   static let newPlace = "folio.library.new.place"
+  static let newPlaceDone = "folio.library.new.place-done"
   static let newFromTemplate = "folio.library.new.from-template"
   static let newCancel = "folio.library.new.cancel"
   static let newCreate = "folio.library.new.create"
@@ -50,12 +52,14 @@ nonisolated enum LibraryAccessibilityID {
   static let renameCancel = "folio.library.rename.cancel"
   static let renameConfirm = "folio.library.rename.confirm"
 
+  static let moveRetry = "folio.library.move.retry"
   static let moveCancel = "folio.library.move.cancel"
   static let moveConfirm = "folio.library.move.confirm"
 
   static let pickerField = "folio.library.picker.field"
   static let pickerClear = "folio.library.picker.clear"
 
+  static let iconRetry = "folio.library.icon.retry"
   static let iconKind = "folio.library.icon.kind"
   static let iconSearch = "folio.library.icon.search"
   static let iconPalette = "folio.library.icon.palette"
@@ -103,6 +107,7 @@ nonisolated enum LibraryAccessibilityID {
   static let trashEmptyCancel = "folio.library.trash.empty-cancel"
   static let trashDeleteConfirm = "folio.library.trash.delete-confirm"
   static let trashDeleteCancel = "folio.library.trash.delete-cancel"
+  static let trashMenuOpen = "folio.library.trash.menu-open"
   static let trashMenuRestore = "folio.library.trash.menu-restore"
   static let trashMenuDelete = "folio.library.trash.menu-delete"
   static let trashSwipeRestore = "folio.library.trash.swipe-restore"
@@ -119,13 +124,16 @@ nonisolated enum LibraryAccessibilityID {
   static func tagSort(_ sort: String) -> String { "folio.library.tag.sort.row.\(RowKey.make(sort))" }
 
   static let fixed: [String] = [
-    sidebarRetry, sidebarNew, sidebarFirstPage, sidebarManageTags, sidebarFavorites, sidebarTags, favoriteUp, favoriteDown, homeRetry, homeNewPage, homeNewFromTemplate,
-    homeImport, newMenuPage, newMenuDatabase, newMenuFolder, newMenuTemplate, newMenuImport, newKind, newTitle, newPlace, newFromTemplate, newCancel, newCreate, menuOpen,
+    sidebarRetry, sidebarNew, sidebarFirstPage, sidebarManageTags, sidebarSwipeTrash, sidebarFavorites, sidebarTags, favoriteUp, favoriteDown, homeRetry, homeNewPage,
+    homeNewFromTemplate,
+    homeImport, newMenuPage, newMenuDatabase, newMenuFolder, newMenuTemplate, newMenuImport, newKind, newTitle, newPlace, newPlaceDone, newFromTemplate, newCancel, newCreate,
+    menuOpen,
     menuNewWindow, menuNewInside, menuNewFolder, menuFavorite, menuRename, menuIcon, menuTags, menuDuplicate, menuMove, menuUp, menuDown, menuTemplate, menuHistory,
-    menuExport, menuLock, menuTrash, renameTitle, renameCancel, renameConfirm, moveCancel, moveConfirm, pickerField, pickerClear, iconKind, iconSearch, iconPalette,
+    menuExport, menuLock, menuTrash, renameTitle, renameCancel, renameConfirm, moveRetry, moveCancel, moveConfirm, pickerField, pickerClear, iconRetry, iconKind, iconSearch,
+    iconPalette,
     iconPhotos, iconFiles, iconRemove, iconDone, chipOpen, chipColors, chipRemove, tagsAdd, tagsField, tagsDone, tagRetry, tagActions, tagGoHome, tagSortMenu,
     taggedPageRemove, tagMenuRename, tagMenuColors, tagMenuMerge, tagMenuDelete, renameTagName, renameTagConfirm, renameTagCancel, mergeTagConfirm, mergeTagCancel,
     deleteTagConfirm, deleteTagCancel, mergeSheetCancel, mergeSheetConfirm, manageTagsField, manageTagsAdd, manageTagsDone, trashRetry, trashEmpty, trashEmptyConfirm,
-    trashEmptyCancel, trashDeleteConfirm, trashDeleteCancel, trashMenuRestore, trashMenuDelete, trashSwipeRestore, trashSwipeDelete, toastOpen, toastUndo, failureOK,
+    trashEmptyCancel, trashDeleteConfirm, trashDeleteCancel, trashMenuOpen, trashMenuRestore, trashMenuDelete, trashSwipeRestore, trashSwipeDelete, toastOpen, toastUndo, failureOK,
   ]
 }

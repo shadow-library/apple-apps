@@ -11,7 +11,6 @@ final class SheetWork {
   var failure: PresentedError?
   @ObservationIgnored private var last: Task<Void, Never>?
 
-  /// What a confirm button does: pressed again while it works, it does nothing.
   func run(_ work: @escaping @MainActor () async throws -> Void) {
     guard !isBusy else { return }
     isBusy = true
@@ -19,6 +18,13 @@ final class SheetWork {
       await perform(work)
       isBusy = false
     }
+  }
+
+  /// What closes the sheet. Return pressed again while it closes must not do the same thing twice, so a sheet that did what it was for stays busy.
+  func finish(_ work: @escaping @MainActor () async throws -> Void) {
+    guard !isBusy else { return }
+    isBusy = true
+    Task { if await !perform(work) { isBusy = false } }
   }
 
   /// Small changes made one after the other, each kept in its turn.
@@ -30,13 +36,16 @@ final class SheetWork {
     }
   }
 
-  private func perform(_ work: @MainActor () async throws -> Void) async {
+  @discardableResult
+  private func perform(_ work: @MainActor () async throws -> Void) async -> Bool {
     do {
       try await work()
+      return true
     } catch is CancellationError {
-      return
+      return false
     } catch {
       failure = FolioErrors.presented(error, headline: LibraryErrors.headline)
+      return false
     }
   }
 }
