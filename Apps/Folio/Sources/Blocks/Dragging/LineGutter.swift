@@ -21,7 +21,7 @@ struct LineGutter: View {
           Image(systemName: "plus").font(.system(size: 13, weight: .medium)).foregroundStyle(ShadowColor.textTertiary).frame(width: 24, height: height).contentShape(Rectangle())
         }
       }
-      BlockHandle(context: context, id: id, name: name).frame(width: min(width, 24), height: height)
+      BlockHandle(context: context, id: id, name: name).frame(width: ShadowDensity.current == .touch ? 28 : 24, height: height)
       if isOutside { Spacer(minLength: 0) }
     }
     .frame(width: width, alignment: isOutside ? .leading : .trailing)
@@ -131,7 +131,7 @@ struct BlockHandle: View {
       guard let block, let id else { return }
       let ids = block.model.dragged(from: id, in: block.view)
       guard !ids.isEmpty else { return }
-      let started = BlockDrags.shared.begin(ids, of: block.model)
+      let started = BlockDrags.shared.begin(ids, of: block.model, from: self)
       drag = started.id
       let item = NSPasteboardItem()
       item.setString(started.id.uuidString, forType: NSPasteboard.PasteboardType(BlockDrags.marker))
@@ -246,22 +246,38 @@ struct BlockHandle: View {
       }
     }
 
+    func contextMenuInteraction(
+      _ interaction: UIContextMenuInteraction, configuration: UIContextMenuConfiguration, highlightPreviewForItemWithIdentifier identifier: any NSCopying
+    ) -> UITargetedPreview? {
+      guard let (view, target) = lifted() else { return nil }
+      let parameters = UIPreviewParameters()
+      parameters.backgroundColor = .clear
+      return UITargetedPreview(view: view, parameters: parameters, target: target)
+    }
+
+    /// The block's first words, which rise from the handle; the handle itself is only a place to touch.
+    private func lifted() -> (view: UIView, target: UIPreviewTarget)? {
+      guard let block, let id, window != nil, let image = picture(of: block.targets(at: id)) else { return nil }
+      let view = UIImageView(image: image)
+      let half = image.size.width / 2
+      let x = effectiveUserInterfaceLayoutDirection == .rightToLeft ? bounds.maxX - half : bounds.minX + half
+      return (view, UIPreviewTarget(container: self, center: CGPoint(x: x, y: bounds.midY)))
+    }
+
+    private func picture(of ids: [BlockID]) -> UIImage? {
+      guard let block else { return nil }
+      let renderer = ImageRenderer(content: block.dragLabel(for: ids).environment(\.colorScheme, traitCollection.userInterfaceStyle == .dark ? .dark : .light))
+      renderer.scale = max(traitCollection.displayScale, 1)
+      return renderer.uiImage
+    }
+
     // Dragging
 
     func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: any UIDragSession) -> [UIDragItem] {
       guard let block, let id, block.isEditable else { return [] }
       let ids = block.targets(at: id)
-      let provider = NSItemProvider()
-      for part in block.representations(of: ids) {
-        provider.registerDataRepresentation(forTypeIdentifier: part.type, visibility: .all) { [data = part.data] done in
-          done(data, nil)
-          return nil
-        }
-      }
-      let item = UIDragItem(itemProvider: provider)
-      let renderer = ImageRenderer(content: block.dragLabel(for: ids).environment(\.colorScheme, traitCollection.userInterfaceStyle == .dark ? .dark : .light))
-      renderer.scale = max(traitCollection.displayScale, 1)
-      let image = renderer.uiImage
+      let item = UIDragItem(itemProvider: BlockPasteboard.provider(of: block.representations(of: ids)))
+      let image = picture(of: ids)
       item.previewProvider = {
         let parameters = UIDragPreviewParameters()
         parameters.backgroundColor = .clear
@@ -270,9 +286,37 @@ struct BlockHandle: View {
       return [item]
     }
 
+    func dragInteraction(_ interaction: UIDragInteraction, previewForLifting item: UIDragItem, session: any UIDragSession) -> UITargetedDragPreview? {
+      guard let (view, target) = lifted() else { return nil }
+      let parameters = UIDragPreviewParameters()
+      parameters.backgroundColor = .clear
+      return UITargetedDragPreview(view: view, parameters: parameters, target: target)
+    }
+
     func dragInteraction(_ interaction: UIDragInteraction, sessionWillBegin session: any UIDragSession) {
       guard let block, let id else { return }
-      drag = BlockDrags.shared.begin(block.model.dragged(from: id, in: block.view), of: block.model).id
+      let started = BlockDrags.shared.begin(block.model.dragged(from: id, in: block.view), of: block.model, from: self)
+      drag = started.id
+      var parent = superview
+      while let view = parent, !(view is UIScrollView) { parent = view.superview }
+      Task { [weak session, weak page = parent as? UIScrollView] in
+        while BlockDrags.shared.current?.id == started.id, Self.follow(session, in: page) { try? await Task.sleep(for: .milliseconds(16)) }
+        BlockDrags.shared.end(started.id)
+      }
+    }
+
+    /// Scrolls the page while the blocks are held near its upper or lower edge, since a page is longer than its window. False once the session is gone.
+    private static func follow(_ session: (any UIDragSession)?, in page: UIScrollView?) -> Bool {
+      guard let session else { return false }
+      guard let page else { return true }
+      let seen = page.bounds.inset(by: page.adjustedContentInset)
+      let point = session.location(in: page)
+      guard point.x >= seen.minX, point.x <= seen.maxX, point.y >= page.bounds.minY, point.y <= page.bounds.maxY else { return true }
+      let lowest = -page.adjustedContentInset.top
+      let highest = max(page.contentSize.height - page.bounds.height + page.adjustedContentInset.bottom, lowest)
+      let goal = min(max(page.contentOffset.y + DragScrolling.step(at: point.y - seen.minY, height: seen.height) / 2, lowest), highest)
+      if goal != page.contentOffset.y { page.contentOffset.y = goal }
+      return true
     }
 
     func dragInteraction(_ interaction: UIDragInteraction, session: any UIDragSession, didEndWith operation: UIDropOperation) {

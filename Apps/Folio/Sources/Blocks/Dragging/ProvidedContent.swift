@@ -2,15 +2,15 @@ import FolioCore
 import Foundation
 import UniformTypeIdentifiers
 
-/// Files another app hands over as item providers. Loading starts at once, since a provider is good only while the drop is being answered.
-@MainActor
-enum ProvidedFile {
+/// Files another app hands over as item providers. Loading starts at once, since a provider is good only while the drop is being answered. It answers on a thread of its
+/// own, so nothing here belongs to the main actor.
+nonisolated enum ProvidedFile {
   /// Nil for a provider that brings words, an address or blocks.
-  static func source(of provider: NSItemProvider) -> AttachmentSource? {
+  static func source(of provider: NSItemProvider) -> IncomingFile? {
     let types = provider.registeredTypeIdentifiers.compactMap { UTType($0) }
     guard !types.contains(BlockDropTypes.blocks), let type = types.first(where: isFile) else { return nil }
     let name = provider.suggestedName ?? ""
-    let (stream, continuation) = AsyncThrowingStream.makeStream(of: AttachmentSource.self)
+    let (stream, continuation) = AsyncThrowingStream.makeStream(of: IncomingFile.self)
     _ = provider.loadFileRepresentation(for: type) { url, _, _ in
       if let url, let kept = try? keep(url, named: name) {
         continuation.yield(.temporary(kept))
@@ -31,7 +31,7 @@ enum ProvidedFile {
   }
 
   /// The file is the provider's own and goes when its handler returns.
-  nonisolated static func keep(_ url: URL, named name: String) throws -> URL {
+  static func keep(_ url: URL, named name: String) throws -> URL {
     let folder = FileManager.default.temporaryDirectory.appending(path: "Attachments/\(UUID().uuidString)", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let given = name.replacing("/", with: "-")
@@ -44,8 +44,7 @@ enum ProvidedFile {
 }
 
 /// Words, an address or blocks of an item provider, already on their way.
-@MainActor
-struct ProvidedWords {
+nonisolated struct ProvidedWords {
   private let blocks: AsyncStream<Data>
   private let html: AsyncStream<Data>
   private let text: AsyncStream<Data>

@@ -61,27 +61,30 @@ struct TableLine: View {
   private func rows(_ grid: TableGrid, _ frame: TableFrame, isActive: Bool) -> some View {
     // Text views are dear, so a large table has them only in the row with the caret.
     let isSmall = grid.rows.count * grid.columns.count <= Self.liveCells
-    return VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(grid.rows.enumerated()), id: \.element) { index, row in
-        if let model = context.model.block(row) {
-          TableRow(
-            context: context, row: model, grid: grid, index: index, frame: frame, hasHeaderRow: block.block.attributes.hasHeaderRow,
-            hasHeaderColumn: block.block.attributes.hasHeaderColumn, isLive: isSmall || caretRow == row, isMenuShown: isAssisted || (isActive && caretRow == row)
-          ) { focused in
-            if focused {
-              caretRow = row
-              hasCaret = true
-            } else if caretRow == row {
-              caretRow = nil
-              hasCaret = false
-            }
-          }
-          .equatable()
-        }
-      }
+    return LongRows(count: grid.rows.count, held: caretRow.flatMap(grid.rows.firstIndex)) { indices in
+      ForEach(indices.map { (index: $0, id: grid.rows[$0]) }, id: \.id) { row($0.id, $0.index, grid, frame, isLive: isSmall || caretRow == $0.id, isActive: isActive) }
     }
     .overlay(alignment: .topLeading) { TableLines(widths: frame.widths) }
     .overlay(alignment: .topLeading) { if context.isEditable { borders(grid, frame) } }
+  }
+
+  @ViewBuilder
+  private func row(_ id: BlockID, _ index: Int, _ grid: TableGrid, _ frame: TableFrame, isLive: Bool, isActive: Bool) -> some View {
+    if let model = context.model.block(id) {
+      TableRow(
+        context: context, row: model, grid: grid, index: index, frame: frame, hasHeaderRow: block.block.attributes.hasHeaderRow,
+        hasHeaderColumn: block.block.attributes.hasHeaderColumn, isLive: isLive, isMenuShown: isAssisted || (isActive && caretRow == id)
+      ) { focused in
+        if focused {
+          caretRow = id
+          hasCaret = true
+        } else if caretRow == id {
+          caretRow = nil
+          hasCaret = false
+        }
+      }
+      .equatable()
+    }
   }
 
   private static var liveCells: Int { 60 }

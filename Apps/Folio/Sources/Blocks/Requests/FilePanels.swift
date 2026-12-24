@@ -48,7 +48,7 @@ struct FilePanels: ViewModifier {
           guard !items.isEmpty else { return }
           picked = []
           let sources = items.map { item in
-            AttachmentSource.promised {
+            IncomingFile.promised {
               guard let picture = try await item.loadTransferable(type: PickedPicture.self) else { throw AttachmentRefusal.unreadable(name: "") }
               return .temporary(picture.url)
             }

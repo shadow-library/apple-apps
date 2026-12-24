@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 /// Blocks on the system's clipboard: exactly for this app, as HTML and as text for every other one.
 @MainActor
 enum BlockPasteboard {
-  struct Representation {
+  nonisolated struct Representation: Sendable {
     let type: String
     let data: Data
   }
@@ -29,6 +29,18 @@ enum BlockPasteboard {
       Representation(type: BlockClipboard.format, data: BlockClipboard.data(branches)), Representation(type: UTType.html.identifier, data: Data(html.utf8)),
       Representation(type: UTType.utf8PlainText.identifier, data: Data(PlainTextWriter.text(of: branches).utf8)),
     ]
+  }
+
+  /// For a drag to another app; it is asked on a thread of the system's.
+  nonisolated static func provider(of representations: [Representation]) -> NSItemProvider {
+    let provider = NSItemProvider()
+    for part in representations {
+      provider.registerDataRepresentation(forTypeIdentifier: part.type, visibility: .all) { done in
+        done(part.data, nil)
+        return nil
+      }
+    }
+    return provider
   }
 
   static func put(_ branches: [BlockBranch], titles: [PageID: String]) { write(representations(of: branches, titles: titles)) }

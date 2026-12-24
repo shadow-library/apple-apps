@@ -40,7 +40,10 @@ struct TableRow: View, Equatable {
       }
       if context.isEditable { menu.opacity(isMenuShown || isHovered ? 1 : 0) }
     }
+    // Every cell is as tall as the tallest, so that all of it can be clicked.
+    .fixedSize(horizontal: false, vertical: true)
     .background(alignment: .leading) { if isHeaderRow { ShadowColor.surfaceWell.frame(width: frame.widths.reduce(0, +)) } }
+    .overlay(alignment: .bottomLeading) { if index < grid.rows.count - 1 { ShadowColor.borderSubtle.frame(width: frame.widths.reduce(0, +), height: 1) } }
     .contentShape(Rectangle())
     .onHover { isHovered = $0 }
   }
@@ -59,12 +62,11 @@ struct TableRow: View, Equatable {
         let words = row.block.attributes.cells[column] ?? .empty
         BlockTextLabel(text: words, style: style)
           .frame(maxWidth: .infinity, minHeight: Self.lineHeight, alignment: .leading)
-          .contentShape(Rectangle())
-          .onTapGesture { context.model.select(.text(TextSelection(place, caret: words.length)), in: context.view) }
           .accessibilityElement(children: .combine)
           .accessibilityLabel(label)
           .accessibilityValue(Text(verbatim: words.plain))
           .accessibilityAddTraits(context.isEditable ? .isButton : [])
+          .accessibilityAction { enter(place) }
           .accessibilityIdentifier(BlocksAccessibilityID.text(place))
       }
     }
@@ -72,7 +74,13 @@ struct TableRow: View, Equatable {
     .padding(.vertical, ShadowDensity.current == .touch ? 10 : 6)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .background { if hasHeaderColumn, number == 0, !isHeaderRow { ShadowColor.surfaceWell } }
-    .overlay(alignment: .bottom) { if index < grid.rows.count - 1 { ShadowColor.borderSubtle.frame(height: 1) } }
+    .contentShape(Rectangle())
+    .onTapGesture { enter(place) }
+  }
+
+  private func enter(_ place: TextPlace) {
+    guard context.isEditable else { return }
+    context.model.select(.text(TextSelection(place, caret: row.block.text(at: place).length)), in: context.view)
   }
 
   private var menu: some View {
@@ -90,6 +98,62 @@ struct TableRow: View, Equatable {
   }
 
   private static let lineHeight: CGFloat = 20
+}
+
+/// The rows of a table in stretches, of which only the ones near the screen are laid out, since hundreds of cells are dear.
+struct LongRows<Rows: View>: View {
+  let count: Int
+  /// The row with the caret, whose text view must not go.
+  var held: Int?
+  @ViewBuilder let rows: (Range<Int>) -> Rows
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      ForEach(Array(stride(from: 0, to: count, by: Self.stretch)), id: \.self) { start in
+        let indices = start..<min(start + Self.stretch, count)
+        RowStretch(count: indices.count, isHeld: count <= Self.few || start == 0 || held.map(indices.contains) ?? false) { rows(indices) }
+      }
+    }
+  }
+
+  private static var stretch: Int { 10 }
+  private static var few: Int { 30 }
+}
+
+/// Some rows of a long table. Far from what is on screen they only keep their place.
+private struct RowStretch<Rows: View>: View {
+  private static var usualRow: CGFloat { ShadowDensity.current == .touch ? 42 : 32 }
+
+  let count: Int
+  let isHeld: Bool
+  @ViewBuilder let rows: Rows
+  @State private var isNear = false
+  @State private var height: CGFloat?
+
+  init(count: Int, isHeld: Bool, @ViewBuilder rows: () -> Rows) {
+    self.count = count
+    self.isHeld = isHeld
+    self.rows = rows()
+  }
+
+  var body: some View {
+    Group {
+      if isNear || isHeld {
+        VStack(alignment: .leading, spacing: 0) { rows }.onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
+      } else {
+        Color.clear.frame(width: 1, height: height ?? CGFloat(count) * Self.usualRow)
+      }
+    }
+    .onGeometryChange(for: Bool.self, of: RowPlace.isNear) { isNear = $0 }
+  }
+}
+
+private nonisolated enum RowPlace {
+  /// Less than a screen away.
+  static func isNear(_ place: GeometryProxy) -> Bool {
+    guard let seen = place.bounds(of: .scrollView(axis: .vertical)) else { return true }
+    return seen.maxY + seen.height > 0 && seen.minY - seen.height < place.size.height
+  }
 }
 
 nonisolated struct CellPlaceKey: Hashable {
@@ -185,10 +249,11 @@ struct CaretCellFollower: View {
 
   var body: some View {
     Color.clear.accessibilityHidden(true)
-      .onChange(of: context.model.selection) { _, new in
+      .onChange(of: context.model.selection) { old, new in
         guard context.model.activeView == context.view, case .text(let caret) = new, case .cell(let row, let column) = caret.place, context.tree.parent(of: row) == table else {
           return
         }
+        if case .text(let before) = old, before.place == caret.place { return }
         proxy.scrollTo(CellPlaceKey(row: row, column: column))
       }
   }

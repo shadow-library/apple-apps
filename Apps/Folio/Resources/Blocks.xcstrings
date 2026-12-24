@@ -757,16 +757,6 @@
         }
       }
     },
-    "Finished": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finished"
-          }
-        }
-      }
-    },
     "Fold": {
       "localizations": {
         "en": {
@@ -1067,12 +1057,12 @@
         }
       }
     },
-    "Leading": {
+    "Left": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leading"
+            "value": "Left"
           }
         }
       }
@@ -1607,6 +1597,16 @@
         }
       }
     },
+    "Right": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        }
+      }
+    },
     "Row %lld, column %lld": {
       "localizations": {
         "en": {
@@ -1973,16 +1973,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toggle Heading 3"
-          }
-        }
-      }
-    },
-    "Trailing": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trailing"
           }
         }
       }

@@ -3,13 +3,13 @@ import Foundation
 import Observation
 
 /// Something to keep as a file of the workspace, wherever it comes from.
-nonisolated enum AttachmentSource: Sendable {
+nonisolated enum IncomingFile: Sendable {
   case file(URL)
   /// Written for this purpose, and deleted once it is kept.
   case temporary(URL)
   case data(Data, type: String, name: String?)
   /// Still on its way, as from the photo library or another app.
-  case promised(@Sendable () async throws -> AttachmentSource)
+  case promised(@Sendable () async throws -> IncomingFile)
 }
 
 /// A source once it is read: what the workspace needs to know to keep it.
@@ -52,7 +52,7 @@ nonisolated enum AttachmentPlace: Hashable {
 @MainActor
 @Observable
 final class AttachmentIntake {
-  typealias Reader = @Sendable (AttachmentSource, _ keep: @Sendable (AttachmentDraft) async throws -> FileReference) async throws -> FileReference
+  typealias Reader = @Sendable (IncomingFile, _ keep: @Sendable (AttachmentDraft) async throws -> FileReference) async throws -> FileReference
 
   struct Progress: Equatable {
     var done: Int
@@ -70,8 +70,8 @@ final class AttachmentIntake {
     self.read = read
   }
 
-  func take(_ sources: [AttachmentSource], into model: PageEditorModel, at place: AttachmentPlace) {
-    guard !sources.isEmpty, model.isEditable else { return }
+  func take(_ sources: [IncomingFile], into model: PageEditorModel, at place: AttachmentPlace) {
+    guard !sources.isEmpty, model.isEditable, model.phase == .ready else { return }
     progress = Progress(done: progress?.done ?? 0, total: (progress?.total ?? 0) + sources.count)
     let before = running.last
     // The model is held on purpose: files chosen for a page belong into it even when the owner has moved on.
@@ -88,7 +88,7 @@ final class AttachmentIntake {
     for task in running { task.cancel() }
   }
 
-  private func keep(_ sources: [AttachmentSource], in model: PageEditorModel, at place: AttachmentPlace, _ read: Reader) async {
+  private func keep(_ sources: [IncomingFile], in model: PageEditorModel, at place: AttachmentPlace, _ read: Reader) async {
     let workspace = model.workspace
     let isPictureNeeded = if case .replacing(let id) = place { model.editor.tree[id]?.type == .known(.image) } else { false }
     var kept = [FileReference]()
@@ -115,6 +115,8 @@ final class AttachmentIntake {
     }
     guard !Task.isCancelled else { return }
     model.place(kept, at: place)
+    // Nobody may be looking at the page any more, and until it is stored nothing names the files.
+    if !kept.isEmpty { await model.flush() }
   }
 
   private func finish() {
@@ -154,15 +156,16 @@ extension PageEditorModel {
 extension EditorState {
   /// Puts blocks after one, or in its place when it is an empty line; at the end without one.
   mutating func put(_ branches: [BlockBranch], after id: BlockID?) -> EditorSelection? {
-    guard let start = branches.first else { return nil }
     guard let id else { return insert(branches, at: BlockPosition(index: tree.roots.count)) }
-    let rest = Array(branches.dropFirst())
-    guard !rest.isEmpty else { return insertBlock(start, at: id) }
     // Worked out on a copy, so that taking it back is one step.
     var copy = self
-    guard copy.insertBlock(start, at: id) != nil else { return nil }
-    // An empty line turned into the first one keeps its own id.
-    guard copy.insert(rest, after: copy.tree.contains(start.block.id) ? start.block.id : id) != nil, apply(copy.tree) != nil else { return nil }
+    var last = id
+    for branch in branches {
+      guard copy.insertBlock(branch, at: last) != nil else { return nil }
+      // An empty line turned into a block keeps its own id.
+      if copy.tree.contains(branch.block.id) { last = branch.block.id }
+    }
+    guard apply(copy.tree) != nil else { return nil }
     return select(copy.selection)
   }
 }

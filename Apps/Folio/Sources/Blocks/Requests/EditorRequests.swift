@@ -1,5 +1,4 @@
 import FolioCore
-import QuickLook
 import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
@@ -31,17 +30,21 @@ private struct EditorRequests: ViewModifier {
       .shadowAnimation(.fast, value: surface.isSelecting)
       .modifier(FilePanels(model: model, surface: surface))
       .modifier(IntakeAlert(intake: model.intake, isActive: isActive))
-      .sheet(item: $surface.sheet) { sheet in
+      .sheet(item: $surface.sheet, onDismiss: returnToText) { sheet in
         BlockSheetView(sheet: sheet, context: context).environment(services).environment(window).environment(surface).shadowTheme()
       }
       .onChange(of: model.request, initial: true) { answer() }
-      .onChange(of: model.selection) { _, selection in if case .text = selection { surface.isSelecting = false } }
       .onChange(of: model.isEditable) { _, isEditable in if !isEditable { surface.isSelecting = false } }
       .modifier(SurfaceFollower(model: model, surface: surface))
       .onAppear { surface.connect(services: services, window: window, openURL: openURL, openWindow: openWindow) }
   }
 
   private var isActive: Bool { (model.activeView ?? view) == view }
+
+  /// The keyboard goes on where it was before the sheet.
+  private func returnToText() {
+    if isActive, case .text = model.selection { model.select(model.selection, in: view) }
+  }
 
   private func answer() {
     guard isActive, let request = model.request else { return }
@@ -72,6 +75,7 @@ private struct SurfaceFollower: ViewModifier {
       Color.clear
         .accessibilityHidden(true)
         .onChange(of: model.structure, initial: true) { surface.collectLinks(of: model.editor.tree) }
+        .onChange(of: model.selection) { _, selection in if case .text = selection { surface.isSelecting = false } }
         .task(id: surface.linked) { await surface.followLinks(in: services.workspace) }
         .task(id: surface.showsSynced) { if surface.showsSynced { await surface.followSynced(on: model.page, in: services.workspace) } }
         .task { await surface.followTemplate(of: model.page, in: services.workspace) }

@@ -55,7 +55,7 @@ private struct AddressSheet: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
-      AddressField(address: $address, isValid: normalized != nil).focused($focus, equals: .address).onSubmit { focus = .title }
+      AddressField(address: $address).focused($focus, equals: .address).onSubmit { focus = .title }
         .shadowField(isFocused: focus == .address, identifier: BlocksAccessibilityID.addressField)
       TextField(text: $title) { Text("Title", tableName: "Blocks") }
         .focused($focus, equals: .title)
@@ -103,7 +103,6 @@ private struct AddressSheet: View {
 
 private struct AddressField: View {
   @Binding var address: String
-  let isValid: Bool
 
   var body: some View {
     TextField(text: $address, prompt: Text(verbatim: "https://example.com")) { Text("Address", tableName: "Blocks") }
@@ -136,7 +135,7 @@ private struct TextLinkSheet: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
-      AddressField(address: $address, isValid: isValid).focused($isFocused).onSubmit(save)
+      AddressField(address: $address).focused($isFocused).onSubmit(save)
         .shadowField(isFocused: isFocused, identifier: BlocksAccessibilityID.linkField)
       if hasLink {
         Button(role: .destructive) {

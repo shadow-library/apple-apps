@@ -24,6 +24,8 @@ struct ColumnsLine: View {
             column(id).frame(width: max(free * CGFloat(shares.indices.contains(index) ? shares[index] : 0) / CGFloat(ColumnShares.whole), 1), alignment: .topLeading)
           }
         }
+        // The lines between them are as tall as the tallest one.
+        .fixedSize(horizontal: false, vertical: true)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
