@@ -10,7 +10,7 @@ struct FolioWindow: View {
   /// The place a window of its own was opened for; nil for a main window, which keeps its place in the scene's storage.
   let place: FolioPlace?
   @State private var model = FolioWindowModel()
-  @SceneStorage("com.shadow.apps.folio.window.place") private var stored: String?
+  @SceneStorage(FolioPlace.storageKey) private var stored: String?
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.scenePhase) private var scenePhase
 
@@ -23,23 +23,9 @@ struct FolioWindow: View {
       }
     }
     .onChange(of: layout, initial: true) { _, layout in navigator.layout = layout }
-    .sheet(item: Bindable(navigator).sheet) { sheet in
-      FolioSheetView(sheet: sheet).environment(services).environment(model).environment(navigator).shadowTheme()
-    }
     .commandPalette(isPresented: Bindable(navigator).isPaletteShown)
-    .alert(
-      Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }), presenting: model.failure
-    ) { _ in
-      Button(role: .cancel) {
-      } label: {
-        Text("OK", tableName: "App")
-      }
-      .accessibilityIdentifier(AppAccessibilityID.failureOK)
-    } message: { failure in
-      if let detail = failure.detail { Text(verbatim: detail) }
-    }
-    .environment(model)
-    .environment(navigator)
+    .presents(model, services: services)
+    .syncSettingsSection { MissingFilesSection(services: services) }
     .focusedSceneValue(\.folioWindow, model)
     .diagnostics(.folio(services))
     .task(id: incoming.arrivals) {
@@ -131,6 +117,7 @@ struct FolioPlaceView: View {
     case .conflicts: ConflictsScreen()
     case .trash: TrashScreen()
     case .settings: SettingsScreen()
+    case .settingsPage(let page): SettingsPageView(page: page)
     }
   }
 }
@@ -138,5 +125,34 @@ struct FolioPlaceView: View {
 extension View {
   func folioDestinations() -> some View {
     navigationDestination(for: FolioPlace.self) { FolioPlaceView(place: $0) }
+  }
+
+  /// What a window model asks for: its sheets, and the alert that says why something did not happen.
+  func presents(_ model: FolioWindowModel, services: FolioServices) -> some View { modifier(WindowPresentation(model: model, services: services)) }
+}
+
+private struct WindowPresentation: ViewModifier {
+  let model: FolioWindowModel
+  let services: FolioServices
+
+  func body(content: Content) -> some View {
+    let navigator = model.navigator
+    content
+      .sheet(item: Bindable(navigator).sheet) { sheet in
+        FolioSheetView(sheet: sheet).environment(services).environment(model).environment(navigator).shadowTheme()
+      }
+      .alert(
+        Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }), presenting: model.failure
+      ) { _ in
+        Button(role: .cancel) {
+        } label: {
+          Text("OK", tableName: "App")
+        }
+        .accessibilityIdentifier(AppAccessibilityID.failureOK)
+      } message: { failure in
+        if let detail = failure.detail { Text(verbatim: detail) }
+      }
+      .environment(model)
+      .environment(navigator)
   }
 }

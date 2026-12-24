@@ -20,6 +20,7 @@ final class FolioAppDelegate: NSObject {
   /// Sync always starts, but nothing is attached until the owner picks a storage: a workspace kept on this device is one that never did.
   let sync = SyncRuntimes.live(identity: .folio, attachesICloudOnFirstUse: false)
   private(set) lazy var holder = FolioServicesHolder(sync: sync)
+  private(set) lazy var deletion = WorkspaceDeletion(vault: vault, sync: sync, holder: holder) { [weak self] in await self?.workspaceOpened() }
   let incoming = IncomingFiles()
   let settingsTabs = FolioAppDelegate.makeSettingsTabs()
   private var observers: [any NSObjectProtocol] = []
@@ -30,11 +31,15 @@ final class FolioAppDelegate: NSObject {
     return tabs
   }
 
-  /// Runs whenever the open workspace changes: the services first, so that windows show it, then sync.
+  /// Runs whenever the open workspace changes: the services first, so that windows show it, then sync. While the workspace is being deleted nothing may bring it back,
+  /// so the deletion asks for this itself once it is over.
   func workspaceOpened() async {
+    guard !deletion.isRunning else { return }
     guard let workspace = vault.opened else { return await holder.close() }
+    let isNew = holder.services?.workspace.store !== workspace.store
     holder.open(workspace)
     await sync.launch(SyncedVault(primary: workspace.store, schemaFloor: FolioSchema.syncFloor), trustedClock: vault.trustedClock)
+    if isNew { await OnboardingAnswer.askAgainIfLost(workspace, sync: sync) }
   }
 
   private func openAndSync() async {
@@ -54,6 +59,7 @@ final class FolioAppDelegate: NSObject {
   private func launched() {
     DiagnosticsArchives.clearLeftovers(identity: .folio)
     AttachmentStore.clearLeftovers()
+    WorkspaceDeletion.endInterrupted()
   }
 
   private func observe(_ name: Notification.Name, _ handle: @escaping @MainActor () async -> Void) {

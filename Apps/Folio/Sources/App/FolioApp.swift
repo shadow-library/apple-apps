@@ -58,6 +58,8 @@ struct FolioApp: App {
         FolioSettingsScene(vault: delegate.vault, holder: delegate.holder, sync: delegate.sync, tabs: delegate.settingsTabs)
           .environment(delegate.settingsTabs)
           .environment(delegate.sync)
+          .environment(delegate.deletion)
+          .appAppearance()
           .appDefaults(.folio)
           .uiTestPresentation()
       }
@@ -69,6 +71,9 @@ struct FolioApp: App {
     FolioRootView(vault: delegate.vault, holder: delegate.holder, sync: delegate.sync, incoming: delegate.incoming, place: place)
       .environment(delegate.sync)
       .environment(delegate.settingsTabs)
+      .environment(delegate.deletion)
+      .deletionNotice(delegate.deletion)
+      .appAppearance()
       .task(id: delegate.vault.opened.map { ObjectIdentifier($0.store) }) { await delegate.workspaceOpened() }
       .shadowTheme()
       .appDefaults(.folio)
