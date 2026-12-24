@@ -1,0 +1,208 @@
+import FolioCore
+import ShadowDesignSystem
+import SwiftUI
+
+/// A page in the sidebar's tree. The Mac has the arrow before the page, as its lists do; under a finger it is after the page, where it can be large enough to hit.
+struct OutlineRow: View {
+  let line: SidebarTree.Line
+  let outline: SidebarOutline
+  @State private var isHovered = false
+  @State private var size = CGSize.zero
+  @Environment(\.layoutDirection) private var direction
+
+  var body: some View {
+    HStack(spacing: Spacing.space1) {
+      Color.clear.frame(width: Self.indent(line.depth), height: 1)
+      if !Self.isTouch { chevron }
+      OutlinePageLabel(page: line.page)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier(LibraryAccessibilityID.outlinePage(line.id))
+        .accessibilityActions { if line.hasChildren { toggle } }
+        .simultaneousGesture(TapGesture().onEnded { outline.choose(.place(.page(line.id))) })
+      if isHovered { addButton }
+      if Self.isTouch { chevron }
+    }
+    .frame(minHeight: Self.isTouch ? ShadowMetrics.rowTouch : ShadowMetrics.controlMacSm)
+    .contentShape(Rectangle())
+    .onHover { isHovered = $0 }
+    .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
+    .overlay { OutlineDropMark(page: line.id, outline: outline) }
+    .onDrag { PageDrag.begin(line.page) }
+    .onDrop(of: [PageDrag.type], delegate: OutlineDropDelegate(page: line.id, outline: outline, size: size, isMirrored: direction == .rightToLeft))
+    .contextMenu {
+      PageActionsMenu(page: line.id, known: line.page)
+      OutlineStepItems(page: line.id, outline: outline)
+    }
+  }
+
+  private var chevron: some View {
+    toggle
+      .labelStyle(.iconOnly)
+      .buttonStyle(.plain)
+      .opacity(line.hasChildren ? 1 : 0)
+      .disabled(!line.hasChildren)
+      .accessibilityHidden(!line.hasChildren)
+      .accessibilityIdentifier(LibraryAccessibilityID.outlineExpand(line.id))
+  }
+
+  private var toggle: some View {
+    Button {
+      withAnimation(.shadow(.fast)) { outline.setOpen(!line.isOpen, line.id) }
+    } label: {
+      Label {
+        line.isOpen ? Text("Hide Subpages", tableName: "Workspace") : Text("Show Subpages", tableName: "Workspace")
+      } icon: {
+        Image(systemName: "chevron.forward")
+          .shadowFont(.caption)
+          .shadowSidebarRowForeground(.textSecondary)
+          .rotationEffect(.degrees(line.isOpen ? (direction == .rightToLeft ? -90 : 90) : 0))
+          .frame(width: Self.isTouch ? ShadowMetrics.tapTarget : Spacing.space4, height: Self.isTouch ? ShadowMetrics.tapTarget : ShadowMetrics.controlMacSm)
+          .contentShape(Rectangle())
+      }
+    }
+  }
+
+  @ViewBuilder
+  private var addButton: some View {
+    if let variant = line.page.variant.known {
+      Button {
+        outline.actions.new(.page, in: variant == .database ? .database(line.id) : .page(line.id))
+      } label: {
+        Label {
+          variant == .database ? Text("New Row", tableName: "Workspace") : Text("New Subpage", tableName: "Workspace")
+        } icon: {
+          Image(systemName: "plus")
+            .shadowSidebarRowForeground(.textSecondary)
+            .frame(width: Spacing.space5, height: ShadowMetrics.controlMacSm)
+            .contentShape(Rectangle())
+        }
+        .labelStyle(.iconOnly)
+      }
+      .buttonStyle(.plain)
+      .help(variant == .database ? Text("New Row", tableName: "Workspace") : Text("New Subpage", tableName: "Workspace"))
+      .accessibilityIdentifier(LibraryAccessibilityID.outlineAdd(line.id))
+    }
+  }
+
+  static var isTouch: Bool { ShadowDensity.current == .touch }
+
+  /// Deep branches stop moving in, so that their titles keep some room.
+  static func indent(_ depth: Int) -> CGFloat { CGFloat(min(depth, deepest)) * step }
+
+  static let step: CGFloat = Spacing.space4
+  static let deepest = 8
+}
+
+/// A view of its own, so that a row's neighbors are looked for only when its menu opens.
+private struct OutlineStepItems: View {
+  let page: PageID
+  let outline: SidebarOutline
+
+  var body: some View {
+    Section {
+      Button {
+        outline.step(page, by: -1)
+      } label: {
+        Label(title: { Text("Move Up", tableName: "Workspace") }, icon: { Image(systemName: "arrow.up") })
+      }
+      .disabled(outline.neighbor(of: page, at: -1) == nil)
+      .accessibilityIdentifier(LibraryAccessibilityID.menuUp)
+      Button {
+        outline.step(page, by: 1)
+      } label: {
+        Label(title: { Text("Move Down", tableName: "Workspace") }, icon: { Image(systemName: "arrow.down") })
+      }
+      .disabled(outline.neighbor(of: page, at: 1) == nil)
+      .accessibilityIdentifier(LibraryAccessibilityID.menuDown)
+    }
+  }
+}
+
+/// A page's icon and title on one line.
+struct OutlinePageLabel: View {
+  let page: PageSummary
+
+  var body: some View {
+    HStack(spacing: Spacing.space2) {
+      icon
+      PageWords.text(page)
+        .shadowSidebarRowForeground(page.title.isEmpty ? .textSecondary : .textPrimary)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      if page.isLocked {
+        Image(systemName: "lock")
+          .shadowFont(.caption)
+          .shadowSidebarRowForeground(.textTertiary)
+          .accessibilityLabel(Text("Locked", tableName: "Workspace"))
+      }
+    }
+    .contentShape(Rectangle())
+    .accessibilityElement(children: .combine)
+  }
+
+  @ViewBuilder
+  private var icon: some View {
+    if let icon = page.icon {
+      PageIconView(icon: icon, variant: page.variant.known ?? .page, side: Self.iconSide)
+    } else {
+      Image(systemName: PageIconView.systemImage(of: page.variant.known ?? .page))
+        .shadowSidebarRowForeground(.textSecondary)
+        .frame(width: Self.iconSide, height: Self.iconSide)
+        .accessibilityHidden(true)
+    }
+  }
+
+  private static var iconSide: CGFloat { ShadowDensity.current == .touch ? Spacing.space6 : Spacing.space5 }
+}
+
+/// Reads the drop by itself, so that a drag over the tree redraws only the lines it touches.
+private struct OutlineDropMark: View {
+  let page: PageID
+  let outline: SidebarOutline
+
+  var body: some View {
+    if let drop = outline.drop, drop.line == page {
+      switch drop.mark {
+      case .inside: RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(ShadowColor.accent, lineWidth: 2)
+      case .above(let depth): line(depth, .top)
+      case .below(let depth): line(depth, .bottom)
+      }
+    }
+  }
+
+  private func line(_ depth: Int, _ edge: Alignment) -> some View {
+    Capsule()
+      .fill(ShadowColor.accent)
+      .frame(height: 2)
+      .padding(.leading, OutlineRow.indent(depth) + (OutlineRow.isTouch ? 0 : Spacing.space4))
+      .frame(maxHeight: .infinity, alignment: edge)
+  }
+}
+
+private struct OutlineDropDelegate: DropDelegate {
+  let page: PageID
+  let outline: SidebarOutline
+  let size: CGSize
+  let isMirrored: Bool
+
+  func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [PageDrag.type]) }
+
+  func dropEntered(info: DropInfo) { update(info) }
+
+  func dropUpdated(info: DropInfo) -> DropProposal? {
+    update(info)
+    return DropProposal(operation: outline.drop == nil ? .forbidden : .move)
+  }
+
+  func dropExited(info: DropInfo) { outline.dragLeft(page) }
+
+  func performDrop(info: DropInfo) -> Bool {
+    update(info)
+    return outline.performDrop()
+  }
+
+  private func update(_ info: DropInfo) {
+    let x = isMirrored ? size.width - info.location.x : info.location.x
+    outline.dragged(over: page, height: size.height > 0 ? info.location.y / size.height : 0.5, depth: Int(max(x - OutlineRow.step, 0) / OutlineRow.step))
+  }
+}

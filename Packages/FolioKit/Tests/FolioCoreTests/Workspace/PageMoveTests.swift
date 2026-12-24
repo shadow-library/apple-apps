@@ -177,4 +177,51 @@ struct PageMoveTests {
       for desk in desks { try await FolioReconcilerTests.expectEqualToRebuild(desk.workspace.store) }
     }
   }
+
+  @Test func shouldPutMovedPagesBackWithTheirBlocks() async throws {
+    let desk = try TestDesk()
+    let parent = try await desk.make("parent")
+    let other = try await desk.make("other")
+    var ids = [PageID]()
+    for (index, title) in ["a", "b", "c", "d"].enumerated() {
+      ids.append(try await desk.pages.createPage(PageDraft(title: title), in: .page(parent), linkedAt: title == "d" ? nil : BlockPosition(index: index)).page)
+    }
+    // The body shows them in another order than the list of subpages.
+    try await desk.edit(parent) { tree in
+      let shown = tree.roots
+      tree.move([shown[2]], to: BlockPosition(index: 0))
+    }
+    let (outline, links) = (try await desk.outline(), try await desk.links(on: parent))
+    #expect(links == [ids[2], ids[0], ids[1]])
+    for target in [PageContainer.page(other), .workspace] {
+      let chosen = [ids[3], ids[2], ids[0]]
+      let origins = try await desk.pages.origins(of: chosen)
+      try await desk.pages.move(chosen, to: target, at: .first)
+      #expect(try await desk.outline() != outline)
+      try await desk.pages.putBack(origins)
+      #expect(try await desk.outline() == outline)
+      #expect(try await desk.links(on: parent) == links)
+      #expect(try await desk.links(on: other).isEmpty)
+    }
+    let reordered = try await desk.pages.origins(of: [ids[1]])
+    try await desk.pages.move([ids[1]], to: .page(parent), at: .first)
+    try await desk.pages.putBack(reordered)
+    #expect(try await desk.outline() == outline)
+    #expect(try await desk.links(on: parent) == links)
+  }
+
+  @Test func shouldPutPagesBackIntoAParentLockedSinceAndPassOverThoseGone() async throws {
+    let desk = try TestDesk()
+    let parent = try await desk.make("parent")
+    let kept = try await desk.pages.createPage(PageDraft(title: "kept"), in: .page(parent), linkedAt: BlockPosition(index: 0)).page
+    let gone = try await desk.make("gone", in: .page(parent))
+    let origins = try await desk.pages.origins(of: [kept, gone])
+    try await desk.pages.move([kept, gone], to: .workspace)
+    try await desk.pages.setLocked(true, parent)
+    try await desk.pages.trash([gone])
+    try await desk.pages.deleteForever([gone])
+    try await desk.pages.putBack(origins)
+    #expect(try await desk.outline() == ["parent", " kept"])
+    #expect(try await desk.links(on: parent).isEmpty)
+  }
 }

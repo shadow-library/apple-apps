@@ -16,6 +16,8 @@ final class FolioServices {
   let editors: PageEditors
   let upkeep: UpkeepRunner
   let day: DayClock
+  /// The sidebar's tree, the tags and what menus need to know at once, read once for all windows.
+  let library: WorkspaceLibrary
 
   init(workspace: FolioWorkspace, sync: SyncRuntimes, defaults: UserDefaults) {
     self.workspace = workspace
@@ -26,16 +28,19 @@ final class FolioServices {
     editors = PageEditors(workspace: workspace, fetch: fetch)
     upkeep = UpkeepRunner(workspace: workspace)
     day = DayClock(workspace: workspace)
+    library = WorkspaceLibrary(workspace: workspace, defaults: defaults)
   }
 
   func start() {
     day.start()
     upkeep.start()
+    library.start()
   }
 
   func stop() async {
     day.stop()
     upkeep.stop()
+    library.stop()
     await editors.close()
   }
 }
