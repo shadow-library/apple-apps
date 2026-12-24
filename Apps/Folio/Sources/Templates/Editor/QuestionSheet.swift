@@ -43,7 +43,7 @@ struct QuestionSheet: View {
     Form {
       ask
       if draft.type == .choice { choices(problems) }
-      standard(problems)
+      if !draft.isNewer { standard(problems) }
       variable(problems)
       if let original = draft.original {
         Section {
@@ -97,8 +97,11 @@ struct QuestionSheet: View {
       TextField(text: $draft.label, prompt: Text("Who is it with?", tableName: "Templates")) { Text("Question", tableName: "Templates") }
         .focused($focus, equals: .label)
         .accessibilityIdentifier(TemplatesAccessibilityID.questionLabel)
-      Picker(selection: $draft.type) {
-        ForEach(FormFieldType.allCases, id: \.self) { type in Label(title: { Text(verbatim: type.title) }, icon: { Image(systemName: type.systemImage) }).tag(type) }
+      Picker(selection: Binding(draft.type, isNewer: draft.isNewer) { draft.type = $0 }) {
+        StoredPick<FormFieldType>.line(draft.isNewer)
+        ForEach(FormFieldType.allCases, id: \.self) { type in
+          Label(title: { Text(verbatim: type.title) }, icon: { Image(systemName: type.systemImage) }).tag(StoredPick.known(type))
+        }
       } label: {
         Text("Kind of answer", tableName: "Templates")
       }
@@ -106,9 +109,11 @@ struct QuestionSheet: View {
       TextField(text: $draft.help, prompt: Text("Shown under the question", tableName: "Templates")) { Text("Note", tableName: "Templates") }
         .focused($focus, equals: .help)
         .accessibilityIdentifier(TemplatesAccessibilityID.questionHelp)
-      if draft.type != .toggle {
+      if draft.type != .toggle, !draft.isNewer {
         Toggle(isOn: $draft.isRequired) { Text("Needs an answer", tableName: "Templates") }.accessibilityIdentifier(TemplatesAccessibilityID.questionRequired)
       }
+    } footer: {
+      if draft.isNewer { NewerNote(consequence: Text("Until then it is answered with text here.", tableName: "Templates")) }
     }
   }
 

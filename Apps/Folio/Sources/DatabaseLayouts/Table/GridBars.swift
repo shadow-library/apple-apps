@@ -232,12 +232,15 @@ private struct GridCalculationCell: View {
 
   var body: some View {
     let function = model.view?.options.calculations[column.id]
+    let isNewer = model.view?.options.hasUnknownCalculation(of: column.id) == true
     Menu {
       GridCalculationChoices(field: column.field, model: model)
     } label: {
       HStack(spacing: Spacing.space1) {
         if let function, let value {
           GridCalculationText(function: function, value: value, field: column.field, lookup: lookup)
+        } else if isNewer {
+          Image(systemName: NewerVersion.symbol).foregroundStyle(ShadowColor.textSecondary)
         } else {
           Text("Calculate", tableName: "DatabaseLayouts").foregroundStyle(ShadowColor.textTertiary).opacity(isHovering || ShadowDensity.current == .touch ? 1 : 0)
         }
@@ -254,7 +257,7 @@ private struct GridCalculationCell: View {
     .disabled(model.isLocked)
     .onHover { isHovering = $0 }
     .accessibilityLabel(Text("Calculation of \(LayoutWords.name(of: column.field))", tableName: "DatabaseLayouts"))
-    .accessibilityValue(spoken(function))
+    .accessibilityValue(isNewer ? Text(NewerVersion.name) : spoken(function))
     .accessibilityIdentifier(DatabaseLayoutsAccessibilityID.tableCalculate(column.id))
   }
 

@@ -24,8 +24,7 @@ struct CellView: View {
   private var content: some View {
     switch CellContent(value, field: field) {
     case .nothing: placeholder
-    case .unsupported:
-      note(Text("Not supported", tableName: "Database"), symbol: "questionmark.square.dashed")
+    case .unsupported: note(Text(NewerVersion.name), symbol: NewerVersion.symbol)
     case .problem(let code): note(Text(ValueErrorWords.message(for: code)), symbol: "exclamationmark.triangle")
     case .check(let isOn): check(isOn)
     case .words(let words): text(words)

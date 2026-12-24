@@ -85,6 +85,28 @@
         }
       }
     },
+    "%lld sections have such a condition and always show here.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld section has such a condition and always shows here."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sections have such a condition and always show here."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "2026-03-09 or {{today}}": {
       "localizations": {
         "en": {
@@ -115,16 +137,6 @@
         }
       }
     },
-    "A condition from a newer version": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A condition from a newer version"
-          }
-        }
-      }
-    },
     "A copy": {
       "localizations": {
         "en": {
@@ -141,16 +153,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "A newer version of Shadow Folio made this template. Update the app to use it."
-          }
-        }
-      }
-    },
-    "A newer version of Shadow Folio wrote this condition": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A newer version of Shadow Folio wrote this condition"
           }
         }
       }
@@ -1493,16 +1495,6 @@
         }
       }
     },
-    "Needs a newer version": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needs a newer version"
-          }
-        }
-      }
-    },
     "Needs an answer": {
       "localizations": {
         "en": {
@@ -2029,6 +2021,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Repeat"
+          }
+        }
+      }
+    },
+    "Replace Condition": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace Condition"
           }
         }
       }
@@ -2725,12 +2727,42 @@
         }
       }
     },
-    "Until you update the app, the section always shows here.": {
+    "Until then it is answered with text here.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Until you update the app, the section always shows here."
+            "value": "Until then it is answered with text here."
+          }
+        }
+      }
+    },
+    "Until then it makes no pages here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then it makes no pages here."
+          }
+        }
+      }
+    },
+    "Until then no page can be made from it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then no page can be made from it."
+          }
+        }
+      }
+    },
+    "Until then the section always shows here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then the section always shows here."
           }
         }
       }

@@ -20,7 +20,7 @@ enum GroupValue {
       return .options(replacing(old, in: chosen(current, options), with: id))
     case .status(let group):
       if let id = chosen(current, options).first, let option = options[id], option.group ?? .todo == group { return .option(id) }
-      guard let option = options.records.first(where: { $0.group ?? .todo == group }) else { throw .unknownOption(property.id) }
+      guard let option = options.records.first(where: { $0.belongs(to: group) }) else { throw .unknownOption(property.id) }
       return .option(option.id)
     case .flag(let flag): return .checkbox(flag)
     case .date(let day, let granularity):

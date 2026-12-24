@@ -11,8 +11,8 @@ struct IconSheet: View {
   }
 
   let owner: Owner
-  /// Nil in it is an owner without an icon, or one that is gone.
-  @State private var icon = ReadObserver<PageIcon?>()
+  /// Empty for an owner without an icon, or one that is gone.
+  @State private var icon = ReadObserver<Kept<PageIcon>>()
   @State private var attempt = 0
   @State private var work = SheetWork()
   @Environment(FolioServices.self) private var services
@@ -23,7 +23,7 @@ struct IconSheet: View {
       switch icon.state {
       case .loading: ShadowLoading(Text("Loading", tableName: "Workspace"))
       case .failed(let failure): LibraryFailure(failure: failure, identifier: LibraryAccessibilityID.iconRetry) { attempt += 1 }
-      case .loaded(let icon): IconPicker(selection: Binding(get: { icon }, set: choose))
+      case .loaded(let icon): IconPicker(selection: Binding(get: { icon.value }, set: choose), isNewer: icon.isUnknown)
       }
     }
     .frame(minHeight: LibraryMetrics.sheetListHeight)
@@ -36,10 +36,10 @@ struct IconSheet: View {
     .task(id: attempt) { await icon.run { observe() } }
   }
 
-  private func observe() -> AsyncThrowingStream<PageIcon?, any Error> {
+  private func observe() -> AsyncThrowingStream<Kept<PageIcon>, any Error> {
     switch owner {
-    case .page(let page): services.workspace.observe([.page]) { try $0.page(page)?.icon }
-    case .workspace: services.workspace.observe([.settings]) { try $0.settings().icon }
+    case .page(let page): services.workspace.observe([.page]) { try $0.page(page)?.keptIcon ?? Kept(nil) }
+    case .workspace: services.workspace.observe([.settings]) { try $0.settings().keptIcon }
     }
   }
 

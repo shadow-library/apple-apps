@@ -27,6 +27,12 @@ public struct FormField: OpenObject, Identifiable {
   public var id: String { key }
   public var unknownType: String? { unread("type")?.stringValue }
 
+  /// Takes the place of whatever is there, also when this build reads that as the very same.
+  public mutating func setType(_ type: FormFieldType) {
+    settle("type")
+    self.type = type
+  }
+
   public init(key: String, label: String, type: FormFieldType = .text, help: String = "", required: Bool = false, choices: [String] = [], defaultText: String = "") {
     self.key = key
     self.label = label
@@ -106,6 +112,17 @@ public struct RecurrenceRule: OpenObject {
   var rest = StoredRest()
 
   public var unknownFrequency: String? { unread("frequency")?.stringValue }
+
+  /// Takes the place of whatever is there, also when this build reads that as the very same. The number and the days of one kind mean something else for another, so
+  /// they begin anew.
+  public mutating func setFrequency(_ frequency: RecurrenceFrequency) {
+    settle("frequency")
+    settle("interval")
+    settle("weekdays")
+    self.frequency = frequency
+    interval = 1
+    weekdays = []
+  }
 
   public init(_ frequency: RecurrenceFrequency, every interval: Int = 1, weekdays: [Int] = [], start: CivilDate, end: CivilDate? = nil, isPaused: Bool = false) {
     self.frequency = frequency

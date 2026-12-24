@@ -187,7 +187,6 @@ private struct CalendarBar: View {
     // The day that was chosen stays in sight.
     if let chosen = state.chosen { state.day = chosen }
     state.mode = mode
-    guard !model.isLocked else { return }
-    LayoutActions(model).editOptions { $0.timelineScale = mode == .week ? .week : .month }
+    LayoutActions(model).keepScale(mode == .week ? .week : .month)
   }
 }

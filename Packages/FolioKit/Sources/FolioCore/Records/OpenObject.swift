@@ -23,6 +23,9 @@ extension OpenObject {
   /// What a member says where this build reads something else.
   func unread(_ name: String) -> JSONValue? { rest.settled(under: members)[name] }
 
+  /// Lets go of what was left of a member, for an owner who chooses the very thing this build reads in its place.
+  mutating func settle(_ name: String) { rest = rest.without(name) }
+
   /// Equal when they are written alike: what was left of a member that has been set since tells nothing.
   public static func == (first: Self, second: Self) -> Bool { first.stored == second.stored }
 
@@ -77,13 +80,13 @@ struct StoredRest: Hashable, Sendable {
 
 /// A field's value beside the form it was stored in, for one whose newer values this build reads in part or not at all, which is no reason to hide the record. It
 /// is written as it came until it is set to something else.
-struct Kept<Value: StoredValue & Hashable>: Hashable, Sendable {
-  var value: Value? {
+public struct Kept<Value: StoredValue & Hashable>: Hashable, Sendable {
+  public var value: Value? {
     didSet { if value != oldValue { raw = nil } }
   }
   private var raw: JSONValue?
 
-  init(_ value: Value?) {
+  public init(_ value: Value?) {
     self.value = value
   }
 
@@ -94,7 +97,7 @@ struct Kept<Value: StoredValue & Hashable>: Hashable, Sendable {
 
   var stored: JSONValue? { raw ?? value?.stored }
   /// Whether there is something that this build reads nothing of.
-  var isUnknown: Bool { value == nil && raw != nil }
+  public var isUnknown: Bool { value == nil && raw != nil }
 
   func mapping(_ transform: (JSONValue) -> JSONValue) -> Kept { Kept(stored: stored.map(transform)) }
 }

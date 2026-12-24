@@ -1161,16 +1161,6 @@
         }
       }
     },
-    "This page needs a newer version": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This page needs a newer version"
-          }
-        }
-      }
-    },
     "This picture can’t be read.": {
       "localizations": {
         "en": {
@@ -1227,6 +1217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unlock it to change its title or its text."
+          }
+        }
+      }
+    },
+    "Until then the page shows no cover.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then the page shows no cover."
           }
         }
       }
@@ -1327,16 +1327,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your last changes are not saved"
-          }
-        }
-      }
-    },
-    "“%@” was made with a newer version of Shadow Folio. Update this device to open it.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” was made with a newer version of Shadow Folio. Update this device to open it."
           }
         }
       }

@@ -66,6 +66,12 @@ public struct OptionRecord: IdentifiedFolioRecord, RemovableFolioRecord {
     set { keptGroup.value = newValue }
   }
 
+  public var hasUnknownColor: Bool { keptColor.isUnknown }
+  public var hasUnknownGroup: Bool { keptGroup.isUnknown }
+
+  /// Whether a row can be put into the group with this option. One without a group counts as to do; one of a group this build cannot read shows there, and stands for none.
+  func belongs(to group: StatusGroup) -> Bool { (self.group ?? .todo) == group && !hasUnknownGroup }
+
   public init(id: OptionID, property: PropertyID, name: String, color: FolioColor = .gray, group: StatusGroup? = nil, rank: Rank) {
     self.id = id
     self.property = property

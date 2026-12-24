@@ -2185,16 +2185,6 @@
         }
       }
     },
-    "Made by a newer version of the app": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Made by a newer version of the app"
-          }
-        }
-      }
-    },
     "Makes a number negative.": {
       "localizations": {
         "en": {
@@ -2591,16 +2581,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "None"
-          }
-        }
-      }
-    },
-    "Not supported": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not supported"
           }
         }
       }
@@ -3251,6 +3231,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rename…"
+          }
+        }
+      }
+    },
+    "Replace Value": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace Value"
+          }
+        }
+      }
+    },
+    "Replace this value?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace this value?"
           }
         }
       }
@@ -4733,6 +4733,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unlock"
+          }
+        }
+      }
+    },
+    "Until then it counts as “%@”.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then it counts as “%@”."
+          }
+        }
+      }
+    },
+    "Until then it shows in gray.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then it shows in gray."
+          }
+        }
+      }
+    },
+    "Until then its values can’t be shown or changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then its values can’t be shown or changed."
+          }
+        }
+      }
+    },
+    "Until then numbers show without a format.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then numbers show without a format."
+          }
+        }
+      }
+    },
+    "Until then the filter works without it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then the filter works without it."
+          }
+        }
+      }
+    },
+    "Until then the rollup has no values.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then the rollup has no values."
+          }
+        }
+      }
+    },
+    "Until then the rows are grouped by “%@”.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then the rows are grouped by “%@”."
+          }
+        }
+      }
+    },
+    "Until then the rows are in no groups.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then the rows are in no groups."
+          }
+        }
+      }
+    },
+    "Until then the view works without it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then the view works without it."
+          }
+        }
+      }
+    },
+    "Until then this view shows as a table.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until then this view shows as a table."
           }
         }
       }

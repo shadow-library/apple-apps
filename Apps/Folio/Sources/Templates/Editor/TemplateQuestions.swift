@@ -76,7 +76,10 @@ private struct QuestionRow: View {
       onAction(.edit)
     } label: {
       HStack(spacing: Spacing.space3) {
-        Image(systemName: field.type.systemImage).foregroundStyle(ShadowColor.textSecondary).frame(width: Spacing.space5).accessibilityHidden(true)
+        Image(systemName: field.unknownType == nil ? field.type.systemImage : NewerVersion.symbol)
+          .foregroundStyle(ShadowColor.textSecondary)
+          .frame(width: Spacing.space5)
+          .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 0) {
           Text(verbatim: field.label.isEmpty ? VariableText.words(field.key) : field.label).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
           Text(verbatim: detail).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
@@ -119,6 +122,7 @@ private struct QuestionRow: View {
 
   private var detail: String {
     let variable = VariableText.variable(field.key)
+    if field.unknownType != nil { return "\(variable) · \(String(localized: NewerVersion.name))" }
     return field.isRequired && field.type != .toggle ? String(localized: "\(variable), required", table: "Templates") : variable
   }
 

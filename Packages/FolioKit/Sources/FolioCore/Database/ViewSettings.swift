@@ -188,6 +188,20 @@ public indirect enum FilterNode: Hashable, Sendable, StoredValue {
     }
   }
 
+  /// The filter without the conditions this build can ask: what is left of one that the owner clears, since what cannot be shown was not among what they saw.
+  public var unknownPart: FilterNode? {
+    switch self {
+    case .condition: return nil
+    case .all(let nodes):
+      let kept = nodes.compactMap(\.unknownPart)
+      return kept.isEmpty ? nil : .all(kept)
+    case .any(let nodes):
+      let kept = nodes.compactMap(\.unknownPart)
+      return kept.isEmpty ? nil : .any(kept)
+    case .unknown: return self
+    }
+  }
+
   /// How many levels it nests, a condition alone being one. What this build does not know adds none, so a filter that nests deeper than it allows can be saved again.
   public var depth: Int {
     switch self {
@@ -229,6 +243,7 @@ public enum DateGranularity: String, CaseIterable, Hashable, Sendable {
 
 public struct GroupingRule: OpenObject {
   public var field: FieldKey
+  /// By month for one this build does not know, which stays until another is set.
   public var granularity: DateGranularity
   public var hidesEmpty: Bool
   /// The groups folded or taken off the board, by `RowGroup.Key.text`.
@@ -254,6 +269,22 @@ public struct GroupingRule: OpenObject {
     if hidesEmpty { members["hides_empty"] = .bool(true) }
     if !hidden.isEmpty { members["hidden"] = hidden.stored }
     return members
+  }
+
+  public var hasUnknownGranularity: Bool { unread("by") != nil }
+
+  /// Takes the place of whatever is there, also when this build reads that as the very same.
+  public mutating func setGranularity(_ granularity: DateGranularity) {
+    settle("by")
+    self.granularity = granularity
+  }
+
+  /// The same rule by another field, whose groups are others.
+  public func moved(to field: FieldKey) -> GroupingRule {
+    var rule = self
+    rule.field = field
+    rule.hidden = []
+    return rule
   }
 }
 
@@ -373,14 +404,23 @@ public struct ViewOptions: StoredObject {
     }
   }
 
-  /// Whether its icon, the size or the picture of its cards, or the scale of a timeline is one this build does not know.
-  var holdsUnknownAppearance: Bool {
-    func isUnknown<Value: StoredValue>(_ name: String, _ type: Value.Type) -> Bool { members[name].map { !$0.isNull && Value(stored: $0) == nil } ?? false }
-    return isUnknown("card_size", CardSize.self) || isUnknown("scale", TimelineScale.self) || isUnknown("preview", CardPreview.self)
-      || isUnknown("icon", PageIcon.self)
-  }
+  // Whether there is one that only a newer build knows, where the setting reads as if there were none.
+  public var hasUnknownIcon: Bool { isUnread("icon", as: PageIcon.self) }
+  public var hasUnknownCardSize: Bool { isUnread("card_size", as: CardSize.self) }
+  public var hasUnknownPreview: Bool { isUnread("preview", as: CardPreview.self) }
+  public var hasUnknownTimelineScale: Bool { isUnread("scale", as: TimelineScale.self) }
 
+  var holdsUnknownAppearance: Bool { hasUnknownIcon || hasUnknownCardSize || hasUnknownPreview || hasUnknownTimelineScale }
   var holdsUnknownCalculations: Bool { !unknownCalculations.isEmpty }
+
+  public func hasUnknownCalculation(of field: FieldKey) -> Bool { unknownCalculations[field.text] != nil }
+
+  /// Takes the place of whatever the column works out, one only a newer build knows included.
+  public mutating func setCalculation(_ function: RollupFunction?, of field: FieldKey) {
+    var all = storedCalculations
+    all[field.text] = function.map { .string($0.rawValue) }
+    members["calculations"] = all.isEmpty ? nil : .object(all)
+  }
 
   private var unknownCalculations: [String: JSONValue] { storedCalculations.filter { FieldKey($0.key) == nil || Self.function($0.value) == nil } }
   private var storedCalculations: [String: JSONValue] { members["calculations"]?.objectValue ?? [:] }

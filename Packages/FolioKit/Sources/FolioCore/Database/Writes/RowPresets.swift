@@ -29,7 +29,7 @@ struct RowPresets {
     cells = given
     if let group, let rule = view?.grouping(in: shape) { try place(in: group, rule) }
     for property in shape.properties where property.type == .status && cells[property.id] == nil && !empty.contains(property.id) {
-      guard let start = shape.options(of: property.id).records.first(where: { $0.group ?? .todo == .todo }) else { continue }
+      guard let start = shape.options(of: property.id).records.first(where: { $0.belongs(to: .todo) }) else { continue }
       cells[property.id] = .option(start.id)
       starts.insert(property.id)
     }

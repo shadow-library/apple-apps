@@ -8,7 +8,7 @@ public struct TemplateInspection: Sendable, Equatable {
   public let withoutQuestion: [String]
   /// Variables with a known name that cannot be filled in, because of a filter or an argument that is not known, as they were typed.
   public let unreadable: [String]
-  /// Questions whose answer is used nowhere.
+  /// Questions whose answer is used nowhere. Empty with a condition only a newer build can read, which may use any of them.
   public let unusedQuestions: [String]
   /// Names a section's condition uses that are neither a question nor built in; they count as not answered.
   public let unknownConditions: [String]
@@ -59,8 +59,8 @@ public enum TemplateInspector {
     let used = Set(variables + conditions + form.flatMap { TemplateEngine.names(in: $0.defaultText) } + [FormKey.title])
     return TemplateInspection(
       variables: unique(variables), withoutQuestion: unique(variables.filter { !known.contains($0) }), unreadable: unique(unreadable),
-      unusedQuestions: questions.filter { !used.contains($0) }, unknownConditions: unique(conditions.filter { !known.contains($0) }), sectionsWithoutCondition: bare,
-      sectionsWithUnknownCondition: unknown)
+      unusedQuestions: unknown.isEmpty ? questions.filter { !used.contains($0) } : [], unknownConditions: unique(conditions.filter { !known.contains($0) }),
+      sectionsWithoutCondition: bare, sectionsWithUnknownCondition: unknown)
   }
 
   /// One answer of each question's type, to see whether a variable's filters and argument fit it.

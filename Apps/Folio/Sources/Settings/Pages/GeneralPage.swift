@@ -74,8 +74,10 @@ private struct WorkspaceSection: View {
         Button {
           isChoosingIcon = true
         } label: {
-          if let icon = settings.icon {
-            PageIconView(icon: icon, variant: .folder, side: Spacing.space6).accessibilityLabel(Text("Change Icon", tableName: "Settings"))
+          if settings.icon != nil || settings.hasUnknownIcon {
+            PageIconView(icon: settings.icon, variant: .folder, side: Spacing.space6, isNewer: settings.hasUnknownIcon)
+              .accessibilityLabel(Text("Change Icon", tableName: "Settings"))
+              .accessibilityValue(settings.hasUnknownIcon ? Text(NewerVersion.name) : Text(verbatim: ""))
           } else {
             Text("Add Icon", tableName: "Settings")
           }

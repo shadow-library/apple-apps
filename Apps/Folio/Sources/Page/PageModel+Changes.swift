@@ -3,20 +3,31 @@ import Foundation
 import ShadowAppShell
 import ShadowDesignSystem
 
-/// What the header and the options change. Whatever another device could have changed meanwhile is written as a whole value, and each change is one step to undo.
+/// What the header and the options change. Whatever another device could have changed meanwhile is written as a whole value, and each change is one step to undo, which
+/// puts back also what only a newer version can read.
 extension PageModel {
   private var record: PageRecord? { contents.state.value??.header.page }
 
   func setIcon(_ icon: PageIcon?) {
-    guard let record, record.icon != icon else { return }
+    guard let record, record.icon != icon || record.hasUnknownIcon else { return }
     let page = page
-    change(LocalizedStringResource("Change Icon", table: "Page"), from: record.icon, to: icon) { try await $0.setIcon($1, of: page) }
+    change(LocalizedStringResource("Change Icon", table: "Page"), from: record.keptIcon, to: Kept(icon)) { try await $0.setIcon($1, of: page) }
   }
 
   func setCover(_ cover: PageCover?) {
-    guard let record, record.cover != cover else { return }
+    guard let record, record.cover != cover || record.hasUnknownCover else { return }
+    change(record.keptCover, to: Kept(cover))
+  }
+
+  /// Shows another part of the picture, and leaves the rest of the cover as it is.
+  func placeCover(at offset: Int) {
+    guard let record, record.keptCover.placed(at: offset) != record.keptCover else { return }
+    change(record.keptCover, to: record.keptCover.placed(at: offset))
+  }
+
+  private func change(_ old: Kept<PageCover>, to new: Kept<PageCover>) {
     let page = page
-    change(LocalizedStringResource("Change Cover", table: "Page"), from: record.cover, to: cover) { try await $0.setCover($1, of: page) }
+    change(LocalizedStringResource("Change Cover", table: "Page"), from: old, to: new) { try await $0.setCover($1, of: page) }
   }
 
   func setCover(from picture: CoverSource) {

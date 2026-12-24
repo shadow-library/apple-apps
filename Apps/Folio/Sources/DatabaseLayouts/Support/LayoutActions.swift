@@ -81,8 +81,8 @@ struct LayoutActions {
 
   func clearFilters() {
     model.query.quickFilter = nil
-    guard let view = model.view, view.filter != nil else { return }
-    model.configure { writes in try await writes.setFilter(nil, of: view.id) }
+    guard let filter = model.view?.filter, !filter.conditions.isEmpty else { return }
+    model.setFilter(filter.unknownPart)
   }
 
   /// Adds a condition beside those the view has, in place of an earlier one that asks the same.
@@ -104,9 +104,10 @@ struct LayoutActions {
   // Columns
 
   func sort(by field: FieldKey, ascending: Bool) {
-    guard let view = model.view else { return }
-    let rest = view.sorts.filter { $0.field != field }
-    model.configure { writes in try await writes.setSorts([SortRule(field, ascending: ascending)] + rest, of: view.id) }
+    guard let sorts = model.view?.sorts else { return }
+    var rule = sorts.first { $0.field == field } ?? SortRule(field)
+    rule.isAscending = ascending
+    model.setSorts([rule] + sorts.filter { $0.field != field })
   }
 
   func removeSort(by field: FieldKey) {
@@ -114,10 +115,7 @@ struct LayoutActions {
     model.configure { writes in try await writes.setSorts(view.sorts.filter { $0.field != field }, of: view.id) }
   }
 
-  func group(by field: FieldKey?) {
-    guard let view = model.view else { return }
-    model.configure { writes in try await writes.setGrouping(field.map { GroupingRule($0) }, of: view.id) }
-  }
+  func group(by field: FieldKey?) { model.setGrouping(by: field) }
 
   func hide(_ field: FieldKey) {
     guard let view = model.view else { return }
@@ -142,6 +140,12 @@ struct LayoutActions {
   func editOptions(_ change: @escaping @Sendable (inout ViewOptions) -> Void) {
     guard let view = model.view else { return }
     model.configure { writes in try await writes.editOptions(of: view.id, change) }
+  }
+
+  /// Keeps the stretch of time that was chosen to look at. One that a newer version saved stays, since looking replaces nothing; the view's options do.
+  func keepScale(_ scale: TimelineScale) {
+    guard !model.isLocked, model.view?.options.hasUnknownTimelineScale == false else { return }
+    editOptions { $0.timelineScale = scale }
   }
 
   func setGroups(_ groups: [RowGroup.Key], hidden: Bool) {
@@ -195,26 +199,34 @@ struct LayoutActions {
 
   /// Gives rows a new first day, all in one step for Undo. Each keeps its times and its length.
   func move(_ moves: [RowMove], _ snapshot: DatabaseSnapshot) {
-    let days = Dictionary(moves.map { ($0.row, $0.day) }) { first, _ in first }
     let (field, end) = (snapshot.dateField, snapshot.endField)
+    let rows = Set(model.writable(moves.map(\.row), [field, end]))
+    let days = Dictionary(moves.filter { rows.contains($0.row) }.map { ($0.row, $0.day) }) { first, _ in first }
+    guard !days.isEmpty else { return }
     changeDates { writes in try await writes.moveRows(days, of: field, endField: end) }
   }
 
   func setDays(_ days: [(row: PageID, days: ClosedRange<CivilDate>)], _ snapshot: DatabaseSnapshot) {
-    let days = Dictionary(days.map { ($0.row, $0.days) }) { first, _ in first }
     let (field, end) = (snapshot.dateField, snapshot.endField)
+    let rows = Set(model.writable(days.map(\.row), [field, end]))
+    let days = Dictionary(days.filter { rows.contains($0.row) }.map { ($0.row, $0.days) }) { first, _ in first }
+    guard !days.isEmpty else { return }
     changeDates { writes in try await writes.setDays(days, of: field, endField: end) }
   }
 
   /// One step on from where the rows stand when it is written, which a key that is held asks for faster than the rows load again.
   func shift(_ rows: [PageID], _ part: DatedRow.Part, by days: Int, _ snapshot: DatabaseSnapshot) {
     let (field, end) = (snapshot.dateField, snapshot.endField)
+    let rows = model.writable(rows, [field, end])
+    guard !rows.isEmpty else { return }
     changeDates { writes in try await writes.shiftRows(rows, part, by: days, of: field, endField: end) }
   }
 
   /// Takes the days off rows, which then wait among those without a date. An end that stayed behind would stretch a row as soon as it gets a day again.
   func removeDates(of rows: [PageID], _ snapshot: DatabaseSnapshot) {
     let fields = [snapshot.dateField, snapshot.endField].compactMap(\.self).filter { snapshot.field($0)?.isEditable == true }
+    let rows = model.writable(rows, fields)
+    guard !rows.isEmpty else { return }
     changeDates { writes in try await writes.set(rows.flatMap { row in fields.map { CellEdit(row, $0, nil) } }) }
   }
 

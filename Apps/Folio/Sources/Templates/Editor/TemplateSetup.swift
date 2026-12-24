@@ -13,11 +13,14 @@ struct TemplateSetup: View {
     let template = shown.template
     Form {
       TemplateDetailsSection(model: model, template: template)
-      if !shown.detail.inspection.isClean { TemplateWarnings(inspection: shown.detail.inspection) { question = QuestionDraft(answering: $0, besides: model.questions(template)) } }
+      if template.variant.known == nil { Section { NewerNote(consequence: Text("Until then no page can be made from it.", tableName: "Templates")) } }
+      if !shown.detail.inspection.isClean || !shown.detail.inspection.sectionsWithUnknownCondition.isEmpty {
+        TemplateWarnings(inspection: shown.detail.inspection) { question = QuestionDraft(answering: $0, besides: model.questions(template)) }
+      }
       if template.variant == .page { TemplateOfferSection(model: model, shown: shown) }
       TemplateQuestionsSection(model: model, template: template) { question = $0 }
       TemplateConditionsSection(shown: shown, today: model.today) { section = $0 }
-      if template.variant == .block { TemplateUsesSection(model: model) } else { TemplateRepeatSection(model: model, shown: shown) }
+      if template.variant == .block { TemplateUsesSection(model: model) } else if template.variant.known != nil { TemplateRepeatSection(model: model, shown: shown) }
       TemplateVariablesSection(form: template.form, context: model.context) { model.copy($0) }
     }
     .formStyle(.grouped)
@@ -111,13 +114,14 @@ private struct TemplateDetailsSection: View {
     Button {
       isChoosingIcon = true
     } label: {
-      PageIconView(icon: template.icon, variant: template.variant.known?.pageVariant ?? .page, side: Spacing.space6)
+      PageIconView(icon: template.icon, variant: template.variant.known?.pageVariant ?? .page, side: Spacing.space6, isNewer: template.hasUnknownIcon)
         .frame(width: IconButton.side, height: IconButton.side)
         .background(ShadowColor.bgHover, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
     }
     .buttonStyle(.plain)
     .help(Text("Change the icon", tableName: "Templates"))
     .accessibilityLabel(Text("Icon", tableName: "Templates"))
+    .accessibilityValue(template.hasUnknownIcon ? Text(NewerVersion.name) : Text(verbatim: ""))
     .accessibilityHint(Text("Opens the icon picker", tableName: "Templates"))
     .accessibilityIdentifier(TemplatesAccessibilityID.setupIcon)
     .popover(isPresented: $isChoosingIcon) {
@@ -127,7 +131,7 @@ private struct TemplateDetailsSection: View {
         } set: { icon in
           model.setIcon(icon)
           isChoosingIcon = false
-        }
+        }, isNewer: template.hasUnknownIcon
       )
       .templateIconPicker()
     }
@@ -166,6 +170,9 @@ private struct TemplateWarnings: View {
       }
       if !inspection.sectionsWithoutCondition.isEmpty {
         warning(Text("\(inspection.sectionsWithoutCondition.count) sections have no condition and always show.", tableName: "Templates"))
+      }
+      if !inspection.sectionsWithUnknownCondition.isEmpty {
+        NewerNote(consequence: Text("\(inspection.sectionsWithUnknownCondition.count) sections have such a condition and always show here.", tableName: "Templates"))
       }
       ForEach(inspection.unusedQuestions, id: \.self) { key in
         warning(Text("The answer to \(VariableText.variable(key)) is not used anywhere.", tableName: "Templates"), isNote: true)

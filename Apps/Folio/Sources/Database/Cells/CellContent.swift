@@ -26,6 +26,7 @@ nonisolated enum CellContent: Equatable {
     }
     switch value {
     case .empty: self = form.type == .checkbox ? .check(false) : .nothing
+    case .unsupported: self = .unsupported
     case .error(let code): self = .problem(code)
     case .flag(let flag): self = .check(flag)
     case .number(let number): self = .number(number)
