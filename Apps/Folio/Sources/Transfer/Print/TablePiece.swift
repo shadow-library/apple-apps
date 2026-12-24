@@ -4,6 +4,8 @@ import ShadowDesignSystem
 /// Where the columns of a table stand and what is drawn between them.
 nonisolated struct PrintGrid: Sendable {
   struct Column: Sendable {
+    /// Which of the table's columns it is.
+    var index = 0
     let x: CGFloat
     let width: CGFloat
   }

@@ -82,6 +82,24 @@ struct PrintLayoutTests {
     #expect((1...80).allSatisfy { index in lines.filter { $0 == "Row \(index)" }.count == 1 })
   }
 
+  @Test("should go on below with the columns a sheet has no room for, and name the rows again")
+  func shouldPrintWideTables() async throws {
+    let names = (1...24).map { "Column \($0)" }
+    let rows = (1...6).map { row in "| Row \(row) | " + (2...24).map { "words \(row) of \($0)" }.joined(separator: " | ") + " |" }
+    let markdown = (["| " + names.joined(separator: " | ") + " |", "|" + String(repeating: " --- |", count: 24)] + rows).joined(separator: "\n")
+    let sheets = try layout(try await document(markdown)).sheets
+    let paragraphs = sheets.joined().compactMap { mark in if case .line(let paragraph, let line) = mark.shape, line.range.lowerBound == 0 { paragraph.text } else { nil } }
+    let bands = paragraphs.filter { $0 == "Column 1" }.count
+    #expect(bands > 1)
+    #expect(names.dropFirst().allSatisfy { name in paragraphs.filter { $0 == name }.count >= 1 })
+    #expect((1...6).allSatisfy { row in (2...24).allSatisfy { column in paragraphs.filter { $0 == "words \(row) of \(column)" }.count == 1 } })
+    #expect((1...6).allSatisfy { row in paragraphs.filter { $0 == "Row \(row)" }.count >= 2 })
+    // No line is narrower than a few letters, which one letter below the other would be.
+    let widths = sheets.joined().compactMap { mark in if case .line(let paragraph, let line) = mark.shape, paragraph.text.hasPrefix("words") { line.range.count } else { nil } }
+    #expect(widths.allSatisfy { $0 >= 2 } && widths.max() ?? 0 >= 5)
+    #expect(sheets.joined().allSatisfy { $0.frame.minX >= -0.1 && $0.frame.maxX <= 400.1 })
+  }
+
   @Test("should keep a picture whole, no larger than a sheet, and where it stands")
   func shouldPlacePictures() async throws {
     let bench = try TransferBench()
@@ -135,5 +153,15 @@ struct PrintLayoutTests {
     #expect(PrintColumnWidths.fitting([], isOpen: [], in: 100).isEmpty)
     #expect(PrintColumnWidths.scale([500, 500], enough: 60, in: 300) == 1)
     #expect(PrintColumnWidths.scale(Array(repeating: 100, count: 10), enough: 60, in: 300) == 0.68)
+  }
+
+  @Test("should put no more columns beside one another than can be read")
+  func shouldPartColumns() {
+    #expect(PrintColumnWidths.bands([500, 500], enough: 60, in: 50) == [[0, 1]])
+    #expect(PrintColumnWidths.bands(Array(repeating: 100, count: 7), enough: 60, in: 300) == [Array(0..<7)])
+    #expect(PrintColumnWidths.bands(Array(repeating: 20, count: 20), enough: 60, in: 300) == [Array(0..<20)])
+    #expect(PrintColumnWidths.bands(Array(repeating: 100, count: 10), enough: 60, in: 300) == [Array(0..<7), [0, 7, 8, 9]])
+    #expect(PrintColumnWidths.bands([100, 100, 100], enough: 60, in: 10) == [[0, 1], [0, 2]])
+    #expect(PrintColumnWidths.bands([], enough: 60, in: 300) == [[]])
   }
 }
