@@ -6,6 +6,14 @@ import SwiftUI
 struct SectionDraft: Identifiable {
   let id = UUID()
   let section: TemplateSection?
+
+  var start: StoredDraft<TemplateCondition> { StoredDraft(section?.condition, isNewer: section?.isUnreadable == true) }
+
+  /// Taking a condition away is a change too, except of a section that has none this version could show.
+  func canSave(_ condition: StoredDraft<TemplateCondition>, _ fields: [FormField]) -> Bool {
+    guard let chosen = condition.value else { return section?.condition != nil }
+    return chosen != section?.condition && !ConditionWords.isUnfinished(chosen, fields: fields)
+  }
 }
 
 /// The sections that stay only when their condition is met.
@@ -56,7 +64,7 @@ struct TemplateConditionsSection: View {
   }
 
   private func sentence(_ section: TemplateSection) -> String {
-    if section.isUnreadable { return String(localized: "A condition from a newer version", table: "Templates") }
+    if section.isUnreadable { return String(localized: NewerVersion.name) }
     return ConditionWords.sentence(section.condition, fields: shown.template.form, today: today)
   }
 }
@@ -68,7 +76,7 @@ struct SectionSheet: View {
   let onSave: (TemplateCondition?) -> Void
   let onShow: (TemplateSection) -> Void
   let onRemove: (TemplateSection) -> Void
-  @State private var condition: TemplateCondition?
+  @State private var condition: StoredDraft<TemplateCondition>
   @State private var isRemoving = false
   @Environment(\.dismiss) private var dismiss
 
@@ -81,28 +89,16 @@ struct SectionSheet: View {
     self.onSave = onSave
     self.onShow = onShow
     self.onRemove = onRemove
-    _condition = State(initialValue: draft.section?.condition)
+    _condition = State(initialValue: draft.start)
   }
 
   private var isNew: Bool { draft.section == nil }
-  private var isUnreadable: Bool { draft.section?.isUnreadable == true }
-  private var canSave: Bool {
-    guard let condition else { return !isNew && draft.section?.condition != nil }
-    return condition != draft.section?.condition && !ConditionWords.isUnfinished(condition, fields: fields)
-  }
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
-        if isUnreadable {
-          ShadowCallout(
-            Text("A newer version of Shadow Folio wrote this condition", tableName: "Templates"),
-            message: Text("Until you update the app, the section always shows here.", tableName: "Templates"), identifier: TemplatesAccessibilityID.sectionUnreadable
-          ) {
-            EmptyView()
-          }
-        } else {
-          ConditionEditor(condition: $condition, fields: fields)
+        StoredConditionEditor(condition: $condition, fields: fields)
+        if !condition.isNewer {
           Text("The section stays in the page when this is so. Otherwise it goes, with everything in it.", tableName: "Templates")
             .shadowFont(.footnote)
             .foregroundStyle(ShadowColor.textSecondary)
@@ -119,10 +115,10 @@ struct SectionSheet: View {
       isNew ? Text("New Section", tableName: "Templates") : Text("Section", tableName: "Templates"), contentInsets: .none,
       cancel: ShadowSheetCancel(Text("Cancel", tableName: "Templates"), identifier: TemplatesAccessibilityID.sectionCancel) { dismiss() },
       confirm: ShadowSheetConfirm(
-        isNew ? Text("Add", tableName: "Templates") : Text("Save", tableName: "Templates"), isDisabled: !canSave,
+        isNew ? Text("Add", tableName: "Templates") : Text("Save", tableName: "Templates"), isDisabled: !draft.canSave(condition, fields),
         identifier: TemplatesAccessibilityID.sectionSave
       ) {
-        onSave(condition)
+        onSave(condition.value)
         dismiss()
       }
     )

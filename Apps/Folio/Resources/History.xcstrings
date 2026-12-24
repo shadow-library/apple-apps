@@ -281,16 +281,6 @@
         }
       }
     },
-    "Block": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Block"
-          }
-        }
-      }
-    },
     "Blocks": {
       "localizations": {
         "en": {

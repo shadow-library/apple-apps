@@ -74,6 +74,17 @@ extension DatabaseModel {
     return snapshot.rows.map(\.id).filter(rows.contains)
   }
 
+  /// Those of the rows whose values a click, a key or a drag may write. One that only a newer version can read is replaced in its editor alone, which asks first, so its
+  /// row is left out and the window says why.
+  func writable(_ rows: [PageID], _ fields: [FieldKey?]) -> [PageID] {
+    let (asked, fields) = (Set(rows), fields.compactMap(\.self))
+    let held = snapshot?.rows.filter { row in asked.contains(row.id) && fields.contains { row[$0] == .unsupported } } ?? []
+    guard !held.isEmpty else { return rows }
+    window.say(NewerVersion.note, systemImage: NewerVersion.symbol)
+    let left = asked.subtracting(held.map(\.id))
+    return rows.filter(left.contains)
+  }
+
   /// Everything on screen: not the rows under “Show More”, nor those in a hidden group.
   func selectAll() {
     guard let snapshot = snapshot.map(shown) else { return }
@@ -95,7 +106,9 @@ extension DatabaseModel {
     window.perform(DatabaseErrors.headline) { [changes, window] in
       let pasted = try await changes.writes.paste(cells, into: target, locale: locale)
       changes.register(pasted.patch, named: LocalizedStringResource("Paste", table: "Database"))
-      if !pasted.skipped.isEmpty {
+      if !pasted.kept.isEmpty {
+        window.say(NewerVersion.note, systemImage: NewerVersion.symbol)
+      } else if !pasted.skipped.isEmpty {
         window.say(
           LocalizedStringResource("\(pasted.skipped.count) values didn’t fit and were left out", table: "Database"), systemImage: "exclamationmark.triangle", intent: .warning)
       }
@@ -113,4 +126,16 @@ extension DatabaseModel {
   func showMore() { rowLimit = (rowLimit ?? 0) + Self.moreRows }
 
   private static var moreRows: Int { 25 }
+}
+
+nonisolated extension DatabaseSnapshot {
+  /// What rows share, for an editor of all of them to start from; rows that differ start from nothing. One value of a newer version speaks for all, since the editor
+  /// would write over it too.
+  func common(_ field: FieldKey, _ rows: [PageID]) -> ComputedValue {
+    let chosen = Set(rows)
+    let values = self.rows.lazy.filter { chosen.contains($0.id) }.map { $0[field] }
+    if values.contains(.unsupported) { return .unsupported }
+    guard let first = values.first, values.allSatisfy({ $0 == first }) else { return .empty }
+    return first
+  }
 }

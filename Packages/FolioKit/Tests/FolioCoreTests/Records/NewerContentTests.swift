@@ -164,17 +164,19 @@ struct NewerContentTests {
     let desk = try TestDesk()
     let section = Block(.conditional)
     let template = try await desk.addTemplate("Trip", title: "{{where}}", [BlockBranch(section, [BlockBranch(Block(.paragraph, "Pack {{what}}"))])])
-    let form: JSONValue = [["key": "where", "label": "Where?", "type": "place", "near": "home"], ["key": "what", "label": "What?", "type": "text"]]
+    let place: JSONValue = ["key": "where", "label": "Where?", "type": "place", "near": "home"]
+    let form: JSONValue = [place, ["key": "what", "label": "What?", "type": "text"], ["key": "who", "label": "Who?", "type": "text"]]
     let rule: JSONValue = ["frequency": "every_full_moon", "interval": 1, "start": "2026-03-01", "phase": "full"]
     let condition: JSONValue = ["key": "where", "is": "near", "value": "home"]
     try await Self.write(["form": form, "recurrence": rule], to: template.id.ref, on: desk)
     try await Self.write(["attributes": ["condition": condition]], to: section.id.ref, on: desk)
 
     let content = try await desk.workspace.read { try TemplateContent.load(template.id, in: $0) }
-    #expect(content.template.form.map(\.unknownType) == ["place", nil] && content.template.form[0].type == .text)
+    #expect(content.template.form.map(\.unknownType) == ["place", nil, nil] && content.template.form[0].type == .text)
     #expect(TemplateForm.problems(in: content.template.form).isEmpty)
     let inspection = TemplateInspector.inspect(content)
     #expect(inspection.sectionsWithUnknownCondition == [section.id] && inspection.sectionsWithoutCondition.isEmpty && inspection.isClean)
+    #expect(inspection.unusedQuestions.isEmpty, "the condition it cannot read may ask who")
     let made = try await desk.runner.create(template.id, answers: ["where": .text("Rome"), "what": .text("socks")])
     #expect(try await desk.stored(made)?.title == "Rome")
     #expect(try await desk.texts(of: made).contains("Pack socks"))

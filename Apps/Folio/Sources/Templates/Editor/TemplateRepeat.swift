@@ -13,24 +13,26 @@ struct TemplateRepeatSection: View {
 
   var body: some View {
     let rule = model.recurrence(template)
+    let isNewer = rule?.unknownFrequency != nil
     Section {
-      Picker(selection: Binding(get: { rule?.frequency }, set: { setFrequency($0, rule) })) {
-        Text("Off", tableName: "Templates").tag(RecurrenceFrequency?.none)
-        ForEach(RecurrenceFrequency.allCases, id: \.self) { frequency in Text(verbatim: frequency.title).tag(RecurrenceFrequency?.some(frequency)) }
+      Picker(selection: Binding(rule?.frequency, isNewer: isNewer) { model.setFrequency($0, of: template) }) {
+        StoredPick<RecurrenceFrequency?>.line(isNewer)
+        Text("Off", tableName: "Templates").tag(StoredPick<RecurrenceFrequency?>.known(nil))
+        ForEach(RecurrenceFrequency.allCases, id: \.self) { frequency in Text(verbatim: frequency.title).tag(StoredPick<RecurrenceFrequency?>.known(frequency)) }
       } label: {
         Text("Make a page", tableName: "Templates")
       }
       .accessibilityIdentifier(TemplatesAccessibilityID.repeatFrequency)
       if let rule {
-        days(rule)
+        if isNewer { NewerNote(consequence: Text("Until then it makes no pages here.", tableName: "Templates")) } else { days(rule) }
         span(rule)
         place
         Toggle(isOn: Binding(get: { rule.isPaused }, set: { change(rule, \.isPaused, $0) })) { Text("Pause for now", tableName: "Templates") }
           .accessibilityIdentifier(TemplatesAccessibilityID.repeatPaused)
-        if let problem = shown.detail.recurrenceProblem {
+        if !isNewer, let problem = shown.detail.recurrenceProblem {
           ShadowValidationMessage(Text(verbatim: TemplateErrors.words(problem)), identifier: TemplatesAccessibilityID.repeatProblem)
         }
-        outlook(rule)
+        if !isNewer { outlook(rule) }
       }
     } header: {
       Text("Repeat", tableName: "Templates").setupHeader()
@@ -138,13 +140,6 @@ struct TemplateRepeatSection: View {
     var rule = rule
     rule[keyPath: part] = value
     model.setRecurrence(rule)
-  }
-
-  private func setFrequency(_ frequency: RecurrenceFrequency?, _ rule: RecurrenceRule?) {
-    guard frequency != rule?.frequency else { return }
-    guard let frequency else { return model.setRecurrence(nil) }
-    // The number and the days of one kind mean something else for another.
-    model.setRecurrence(RecurrenceRule(frequency, start: rule?.start ?? model.today, end: rule?.end, isPaused: rule?.isPaused ?? false))
   }
 
   private func setStart(_ start: CivilDate, _ rule: RecurrenceRule) {

@@ -138,6 +138,14 @@ public enum PageCover: Hashable, Sendable, StoredValue {
   }
 }
 
+extension Kept<PageCover> {
+  /// Another part of the same picture, with whatever else a newer build says of the cover.
+  public func placed(at offset: Int) -> Kept {
+    guard case .image(let file, _) = value, let members = stored?.objectValue else { return self }
+    return Kept(stored: .object(members.merging(PageCover.image(file, offset: offset).stored.objectValue ?? [:]) { $1 }))
+  }
+}
+
 public enum PageFont: String, CaseIterable, Hashable, Sendable {
   case sans
   case serif
@@ -153,6 +161,9 @@ public struct PageLayout: StoredObject {
     get { choice("font", .sans) }
     set { setChoice("font", newValue, default: .sans) }
   }
+
+  /// Whether the font is one only a newer build knows, where `font` is the plain one.
+  public var hasUnknownFont: Bool { isUnread("font", choosing: PageFont.self) }
 
   public var isFullWidth: Bool {
     get { flag("full_width") }
@@ -178,8 +189,9 @@ public struct PageRecord: IdentifiedFolioRecord {
   public internal(set) var createdAt: Int64
   public var editedAt: Int64
   public var title: String
-  var keptIcon: Kept<PageIcon>
-  var keptCover: Kept<PageCover>
+  /// With what this build cannot read of it, for whoever has to put it back.
+  public internal(set) var keptIcon: Kept<PageIcon>
+  public internal(set) var keptCover: Kept<PageCover>
   public var place: PagePlace
   public var summary: String
   /// Its place among the favourites; nil when it is none.

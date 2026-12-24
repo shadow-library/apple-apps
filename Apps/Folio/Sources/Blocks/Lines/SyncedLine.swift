@@ -86,7 +86,7 @@ struct ConditionLine: View {
       Button {
         context.surface.sheet = .condition(block.id)
       } label: {
-        ConditionLabel(condition: block.block.attributes.condition, fields: context.surface.template?.form ?? [])
+        ConditionLabel(condition: block.block.attributes.conditionDraft, fields: context.surface.template?.form ?? [])
       }
       .buttonStyle(.plain)
       .disabled(!context.isEditable || context.surface.template == nil)
@@ -111,14 +111,14 @@ struct ConditionLine: View {
 }
 
 struct ConditionLabel: View {
-  let condition: TemplateCondition?
+  let condition: StoredDraft<TemplateCondition>
   let fields: [FormField]
 
   var body: some View {
     Label {
-      Text(verbatim: SectionRule.sentence(condition, fields: fields))
+      Text(verbatim: condition.isNewer ? String(localized: NewerVersion.name) : SectionRule.sentence(condition.value, fields: fields))
     } icon: {
-      Image(systemName: "arrow.triangle.branch")
+      Image(systemName: condition.isNewer ? NewerVersion.symbol : "arrow.triangle.branch")
     }
     .shadowFont(.footnote)
     .foregroundStyle(ShadowColor.textSecondary)

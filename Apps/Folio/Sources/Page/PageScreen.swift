@@ -120,8 +120,7 @@ private struct LoadedPage: View {
     case .database: PageDatabaseView(model: model, contents: contents)
     case nil:
       ShadowContentUnavailable(
-        Text("This page needs a newer version", tableName: "Page"), systemImage: "arrow.up.circle",
-        message: Text("“\(PageTitle.shown(header.page.title))” was made with a newer version of Shadow Folio. Update this device to open it.", tableName: "Page"),
+        Text(NewerVersion.name), systemImage: NewerVersion.symbol, message: Text(NewerVersion.note),
         identifier: PageAccessibilityID.newer)
     }
   }

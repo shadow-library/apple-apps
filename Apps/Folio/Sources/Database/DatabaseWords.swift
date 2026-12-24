@@ -15,7 +15,15 @@ nonisolated enum DatabaseWords {
     }
   }
 
-  static func name(of view: ViewRecord) -> String { view.name.isEmpty ? String(localized: name(of: view.layout.known ?? .table)) : view.name }
+  /// The field a setting names, which may be gone or one only a newer version has.
+  static func name(of key: FieldKey, in snapshot: DatabaseSnapshot) -> String {
+    if key.isUnknown { return String(localized: NewerVersion.name) }
+    return snapshot.field(key).map(name) ?? String(localized: "Deleted property", table: "Database")
+  }
+
+  static func name(of view: ViewRecord) -> String { view.name.isEmpty ? String(localized: name(of: view.layout)) : view.name }
+  static func name(of layout: StoredChoice<ViewLayout>) -> LocalizedStringResource { layout.known.map(name) ?? NewerVersion.name }
+  static func symbol(of layout: StoredChoice<ViewLayout>) -> String { layout.known.map(symbol) ?? NewerVersion.symbol }
 
   static func title(of page: PageLabel?) -> String {
     guard let title = page?.title, !title.isEmpty else { return String(localized: "Untitled", table: "Database") }
@@ -111,7 +119,7 @@ nonisolated enum DatabaseWords {
     switch form {
     case .title: "textformat"
     case .tags: "tag"
-    case .unsupported: "questionmark.square.dashed"
+    case .unsupported: NewerVersion.symbol
     case .type(let type): symbol(of: type)
     }
   }
@@ -254,7 +262,7 @@ nonisolated enum FilterWords {
   /// One condition as a short sentence, such as “Status is Done”.
   static func sentence(_ condition: FilterCondition, in snapshot: DatabaseSnapshot, today: CivilDate) -> String {
     let field = snapshot.field(condition.field)
-    let name = field.map(DatabaseWords.name) ?? String(localized: "Deleted property", table: "Database")
+    let name = DatabaseWords.name(of: condition.field, in: snapshot)
     let comparison = String(localized: Self.name(of: condition.comparison, for: field?.shape ?? .unknown))
     guard condition.comparison.operandKind(for: field?.shape ?? .unknown) != .none else { return "\(name) \(comparison)" }
     return "\(name) \(comparison) \(operand(of: condition, field: field, snapshot: snapshot, today: today) ?? "…")"
@@ -266,7 +274,7 @@ nonisolated enum ValueErrorWords {
   static func message(for code: String) -> LocalizedStringResource {
     switch code {
     case "folio.value.broken_rollup": LocalizedStringResource("The relation or property this looks up is gone", table: "Database")
-    case "folio.value.unsupported": LocalizedStringResource("Made by a newer version of the app", table: "Database")
+    case "folio.value.unsupported": NewerVersion.name
     default: FormulaFault(rawValue: code).map { FormulaWords.short($0) } ?? LocalizedStringResource("This value can’t be worked out", table: "Database")
     }
   }

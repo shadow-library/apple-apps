@@ -10,33 +10,39 @@ struct OptionsPage: View {
 
   var body: some View {
     let view = model.view ?? snapshot.view
+    let newer = NewerParts(of: view)
     Form {
+      if !newer.parts.isEmpty { Section { NewerNote(consequence: Text("Until then the view works without it.", tableName: "Database")) } }
       Section {
         PanelNameField(
-          title: Text(DatabaseWords.name(of: snapshot.layout)), name: view.name, identifier: DatabaseAccessibilityID.viewName, allowsEmpty: true
+          title: Text(DatabaseWords.name(of: view.layout)), name: view.name, identifier: DatabaseAccessibilityID.viewName, allowsEmpty: true
         ) { name in model.configure { writes in try await writes.renameView(view.id, to: name) } }
         PanelLink(
-          title: Text("Layout", tableName: "Database"), value: Text(DatabaseWords.name(of: snapshot.layout)), symbol: DatabaseWords.symbol(of: snapshot.layout),
+          title: Text("Layout", tableName: "Database"), value: newer.value(.layout, or: Text(DatabaseWords.name(of: view.layout))), symbol: DatabaseWords.symbol(of: view.layout),
           identifier: DatabaseAccessibilityID.optionsLayout
         ) { path.push(.layout) }
-        PanelLink(title: Text("Icon", tableName: "Database"), symbol: "face.smiling", identifier: DatabaseAccessibilityID.optionsIcon) { path.push(.icon) }
+        PanelLink(
+          title: Text("Icon", tableName: "Database"), value: newer.value(.icon, or: nil), symbol: "face.smiling", identifier: DatabaseAccessibilityID.optionsIcon
+        ) { path.push(.icon) }
       }
       .disabled(model.isLocked)
       Section {
         PanelLink(
-          title: Text("Properties", tableName: "Database"), value: Text("\(snapshot.columns.count) shown", tableName: "Database"), symbol: "list.bullet.rectangle",
-          identifier: DatabaseAccessibilityID.optionsProperties
+          title: Text("Properties", tableName: "Database"), value: newer.value(.properties, or: Text("\(snapshot.columns.count) shown", tableName: "Database")),
+          symbol: "list.bullet.rectangle", identifier: DatabaseAccessibilityID.optionsProperties
         ) { path.push(.properties) }
         PanelLink(
-          title: Text("Filters", tableName: "Database"), value: count(view.filter?.conditions.count ?? 0), symbol: "line.3.horizontal.decrease",
+          title: Text("Filters", tableName: "Database"), value: newer.value(.filters, or: count(view.filter?.conditions.count ?? 0)), symbol: "line.3.horizontal.decrease",
           identifier: DatabaseAccessibilityID.optionsFilter
         ) { path.push(.filter) }
         PanelLink(
-          title: Text("Sort", tableName: "Database"), value: count(view.sorts.count), symbol: "arrow.up.arrow.down", identifier: DatabaseAccessibilityID.optionsSort
+          title: Text("Sort", tableName: "Database"), value: newer.value(.sorts, or: count(view.sorts.count)), symbol: "arrow.up.arrow.down",
+          identifier: DatabaseAccessibilityID.optionsSort
         ) { path.push(.sort) }
         if snapshot.layout.groupsRows {
           PanelLink(
-            title: Text("Groups", tableName: "Database"), value: snapshot.grouping.flatMap { snapshot.field($0.field) }.map { Text(verbatim: DatabaseWords.name(of: $0)) },
+            title: Text("Groups", tableName: "Database"),
+            value: newer.value(.groups, or: snapshot.grouping.flatMap { snapshot.field($0.field) }.map { Text(verbatim: DatabaseWords.name(of: $0)) }),
             symbol: "rectangle.3.group", identifier: DatabaseAccessibilityID.optionsGroup
           ) { path.push(.group) }
         }
@@ -74,9 +80,11 @@ struct OptionsPage: View {
   private func count(_ number: Int) -> Text? { number == 0 ? nil : Text(verbatim: number.formatted()) }
 }
 
-extension ViewLayout {
+nonisolated extension ViewLayout {
   /// A calendar places rows by their day and nothing else.
   var groupsRows: Bool { self != .calendar }
+  /// Whether each column has a place for what its values add up to.
+  var calculates: Bool { self == .table || self == .board }
 }
 
 /// The views as a list, for a window too narrow for tabs, and to put them in order.
@@ -143,7 +151,10 @@ struct ViewIcon: View {
     if let icon = view.options.icon {
       PageIconView(icon: icon, variant: .database, side: Spacing.space4)
     } else {
-      Image(systemName: DatabaseWords.symbol(of: view.layout.known ?? .table)).imageScale(.small).frame(width: Spacing.space4).accessibilityHidden(true)
+      Image(systemName: view.options.hasUnknownIcon ? NewerVersion.symbol : DatabaseWords.symbol(of: view.layout))
+        .imageScale(.small)
+        .frame(width: Spacing.space4)
+        .accessibilityHidden(true)
     }
   }
 }
@@ -154,7 +165,8 @@ struct ViewIconPage: View {
   let snapshot: DatabaseSnapshot
 
   var body: some View {
-    IconPicker(selection: Binding(get: { (model.view ?? snapshot.view).options.icon }, set: { icon in model.editOptions { $0.icon = icon } }))
+    let options = (model.view ?? snapshot.view).options
+    IconPicker(selection: Binding(get: { options.icon }, set: { icon in model.editOptions { $0.icon = icon } }), isNewer: options.hasUnknownIcon)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .disabled(model.isLocked)
   }
@@ -227,13 +239,13 @@ struct LayoutPage: View {
   let snapshot: DatabaseSnapshot
 
   var body: some View {
-    let options = (model.view ?? snapshot.view).options
+    let view = model.view ?? snapshot.view
+    let options = view.options
     Form {
       Section {
-        LayoutPicker(selection: snapshot.layout) { layout in
-          guard let view = model.view?.id else { return }
-          model.configure { writes in try await writes.setLayout(layout, of: view) }
-        }
+        LayoutPicker(selection: view.layout.known) { layout in model.setLayout(layout) }
+      } footer: {
+        if view.layout.known == nil { NewerNote(consequence: Text("Until then this view shows as a table.", tableName: "Database")) }
       }
       Section {
         switch snapshot.layout {
@@ -244,15 +256,17 @@ struct LayoutPage: View {
           if options.preview != .none { fits(options) }
           wraps(options)
         case .calendar:
-          date(Text("Date", tableName: "Database"), DatabaseAccessibilityID.layoutDate, snapshot.dateField) { options, field in options.dateField = field }
+          date(Text("Date", tableName: "Database"), options)
           weekStart
         case .timeline:
-          date(Text("Start", tableName: "Database"), DatabaseAccessibilityID.layoutDate, snapshot.dateField) { options, field in options.dateField = field }
-          end
+          date(Text("Start", tableName: "Database"), options)
+          end(options)
           scale(options)
           sharesLanes(options)
           weekStart
         }
+      } footer: {
+        if NewerParts.settings(of: options, in: snapshot.layout) { NewerNote() }
       }
     }
     .panelForm()
@@ -281,8 +295,9 @@ struct LayoutPage: View {
   }
 
   private func size(_ options: ViewOptions) -> some View {
-    Picker(selection: Binding(get: { options.cardSize }, set: { size in model.editOptions { $0.cardSize = size } })) {
-      ForEach(CardSize.allCases, id: \.self) { Text(DatabaseWords.name(of: $0)).tag($0) }
+    Picker(selection: Binding(options.cardSize, isNewer: options.hasUnknownCardSize) { size in model.editOptions { $0.cardSize = size } }) {
+      StoredPick<CardSize>.line(options.hasUnknownCardSize)
+      ForEach(CardSize.allCases, id: \.self) { Text(DatabaseWords.name(of: $0)).tag(StoredPick.known($0)) }
     } label: {
       Text("Card Size", tableName: "Database")
     }
@@ -294,12 +309,15 @@ struct LayoutPage: View {
       guard case .property(let id) = field.key, field.form.type == .files else { return nil }
       return (id, DatabaseWords.name(of: field))
     }
-    return Picker(selection: Binding(get: { options.preview }, set: { preview in model.editOptions { $0.preview = preview } })) {
-      Text("None", tableName: "Database").tag(CardPreview.none)
-      Text("Page Cover", tableName: "Database").tag(CardPreview.cover)
-      Text("Page Content", tableName: "Database").tag(CardPreview.content)
-      ForEach(files, id: \.0) { id, name in Text(verbatim: name).tag(CardPreview.files(id)) }
-      if case .files(let gone) = options.preview, !files.contains(where: { $0.0 == gone }) { Text("Deleted property", tableName: "Database").tag(options.preview) }
+    return Picker(selection: Binding(options.preview, isNewer: options.hasUnknownPreview) { preview in model.editOptions { $0.preview = preview } }) {
+      StoredPick<CardPreview>.line(options.hasUnknownPreview)
+      Text("None", tableName: "Database").tag(StoredPick.known(CardPreview.none))
+      Text("Page Cover", tableName: "Database").tag(StoredPick.known(CardPreview.cover))
+      Text("Page Content", tableName: "Database").tag(StoredPick.known(CardPreview.content))
+      ForEach(files, id: \.0) { id, name in Text(verbatim: name).tag(StoredPick.known(CardPreview.files(id))) }
+      if case .files(let gone) = options.preview, !files.contains(where: { $0.0 == gone }) {
+        Text("Deleted property", tableName: "Database").tag(StoredPick.known(options.preview))
+      }
     } label: {
       Text("Card Picture", tableName: "Database")
     }
@@ -308,21 +326,25 @@ struct LayoutPage: View {
 
   private var dates: [DatabaseField] { snapshot.fields.filter { $0.shape == .date } }
 
-  private func date(_ title: Text, _ identifier: String, _ chosen: FieldKey, _ set: @escaping @Sendable (inout ViewOptions, FieldKey) -> Void) -> some View {
-    Picker(selection: Binding(get: { chosen }, set: { field in model.editOptions { set(&$0, field) } })) {
-      ForEach(dates) { Text(verbatim: DatabaseWords.name(of: $0)).tag($0.key) }
-      if !dates.contains(where: { $0.key == chosen }) { Text("Deleted property", tableName: "Database").tag(chosen) }
+  private func date(_ title: Text, _ options: ViewOptions) -> some View {
+    let (chosen, isNewer) = (snapshot.dateField, options.dateField?.isUnknown == true)
+    return Picker(selection: Binding(chosen, isNewer: isNewer) { field in model.editOptions { $0.dateField = field } }) {
+      StoredPick<FieldKey>.line(isNewer)
+      ForEach(dates) { Text(verbatim: DatabaseWords.name(of: $0)).tag(StoredPick.known($0.key)) }
+      if !dates.contains(where: { $0.key == chosen }) { Text("Deleted property", tableName: "Database").tag(StoredPick.known(chosen)) }
     } label: {
       title
     }
-    .accessibilityIdentifier(identifier)
+    .accessibilityIdentifier(DatabaseAccessibilityID.layoutDate)
   }
 
   /// Without a property of its own a bar ends where its date's range does.
-  private var end: some View {
-    Picker(selection: Binding(get: { snapshot.endField }, set: { field in model.editOptions { $0.endField = field } })) {
-      Text("End of the Range", tableName: "Database").tag(FieldKey?.none)
-      ForEach(dates.filter { $0.key != snapshot.dateField }) { Text(verbatim: DatabaseWords.name(of: $0)).tag(FieldKey?.some($0.key)) }
+  private func end(_ options: ViewOptions) -> some View {
+    let isNewer = options.endField?.isUnknown == true
+    return Picker(selection: Binding(snapshot.endField, isNewer: isNewer) { field in model.editOptions { $0.endField = field } }) {
+      StoredPick<FieldKey?>.line(isNewer)
+      Text("End of the Range", tableName: "Database").tag(StoredPick<FieldKey?>.known(nil))
+      ForEach(dates.filter { $0.key != snapshot.dateField }) { Text(verbatim: DatabaseWords.name(of: $0)).tag(StoredPick<FieldKey?>.known($0.key)) }
     } label: {
       Text("End", tableName: "Database")
     }
@@ -330,8 +352,9 @@ struct LayoutPage: View {
   }
 
   private func scale(_ options: ViewOptions) -> some View {
-    Picker(selection: Binding(get: { options.timelineScale }, set: { scale in model.editOptions { $0.timelineScale = scale } })) {
-      ForEach(TimelineScale.allCases, id: \.self) { Text(DatabaseWords.name(of: $0)).tag($0) }
+    Picker(selection: Binding(options.timelineScale, isNewer: options.hasUnknownTimelineScale) { scale in model.editOptions { $0.timelineScale = scale } }) {
+      StoredPick<TimelineScale>.line(options.hasUnknownTimelineScale)
+      ForEach(TimelineScale.allCases, id: \.self) { Text(DatabaseWords.name(of: $0)).tag(StoredPick.known($0)) }
     } label: {
       Text("Scale", tableName: "Database")
     }
@@ -400,6 +423,7 @@ struct SortPage: View {
       }
       .moveDisabled(model.isLocked)
       add(sorts).panelRow()
+      if sorts.contains(where: \.field.isUnknown) { NewerNote().padding(.vertical, Spacing.space2).panelRow() }
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
@@ -410,17 +434,19 @@ struct SortPage: View {
     let field = snapshot.field(sort.field)
     let key = RowKey.make(sort.field.text)
     return HStack(spacing: Spacing.space2) {
-      Text(verbatim: field.map(DatabaseWords.name) ?? String(localized: "Deleted property", table: "Database")).lineLimit(1)
+      Text(verbatim: DatabaseWords.name(of: sort.field, in: snapshot)).lineLimit(1).foregroundStyle(sort.field.isUnknown ? ShadowColor.textSecondary : ShadowColor.textPrimary)
       Spacer(minLength: Spacing.space2)
-      Picker(selection: Binding(get: { sort.isAscending }, set: { set($0, at: index, of: sorts) })) {
-        Text(SortWords.name(ascending: true, for: field)).tag(true)
-        Text(SortWords.name(ascending: false, for: field)).tag(false)
-      } label: {
-        Text("Direction", tableName: "Database")
+      if !sort.field.isUnknown {
+        Picker(selection: Binding(get: { sort.isAscending }, set: { set($0, at: index, of: sorts) })) {
+          Text(SortWords.name(ascending: true, for: field)).tag(true)
+          Text(SortWords.name(ascending: false, for: field)).tag(false)
+        } label: {
+          Text("Direction", tableName: "Database")
+        }
+        .labelsHidden()
+        .fixedSize()
+        .accessibilityIdentifier(DatabaseAccessibilityID.sortDirection(key))
       }
-      .labelsHidden()
-      .fixedSize()
-      .accessibilityIdentifier(DatabaseAccessibilityID.sortDirection(key))
       Menu {
         MoveMenuItems(
           canMoveUp: index > 0, canMoveDown: index < sorts.count - 1, upIdentifier: DatabaseAccessibilityID.sortUp, downIdentifier: DatabaseAccessibilityID.sortDown
@@ -488,15 +514,17 @@ struct GroupPage: View {
   let snapshot: DatabaseSnapshot
 
   var body: some View {
-    let rule = snapshot.grouping
+    let isNewer = (model.view ?? snapshot.view).grouping?.field.isUnknown == true
+    let rule = isNewer ? nil : snapshot.grouping
     let field = rule.flatMap { snapshot.field($0.field) }
     Form {
       Section {
-        Picker(selection: Binding(get: { rule?.field }, set: setField)) {
-          if snapshot.layout != .board || rule == nil { Text("None", tableName: "Database").tag(FieldKey?.none) }
-          ForEach(snapshot.groupFields) { Text(verbatim: DatabaseWords.name(of: $0)).tag(FieldKey?.some($0.key)) }
+        Picker(selection: Binding(rule?.field, isNewer: isNewer) { model.setGrouping(by: $0) }) {
+          StoredPick<FieldKey?>.line(isNewer)
+          if snapshot.layout != .board || snapshot.grouping == nil { Text("None", tableName: "Database").tag(StoredPick<FieldKey?>.known(nil)) }
+          ForEach(snapshot.groupFields) { Text(verbatim: DatabaseWords.name(of: $0)).tag(StoredPick<FieldKey?>.known($0.key)) }
           if let rule, !snapshot.groupFields.contains(where: { $0.key == rule.field }) {
-            Text(verbatim: field.map(DatabaseWords.name) ?? String(localized: "Deleted property", table: "Database")).tag(FieldKey?.some(rule.field))
+            Text(verbatim: DatabaseWords.name(of: rule.field, in: snapshot)).tag(StoredPick<FieldKey?>.known(rule.field))
           }
         } label: {
           Text("Group By", tableName: "Database")
@@ -504,8 +532,9 @@ struct GroupPage: View {
         .accessibilityIdentifier(DatabaseAccessibilityID.groupField)
         if let rule {
           if field?.shape == .date {
-            Picker(selection: Binding(get: { rule.granularity }, set: { granularity in edit(rule) { $0.granularity = granularity } })) {
-              ForEach(DateGranularity.allCases, id: \.self) { Text(DatabaseWords.name(of: $0)).tag($0) }
+            Picker(selection: Binding(rule.granularity, isNewer: rule.hasUnknownGranularity) { granularity in model.editGrouping { $0.setGranularity(granularity) } }) {
+              StoredPick<DateGranularity>.line(rule.hasUnknownGranularity)
+              ForEach(DateGranularity.allCases, id: \.self) { Text(DatabaseWords.name(of: $0)).tag(StoredPick.known($0)) }
             } label: {
               Text("By", tableName: "Database")
             }
@@ -517,14 +546,21 @@ struct GroupPage: View {
             }
             .accessibilityIdentifier(DatabaseAccessibilityID.groupStatusParts)
           }
-          Toggle(isOn: Binding(get: { rule.hidesEmpty }, set: { hides in edit(rule) { $0.hidesEmpty = hides } })) { Text("Hide Empty Groups", tableName: "Database") }
+          Toggle(isOn: Binding(get: { rule.hidesEmpty }, set: { hides in model.editGrouping { $0.hidesEmpty = hides } })) { Text("Hide Empty Groups", tableName: "Database") }
             .accessibilityIdentifier(DatabaseAccessibilityID.groupHidesEmpty)
         }
+      } footer: {
+        if isNewer { NewerNote(consequence: meanwhile) } else if field?.shape == .date, rule?.hasUnknownGranularity == true { NewerNote() }
       }
-      if rule != nil, !snapshot.groups.isEmpty { groups }
+      if !snapshot.groups.isEmpty { groups }
     }
     .panelForm()
     .disabled(model.isLocked)
+  }
+
+  private var meanwhile: Text {
+    guard let field = snapshot.grouping.flatMap({ snapshot.field($0.field) }) else { return Text("Until then the rows are in no groups.", tableName: "Database") }
+    return Text("Until then the rows are grouped by “\(DatabaseWords.name(of: field))”.", tableName: "Database")
   }
 
   private var groups: some View {
@@ -562,20 +598,6 @@ struct GroupPage: View {
   private func hide(_ groups: [RowGroup.Key], _ hidden: Bool) {
     guard let view = model.view?.id else { return }
     model.configure { writes in try await writes.setGroups(groups, hidden: hidden, of: view) }
-  }
-
-  /// Which groups are hidden belongs to the field they were made by.
-  private func setField(_ field: FieldKey?) {
-    guard let view = model.view?.id, field != snapshot.grouping?.field else { return }
-    let rule = field.map { GroupingRule($0, granularity: snapshot.grouping?.granularity ?? .month, hidesEmpty: snapshot.grouping?.hidesEmpty ?? false) }
-    model.configure { writes in try await writes.setGrouping(rule, of: view) }
-  }
-
-  private func edit(_ rule: GroupingRule, _ change: (inout GroupingRule) -> Void) {
-    guard let view = model.view?.id else { return }
-    var rule = rule
-    change(&rule)
-    model.configure { [rule] writes in try await writes.setGrouping(rule, of: view) }
   }
 }
 

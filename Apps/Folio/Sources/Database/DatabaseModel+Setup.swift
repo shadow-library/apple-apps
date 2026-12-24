@@ -61,6 +61,25 @@ extension DatabaseModel {
     window.perform(DatabaseErrors.headline) { try await WorkspaceSettings(workspace).update { $0.weekStart = day } }
   }
 
+  func setLayout(_ layout: ViewLayout) {
+    guard let view = view?.id else { return }
+    configure { writes in try await writes.setLayout(layout, of: view) }
+  }
+
+  /// Which groups are hidden belongs to the field they are made by; how dates are taken together stays.
+  func setGrouping(by field: FieldKey?) {
+    guard let view, field != view.grouping?.field else { return }
+    let rule = field.map { field in (view.grouping ?? snapshot?.grouping)?.moved(to: field) ?? GroupingRule(field) }
+    configure { writes in try await writes.setGrouping(rule, of: view.id) }
+  }
+
+  /// A rule of a newer version cannot be edited in parts, and what a board shows in its place is not the owner's.
+  func editGrouping(_ change: (inout GroupingRule) -> Void) {
+    guard let view, var rule = view.grouping?.field.isUnknown == true ? nil : snapshot?.grouping else { return }
+    change(&rule)
+    configure { [rule] writes in try await writes.setGrouping(rule, of: view.id) }
+  }
+
   func setColumns(_ fields: [FieldKey], visible: Bool) {
     guard let view = view?.id else { return }
     configure { writes in try await writes.setColumns(fields, visible: visible, of: view) }
@@ -91,11 +110,18 @@ extension DatabaseModel {
     configure { writes in try await writes.editOptions(of: view, change) }
   }
 
-  /// Also takes the search and the filter on trial away, for a list that shows nothing.
+  /// Also takes the search and the filter on trial away, for a list that shows nothing. What this version cannot ask hides no row and stays.
   func clearFilters() {
     query.search = ""
     query.quickFilter = nil
-    if view?.filter != nil, !isLocked { setFilter(nil) }
+    guard let filter = view?.filter, !filter.conditions.isEmpty, !isLocked else { return }
+    setFilter(filter.unknownPart)
+  }
+
+  /// Takes away the order that is shown, and leaves what only a newer version can sort by.
+  func clearSorts() {
+    guard let sorts = view?.sorts, sorts.contains(where: { !$0.field.isUnknown }) else { return }
+    setSorts(sorts.filter(\.field.isUnknown))
   }
 
   private func sayDeleted(_ name: String, _ restore: @escaping @MainActor (DatabaseWrites) async throws -> Void) {

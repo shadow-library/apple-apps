@@ -118,12 +118,12 @@ nonisolated enum TemplatesAccessibilityID {
 
   static let sectionCancel = "folio.templates.section.cancel"
   static let sectionSave = "folio.templates.section.save"
-  static let sectionUnreadable = "folio.templates.section.unreadable"
   static let sectionShow = "folio.templates.section.show"
   static let sectionRemove = "folio.templates.section.remove"
   static let sectionRemoveConfirm = "folio.templates.section.remove-confirm"
   static let sectionRemoveCancel = "folio.templates.section.remove-cancel"
 
+  static let conditionReplace = "folio.templates.condition.replace"
   static let conditionSubject = "folio.templates.condition.subject"
   static let conditionTest = "folio.templates.condition.test"
   static let conditionValue = "folio.templates.condition.value"
@@ -165,9 +165,8 @@ nonisolated enum TemplatesAccessibilityID {
     editorTryAgain, editorWaiting, editorGone, editorRestore, editorAllTemplates, setupIcon, setupName, setupSummary, setupDatabase, setupUsual, setupAddQuestion, questionEdit,
     questionCopy, questionUp, questionDown, questionDelete, setupAddSection, repeatFrequency, repeatInterval, repeatStart, repeatHasEnd, repeatEnd, repeatPaused, repeatPlace,
     repeatProblem, repeatNext, repeatLast, repeatMake, questionLabel, questionType, questionHelp, questionRequired, questionDefault, defaultMenu, questionDefaultFlag, questionKey,
-    questionAddChoice, questionProblem, questionRemove, questionCancel, questionSave, questionDiscard, questionKeepEditing, sectionCancel, sectionSave, sectionUnreadable,
-    sectionShow,
-    sectionRemove, sectionRemoveConfirm, sectionRemoveCancel, conditionSubject, conditionTest, conditionValue, saveName, saveSubpages, saveRows, saveCancel, saveConfirm,
-    saveFailure, blocksIcon, blocksName, blocksCancel, blocksConfirm, blocksFailure,
+    questionAddChoice, questionProblem, questionRemove, questionCancel, questionSave, questionDiscard, questionKeepEditing, sectionCancel, sectionSave, sectionShow,
+    sectionRemove, sectionRemoveConfirm, sectionRemoveCancel, conditionReplace, conditionSubject, conditionTest, conditionValue, saveName, saveSubpages, saveRows, saveCancel,
+    saveConfirm, saveFailure, blocksIcon, blocksName, blocksCancel, blocksConfirm, blocksFailure,
   ]
 }

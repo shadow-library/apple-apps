@@ -154,23 +154,23 @@ extension PageEditorModel {
 private struct CalloutIconSheet: View {
   let context: BlockContext
   let block: BlockID
-  @State private var icon: PageIcon?
+  @State private var icon: StoredDraft<PageIcon>
   @Environment(\.dismiss) private var dismiss
 
   init(context: BlockContext, block: BlockID) {
     self.context = context
     self.block = block
-    _icon = State(initialValue: context.tree[block]?.attributes.icon)
+    _icon = State(initialValue: context.tree[block]?.attributes.iconDraft ?? StoredDraft(nil, isNewer: false))
   }
 
   var body: some View {
-    IconPicker(selection: $icon)
+    IconPicker(selection: $icon.value, isNewer: icon.isNewer)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .shadowSheetHeader(
         Text("Icon", tableName: "Blocks"), contentInsets: .none,
         cancel: ShadowSheetCancel(Text("Cancel", tableName: "Blocks"), identifier: BlocksAccessibilityID.iconCancel) { dismiss() },
         confirm: ShadowSheetConfirm(Text("Save", tableName: "Blocks"), submitShortcut: true, identifier: BlocksAccessibilityID.iconSave) {
-          context.model.perform { [icon] editor in editor.updateAttributes(of: [block]) { $0.icon = icon } }
+          context.model.perform { [icon] editor in editor.updateAttributes(of: [block]) { $0.take(icon) } }
           dismiss()
         }
       )
@@ -182,13 +182,13 @@ private struct CalloutIconSheet: View {
 private struct ConditionSheet: View {
   let context: BlockContext
   let block: BlockID?
-  @State private var condition: TemplateCondition?
+  @State private var condition: StoredDraft<TemplateCondition>
   @Environment(\.dismiss) private var dismiss
 
   init(context: BlockContext, block: BlockID?) {
     self.context = context
     self.block = block
-    _condition = State(initialValue: block.flatMap { context.tree[$0]?.attributes.condition })
+    _condition = State(initialValue: block.flatMap { context.tree[$0]?.attributes.conditionDraft } ?? StoredDraft(nil, isNewer: false))
   }
 
   var body: some View {
@@ -205,7 +205,7 @@ private struct ConditionSheet: View {
         Text("What is in this section goes into a new page only when the condition holds.", tableName: "Blocks").shadowFont(.callout)
           .foregroundStyle(ShadowColor.textSecondary)
       }
-      ConditionEditor(condition: $condition, fields: fields)
+      StoredConditionEditor(condition: $condition, fields: fields)
     }
     .smallForm()
     .shadowSheetHeader(
@@ -217,12 +217,21 @@ private struct ConditionSheet: View {
 
   private func save() {
     if let block {
-      context.model.perform { [condition] editor in editor.updateAttributes(of: [block]) { $0.condition = condition } }
+      context.model.perform { [condition] editor in editor.updateAttributes(of: [block]) { $0.take(condition) } }
     } else {
       var section = Block(.conditional)
-      section.attributes.condition = condition
+      section.attributes.take(condition)
       context.model.perform { $0.insertBlock(BlockBranch(section, [BlockBranch(Block())])) }
     }
     dismiss()
   }
+}
+
+nonisolated extension BlockAttributes {
+  var iconDraft: StoredDraft<PageIcon> { StoredDraft(icon, isNewer: hasUnknownIcon) }
+  var conditionDraft: StoredDraft<TemplateCondition> { StoredDraft(condition, isNewer: holdsUnknownCondition) }
+
+  // A sheet that is saved as it was opened writes nothing, also not over what it could read only in part.
+  mutating func take(_ draft: StoredDraft<PageIcon>) { if !draft.isNewer, draft.value != icon { icon = draft.value } }
+  mutating func take(_ draft: StoredDraft<TemplateCondition>) { if !draft.isNewer, draft.value != condition { condition = draft.value } }
 }

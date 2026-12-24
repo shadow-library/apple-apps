@@ -49,6 +49,9 @@ public struct BlockAttributes: AttributeTexts {
     set { members["color"] = newValue.map { .string($0.rawValue) } }
   }
 
+  /// Whether there is one that only a newer build knows, where `color` is nil. The same goes for the icon, and for the side a picture stands on.
+  public var hasUnknownColor: Bool { isUnread("color", choosing: FolioColor.self) }
+
   /// A heading that folds what is nested in it.
   public var isToggleable: Bool {
     get { flag("toggle") }
@@ -59,6 +62,8 @@ public struct BlockAttributes: AttributeTexts {
     get { value("icon") }
     set { set("icon", newValue) }
   }
+
+  public var hasUnknownIcon: Bool { isUnread("icon", as: PageIcon.self) }
 
   public var language: String? {
     get { value("language") }
@@ -90,6 +95,8 @@ public struct BlockAttributes: AttributeTexts {
     get { choice("align", .leading) }
     set { setChoice("align", newValue, default: .leading) }
   }
+
+  public var hasUnknownAlignment: Bool { isUnread("align", choosing: BlockAlignment.self) }
 
   /// A column's share of its row, in thousandths; nil shares what is left.
   public var columnPermille: Int? {
@@ -165,5 +172,5 @@ public struct BlockAttributes: AttributeTexts {
   }
 
   /// Whether there is a condition that only a newer build can read, where `condition` is nil.
-  public var holdsUnknownCondition: Bool { condition == nil && members["condition"]?.isNull == false }
+  public var holdsUnknownCondition: Bool { isUnread("condition", as: TemplateCondition.self) }
 }

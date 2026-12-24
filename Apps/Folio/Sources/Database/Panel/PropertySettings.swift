@@ -62,8 +62,9 @@ struct NumberSettings: View {
 
   var body: some View {
     Section {
-      Picker(selection: Binding(get: { config.numberStyle }, set: setStyle)) {
-        ForEach(NumberStyle.allCases, id: \.self) { Text(DatabaseWords.name(of: $0)).tag($0) }
+      Picker(selection: Binding(config.numberStyle, isNewer: config.hasUnknownNumberStyle, set: setStyle)) {
+        StoredPick<NumberStyle>.line(config.hasUnknownNumberStyle)
+        ForEach(NumberStyle.allCases, id: \.self) { Text(DatabaseWords.name(of: $0)).tag(StoredPick.known($0)) }
       } label: {
         Text("Number Format", tableName: "Database")
       }
@@ -90,6 +91,8 @@ struct NumberSettings: View {
           Text("Example", tableName: "Database")
         }
       }
+    } footer: {
+      if config.hasUnknownNumberStyle { NewerNote(consequence: Text("Until then numbers show without a format.", tableName: "Database")) }
     }
   }
 
@@ -265,13 +268,15 @@ struct RollupSettings: View {
       }
       if let relation, let database = relation.config.relatedDatabase {
         let properties = (related.state.value ?? []).filter { $0.type.known != nil && $0.id != property }
-        Picker(selection: Binding(get: { config.rollupField ?? .title }, set: { setField($0, properties) })) {
-          Text("Title", tableName: "Database").tag(FieldKey.title)
-          ForEach(properties, id: \.id) { Text(verbatim: $0.name).tag(FieldKey.property($0.id)) }
-          Text("Created", tableName: "Database").tag(FieldKey.created)
-          Text("Edited", tableName: "Database").tag(FieldKey.edited)
+        let isNewerField = config.rollupField?.isUnknown == true
+        Picker(selection: Binding(config.rollupField ?? .title, isNewer: isNewerField) { setField($0, properties) }) {
+          StoredPick<FieldKey>.line(isNewerField)
+          Text("Title", tableName: "Database").tag(StoredPick.known(FieldKey.title))
+          ForEach(properties, id: \.id) { Text(verbatim: $0.name).tag(StoredPick.known(FieldKey.property($0.id))) }
+          Text("Created", tableName: "Database").tag(StoredPick.known(FieldKey.created))
+          Text("Edited", tableName: "Database").tag(StoredPick.known(FieldKey.edited))
           if case .property(let id)? = config.rollupField, !properties.contains(where: { $0.id == id }) {
-            Text(related.state.value == nil ? "Loading" : "Deleted property", tableName: "Database").tag(FieldKey.property(id))
+            Text(related.state.value == nil ? "Loading" : "Deleted property", tableName: "Database").tag(StoredPick.known(FieldKey.property(id)))
           }
         } label: {
           Text("Property", tableName: "Database")
@@ -281,15 +286,18 @@ struct RollupSettings: View {
           let workspace = model.services.workspace
           await related.run({ workspace.observe([.property]) { try $0.properties(of: database) } })
         }
-        Picker(selection: Binding(get: { config.rollupFunction }, set: { function in model.configure(property) { $0.rollupFunction = function } })) {
+        Picker(selection: Binding(config.rollupFunction, isNewer: config.hasUnknownRollupFunction) { function in model.configure(property) { $0.rollupFunction = function } }) {
           let offered = RollupFunction.listing(for: Self.shape(of: config.rollupField, properties))
-          ForEach(offered, id: \.self) { Text(DatabaseWords.name(of: $0)).tag($0) }
-          if !offered.contains(config.rollupFunction) { Text(DatabaseWords.name(of: config.rollupFunction)).tag(config.rollupFunction) }
+          StoredPick<RollupFunction>.line(config.hasUnknownRollupFunction)
+          ForEach(offered, id: \.self) { Text(DatabaseWords.name(of: $0)).tag(StoredPick.known($0)) }
+          if !offered.contains(config.rollupFunction) { Text(DatabaseWords.name(of: config.rollupFunction)).tag(StoredPick.known(config.rollupFunction)) }
         } label: {
           Text("Calculate", tableName: "Database")
         }
         .accessibilityIdentifier(DatabaseAccessibilityID.rollupFunction)
       }
+    } footer: {
+      if config.holdsUnknownRollup { NewerNote(consequence: Text("Until then the rollup has no values.", tableName: "Database")) }
     }
   }
 
@@ -303,22 +311,28 @@ struct RollupSettings: View {
     }
   }
 
-  /// Another relation leads to another database, whose rows all have a title.
   private func setRelation(_ relation: PropertyID?) {
     guard let relation, relation != field.config.rollupRelation else { return }
-    model.configure(property) { config in
-      config.rollupRelation = relation
-      config.rollupField = nil
-      config.rollupFunction = .showAll
-    }
+    model.configure(property) { $0.rollUp(through: relation) }
   }
 
   private func setField(_ field: FieldKey, _ properties: [PropertyRecord]) {
     let offered = RollupFunction.listing(for: Self.shape(of: field, properties))
-    model.configure(property) { config in
-      config.rollupField = field == .title ? nil : field
-      if !offered.contains(config.rollupFunction) { config.rollupFunction = .showAll }
-    }
+    model.configure(property) { $0.rollUp(field, offering: offered) }
+  }
+}
+
+nonisolated extension PropertyConfig {
+  /// Another relation leads to another database, whose rows all have a title. What a newer version looks up or works out stays until it is replaced by itself.
+  mutating func rollUp(through relation: PropertyID) {
+    rollupRelation = relation
+    if rollupField?.isUnknown != true { rollupField = nil }
+    if !hasUnknownRollupFunction { rollupFunction = .showAll }
+  }
+
+  mutating func rollUp(_ field: FieldKey, offering functions: [RollupFunction]) {
+    rollupField = field == .title ? nil : field
+    if !hasUnknownRollupFunction, !functions.contains(rollupFunction) { rollupFunction = .showAll }
   }
 }
 

@@ -6,8 +6,8 @@ import SwiftUI
 /// Shows and changes a page's icon; every choice is kept at once, as on the page itself.
 struct PageIconSheet: View {
   let page: PageID
-  /// Nil in it is a page without an icon, or one that is gone.
-  @State private var icon = ReadObserver<PageIcon?>()
+  /// Empty for a page without an icon, or one that is gone.
+  @State private var icon = ReadObserver<Kept<PageIcon>>()
   @State private var attempt = 0
   @State private var work = SheetWork()
   @Environment(FolioServices.self) private var services
@@ -18,7 +18,7 @@ struct PageIconSheet: View {
       switch icon.state {
       case .loading: ShadowLoading(Text("Loading", tableName: "Workspace"))
       case .failed(let failure): LibraryFailure(failure: failure, identifier: LibraryAccessibilityID.iconRetry) { attempt += 1 }
-      case .loaded(let icon): IconPicker(selection: Binding(get: { icon }, set: choose))
+      case .loaded(let icon): IconPicker(selection: Binding(get: { icon.value }, set: choose), isNewer: icon.isUnknown)
       }
     }
     .frame(minHeight: LibraryMetrics.sheetListHeight)
@@ -28,7 +28,7 @@ struct PageIconSheet: View {
     )
     .shadowSheetStyle(.partial)
     .failureAlert(work)
-    .task(id: attempt) { await icon.run { [page] in services.workspace.observe([.page]) { try $0.page(page)?.icon } } }
+    .task(id: attempt) { await icon.run { [page] in services.workspace.observe([.page]) { try $0.page(page)?.keptIcon ?? Kept(nil) } } }
   }
 
   private func choose(_ chosen: PageIcon?) { work.add { try await PageWrites(services.workspace).setIcon(chosen, of: page) } }

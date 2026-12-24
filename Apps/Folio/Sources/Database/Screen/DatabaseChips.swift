@@ -12,8 +12,9 @@ struct DatabaseChips: View {
     let saved = FilterParts.of(model.view?.filter)
     let trial = FilterParts.of(model.query.quickFilter)
     let sorts = model.view?.sorts ?? []
+    let isPartUnsaid = model.view.map(NewerParts.init(of:))?.isShownNowhereElse == true
     // Stays while its panel is open, which would close with it when the last condition is taken out.
-    if !saved.isEmpty || !trial.isEmpty || !sorts.isEmpty || panel != nil {
+    if !saved.isEmpty || !trial.isEmpty || !sorts.isEmpty || isPartUnsaid || panel != nil {
       ShadowFlowLayout(spacing: Spacing.space2, lineSpacing: Spacing.space1) {
         ForEach(Array(saved.enumerated()), id: \.offset) { index, node in
           chip(sentence(node), symbol: "line.3.horizontal.decrease", identifier: DatabaseAccessibilityID.chipFilter(String(index)), opens: .filter) {
@@ -26,7 +27,12 @@ struct DatabaseChips: View {
           }
         }
         if !sorts.isEmpty {
-          chip(sentence(sorts), symbol: "arrow.up.arrow.down", identifier: DatabaseAccessibilityID.chipSort, opens: .sort) { model.setSorts([]) }
+          let canClear = sorts.contains { !$0.field.isUnknown }
+          chip(
+            sentence(sorts), symbol: "arrow.up.arrow.down", identifier: DatabaseAccessibilityID.chipSort, opens: .sort, remove: canClear ? { model.clearSorts() } : nil)
+        }
+        if isPartUnsaid {
+          chip(String(localized: NewerVersion.name), symbol: NewerVersion.symbol, identifier: DatabaseAccessibilityID.chipNewer, opens: .options, remove: nil)
         }
         if snapshot.rows.count != snapshot.totalRows {
           Text("Showing \(snapshot.rows.count) of \(snapshot.totalRows)", tableName: "Database")
@@ -42,7 +48,7 @@ struct DatabaseChips: View {
   }
 
   private func chip(
-    _ words: String, symbol: String, identifier: String, opens page: PanelPage, isTrial: Bool = false, remove: @escaping () -> Void
+    _ words: String, symbol: String, identifier: String, opens page: PanelPage, isTrial: Bool = false, remove: (() -> Void)?
   ) -> some View {
     HStack(spacing: 0) {
       Button {
@@ -55,7 +61,7 @@ struct DatabaseChips: View {
           .contentShape(Rectangle())
       }
       .accessibilityIdentifier(identifier)
-      if isTrial || !model.isLocked {
+      if let remove, isTrial || !model.isLocked {
         Button(action: remove) {
           Label(title: { Text("Remove", tableName: "Database") }, icon: { Image(systemName: "xmark") })
             .labelStyle(.iconOnly)
@@ -81,18 +87,19 @@ struct DatabaseChips: View {
   private static var inset: CGFloat { ShadowDensity.current == .touch ? Spacing.space1 : 0 }
 
   private func sentence(_ node: FilterNode) -> String {
-    if case .condition(let condition) = node { return FilterWords.sentence(condition, in: snapshot, today: model.today) }
     let conditions = node.conditions
-    guard let first = conditions.first else { return String(localized: "Made by a newer version of the app", table: "Database") }
-    let words = FilterWords.sentence(first, in: snapshot, today: model.today)
-    return conditions.count == 1 ? words : String(localized: "\(words) and \(conditions.count - 1) more", table: "Database")
+    let newer = node.holdsUnknown ? String(localized: NewerVersion.name) : nil
+    let words = conditions.first.map { first in
+      let words = FilterWords.sentence(first, in: snapshot, today: model.today)
+      return conditions.count == 1 ? words : String(localized: "\(words) and \(conditions.count - 1) more", table: "Database")
+    }
+    return [words, newer].compactMap(\.self).joined(separator: ", ")
   }
 
   private func sentence(_ sorts: [SortRule]) -> String {
     sorts.map { sort in
-      let field = snapshot.field(sort.field)
-      let name = field.map(DatabaseWords.name) ?? String(localized: "Deleted property", table: "Database")
-      return "\(name): \(String(localized: SortWords.name(ascending: sort.isAscending, for: field)))"
+      let name = DatabaseWords.name(of: sort.field, in: snapshot)
+      return sort.field.isUnknown ? name : "\(name): \(String(localized: SortWords.name(ascending: sort.isAscending, for: snapshot.field(sort.field))))"
     }.joined(separator: ", ")
   }
 }

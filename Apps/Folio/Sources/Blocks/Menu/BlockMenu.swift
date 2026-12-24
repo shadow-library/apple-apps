@@ -54,14 +54,20 @@ struct BlockMenu {
       return BlockMenuItem(command.id, BlockNames.title(of: command), isOn: isOn, run: edit { $0.turnInto(type, toggleable: isToggleable, texts) })
     }
     let shared = Set(texts.map { tree[$0]?.attributes.color })
+    let isNewer = texts.contains { tree[$0]?.attributes.hasUnknownColor == true }
     let colors = ([nil] + FolioColor.allCases.map(Optional.some)).map { color in
       let name = color.map { String(localized: FolioPalette.name($0)) } ?? String(localized: "No Color", table: "Blocks")
-      return BlockMenuItem("color-\(color?.rawValue ?? "none")", name, isOn: shared == [color], run: edit { $0.setColor(color, of: texts) })
+      return BlockMenuItem("color-\(color?.rawValue ?? "none")", name, isOn: !isNewer && shared == [color], run: edit { $0.setColor(color, of: texts) })
     }
     return [
       BlockMenuItem("turn-into", String(localized: "Turn Into", table: "Blocks"), systemImage: "arrow.triangle.swap", menu: [BlockMenuSection(id: "kinds", items: turns)]),
-      BlockMenuItem("color", String(localized: "Color", table: "Blocks"), systemImage: "paintpalette", menu: [BlockMenuSection(id: "colors", items: colors)]),
+      BlockMenuItem("color", String(localized: "Color", table: "Blocks"), systemImage: "paintpalette", menu: [Self.newer(isNewer), BlockMenuSection(id: "colors", items: colors)]),
     ]
+  }
+
+  /// Names the present choice where it is one that only a newer version has.
+  private static func newer(_ isNewer: Bool) -> BlockMenuSection {
+    BlockMenuSection(id: "newer", items: isNewer ? [BlockMenuItem("newer", String(localized: NewerVersion.name), isOn: true, isEnabled: false) {}] : [])
   }
 
   private var duplicate: BlockMenuItem {
@@ -151,12 +157,15 @@ struct BlockMenu {
     ]
     let aligned = sides.map { side in
       BlockMenuItem(
-        "align-\(side.0.rawValue)", side.1, systemImage: side.2, isOn: attributes.alignment == side.0, run: edit { $0.updateAttributes(of: [id]) { $0.alignment = side.0 } })
+        "align-\(side.0.rawValue)", side.1, systemImage: side.2, isOn: !attributes.hasUnknownAlignment && attributes.alignment == side.0,
+        run: edit { $0.updateAttributes(of: [id]) { $0.alignment = side.0 } })
     }
     return [
       item("open", String(localized: "Open", table: "Blocks"), "arrow.up.left.and.arrow.down.right") { [surface] in surface.quickLook(file) },
       BlockMenuItem("width", String(localized: "Width", table: "Blocks"), systemImage: "arrow.left.and.right", menu: [BlockMenuSection(id: "widths", items: [natural] + widths)]),
-      BlockMenuItem("align", String(localized: "Align", table: "Blocks"), systemImage: "align.horizontal.center", menu: [BlockMenuSection(id: "sides", items: aligned)]),
+      BlockMenuItem(
+        "align", String(localized: "Align", table: "Blocks"), systemImage: "align.horizontal.center",
+        menu: [Self.newer(attributes.hasUnknownAlignment), BlockMenuSection(id: "sides", items: aligned)]),
       caption, replace(.images),
       item("copy-image", String(localized: "Copy Image", table: "Blocks"), "photo.on.rectangle") { [surface] in surface.copyPicture(file) }, saveCopy(file),
     ]

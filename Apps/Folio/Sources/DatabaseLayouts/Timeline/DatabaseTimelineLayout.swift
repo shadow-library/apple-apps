@@ -162,8 +162,7 @@ private struct TimelineBar: View {
 
   private func choose(_ scale: TimelineScale) {
     state.scale = scale
-    guard !model.isLocked else { return }
-    LayoutActions(model).editOptions { $0.timelineScale = scale }
+    LayoutActions(model).keepScale(scale)
   }
 
   private func share(_ shares: Bool) {

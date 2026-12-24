@@ -16,6 +16,7 @@ nonisolated enum RepeatingWords {
 
   static func next(_ day: CivilDate?, rule: RecurrenceRule?, today: CivilDate) -> String {
     if rule?.isPaused == true { return String(localized: "Paused", table: "Templates") }
+    if rule?.unknownFrequency != nil { return String(localized: NewerVersion.name) }
     guard let day else { return String(localized: "Ended", table: "Templates") }
     return String(localized: "Next on \(TemplateWords.day(day, from: today))", table: "Templates")
   }
