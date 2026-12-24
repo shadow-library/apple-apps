@@ -39,7 +39,7 @@ Attachments are blobs of the same store (`FileReference`). A blob stays only whi
 - Ranks (`Rank`, `RankPlan`) order every list. Only a moved item gets a new rank, unless neighbours share one.
 - A record can arrive before the change that created it, or name something that is gone. Reads are total: they repair a loop or a missing parent the same way on every device and write nothing.
 - Trash is `trashed` on the page itself; what is inside follows. Only deleting forever purges, and a purged id can never be used again.
-- What the trash held for its days is deleted for good only by a device that has just taken in everything its storage holds, and only by a time it can trust. Without one, the device's own clock has to have said the same the day before (`ExpiryClock`, `TrashExpiry`).
+- What the trash held for its days is deleted for good only by a device that has just taken in everything its storage holds, and only by a time it can trust. Without one, the device's own clock has to have said the same the day before (`ExpiryClock`, `TrashExpiry`). So the words on screen promise the shortest stay, never the day, and `TrashReach` counts by the same rule what a shorter stay would take.
 - What several devices make alike without knowing of each other (the starter pages, the page of a recurring template, a recovered page) is written with a clock older than any edit (`WriteStamp`), so nobody's work loses to it. An exact restore keeps the time its backup was made for the same reason.
 - Computed values (rollups, formulas, the far side of a two-way relation, backlinks) are worked out when read and never stored.
 - What a newer version wrote is shown as far as this one knows it and written back unchanged (see [What a later version may write](#what-a-later-version-may-write)).
@@ -104,6 +104,7 @@ Tables named `fo_local_*` belong to this device: they never sync, are created by
 | `fo_local_import` | The outermost pages of an import that is still being written, which stand in the trash until it is done | when it ends, or by the upkeep after the process ended first (`Importer.cleanUp`) |
 | `fo_local_upkeep` | When each upkeep step last ran | never; one row for each step |
 | `fo_local_lost_text` | Texts a sync replaced or removed that `ConflictKeeper` has not settled yet | once each is settled |
+| `fo_local_expiry` | When this device first found something in the trash too old to keep | when it is deleted, or found young enough again (`TrashExpiry`) |
 
 ## Editing and conflicts
 

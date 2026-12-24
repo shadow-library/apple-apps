@@ -325,12 +325,12 @@
         }
       }
     },
-    "Deleted for good: %@": {
+    "Deleted for good: %@ or later": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deleted for good: %@"
+            "value": "Deleted for good: %@ or later"
           }
         }
       }
@@ -1207,7 +1207,7 @@
         }
       }
     },
-    "Pages are deleted for good after %lld days in the trash.": {
+    "Pages stay here for at least %lld days. Then they are deleted for good.": {
       "localizations": {
         "en": {
           "variations": {
@@ -1215,13 +1215,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Pages are deleted for good after %lld day in the trash."
+                  "value": "Pages stay here for at least %lld day. Then they are deleted for good."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Pages are deleted for good after %lld days in the trash."
+                  "value": "Pages stay here for at least %lld days. Then they are deleted for good."
                 }
               }
             }
@@ -1885,6 +1885,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version History…"
+          }
+        }
+      }
+    },
+    "Waiting to be deleted for good": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting to be deleted for good"
           }
         }
       }

@@ -109,7 +109,8 @@ struct TrashScreen: View {
 
   private func keeps(_ days: Int) -> Text {
     days > 0
-      ? Text("Pages are deleted for good after \(days) days in the trash.", tableName: "Workspace") : Text("Pages stay in the trash until you delete them.", tableName: "Workspace")
+      ? Text("Pages stay here for at least \(days) days. Then they are deleted for good.", tableName: "Workspace")
+      : Text("Pages stay in the trash until you delete them.", tableName: "Workspace")
   }
 
   private func found(in list: TrashList) -> [TrashList.Item] {
@@ -197,6 +198,7 @@ private struct TrashRow: View {
   private var expiry: Text? {
     guard let expiresAt = item.expiresAt else { return nil }
     let day = CivilDate(Date(timeIntervalSince1970: TimeInterval(expiresAt) / 1000), in: .current)
-    return Text("Deleted for good: \(DateText.day(day, today: today))", tableName: "Workspace")
+    return day < today
+      ? Text("Waiting to be deleted for good", tableName: "Workspace") : Text("Deleted for good: \(DateText.day(day, today: today)) or later", tableName: "Workspace")
   }
 }

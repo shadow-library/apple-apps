@@ -121,7 +121,7 @@
         }
       }
     },
-    "%lld pages have been in the trash longer than that. They are deleted for good soon after.": {
+    "%lld pages have been in the trash that long already.": {
       "localizations": {
         "en": {
           "variations": {
@@ -129,13 +129,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld page has been in the trash longer than that. It is deleted for good soon after."
+                  "value": "%lld page has been in the trash that long already."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld pages have been in the trash longer than that. They are deleted for good soon after."
+                  "value": "%lld pages have been in the trash that long already."
                 }
               }
             }
@@ -158,6 +158,28 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld pages have lost their place"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld templates were deleted that long ago.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld template was deleted that long ago."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld templates were deleted that long ago."
                 }
               }
             }
@@ -655,6 +677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "In the trash"
+          }
+        }
+      }
+    },
+    "It can take longer, since a device first makes sure of the date and of what your others changed. This is the same on all your devices.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can take longer, since a device first makes sure of the date and of what your others changed. This is the same on all your devices."
           }
         }
       }
@@ -1377,6 +1409,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "What goes"
+          }
+        }
+      }
+    },
+    "What is deleted for good can’t be brought back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is deleted for good can’t be brought back."
           }
         }
       }

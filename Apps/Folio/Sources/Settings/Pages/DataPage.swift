@@ -58,11 +58,11 @@ struct DataPage: View {
   }
 }
 
-/// How long the trash keeps pages. A shorter time takes pages that wait there already, so the owner hears how many before it counts.
+/// How long the trash keeps things. A shorter time takes some that wait there already, so the owner hears how many before it counts.
 private struct TrashSection: View {
   struct Change: Equatable {
     let days: Int
-    let pages: Int
+    let reach: TrashReach
   }
 
   let days: Int
@@ -81,7 +81,12 @@ private struct TrashSection: View {
     } header: {
       Text("Trash", tableName: "Settings")
     } footer: {
-      Text("This is the same on all your devices.", tableName: "Settings")
+      if days > 0 {
+        Text(
+          "It can take longer, since a device first makes sure of the date and of what your others changed. This is the same on all your devices.", tableName: "Settings")
+      } else {
+        Text("This is the same on all your devices.", tableName: "Settings")
+      }
     }
     .confirmationDialog(
       Text("Delete pages from the trash sooner?", tableName: "Settings"), isPresented: Binding(get: { change != nil }, set: { if !$0 { change = nil } }), titleVisibility: .visible,
@@ -101,7 +106,7 @@ private struct TrashSection: View {
       .shadowDialogCancelAction()
       .accessibilityIdentifier(SettingsAccessibilityID.dataTrashCancel)
     } message: { change in
-      Text("\(change.pages) pages have been in the trash longer than that. They are deleted for good soon after.", tableName: "Settings")
+      Text(verbatim: SettingsWords.goingSooner(change.reach))
     }
   }
 
@@ -119,24 +124,15 @@ private struct TrashSection: View {
     guard chosen != days else { return }
     let workspace = services.workspace
     window.perform {
-      let isSooner = days == 0 || chosen < days
-      let pages = isSooner ? try await TrashReach.pages(in: workspace, olderThan: chosen) : 0
-      if pages > 0 { change = Change(days: chosen, pages: pages) } else { save(chosen) }
+      let moment = workspace.moment()
+      let reach = days == 0 || chosen < days ? try await workspace.read { reads in try TrashReach.load(days: chosen, at: moment, in: reads) } : nil
+      if let reach, !reach.isEmpty { change = Change(days: chosen, reach: reach) } else { save(chosen) }
     }
   }
 
   private func save(_ days: Int) {
     let workspace = services.workspace
     window.perform { try await WorkspaceSettings(workspace).update { $0.trashDays = days } }
-  }
-}
-
-nonisolated enum TrashReach {
-  /// How many of the pages in the trash would go at once if it kept them for this many days.
-  static func pages(in workspace: FolioWorkspace, olderThan days: Int, now: Date = Date()) async throws -> Int {
-    guard days > 0 else { return 0 }
-    let limit = Int64(now.timeIntervalSince1970 * 1000) - Int64(days) * 86_400_000
-    return try await workspace.read { reads in try TrashList.load(in: reads).items.count { $0.trashedAt < limit } }
   }
 }
 
