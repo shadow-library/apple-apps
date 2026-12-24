@@ -40,6 +40,9 @@ final class PageField {
     edited()
   }
 
+  /// Something was typed that the words do not take: the field is drawn anew, since it holds it already.
+  func refuse() { replacements += 1 }
+
   /// What the store holds now.
   func hear(_ words: String) { if draft.hear(words) { replacements += 1 } }
 
