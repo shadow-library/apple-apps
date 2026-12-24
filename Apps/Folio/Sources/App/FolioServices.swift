@@ -48,7 +48,7 @@ final class FolioServices {
     day.stop()
     upkeep.stop()
     library.stop()
-    backups.stop()
+    await backups.stop()
     downloads.stop()
     await editors.close()
   }

@@ -49,7 +49,8 @@ final class WorkspaceWorld {
         let environment = SyncStartupEnvironment(
           locationStore: locations, stores: secure, provider: { _ in storage }, hasUnlockedSinceBoot: { true }, awaitVaultConfirmation: {})
         return SyncRuntime(
-          environment: environment, store: synced.store, device: ReplicaDevice(name: name, platform: "Test", appVersion: "1"), trustedClock: trustedClock, configuration: synced.configuration,
+          environment: environment, store: synced.store, device: ReplicaDevice(name: name, platform: "Test", appVersion: "1"), trustedClock: trustedClock,
+          configuration: synced.configuration,
           wallClock: SyncEngine.wallClock(preferring: trustedClock))
       } : SyncRuntimes(identity: .folio, factory: nil)
     holder = FolioServicesHolder(sync: sync)
@@ -59,11 +60,12 @@ final class WorkspaceWorld {
 
   func deletion(setAside: @escaping @Sendable (WorkspaceFolders) throws -> Void = { try $0.setAside() }) -> WorkspaceDeletion {
     let location = location
-    return WorkspaceDeletion(vault: vault, sync: sync, holder: holder, location: { () throws(VaultOpenError) in .vault(location) }, defaults: defaults, setAside: setAside) {
-      [weak self] in
-      self?.reopenings += 1
-      await self?.follow()
-    }
+    return WorkspaceDeletion(
+      vault: vault, sync: sync, holder: holder, location: { () throws(VaultOpenError) in .vault(location) }, defaults: defaults, setAside: setAside,
+      reopened: { [weak self] in
+        self?.reopenings += 1
+        await self?.follow()
+      })
   }
 
   @discardableResult

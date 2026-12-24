@@ -60,6 +60,7 @@ struct FolioApp: App {
           .environment(delegate.settingsTabs)
           .environment(delegate.sync)
           .environment(delegate.deletion)
+          .deletionNotice(delegate.deletion)
           .appAppearance()
           .appDefaults(.folio)
           .uiTestPresentation()
@@ -73,7 +74,9 @@ struct FolioApp: App {
       .environment(delegate.sync)
       .environment(delegate.settingsTabs)
       .environment(delegate.deletion)
-      .deletionNotice(delegate.deletion)
+      #if os(iOS)
+        .deletionNotice(delegate.deletion)
+      #endif
       .appAppearance()
       .task(id: delegate.vault.opened.map { ObjectIdentifier($0.store) }) { await delegate.workspaceOpened() }
       .shadowTheme()

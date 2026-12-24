@@ -130,7 +130,7 @@ struct WorkspaceDeletionTests {
 
     let location = world.location
     world.defaults.set("synced", forKey: OnboardingAnswer.key)
-    WorkspaceDeletion.endInterrupted(at: { () throws(VaultOpenError) in .vault(location) }, defaults: world.defaults)
+    WorkspaceDeletion.endInterrupted(at: .vault(location), defaults: world.defaults)
     #expect(world.defaults.string(forKey: OnboardingAnswer.key) == nil)
 
     // A file that would not go leaves its folder behind; by then there is a new workspace, whose choices stay.
@@ -139,7 +139,7 @@ struct WorkspaceDeletionTests {
     let new = try await FolioVaultOpener.open(.vault(location))
     #expect(try await BackupRestorer(new).isEmpty())
     world.defaults.set("local", forKey: OnboardingAnswer.key)
-    WorkspaceDeletion.endInterrupted(at: { () throws(VaultOpenError) in .vault(location) }, defaults: world.defaults)
+    WorkspaceDeletion.endInterrupted(at: .vault(location), defaults: world.defaults)
     #expect(world.defaults.string(forKey: OnboardingAnswer.key) == "local")
     try await LibraryBench.until { !FileManager.default.fileExists(atPath: left.path(percentEncoded: false)) }
     #expect(FileManager.default.fileExists(atPath: location.databaseURL.path(percentEncoded: false)))

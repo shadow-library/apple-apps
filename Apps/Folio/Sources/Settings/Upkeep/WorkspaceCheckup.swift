@@ -52,8 +52,13 @@ final class WorkspaceCheckup {
   /// While pages are still on their way, one whose parent has not come yet looks lost. Moving it then would move it on every device.
   nonisolated static func mayMend(during status: SyncStatus) -> Bool {
     switch status {
-    case .syncing, .attentionNeeded(.awaitingKey), .attentionNeeded(.keysMissing): false
-    default: true
+    case .off, .upToDate: true
+    case .syncing: false
+    case .attentionNeeded(let reason):
+      switch reason.stops {
+      case .uploads, .nothing: true
+      case .everything, .downloads: false
+      }
     }
   }
 }

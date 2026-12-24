@@ -1,0 +1,428 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld pages have arrived so far.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld page has arrived so far."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pages have arrived so far."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A page that shows what pages can do, a small list of tasks and a template. Delete them whenever you like.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A page that shows what pages can do, a small list of tasks and a template. Delete them whenever you like."
+          }
+        }
+      }
+    },
+    "Already use Shadow Folio on another device?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already use Shadow Folio on another device?"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "Bring pages from Markdown, HTML, CSV or text files, a folder or a zip file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring pages from Markdown, HTML, CSV or text files, a folder or a zip file."
+          }
+        }
+      }
+    },
+    "Choose the storage that device syncs with, and your workspace opens here too.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the storage that device syncs with, and your workspace opens here too."
+          }
+        }
+      }
+    },
+    "Databases in the way you look at them": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Databases in the way you look at them"
+          }
+        }
+      }
+    },
+    "Get Started": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get Started"
+          }
+        }
+      }
+    },
+    "Getting your workspace ready": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting your workspace ready"
+          }
+        }
+      }
+    },
+    "How do you want to begin?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do you want to begin?"
+          }
+        }
+      }
+    },
+    "If your workspace is there, it opens here in a moment. A large one can take a few minutes the first time.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If your workspace is there, it opens here in a moment. A large one can take a few minutes the first time."
+          }
+        }
+      }
+    },
+    "Import…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import…"
+          }
+        }
+      }
+    },
+    "It is a list of words to write down and keep somewhere safe. You can also make one later in the sync settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is a list of words to write down and keep somewhere safe. You can also make one later in the sync settings."
+          }
+        }
+      }
+    },
+    "Keep a way back in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep a way back in"
+          }
+        }
+      }
+    },
+    "Keys and Devices": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keys and Devices"
+          }
+        }
+      }
+    },
+    "Looking in your storage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking in your storage"
+          }
+        }
+      }
+    },
+    "No account, no ads and no tracking.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No account, no ads and no tracking."
+          }
+        }
+      }
+    },
+    "Not Now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Now"
+          }
+        }
+      }
+    },
+    "Notes, plans and lists, with pages inside pages and pictures, tables and to-dos on them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes, plans and lists, with pages inside pages and pictures, tables and to-dos on them."
+          }
+        }
+      }
+    },
+    "Nothing is added. The first page is yours.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is added. The first page is yours."
+          }
+        }
+      }
+    },
+    "Open Without Waiting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Without Waiting"
+          }
+        }
+      }
+    },
+    "Open a Shadow Folio backup. Your workspace becomes what it was then.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a Shadow Folio backup. Your workspace becomes what it was then."
+          }
+        }
+      }
+    },
+    "Pages for everything": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages for everything"
+          }
+        }
+      }
+    },
+    "Reading your storage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading your storage"
+          }
+        }
+      }
+    },
+    "Restore a Backup…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore a Backup…"
+          }
+        }
+      }
+    },
+    "See the same things as a table, a board, a calendar or a timeline.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the same things as a table, a board, a calendar or a timeline."
+          }
+        }
+      }
+    },
+    "Set Up Recovery Phrase": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Up Recovery Phrase"
+          }
+        }
+      }
+    },
+    "Something keeps your storage from being read to the end. The sync settings say what it is and how to put it right.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something keeps your storage from being read to the end. The sync settings say what it is and how to put it right."
+          }
+        }
+      }
+    },
+    "Start Empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Empty"
+          }
+        }
+      }
+    },
+    "Starter Pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starter Pages"
+          }
+        }
+      }
+    },
+    "Sync Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync Settings"
+          }
+        }
+      }
+    },
+    "Sync needs your attention": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync needs your attention"
+          }
+        }
+      }
+    },
+    "This device needs a key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device needs a key"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        }
+      }
+    },
+    "Welcome to Shadow Folio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Shadow Folio"
+          }
+        }
+      }
+    },
+    "What is still on its way appears in your workspace as it arrives.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is still on its way appears in your workspace as it arrives."
+          }
+        }
+      }
+    },
+    "Your synced workspace is encrypted with keys that only your devices have. If you ever lose all of your devices, a recovery phrase is the only way to open it again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your synced workspace is encrypted with keys that only your devices have. If you ever lose all of your devices, a recovery phrase is the only way to open it again."
+          }
+        }
+      }
+    },
+    "Your workspace is empty. Everything here can also be done later.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace is empty. Everything here can also be done later."
+          }
+        }
+      }
+    },
+    "Your workspace is encrypted. Its key comes from your other devices by itself while iCloud Keychain is on, or you can bring it here now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace is encrypted. Its key comes from your other devices by itself while iCloud Keychain is on, or you can bring it here now."
+          }
+        }
+      }
+    },
+    "Your workspace is on your device and works offline. It syncs only through a storage you choose, encrypted.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace is on your device and works offline. It syncs only through a storage you choose, encrypted."
+          }
+        }
+      }
+    },
+    "Yours alone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yours alone"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
