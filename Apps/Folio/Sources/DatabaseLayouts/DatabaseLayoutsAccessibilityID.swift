@@ -1,0 +1,82 @@
+import Foundation
+
+nonisolated enum DatabaseLayoutsAccessibilityID {
+  static let empty = "folio.layouts.empty.title"
+  static let emptySearch = "folio.layouts.empty.search"
+  static let emptyFilter = "folio.layouts.empty.filter"
+  static let emptyNewRow = "folio.layouts.empty.new-row"
+  static let emptyClearSearch = "folio.layouts.empty.clear-search"
+  static let emptyClearFilters = "folio.layouts.empty.clear-filters"
+
+  static let menuRename = "folio.layouts.menu.rename"
+  static let menuSelect = "folio.layouts.menu.select"
+  static let menuInsertAbove = "folio.layouts.menu.insert-above"
+  static let menuInsertBelow = "folio.layouts.menu.insert-below"
+  static let menuMoveUp = "folio.layouts.menu.move-up"
+  static let menuMoveDown = "folio.layouts.menu.move-down"
+  static let menuMoveTo = "folio.layouts.menu.move-to"
+  static let menuDates = "folio.layouts.menu.dates"
+  static let menuDateToday = "folio.layouts.menu.date-today"
+
+  static let groupNewRow = "folio.layouts.group.new-row"
+  static let groupFoldAll = "folio.layouts.group.fold-all"
+  static let groupUnfoldAll = "folio.layouts.group.unfold-all"
+
+  static let tableAddProperty = "folio.layouts.table.add-property"
+  static let tableMenuEdit = "folio.layouts.table.menu-edit"
+  static let tableMenuCopy = "folio.layouts.table.menu-copy"
+  static let tableMenuPaste = "folio.layouts.table.menu-paste"
+  static let tableMenuClear = "folio.layouts.table.menu-clear"
+  static let tableMenuFilter = "folio.layouts.table.menu-filter"
+  static let tableColumnEdit = "folio.layouts.table.column-edit"
+  static let tableColumnSortUp = "folio.layouts.table.column-sort-up"
+  static let tableColumnSortDown = "folio.layouts.table.column-sort-down"
+  static let tableColumnSortRemove = "folio.layouts.table.column-sort-remove"
+  static let tableColumnFilter = "folio.layouts.table.column-filter"
+  static let tableColumnGroup = "folio.layouts.table.column-group"
+  static let tableColumnUngroup = "folio.layouts.table.column-ungroup"
+  static let tableColumnCalculate = "folio.layouts.table.column-calculate"
+  static let tableColumnInsertLeft = "folio.layouts.table.column-insert-left"
+  static let tableColumnInsertRight = "folio.layouts.table.column-insert-right"
+  static let tableColumnMoveLeft = "folio.layouts.table.column-move-left"
+  static let tableColumnMoveRight = "folio.layouts.table.column-move-right"
+  static let tableColumnWidth = "folio.layouts.table.column-width"
+  static let tableColumnWider = "folio.layouts.table.column-wider"
+  static let tableColumnNarrower = "folio.layouts.table.column-narrower"
+  static let tableColumnResetWidth = "folio.layouts.table.column-reset-width"
+  static let tableColumnWrap = "folio.layouts.table.column-wrap"
+  static let tableColumnHide = "folio.layouts.table.column-hide"
+  static let tableFilterChecked = "folio.layouts.table.filter-checked"
+  static let tableFilterUnchecked = "folio.layouts.table.filter-unchecked"
+  static let tableFilterEmpty = "folio.layouts.table.filter-empty"
+  static let tableFilterNotEmpty = "folio.layouts.table.filter-not-empty"
+
+  static let fixed: [String] =
+    [empty, emptySearch, emptyFilter, emptyNewRow, emptyClearSearch, emptyClearFilters] + menu + [groupNewRow, groupFoldAll, groupUnfoldAll] + table
+
+  private static let menu = [menuRename, menuSelect, menuInsertAbove, menuInsertBelow, menuMoveUp, menuMoveDown, menuMoveTo, menuDates, menuDateToday]
+  private static let table =
+    [tableAddProperty, tableMenuEdit, tableMenuCopy, tableMenuPaste, tableMenuClear, tableMenuFilter] + [
+      tableColumnEdit, tableColumnSortUp, tableColumnSortDown, tableColumnSortRemove, tableColumnFilter, tableColumnGroup, tableColumnUngroup, tableColumnCalculate,
+    ] + [
+      tableColumnInsertLeft, tableColumnInsertRight, tableColumnMoveLeft, tableColumnMoveRight, tableColumnWidth, tableColumnWider, tableColumnNarrower,
+      tableColumnResetWidth, tableColumnWrap, tableColumnHide,
+    ] + [tableFilterChecked, tableFilterUnchecked, tableFilterEmpty, tableFilterNotEmpty]
+
+  static func menuGroup(_ key: String) -> String { "folio.layouts.menu.group.row.\(key)" }
+  static func menuDate(_ key: String) -> String { "folio.layouts.menu.date.row.\(key)" }
+
+  static func tableCell(_ row: String, _ field: String) -> String { "folio.layouts.table.cell.row.\(row).\(field)" }
+  static func tableRowHandle(_ row: String) -> String { "folio.layouts.table.handle.row.\(row)" }
+  static func tableRowMenu(_ row: String) -> String { "folio.layouts.table.row-menu.row.\(row)" }
+  static func tableOpen(_ row: String) -> String { "folio.layouts.table.open.row.\(row)" }
+  static func tableColumn(_ field: String) -> String { "folio.layouts.table.column.row.\(field)" }
+  static func tableColumnMenu(_ field: String) -> String { "folio.layouts.table.column-menu.row.\(field)" }
+  static func tableCalculate(_ field: String) -> String { "folio.layouts.table.calculate.row.\(field)" }
+  static func tableCalculation(_ function: String) -> String { "folio.layouts.table.calculation.row.\(function)" }
+  static func tableGroup(_ group: String) -> String { "folio.layouts.table.group.row.\(group)" }
+  static func tableNewRow(_ group: String) -> String { "folio.layouts.table.new-row.row.\(group)" }
+  static func tableFilterOption(_ option: String) -> String { "folio.layouts.table.filter-option.row.\(option)" }
+
+  static func card(_ row: String) -> String { "folio.layouts.card.row.\(row)" }
+}
