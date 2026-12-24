@@ -58,7 +58,7 @@ extension BlockTree {
     case .caption: return type.hasCaption ? block.attributes.caption : nil
     case .cell(let row, let column):
       guard type == .tableRow else { return nil }
-      if let text = block.attributes.members["cells"]?[column].flatMap(RichText.init(stored:)) { return text }
+      if let text = block.attributes.json(at: .cell(column: column)).flatMap(RichText.init(stored:)) { return text }
       guard let table = parent(of: row), let shown = self[table], shown.type == .table else { return nil }
       let isColumn = shown.attributes.tableColumns.contains { $0.id == column } || self.table(table)?.columns.contains { $0.id == column } ?? false
       return isColumn ? .empty : nil
@@ -70,11 +70,7 @@ extension BlockTree {
       switch place {
       case .text: block.text = block.type == .code ? text.unstyled : text
       case .caption: block.attributes.caption = text
-      case .cell(_, let column):
-        // Setting the cells as a whole would drop those this build cannot read.
-        var cells = block.attributes.members["cells"]?.objectValue ?? [:]
-        cells[column] = text.isEmpty ? nil : text.stored
-        block.attributes.members["cells"] = cells.isEmpty ? nil : .object(cells)
+      case .cell(_, let column): block.attributes.setText(text, at: .cell(column: column))
       }
     }
   }

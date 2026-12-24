@@ -20,7 +20,7 @@ public struct PageStatistics: Hashable, Sendable {
       guard let block = tree[id] else { continue }
       if block.type.known?.requiredParent == nil, block.type != .columns { blocks += 1 }
       add(block.text)
-      if block.attributes.members["caption"] != nil { add(block.attributes.caption) }
+      if block.attributes.members[AttributeMember.caption] != nil { add(block.attributes.caption) }
       if block.type == .tableRow { for cell in block.attributes.cells.values { add(cell) } }
     }
   }
