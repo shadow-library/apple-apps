@@ -206,6 +206,14 @@ private struct CommandPalette: View {
 
   private var rows: some View {
     VStack(alignment: .leading, spacing: 0) {
+      if let failure = model.failure {
+        Text("Your pages can’t be listed: \(failure.headline)", tableName: "Search")
+          .shadowFont(.footnote)
+          .foregroundStyle(ShadowColor.textSecondary)
+          .padding(.horizontal, metrics.horizontalPadding - metrics.listPadding)
+          .padding(.vertical, Spacing.space2)
+          .accessibilityIdentifier(SearchAccessibilityID.paletteFailed)
+      }
       ForEach(model.sections) { section in
         if let title = section.kind.title {
           Text(title)
@@ -316,6 +324,7 @@ private struct PaletteRow: View {
   let item: PaletteItem
   let isSelected: Bool
   let metrics: ShadowCommandPaletteMetrics
+  @Environment(\.horizontalSizeClass) private var sizeClass
 
   /// The Mac fills the row the keys stand on, as its menus do; a touch screen only tints it.
   private var isFilled: Bool { isSelected && ShadowDensity.current == .compact }
@@ -330,7 +339,7 @@ private struct PaletteRow: View {
         }
       }
       Spacer(minLength: Spacing.space2)
-      if let shortcut = item.shortcut {
+      if let shortcut = item.shortcut, sizeClass != .compact {
         Text(verbatim: shortcut).monospacedDigit().foregroundStyle(isFilled ? ShadowColor.onAccent : ShadowColor.textTertiary).accessibilityHidden(true)
       } else if isSelected {
         Image(systemName: "return").foregroundStyle(isFilled ? ShadowColor.onAccent : ShadowColor.textTertiary).accessibilityHidden(true)

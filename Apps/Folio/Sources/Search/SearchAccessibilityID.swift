@@ -45,6 +45,7 @@ nonisolated enum SearchAccessibilityID {
   static let paletteClose = "folio.search.palette.close"
   static let paletteNewWindow = "folio.search.palette.new-window"
   static let paletteList = "folio.search.palette.list"
+  static let paletteFailed = "folio.search.palette.failed"
 
   static func kind(_ key: String) -> String { "folio.search.filters.kind.row.\(key)" }
   static func age(_ key: String) -> String { "folio.search.filters.age.row.\(key)" }
@@ -57,6 +58,6 @@ nonisolated enum SearchAccessibilityID {
     scopeChoose, kind,
     kindAny, tags, age, titlesOnly, moreFilters, favorites, trash, templates, clearFilters, tagField, tagClear, tagDone, tagTryAgain, scopeCancel, scopeConfirm, recentClear,
     palette,
-    paletteField, paletteClose, paletteNewWindow, paletteList,
+    paletteField, paletteClose, paletteNewWindow, paletteList, paletteFailed,
   ]
 }

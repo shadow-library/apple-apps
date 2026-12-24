@@ -1,6 +1,7 @@
 import FolioCore
 import Foundation
 import Observation
+import ShadowAppShell
 import ShadowDesignSystem
 
 /// Fills the palette for what is typed: page titles at once, words in texts a moment later. It lives for as long as the palette is open.
@@ -22,6 +23,8 @@ final class PaletteModel {
   private(set) var sections: [PaletteSection] = []
   private(set) var cursor = ShadowCommandCursor()
   private(set) var isLoading = true
+  /// Why no pages are offered.
+  private(set) var failure: PresentedError?
   /// The words the sections were made for; nil until the first are there.
   private(set) var answered: String?
   /// Return was pressed before there was an answer to the last words. It is kept until there is one: whether for a window of its own.
@@ -72,11 +75,14 @@ final class PaletteModel {
   func forgetOwedRun() { owedRun = nil }
 
   func load(from workspace: FolioWorkspace) async {
-    let read = try? await workspace.read { reads in
-      Contents(pages: try QuickOpen.load(in: reads), templates: try TemplateList.load(in: reads).pages, conflicts: try ConflictList.count(in: reads))
+    do {
+      contents = try await workspace.read { reads in
+        Contents(pages: try QuickOpen.load(in: reads), templates: try TemplateList.load(in: reads).pages, conflicts: try ConflictList.count(in: reads))
+      }
+    } catch {
+      failure = FolioErrors.presented(error)
     }
     guard !Task.isCancelled else { return }
-    contents = read
     isLoading = false
     await match(in: workspace, pausing: false)
   }
