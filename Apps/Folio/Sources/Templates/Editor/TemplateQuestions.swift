@@ -46,7 +46,7 @@ struct TemplateQuestionsSection: View {
     case .edit: onEdit(QuestionDraft(field, besides: form.filter { $0.key != field.key }))
     case .copy: model.copy(VariableText.variable(field.key))
     case .move(let step): if let keys = ListOrder.moving(field.key, step, in: form.map(\.key)) { model.setForm(form.ordered(by: keys)) }
-    case .delete: model.setForm(form.filter { $0.key != field.key })
+    case .delete: model.deleteQuestion(field.key, of: template)
     }
   }
 }

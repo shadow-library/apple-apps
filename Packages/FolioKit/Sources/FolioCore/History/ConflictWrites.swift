@@ -21,7 +21,8 @@ public struct ConflictWrites: Sendable {
     self.workspace = workspace
   }
 
-  /// Returns how many were settled now; one another device settled already is passed over.
+  /// Returns how many were settled now; one another device settled already is passed over. Throws `pageLocked`, and settles none, when a choice would change a
+  /// locked page.
   @discardableResult
   public func resolve(_ conflicts: [ConflictID], _ choice: ConflictChoice) async throws(FolioError) -> Int {
     try await workspace.write { moment, transaction in
@@ -34,7 +35,7 @@ public struct ConflictWrites: Sendable {
         let page = block?.record.place.page ?? conflict.page
         // With the page deleted for good there is nowhere left to put a text.
         if choice != .keepCurrent, try PageRecord.read(page, in: transaction) != .purged {
-          _ = try PageRecord.present(page, in: transaction)
+          try PageWrites.requireUnlocked(page, in: transaction)
           var tree = try trees[page] ?? IndexReads(transaction).blocks(of: page)
           if choice == .useKept, let block, BlockRecord.holdsText(block.record.type, at: conflict.place) {
             try Self.use(conflict, in: block.record, in: &transaction)

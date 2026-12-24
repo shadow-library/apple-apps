@@ -186,7 +186,10 @@ private struct HistoryContent: View {
       let (window, navigator, workspace) = (window, navigator, services.workspace)
       let undo = ShadowToastButton(LocalizedStringResource("Undo", table: "History"), identifier: HistoryAccessibilityID.undoCopy) {
         if navigator.page == copy.page { navigator.goBack() }
-        window.perform { _ = try await PageWrites(workspace).trash([copy.page]) }
+        window.perform {
+          _ = try await PageWrites(workspace).trash([copy.page])
+          navigator.forget(copy.page)
+        }
       }
       window.say(LocalizedStringResource("Version restored as a copy", table: "History"), systemImage: "doc.on.doc", action: undo)
     }

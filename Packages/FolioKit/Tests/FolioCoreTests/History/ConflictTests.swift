@@ -84,6 +84,23 @@ struct ConflictTests {
     #expect(try await Self.texts(page, on: desks[0]) == expected)
   }
 
+  @Test func shouldChangeNothingOnALockedPage() async throws {
+    let (desks, page, block) = try await Self.desks(2)
+    try await Self.type("mine", in: block, page, on: desks[0])
+    desks[1].advance(by: 10)
+    try await Self.type("theirs", in: block, page, on: desks[1])
+    try await Self.sync(desks)
+    let conflict = try #require(try await Self.expectSame(desks, page).first)
+    try await desks[0].pages.setLocked(true, page)
+    let writes = ConflictWrites(desks[0].workspace)
+    for choice in [ConflictChoice.useKept, .keepBoth] {
+      #expect(await reason { try await writes.resolve([conflict.id], choice) } == .pageLocked)
+    }
+    #expect(try await Self.texts(page, on: desks[0]) == ["theirs", "last"])
+    #expect(try await Self.conflicts(on: desks[0]) == [conflict])
+    #expect(try await writes.resolve([conflict.id], .keepCurrent) == 1, "leaving the page as it is asks nothing of it")
+  }
+
   @Test(arguments: ConflictChoice.allCases, ConflictChoice.allCases)
   func shouldBearTwoDevicesSettlingAtOnce(_ first: ConflictChoice, _ second: ConflictChoice) async throws {
     let (desks, page, block) = try await Self.desks(2)

@@ -46,9 +46,9 @@ struct LibraryBench {
     return defaults
   }
 
-  static func until(_ isTrue: @MainActor () -> Bool) async throws {
+  static func until(_ isTrue: @MainActor () async throws -> Bool) async throws {
     let deadline = ContinuousClock.now + .seconds(20)
-    while !isTrue() {
+    while try await !isTrue() {
       if ContinuousClock.now > deadline { throw CocoaError(.userCancelled) }
       try await Task.sleep(for: .milliseconds(5))
     }

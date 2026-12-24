@@ -35,7 +35,8 @@ final class FolioAppDelegate: NSObject {
     guard let workspace = vault.opened else { return await holder.close() }
     holder.open(workspace)
     await sync.launch(SyncedVault(primary: workspace.store, schemaFloor: FolioSchema.syncFloor), trustedClock: vault.trustedClock)
-    if let services = holder.services, services.workspace.store === workspace.store { services.upkeep.beginRuns() }
+    // Another workspace may have been opened in its place while this one synced.
+    if let services = holder.services, services.workspace.store === workspace.store { services.upkeep.beginSteps() }
   }
 
   private func openAndSync() async {

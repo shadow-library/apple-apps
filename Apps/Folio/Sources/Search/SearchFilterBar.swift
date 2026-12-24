@@ -6,6 +6,7 @@ import SwiftUI
 /// The choices beside the words, in one line that scrolls sideways when it does not fit.
 struct SearchFilterBar: View {
   @Binding var choices: SearchChoices
+  let chosenTags: [TagRecord]
   @State private var recent: [PageSummary] = []
   @State private var isChoosingPage = false
   @State private var isChoosingTags = false
@@ -121,7 +122,7 @@ struct SearchFilterBar: View {
     Button {
       isChoosingTags = true
     } label: {
-      FilterChip(title: tagsTitle, isActive: !choices.tags.isEmpty)
+      FilterChip(title: tagsTitle, isActive: !chosenTags.isEmpty)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(Text("Tags", tableName: "Search"))
@@ -131,8 +132,8 @@ struct SearchFilterBar: View {
   }
 
   private var tagsTitle: Text {
-    guard let tag = choices.tags.first else { return Text("Any Tag", tableName: "Search") }
-    return choices.tags.count == 1 ? Text(verbatim: tag) : Text("\(choices.tags.count) Tags", tableName: "Search")
+    guard let tag = chosenTags.first else { return Text("Any Tag", tableName: "Search") }
+    return chosenTags.count == 1 ? Text(verbatim: tag.name) : Text("\(chosenTags.count) Tags", tableName: "Search")
   }
 
   private var age: some View {
@@ -264,9 +265,9 @@ struct TagFilterList: View {
   }
 
   private func row(_ tag: TagRecord) -> some View {
-    let isOn = choices.tags.contains(tag.name)
+    let isOn = choices.tags.contains(tag.id)
     return Button {
-      choices.toggle(tag: tag.name)
+      choices.toggle(tag: tag.id)
     } label: {
       HStack(spacing: Spacing.space2) {
         ColorChip(title: tag.name, color: tag.color)
@@ -287,19 +288,21 @@ struct TagFilterList: View {
 private struct SearchScopeSheet: View {
   let choose: (PageSummary) -> Void
   @State private var selection = PageContainer.workspace
+  /// False while the page chosen before is not in the list that what is typed asks for.
+  @State private var isSettled = true
   @State private var isWorking = false
   @Environment(FolioServices.self) private var services
   @Environment(FolioWindowModel.self) private var window
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    PagePicker(selection: $selection)
+    PagePicker(selection: $selection, isSettled: $isSettled)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .shadowSheetHeader(
         Text("Search Inside a Page", tableName: "Search"), contentInsets: .none,
         cancel: ShadowSheetCancel(Text("Cancel", tableName: "Search"), identifier: SearchAccessibilityID.scopeCancel) { dismiss() },
         confirm: ShadowSheetConfirm(
-          Text("Choose", tableName: "Search"), isDisabled: selection.parent == nil || isWorking, submitShortcut: true, identifier: SearchAccessibilityID.scopeConfirm
+          Text("Choose", tableName: "Search"), isDisabled: selection.parent == nil || !isSettled || isWorking, submitShortcut: true, identifier: SearchAccessibilityID.scopeConfirm
         ) { confirm() }
       )
       .shadowSheetStyle(.form)
@@ -309,7 +312,7 @@ private struct SearchScopeSheet: View {
   }
 
   private func confirm() {
-    guard let id = selection.parent, !isWorking else { return }
+    guard let id = selection.parent, isSettled, !isWorking else { return }
     isWorking = true
     window.perform {
       defer { dismiss() }

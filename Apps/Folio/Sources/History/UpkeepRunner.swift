@@ -35,14 +35,14 @@ final class UpkeepRunner {
     self.expiry = expiry
   }
 
-  /// Keeps what syncs lose from the start on. The steps wait for `beginRuns`.
+  /// Keeps what syncs lose from the start on. The steps wait for `beginSteps`.
   func start() {
     guard keeper == nil else { return }
     keeper = Task { [workspace] in await Self.keepConflicts(of: workspace) }
   }
 
   /// Call it once the first sync of the launch has ended or failed: until then a page another device made or took back is not here yet.
-  func beginRuns() {
+  func beginSteps() {
     guard keeper != nil, hourly == nil else { return }
     hourly = Task { [weak self] in
       while !Task.isCancelled {
@@ -61,7 +61,7 @@ final class UpkeepRunner {
     status.isRunning = false
   }
 
-  /// Does nothing before `beginRuns` and after `stop`. A run asked for while one is going follows it, so that a day that began meanwhile is not left out.
+  /// Does nothing before `beginSteps` and after `stop`. A run asked for while one is going follows it, so that a day that began meanwhile is not left out.
   func runIfDue() {
     guard hourly != nil else { return }
     guard running == nil else {

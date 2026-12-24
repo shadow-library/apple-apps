@@ -39,7 +39,8 @@ private struct SearchContent: View {
     _recents = State(initialValue: RecentSearches(defaults: defaults))
   }
 
-  private var request: SearchModel.Request { SearchModel.Request(text: model.text, choices: model.choices, today: day.today) }
+  private var request: SearchModel.Request { SearchModel.Request(text: model.text, choices: model.choices, tags: chosenTags.map(\.name), today: day.today) }
+  private var chosenTags: [TagRecord] { model.choices.chosenTags(in: services.library.tags) }
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -51,7 +52,9 @@ private struct SearchContent: View {
     .navigationTitle(Text("Search", tableName: "Search"))
     .shadowScreen(.pushed)
     .task(id: Attempt(request: request, count: attempts)) { await model.answer(request, in: services.workspace) }
+    .task(id: model.hits.map(\.id)) { await model.followHits(in: services.workspace) { attempts += 1 } }
     .onAppear { recents.refresh() }
+    .onChange(of: services.library.tags, initial: true) { _, tags in if let tags { model.choices.forgetTags(missingFrom: tags) } }
     .onChange(of: navigator.searchRequests, initial: true) { _, requests in takeCaret(requests) }
     .onChange(of: model.isWorking) { _, isWorking in if !isWorking { announce() } }
   }
@@ -59,7 +62,7 @@ private struct SearchContent: View {
   private var header: some View {
     VStack(spacing: Spacing.space2) {
       field.padding(.horizontal, Spacing.space4).background { newWindowShortcut }
-      SearchFilterBar(choices: $model.choices)
+      SearchFilterBar(choices: $model.choices, chosenTags: chosenTags)
     }
     .padding(.vertical, Spacing.space2)
     .frame(maxWidth: SearchLayout.width)
@@ -181,7 +184,13 @@ private struct SearchContent: View {
   private func open(_ target: SearchTarget, inNewWindow: Bool) {
     guard let hit = model.hits.first(where: { $0.id == target.page }) else { return }
     recents.remember(model.text)
-    if inNewWindow, supportsMultipleWindows { openWindow(id: FolioApp.pageWindow, value: hit.destination) } else { navigator.push(hit.destination, focus: target.block) }
+    if inNewWindow, supportsMultipleWindows {
+      services.arrival = target.focus.map { WindowArrival(place: hit.destination, focus: $0) }
+      openWindow(id: FolioApp.pageWindow, value: hit.destination)
+    } else {
+      navigator.push(hit.destination)
+      if let focus = target.focus { navigator.point(to: focus.block, on: focus.page) }
+    }
   }
 
   private func announce() {

@@ -258,8 +258,7 @@ enum TemplateSource {
       let level = try reads.bundle(of: [id], scope: .only)
       guard var content = level.pages[id] else { continue }
       let inside = try reads.pages(in: .page(id)).filter { $0.trashedAt == nil }
-      let shown = Set(content.blocks.placed.values.filter { $0.block.type == .databaseView }.compactMap(\.block.attributes.page))
-      let kept = parts.contains(.subpages) ? inside : inside.filter { $0.variant == .database && shown.contains($0.id) }
+      let kept = parts.contains(.subpages) ? inside : shown(inside, in: content.blocks)
       let dropped = Set(inside.map(\.id)).subtracting(kept.map(\.id))
       for block in content.blocks.ordered where content.blocks[block]?.type.known == .pageLink && content.blocks[block]?.attributes.page.map(dropped.contains) ?? false {
         content.blocks.remove(block)
@@ -270,5 +269,30 @@ enum TemplateSource {
       if parts.contains(.rows) { queue += try reads.pages(in: .database(id)).filter { $0.trashedAt == nil }.map(\.id) }
     }
     return bundle
+  }
+
+  /// The databases a page shows in its body, which are a part of it like its text.
+  fileprivate static func shown(_ inside: [PageRecord], in blocks: BlockTree) -> [PageRecord] {
+    let shown = Set(blocks.placed.values.filter { $0.block.type == .databaseView }.compactMap(\.block.attributes.page))
+    return inside.filter { $0.variant == .database && shown.contains($0.id) }
+  }
+}
+
+extension TemplateParts {
+  /// The parts there are to choose about when a template is made of this page: those it, or anything that goes along with it, has.
+  public static func offered(by root: PageID, in reads: IndexReads) throws(FolioError) -> TemplateParts {
+    let parents = Set(try reads.pagesInside([root]).compactMap(\.container.parent))
+    var offered = TemplateParts()
+    var seen = Set<PageID>()
+    var queue = [root]
+    while offered != [.subpages, .rows], let id = queue.popLast() {
+      guard parents.contains(id), seen.insert(id).inserted else { continue }
+      let inside = try reads.pages(in: .page(id)).filter { $0.trashedAt == nil }
+      let rows = try reads.pages(in: .database(id)).filter { $0.trashedAt == nil }
+      if !rows.isEmpty { offered.insert(.rows) }
+      if !inside.isEmpty, !offered.contains(.subpages), try TemplateSource.shown(inside, in: reads.blocks(of: id)).count < inside.count { offered.insert(.subpages) }
+      queue += (inside + rows).map(\.id)
+    }
+    return offered
   }
 }

@@ -90,7 +90,7 @@ final class TemplateModel {
   func setDatabase(_ database: PageID?) { perform { [id] in try await $0.setDatabase(database, of: id) } }
   func setUsual(_ isUsual: Bool, of database: PageID) { perform { [id] in try await $0.setDefault(isUsual ? id : nil, forRowsOf: database) } }
 
-  func setForm(_ fields: [FormField]) {
+  func setForm(_ fields: [FormField], afterwards: @escaping @MainActor () -> Void = {}) {
     form.begin(fields)
     perform { [self] writes in
       do {
@@ -100,6 +100,27 @@ final class TemplateModel {
         form.end(isRefused: true)
         throw error
       }
+      afterwards()
+    }
+  }
+
+  func deleteQuestion(_ key: String, of template: TemplateRecord) {
+    var fields = questions(template)
+    guard let index = fields.firstIndex(where: { $0.key == key }) else { return }
+    let field = fields.remove(at: index)
+    setForm(fields) { [self] in
+      let undo = ShadowToastButton(LocalizedStringResource("Undo", table: "Templates"), identifier: TemplatesAccessibilityID.undo) { [self] in putBack(field, at: index) }
+      let name = field.label.isEmpty ? VariableText.words(field.key) : field.label
+      window.say(LocalizedStringResource("Deleted “\(name)”", table: "Templates"), systemImage: "trash", action: undo)
+    }
+  }
+
+  /// Into the questions as they are by then.
+  private func putBack(_ field: FormField, at index: Int) {
+    window.perform(TemplateErrors.headline) { [self] in
+      guard var fields = try await workspace.read({ [id] reads in try reads.template(id)?.form }) else { throw FolioError.absent(id.ref) }
+      fields.insert(field, at: min(index, fields.count))
+      setForm(fields)
     }
   }
 
@@ -189,13 +210,7 @@ final class TemplateModel {
     databases = loaded ?? []
   }
 
-  func loadUses() async {
-    let id = id
-    let loaded = try? await workspace.read { reads in
-      try SyncedUses.load(of: id, in: reads).pages.compactMap { page in try reads.isLive(page) ? try reads.page(page).map(PageSummary.init) : nil }
-    }
-    uses = loaded ?? []
-  }
+  func loadUses() async { uses = (try? await actions.uses(of: id)) ?? [] }
 
   func copy(_ variable: String) {
     Clipboard.copy(variable)

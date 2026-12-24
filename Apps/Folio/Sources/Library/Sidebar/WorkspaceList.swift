@@ -260,11 +260,17 @@ struct WorkspaceList: View {
 
   private func move(_ pages: [PageID], from: IndexSet, to: Int) {
     guard let first = from.first, pages.indices.contains(first) else { return }
-    actions.moveFavorite(pages[first], to: pages.indices.contains(to) ? .before(pages[to]) : .last)
+    actions.moveFavorite(pages[first], to: Self.position(at: to, among: pages, of: [pages[first]]))
   }
 
   private func add(_ dragged: [PageID], to pages: [PageID], at index: Int) {
-    for page in dragged { actions.moveFavorite(page, to: pages.indices.contains(index) ? .before(pages[index]) : .last) }
+    let position = Self.position(at: index, among: pages, of: dragged)
+    for page in dragged { actions.moveFavorite(page, to: position) }
+  }
+
+  /// Before the first page from there on that stays where it is: one that is dragged itself is no place to go before.
+  static func position(at index: Int, among pages: [PageID], of dragged: [PageID]) -> PagePosition {
+    pages.dropFirst(index).first { !dragged.contains($0) }.map { .before($0) } ?? .last
   }
 
   private func takeFiles(_ providers: [NSItemProvider]) -> Bool {
