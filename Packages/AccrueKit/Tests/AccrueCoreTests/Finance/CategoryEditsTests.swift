@@ -128,4 +128,84 @@ struct CategoryEditsTests {
     #expect(try await store.pendingChanges(limit: Int.max).count == logged)
     #expect(try await Self.records(in: store).count == 1)
   }
+
+  private static func refusal(in store: VaultStore, _ body: @escaping @Sendable (inout WriteTransaction) throws -> Void) async throws -> FinanceError? {
+    do {
+      try await store.write { transaction in try body(&transaction) }
+      return nil
+    } catch {
+      guard case .aborted(let inner as FinanceError) = error else { throw error }
+      return inner
+    }
+  }
+
+  private static func add(_ name: String, in store: VaultStore) async throws -> ExpenseCategoryRecord {
+    try await store.write { transaction in try CategoryEdits.add(named: name, in: &transaction) }
+  }
+
+  @Test func shouldAddACategoryUnderAKeyFromItsName() async throws {
+    let store = try await Self.store()
+    #expect(try await Self.add("  Pets & Vets ", in: store) == ExpenseCategoryRecord(key: CategoryKey("pets_vets")!, label: "Pets & Vets"))
+    #expect(try await Self.add("Café", in: store).categoryKey.key == "cafe")
+    let greek = try await Self.add("Βιβλία", in: store)
+    #expect(greek.label == "Βιβλία" && greek.categoryKey.key.hasPrefix("own_"))
+    #expect(try await Self.add(String(repeating: "long ", count: 20), in: store).categoryKey.key.utf8.count <= CategoryKey.maximumLength)
+    #expect(try await Self.records(in: store).count == 4)
+  }
+
+  @Test func shouldRefuseANameAlreadyTakenWhateverItsCaseAndAccents() async throws {
+    let store = try await Self.store()
+    _ = try await Self.add("Café", in: store)
+    #expect(try await Self.refusal(in: store) { transaction in _ = try CategoryEdits.add(named: "CAFE", in: &transaction) } == .categoryExists(CategoryKey("cafe")!))
+    #expect(try await Self.refusal(in: store) { transaction in _ = try CategoryEdits.add(named: "Food", in: &transaction) } == .categoryExists(Self.food))
+    #expect(try await Self.refusal(in: store) { transaction in _ = try CategoryEdits.add(named: "  ", in: &transaction) } == .categoryNameRequired)
+  }
+
+  @Test func shouldRenameTheOwnersOwnCategoryAndKeepItsKey() async throws {
+    let store = try await Self.store()
+    let pets = try await Self.add("Pets", in: store).categoryKey
+    let renamed = try await store.write { transaction in try CategoryEdits.rename(pets, to: "Animals", in: &transaction) }
+    #expect(renamed == ExpenseCategoryRecord(key: pets, label: "Animals"))
+    #expect(try await store.write { transaction in try CategoryEdits.rename(pets, to: "Animals", in: &transaction) } == nil)
+    #expect(try await Self.add("Pets", in: store).categoryKey.key == "pets_2", "a new category never takes another's expenses")
+    #expect(try await Self.refusal(in: store) { transaction in _ = try CategoryEdits.rename(pets, to: "pets", in: &transaction) } == .categoryExists(CategoryKey("pets_2")!))
+    #expect(try await Self.refusal(in: store) { transaction in _ = try CategoryEdits.rename(Self.food, to: "Meals", in: &transaction) } == .categoryPermanent(Self.food))
+  }
+
+  @Test func shouldBringBackAnArchivedCategoryAddedAgain() async throws {
+    let store = try await Self.store()
+    let pets = try await Self.add("Pets", in: store).categoryKey
+    _ = try await store.write { transaction in try CategoryEdits.setArchived(pets, true, label: "Pets", in: &transaction) }
+    #expect(try await Self.add("pets", in: store) == ExpenseCategoryRecord(key: pets, label: "Pets"))
+    #expect(try await Self.records(in: store) == [ExpenseCategoryRecord(key: pets, label: "Pets")])
+  }
+
+  @Test func shouldCarryTheOwnersCategoryNameToItsExpensesTotalsAndPresets() async throws {
+    let store = try await Self.store()
+    let today = LocalDate(isoString: "2026-11-24")!
+    let euro = CurrencyCode("EUR")!
+    let pets = try await Self.add("Pets", in: store).categoryKey
+    let expense = ExpenseRecord(id: UUID(), amountMinor: 1_200, currency: euro, occurredOn: today, category: pets, loggedAtMillis: 1)
+    let preset = ExpensePresetDraft(name: "Cat food", unitMinor: 900, currency: euro, category: pets)
+    try await store.write { transaction in
+      _ = try BudgetEdits.create(BudgetDraft(currency: euro, period: .monthly), id: BudgetRecord.monthlyID(for: euro), today: today, in: &transaction)
+      _ = try ExpenseEdits.create(expense, today: today, in: &transaction)
+      _ = try ExpensePresetEdits.create(preset, id: UUID(), in: &transaction)
+      _ = try CategoryEdits.rename(pets, to: "Animals", in: &transaction)
+    }
+
+    let (book, budgets) = try await store.read { transaction in (try MoneyBook.load(from: transaction), try BudgetBook.load(from: transaction)) }
+    let listing = try ExpenseListing.make(book, budgets: budgets, query: ExpenseQuery(filter: ExpenseFilter(), search: "", sort: .newest, page: .all))
+    #expect(listing.rows.items.map(\.categoryLabel) == ["Animals"] && listing.hasExpenses)
+    let unmatched = try ExpenseListing.make(book, budgets: budgets, query: ExpenseQuery(filter: ExpenseFilter(), search: "nothing", sort: .newest, page: .all))
+    #expect(unmatched.rows.items.isEmpty && unmatched.hasExpenses, "an empty search is not an empty account")
+    #expect(try await ExpensePresetReads.load(in: store).map(\.categoryLabel) == ["Animals"])
+  }
+
+  @Test func shouldAddOneCategoryWhenTwoDevicesAddTheSameName() async throws {
+    let replicas = try await CausalReplicas(CausalReplicaSetup(count: 2, registry: AccrueSchema.registry, seed: 9))
+    for index in 0..<2 { _ = try await replicas.write(index) { transaction in try CategoryEdits.add(named: "Pets", in: &transaction) } }
+    try await replicas.settle()
+    for index in 0..<2 { #expect(try await Self.records(in: replicas.store(index)).map(\.label) == ["Pets"]) }
+  }
 }

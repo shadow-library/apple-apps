@@ -41,6 +41,8 @@ enum WritingErrors {
       case .expenseFieldFixed: String(localized: "A saved expense’s currency can’t be changed. Delete it and add it again.", table: "Writing")
       case .subscriptionAbsent: String(localized: "That subscription no longer exists.", table: "Writing")
       case .categoryPermanent: String(localized: "Uncategorized and Subscriptions are always kept, so they can’t be archived.", table: "Writing")
+      case .categoryNameRequired: String(localized: "Give the category a name.", table: "Writing")
+      case .categoryExists: String(localized: "There’s already a category with that name.", table: "Writing")
       case .chargeChanged: String(localized: "This charge’s expense has changed since, so it can’t be taken back. Edit or delete the expense instead.", table: "Writing")
       case .budgetAbsent: String(localized: "That’s no longer available.", table: "Writing")
       case .budgetFieldFixed: String(localized: "A budget’s currency and kind can’t be changed. Make a new budget instead.", table: "Writing")

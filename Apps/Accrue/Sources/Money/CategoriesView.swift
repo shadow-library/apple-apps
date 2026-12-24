@@ -6,6 +6,9 @@ import SwiftUI
 
 struct CategoriesView: View {
   @State private var model: CategoriesModel
+  @State private var naming: CategoryNaming?
+  @State private var isNaming = false
+  @State private var name = ""
   @Environment(\.locale) private var locale
 
   init(context: AccrueScreenContext) {
@@ -17,9 +20,46 @@ struct CategoriesView: View {
       content(snapshot.overview)
     }
     .navigationTitle(Text("Categories", tableName: "Money"))
-    .navigationSubtitle(subtitle)
+    .shadowSubtitle(subtitle)
+    .toolbar {
+      ToolbarItem {
+        Button {
+          ask(.add)
+        } label: {
+          Label(title: { Text("Add Category", tableName: "Money") }, icon: { Image(systemName: "plus") })
+        }
+        .disabled(model.overview.state.value == nil)
+        .shadowBarItem()
+        .accessibilityIdentifier(MoneyAccessibilityID.categoriesAdd)
+      }
+    }
+    .shadowAlert(naming?.title ?? Text(verbatim: ""), isPresented: $isNaming, presenting: naming) { naming in
+      TextField(text: $name, prompt: Text("Pets, gifts, travel…", tableName: "Money").shadowPrompt()) { Text("Name", tableName: "Money") }
+        .accessibilityIdentifier(MoneyAccessibilityID.categoryNameField)
+      Button {
+        let name = name
+        Task { await model.save(name, for: naming) }
+      } label: {
+        Text("Save", tableName: "Money")
+      }
+      .shadowDialogDefaultAction()
+      .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+      .accessibilityIdentifier(MoneyAccessibilityID.categoryNameSave)
+      Button(role: .cancel) {
+      } label: {
+        Text("Cancel", tableName: "Money")
+      }
+      .shadowDialogCancelAction()
+      .accessibilityIdentifier(MoneyAccessibilityID.categoryNameCancel)
+    }
     .shadowScreen(.pushed)
-    .task { await model.run() }
+    .sectionTask { [model] in await model.run() }
+  }
+
+  private func ask(_ naming: CategoryNaming) {
+    if case .rename(_, let current) = naming { name = current } else { name = "" }
+    self.naming = naming
+    isNaming = true
   }
 
   private var subtitle: Text {
@@ -70,10 +110,10 @@ struct CategoriesView: View {
     let name = MoneyLabels.categoryName(entry.key, label: entry.label)
     let logged = model.count(of: entry.key)
     let count = logged > 0 ? String(localized: "\(logged) this month", table: "Money") : nil
-    let meta = [MoneyLabels.categoryHint(entry.key), count].compactMap(\.self).joined(separator: " · ")
-    let caption = [entry.isArchived ? String(localized: "Archived", table: "Money") : nil, CategoryCopy.essential(entry)].compactMap(\.self)
+    let caption = [entry.isArchived ? String(localized: "Archived", table: "Money") : nil, count, CategoryCopy.essential(entry)].compactMap(\.self)
     return ShadowListRow(
-      title: Text(verbatim: name), subtitle: meta.isEmpty ? nil : Text(verbatim: meta), caption: caption.isEmpty ? nil : Text(verbatim: caption.joined(separator: " · "))
+      title: Text(verbatim: name), subtitle: MoneyLabels.categoryHint(entry.key).map { Text(verbatim: $0) },
+      caption: caption.isEmpty ? nil : Text(verbatim: caption.joined(separator: " · "))
     ) {
       ShadowSymbolTile(systemImage: MoneyLabels.categorySymbol(entry.key), tint: entry.isArchived ? .neutral : .accent)
     } trailing: {
@@ -83,30 +123,41 @@ struct CategoriesView: View {
         }
         if !entry.isPermanent || CategoryCopy.offersEssential(entry) {
           Menu {
-            if CategoryCopy.offersEssential(entry) {
-              Toggle(isOn: Binding(get: { entry.essential.isEssential }, set: { essential in Task { await model.setEssential(entry.key, essential) } })) {
-                Text("Essential", tableName: "Money")
-              }
-              .accessibilityIdentifier(MoneyAccessibilityID.categoryRowEssential(entry.key.key))
-              if case .byOwner = entry.essential {
+            Group {
+              if !MoneyBook.builtInCategories.contains(entry.key) {
                 Button {
-                  Task { await model.setEssential(entry.key, nil) }
+                  ask(.rename(entry.key, from: name))
                 } label: {
-                  Text("Use the Default", tableName: "Money")
+                  Text("Rename…", tableName: "Money")
                 }
-                .accessibilityIdentifier(MoneyAccessibilityID.categoryRowDefault(entry.key.key))
+                .accessibilityIdentifier(MoneyAccessibilityID.categoryRowRename(entry.key.key))
+              }
+              if CategoryCopy.offersEssential(entry) {
+                Toggle(isOn: Binding(get: { entry.essential.isEssential }, set: { essential in Task { await model.setEssential(entry.key, essential) } })) {
+                  Text("Essential", tableName: "Money")
+                }
+                .accessibilityIdentifier(MoneyAccessibilityID.categoryRowEssential(entry.key.key))
+                if case .byOwner = entry.essential {
+                  Button {
+                    Task { await model.setEssential(entry.key, nil) }
+                  } label: {
+                    Text("Use the Default", tableName: "Money")
+                  }
+                  .accessibilityIdentifier(MoneyAccessibilityID.categoryRowDefault(entry.key.key))
+                }
+              }
+              if !entry.isPermanent {
+                Button {
+                  Task { await model.setArchived(entry.key, !entry.isArchived) }
+                } label: {
+                  entry.isArchived ? Text("Restore", tableName: "Money") : Text("Archive", tableName: "Money")
+                }
+                .accessibilityIdentifier(MoneyAccessibilityID.categoryRowArchive(entry.key.key))
               }
             }
-            if !entry.isPermanent {
-              Button {
-                Task { await model.setArchived(entry.key, !entry.isArchived) }
-              } label: {
-                entry.isArchived ? Text("Restore", tableName: "Money") : Text("Archive", tableName: "Money")
-              }
-              .accessibilityIdentifier(MoneyAccessibilityID.categoryRowArchive(entry.key.key))
-            }
+            .shadowMenuContent()
           } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis.circle").frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget).contentShape(Rectangle())
           }
           .menuIndicator(.hidden)
           .accessibilityLabel(Text("Actions for \(name)", tableName: "Money"))
@@ -128,6 +179,18 @@ struct CategoriesView: View {
     let total = model.amounts(of: key, locale: locale).formatted(.list(type: .and).locale(locale))
     return String(
       localized: "\(model.count(of: key)) expenses, \(total) this month. Categorizing them takes about twenty seconds.", table: "Money")
+  }
+}
+
+enum CategoryNaming: Hashable {
+  case add
+  case rename(CategoryKey, from: String)
+
+  fileprivate var title: Text {
+    switch self {
+    case .add: Text("Add Category", tableName: "Money")
+    case .rename(_, let name): Text("Rename “\(name)”", tableName: "Money")
+    }
   }
 }
 

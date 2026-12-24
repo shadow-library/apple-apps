@@ -18,13 +18,15 @@ final class CategoriesModel {
   private(set) var failure: PresentedError?
   private(set) var notice: String?
   @ObservationIgnored let context: AccrueScreenContext
+  @ObservationIgnored private var runs = LatestRun()
 
   init(context: AccrueScreenContext) {
     self.context = context
   }
 
   func run() async {
-    defer { overview.stop() }
+    let run = runs.begin()
+    defer { if runs.isLatest(run) { overview.stop() } }
     var followed: LocalDate?
     do {
       for try await today in context.observeToday() where today.date != followed {
@@ -57,6 +59,37 @@ final class CategoriesModel {
     (overview.state.value?.overview.thisMonth ?? []).compactMap { month in
       month.categories.first { $0.category == key }.map { (month.currency, $0) }
     }
+  }
+
+  /// The names shown are checked here, since a built-in category's is the app's word and never in its record.
+  func save(_ name: String, for naming: CategoryNaming) async {
+    failure = nil
+    notice = nil
+    let edited: CategoryKey? = if case .rename(let key, _) = naming { key } else { nil }
+    let wanted = Self.folded(name)
+    let taken = overview.state.value?.overview.categories.first {
+      $0.key != edited && !$0.isArchived && Self.folded(MoneyLabels.categoryName($0.key, label: $0.label)) == wanted
+    }
+    if let taken {
+      failure = WritingErrors.presented(FinanceError.categoryExists(taken.key))
+      return
+    }
+    do {
+      _ = try await context.writer.write { _, transaction in
+        if let edited {
+          try CategoryEdits.rename(edited, to: name, in: &transaction)
+        } else {
+          try CategoryEdits.add(named: name, in: &transaction)
+        }
+      }
+      notice = edited == nil ? String(localized: "Category added.", table: "Money") : String(localized: "Category renamed.", table: "Money")
+    } catch {
+      failure = WritingErrors.presented(error)
+    }
+  }
+
+  private static func folded(_ name: String) -> String {
+    name.trimmingCharacters(in: .whitespacesAndNewlines).folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
   }
 
   func setArchived(_ key: CategoryKey, _ archived: Bool) async {
