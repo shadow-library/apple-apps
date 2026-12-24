@@ -5,25 +5,32 @@ public struct TagRecord: IdentifiedFolioRecord, RemovableFolioRecord {
 
   public static let kind = FolioKind.tag
 
-  public let id: TagID
+  public internal(set) var id: TagID
   public var name: String
-  public var color: FolioColor
+  var keptColor: Kept<FolioColor>
+
+  /// Gray for one only a newer build knows.
+  public var color: FolioColor {
+    get { keptColor.value ?? .gray }
+    set { keptColor.value = newValue }
+  }
 
   public init(id: TagID, name: String, color: FolioColor = .gray) {
     self.id = id
     self.name = name
-    self.color = color
+    keptColor = Kept(color)
   }
 
   public init(id: TagID, reading reader: FolioMemberReader<TagField>) throws(FolioUnreadable) {
-    let color: String? = try reader.optional(.color)
-    self.init(id: id, name: try reader.required(.name), color: color.flatMap(FolioColor.init(rawValue:)) ?? .gray)
+    self.id = id
+    name = try reader.required(.name)
+    keptColor = reader.kept(.color)
   }
 
   public var members: FolioMembers<TagField> {
     var members = FolioMembers<TagField>()
     members.put(.name, name)
-    members.put(.color, color.rawValue)
+    members.put(.color, keptColor)
     return members
   }
 }

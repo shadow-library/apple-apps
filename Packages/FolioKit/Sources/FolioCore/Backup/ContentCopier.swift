@@ -226,7 +226,10 @@ private struct TagMatch: Sendable {
     for tag in tags.sorted(by: { $0.id < $1.id }) {
       let name = Self.folded(tag.name)
       let id = names[name] ?? makeID()
-      if names[name] == nil { added[id] = TagRecord(id: id, name: tag.name, color: tag.color) }
+      if names[name] == nil {
+        added[id] = tag
+        added[id]?.id = id
+      }
       names[name] = id
       ids[tag.id] = id
     }
@@ -237,6 +240,9 @@ private struct TagMatch: Sendable {
     var seen = Set<TagID>()
     return tags.compactMap { ids[$0] }.filter { seen.insert($0).inserted }
   }
+
+  /// Follows tags in what a newer build wrote.
+  func callAsFunction(_ json: JSONValue) -> JSONValue { json.mappingStrings { text in TagID(text).flatMap { ids[$0]?.text } ?? text } }
 
   private static func folded(_ name: String) -> String { name.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping.lowercased() }
 }
@@ -277,10 +283,13 @@ extension ViewRecord {
 extension FilterNode {
   fileprivate func mappingTags(_ match: TagMatch) -> FilterNode {
     switch self {
-    case .all(let nodes): .all(nodes.map { $0.mappingTags(match) })
-    case .any(let nodes): .any(nodes.map { $0.mappingTags(match) })
-    case .condition(let condition):
-      if case .tags(let tags) = condition.operand { .condition(FilterCondition(condition.field, condition.comparison, .tags(match(tags)))) } else { self }
+    case .all(let nodes): return .all(nodes.map { $0.mappingTags(match) })
+    case .any(let nodes): return .any(nodes.map { $0.mappingTags(match) })
+    case .unknown(let json): return .unknown(match(json))
+    case .condition(var condition):
+      guard case .tags(let tags) = condition.operand else { return self }
+      condition.operand = .tags(match(tags))
+      return .condition(condition)
     }
   }
 
@@ -288,6 +297,7 @@ extension FilterNode {
     switch self {
     case .all(let nodes), .any(let nodes): nodes.flatMap(\.tags)
     case .condition(let condition): if case .tags(let tags) = condition.operand { tags } else { [] }
+    case .unknown(let json): json.strings.compactMap { TagID($0) }
     }
   }
 }

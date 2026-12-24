@@ -1,8 +1,8 @@
-# Release checklist: Novel Forge, Shadow Accrue and Shadow Reader
+# Release checklist: Novel Forge, Shadow Accrue, Shadow Reader and Shadow Folio
 
 What a store release needs from the owner, in the order it is done. The code builds and tests without any of it; every item here is a decision,
 an account step or a check on real devices that no agent can make. Tick each item and note the answer given, so the next release can reuse it.
-Sections 1 to 4 were written for Novel Forge and Shadow Accrue; section 5 adds what Shadow Reader needs on top of them.
+Sections 1 to 4 were written for Novel Forge and Shadow Accrue; section 5 adds what Shadow Reader needs on top of them, and section 6 what Shadow Folio does.
 
 | Run | Value |
 | --- | ----- |
@@ -23,6 +23,7 @@ apps, and a variable left out on the next generation goes back to its developmen
 | `TUIST_BUILD_NUMBER` | one higher than the last upload of that version | App Store Connect refuses a build number it has seen |
 | `TUIST_USES_NON_EXEMPT_ENCRYPTION` | `true` or `false`, from section 3 | Unset, every upload stops to ask the export-compliance question |
 | `TUIST_UNRESTRICTED` | unset | Set to `1` only for a Novel Forge build App Review has accepted with unrestricted writing (section 3) |
+| `TUIST_FOLIO_ONE_DRIVE_CLIENT_ID`, `TUIST_FOLIO_GOOGLE_DRIVE_CLIENT_ID` | the client ids of [`folio-setup.md`](folio-setup.md) | Unset, Shadow Folio shows that drive as not available in this build |
 | `TUIST_ACCRUE_BANK_MESSAGES` | unset | Set to `1` only for the internal bank message pilot of Shadow Accrue (README) |
 
 - [ ] Generate and check the options:
@@ -241,3 +242,41 @@ refused except on the device itself), check it with `mise run catalog:check`, an
   permission is asked only when the owner turns it on, so a new library is silent until then.
 - [ ] Catalog's token goldens: the Reader tokens added to `Design/tokens.json` change `Apps/Catalog/Goldens/macos/Tokens-light.png` and
   `Tokens-dark.png`; run `mise run screenshots -- --golden check`, review, then `--golden accept` and commit them.
+
+## 6. Shadow Folio
+
+Shadow Folio (`Apps/Folio`, scheme `Folio`) goes through sections 1 and 2 like the other apps; what differs is below. It has no AI, no demo and no Health. It was
+written without a Mac, so nothing here counts before section 1 of its hardware checklist has passed.
+
+### Build and records
+
+- [ ] Sections 1 and 2 of [`hardware-checklist-folio.md`](hardware-checklist-folio.md) passed: the first Xcode build, all tests, and writing on real devices.
+- [ ] Archive with `-scheme Folio` for `generic/platform=iOS` and `generic/platform=macOS`, as in section 1, with both drive client ids set.
+- [ ] App ID `com.shadow.apps.folio` with iCloud (CloudKit) and Push Notifications; iCloud container `iCloud.com.shadow.apps.folio`; the `VaultObject`
+  record type deployed to Production in its container too (section 2's CloudKit schema step, once per container).
+- [ ] App Store Connect record "Shadow Folio", both platforms, primary category Productivity.
+- [ ] Icon: `mise run icons` run on a Mac, its result looked at and approved. The committed files were drawn by a stand-in.
+- [ ] File types: `.foliobackup` and `.foliopages` show Folio's icon and open in it (hardware checklist 6.4).
+
+### Storage providers
+
+- [ ] Microsoft: the app registration of [`folio-setup.md`](folio-setup.md) section 3, with a publisher name, privacy and terms addresses, since a personal account shows
+  them at sign-in. An unverified publisher is named as such to work and school accounts.
+- [ ] Google: the consent screen published to production. Google lists `drive.appdata` as
+  [non-sensitive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), which needs only its basic app verification.
+- [ ] Section 5 of the hardware checklist done with the release registrations, not the development ones.
+
+### Decisions only the owner can make
+
+- [ ] App Privacy labels. Folio has no account, analytics, advertising or server of the developer's. What it sends goes, encrypted on the device, to the storage the
+  owner chose; Microsoft or Google also learn that the app was signed in to, as with any sign-in.
+- [ ] Age rating. Folio ships no content beyond its templates and start pages; what is in it is the owner's.
+- [ ] Export compliance: the same end-to-end sync encryption as the other apps (`ShadowSync`), plus HTTPS through the system.
+- [ ] Privacy policy and support URLs and a contact address in App Store Connect and in `AppIdentity.folio` (`FolioIdentity.swift`); About shows a row only once
+  one is set. The policy must agree with what About says leaves the device.
+
+### Notes for App Review
+
+> **Shadow Folio.** On first launch choose where your workspace is kept; **This Device Only** needs no account. The start pages show what the app does. Type `/` in a
+> page for every kind of block, open **Templates** for ready-made pages and databases, and use **Import…** and **Export…** in the menu for files.
+> Shadow Folio has no account of its own and sends nothing to the developer.

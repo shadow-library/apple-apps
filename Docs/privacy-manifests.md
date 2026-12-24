@@ -4,16 +4,17 @@ Every app that uses an API on Apple's required-reason list ships `Apps/<App>/Res
 folder copies it to the bundle root (`<App>.app/PrivacyInfo.xcprivacy` on iOS, `<App>.app/Contents/Resources/PrivacyInfo.xcprivacy` on the Mac).
 Catalog uses no listed API and ships none.
 
-The three manifests (Novel Forge, Accrue, Reader) set `NSPrivacyTracking` to false with no tracking domains and leave `NSPrivacyCollectedDataTypes` empty: the developer collects
+The four manifests (Novel Forge, Accrue, Reader, Folio) set `NSPrivacyTracking` to false with no tracking domains and leave `NSPrivacyCollectedDataTypes` empty: the developer collects
 nothing. Writing and model requests go only to the provider the owner configured, under the owner's key, and the vault syncs only to a location the
 owner chose. Reader asks only the catalogs the owner added for their static files (`api.github.com` for one kept in a GitHub repository), with a generic user agent
 and language, no device details and, for a private catalog, that catalog's own token or a signature made with its S3 keys; a catalog is the owner's choice of source, not a tracking
-domain, so it adds none either. The App Privacy answers in App Store Connect are the owner's to give and must agree with
+domain, so it adds none either. Folio reaches only the storage the owner syncs with, Microsoft and Google included, where the files are encrypted before they
+leave the device; bookmarks are typed by the owner and fetch nothing. The App Privacy answers in App Store Connect are the owner's to give and must agree with
 these files.
 
 ## What links into each app
 
-ShadowKit, NovelForgeKit, AccrueKit and ReaderKit link statically into the app binary, so their API use is the app's and is declared in the app's manifest.
+ShadowKit, NovelForgeKit, AccrueKit, ReaderKit and FolioKit link statically into the app binary, so their API use is the app's and is declared in the app's manifest.
 GRDB also links statically; its own `PrivacyInfo.xcprivacy` (declaring no API and no data) arrives in the app as `GRDB_GRDB.bundle`, and its sources
 call no listed API. SQLite is the system `libsqlite3`, outside the app binary.
 
@@ -21,12 +22,13 @@ call no listed API. SQLite is the system `libsqlite3`, outside the app binary.
 
 | Category | Reason | Apps | Why |
 | --- | --- | --- | --- |
-| UserDefaults | CA92.1 | Accrue, Novel Forge, Reader | Device-local settings under `com.shadow.apps.<app>.*` and the shell's `.ai.*`/`.sync.*` keys, read and written by the app alone; no App Group suite |
-| FileTimestamp | 3B52.1 | Accrue, Novel Forge, Reader | `LocalFolderProvider` reads entry kind and size (`lstat`) and the age of its own stale temporary files (`.modificationDate`) inside the folder the owner picked through `LocalFolderAccess` |
+| UserDefaults | CA92.1 | Accrue, Folio, Novel Forge, Reader | Device-local settings under `com.shadow.apps.<app>.*` and the shell's `.ai.*`/`.sync.*` keys, read and written by the app alone; no App Group suite |
+| FileTimestamp | 3B52.1 | Accrue, Folio, Novel Forge, Reader | `LocalFolderProvider` reads entry kind and size (`lstat`) and the age of its own stale temporary files (`.modificationDate`) inside the folder the owner picked through `LocalFolderAccess` |
+| FileTimestamp | C617.1 | Folio | `SafetyBackups` reads when a file that a stopped backup left in the app's own container was last written, to remove it once it is stale |
 | DiskSpace | E174.1 | Reader | `VolumeStorageSpace` reads `volumeAvailableCapacityForImportantUsage` of the volume holding catalog downloads, so an update that would not fit is not started and the owner is told why; the value never leaves the device |
 
 No app uses a SystemBootTime or ActiveKeyboards API, and only Reader a DiskSpace one; elapsed time comes from `ContinuousClock` (Novel Forge's chat trace through
-`SystemMonotonicTimeSource`). No listed FileTimestamp API touches files in the app container, so C617.1 is not declared.
+`SystemMonotonicTimeSource`). In the other three apps no listed FileTimestamp API touches files in the app container, so only Folio declares C617.1.
 
 Looked at and not on Apple's list: `ContinuousClock` (Swift runtime), `attributesOfItem` read for `.size` and `.protectionKey` (`VaultBlobs`,
 `VaultFiles`), `resourceValues` for `.fileSizeKey`, `.isExcludedFromBackupKey` and `.canonicalPathKey`, and `CKRecord.modificationDate` (a server
@@ -40,8 +42,9 @@ record's metadata, not a file's). The reason codes are the ones Xcode's own `.xc
 | Category | Files | Linked by |
 | --- | --- | --- |
 | DiskSpace | `Apps/Reader/Sources/App/DeviceServices.swift` | Reader |
-| FileTimestamp | `Packages/ShadowKit/Sources/ShadowSync/Storage/LocalFolderProvider.swift` | Accrue, Novel Forge, Reader |
-| UserDefaults | `Packages/ShadowKit/Sources/ShadowAppShell/AI/AIServices.swift`, `Packages/ShadowKit/Sources/ShadowAppShell/Sync/Keys/RecoveryPhraseRecord.swift` | Accrue, Novel Forge, Reader |
+| FileTimestamp | `Packages/ShadowKit/Sources/ShadowSync/Storage/LocalFolderProvider.swift` | Accrue, Folio, Novel Forge, Reader |
+| FileTimestamp | `Packages/FolioKit/Sources/FolioCore/Backup/SafetyBackups.swift` | Folio |
+| UserDefaults | `Packages/ShadowKit/Sources/ShadowAppShell/AI/AIServices.swift`, `Packages/ShadowKit/Sources/ShadowAppShell/Sync/Keys/RecoveryPhraseRecord.swift` | Accrue, Folio, Novel Forge, Reader |
 | UserDefaults | `Apps/Accrue/Sources/`: `AI/AccrueConsent.swift`, `Ask/AskView.swift`, `Data/AccrueDeviceDefaults.swift`, `Data/AccrueVaultDeletion.swift`, `Money/AccrueRates.swift`, `Money/ExpensesView.swift`, `Onboarding/AccrueWelcome.swift`, `Reminders/ReminderDeviceSetting.swift`, `Reminders/RemindersSettingsView.swift`, `Settings/SettingsView.swift`, `Shared/AccrueScreenContext.swift`, `UITest/AccrueUITestMode.swift` | Accrue |
 | UserDefaults | `Apps/NovelForge/Sources/`: `Chapters/Finalize/FinalizeButton.swift`, `Shared/AIServices+NovelForge.swift`, `Worker/WorkerModel.swift`, `Worker/WorkerRecordAccess.swift` | Novel Forge |
 | UserDefaults | `Apps/Reader/Sources/`: `App/LibraryLocationModel.swift`, `App/ReaderDevice.swift`, `App/ReaderServices.swift`, `Library/LibraryContext.swift`, `Reader/ReaderPreferences.swift`, `Search/RecentSearches.swift` | Reader |

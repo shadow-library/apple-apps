@@ -11,7 +11,7 @@ nonisolated enum DatabaseWords {
     case .tags: String(localized: "Tags", table: "Database")
     case .created: String(localized: "Created", table: "Database")
     case .edited: String(localized: "Edited", table: "Database")
-    case .property: String(localized: "Untitled", table: "Database")
+    case .property, .unknown: String(localized: "Untitled", table: "Database")
     }
   }
 

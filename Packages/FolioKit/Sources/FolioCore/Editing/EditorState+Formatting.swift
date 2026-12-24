@@ -23,8 +23,15 @@ extension EditorState {
   @discardableResult
   public mutating func setHighlight(_ color: FolioColor?) -> EditorSelection? { restyle { $0.highlight = color } }
 
+  /// Takes marks and colors away, those of newer builds too, but neither a link nor what else a newer build says of the words.
   @discardableResult
-  public mutating func clearFormatting() -> EditorSelection? { restyle { $0 = InlineStyle(target: $0.target) } }
+  public mutating func clearFormatting() -> EditorSelection? {
+    restyle { style in
+      let rest = style.rest.without("m", "c", "h")
+      style = InlineStyle(target: style.target)
+      style.rest = rest
+    }
+  }
 
   /// The link the caret is in or the selection starts in, with the whole of its text, for showing and changing it.
   public var link: (url: String, range: Range<Int>)? {
