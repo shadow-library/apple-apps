@@ -42,9 +42,11 @@ final class TemplatePickerModel {
   var isSynced = false
   private(set) var isWorking = false
   private(set) var failure: PresentedError?
-  private var attempt = 0
+  private(set) var attempt = 0
   @ObservationIgnored private var recent: [TemplateID]
   @ObservationIgnored private var hasOffered = false
+  /// What was answered for the templates looked at before, for when one is chosen again.
+  @ObservationIgnored private var drafts: [TemplateChoice: (AnswerDraft, String)] = [:]
 
   init(target: TemplateTarget, chosen: TemplateChoice?, services: FolioServices, window: FolioWindowModel) {
     self.target = target
@@ -126,9 +128,10 @@ final class TemplatePickerModel {
 
   func choose(_ choice: TemplateChoice?) {
     guard choice != chosen else { return }
+    if let chosen { drafts[chosen] = (draft, title) }
     chosen = choice
     content = nil
-    draft = AnswerDraft()
+    (draft, title) = choice.flatMap { drafts[$0] } ?? (AnswerDraft(), "")
     suggestedTitle = ""
     isSynced = false
     failure = nil

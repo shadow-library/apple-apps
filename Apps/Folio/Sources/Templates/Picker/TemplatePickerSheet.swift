@@ -44,7 +44,7 @@ private struct TemplatePicker: View {
         dismiss()
       }
       .templateSheet()
-      .task { await model.observe() }
+      .task(id: model.attempt) { await model.observe() }
       .task(id: model.loading) { await model.load() }
       .onChange(of: hasAnswers) { _, hasAnswers in dismissGuard.hasUnsavedChanges = hasAnswers }
       .onChange(of: model.isWorking) { _, isWorking in dismissGuard.isBusy = isWorking }

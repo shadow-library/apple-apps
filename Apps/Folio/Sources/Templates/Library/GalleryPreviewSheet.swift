@@ -20,6 +20,7 @@ struct GalleryPreviewSheet: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space4) {
         Text(verbatim: template.summary).shadowFont(.body).foregroundStyle(ShadowColor.textSecondary)
+        if template.repeatsByItself { RepeatsByItselfNote(identifier: TemplatesAccessibilityID.galleryRepeats) }
         if let shown {
           if !shown.content.template.form.isEmpty { asks(shown.content.template.form) }
           TemplatePreview(content: shown.content, answers: shown.answers, context: shown.context)
@@ -56,6 +57,21 @@ struct GalleryPreviewSheet: View {
       ForEach(form) { field in
         Label(title: { Text(verbatim: field.label) }, icon: { Image(systemName: field.type.systemImage) }).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
       }
+    }
+  }
+}
+
+/// Said before a template is added that starts making pages at once.
+struct RepeatsByItselfNote: View {
+  let identifier: String
+
+  var body: some View {
+    ShadowCallout(
+      Text("It makes a page every day", tableName: "Templates"),
+      message: Text("It adds a Journal folder and puts a page in it each day, starting today. You can change or stop this in the template.", tableName: "Templates"),
+      systemImage: "repeat", identifier: identifier
+    ) {
+      EmptyView()
     }
   }
 }

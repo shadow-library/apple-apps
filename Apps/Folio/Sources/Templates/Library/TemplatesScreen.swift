@@ -30,11 +30,11 @@ private struct TemplatesList: View {
     }
     .navigationTitle(Text("Templates", tableName: "Templates"))
     .searchable(text: $model.search, prompt: Text("Search templates", tableName: "Templates"))
-    .shadowScreen(.root)
+    .shadowScreen(.pushed)
     .toolbar { toolbar }
     .task(id: model.observing) { await model.observe() }
     .sheet(item: $model.using) { use in TemplatePickerSheet(target: use.target, chosen: use.choice) }
-    .sheet(item: $previewed) { template in GalleryPreviewSheet(template: template) { model.add(template) } }
+    .sheet(item: $previewed) { template in GalleryPreviewSheet(template: template) { model.add(template, isConfirmed: true) } }
     .sheet(isPresented: $showsDeleted) { DeletedTemplatesSheet() }
     .modifier(RepeatingGalleryDialog(model: model))
   }
@@ -102,19 +102,27 @@ private struct TemplatesList: View {
         newButton(.page, Text("New Page Template", tableName: "Templates"), TemplatesAccessibilityID.listNewPage)
         newButton(.database, Text("New Database Template", tableName: "Templates"), TemplatesAccessibilityID.listNewDatabase)
         newButton(.block, Text("New Reusable Block", tableName: "Templates"), TemplatesAccessibilityID.listNewBlock)
-        Divider()
-        Button {
-          showsDeleted = true
-        } label: {
-          Label(title: { Text("Recently Deleted…", tableName: "Templates") }, icon: { Image(systemName: "trash") })
-        }
-        .disabled(model.library.state.value?.deletedCount ?? 0 == 0)
-        .accessibilityIdentifier(TemplatesAccessibilityID.listDeleted)
       } label: {
         Label(title: { Text("New Template", tableName: "Templates") }, icon: { Image(systemName: "plus") })
       }
       .shadowBarItem()
       .accessibilityIdentifier(TemplatesAccessibilityID.listNew)
+    }
+    if model.library.state.value?.deletedCount ?? 0 > 0 {
+      ToolbarItem(placement: .primaryAction) {
+        Menu {
+          Button {
+            showsDeleted = true
+          } label: {
+            Label(title: { Text("Recently Deleted…", tableName: "Templates") }, icon: { Image(systemName: "trash") })
+          }
+          .accessibilityIdentifier(TemplatesAccessibilityID.listDeleted)
+        } label: {
+          Label(title: { Text("More", tableName: "Templates") }, icon: { Image(systemName: "ellipsis") })
+        }
+        .shadowBarItem()
+        .accessibilityIdentifier(TemplatesAccessibilityID.listMore)
+      }
     }
   }
 
@@ -200,6 +208,7 @@ private struct RepeatingGalleryDialog: ViewModifier {
       } label: {
         Text("Cancel", tableName: "Templates")
       }
+      .shadowDialogCancelAction()
       .accessibilityIdentifier(TemplatesAccessibilityID.repeatingCancel)
     } message: { template in
       Text("\(template.name) adds a Journal folder at the top of your workspace and makes a page in it every day, starting today.", tableName: "Templates")

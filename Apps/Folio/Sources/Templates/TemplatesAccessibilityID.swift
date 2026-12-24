@@ -9,6 +9,7 @@ nonisolated enum TemplatesAccessibilityID {
   static let listNewPage = "folio.templates.list.new-page"
   static let listNewDatabase = "folio.templates.list.new-database"
   static let listNewBlock = "folio.templates.list.new-block"
+  static let listMore = "folio.templates.list.more"
   static let listDeleted = "folio.templates.list.deleted"
   static let listFailed = "folio.templates.list.failed"
   static let listTryAgain = "folio.templates.list.try-again"
@@ -22,6 +23,7 @@ nonisolated enum TemplatesAccessibilityID {
   static let cardDelete = "folio.templates.card.delete"
   static let galleryClose = "folio.templates.gallery.close"
   static let galleryConfirm = "folio.templates.gallery.confirm"
+  static let galleryRepeats = "folio.templates.gallery.repeats"
   static let repeatingAdd = "folio.templates.repeating.add"
   static let repeatingCancel = "folio.templates.repeating.cancel"
 
@@ -44,6 +46,7 @@ nonisolated enum TemplatesAccessibilityID {
   static let pickerFailed = "folio.templates.picker.failed"
   static let pickerFailure = "folio.templates.picker.failure"
   static let pickerTryAgain = "folio.templates.picker.try-again"
+  static let pickerListTryAgain = "folio.templates.picker.list-try-again"
   static let pickerRepeats = "folio.templates.picker.repeats"
   static let pickerCopy = "folio.templates.picker.copy"
   static let pickerSynced = "folio.templates.picker.synced"
@@ -147,10 +150,12 @@ nonisolated enum TemplatesAccessibilityID {
   static func valueChoice(_ key: String) -> String { "folio.templates.condition.value.row.\(RowKey.make(key))" }
 
   static let fixed: [String] = [
-    undo, toastOpen, preview, listNew, listNewPage, listNewDatabase, listNewBlock, listDeleted, listFailed, listTryAgain, listNoResults, listEmptyNew, cardUse, cardEdit,
-    cardDuplicate, cardEarlier, cardLater, cardDelete, galleryClose, galleryConfirm, repeatingAdd, repeatingCancel, deletedDone, deletedEmpty, deletedFailed, deletedFailure,
+    undo, toastOpen, preview, listNew, listNewPage, listNewDatabase, listNewBlock, listMore, listDeleted, listFailed, listTryAgain, listNoResults, listEmptyNew, cardUse, cardEdit,
+    cardDuplicate, cardEarlier, cardLater, cardDelete, galleryClose, galleryConfirm, galleryRepeats, repeatingAdd, repeatingCancel, deletedDone, deletedEmpty, deletedFailed,
+    deletedFailure,
     deletedTryAgain, deletedConfirm, deletedCancel, pickerCancel, pickerCreate, pickerDiscard, pickerKeepEditing, pickerSearch, pickerBack, pickerNoResults,
-    pickerNothingChosen, pickerFailed, pickerFailure, pickerTryAgain, pickerRepeats, pickerCopy, pickerSynced, pickerTitle, pickerPlace, placeCancel, placeChoose,
+    pickerNothingChosen, pickerFailed, pickerFailure, pickerTryAgain, pickerListTryAgain, pickerRepeats, pickerCopy, pickerSynced, pickerTitle, pickerPlace, placeCancel,
+    placeChoose,
     editorContent, editorSetup, editorPreview, editorPanel, editorMore, editorUse, editorDuplicate, editorDelete, editorDeleteConfirm, editorDeleteCancel, editorFailed,
     editorTryAgain, editorWaiting, editorGone, editorRestore, editorAllTemplates, setupIcon, setupName, setupSummary, setupDatabase, setupUsual, setupAddQuestion, questionEdit,
     questionCopy, questionUp, questionDown, questionDelete, setupAddSection, repeatFrequency, repeatInterval, repeatStart, repeatHasEnd, repeatEnd, repeatPaused, repeatPlace,

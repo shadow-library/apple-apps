@@ -39,10 +39,6 @@ struct TemplateRepeatSection: View {
         Text("The page is made when you open Shadow Folio on its day, or the next time after.", tableName: "Templates")
       }
     }
-    .environment(\.timeZone, .gmt)
-    .sheet(isPresented: $isChoosingPlace) {
-      PlaceSheet(place: container, title: Text("Where Its Pages Go", tableName: "Templates")) { model.setDestination($0) }
-    }
   }
 
   @ViewBuilder
@@ -61,6 +57,7 @@ struct TemplateRepeatSection: View {
     DatePicker(selection: Binding(get: { rule.start.date(in: .gmt) }, set: { setStart(CivilDate($0, in: .gmt), rule) }), displayedComponents: .date) {
       Text("Starts", tableName: "Templates")
     }
+    .environment(\.timeZone, .gmt)
     .accessibilityIdentifier(TemplatesAccessibilityID.repeatStart)
     Toggle(isOn: Binding(get: { rule.end != nil }, set: { change(rule, \.end, $0 ? max(rule.start, model.today).adding(months: 3) : nil) })) {
       Text("Ends on a day", tableName: "Templates")
@@ -72,6 +69,7 @@ struct TemplateRepeatSection: View {
       ) {
         Text("Last day", tableName: "Templates")
       }
+      .environment(\.timeZone, .gmt)
       .accessibilityIdentifier(TemplatesAccessibilityID.repeatEnd)
     }
   }
@@ -90,6 +88,9 @@ struct TemplateRepeatSection: View {
       }
       .accessibilityHint(Text("Changes where its pages go", tableName: "Templates"))
       .accessibilityIdentifier(TemplatesAccessibilityID.repeatPlace)
+      .sheet(isPresented: $isChoosingPlace) {
+        PlaceSheet(place: container, title: Text("Where Its Pages Go", tableName: "Templates")) { model.setDestination($0) }
+      }
     } label: {
       Text("Pages go to", tableName: "Templates")
     }
