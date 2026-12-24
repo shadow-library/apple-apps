@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld attachments are not in this backup": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachment is not in this backup"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachments are not in this backup"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld attachments could not be brought back": {
       "localizations": {
         "en": {
@@ -45,12 +67,44 @@
         }
       }
     },
+    "%lld pages": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld page"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "A backup of your workspace as it is now is made first. Earlier versions and what was in the trash stay in the file.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A backup of your workspace as it is now is made first. Earlier versions and what was in the trash stay in the file."
+          }
+        }
+      }
+    },
+    "A backup to keep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A backup to keep"
           }
         }
       }
@@ -75,6 +129,16 @@
         }
       }
     },
+    "Adding attachments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adding attachments"
+          }
+        }
+      }
+    },
     "Attachments": {
       "localizations": {
         "en": {
@@ -95,6 +159,46 @@
         }
       }
     },
+    "Automatic backups": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic backups"
+          }
+        }
+      }
+    },
+    "Back Up Now…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back Up Now…"
+          }
+        }
+      }
+    },
+    "Back up every day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up every day"
+          }
+        }
+      }
+    },
+    "Backup Actions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup Actions"
+          }
+        }
+      }
+    },
     "Backup from %@": {
       "localizations": {
         "en": {
@@ -111,6 +215,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Backup restored"
+          }
+        }
+      }
+    },
+    "Backups": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backups"
+          }
+        }
+      }
+    },
+    "Before a change of storage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before a change of storage"
+          }
+        }
+      }
+    },
+    "Before a restore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before a restore"
+          }
+        }
+      }
+    },
+    "Before an import": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before an import"
           }
         }
       }
@@ -165,6 +309,26 @@
         }
       }
     },
+    "Daily": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily"
+          }
+        }
+      }
+    },
+    "Damaged, so it can’t be restored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damaged, so it can’t be restored"
+          }
+        }
+      }
+    },
     "Databases": {
       "localizations": {
         "en": {
@@ -181,6 +345,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Date"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "Delete this backup?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this backup?"
+          }
+        }
+      }
+    },
+    "Delete…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete…"
           }
         }
       }
@@ -245,6 +439,16 @@
         }
       }
     },
+    "It can’t be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can’t be read"
+          }
+        }
+      }
+    },
     "Its trash, earlier versions and settings come back too.": {
       "localizations": {
         "en": {
@@ -265,6 +469,26 @@
         }
       }
     },
+    "Made by a newer version of Shadow Folio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made by a newer version of Shadow Folio"
+          }
+        }
+      }
+    },
+    "Making a backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making a backup"
+          }
+        }
+      }
+    },
     "Making a backup of your workspace first": {
       "localizations": {
         "en": {
@@ -281,6 +505,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing in your workspace was changed. %@"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "On this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this device"
+          }
+        }
+      }
+    },
+    "One file with everything in your workspace: pages, attachments, versions and the trash. Keep it on another disk or in the cloud. It is not encrypted, so anyone who has the file can read it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One file with everything in your workspace: pages, attachments, versions and the trash. Keep it on another disk or in the cloud. It is not encrypted, so anyone who has the file can read it."
           }
         }
       }
@@ -315,6 +569,16 @@
         }
       }
     },
+    "Reading the backups on this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the backups on this device"
+          }
+        }
+      }
+    },
     "Restore": {
       "localizations": {
         "en": {
@@ -335,12 +599,32 @@
         }
       }
     },
+    "Restore a Backup…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore a Backup…"
+          }
+        }
+      }
+    },
     "Restore as a Copy": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Restore as a Copy"
+          }
+        }
+      }
+    },
+    "Restore…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore…"
           }
         }
       }
@@ -361,6 +645,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rows"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        }
+      }
+    },
+    "Save…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save…"
+          }
+        }
+      }
+    },
+    "Share…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share…"
+          }
+        }
+      }
+    },
+    "Show in Finder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Finder"
           }
         }
       }
@@ -445,6 +769,16 @@
         }
       }
     },
+    "The backup was not made": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup was not made"
+          }
+        }
+      }
+    },
     "The backup was not restored": {
       "localizations": {
         "en": {
@@ -455,12 +789,32 @@
         }
       }
     },
+    "The backups on this device could not be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backups on this device could not be read"
+          }
+        }
+      }
+    },
     "The file could not be opened. If it is in iCloud Drive, check your connection and try again.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The file could not be opened. If it is in iCloud Drive, check your connection and try again."
+          }
+        }
+      }
+    },
+    "The file could not be saved there. Choose another place.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file could not be saved there. Choose another place."
           }
         }
       }
@@ -491,6 +845,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Their places in the pages are kept, and show the file as unavailable."
+          }
+        }
+      }
+    },
+    "There are no automatic backups yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no automatic backups yet."
           }
         }
       }
@@ -567,6 +931,16 @@
         }
       }
     },
+    "This device keeps the last %lld daily backups, one for each of the %lld weeks before, and those made before a restore or a large import. They hold every page, but only list attachments without containing them, and they are lost if you lose this device. For real safety, also keep a backup you saved yourself.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device keeps the last %1$lld daily backups, one for each of the %2$lld weeks before, and those made before a restore or a large import. They hold every page, but only list attachments without containing them, and they are lost if you lose this device. For real safety, also keep a backup you saved yourself."
+          }
+        }
+      }
+    },
     "This file can’t be restored": {
       "localizations": {
         "en": {
@@ -613,6 +987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This page is in the trash or was deleted."
+          }
+        }
+      }
+    },
+    "Today’s backup could not be made": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today’s backup could not be made"
           }
         }
       }
@@ -669,6 +1053,26 @@
         }
       }
     },
+    "Writing pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing pages"
+          }
+        }
+      }
+    },
+    "You see what a backup holds before anything is restored.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You see what a backup holds before anything is restored."
+          }
+        }
+      }
+    },
     "Your backup is in a new folder": {
       "localizations": {
         "en": {
@@ -685,6 +1089,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your workspace could not be backed up first, so nothing was changed. %@"
+          }
+        }
+      }
+    },
+    "Your workspace holds changes from a newer version of Shadow Folio, which this one can’t read. Update the app for a full backup.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace holds changes from a newer version of Shadow Folio, which this one can’t read. Update the app for a full backup."
           }
         }
       }
@@ -735,6 +1149,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your workspace is not empty anymore"
+          }
+        }
+      }
+    },
+    "Your workspace stays as it is. The backup can’t be brought back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace stays as it is. The backup can’t be brought back."
           }
         }
       }
