@@ -69,7 +69,8 @@ nonisolated final class FolioSettingsFlows: XCTestCase {
       id: "folio.settings.general", title: "The look of the app and the name of the workspace change and stay", app: FolioFlows.app, tags: ["settings"], launch: launch,
       coverageExemptions: .folio + .settingsTabs,
       steps: [
-        Step("Choose the dark look", expected: "Dark is chosen, and the window follows.") { context in
+        // A UI test draws the app in the look its launch asks for, so only the choice is checked here.
+        Step("Choose the dark look", expected: "Dark is chosen.") { context in
           try context.waitForLaunch()
           try context.openSettingsPage("general")
           try context.reveal(SettingsAccessibilityID.generalAppearance)
