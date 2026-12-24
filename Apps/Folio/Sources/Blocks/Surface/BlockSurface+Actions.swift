@@ -21,6 +21,11 @@ extension BlockSurface {
     openURL?(url)
   }
 
+  /// A bookmark without an address asks for one.
+  func openBookmark(_ block: Block) {
+    if let address = block.attributes.url { openAddress(address) } else { sheet = .address(block.id) }
+  }
+
   func openInNewWindow(_ page: PageID) { openWindow?(id: FolioApp.pageWindow, value: FolioPlace.page(page)) }
 
   /// Return or a double click on a block without text.
@@ -28,7 +33,7 @@ extension BlockSurface {
     guard let block = model.editor.tree[id] else { return }
     switch block.type.known {
     case .image, .file: if let file = block.attributes.file { quickLook(file) }
-    case .bookmark: block.attributes.url == nil ? sheet = .address(id) : openAddress(block.attributes.url)
+    case .bookmark: openBookmark(block)
     case .pageLink, .databaseView: if let page = block.attributes.page { window?.navigator.push(.page(page)) }
     case .synced: if case .shown(let source)? = synced?.state(of: block.attributes.template) { window?.navigator.push(.page(source.page)) }
     default:
@@ -125,7 +130,8 @@ extension BlockSurface {
 
   func unlink(_ id: BlockID, of model: PageEditorModel) {
     guard let services else { return }
-    window?.perform({ _ in String(localized: "The block could not be unlinked.", table: "Blocks") }) {
+    let failure: FolioErrors.Headline = { _ in String(localized: "The block could not be unlinked.", table: "Blocks") }
+    window?.perform(failure) {
       await model.flush()
       _ = try await SyncedBlocks(services.workspace).unlink(id, on: model.page)
     }
@@ -144,19 +150,5 @@ extension BlockSurface {
       queue.append(contentsOf: next.children)
     }
     return titles
-  }
-}
-
-/// Puts blocks at the end of a page that is not the one on screen.
-@MainActor
-enum BlockMoves {
-  static func append(_ branches: [BlockBranch], to page: PageID, editors: PageEditors, workspace: FolioWorkspace) async throws {
-    let saver = EditorSaver(workspace)
-    // A page open in another window has words that are not stored yet, which its own editor merges with what is written here.
-    await editors.flush(page)
-    var editor = try await saver.open(page)
-    let end = BlockPosition(index: editor.tree.roots.count)
-    guard editor.insert(branches, at: end) != nil, let commit = editor.beginCommit() else { throw FolioError(.absent, "Nothing to move") }
-    _ = try await saver.save(commit)
   }
 }

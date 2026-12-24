@@ -48,13 +48,11 @@ struct ColumnsLine: View {
   private func divider(after column: BlockID, _ index: Int, _ free: CGFloat) -> some View {
     ColumnDivider(
       identifier: BlocksAccessibilityID.part(.divider, column), isEditable: context.isEditable,
-      changed: { pulled = ColumnShares.moved(ColumnShares.shares(of: block.id, in: context.tree), divider: index, by: delta($0, free)) }
-    ) { distance in
-      pulled = nil
-      context.model.perform { $0.moveDivider(after: column, by: delta(distance, free)) }
-    } stepped: { step in
-      context.model.perform { $0.moveDivider(after: column, by: step * 50) }
-    }
+      changed: { pulled = ColumnShares.moved(ColumnShares.shares(of: block.id, in: context.tree), divider: index, by: delta($0, free)) },
+      ended: { distance in
+        pulled = nil
+        context.model.perform { $0.moveDivider(after: column, by: delta(distance, free)) }
+      }, stepped: { step in context.model.perform { $0.moveDivider(after: column, by: step * 50) } })
   }
 
   private func delta(_ distance: CGFloat, _ free: CGFloat) -> Int { free > 0 ? Int((distance / free * CGFloat(ColumnShares.whole)).rounded()) : 0 }

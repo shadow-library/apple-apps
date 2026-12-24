@@ -40,7 +40,8 @@ struct TableLine: View {
       .onHover { isHovered = $0 }
       .overlay { if block.isSelected { RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(ShadowColor.accent, lineWidth: 2).allowsHitTesting(false) } }
       .accessibilityElement(children: .contain)
-      .accessibilityLabel(Text("Table with \(grid.rows.count) rows and \(grid.columns.count) columns", tableName: "Blocks"))
+      .accessibilityLabel(Text("Table", tableName: "Blocks"))
+      .accessibilityValue(Text(verbatim: Self.extent(of: grid)))
       .accessibilityIdentifier(BlocksAccessibilityID.part(.table, block.id))
     } else {
       UnknownCard(block: block.block, layout: context.layout)
@@ -84,6 +85,10 @@ struct TableLine: View {
   }
 
   private static var liveCells: Int { 60 }
+
+  private static func extent(of grid: TableGrid) -> String {
+    [String(localized: "\(grid.rows.count) rows", table: "Blocks"), String(localized: "\(grid.columns.count) columns", table: "Blocks")].formatted(.list(type: .and))
+  }
 
   // Around the cells
 

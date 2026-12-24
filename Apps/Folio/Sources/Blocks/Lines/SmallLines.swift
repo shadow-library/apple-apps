@@ -26,7 +26,7 @@ struct BookmarkLine: View {
 
   var body: some View {
     Button {
-      attributes.url == nil ? context.surface.sheet = .address(block.id) : context.surface.openAddress(attributes.url)
+      context.surface.openBookmark(block.block)
     } label: {
       BookmarkCard(attributes: attributes)
     }

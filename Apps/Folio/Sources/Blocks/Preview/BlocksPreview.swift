@@ -5,6 +5,14 @@ import SwiftUI
 /// Which blocks of a preview are new, gone or changed.
 nonisolated enum BlockChange: Hashable {
   case added, removed, changed
+
+  var color: FolioColor {
+    switch self {
+    case .added: .green
+    case .removed: .red
+    case .changed: .yellow
+    }
+  }
 }
 
 /// A page's blocks where nothing can be edited: versions, templates and conflicts.
@@ -64,7 +72,7 @@ private struct ChangeMark: ViewModifier {
   func body(content: Content) -> some View {
     if hasRoom {
       HStack(alignment: .top, spacing: 0) {
-        Image(systemName: symbol ?? "plus").font(.caption.weight(.bold)).foregroundStyle(ink)
+        Image(systemName: symbol ?? "plus").font(.caption.weight(.bold)).foregroundStyle(ShadowColor.textPrimary)
           .frame(width: Spacing.space6)
           .padding(.top, Spacing.space2)
           .opacity(change == nil ? 0 : 1)
@@ -72,7 +80,7 @@ private struct ChangeMark: ViewModifier {
           .accessibilityLabel(words)
         content.opacity(change == .removed ? 0.6 : 1)
       }
-      .background { if change != nil { RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).fill(field).padding(.vertical, 1) } }
+      .background { if let change { RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).fill(FolioPalette.tint(change.color)).padding(.vertical, 1) } }
       .accessibilityElement(children: .combine)
     } else {
       content
@@ -96,17 +104,6 @@ private struct ChangeMark: ViewModifier {
     case nil: Text(verbatim: "")
     }
   }
-
-  private var color: FolioColor {
-    switch change {
-    case .added: .green
-    case .removed: .red
-    case .changed, nil: .yellow
-    }
-  }
-
-  private var ink: Color { ShadowColor.textPrimary }
-  private var field: Color { FolioPalette.tint(color) }
 }
 
 private struct PreviewContent: View {
@@ -219,7 +216,7 @@ private struct PreviewTable: View {
                 cell(tree[row]?.attributes.cells[item.0.id] ?? .empty, isHeader: isHeader(index, number)).frame(width: item.1, alignment: .leading)
               }
             }
-            .background { if look.changes[row] != nil { FolioPalette.tint(.yellow) } }
+            .background { if let change = look.changes[row] { FolioPalette.tint(change.color) } }
           }
         }
         .overlay(alignment: .topLeading) { TableLines(widths: widths) }

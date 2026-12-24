@@ -59,10 +59,11 @@ nonisolated enum BlocksAccessibilityID {
   static func part(_ part: Part, _ block: String) -> String { "folio.blocks.line.\(part.rawValue).row.\(block)" }
 
   enum Part: String, CaseIterable {
-    case line, text, caption, handle, insert, check, fold, icon, language, wrap, copy, resize, divider, open, tryAgain = "try-again", inside, contents, table
+    case line, text, caption, handle, insert, check, fold, icon, language, copy, resize, divider, open, inside, table
+    case tryAgain = "try-again"
     case addRow = "add-row"
     case addColumn = "add-column"
-    case size, share, edit, unlink, rule, database, choose, select
+    case edit, rule, database, choose, select
   }
 
   /// An entry of a block's menu, by its stable name.
