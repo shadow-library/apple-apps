@@ -137,7 +137,7 @@ struct EditorAnswer {
   private func makeDatabase() {
     let starter = DatabaseDraft.Starter(
       status: String(localized: "Status", table: "Blocks"), todo: String(localized: "To do", table: "Blocks"), active: String(localized: "In progress", table: "Blocks"),
-      done: String(localized: "Finished", table: "Blocks"), date: String(localized: "Date", table: "Blocks"))
+      done: String(localized: "Done", table: "Blocks"), date: String(localized: "Date", table: "Blocks"))
     let draft = DatabaseDraft(viewName: String(localized: "Table", table: "Blocks"), starter: starter)
     window.perform { [model, anchor] in
       await model.flush()

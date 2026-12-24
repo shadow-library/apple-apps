@@ -63,8 +63,8 @@ final class AttachmentIntake {
   /// What could not be added, for the page's window to say; it clears it.
   var problems: [AttachmentProblem] = []
   @ObservationIgnored private let read: Reader
-  @ObservationIgnored private var running: Task<Void, Never>?
-  @ObservationIgnored private var jobs = 0
+  /// One for each time files were chosen, waiting for the one before.
+  @ObservationIgnored private var running: [Task<Void, Never>] = []
 
   init(read: @escaping Reader) {
     self.read = read
@@ -72,21 +72,20 @@ final class AttachmentIntake {
 
   func take(_ sources: [AttachmentSource], into model: PageEditorModel, at place: AttachmentPlace) {
     guard !sources.isEmpty, model.isEditable else { return }
-    jobs += 1
     progress = Progress(done: progress?.done ?? 0, total: (progress?.total ?? 0) + sources.count)
-    let before = running
+    let before = running.last
     // The model is held on purpose: files chosen for a page belong into it even when the owner has moved on.
-    running = Task { [read] in
-      await before?.value
-      await keep(sources, in: model, at: place, read)
-      finish()
-    }
+    running.append(
+      Task { [read] in
+        await before?.value
+        await keep(sources, in: model, at: place, read)
+        finish()
+      })
   }
 
   /// What is kept already stays out of the page as well.
   func stop() {
-    running?.cancel()
-    running = nil
+    for task in running { task.cancel() }
   }
 
   private func keep(_ sources: [AttachmentSource], in model: PageEditorModel, at place: AttachmentPlace, _ read: Reader) async {
@@ -119,10 +118,8 @@ final class AttachmentIntake {
   }
 
   private func finish() {
-    jobs -= 1
-    guard jobs == 0 else { return }
-    progress = nil
-    running = nil
+    running.removeFirst()
+    if running.isEmpty { progress = nil }
   }
 }
 
