@@ -160,7 +160,6 @@ struct HTMLBlockWriter {
     case .symbol(let name, let color): "<span class=\"icon\" data-symbol=\"" + HTMLEscape.attribute(name + (color.map { "," + $0.rawValue } ?? "")) + "\"></span>"
     case .image(let blob):
       links.file(FileReference(blob: blob, name: "", type: "public.image", bytes: 0)).map { "<img class=\"icon\" src=\"" + HTMLEscape.attribute($0) + "\" alt=\"\">" }
-    case .unsupported: nil
     }
   }
 

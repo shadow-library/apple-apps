@@ -57,7 +57,7 @@ struct CoverBand: View {
       switch cover {
       case .color(let color): FolioPalette.cover(color).ground.color
       case .image(let file, let offset): picture(file, offset: CGFloat(offset) / 1000, in: area.size)
-      case .unsupported, nil: ShadowColor.surfaceWell
+      case nil: ShadowColor.surfaceWell
       }
     }
     .clipped()

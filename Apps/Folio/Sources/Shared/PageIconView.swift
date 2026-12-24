@@ -18,7 +18,7 @@ struct PageIconView: View {
       case .image(let blob):
         AttachmentImage(file: FileReference(blob: blob, name: "", type: "public.image", bytes: 0), side: side, fill: true)
           .clipShape(RoundedRectangle(cornerRadius: side / 5, style: .continuous))
-      case .unsupported, nil: symbol(Self.systemImage(of: variant), ShadowColor.textSecondary)
+      case nil: symbol(Self.systemImage(of: variant), ShadowColor.textSecondary)
       }
     }
     .frame(width: side, height: side)

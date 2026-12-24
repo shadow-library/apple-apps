@@ -53,7 +53,6 @@ struct ExportScan {
       switch attributes.icon {
       case .symbol: if reach.medium != .print { note(.icons) }
       case .image: if isMarkdown { note(.icons) }
-      case .unsupported: note(.icons)
       case .emoji, nil: break
       }
     case .pageLink: if attributes.page.map({ !reach.hasPage($0) }) ?? true { note(.linksOutside) }
