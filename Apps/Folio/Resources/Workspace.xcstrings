@@ -1919,6 +1919,38 @@
         }
       }
     },
+    "“%@” and the %lld pages inside it are deleted on all your devices. This can’t be undone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” and %#@inside@ are deleted on all your devices. This can’t be undone."
+          },
+          "substitutions": {
+            "inside": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "the page inside it"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "the %arg pages inside it"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "“%@” is deleted on all your devices. This can’t be undone.": {
       "localizations": {
         "en": {

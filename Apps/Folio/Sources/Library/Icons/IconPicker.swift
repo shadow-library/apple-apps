@@ -103,6 +103,8 @@ private struct IconPickerPanel: View {
         #endif
         .submitLabel(.done)
         .onSubmit(takeFirst)
+        // Under a finger the keyboard would cover what there is to choose from.
+        .onAppear { if ShadowDensity.current != .touch { isSearching = true } }
         .shadowField(isFocused: isSearching, identifier: LibraryAccessibilityID.iconSearch)
       #if os(macOS)
         if kind == .emoji {
