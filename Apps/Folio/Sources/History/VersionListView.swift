@@ -48,7 +48,12 @@ struct VersionListView<Menu: View>: View {
   @ViewBuilder
   private func row(_ version: VersionSummary) -> some View {
     if isWide {
-      VersionRow(version: version, opens: false).tag(version.id).accessibilityIdentifier(HistoryAccessibilityID.version(version.id))
+      VersionRow(version: version, opens: false)
+        .tag(version.id)
+        #if os(iOS)
+          .listRowBackground(model.selection == version.id ? ShadowColor.accentSoft : Color.clear)
+        #endif
+        .accessibilityIdentifier(HistoryAccessibilityID.version(version.id))
     } else {
       Button {
         model.selection = version.id
@@ -69,21 +74,32 @@ private struct VersionRow: View {
     HStack(spacing: Spacing.space2) {
       VStack(alignment: .leading, spacing: Spacing.space05) {
         if let name = version.name {
-          Label(title: { Text(verbatim: name).lineLimit(2) }, icon: { Image(systemName: "bookmark.fill").foregroundStyle(ShadowColor.accentText).accessibilityHidden(true) })
+          Label(title: { Text(verbatim: name).lineLimit(2) }, icon: { Image(systemName: "bookmark.fill").rowForeground(.accentText).accessibilityHidden(true) })
             .shadowFont(.headline)
           Text(verbatim: HistoryWords.time(version.date)).shadowFont(.subheadline)
         } else {
           Text(verbatim: HistoryWords.time(version.date)).shadowFont(.body)
-          if let reason = HistoryWords.reason(of: version) { Text(verbatim: reason).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary) }
+          if let reason = HistoryWords.reason(of: version) { Text(verbatim: reason).shadowFont(.footnote).rowForeground(.textSecondary) }
         }
-        Text(verbatim: HistoryWords.size(of: version)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        Text(verbatim: HistoryWords.size(of: version)).shadowFont(.footnote).rowForeground(.textSecondary)
       }
-      .foregroundStyle(ShadowColor.textPrimary)
+      .rowForeground(.textPrimary)
       Spacer(minLength: 0)
       if opens { Image(systemName: "chevron.forward").shadowFont(.footnote).foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true) }
     }
     .padding(.vertical, Spacing.space1)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
+  }
+}
+
+extension View {
+  /// The Mac fills the selected row with the accent color, and its words turn light with it.
+  fileprivate func rowForeground(_ token: ShadowColorToken) -> some View {
+    #if os(macOS)
+      shadowSidebarRowForeground(token)
+    #else
+      foregroundStyle(token.color)
+    #endif
   }
 }

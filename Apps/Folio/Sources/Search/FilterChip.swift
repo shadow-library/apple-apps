@@ -13,7 +13,7 @@ struct FilterChip: View {
   var body: some View {
     HStack(spacing: Spacing.space1) {
       if let systemImage { Image(systemName: systemImage).imageScale(.small).accessibilityHidden(true) }
-      title.lineLimit(1)
+      WidthLimit(maximum: 180 * scale) { title.lineLimit(1) }
       if opensMenu {
         Image(systemName: "chevron.down").imageScale(.small).foregroundStyle(isActive ? ShadowColor.accentText : ShadowColor.textSecondary).accessibilityHidden(true)
       }
@@ -31,6 +31,19 @@ struct FilterChip: View {
   private var border: Color {
     if isActive { return contrast == .increased ? ShadowColor.accentText : ShadowColor.accentSoft }
     return contrast == .increased ? ShadowColor.borderStrong : ShadowColor.borderDefault
+  }
+}
+
+/// As wide as its words, up to a limit: in a row that scrolls sideways nothing else would cut a long page name.
+private struct WidthLimit: Layout {
+  let maximum: CGFloat
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    subviews.first?.sizeThatFits(ProposedViewSize(width: min(proposal.width ?? maximum, maximum), height: proposal.height)) ?? .zero
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
   }
 }
 
