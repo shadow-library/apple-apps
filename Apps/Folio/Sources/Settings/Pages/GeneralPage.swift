@@ -6,11 +6,12 @@ import SwiftUI
 /// What the workspace is called and how it counts weeks, which every device shares, and how the app looks on this one.
 struct GeneralPage: View {
   @Environment(FolioServices.self) private var services
+  @Environment(FolioWindowModel.self) private var window
 
   var body: some View {
     Form {
       if let settings = services.library.settings {
-        WorkspaceSection(settings: settings)
+        WorkspaceSection(settings: settings, workspace: services.workspace, window: window)
       } else if let failure = services.library.failure {
         Section {
           SettingsFailure(failure: failure, identifier: SettingsAccessibilityID.generalFailure, retryIdentifier: SettingsAccessibilityID.generalTryAgain) {
@@ -33,14 +34,21 @@ struct GeneralPage: View {
 
 private struct WorkspaceSection: View {
   let settings: SettingsRecord
-  @Environment(FolioServices.self) private var services
-  @Environment(FolioWindowModel.self) private var window
-  @State private var name: EditedText
+  let workspace: FolioWorkspace
+  let window: FolioWindowModel
+  @State private var name: WorkspaceNameField
   @FocusState private var isNaming: Bool
 
-  init(settings: SettingsRecord) {
+  init(settings: SettingsRecord, workspace: FolioWorkspace, window: FolioWindowModel) {
     self.settings = settings
-    _name = State(initialValue: EditedText(settings.name))
+    self.workspace = workspace
+    self.window = window
+    _name = State(
+      initialValue: WorkspaceNameField(settings.name) { text in
+        try await WorkspaceSettings(workspace).update { $0.name = text }
+      } fail: { error in
+        window.failure = FolioErrors.presented(error)
+      })
   }
 
   var body: some View {
@@ -50,18 +58,14 @@ private struct WorkspaceSection: View {
           .labelsHidden()
           .multilineTextAlignment(.trailing)
           .focused($isNaming)
-          .onSubmit(save)
+          .onSubmit { Task { await name.save() } }
           .accessibilityIdentifier(SettingsAccessibilityID.generalName)
       } label: {
         Text("Workspace Name", tableName: "Settings").accessibilityHidden(true)
       }
-      .onChange(of: settings.name) { _, stored in name.receive(stored) }
-      .onChange(of: isNaming) { if !isNaming { save() } }
-      .task(id: name.text) {
-        guard name.isChanged, (try? await Task.sleep(for: .milliseconds(700))) != nil else { return }
-        save()
-      }
-      .onDisappear(perform: save)
+      .onChange(of: settings.name) { _, stored in name.hear(stored) }
+      .onChange(of: isNaming) { if !isNaming { Task { await name.save() } } }
+      .onDisappear { Task { await name.save() } }
       Picker(selection: weekStart) {
         Text("As on This Device", tableName: "Settings").tag(Int?.none)
         Divider()
@@ -79,15 +83,8 @@ private struct WorkspaceSection: View {
     Binding {
       settings.weekStart
     } set: { day in
-      let workspace = services.workspace
-      window.perform { try await WorkspaceSettings(workspace).update { $0.weekStart = day } }
+      window.perform { [workspace] in try await WorkspaceSettings(workspace).update { $0.weekStart = day } }
     }
-  }
-
-  private func save() {
-    guard let text = name.take() else { return }
-    let workspace = services.workspace
-    window.perform { try await WorkspaceSettings(workspace).update { $0.name = text } }
   }
 }
 
