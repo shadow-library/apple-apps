@@ -27,6 +27,20 @@ public struct BundleIDs: Sendable {
   public mutating func assign(_ id: PageID, to page: PageID) { ids[page.uuid] = id.uuid }
 
   public func callAsFunction<Scope>(_ id: FolioID<Scope>) -> FolioID<Scope> { FolioID(ids[id.uuid] ?? id.uuid) }
+
+  /// Follows ids by their form in what a newer build wrote, whose meaning is not known here.
+  func callAsFunction(_ json: JSONValue) -> JSONValue { json.mappingStrings { text in UUID(stored: .string(text)).flatMap { ids[$0]?.lowercasedString } ?? text } }
+
+  func callAsFunction<Value>(_ kept: Kept<Value>) -> Kept<Value> { kept.isUnknown ? kept.mapping { self($0) } : kept }
+
+  func callAsFunction(text json: JSONValue) -> JSONValue { RichText(stored: json).map { $0.renamed(self).stored } ?? self(json) }
+
+  func callAsFunction<Value: OpenObject>(_ value: Value, _ change: (inout Value) -> Void = { _ in }) -> Value {
+    var value = value
+    change(&value)
+    if !value.rest.isEmpty { value.rest = value.rest.mapping { self($0) } }
+    return value
+  }
 }
 
 extension ContentBundle {
@@ -66,18 +80,18 @@ extension PageContainer {
 extension PageRecord {
   /// The page under another id and in another place, with everything it was made with.
   public func copy(id: PageID, place: PagePlace? = nil, createdAt: Int64? = nil) -> PageRecord {
-    var copy = PageRecord(
-      id: id, variant: variant.known ?? .page, createdAt: createdAt ?? self.createdAt, title: title, icon: icon, cover: cover, place: place ?? self.place, summary: summary,
-      editedAt: createdAt ?? editedAt, layout: layout)
-    copy.isLocked = isLocked
-    copy.favorite = favorite
-    copy.trashedAt = trashedAt
+    var copy = self
+    copy.id = id
+    if let place { copy.place = place }
+    if let createdAt { (copy.createdAt, copy.editedAt) = (createdAt, createdAt) }
     return copy
   }
 
   func renamed(_ ids: BundleIDs) -> PageRecord {
-    var copy = copy(id: ids(id), place: PagePlace(place.container.renamed(ids), rank: place.rank))
-    if let template = layout.defaultTemplate { copy.layout.defaultTemplate = ids(template) }
+    var copy = copy(id: ids(id), place: ids(place) { $0.container = $0.container.renamed(ids) })
+    copy.keptIcon = ids(keptIcon)
+    copy.keptCover = ids(keptCover)
+    copy.layout.members = layout.members.mapValues { ids($0) }
     return copy
   }
 }
@@ -93,7 +107,12 @@ extension InlineTarget {
 }
 
 extension RichText {
-  func renamed(_ ids: BundleIDs) -> RichText { mappingTargets { $0.renamed(ids) } }
+  func renamed(_ ids: BundleIDs) -> RichText {
+    mappingStyles { style in
+      style.target = style.target?.renamed(ids)
+      if !style.rest.isEmpty { style.rest = style.rest.mapping { ids($0) } }
+    }
+  }
 }
 
 extension BlockTree {
@@ -107,19 +126,25 @@ extension Block {
   func renamed(_ ids: BundleIDs) -> Block {
     var block = copy(id: ids(id))
     block.text = text.renamed(ids)
-    if !attributes.caption.isEmpty { block.attributes.caption = attributes.caption.renamed(ids) }
-    if attributes.members["cells"] != nil { block.attributes.cells = attributes.cells.mapValues { $0.renamed(ids) } }
-    if let page = attributes.page { block.attributes.page = ids(page) }
-    if let view = attributes.view { block.attributes.view = ids(view) }
-    if let template = attributes.template { block.attributes.template = ids(template) }
+    for (name, value) in attributes.members {
+      block.attributes.members[name] =
+        switch name {
+        case AttributeMember.caption: ids(text: value)
+        case AttributeMember.cells: value.objectValue.map { cells in .object(cells.mapValues { ids(text: $0) }) } ?? ids(value)
+        default: ids(value)
+        }
+    }
     return block
   }
 }
 
 extension FieldKey {
   func renamed(_ ids: BundleIDs) -> FieldKey {
-    guard case .property(let id) = self else { return self }
-    return .property(ids(id))
+    switch self {
+    case .title, .created, .edited, .tags: self
+    case .property(let id): .property(ids(id))
+    case .unknown(let json): .unknown(ids(json))
+    }
   }
 }
 
@@ -130,19 +155,19 @@ extension CellValue {
     case .option(let id): .option(ids(id))
     case .options(let list): .options(list.map { ids($0) })
     case .relation(let pages): .relation(pages.map { ids($0) })
-    default: self
+    case .files(let files): .files(files.map { ids($0) })
+    case .unknown(let json): .unknown(ids(json))
+    case .number, .date, .checkbox, .url, .email, .phone: self
     }
   }
 }
 
 extension PropertyRecord {
   func renamed(_ ids: BundleIDs) -> PropertyRecord {
-    var copy = PropertyRecord(id: ids(id), database: ids(database), name: name, type: type.known ?? .text, config: config, rank: rank)
-    copy.type = type
-    if let database = config.relatedDatabase { copy.config.relatedDatabase = ids(database) }
-    if let property = config.mirrors { copy.config.mirrors = ids(property) }
-    if let property = config.rollupRelation { copy.config.rollupRelation = ids(property) }
-    if let field = config.rollupField { copy.config.rollupField = field.renamed(ids) }
+    var copy = self
+    copy.id = ids(id)
+    copy.database = ids(database)
+    copy.config.members = config.members.mapValues { ids($0) }
     if !config.formula.isEmpty { copy.config.formula = Self.renaming(config.formula, ids) }
     return copy
   }
@@ -154,7 +179,12 @@ extension PropertyRecord {
 }
 
 extension OptionRecord {
-  func renamed(_ ids: BundleIDs) -> OptionRecord { OptionRecord(id: ids(id), property: ids(property), name: name, color: color, group: group, rank: rank) }
+  func renamed(_ ids: BundleIDs) -> OptionRecord {
+    var copy = self
+    copy.id = ids(id)
+    copy.property = ids(property)
+    return copy
+  }
 }
 
 extension FilterNode {
@@ -162,43 +192,50 @@ extension FilterNode {
     switch self {
     case .all(let nodes): .all(nodes.map { $0.renamed(ids) })
     case .any(let nodes): .any(nodes.map { $0.renamed(ids) })
+    case .unknown(let json): .unknown(ids(json))
     case .condition(let condition):
-      switch condition.operand {
-      case .options(let options): .condition(FilterCondition(condition.field.renamed(ids), condition.comparison, .options(options.map { ids($0) })))
-      case .pages(let pages): .condition(FilterCondition(condition.field.renamed(ids), condition.comparison, .pages(pages.map { ids($0) })))
-      default: .condition(FilterCondition(condition.field.renamed(ids), condition.comparison, condition.operand))
-      }
+      .condition(
+        ids(condition) { condition in
+          condition.field = condition.field.renamed(ids)
+          switch condition.operand {
+          case .options(let options): condition.operand = .options(options.map { ids($0) })
+          case .pages(let pages): condition.operand = .pages(pages.map { ids($0) })
+          default: break
+          }
+        })
     }
   }
 }
 
 extension ViewRecord {
   func renamed(_ ids: BundleIDs) -> ViewRecord {
-    var copy = ViewRecord(
-      id: ids(id), database: ids(database), name: name, layout: layout.known ?? .table, filter: filter?.renamed(ids),
-      sorts: sorts.map { SortRule($0.field.renamed(ids), ascending: $0.isAscending) },
-      columns: columns.map { ViewColumn($0.field.renamed(ids), visible: $0.isVisible, width: $0.width) }, options: options, rank: rank)
-    copy.layout = layout
-    if var grouping {
-      grouping.field = grouping.field.renamed(ids)
-      grouping.hidden = grouping.hidden.map { name in OptionID(name).map { ids($0).text } ?? name }
-      copy.grouping = grouping
+    var copy = self
+    copy.id = ids(id)
+    copy.database = ids(database)
+    copy.filter = filter?.renamed(ids)
+    copy.sorts = sorts.map { ids($0) { $0.field = $0.field.renamed(ids) } }
+    copy.columns = columns.map { ids($0) { $0.field = $0.field.renamed(ids) } }
+    copy.grouping = grouping.map { rule in
+      ids(rule) { rule in
+        rule.field = rule.field.renamed(ids)
+        rule.hidden = rule.hidden.map { name in OptionID(name).map { ids($0).text } ?? name }
+      }
     }
-    if case .files(let property) = options.preview { copy.options.preview = .files(ids(property)) }
-    if let field = options.dateField { copy.options.dateField = field.renamed(ids) }
-    if let field = options.endField { copy.options.endField = field.renamed(ids) }
-    let calculations = options.calculations
-    if !calculations.isEmpty { copy.options.calculations = Dictionary(uniqueKeysWithValues: calculations.map { ($0.key.renamed(ids), $0.value) }) }
+    copy.options.members = options.members.mapValues { ids($0) }
     return copy
   }
 }
 
 extension TemplateRecord {
   func renamed(_ ids: BundleIDs) -> TemplateRecord {
-    var copy = TemplateRecord(
-      id: ids(id), variant: variant.known ?? .page, root: ids(root), database: database.map { ids($0) }, name: name, icon: icon, summary: summary, form: form,
-      recurrence: recurrence, destination: destination.map { ids($0) }, rank: rank)
-    if case .unknown = variant { copy.recurrence = nil }
+    var copy = self
+    copy.id = ids(id)
+    copy.root = ids(root)
+    copy.keptIcon = ids(keptIcon)
+    copy.database = database.map { ids($0) }
+    copy.destination = destination.map { ids($0) }
+    copy.form = form.map { ids($0) }
+    copy.recurrence = recurrence.map { ids($0) }
     return copy
   }
 }

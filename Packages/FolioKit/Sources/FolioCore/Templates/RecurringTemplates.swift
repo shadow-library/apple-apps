@@ -1,4 +1,3 @@
-import Foundation
 import GRDB
 import ShadowCore
 import ShadowStore
@@ -69,7 +68,7 @@ public struct RecurringTemplates: Sendable {
   private static func due(on today: CivilDate, _ reads: IndexReads) throws(FolioError) -> [Made] {
     var due = [Made]()
     for template in try reads.templates() {
-      guard let day = template.recurrence?.latest(onOrBefore: today), try home(of: template, reads) != nil else { continue }
+      guard template.variant.known != nil, let day = template.recurrence?.latest(onOrBefore: today), try home(of: template, reads) != nil else { continue }
       let page = TemplateIDs.page(of: template.id, on: day)
       // A page in the trash is there and one deleted for good is purged: either way it is not made again.
       let state = try reads.run { database in try ReadTransaction(database: database, registry: FolioSchema.registry).state(of: page.ref) }
@@ -95,46 +94,25 @@ enum SharedText {
   static let version = TextVersion([EditMoment.sharedDevice: 1])
 
   /// Gives a text the owner wrote its place back when a page made later on another device, which had not seen it, wrote the template's text over it. Without this
-  /// every line written in the morning's page would come up as a conflict once a second device made the same page.
+  /// every line written in the morning's page would be gone from it until the conflicts are kept.
   static func takeBack(in workspace: FolioWorkspace) async throws(FolioError) {
-    guard try await workspace.read({ reads in try !Self.lost(reads).isEmpty }) else { return }
+    try await ConflictKeeper(workspace).putBack()
+    guard try await workspace.read({ reads in try !Self.conflicts(reads).isEmpty }) else { return }
     try await workspace.write { moment, transaction in
-      for lost in try Self.lost(IndexReads(transaction)) {
-        guard var block = try BlockRecord.read(lost.block, in: transaction).live, block.text?.version == version else { continue }
-        block.text = BlockText(lost.text, version: version.advanced(by: moment.device))
+      for conflict in try Self.conflicts(IndexReads(transaction)) {
+        guard var block = try BlockRecord.read(conflict.block, in: transaction).live, block.text?.version == version else { continue }
+        block.setText(conflict.text, at: nil, version: version.advanced(by: moment.device))
         try block.save(in: &transaction)
-        switch lost.source {
-        case .conflict(let id): try ConflictRecord.remove(id, in: &transaction)
-        case .note(let id): try transaction.database.execute(sql: "DELETE FROM \(LostTextTable.name) WHERE id = ?", arguments: [id])
-        }
+        try ConflictRecord.remove(conflict.id, in: &transaction)
       }
     }
   }
 
-  private struct Lost {
-    enum Source {
-      case conflict(ConflictID)
-      /// Noted while a sync arrived and not yet made into a conflict.
-      case note(String)
-    }
-
-    let block: BlockID
-    let text: RichText
-    let source: Source
-  }
-
-  /// Every lost text whose block now holds a text nobody has changed since a template made it.
-  private static func lost(_ reads: IndexReads) throws(FolioError) -> [Lost] {
-    var lost = try reads.all(ConflictRecord.self).map { Lost(block: $0.block, text: $0.text, source: .conflict($0.id)) }
-    lost += try reads.run { database in
-      guard try database.tableExists(LostTextTable.name) else { return [] }
-      return try Row.fetchAll(database, sql: "SELECT id, block, text FROM \(LostTextTable.name) ORDER BY id").compactMap { row in
-        guard let block = BlockID(row["block"] as String), let json = try? CanonicalJSON.decode(Data((row["text"] as String).utf8), mode: .lenient),
-          let text = RichText(stored: json)
-        else { return nil }
-        return Lost(block: block, text: text, source: .note(row["id"]))
-      }
-    }
-    return try lost.filter { lost throws(FolioError) in try reads.record(BlockRecord.self, lost.block.ref)?.text?.version == version }
+  /// Every kept text whose block now holds a text nobody has changed since a template made it, as when its block was removed on another device and came back.
+  private static func conflicts(_ reads: IndexReads) throws(FolioError) -> [ConflictRecord] {
+    let conflicts = try reads.all(ConflictRecord.self).filter { $0.place == nil }
+    guard !conflicts.isEmpty else { return [] }
+    let blocks = try reads.blocks(conflicts.map(\.block))
+    return conflicts.filter { blocks[$0.block]?.text?.version == version }
   }
 }

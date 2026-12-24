@@ -87,7 +87,10 @@ extension RichText {
       return style
     }
     var style = style(at: range.lowerBound)
-    if style.target != nil, slice(range.lowerBound..<length).spans.first?.style.target != style.target || range.lowerBound == 0 { style.target = nil }
+    // Neither a link nor what a newer build says of the words before goes on past their end.
+    let next = range.lowerBound == 0 ? nil : slice(range.lowerBound..<length).spans.first?.style
+    if next?.target != style.target { style.target = nil }
+    if next?.rest != style.rest { style.rest = StoredRest() }
     return style
   }
 

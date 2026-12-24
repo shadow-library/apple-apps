@@ -45,7 +45,7 @@ extension PageWrites {
       for id in found {
         try PageRecord.edit(id, in: &transaction) { page in
           page.trashedAt = nil
-          if let rank = ranks[id] { page.place = PagePlace(.workspace, rank: rank) }
+          if let rank = ranks[id] { page.place.move(to: .workspace, rank: rank) }
         }
       }
       return RestoredPages(pages: found, movedToTop: homeless)

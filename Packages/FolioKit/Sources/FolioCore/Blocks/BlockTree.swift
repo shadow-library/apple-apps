@@ -67,6 +67,8 @@ public struct BlockTree: Sendable {
   public private(set) var placed: [BlockID: PlacedBlock]
   /// The version each text was read with, for telling an edit made beside it from one made after it.
   public private(set) var versions: [BlockID: TextVersion]
+  /// The same for the captions and cells of the blocks that have a changed one.
+  private(set) var attributeVersions: [BlockID: AttributeVersions]
   private var children: [BlockID?: [BlockID]]
   /// The roots whose own place cannot be used, in the order they are shown after the others. They keep the rank they are stored under until they are moved or
   /// something is put after them.
@@ -78,6 +80,7 @@ public struct BlockTree: Sendable {
     self.page = page
     placed = [:]
     versions = [:]
+    attributeVersions = [:]
     children = [:]
     strays = []
     origins = [:]
@@ -95,6 +98,7 @@ public struct BlockTree: Sendable {
         Block(id: record.id, type: record.type, text: record.text?.text ?? .empty, attributes: record.attributes, isChecked: record.isChecked), parent: record.place.parent,
         rank: record.place.rank)
       if let version = record.text?.version { versions[record.id] = version }
+      if !record.attributeVersions.isEmpty { attributeVersions[record.id] = record.attributeVersions }
     }
     arrange()
   }
@@ -194,7 +198,16 @@ public struct BlockTree: Sendable {
     arrange()
   }
 
-  mutating func setVersions(_ versions: [BlockID: TextVersion]) { self.versions = versions }
+  mutating func setVersions(_ versions: [BlockID: TextVersion], _ attributeVersions: [BlockID: AttributeVersions]) {
+    self.versions = versions
+    self.attributeVersions = attributeVersions
+  }
+
+  /// Counts what a save wrote as seen.
+  mutating func take(_ receipt: CommitReceipt) {
+    versions.merge(receipt.versions) { $1 }
+    for (id, written) in receipt.attributeVersions { attributeVersions[id, default: AttributeVersions()].merge(written) }
+  }
 
   @discardableResult
   private mutating func place(_ ids: [BlockID], at position: BlockPosition, _ entry: (Int, Rank) -> PlacedBlock) -> [BlockID] {

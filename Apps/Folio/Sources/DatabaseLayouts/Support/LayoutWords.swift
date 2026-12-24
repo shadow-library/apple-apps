@@ -10,7 +10,7 @@ nonisolated enum LayoutWords {
     case .tags: String(localized: "Tags", table: "DatabaseLayouts")
     case .created: String(localized: "Created", table: "DatabaseLayouts")
     case .edited: String(localized: "Edited", table: "DatabaseLayouts")
-    case .property: String(localized: "Untitled", table: "DatabaseLayouts")
+    case .property, .unknown: String(localized: "Untitled", table: "DatabaseLayouts")
     }
   }
 

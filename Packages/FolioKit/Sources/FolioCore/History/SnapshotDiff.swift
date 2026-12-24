@@ -75,8 +75,8 @@ public struct BlockChange: Equatable, Sendable, Identifiable {
 
   private static func settings(_ block: Block) -> BlockAttributes {
     var attributes = block.attributes
-    attributes.members["caption"] = nil
-    attributes.members["cells"] = nil
+    attributes.members[AttributeMember.caption] = nil
+    attributes.members[AttributeMember.cells] = nil
     return attributes
   }
 }
@@ -222,8 +222,8 @@ public struct SnapshotDiff: Equatable, Sendable {
     title = TextDiff(from: RichText(old.title), to: RichText(new.title))
     summary = TextDiff(from: RichText(old.summary), to: RichText(new.summary))
     var fields = Set<Field>()
-    if old.icon != new.icon { fields.insert(.icon) }
-    if old.cover != new.cover { fields.insert(.cover) }
+    if old.keptIcon != new.keptIcon { fields.insert(.icon) }
+    if old.keptCover != new.keptCover { fields.insert(.cover) }
     if old.layout != new.layout { fields.insert(.layout) }
     if old.tags != new.tags { fields.insert(.tags) }
     self.fields = fields
