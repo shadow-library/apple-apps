@@ -57,4 +57,14 @@ struct ClipboardContentsTests {
     #expect(contents().isEmpty)
     #expect(try contents().content(for: .body, overWords: false, isPlain: false) == nil)
   }
+
+  @Test func shouldTakeWhatAnotherAppHandsOver() throws {
+    var pasted = contents()
+    pasted.provided = try #require(ProvidedFiles([.promised { .data(Data(), type: "com.adobe.pdf", name: nil) }]))
+    #expect(!pasted.isEmpty)
+    guard case .provided(let files) = try pasted.content(for: .body, overWords: false, isPlain: false) else { return #expect(Bool(false)) }
+    #expect(files.sources.count == 1 && files == pasted.provided)
+    #expect(try pasted.content(for: .code, overWords: false, isPlain: false) == nil)
+    #expect(ProvidedFiles([]) == nil)
+  }
 }

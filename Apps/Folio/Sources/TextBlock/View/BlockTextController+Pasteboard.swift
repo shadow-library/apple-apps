@@ -58,7 +58,7 @@ extension BlockTextController {
       move(.paste(content, replacing: range))
       return true
     // They are read first, and the text stays as it is.
-    case .image, .files:
+    case .image, .files, .provided:
       closeMenu()
       hideBar()
       emit(.paste(content, replacing: range))

@@ -67,13 +67,17 @@ enum BlockPasteboard {
   #if canImport(UIKit)
     static var hasContent: Bool {
       let board = UIPasteboard.general
-      return board.hasStrings || board.hasImages || board.hasURLs || board.contains(pasteboardTypes: [BlockClipboard.format])
+      return board.hasStrings || board.hasImages || board.hasURLs || board.contains(pasteboardTypes: [BlockClipboard.format]) || board.offersFile
     }
 
     static func items() -> Items {
       let board = UIPasteboard.general
       var items = Items()
       items.words.blocks = board.data(forPasteboardType: BlockClipboard.format)
+      if items.words.blocks == nil, let files = board.providedFiles {
+        items.attachment = .provided(files)
+        return items
+      }
       if items.words.blocks == nil, !board.hasStrings, let picture = picture(on: board) {
         items.attachment = picture
         return items

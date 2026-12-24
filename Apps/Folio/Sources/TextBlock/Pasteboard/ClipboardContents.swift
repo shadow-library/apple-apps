@@ -10,13 +10,17 @@ nonisolated struct ClipboardContents: Sendable {
 
   var items = PasteboardItems()
   var files: [URL] = []
+  var provided: ProvidedFiles?
   var picture: Picture?
 
   static let markdownType = "net.daringfireball.markdown"
   /// The best form first.
   static let pictureTypes = ["public.png", "public.jpeg", "public.heic", "com.compuserve.gif", "org.webmproject.webp", "public.tiff"]
 
-  var isEmpty: Bool { files.isEmpty && picture == nil && [items.text, items.url, items.markdown].allSatisfy { $0?.isEmpty != false } && items.html == nil && items.blocks == nil }
+  var isEmpty: Bool {
+    files.isEmpty && provided == nil && picture == nil && [items.text, items.url, items.markdown].allSatisfy { $0?.isEmpty != false } && items.html == nil
+      && items.blocks == nil
+  }
 
   /// Reading this much takes a moment that a key press can wait for.
   var isSmall: Bool { (items.html?.count ?? 0) + (items.blocks?.count ?? 0) + (items.text?.utf8.count ?? 0) < 64 * 1024 }
@@ -26,6 +30,7 @@ nonisolated struct ClipboardContents: Sendable {
     let words = items.text ?? items.markdown ?? items.url ?? ""
     if role == .code || isPlain { return words.isEmpty ? nil : .plain(words) }
     if !files.isEmpty { return .files(files) }
+    if let provided { return .provided(provided) }
     if let picture, items.blocks == nil, items.text?.contains(where: { !$0.isWhitespace }) != true { return .image(picture.data, type: picture.type) }
     guard let read = try PasteboardReader.read(items) else { return nil }
     if overWords, let url = read.link.flatMap(LinkOpening.url) { return .url(url) }
