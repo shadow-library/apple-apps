@@ -64,6 +64,7 @@ final class WorkspaceDeletion {
   @ObservationIgnored private let location: () throws(VaultOpenError) -> FolioVaultLocation
   @ObservationIgnored private let defaults: UserDefaults
   @ObservationIgnored private let setAside: @Sendable (WorkspaceFolders) throws -> Void
+  @ObservationIgnored private let clearTemporaryFiles: @Sendable () -> Void
   @ObservationIgnored private let reopened: () async -> Void
   @ObservationIgnored private var running: Task<Result<Void, WorkspaceDeletionError>, Never>?
 
@@ -71,7 +72,7 @@ final class WorkspaceDeletion {
     vault: FolioVaultModel, sync: SyncRuntimes, holder: FolioServicesHolder,
     location: @escaping () throws(VaultOpenError) -> FolioVaultLocation = WorkspaceDeletion.offeredLocation,
     defaults: UserDefaults = AppDefaults.suite(for: .folio), setAside: @escaping @Sendable (WorkspaceFolders) throws -> Void = { try $0.setAside() },
-    reopened: @escaping () async -> Void
+    clearTemporaryFiles: @escaping @Sendable () -> Void = WorkspaceDeletion.clearTemporaryFiles, reopened: @escaping () async -> Void
   ) {
     self.vault = vault
     self.sync = sync
@@ -79,6 +80,7 @@ final class WorkspaceDeletion {
     self.location = location
     self.defaults = defaults
     self.setAside = setAside
+    self.clearTemporaryFiles = clearTemporaryFiles
     self.reopened = reopened
   }
 
@@ -131,7 +133,7 @@ final class WorkspaceDeletion {
         return
       }
       DeviceChoices.forget(in: defaults)
-      notice = await Self.clearAway(folders) ? .deleted : .leftovers
+      notice = await Self.clearAway(folders, with: clearTemporaryFiles) ? .deleted : .leftovers
     }
     isRunning = false
     await reopened()
@@ -155,11 +157,16 @@ final class WorkspaceDeletion {
     }
   }
 
-  @concurrent
-  private nonisolated static func clearAway(_ folders: WorkspaceFolders) async -> Bool {
+  /// What the app put into the system's temporary folder, copies of attachments and exports among it.
+  nonisolated static func clearTemporaryFiles() {
     AttachmentStore.clearLeftovers()
     TransferFolder.clearLeftovers()
     DiagnosticsArchives.clearLeftovers(identity: .folio)
+  }
+
+  @concurrent
+  private nonisolated static func clearAway(_ folders: WorkspaceFolders, with clearTemporaryFiles: @Sendable () -> Void) async -> Bool {
+    clearTemporaryFiles()
     let isRidOfBackups = folders.removeBackups()
     return folders.clearAway() && isRidOfBackups
   }
