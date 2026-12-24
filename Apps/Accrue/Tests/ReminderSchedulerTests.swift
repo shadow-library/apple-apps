@@ -115,22 +115,26 @@ struct ReminderSchedulerTests {
     #expect(world.scheduler.authorization == .allowed)
   }
 
-  @Test("should ask for permission only once there is a reminder, schedule nothing when refused, and catch up once allowed in Settings")
+  @Test("should never ask for permission by itself, as after a restore, ask from the card that explains it, and catch up once allowed in Settings")
   func asksForPermission() async throws {
     let world = try await ReminderWorld()
     world.fake.status = .notDetermined
     world.fake.grants = false
     world.start()
     defer { world.stop() }
-
     try await world.until("the empty plan's permission state") { _ in world.scheduler.authorization == .notDetermined }
-    #expect(world.fake.authorizationRequests == 0, "no reminder, no prompt")
+    #expect(!world.scheduler.awaitsPermission, "nothing to remind of")
 
     try await world.subscription("Music")
 
+    try await world.until("the reminder waiting for permission") { _ in world.scheduler.awaitsPermission }
+    #expect(world.fake.authorizationRequests == 0 && world.fake.pending.isEmpty)
+
+    world.scheduler.askForPermission()
+
     try await world.until("the refusal") { _ in world.scheduler.authorization == .denied }
     #expect(world.fake.authorizationRequests == 1)
-    #expect(world.fake.pending.isEmpty)
+    #expect(world.fake.pending.isEmpty && !world.scheduler.awaitsPermission)
 
     world.fake.status = .allowed
     world.center.post(name: ReminderWorld.activated, object: nil)

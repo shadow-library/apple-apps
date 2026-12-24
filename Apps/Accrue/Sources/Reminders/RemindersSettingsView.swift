@@ -65,10 +65,18 @@ struct RemindersSettingsView: View {
       .accessibilityIdentifier(RemindersAccessibilityID.settingsDenied)
     case .notDetermined:
       ShadowCallout(
-        Text("Shadow Accrue asks first", tableName: "Reminders"),
-        message: Text("Shadow Accrue asks to send notifications once it has a reminder to schedule.", tableName: "Reminders"), intent: .neutral,
+        Text("Reminders need your permission", tableName: "Reminders"),
+        message: Text("Allow notifications so this device can remind you before a subscription renews.", tableName: "Reminders"), intent: .neutral,
         systemImage: "bell"
-      )
+      ) {
+        Button {
+          scheduler.askForPermission()
+        } label: {
+          Text("Allow Notifications…", tableName: "Reminders")
+        }
+        .buttonStyle(.shadowBordered)
+        .accessibilityIdentifier(RemindersAccessibilityID.settingsAllow)
+      }
       .accessibilityIdentifier(RemindersAccessibilityID.settingsNotDetermined)
     case .allowed:
       Text("\(scheduler.upcoming) reminders are set on this device for the coming week.", tableName: "Reminders")

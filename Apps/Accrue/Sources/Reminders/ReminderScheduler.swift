@@ -115,7 +115,16 @@ final class ReminderScheduler {
     guard isOn != isOnThisDevice else { return }
     setting.set(isOn)
     isOnThisDevice = isOn
+    if isOn { enqueue { [weak self] in await self?.authorize() } }
     restart()
+  }
+
+  /// Reminders wait only for the system's permission, which is asked for from where the owner can see why.
+  var awaitsPermission: Bool { isOnThisDevice && authorization == .notDetermined && upcoming > 0 }
+
+  func askForPermission() {
+    enqueue { [weak self] in await self?.authorize() }
+    enqueueReconcile()
   }
 
   func refreshAuthorization() async {
@@ -198,7 +207,7 @@ final class ReminderScheduler {
     guard isOnThisDevice else { return await withdraw(delivered: false) }
     let pending = await notifications.pendingIdentifiers()
     guard let plan = latest else { return await refreshAuthorization() }
-    authorization = plan.reminders.isEmpty ? await notifications.authorization() : await authorize()
+    await refreshAuthorization()
     let diff = plan.diff(against: pending)
     if !diff.remove.isEmpty { notifications.remove(diff.remove) }
     if !plan.settled.isEmpty {
@@ -216,16 +225,15 @@ final class ReminderScheduler {
     }
   }
 
-  /// Asked only once there is a reminder to deliver, so the system's prompt explains itself.
-  private func authorize() async -> ReminderAuthorization {
-    let status = await notifications.authorization()
-    guard status == .notDetermined else { return status }
+  private func authorize() async {
+    await refreshAuthorization()
+    guard authorization == .notDetermined else { return }
     do throws(ReminderNotificationError) {
       _ = try await notifications.requestAuthorization()
     } catch {
       Self.log("The notification permission request failed", error)
     }
-    return await notifications.authorization()
+    await refreshAuthorization()
   }
 
   nonisolated private static func log(_ message: StaticString, _ error: any Error) {

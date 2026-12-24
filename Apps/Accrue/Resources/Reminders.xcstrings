@@ -58,28 +58,6 @@
         }
       }
     },
-    "Shadow Accrue asks first": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shadow Accrue asks first"
-          }
-        }
-      }
-    },
-    "Shadow Accrue asks to send notifications once it has a reminder to schedule.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shadow Accrue asks to send notifications once it has a reminder to schedule."
-          }
-        }
-      }
-    },
     "Notifications are off for Shadow Accrue": {
       "extractionState": "manual",
       "localizations": {
@@ -241,6 +219,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shadow Accrue never notifies you about what you spent or about time away from the app."
+          }
+        }
+      }
+    },
+    "Your subscriptions have reminders": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your subscriptions have reminders"
+          }
+        }
+      }
+    },
+    "Allow notifications so this device can remind you before a subscription renews.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow notifications so this device can remind you before a subscription renews."
+          }
+        }
+      }
+    },
+    "Don’t Remind Me Here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don’t Remind Me Here"
+          }
+        }
+      }
+    },
+    "Allow Notifications…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow Notifications…"
+          }
+        }
+      }
+    },
+    "Reminders need your permission": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders need your permission"
           }
         }
       }
