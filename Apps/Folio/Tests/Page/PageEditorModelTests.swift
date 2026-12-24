@@ -121,6 +121,34 @@ struct PageEditorModelTests {
     #expect(bench.model.block(first.id)?.caret?.focus.place == .lastLine(x: 40))
   }
 
+  @Test func shouldHandTheCaretToTheTitleAtTheTop() async throws {
+    let bench = try await EditorBench([Block(.paragraph, "One"), Block(.divider), Block(.paragraph, "Two")])
+    try await bench.open()
+    let ids = bench.ids
+    bench.model.handle(.leaveUp(x: 4), at: .text(ids[2]), in: bench.view)
+    #expect(bench.model.topExit == nil && bench.model.selection == .blocks([ids[1]]))
+    bench.model.handle(.leaveUp(x: 4), at: .text(ids[0]), in: bench.view)
+    let first = try #require(bench.model.topExit)
+    #expect(first.view == bench.view)
+    bench.model.handle(.backspaceAtStart, at: .text(ids[0]), in: bench.view)
+    #expect(bench.model.topExit != first && bench.ids == ids)
+  }
+
+  @Test func shouldOpenWhatIsFoldedAroundABlock() async throws {
+    let bench = try await EditorBench([Block(.paragraph, "One")])
+    let (toggle, inner) = (Block(.toggle, "More"), Block(.paragraph, "Inside"))
+    try await bench.elsewhere { $0.insert([BlockBranch(toggle, [BlockBranch(inner)])], at: BlockPosition(index: 1)) }
+    try await bench.open()
+    bench.model.setFolded(true, toggle.id)
+    #expect(!bench.ids.contains(inner.id))
+    #expect(bench.model.reveal(inner.id) == inner.id && bench.ids.contains(inner.id) && bench.model.folded.isEmpty)
+    #expect(bench.model.reveal(.new()) == nil)
+    let table = BlockBranch(Block(.table), [BlockBranch(Block(.tableRow))])
+    bench.model.perform { $0.insert([table], at: BlockPosition(index: 0)) }
+    let row = try #require(bench.model.editor.tree.children(of: bench.ids[0]).first)
+    #expect(bench.model.line(of: row) == bench.ids[0], "a table is one line of the page")
+  }
+
   @Test func shouldSelectBlocksWithEscapeAndShift() async throws {
     let bench = try await EditorBench([first, second])
     try await bench.open()

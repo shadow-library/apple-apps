@@ -14,6 +14,12 @@ nonisolated enum EditorRequest: Hashable, Identifiable {
   var id: Self { self }
 }
 
+/// The caret left the text upwards at its very top, for the title above it in the view that had it.
+nonisolated struct TopExit: Hashable {
+  let view: UUID
+  let token: Int
+}
+
 /// The editor of one open page, shared by every window that shows it. It turns what the text views and menus report into the core's commands, publishes only what
 /// changed, and saves by itself.
 @MainActor
@@ -46,6 +52,7 @@ final class PageEditorModel {
   private(set) var isEditable = true
   /// The page view with the caret.
   private(set) var activeView: UUID?
+  private(set) var topExit: TopExit?
   var request: EditorRequest?
 
   /// Changed only through `perform` and the methods beside it, which publish. Reading it observes nothing.
@@ -56,6 +63,8 @@ final class PageEditorModel {
   @ObservationIgnored private let versions: VersionWrites
   @ObservationIgnored private let unsaved: UnsavedWork
   @ObservationIgnored private var models: [BlockID: BlockModel] = [:]
+  /// What find in page marks, for each view that looks for something.
+  @ObservationIgnored private var found: [UUID: [BlockID: [TextPlace: BlockTextMatches]]] = [:]
   @ObservationIgnored private var clock = AutosaveClock()
   @ObservationIgnored private var timer: Task<Void, Never>?
   @ObservationIgnored private var saving: Task<Void, Never>?
@@ -83,6 +92,7 @@ final class PageEditorModel {
     if let model = models[id] { return model }
     guard let block = editor.tree[id] else { return nil }
     let model = BlockModel(block, isSelected: isSelected(id))
+    for (view, blocks) in found { model.mark(blocks[id] ?? [:], in: view) }
     models[id] = model
     return model
   }
@@ -139,6 +149,41 @@ final class PageEditorModel {
 
   /// The window whose menus and drops act on the page next.
   func activate(_ view: UUID) { activeView = view }
+
+  func leaveTop(in view: UUID) {
+    tokens += 1
+    topExit = TopExit(view: view, token: tokens)
+  }
+
+  /// The line of `rows` that shows a block once nothing is folded around it: a table for its cells, a row of columns for what is in them.
+  func line(of id: BlockID) -> BlockID? {
+    let tree = editor.tree
+    guard tree.contains(id) else { return nil }
+    return tree.ancestors(of: id).last { ancestor in [.table, .columns].contains(tree[ancestor]?.type.known) } ?? id
+  }
+
+  /// Opens what is folded around a block and returns its line.
+  @discardableResult
+  func reveal(_ id: BlockID) -> BlockID? {
+    let hiding = editor.tree.ancestors(of: id).filter(editor.folded.contains)
+    if !hiding.isEmpty {
+      for ancestor in hiding { editor.setFolded(false, ancestor) }
+      publish()
+    }
+    return line(of: id)
+  }
+
+  /// Marks what a view found in the texts of the page, in place of what it marked before.
+  func mark(_ matches: [FindInPage.Match], current: FindInPage.Match?, in view: UUID) {
+    var marked = [BlockID: [TextPlace: BlockTextMatches]]()
+    for match in matches {
+      marked[match.block, default: [:]][match.place, default: BlockTextMatches()].ranges.append(match.range)
+      if match == current { marked[match.block]?[match.place]?.current = match.range }
+    }
+    let old = found.updateValue(marked, forKey: view) ?? [:]
+    if marked.isEmpty { found[view] = nil }
+    for id in Set(old.keys).union(marked.keys) where old[id] != marked[id] { models[id]?.mark(marked[id] ?? [:], in: view) }
+  }
 
   func dismissTrigger() {
     editor.dismissTrigger()
