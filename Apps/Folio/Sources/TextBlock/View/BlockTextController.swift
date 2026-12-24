@@ -1,3 +1,4 @@
+import CoreGraphics
 import FolioCore
 import Foundation
 import Observation

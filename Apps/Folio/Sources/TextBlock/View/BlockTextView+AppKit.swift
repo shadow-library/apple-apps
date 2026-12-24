@@ -336,26 +336,30 @@
     static func items(for controller: BlockTextController, at item: InlineItem?) -> [NSMenuItem] {
       if let item {
         return LinkAction.offered(for: item, by: controller).map { action in
-          ClosureMenuItem(action.title(for: item.target), action.systemImage) { [weak controller] in controller?.perform(action, on: item) }
+          MenuAction.item(action.title(for: item.target), action.systemImage) { [weak controller] in controller?.perform(action, on: item) }
         }
       }
       guard controller.isEditable, !controller.isCode, !controller.selection.isEmpty else { return [] }
-      return [ClosureMenuItem(LinkWords.title(isLink: controller.selectionStyle.isLink), "link") { [weak controller] in controller?.openLinkEditor() }]
+      return [MenuAction.item(LinkWords.title(isLink: controller.selectionStyle.isLink), "link") { [weak controller] in controller?.openLinkEditor() }]
     }
   }
 
-  private final class ClosureMenuItem: NSMenuItem {
+  /// What a menu item does. The item keeps its target only weakly, so it carries it as what it represents too.
+  private final class MenuAction: NSObject {
     private let perform: () -> Void
 
-    init(_ title: LocalizedStringResource, _ systemImage: String, perform: @escaping () -> Void) {
+    private init(_ perform: @escaping () -> Void) {
       self.perform = perform
-      super.init(title: String(localized: title), action: #selector(ClosureMenuItem.run), keyEquivalent: "")
-      target = self
-      image = NSImage(systemSymbolName: systemImage, accessibilityDescription: nil)
     }
 
-    @available(*, unavailable)
-    required init(coder: NSCoder) { fatalError("A menu item is only made in code") }
+    static func item(_ title: LocalizedStringResource, _ systemImage: String, perform: @escaping () -> Void) -> NSMenuItem {
+      let action = MenuAction(perform)
+      let item = NSMenuItem(title: String(localized: title), action: #selector(MenuAction.run), keyEquivalent: "")
+      item.target = action
+      item.representedObject = action
+      item.image = NSImage(systemSymbolName: systemImage, accessibilityDescription: nil)
+      return item
+    }
 
     @objc private func run() { perform() }
   }

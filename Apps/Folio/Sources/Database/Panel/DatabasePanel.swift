@@ -241,5 +241,6 @@ private struct DatabasePanelPresenter: ViewModifier {
     ) {
       DatabasePanel(model: model, root: root)
     }
+    .iconPictures()
   }
 }

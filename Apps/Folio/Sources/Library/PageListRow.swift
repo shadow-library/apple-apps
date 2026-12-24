@@ -26,7 +26,7 @@ struct PageListRow: View {
       .frame(minHeight: ShadowMetrics.rowTouch)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(DragSourceButtonStyle { $0.buttonStyle(.plain) })
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier(identifier)

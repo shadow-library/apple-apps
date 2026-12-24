@@ -49,6 +49,11 @@ let project = Project.app(
         "UTTypeDescription": "Shadow Folio Rows",
         "UTTypeConformsTo": ["public.data"],
       ],
+      [
+        "UTTypeIdentifier": "com.shadow.apps.folio.template-item",
+        "UTTypeDescription": "Shadow Folio Template or Question",
+        "UTTypeConformsTo": ["public.data"],
+      ],
     ],
     "CFBundleDocumentTypes": [
       [

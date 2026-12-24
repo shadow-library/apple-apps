@@ -139,7 +139,7 @@ struct WorkspaceList: View {
         OutlinePageLabel(page: line.page)
           .accessibilityAddTraits(.isButton)
           .accessibilityIdentifier(LibraryAccessibilityID.favorite(line.page.id))
-          .simultaneousGesture(TapGesture().onEnded { outline.choose(line.id) })
+          .choosing(line.id, in: outline)
           .contextMenu {
             PageActionsMenu(page: line.page.id, known: line.page)
             FavoriteStepItems(page: line.page.id, actions: actions)

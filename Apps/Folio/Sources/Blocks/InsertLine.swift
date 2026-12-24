@@ -26,8 +26,15 @@ struct InsertLine: View {
     .padding(.leading, column.margin)
     .padding(.trailing, column.trailing)
     .frame(maxWidth: .infinity)
-    .onDrop(of: BlockDropTypes.all, delegate: EndDrop(context: context, place: place, isTargeted: $isTargeted))
+    #if os(macOS)
+      // SwiftUI may hand over a file from Finder without its name, or as its address alone. The pasteboard has the file.
+      .overlay { if context.isEditable { DropCatcher(place: drop, takesWords: true) } }
+    #else
+      .onDrop(of: BlockDropTypes.all, delegate: PageDropDelegate(place: drop, size: .zero, isMirrored: false))
+    #endif
   }
+
+  private var drop: EndDrop { EndDrop(context: context, place: place, isTargeted: $isTargeted) }
 
   private var side: CGFloat { ShadowDensity.current == .touch ? ShadowMetrics.tapTarget : ShadowMetrics.rowMac }
 
