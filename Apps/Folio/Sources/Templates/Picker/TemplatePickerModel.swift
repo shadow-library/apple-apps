@@ -219,6 +219,8 @@ final class TemplatePickerModel {
   }
 
   private func makePage(_ choice: TemplateChoice) async throws {
+    // Adding a built-in template makes the added one the choice, whose title is asked for only once it is read.
+    let answers = answers
     let template = try await own(choice)
     if startsRepeating {
       let outcome = try await RecurringTemplates(workspace, language: context.language).run()
@@ -231,7 +233,7 @@ final class TemplatePickerModel {
   }
 
   private func insert(_ choice: TemplateChoice, into page: PageID, after block: BlockID?) async throws {
-    let entry = entry
+    let (entry, answers) = (entry, answers)
     await services.editors.flush(page)
     let template = try await own(choice)
     let inserted =

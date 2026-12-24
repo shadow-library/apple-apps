@@ -15,6 +15,9 @@ final class TemplatesModel {
   var search = ""
   var using: TemplateUse?
   var isAdding: GalleryTemplate?
+  /// A reusable block to delete that pages show.
+  var deleting: TemplateSummary?
+  private(set) var deletingUses = 0
   var attempt = 0
 
   /// A template to start from, with where its page goes.
@@ -76,8 +79,18 @@ final class TemplatesModel {
     }
   }
 
-  func duplicate(_ template: TemplateSummary) { TemplateActions(services: services, window: window).duplicate(template.id, of: template.root, named: template.name) }
-  func delete(_ template: TemplateSummary) { TemplateActions(services: services, window: window).delete(template.id, of: template.root, named: template.name) }
+  private var actions: TemplateActions { TemplateActions(services: services, window: window) }
+
+  func duplicate(_ template: TemplateSummary) { actions.duplicate(template.id, of: template.root, named: template.name) }
+
+  /// Asks first about a reusable block that pages show.
+  func delete(_ template: TemplateSummary, isConfirmed: Bool = false) {
+    guard template.variant == .block, !isConfirmed else { return actions.delete(template.id, of: template.root, named: template.name) }
+    window.perform(TemplateErrors.headline) { [self] in
+      deletingUses = try await actions.uses(of: template.id).count
+      if deletingUses == 0 { delete(template, isConfirmed: true) } else { deleting = template }
+    }
+  }
 
   func move(_ template: TemplateID, _ step: ListOrder.Step, in ids: [TemplateID]) { reorder(template, ListOrder.moving(template, step, in: ids)) }
 
@@ -100,6 +113,13 @@ struct TemplateActions {
   let window: FolioWindowModel
 
   private var writes: TemplateWrites { TemplateWrites(services.workspace) }
+
+  /// The pages that show a reusable block, without those in the trash.
+  func uses(of template: TemplateID) async throws -> [PageSummary] {
+    try await services.workspace.read { reads in
+      try SyncedUses.load(of: template, in: reads).pages.compactMap { page in try reads.isLive(page) ? try reads.page(page).map(PageSummary.init) : nil }
+    }
+  }
 
   func duplicate(_ template: TemplateID, of root: PageID, named name: String, opening: Bool = false) {
     window.perform(TemplateErrors.headline) { [services, writes, window] in

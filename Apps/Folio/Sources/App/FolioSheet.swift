@@ -11,7 +11,8 @@ nonisolated enum ExportRequest: Hashable {
 /// Every sheet that more than one area asks for; an area shows its own small sheets itself.
 nonisolated enum FolioSheet: Identifiable, Hashable {
   case newPage(PageContainer)
-  case templatePicker(TemplateTarget)
+  /// Opens with one of the owner's templates chosen, when it is named.
+  case templatePicker(TemplateTarget, chosen: TemplateID? = nil)
   case move([PageID])
   case tags(PageID)
   case rename(PageID)
@@ -38,7 +39,7 @@ struct FolioSheetView: View {
   var body: some View {
     switch sheet {
     case .newPage(let container): NewPageSheet(container: container)
-    case .templatePicker(let target): TemplatePickerSheet(target: target)
+    case .templatePicker(let target, let chosen): TemplatePickerSheet(target: target, chosen: chosen.map { .own($0) })
     case .move(let pages): MovePagesSheet(pages: pages)
     case .tags(let page): PageTagsSheet(page: page)
     case .rename(let page): RenamePageSheet(page: page)

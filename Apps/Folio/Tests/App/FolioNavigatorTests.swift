@@ -66,6 +66,16 @@ struct FolioNavigatorTests {
     #expect(!navigator.canGoForward)
   }
 
+  @Test("should not lead forward to a page that has gone")
+  func shouldForgetAPageThatWasLeft() {
+    let navigator = FolioNavigator(layout: .columns)
+    navigator.open(.page(first))
+    navigator.open(.page(second))
+    navigator.goBack()
+    navigator.forget(second)
+    #expect(navigator.place == .page(first) && !navigator.canGoForward)
+  }
+
   @Test("should leave a page that has gone everywhere it was open")
   func shouldForgetAPage() {
     let navigator = FolioNavigator(layout: .columns)

@@ -28,6 +28,8 @@ struct TemplateSetup: View {
         draft: draft, form: model.questions(template), used: shown.detail.inspection.variables, repeats: model.recurrence(template)?.isPaused == false, context: model.context
       ) {
         model.setForm($0)
+      } onDelete: {
+        model.deleteQuestion($0, of: template)
       }
     }
     .sheet(item: $section) { draft in

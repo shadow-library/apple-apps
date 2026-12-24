@@ -46,7 +46,11 @@ struct FolioWindow: View {
       let files = incoming.takeAll()
       if !files.isEmpty { navigator.sheet = .importFiles(files) }
     }
-    .onAppear { restore() }
+    .onAppear {
+      restore()
+      arrive()
+    }
+    .onChange(of: services.arrival) { arrive() }
     .onChange(of: navigator.place) { _, place in if self.place == nil { stored = place.text } }
     .onChange(of: scenePhase, initial: true) { _, phase in
       guard phase == .active else { return }
@@ -60,6 +64,14 @@ struct FolioWindow: View {
   private func restore() {
     guard let place = place ?? stored.flatMap(FolioPlace.init(text:)) else { return }
     model.navigator.restore(root: place, path: [])
+  }
+
+  /// Also in a window that was open on the place already, which then only comes to the front, and may show something else by now.
+  private func arrive() {
+    guard let arrival = services.arrival, arrival.place == place else { return }
+    services.arrival = nil
+    if model.navigator.place != arrival.place { model.navigator.open(arrival.place) }
+    model.navigator.point(to: arrival.focus.block, on: arrival.focus.page)
   }
 }
 

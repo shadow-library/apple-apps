@@ -91,8 +91,8 @@ public struct UpkeepReport: Equatable, Sendable {
   }
 }
 
-/// Runs the steps that are due. The app calls `run()` once the first sync of a launch has ended or failed, on returning to the front and about every hour while it is open; how long ago each step ran is
-/// kept on the device, so calling it more often costs nothing.
+/// Runs the steps that are due. The app calls `run()` once the first sync of a launch has ended or failed, on returning to the front and about every hour while it
+/// is open; how long ago each step ran is kept on the device, so calling it more often costs nothing.
 public actor WorkspaceUpkeep {
   private static let hour: Int64 = 3_600_000
   /// Less than a day, so that a step run every morning does not slip to the next one.

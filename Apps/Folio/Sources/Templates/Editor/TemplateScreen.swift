@@ -42,26 +42,10 @@ private struct TemplateEditor: View {
     .sheet(isPresented: $isUsing) {
       if let shown { TemplatePickerSheet(target: .newPage(shown.template.database.map { .database($0) } ?? .workspace), chosen: .own(shown.template.id)) }
     }
-    .confirmationDialog(
-      Text("Delete this reusable block?", tableName: "Templates"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible,
-      presenting: deleting
-    ) { template in
-      Button(role: .destructive) {
-        model.delete(template)
-      } label: {
-        Text("Delete Reusable Block", tableName: "Templates")
-      }
-      .shadowDestructiveDialogAction()
-      .accessibilityIdentifier(TemplatesAccessibilityID.editorDeleteConfirm)
-      Button(role: .cancel) {
-      } label: {
-        Text("Cancel", tableName: "Templates")
-      }
-      .shadowDialogCancelAction()
-      .accessibilityIdentifier(TemplatesAccessibilityID.editorDeleteCancel)
-    } message: { _ in
-      Text("\(model.uses.count) pages show it. They keep a copy of their own once it is deleted for good.", tableName: "Templates")
-    }
+    .modifier(
+      BlockDeletionDialog(
+        block: $deleting, useCount: model.uses.count, confirmIdentifier: TemplatesAccessibilityID.editorDeleteConfirm,
+        cancelIdentifier: TemplatesAccessibilityID.editorDeleteCancel, delete: model.delete))
   }
 
   private var shown: TemplateModel.Shown? { if case .loaded(.shown(let shown)) = model.observer.state { shown } else { nil } }

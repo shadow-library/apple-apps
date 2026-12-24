@@ -80,7 +80,7 @@ struct ConflictsTests {
     defer { runner.stop() }
     runner.runIfDue()
     #expect(!runner.status.isRunning)
-    runner.beginRuns()
+    runner.beginSteps()
     try await bench.until { runner.status.lastRun != nil }
     #expect(asked.withLock { $0 } == 1 && runner.status.failures.isEmpty)
   }

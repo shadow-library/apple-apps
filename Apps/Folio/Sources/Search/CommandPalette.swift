@@ -263,8 +263,14 @@ private struct CommandPalette: View {
   private func run(_ item: PaletteItem, inNewWindow: Bool) {
     close(false)
     switch item.target {
-    case .place(let place, let block):
-      if inNewWindow, opensWindows { openWindow(id: FolioApp.pageWindow, value: place) } else { navigator.open(place, focus: block) }
+    case .place(let place, let focus):
+      if inNewWindow, opensWindows {
+        services.arrival = focus.map { WindowArrival(place: place, focus: $0) }
+        openWindow(id: FolioApp.pageWindow, value: place)
+      } else {
+        navigator.open(place)
+        if let focus { navigator.point(to: focus.block, on: focus.page) }
+      }
     case .action(let action): run(action)
     case .template(let template, let hasForm): use(template, hasForm: hasForm)
     case .newPage(let title):
@@ -278,7 +284,7 @@ private struct CommandPalette: View {
 
   private func use(_ template: TemplateID, hasForm: Bool) {
     guard !hasForm else {
-      navigator.sheet = .templatePicker(.newPage(.workspace))
+      navigator.sheet = .templatePicker(.newPage(.workspace), chosen: template)
       return
     }
     let (workspace, navigator) = (services.workspace, navigator)
