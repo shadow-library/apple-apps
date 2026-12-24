@@ -11,7 +11,7 @@ public struct FolioReconciler: StoreReconciler {
 
   static let migrationPrefix = FolioCore.identifier + ".index."
   private static let layoutTable = IndexTable.prefix + "layout"
-  private static let definitions = FolioKind.allCases.map(IndexTable.definition(of:)) + [LinkTable.definition, TextTable.definition]
+  private static let definitions = FolioKind.allCases.map(IndexTable.definition(of:)) + [LinkTable.definition, TextTable.definition, FaultTable.definition]
 
   public let registry: SchemaRegistry
   private let fingerprint: String
@@ -41,10 +41,9 @@ public struct FolioReconciler: StoreReconciler {
     for ref in touched {
       guard let kind = FolioKind(ref.kind) else { continue }
       let state = try transaction.state(of: ref)
+      let before = origin == .remote && kind == .block ? try IndexReads(transaction).record(BlockRecord.self, ref) : nil
       try index(ref, of: kind, state, in: database)
-      if origin == .remote, kind == .block, let block = BlockRecord.reading(state, of: ref).live {
-        try LostTextTable.note(block, own: try transaction.state(of: ref, scope: .own), in: transaction)
-      }
+      if origin == .remote, kind == .block { try LostTextTable.note(before, replacedBy: state, of: ref, in: transaction) }
     }
   }
 
@@ -67,7 +66,7 @@ public struct FolioReconciler: StoreReconciler {
   }
 
   private func clear(in database: Database) throws {
-    for table in FolioKind.allCases.map(IndexTable.name(of:)) + [LinkTable.name, TextTable.name] { try database.execute(sql: "DELETE FROM \(table)") }
+    for table in FolioKind.allCases.map(IndexTable.name(of:)) + [LinkTable.name, TextTable.name, FaultTable.name] { try database.execute(sql: "DELETE FROM \(table)") }
   }
 
   @discardableResult
@@ -112,7 +111,9 @@ public struct FolioReconciler: StoreReconciler {
   /// The live record, after its row was written, or deleted when there is none.
   private func replace<Record: IndexedRecord>(_: Record.Type, _ ref: EntityRef, _ state: EntityState?, in database: Database) throws -> Record? {
     let table = IndexTable.name(of: Record.kind)
-    guard let record = Record.reading(state, of: ref).live else {
+    let reading = Record.reading(state, of: ref)
+    if case .unreadable(let fault) = reading { try FaultTable.replace(fault, of: ref, in: database) } else { try FaultTable.replace(nil, of: ref, in: database) }
+    guard let record = reading.live else {
       try database.execute(sql: "DELETE FROM \(table) WHERE key = ?", arguments: [ref.key.rawValue])
       return nil
     }

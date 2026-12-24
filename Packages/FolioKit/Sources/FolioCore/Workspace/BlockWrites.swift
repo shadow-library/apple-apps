@@ -3,8 +3,8 @@ import ShadowStore
 
 /// Writes a page's edited blocks: only the fields that differ, so that two devices editing one page keep both edits.
 public enum BlockWrites {
-  /// Writes what `edited` changed since `base`, the tree it was read as. A text another device changed meanwhile is kept as a conflict before it is written over.
-  /// Returns the versions of the written texts.
+  /// Writes what `edited` changed since `base`, the tree it was read as. A text another device changed meanwhile is kept as a conflict before it is written over
+  /// or removed with its block. Returns the versions of the written texts.
   @discardableResult
   public static func commit(_ edited: BlockTree, from base: BlockTree, at moment: EditMoment, in transaction: inout WriteTransaction) throws(FolioError) -> [BlockID: TextVersion] {
     precondition(edited.page == base.page, "A commit writes one page")
@@ -14,7 +14,10 @@ public enum BlockWrites {
     for (id, entry) in patch.entries.sorted(by: { $0.key < $1.key }) {
       let reading = try BlockRecord.read(id, in: transaction)
       guard let after = entry.after else {
-        if reading.live != nil { try BlockRecord.remove(id, in: &transaction) }
+        guard let removed = reading.live else { continue }
+        let seen = edited.versions[id] ?? base.versions[id] ?? removed.text?.version ?? TextVersion()
+        if let lost = removed.text, !seen.covers(lost.version), !lost.text.isEmpty { try keep(lost, of: id, on: edited.page, at: moment, in: &transaction) }
+        try BlockRecord.remove(id, seeing: seen, in: &transaction)
         continue
       }
       let place = BlockPlace(page: edited.page, parent: after.parent, rank: after.rank)

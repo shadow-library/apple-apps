@@ -12,7 +12,7 @@ struct FolioReconcilerTests {
   /// Everything the index holds, the rows' own numbers left out.
   static func contents(in database: Database) throws -> [String: [String]] {
     var contents = [String: [String]]()
-    for table in FolioKind.allCases.map(IndexTable.name(of:)) + [LinkTable.name] {
+    for table in FolioKind.allCases.map(IndexTable.name(of:)) + [LinkTable.name, FaultTable.name] {
       contents[table] = try Row.fetchAll(database, sql: "SELECT * FROM \(table)").map(\.description).sorted()
     }
     contents[TextTable.name] = try Row.fetchAll(database, sql: "SELECT source, field, page, text FROM \(TextTable.name)").map(\.description).sorted()
