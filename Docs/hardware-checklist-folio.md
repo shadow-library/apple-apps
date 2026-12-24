@@ -112,6 +112,6 @@ Run 5.1 to 5.6 for iCloud, OneDrive and Google Drive. `folio-setup.md` says what
 | # | Step | Expected | Result |
 | - | ---- | -------- | ------ |
 | 6.1 | Import a real Notion export (Markdown and CSV, and HTML) with nested pages, databases and pictures. | The preview counts match; what could not be kept is listed. | |
-| 6.2 | Export the workspace in each format, and print a long page with a table. | Files open in other apps; the PDF has page numbers, whole table rows and working links. | |
+| 6.2 | Export the workspace in each format, and print a long page with a table, and one with a table of 20 columns. | Files open in other apps; the PDF has page numbers, whole table rows and working links; the wide table goes on below with its first column repeated; the Mac’s print panel shows each sheet in full size with nothing cut off. | |
 | 6.3 | Make a full backup, delete the workspace, and restore it. | Pages, versions, templates and attachments are back. | |
 | 6.4 | Open a `.foliobackup` and a `.foliopages` file from Finder and from Files. | The app offers to restore or import. | |
