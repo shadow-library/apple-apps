@@ -56,7 +56,9 @@ extension VaultModel where Opened == FolioWorkspace {
       #if DEBUG
         if let mode = FolioUITestMode.current { return try await mode.open(wallClock: wallClock) }
       #endif
-      return try await FolioVaultOpener.open(try FolioVaultOpener.ownerLocation(), wallClock: wallClock)
+      let location = try FolioVaultOpener.ownerLocation()
+      WorkspaceDeletion.endInterrupted(at: location)
+      return try await FolioVaultOpener.open(location, wallClock: wallClock)
     }
   }
 }

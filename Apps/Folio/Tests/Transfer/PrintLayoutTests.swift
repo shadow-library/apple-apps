@@ -1,0 +1,116 @@
+import CoreGraphics
+import FolioCore
+import Foundation
+import Testing
+
+@testable import Folio
+
+@Suite("Laying out a print document", TestTimeLimit.standard)
+@MainActor
+struct PrintLayoutTests {
+  private func document(_ markdown: String, title: String = "Plan", inside: [String] = [], language: String = "en_US") async throws -> PrintDocument {
+    let bench = try TransferBench()
+    let workspace = try bench.workspace("Notes")
+    let page = try await PageWrites(workspace).createPage(PageDraft(title: title, blocks: try MarkdownReader.read(markdown).branches)).page
+    for title in inside { _ = try await bench.page(title, in: workspace, .page(page)) }
+    return try await ExportJob.exporter(workspace, locale: Locale(identifier: language)).printDocument(.pages([page], withSubpages: true))
+  }
+
+  private func layout(_ document: PrintDocument, hasContents: Bool = false, size: CGSize = CGSize(width: 400, height: 300)) throws -> PrintedSheets {
+    try PrintLayout.sheets(of: document, hasContents: hasContents, composer: PrintBench.composer(size, language: document.language))
+  }
+
+  @Test("should print every word once and number the sheets")
+  func shouldPrintEverything() async throws {
+    let document = try await document(PrintBench.sample)
+    let sheets = try layout(document).sheets
+    #expect(sheets.count > 1)
+    let lines = sheets.flatMap(PrintBench.lines)
+    for words in ["Beginning", "First", "Inside", "Second", "One", "Two", "Done", "Open", "let value = 1", "Number", "End", "مرحبا بالعالم"] {
+      #expect(lines.filter { $0 == words }.count == 1, "\(words)")
+    }
+    for (index, marks) in sheets.enumerated() {
+      let last = try #require(PrintBench.lines(marks).first { $0 == "\(index + 1)" })
+      #expect(last == "\(index + 1)")
+      #expect(marks.allSatisfy { $0.frame.minX >= -0.1 && $0.frame.maxX <= 400.1 })
+    }
+    // From the second sheet on the page’s name stands beside the number.
+    #expect(sheets.map { PrintBench.lines($0).filter { $0 == "Plan" }.count } == sheets.map { _ in 1 })
+  }
+
+  @Test("should lead from links and the table of contents to their places")
+  func shouldKnowPlaces() async throws {
+    let document = try await document(PrintBench.sample, inside: ["Part", "Other part"])
+    let printed = try layout(document, hasContents: true)
+    let targets = printed.sheets.flatMap { $0 }.compactMap { mark -> PrintLink? in if case .link(let link) = mark.shape { link } else { nil } }
+    let linked = printed.sheets.joined().compactMap { mark in if case .line(let paragraph, _) = mark.shape { paragraph.runs.first { $0.link != nil } } else { nil } }
+    #expect(linked.contains { $0.text == "link" && $0.link == .address("https://example.com") })
+    #expect(document.contents.count >= 5)
+    for entry in document.contents {
+      #expect(targets.contains(.place(entry.place)))
+      let place = try #require(printed.places[entry.place])
+      #expect(place.sheet > 0 && place.y >= 0 && place.y < 300)
+      if entry.isPage { #expect(place.y == 0) }
+    }
+    let numbers = try #require(printed.sheets.first).filter { if case .number = $0.shape { true } else { false } }
+    #expect(numbers.count == document.contents.count)
+  }
+
+  @Test("should set words that run to the left at the right")
+  func shouldMirror() async throws {
+    let document = try await document("- مرحبا\n\nHello\n\nمرحبا بالعالم", language: "en_US")
+    let marks = try #require(try layout(document).sheets.first)
+    func paragraph(_ words: String) throws -> PrintParagraph {
+      let found = marks.compactMap { mark -> PrintParagraph? in if case .line(let paragraph, _) = mark.shape, paragraph.text == words { paragraph } else { nil } }
+      return try #require(found.first)
+    }
+    #expect(try paragraph("مرحبا").isRightToLeft)
+    #expect(try paragraph("مرحبا بالعالم").isRightToLeft)
+    #expect(try !paragraph("Hello").isRightToLeft)
+    let bullet = try #require(marks.first { if case .bullet = $0.shape { true } else { false } })
+    #expect(bullet.frame.minX > 350)
+  }
+
+  @Test("should keep a long table’s heading and every row")
+  func shouldPrintLongTables() async throws {
+    let rows = (1...80).map { "| Row \($0) | \($0 * 7) |" }.joined(separator: "\n")
+    let sheets = try layout(try await document("| Name | Number |\n| --- | --- |\n" + rows)).sheets
+    #expect(sheets.count > 3)
+    #expect(sheets.allSatisfy { PrintBench.lines($0).filter { $0 == "Number" }.count == 1 })
+    let lines = sheets.flatMap(PrintBench.lines)
+    #expect((1...80).allSatisfy { index in lines.filter { $0 == "Row \(index)" }.count == 1 })
+  }
+
+  @Test("should make one sheet of a page with nothing on it")
+  func shouldPrintAnEmptyPage() async throws {
+    let printed = try layout(try await document(""), hasContents: true)
+    #expect(printed.sheets.count == 1)
+  }
+
+  @Test("should nest an outline by its depth, whatever levels are skipped")
+  func shouldMakeAnOutline() async throws {
+    let document = try await document("# One\n\n### Deep\n\n## Middle\n\n# Two", inside: ["Part"])
+    let outline = PrintOutline.tree(document.contents)
+    let page = try #require(outline.first)
+    #expect(outline.count == 1 && page.title == "Plan")
+    #expect(page.children.map(\.title) == ["One", "Two", "Part"])
+    #expect(page.children.first?.children.map(\.title) == ["Deep", "Middle"])
+  }
+
+  @Test("should turn tabs into the spaces they take up")
+  func shouldExpandTabs() {
+    let width = CodeIndent.width
+    #expect(PrintComposer.expandingTabs("a\tb\n\tc") == "a" + String(repeating: " ", count: width - 1) + "b\n" + String(repeating: " ", count: width) + "c")
+  }
+
+  @Test("should give a table’s columns the room they need, the widest giving way first")
+  func shouldFitColumns() {
+    #expect(PrintColumnWidths.fitting([50, 100], isOpen: [false, false], in: 300) == [50, 100])
+    #expect(PrintColumnWidths.fitting([50, 100], isOpen: [false, true], in: 300) == [50, 250])
+    #expect(PrintColumnWidths.fitting([50, 400, 300], isOpen: [true, true, true], in: 350) == [50, 150, 150])
+    #expect(PrintColumnWidths.fitting([200, 200], isOpen: [true, true], in: 100) == [50, 50])
+    #expect(PrintColumnWidths.fitting([], isOpen: [], in: 100).isEmpty)
+    #expect(PrintColumnWidths.scale([500, 500], enough: 60, in: 300) == 1)
+    #expect(PrintColumnWidths.scale(Array(repeating: 100, count: 10), enough: 60, in: 300) == 0.68)
+  }
+}

@@ -12,7 +12,10 @@ nonisolated enum FolioPlace: Hashable, Codable {
   case conflicts
   case trash
   case settings
+  case settingsPage(SettingsPage)
 
+  /// Where each window's scene keeps the place it shows.
+  static let storageKey = "com.shadow.apps.folio.window.place"
   private static let separator: Character = "/"
 
   var text: String {
@@ -26,6 +29,7 @@ nonisolated enum FolioPlace: Hashable, Codable {
     case .conflicts: "conflicts"
     case .trash: "trash"
     case .settings: "settings"
+    case .settingsPage(let page): "settings/\(page.rawValue)"
     }
   }
 
@@ -39,6 +43,9 @@ nonisolated enum FolioPlace: Hashable, Codable {
     case ("conflicts", nil): self = .conflicts
     case ("trash", nil): self = .trash
     case ("settings", nil): self = .settings
+    case ("settings", let id?):
+      guard let page = SettingsPage(rawValue: id) else { return nil }
+      self = .settingsPage(page)
     case ("page", let id?):
       guard let page = PageID(id) else { return nil }
       self = .page(page)
@@ -90,7 +97,7 @@ nonisolated enum FolioTab: String, CaseIterable, Identifiable {
       case .home, .page, .tag, .conflicts, .trash: .workspace
       case .search: .search
       case .templates, .template: .templates
-      case .settings: .settings
+      case .settings, .settingsPage: .settings
       }
   }
 

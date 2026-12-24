@@ -21,6 +21,10 @@ final class FolioServices {
   /// Set right before a window is opened on something that was found, for that window to take. The place alone is what tells a window from another, so it cannot
   /// hold where on the place to go.
   var arrival: WindowArrival?
+  let backups: AutomaticBackups
+  let downloads: FileDownloads
+  /// The first start, at the same page in every window.
+  @ObservationIgnored private(set) lazy var onboarding = OnboardingModel(workspace: workspace, sync: .live(sync))
 
   init(workspace: FolioWorkspace, sync: SyncRuntimes, defaults: UserDefaults) {
     self.workspace = workspace
@@ -37,18 +41,23 @@ final class FolioServices {
     }
     day = DayClock(workspace: workspace)
     library = WorkspaceLibrary(workspace: workspace, defaults: defaults)
+    backups = AutomaticBackups(workspace: workspace, defaults: defaults)
+    downloads = FileDownloads(workspace: workspace, attachments: attachments)
   }
 
   func start() {
     day.start { [upkeep] in upkeep.runIfDue() }
     upkeep.start()
     library.start()
+    backups.start()
   }
 
   func stop() async {
     day.stop()
     upkeep.stop()
     library.stop()
+    await backups.stopWriting()
+    downloads.stop()
     await editors.close()
   }
 }

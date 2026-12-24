@@ -1,0 +1,123 @@
+import FolioCore
+import ShadowAppShell
+import ShadowDesignSystem
+import SwiftUI
+
+/// What the workspace is called and how it counts weeks, which every device shares, and how the app looks on this one.
+struct GeneralPage: View {
+  @Environment(FolioServices.self) private var services
+
+  var body: some View {
+    Form {
+      if let settings = services.library.settings {
+        WorkspaceSection(settings: settings)
+      } else if let failure = services.library.failure {
+        Section {
+          SettingsFailure(failure: failure, identifier: SettingsAccessibilityID.generalFailure, retryIdentifier: SettingsAccessibilityID.generalTryAgain) {
+            services.library.retry()
+          }
+        }
+      } else {
+        Section { ShadowLoading(Text("Reading your settings", tableName: "Settings"), extent: .section) }
+      }
+      AppearanceSection()
+      #if os(macOS)
+        // The list of pages that iPhone and iPad begin with is the window's tabs here, and this is too little for one.
+        Section { SettingsPageLink(page: .schedule) }
+      #endif
+    }
+    .settingsForm()
+    .scrollDismissesKeyboard(.interactively)
+  }
+}
+
+private struct WorkspaceSection: View {
+  let settings: SettingsRecord
+  @Environment(FolioServices.self) private var services
+  @Environment(FolioWindowModel.self) private var window
+  @State private var name: EditedText
+  @FocusState private var isNaming: Bool
+
+  init(settings: SettingsRecord) {
+    self.settings = settings
+    _name = State(initialValue: EditedText(settings.name))
+  }
+
+  var body: some View {
+    Section {
+      LabeledContent {
+        TextField(text: $name.text, prompt: Text(verbatim: PageWords.workspace)) { Text("Workspace Name", tableName: "Settings") }
+          .labelsHidden()
+          .multilineTextAlignment(.trailing)
+          .focused($isNaming)
+          .onSubmit(save)
+          .accessibilityIdentifier(SettingsAccessibilityID.generalName)
+      } label: {
+        Text("Workspace Name", tableName: "Settings").accessibilityHidden(true)
+      }
+      .onChange(of: settings.name) { _, stored in name.receive(stored) }
+      .onChange(of: isNaming) { if !isNaming { save() } }
+      .task(id: name.text) {
+        guard name.isChanged, (try? await Task.sleep(for: .milliseconds(700))) != nil else { return }
+        save()
+      }
+      .onDisappear(perform: save)
+      Picker(selection: weekStart) {
+        Text("As on This Device", tableName: "Settings").tag(Int?.none)
+        Divider()
+        ForEach(1...7, id: \.self) { day in Text(verbatim: WeekStartNames.name(of: day)).tag(Int?.some(day)) }
+      } label: {
+        Text("Weeks Start On", tableName: "Settings")
+      }
+      .accessibilityIdentifier(SettingsAccessibilityID.generalWeekStart)
+    } footer: {
+      Text("These are the same on all your devices.", tableName: "Settings")
+    }
+  }
+
+  private var weekStart: Binding<Int?> {
+    Binding {
+      settings.weekStart
+    } set: { day in
+      let workspace = services.workspace
+      window.perform { try await WorkspaceSettings(workspace).update { $0.weekStart = day } }
+    }
+  }
+
+  private func save() {
+    guard let text = name.take() else { return }
+    let workspace = services.workspace
+    window.perform { try await WorkspaceSettings(workspace).update { $0.name = text } }
+  }
+}
+
+private struct AppearanceSection: View {
+  @AppStorage(AppAppearance.key) private var appearance = AppAppearance.system
+
+  var body: some View {
+    Section {
+      Picker(selection: $appearance) {
+        ForEach(AppAppearance.allCases, id: \.self) { choice in
+          Text(choice.title).tag(choice).accessibilityIdentifier(SettingsAccessibilityID.appearanceOption(choice.rawValue))
+        }
+      } label: {
+        Text("Appearance", tableName: "Settings")
+      }
+      .pickerStyle(.segmented)
+      .labelsHidden()
+      .accessibilityIdentifier(SettingsAccessibilityID.generalAppearance)
+    } header: {
+      Text("Appearance", tableName: "Settings")
+    } footer: {
+      Text("Only on this device.", tableName: "Settings")
+    }
+  }
+}
+
+nonisolated enum WeekStartNames {
+  /// The system names days from Sunday; the workspace counts them from Monday.
+  static func name(of day: Int, in calendar: Calendar = .autoupdatingCurrent) -> String {
+    let names = calendar.standaloneWeekdaySymbols
+    return names.indices.contains(day % 7) ? names[day % 7] : day.formatted()
+  }
+}
