@@ -42,16 +42,17 @@ nonisolated enum ImportWords {
     }
   }
 
-  static func stage(_ step: ImportStep?, isStopping: Bool) -> Text {
-    if isStopping { return Text("Taking back what was added…", tableName: "Import") }
-    return switch step?.stage {
-    case .opening, nil: Text("Opening the files…", tableName: "Import")
-    case .checking: Text("Checking that the file is whole…", tableName: "Import")
-    case .reading: Text("Reading pages and tables…", tableName: "Import")
-    case .safeguarding: Text("Making a backup of your workspace first…", tableName: "Import")
-    case .attachments: Text("Adding attachments…", tableName: "Import")
-    case .pages: Text("Adding pages…", tableName: "Import")
-    }
+  static func step(_ step: ImportStep) -> TransferStep {
+    let title =
+      switch step.stage {
+      case .opening: LocalizedStringResource("Opening the files", table: "Import")
+      case .checking: LocalizedStringResource("Checking that the file is whole", table: "Import")
+      case .reading: LocalizedStringResource("Reading pages and tables", table: "Import")
+      case .safeguarding: LocalizedStringResource("Making a backup of your workspace first", table: "Import")
+      case .attachments: LocalizedStringResource("Adding attachments", table: "Import")
+      case .pages: LocalizedStringResource("Adding pages", table: "Import")
+      }
+    return TransferStep(title: title, fraction: step.fraction)
   }
 
   static func heading(of weight: ImportFinding.Weight) -> Text {

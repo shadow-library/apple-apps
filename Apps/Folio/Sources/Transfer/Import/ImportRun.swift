@@ -35,6 +35,8 @@ nonisolated struct ImportRun: Sendable {
   let container: PageContainer
   /// The title of a new folder for all of it.
   let folder: String?
+  /// Backs the workspace up before a large import; nil once the owner chose to go on without that.
+  let safeguard: (@Sendable () async throws -> Void)?
   /// Where an attachment may be that a file of pages lists without holding it.
   let source: AttachmentSource
 
@@ -53,9 +55,14 @@ nonisolated struct ImportRun: Sendable {
 
   private func write(_ result: inout ImportResult, _ progress: @escaping ImportStepHandler) async throws {
     result.totals = draft.totals
-    if ImportSafeguard.isNeeded(for: draft.totals) {
+    if let safeguard, ImportSafeguard.isNeeded(for: draft.totals) {
       progress(ImportStep(.safeguarding))
-      try await ImportSafeguard.make(of: workspace)
+      do {
+        try await safeguard()
+      } catch {
+        try Task.checkCancellation()
+        throw FolioError(.importUnguarded, "The backup before the import failed.", cause: error)
+      }
     }
     var target = container
     var title = folder
