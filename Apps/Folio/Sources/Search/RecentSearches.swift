@@ -1,3 +1,4 @@
+import FolioCore
 import Foundation
 import Observation
 
@@ -39,9 +40,9 @@ final class RecentSearches {
     if texts.isEmpty { defaults.removeObject(forKey: Self.key) } else { defaults.set(texts, forKey: Self.key) }
   }
 
-  /// The newest first; one looked for again in other letters takes the place of the earlier one.
+  /// The newest first; one looked for again in other letters takes the place of the earlier one. Of a long text pasted by mistake only what a search reads is kept.
   nonisolated static func adding(_ text: String, to texts: [String]) -> [String] {
-    let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    let text = text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(SearchQuery.maximumLength).trimmingCharacters(in: .whitespacesAndNewlines)
     guard !text.isEmpty else { return texts }
     return Array(([text] + texts.filter { $0.compare(text, options: [.caseInsensitive, .diacriticInsensitive]) != .orderedSame }).prefix(limit))
   }

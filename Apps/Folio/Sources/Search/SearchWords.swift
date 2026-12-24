@@ -38,6 +38,14 @@ nonisolated enum SearchWords {
   static func title(of page: PageSummary) -> String { title(page.title) }
   static func title(_ title: String) -> String { title.isEmpty ? String(localized: "Untitled", table: "Search") : title }
 
+  /// What was typed, for a sentence that repeats it: on one line, and no more of a long text than is needed to know it again.
+  static func short(_ text: String) -> String {
+    let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    return line.count > shownLength ? line.prefix(shownLength).trimmingCharacters(in: .whitespaces) + "\u{2026}" : line
+  }
+
+  private static let shownLength = 80
+
   /// Where a page is, outermost first; nil at the top of the workspace.
   static func path(_ pages: [PageSummary]) -> String? { pages.isEmpty ? nil : pages.map(title(of:)).joined(separator: " \u{203A} ") }
 }

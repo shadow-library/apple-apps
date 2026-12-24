@@ -32,6 +32,12 @@ final class SearchModel {
     case failed(PresentedError)
   }
 
+  /// Where the next results begin, and in which answer. The same search answered again may leave them at the same place, and they are still to be fetched.
+  nonisolated struct NextPage: Equatable {
+    let answer: Int
+    let offset: Int
+  }
+
   nonisolated static let pageSize = 50
   nonisolated static let largestPage = 200
   private nonisolated static let typingPause = Duration.milliseconds(150)
@@ -47,12 +53,16 @@ final class SearchModel {
   /// Where the next page of results begins.
   private(set) var next: Int?
   private(set) var more = More.none
+  /// Rises whenever other results show, so that a page of the earlier ones is not added to them.
+  private var answers = 0
   /// The result the arrow keys stand on; nil until they are used.
   private(set) var selection: String?
   /// The last `FolioNavigator.searchRequests` this search put the caret in its field for.
   @ObservationIgnored var answeredRequests = 0
   @ObservationIgnored private var answered: Request?
   @ObservationIgnored private var run = 0
+
+  var nextPage: NextPage? { next.map { NextPage(answer: answers, offset: $0) } }
 
   /// Answers a request, or one asked again after a page was opened and changed, which keeps as many results as were shown.
   func answer(_ request: Request, in workspace: FolioWorkspace) async {
@@ -74,6 +84,7 @@ final class SearchModel {
       show(found, for: request)
     } catch {
       guard run == self.run, !Self.isCancellation(error) else { return }
+      answers += 1
       answered = nil
       hits = []
       selection = nil
@@ -83,17 +94,17 @@ final class SearchModel {
 
   func loadMore(in workspace: FolioWorkspace) async {
     guard let next, let answered, more != .loading else { return }
-    let run = run
+    let answers = answers
     more = .loading
     do {
       let found = try await WorkspaceSearch(workspace).search(answered.query, in: answered.choices.scope, offset: next, limit: Self.pageSize)
-      guard run == self.run else { return }
+      guard answers == self.answers else { return }
       let known = Set(hits.map(\.id))
       hits += found.hits.filter { !known.contains($0.id) }
       self.next = found.nextOffset
       more = .none
     } catch {
-      guard run == self.run else { return }
+      guard answers == self.answers else { return }
       more = Self.isCancellation(error) ? .none : .failed(FolioErrors.presented(error))
     }
   }
@@ -144,6 +155,7 @@ final class SearchModel {
 
   private func show(_ found: Found, for request: Request) {
     let isSame = request == answered
+    answers += 1
     answered = request
     if hits != found.hits { hits = found.hits }
     total = found.total
@@ -155,6 +167,7 @@ final class SearchModel {
   }
 
   private func clear() {
+    answers += 1
     answered = nil
     hits = []
     total = 0

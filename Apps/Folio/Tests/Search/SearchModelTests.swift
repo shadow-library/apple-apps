@@ -63,4 +63,36 @@ struct SearchModelTests {
     model.moveSelection(by: 1)
     #expect(model.target?.page == model.hits.last?.id)
   }
+
+  @Test func shouldNotAddTheNextResultsOfAnEarlierSearch() async throws {
+    let workspace = try await workspace((1...60).map { "Plan \($0)" })
+    _ = try await PageWrites(workspace).createFolder(titled: "Plan", in: .workspace)
+    let model = SearchModel()
+    let everything = try request("plan")
+    await model.answer(everything, in: workspace)
+    #expect(model.hits.count == SearchModel.pageSize && model.next != nil)
+    var folders = everything
+    folders.choices.toggle(.folder)
+    let answering = Task { await model.answer(folders, in: workspace) }
+    let loading = Task { await model.loadMore(in: workspace) }
+    await answering.value
+    await loading.value
+    #expect(model.hits.map(\.page.variant.known) == [.folder] && model.total == 1 && model.next == nil)
+  }
+
+  @Test func shouldGoOnAfterAnAnswerThatOvertookTheNextResults() async throws {
+    let workspace = try await workspace((1...60).map { "Plan \($0)" })
+    let model = SearchModel()
+    let request = try request("plan")
+    await model.answer(request, in: workspace)
+    let before = try #require(model.nextPage)
+    let answering = Task { await model.answer(request, in: workspace) }
+    let loading = Task { await model.loadMore(in: workspace) }
+    await answering.value
+    await loading.value
+    #expect(model.more == .none)
+    #expect(model.nextPage != nil && model.nextPage != before, "the end of the list asks again only for another page")
+    await model.loadMore(in: workspace)
+    #expect(Set(model.hits.map(\.id)).count == 60 && model.hits.count == 60 && model.nextPage == nil)
+  }
 }
