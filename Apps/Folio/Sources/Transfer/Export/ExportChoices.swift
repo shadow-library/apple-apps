@@ -33,6 +33,15 @@ nonisolated struct ExportChoices: Equatable, Sendable {
     return subject.databasesOfRows
   }
 
+  /// Whether the attachments counted beforehand are those the file gets. A PDF holds only pictures, and fetches nothing else.
+  var takesEveryAttachment: Bool {
+    switch kind {
+    case .csv, .pdf: false
+    case .pages, .backup: true
+    case .markdown, .html: includesAttachments
+    }
+  }
+
   var options: ExportOptions {
     var options = ExportOptions()
     options.includesAttachments = includesAttachments

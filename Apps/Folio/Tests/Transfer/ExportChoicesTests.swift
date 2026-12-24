@@ -52,6 +52,19 @@ struct ExportChoicesTests {
     #expect(try await ExportSubject.read(.pages([database, row]), in: workspace).databasesOfRows.isEmpty)
   }
 
+  @Test("should promise attachments only to a file that gets all of them")
+  func shouldKnowWhatIsAttached() {
+    var choices = ExportChoices()
+    let all = ExportKind.allCases.filter { kind in
+      choices.kind = kind
+      return choices.takesEveryAttachment
+    }
+    #expect(Set(all) == [.pages, .backup, .markdown, .html])
+    choices.includesAttachments = false
+    choices.kind = .html
+    #expect(!choices.takesEveryAttachment)
+  }
+
   @Test("should say that a page is gone")
   func shouldRefuseAGonePage() async throws {
     let bench = try TransferBench()
