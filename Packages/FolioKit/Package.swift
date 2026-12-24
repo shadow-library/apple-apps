@@ -34,6 +34,10 @@ let package = Package(
       name: "FolioCoreTests",
       dependencies: [
         "FolioCore",
+        .product(name: "ShadowCore", package: "shadow-kit"),
+        .product(name: "ShadowStore", package: "shadow-kit"),
+        .product(name: "ShadowSync", package: "shadow-kit"),
+        .product(name: "GRDB", package: "GRDB.swift"),
         .product(name: "ShadowTestSupport", package: "shadow-kit"),
       ],
       swiftSettings: swiftSettings
