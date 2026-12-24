@@ -81,6 +81,26 @@ struct HistoryModelTests {
     }
   }
 
+  @Test func shouldCompareWithThePageAsItIsNowWhileItIsEditedElsewhere() async throws {
+    let bench = try await HistoryBench()
+    _ = try await VersionWrites(bench.workspace).save(bench.page, named: "Old")
+    try await withModel(bench) { model in
+      await model.loadChanges(model.changesRequest)
+      #expect(model.changes.value?.isEmpty == true)
+      let before = model.changesRequest
+      let following = Task { await model.followPage() }
+      defer { following.cancel() }
+      try await bench.write("One more")
+      try await bench.until { model.changesRequest != before }
+      #expect(model.hasAnswer)
+      let loading = Task { await model.loadChanges(model.changesRequest) }
+      await Task.yield()
+      #expect(model.changes.value != nil, "what is shown stays until the newer answer is there")
+      await loading.value
+      #expect(model.changes.value?.changed == 1)
+    }
+  }
+
   @Test func shouldGroupVersionsByTheDayTheyWereKeptOn() async throws {
     let bench = try await HistoryBench()
     for name in ["A", "B"] { _ = try await VersionWrites(bench.workspace).save(bench.page, named: name) }
@@ -90,5 +110,31 @@ struct HistoryModelTests {
     #expect(days.flatMap(\.versions) == versions)
     #expect(Set(days.map(\.id)).count == days.count)
     #expect(VersionDay.days(of: [], in: .current).isEmpty)
+  }
+
+  @Test func shouldSayInTheWindowWhatFailsAfterTheSheetHasGone() async throws {
+    let bench = try await HistoryBench()
+    let (work, window) = (HistoryWork(), FolioWindowModel())
+    let (gate, opener) = AsyncStream.makeStream(of: Void.self)
+    work.run {
+      for await _ in gate { break }
+      throw FolioError(.absent, "It is gone.")
+    }
+    work.leave(to: window)
+    #expect(work.hasGone && work.isBusy)
+    opener.yield()
+    try await bench.until { !work.isBusy }
+    #expect(work.failure == nil && window.failure != nil)
+
+    window.failure = nil
+    work.appear()
+    work.appear()
+    work.leave(to: window)
+    #expect(!work.hasGone, "it only showed something else")
+    work.run { throw FolioError(.absent, "It is gone.") }
+    try await bench.until { !work.isBusy }
+    #expect(work.failure != nil && window.failure == nil)
+    work.leave(to: window)
+    #expect(work.failure == nil && window.failure != nil)
   }
 }
