@@ -11,7 +11,7 @@ struct PageTitleField: View {
   @FocusState.Binding var isFocused: Bool
   @State private var selection: SwiftUI.TextSelection?
   @State private var height: CGFloat = 0
-  @ScaledMetric(relativeTo: .largeTitle) private var lineHeight: CGFloat = 41
+  @State private var lineHeight: CGFloat = 0
 
   var body: some View {
     if isEditable { field } else { words }
@@ -47,6 +47,10 @@ struct PageTitleField: View {
       return .handled
     }
     .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height = $0 })
+    .background {
+      Text(verbatim: "A").shadowFont(style).fontWeight(.bold).fontDesign(design).fixedSize().hidden().accessibilityHidden(true)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { lineHeight = $0 })
+    }
     .onChange(of: isFocused) { _, isFocused in
       if isFocused { model.leaveText() } else { model.title.endEditing() }
     }
@@ -71,7 +75,7 @@ struct PageTitleField: View {
   }
 
   private var isAtLastLine: Bool {
-    if height < lineHeight * 1.7 { return true }
+    if height < lineHeight * 1.5 { return true }
     guard case .selection(let range)? = selection?.indices else { return false }
     return range.lowerBound >= model.title.text.endIndex
   }

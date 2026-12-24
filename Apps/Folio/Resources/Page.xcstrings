@@ -589,6 +589,16 @@
         }
       }
     },
+    "More Options": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Options"
+          }
+        }
+      }
+    },
     "More pages above": {
       "localizations": {
         "en": {
@@ -755,16 +765,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Page Info"
-          }
-        }
-      }
-    },
-    "Page Options": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Page Options"
           }
         }
       }
