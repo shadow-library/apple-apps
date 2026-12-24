@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld attachments are missing from this file": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachment is missing from this file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachments are missing from this file"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld attachments are not in this backup": {
       "localizations": {
         "en": {
@@ -16,6 +38,50 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld attachments are not in this backup"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld attachments are not on this device and are downloaded first.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachment is not on this device and is downloaded first."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachments are not on this device and are downloaded first."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld attachments are not on this device and will be missing.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachment is not on this device and will be missing."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachments are not on this device and will be missing."
                 }
               }
             }
@@ -129,6 +195,36 @@
         }
       }
     },
+    "A row’s values belong to its database. On its own, a row keeps only its text and what is inside it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A row’s values belong to its database. On its own, a row keeps only its text and what is inside it."
+          }
+        }
+      }
+    },
+    "A spreadsheet takes a text that begins with = for a formula. An apostrophe before it prevents that.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A spreadsheet takes a text that begins with = for a formula. An apostrophe before it prevents that."
+          }
+        }
+      }
+    },
+    "A website that opens in any browser, also offline. It keeps the look of your pages. Each database becomes one table without its views.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A website that opens in any browser, also offline. It keeps the look of your pages. Each database becomes one table without its views."
+          }
+        }
+      }
+    },
     "Adding attachments": {
       "localizations": {
         "en": {
@@ -139,12 +235,32 @@
         }
       }
     },
+    "As you see them": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As you see them"
+          }
+        }
+      }
+    },
     "Attachments": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Attachments"
+          }
+        }
+      }
+    },
+    "Attachments are left out. Their names are there instead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attachments are left out. Their names are there instead."
           }
         }
       }
@@ -259,6 +375,16 @@
         }
       }
     },
+    "Blocks that a template shows only for some answers are all there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocks that a template shows only for some answers are all there."
+          }
+        }
+      }
+    },
     "Bringing back attachments": {
       "localizations": {
         "en": {
@@ -289,6 +415,16 @@
         }
       }
     },
+    "Captions of code, tables and web links are ordinary paragraphs.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Captions of code, tables and web links are ordinary paragraphs."
+          }
+        }
+      }
+    },
     "Checking the backup": {
       "localizations": {
         "en": {
@@ -299,12 +435,52 @@
         }
       }
     },
+    "Colors of text and blocks don’t show.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colors of text and blocks don’t show."
+          }
+        }
+      }
+    },
+    "Columns of tables don’t have the width you gave them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columns of tables don’t have the width you gave them."
+          }
+        }
+      }
+    },
     "Conflicts": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Conflicts"
+          }
+        }
+      }
+    },
+    "Contents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contents"
+          }
+        }
+      }
+    },
+    "Created": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created"
           }
         }
       }
@@ -339,12 +515,32 @@
         }
       }
     },
+    "Databases inside a page are plain tables, without groups, a board or a calendar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Databases inside a page are plain tables, without groups, a board or a calendar."
+          }
+        }
+      }
+    },
     "Date": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Date"
+          }
+        }
+      }
+    },
+    "Dates in a text are plain words.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dates in a text are plain words."
           }
         }
       }
@@ -379,12 +575,62 @@
         }
       }
     },
+    "Different in this file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Different in this file"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        }
+      }
+    },
+    "Each database is one table, without its views.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each database is one table, without its views."
+          }
+        }
+      }
+    },
+    "Edited": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edited"
+          }
+        }
+      }
+    },
+    "Every row and property of your databases, for spreadsheets. The text of pages, colors and attachments are left out.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every row and property of your databases, for spreadsheets. The text of pages, colors and attachments are left out."
+          }
+        }
+      }
+    },
+    "Every row of long databases": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every row of long databases"
           }
         }
       }
@@ -399,6 +645,16 @@
         }
       }
     },
+    "Everything in your workspace, with earlier versions, templates and the trash. Shadow Folio can restore it; other apps can’t open it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything in your workspace, with earlier versions, templates and the trash. Shadow Folio can restore it; other apps can’t open it."
+          }
+        }
+      }
+    },
     "Everything is as it was on %@.": {
       "localizations": {
         "en": {
@@ -409,12 +665,132 @@
         }
       }
     },
+    "Export": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export"
+          }
+        }
+      }
+    },
+    "Export Workspace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Workspace"
+          }
+        }
+      }
+    },
+    "For other programs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For other programs"
+          }
+        }
+      }
+    },
+    "Format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Format"
+          }
+        }
+      }
+    },
+    "Formulas and rollups that show an error are empty.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formulas and rollups that show an error are empty."
+          }
+        }
+      }
+    },
+    "Full Backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Backup"
+          }
+        }
+      }
+    },
     "Getting ready": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Getting ready"
+          }
+        }
+      }
+    },
+    "Getting ready to print": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting ready to print"
+          }
+        }
+      }
+    },
+    "Icons that are symbols don’t show.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icons that are symbols don’t show."
+          }
+        }
+      }
+    },
+    "Icons that aren’t emoji don’t show.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icons that aren’t emoji don’t show."
+          }
+        }
+      }
+    },
+    "Icons, covers, tags, summaries, dates and the values of rows.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icons, covers, tags, summaries, dates and the values of rows."
+          }
+        }
+      }
+    },
+    "In %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@"
+          }
+        }
+      }
+    },
+    "In %@ and others": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@ and others"
           }
         }
       }
@@ -439,12 +815,82 @@
         }
       }
     },
+    "In this file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In this file"
+          }
+        }
+      }
+    },
+    "Include attachments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include attachments"
+          }
+        }
+      }
+    },
+    "Include pictures": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include pictures"
+          }
+        }
+      }
+    },
+    "Include properties": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include properties"
+          }
+        }
+      }
+    },
+    "Include the pages inside": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include the pages inside"
+          }
+        }
+      }
+    },
     "It can’t be read": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "It can’t be read"
+          }
+        }
+      }
+    },
+    "It could not be printed. Save the PDF and print it from another app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It could not be printed. Save the PDF and print it from another app."
+          }
+        }
+      }
+    },
+    "It is not encrypted, so anyone who has the file can read it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is not encrypted, so anyone who has the file can read it."
           }
         }
       }
@@ -459,12 +905,92 @@
         }
       }
     },
+    "Keep texts from running as formulas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep texts from running as formulas"
+          }
+        }
+      }
+    },
+    "Landscape": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landscape"
+          }
+        }
+      }
+    },
+    "Laying out pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laying out pages"
+          }
+        }
+      }
+    },
+    "Links to a block lead to the top of its page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links to a block lead to the top of its page."
+          }
+        }
+      }
+    },
+    "Links to pages that are not in this file are plain words.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links to pages that are not in this file are plain words."
+          }
+        }
+      }
+    },
+    "Long tables end early and say how many rows there are. You can export them again with every row.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long tables end early and say how many rows there are. You can export them again with every row."
+          }
+        }
+      }
+    },
+    "Long tables inside a page end early and say how many rows there are. The file of the database has them all.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long tables inside a page end early and say how many rows there are. The file of the database has them all."
+          }
+        }
+      }
+    },
     "Looking into the backup": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Looking into the backup"
+          }
+        }
+      }
+    },
+    "Looking through your pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking through your pages"
           }
         }
       }
@@ -499,12 +1025,92 @@
         }
       }
     },
+    "Making your file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making your file"
+          }
+        }
+      }
+    },
+    "Margins": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margins"
+          }
+        }
+      }
+    },
+    "Markdown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markdown"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "Narrow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narrow"
+          }
+        }
+      }
+    },
+    "No": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        }
+      }
+    },
     "Nothing in your workspace was changed. %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Nothing in your workspace was changed. %@"
+          }
+        }
+      }
+    },
+    "Numbers and dates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numbers and dates"
           }
         }
       }
@@ -529,6 +1135,16 @@
         }
       }
     },
+    "One file to move pages to another Shadow Folio workspace, with everything inside them. Earlier versions are left out, and other apps can’t open it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One file to move pages to another Shadow Folio workspace, with everything inside them. Earlier versions are left out, and other apps can’t open it."
+          }
+        }
+      }
+    },
     "One file with everything in your workspace: pages, attachments, versions and the trash. Keep it on another disk or in the cloud. It is not encrypted, so anyone who has the file can read it.": {
       "localizations": {
         "en": {
@@ -549,12 +1165,174 @@
         }
       }
     },
+    "Orientation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orientation"
+          }
+        }
+      }
+    },
+    "Otherwise a table ends after %lld rows and says how many there are.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Otherwise a table ends after %lld row and says how many there are."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Otherwise a table ends after %lld rows and says how many there are."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "PDF": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF"
+          }
+        }
+      }
+    },
     "Pages": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pages"
+          }
+        }
+      }
+    },
+    "Pages in the trash are left out.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages in the trash are left out."
+          }
+        }
+      }
+    },
+    "Pages many levels down are in a folder further up, because file paths can’t be that long.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages many levels down are in a folder further up, because file paths can’t be that long."
+          }
+        }
+      }
+    },
+    "Pages to read and print, with working links. Pictures are in it; other attachments are only named.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages to read and print, with working links. Pictures are in it; other attachments are only named."
+          }
+        }
+      }
+    },
+    "Paper size": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paper size"
+          }
+        }
+      }
+    },
+    "Pictures are left out. Their names are there instead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pictures are left out. Their names are there instead."
+          }
+        }
+      }
+    },
+    "Pictures have their own size, not the one you gave them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pictures have their own size, not the one you gave them."
+          }
+        }
+      }
+    },
+    "Portrait": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portrait"
+          }
+        }
+      }
+    },
+    "Preview": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview"
+          }
+        }
+      }
+    },
+    "Print": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Print"
+          }
+        }
+      }
+    },
+    "Printed pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Printed pages"
+          }
+        }
+      }
+    },
+    "Print…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Print…"
+          }
+        }
+      }
+    },
+    "Reading pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading pages"
           }
         }
       }
@@ -649,6 +1427,16 @@
         }
       }
     },
+    "Rows shown: %@ of %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows shown: %1$@ of %2$@"
+          }
+        }
+      }
+    },
     "Saved": {
       "localizations": {
         "en": {
@@ -665,6 +1453,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save…"
+          }
+        }
+      }
+    },
+    "Shadow Folio Pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow Folio Pages"
+          }
+        }
+      }
+    },
+    "Shadow Folio brings all of it back when you import this file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow Folio brings all of it back when you import this file."
           }
         }
       }
@@ -689,12 +1497,42 @@
         }
       }
     },
+    "Some looks of a page, such as its font, its width or its cover, don’t show.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some looks of a page, such as its font, its width or its cover, don’t show."
+          }
+        }
+      }
+    },
     "Some newer changes are not in it": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Some newer changes are not in it"
+          }
+        }
+      }
+    },
+    "Some of this was made with a newer version of Shadow Folio and may be incomplete. Update the app, then export again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some of this was made with a newer version of Shadow Folio and may be incomplete. Update the app, then export again."
+          }
+        }
+      }
+    },
+    "Some synced blocks are left out, because there is nothing for them to show.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some synced blocks are left out, because there is nothing for them to show."
           }
         }
       }
@@ -749,12 +1587,82 @@
         }
       }
     },
+    "Synced blocks are copies of what they show. Changing one no longer changes the others.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synced blocks are copies of what they show. Changing one no longer changes the others."
+          }
+        }
+      }
+    },
+    "Table of contents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table of contents"
+          }
+        }
+      }
+    },
+    "Tables (CSV)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tables (CSV)"
+          }
+        }
+      }
+    },
+    "Tags": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags"
+          }
+        }
+      }
+    },
+    "Take the whole database": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take the whole database"
+          }
+        }
+      }
+    },
     "Templates": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Templates"
+          }
+        }
+      }
+    },
+    "Templates are left out. A full backup has them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Templates are left out. A full backup has them."
+          }
+        }
+      }
+    },
+    "Text files for other note apps, with a CSV file for each database. Colors, covers and views don’t show there, but Shadow Folio can bring them back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text files for other note apps, with a CSV file for each database. Colors, covers and views don’t show there, but Shadow Folio can bring them back."
           }
         }
       }
@@ -839,6 +1747,46 @@
         }
       }
     },
+    "The file was not made": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file was not made"
+          }
+        }
+      }
+    },
+    "The same in every language, such as 2026-03-09 and 1234.5.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same in every language, such as 2026-03-09 and 1234.5."
+          }
+        }
+      }
+    },
+    "The text of pages is left out. Only databases are in this file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text of pages is left out. Only databases are in this file."
+          }
+        }
+      }
+    },
+    "The values of a row are plain text, because its database is not in this file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The values of a row are plain text, because its database is not in this file."
+          }
+        }
+      }
+    },
     "Their places in the pages are kept, and show the file as unavailable.": {
       "localizations": {
         "en": {
@@ -879,12 +1827,32 @@
         }
       }
     },
+    "There is too much here for Shadow Folio to bring everything back exactly as it was. Export it in parts, or make a full backup.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is too much here for Shadow Folio to bring everything back exactly as it was. Export it in parts, or make a full backup."
+          }
+        }
+      }
+    },
     "There isn’t enough free space on this device.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "There isn’t enough free space on this device."
+          }
+        }
+      }
+    },
+    "They are on none of your devices, or could not be downloaded. Check your connection, then export again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They are on none of your devices, or could not be downloaded. Check your connection, then export again."
           }
         }
       }
@@ -927,6 +1895,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "This can’t be exported": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This can’t be exported"
           }
         }
       }
@@ -1011,12 +1989,52 @@
         }
       }
     },
+    "US Letter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "US Letter"
+          }
+        }
+      }
+    },
+    "Values in databases are plain text, without bold, links and other styles.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Values in databases are plain text, without bold, links and other styles."
+          }
+        }
+      }
+    },
     "Versions": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Versions"
+          }
+        }
+      }
+    },
+    "Website (HTML)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website (HTML)"
+          }
+        }
+      }
+    },
+    "What other apps don’t show": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What other apps don’t show"
           }
         }
       }
@@ -1043,6 +2061,26 @@
         }
       }
     },
+    "Wide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wide"
+          }
+        }
+      }
+    },
+    "Without them, Shadow Folio can bring back only what a text file says.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without them, Shadow Folio can bring back only what a text file says."
+          }
+        }
+      }
+    },
     "Workspace": {
       "localizations": {
         "en": {
@@ -1063,6 +2101,26 @@
         }
       }
     },
+    "Written the way your device shows them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Written the way your device shows them."
+          }
+        }
+      }
+    },
+    "Yes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes"
+          }
+        }
+      }
+    },
     "You see what a backup holds before anything is restored.": {
       "localizations": {
         "en": {
@@ -1079,6 +2137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your backup is in a new folder"
+          }
+        }
+      }
+    },
+    "Your file is ready": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your file is ready"
           }
         }
       }

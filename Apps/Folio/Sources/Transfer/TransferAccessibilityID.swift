@@ -19,6 +19,37 @@ nonisolated enum TransferAccessibilityID {
   static let restoreOpen = "folio.transfer.restore.open"
   static let contentsDate = "folio.transfer.contents.date"
 
+  static let exportProgress = "folio.transfer.export.progress"
+  static let exportUnusable = "folio.transfer.export.unusable"
+  static let exportLookAgain = "folio.transfer.export.look-again"
+  static let exportDone = "folio.transfer.export.done"
+  static let exportCancel = "folio.transfer.export.cancel"
+  static let exportConfirm = "folio.transfer.export.confirm"
+  static let exportFailed = "folio.transfer.export.failed"
+  static let exportFormat = "folio.transfer.export.format"
+  static let exportSummary = "folio.transfer.export.summary"
+  static let exportSubpages = "folio.transfer.export.subpages"
+  static let exportAttachments = "folio.transfer.export.attachments"
+  static let exportProperties = "folio.transfer.export.properties"
+  static let exportContents = "folio.transfer.export.contents"
+  static let exportEveryRow = "folio.transfer.export.every-row"
+  static let exportPaper = "folio.transfer.export.paper"
+  static let exportOrientation = "folio.transfer.export.orientation"
+  static let exportMargins = "folio.transfer.export.margins"
+  static let exportValues = "folio.transfer.export.values"
+  static let exportFormulas = "folio.transfer.export.formulas"
+  static let exportDatabases = "folio.transfer.export.databases"
+  static let exportReady = "folio.transfer.export.ready"
+  static let exportSave = "folio.transfer.export.save"
+  static let exportShare = "folio.transfer.export.share"
+  static let exportSaveFailed = "folio.transfer.export.save-failed"
+  static let exportPrint = "folio.transfer.export.print"
+  static let exportPrintFailed = "folio.transfer.export.print-failed"
+  static let exportPreview = "folio.transfer.export.preview"
+  static let exportMissing = "folio.transfer.export.missing"
+  static let exportNewer = "folio.transfer.export.newer"
+  static let exportKept = "folio.transfer.export.kept"
+
   static let backupsBackUp = "folio.transfer.backups.back-up"
   static let backupsProgress = "folio.transfer.backups.progress"
   static let backupsFailed = "folio.transfer.backups.failed"
@@ -52,5 +83,9 @@ nonisolated enum TransferAccessibilityID {
     restoreMissing, restoreOutcome, restoreDone, restoreCancel, restoreConfirm, restoreOpen, contentsDate, backupsBackUp, backupsProgress, backupsFailed,
     backupsReady, backupsSave, backupsShare, backupsSaveFailed, backupsMissing, backupsNewer, backupsRestore, backupsAutomatic, backupsDailyFailed,
     backupsDailyTryAgain, backupsEmpty, backupsListFailed, backupsListTryAgain, backupsDeleteConfirm, backupsDeleteCancel, backupsFailureOK,
+    exportProgress, exportUnusable, exportLookAgain, exportDone, exportCancel, exportConfirm, exportFailed, exportFormat, exportSummary, exportSubpages,
+    exportAttachments, exportProperties, exportContents, exportEveryRow, exportPaper, exportOrientation, exportMargins, exportValues, exportFormulas,
+    exportDatabases, exportReady, exportSave, exportShare, exportSaveFailed, exportPrint, exportPrintFailed, exportPreview, exportMissing, exportNewer,
+    exportKept,
   ]
 }

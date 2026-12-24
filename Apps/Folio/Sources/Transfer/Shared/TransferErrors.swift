@@ -18,6 +18,7 @@ nonisolated enum TransferErrors {
       case .noSpace: return PresentedError(headline: noSpace, detail: picked.code)
       }
     }
+    if let failure = error as? PDFError { return PresentedError(headline: String(localized: "The file could not be written.", table: "Transfer"), detail: failure.code) }
     return FolioErrors.presented(error) { headline(of: $0, during: work) }
   }
 
