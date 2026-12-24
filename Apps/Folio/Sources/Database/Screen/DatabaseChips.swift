@@ -16,17 +16,27 @@ struct DatabaseChips: View {
     if !saved.isEmpty || !trial.isEmpty || !sorts.isEmpty || panel != nil {
       ShadowFlowLayout(spacing: Spacing.space2, lineSpacing: Spacing.space1) {
         ForEach(Array(saved.enumerated()), id: \.offset) { index, node in
-          chip(sentence(node), symbol: "line.3.horizontal.decrease", identifier: DatabaseAccessibilityID.chipFilter(String(index)), opens: .filter) {
+          let key = String(index)
+          chip(
+            sentence(node), symbol: "line.3.horizontal.decrease", opens: .filter, identifier: DatabaseAccessibilityID.chipFilter(key),
+            removal: DatabaseAccessibilityID.chipRemoveFilter(key)
+          ) {
             model.setFilter(FilterParts.removing(index, from: model.view?.filter))
           }
         }
         ForEach(Array(trial.enumerated()), id: \.offset) { index, node in
-          chip(sentence(node), symbol: "hourglass", identifier: DatabaseAccessibilityID.chipTrial(String(index)), opens: .filter, isTrial: true) {
+          let key = String(index)
+          chip(
+            sentence(node), symbol: "hourglass", opens: .filter, isTrial: true, identifier: DatabaseAccessibilityID.chipTrial(key),
+            removal: DatabaseAccessibilityID.chipRemoveTrial(key)
+          ) {
             model.query.quickFilter = FilterParts.removing(index, from: model.query.quickFilter)
           }
         }
         if !sorts.isEmpty {
-          chip(sentence(sorts), symbol: "arrow.up.arrow.down", identifier: DatabaseAccessibilityID.chipSort, opens: .sort) { model.setSorts([]) }
+          chip(
+            sentence(sorts), symbol: "arrow.up.arrow.down", opens: .sort, identifier: DatabaseAccessibilityID.chipSort, removal: DatabaseAccessibilityID.chipRemoveSort
+          ) { model.setSorts([]) }
         }
         if snapshot.rows.count != snapshot.totalRows {
           Text("Showing \(snapshot.rows.count) of \(snapshot.totalRows)", tableName: "Database")
@@ -42,7 +52,7 @@ struct DatabaseChips: View {
   }
 
   private func chip(
-    _ words: String, symbol: String, identifier: String, opens page: PanelPage, isTrial: Bool = false, remove: @escaping () -> Void
+    _ words: String, symbol: String, opens page: PanelPage, isTrial: Bool = false, identifier: String, removal: String, remove: @escaping () -> Void
   ) -> some View {
     HStack(spacing: 0) {
       Button {
@@ -67,7 +77,7 @@ struct DatabaseChips: View {
             .contentShape(Rectangle())
         }
         .accessibilityLabel(Text("Remove \(words)", tableName: "Database"))
-        .accessibilityIdentifier(DatabaseAccessibilityID.chipRemove(identifier))
+        .accessibilityIdentifier(removal)
       }
     }
     .buttonStyle(.plain)
