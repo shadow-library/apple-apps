@@ -39,6 +39,9 @@ public struct BackupRestorer: Sendable {
     defer { try? FileManager.default.removeItem(at: work) }
     return try await BackupWork.run {
       let reader = try ArchiveReader(url, as: .backup)
+      let files = reader.manifest.files.map(\.blob.description)
+      try await UnfinishedCopies.begin(files)
+      defer { UnfinishedCopies.end(files) }
       guard try await isEmpty() else { throw FolioError.workspaceHoldsPages }
       let now = workspace.moment()
       var entities = [ImportedEntity]()
@@ -49,12 +52,17 @@ public struct BackupRestorer: Sendable {
       }
       var staging = Staging(blobs: workspace.blobs, work: work)
       do {
+        try await workspace.write { _, transaction in try UnfinishedCopies.note(files, in: transaction.database) }
         try await staging.stage(reader, AttachmentFinder(source), progress)
         try Task.checkCancellation()
         let staged = staging.staged
         let stamp = WriteStamp(madeWith: reader.manifest, before: now.now)
         let part = StoreImport(
-          store: workspace.store, entities: entities, kinds: Self.kinds, stamp: stamp, alongside: { database in for blob in staged { try blob.record(in: database) } })
+          store: workspace.store, entities: entities, kinds: Self.kinds, stamp: stamp,
+          alongside: { database in
+            for blob in staged { try blob.record(in: database) }
+            try UnfinishedCopies.forget(files, in: database)
+          })
         do {
           _ = try await VaultStore.importEntities([part])
         } catch StoreError.importRefused(let reason) {
@@ -62,6 +70,7 @@ public struct BackupRestorer: Sendable {
         }
       } catch {
         staging.discard()
+        await UnfinishedCopies(workspace).takeBack([], files: files)
         throw error
       }
       return RestoredBackup(summary: BackupSummary(reader.manifest), missing: staging.missing)
@@ -144,7 +153,7 @@ private struct Staging {
       return false
     }
     do {
-      staged.append(try await blobs.stage(contentsOf: source, as: file.blob))
+      staged.append(try await blobs.stage(contentsOf: source, as: file.blob, spare: work.appending(path: "spare", directoryHint: .notDirectory)))
       return true
     } catch BlobError.alreadyHeld {
       // The store knows the attachment and has let its file go, so it comes from the cloud like any other.

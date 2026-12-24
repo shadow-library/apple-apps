@@ -196,6 +196,82 @@ struct RestoreCopyTests {
     #expect(try await other.workspace.state() == before)
   }
 
+  /// The app ended in the middle: what is on disk at that moment is opened again.
+  @Test func shouldCleanUpWhatTheEndOfTheProcessLeft() async throws {
+    let desk = try TestDesk()
+    let work = try await desk.workspace.write { moment, transaction in
+      let tag = TagRecord(id: moment.newID(), name: "work")
+      try tag.create(in: &transaction)
+      return tag.id
+    }
+    for index in 0..<20 {
+      let page = try await desk.addPage("Page \(index)", [BlockBranch(Block(.paragraph, "words"))])
+      try await desk.workspace.write { moment, transaction in try PageTagRecord(page: page, tag: work, addedAt: moment.millis).put(in: &transaction) }
+    }
+    let template = try await desk.templates.create(.page, named: "Letter")
+    let inside = try await desk.addPage("Enclosure", [BlockBranch(Block(.paragraph, "words"))], in: .page(template.root))
+    let folder = try ArchiveFolder()
+    let url = try await backUp(desk, in: folder)
+
+    let other = try TestDesk(seed: 2)
+    let kept = try await other.addPage("Kept")
+    try await PageWrites(other.workspace).trash([kept])
+    let before = try await other.workspace.state()
+    let directory = other.directory
+    let copied = Mutex([URL]())
+    // The templates' pages come last, so that the last copy taken holds them without their template.
+    let finished = try await ArchiveScratch.using(url, as: .backup, for: other.workspace) { reader, scratch in
+      var copier = ContentCopier(reader, through: scratch, into: other.workspace, source: nil)
+      copier.partRecords = 1
+      return try await copier.copy(into: .workspace, folder: "Copy") { step in
+        guard [3, step.total - 1].contains(step.completed) else { return }
+        let copy = folder.file("stopped \(step.completed)")
+        if (try? FileManager.default.copyItem(at: directory, to: copy)) != nil { copied.withLock { $0.append(copy) } }
+      }
+    }
+    #expect(copied.withLock { $0 }.count == 2)
+    for (index, directory) in copied.withLock({ $0 }).enumerated() {
+      let workspace = FolioWorkspace(try FolioStore.open(try #require(FolioVault(directory: directory))))
+      let left = try await workspace.read { reads in try reads.all(PageRecord.self) }
+      #expect(try await workspace.read { reads in try reads.pages(in: .workspace).allSatisfy { $0.trashedAt != nil } })
+      #expect(left.contains { if case .template = $0.place.container { true } else { false } } == (index == 1))
+      let report = await WorkspaceUpkeep(workspace, steps: [.copies]).run()
+      #expect(report?.count(.copies) == left.count - 1)
+      #expect(try await workspace.state() == before)
+      #expect(await WorkspaceUpkeep(workspace, steps: [.copies]).run()?.count(.copies) == 0)
+    }
+    // What came to its end is no leftover.
+    #expect(try await UnfinishedCopies(other.workspace).cleanUp() == 0)
+    #expect(try await other.workspace.read { try $0.bundle(of: finished.roots) }.pages.count == 21)
+    #expect(try await other.workspace.pages(titled: "Enclosure").count == 1)
+    _ = inside
+  }
+
+  @Test func shouldLeaveAloneACopyThatIsStillRunningAndOneTheOwnerTookOut() async throws {
+    let desk = try TestDesk()
+    for index in 0..<20 { try await desk.addPage("Page \(index)") }
+    let folder = try ArchiveFolder()
+    let url = try await backUp(desk, in: folder)
+    let other = try TestDesk(seed: 2)
+    let directory = other.directory
+    let stopped = folder.file("stopped")
+    let copied = try await ArchiveScratch.using(url, as: .backup, for: other.workspace) { reader, scratch in
+      var copier = ContentCopier(reader, through: scratch, into: other.workspace, source: nil)
+      copier.partRecords = 1
+      return try await copier.copy(into: .workspace, folder: "Copy") { step in
+        if step.completed == 10 { try? FileManager.default.copyItem(at: directory, to: stopped) }
+      }
+    }
+    let workspace = FolioWorkspace(try FolioStore.open(try #require(FolioVault(directory: stopped))))
+    let half = try await workspace.read { reads in try reads.all(PageRecord.self) }
+    try await UnfinishedCopies.begin(copied.roots.map(\.text))
+    #expect(try await UnfinishedCopies(workspace).cleanUp() == 0)
+    UnfinishedCopies.end(copied.roots.map(\.text))
+    try await PageWrites(workspace).restore(copied.roots)
+    #expect(try await UnfinishedCopies(workspace).cleanUp() == 0)
+    #expect(try await workspace.read { reads in try reads.all(PageRecord.self) }.count == half.count)
+  }
+
   @Test func shouldRefuseAPlaceThatIsGone() async throws {
     let sample = try await SampleWorkspace(try TestDesk())
     let folder = try ArchiveFolder()
