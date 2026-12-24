@@ -111,8 +111,8 @@ final class PageTagsModel {
       submit()
       return
     }
-    let clean = EmptyFieldText.raw(for: text)
-    if raw != clean { raw = clean }
+    // Only an empty field is touched: what is being composed with an input method must stay as it is.
+    if raw.isEmpty { raw = EmptyFieldText.empty }
   }
 }
 

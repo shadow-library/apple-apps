@@ -12,7 +12,7 @@ struct WorkspaceList: View {
   let kind: Kind
   let services: FolioServices
   let window: FolioWindowModel
-  @State private var outline: PageOutline
+  @State private var outline: SidebarOutline
   @State private var editing: TagEditing
   @State private var isManagingTags = false
   @State private var recents = ReadObserver<[RecentPage]>()
@@ -24,7 +24,7 @@ struct WorkspaceList: View {
     self.kind = kind
     self.services = services
     self.window = window
-    _outline = State(initialValue: PageOutline(services: services, window: window))
+    _outline = State(initialValue: SidebarOutline(services: services, window: window))
     _editing = State(initialValue: TagEditing(services: services, window: window))
     _showsFavorites = AppStorage(wrappedValue: true, "com.shadow.apps.folio.sidebar.favorites", store: services.defaults)
     _showsTags = AppStorage(wrappedValue: true, "com.shadow.apps.folio.sidebar.tags", store: services.defaults)
@@ -136,7 +136,7 @@ struct WorkspaceList: View {
   private func favorites(_ pages: [PageSummary]) -> some View {
     section(Text("Favorites", tableName: "Workspace"), isExpanded: $showsFavorites, identifier: LibraryAccessibilityID.sidebarFavorites) {
       ForEach(pages.map(FavoriteLine.init)) { line in
-        PageRowLabel(page: line.page)
+        OutlinePageLabel(page: line.page)
           .accessibilityAddTraits(.isButton)
           .accessibilityIdentifier(LibraryAccessibilityID.favorite(line.page.id))
           .simultaneousGesture(TapGesture().onEnded { outline.choose(line.id) })
@@ -172,6 +172,7 @@ struct WorkspaceList: View {
           .tag(SidebarItem.place(.page(line.id)))
           .typeSelectEquivalent(PageWords.text(line.page))
           .listRowSeparator(.hidden)
+          .swipeActions(edge: .trailing) { if kind == .screen { trashButton(line.id) } }
       }
     } header: {
       header(Text("Pages", tableName: "Workspace"))
@@ -182,6 +183,15 @@ struct WorkspaceList: View {
           return true
         }
     }
+  }
+
+  private func trashButton(_ page: PageID) -> some View {
+    Button(role: .destructive) {
+      actions.trash([page])
+    } label: {
+      Label(title: { Text("Move to Trash", tableName: "Workspace") }, icon: { Image(systemName: "trash") })
+    }
+    .accessibilityIdentifier(LibraryAccessibilityID.sidebarSwipeTrash)
   }
 
   private func tags(_ list: TagList) -> some View {

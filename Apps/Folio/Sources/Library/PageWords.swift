@@ -21,4 +21,7 @@ nonisolated enum PageWords {
 
   static var untitled: String { String(localized: "Untitled", table: "Workspace") }
   static var workspace: String { String(localized: "Workspace", table: "Workspace") }
+
+  /// What the owner calls the workspace.
+  static func workspace(_ settings: SettingsRecord?) -> String { if let name = settings?.name, !name.isEmpty { name } else { workspace } }
 }

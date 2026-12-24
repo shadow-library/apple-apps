@@ -95,10 +95,11 @@ struct PageActions {
   func trash(_ pages: [PageID]) {
     window.perform(LibraryErrors.headline) {
       for page in pages { await services.editors.flush(page) }
+      let alreadyThere = try await shownInTrash()
       let trashed = try await writes.trash(pages)
       guard !trashed.isEmpty else { return }
       let before = navigator.visit
-      for page in try await shownInTrash() { navigator.forget(page) }
+      for page in try await shownInTrash() where !alreadyThere.contains(page) { navigator.forget(page) }
       let after = navigator.visit
       window.say(
         LocalizedStringResource("Moved to the trash.", table: "Workspace"), systemImage: "trash",

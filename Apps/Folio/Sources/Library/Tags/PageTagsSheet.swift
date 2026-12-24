@@ -14,6 +14,7 @@ struct PageTagsSheet: View {
       Spacer(minLength: 0)
     }
     .frame(maxWidth: .infinity, minHeight: LibraryMetrics.sheetListHeight, alignment: .topLeading)
+    .frame(width: LibraryMetrics.sheetWidth)
     .padding(.top, Spacing.space2)
     .shadowSheetHeader(
       Text("Tags", tableName: "Workspace"), subtitle: services.library.summary(of: page).map(PageWords.text),

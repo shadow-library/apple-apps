@@ -1,4 +1,5 @@
 import FolioCore
+import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
@@ -7,51 +8,57 @@ struct MovePagesSheet: View {
   @Environment(FolioServices.self) private var services
   @Environment(FolioWindowModel.self) private var window
   @Environment(\.dismiss) private var dismiss
-  @State private var destination = PageContainer.workspace
-  /// Where the pages are now; nil until it is read.
-  @State private var homes: Set<PageContainer>?
-  @State private var moved: [PageSummary] = []
+  @State private var records = ReadObserver<[PageRecord]>()
+  @State private var attempt = 0
+  @State private var chosen: PageContainer?
+  @State private var isSettled = true
   @State private var work = SheetWork()
 
   var body: some View {
-    Group {
-      if homes != nil {
-        PagePicker(selection: $destination, excluding: Set(pages), places: places)
-      } else {
-        ShadowLoading(Text("Loading", tableName: "Workspace"))
+    content
+      .frame(maxWidth: .infinity, minHeight: LibraryMetrics.sheetListHeight)
+      .shadowSheetHeader(
+        title, subtitle: subtitle, contentInsets: .none,
+        cancel: ShadowSheetCancel(Text("Cancel", tableName: "Workspace"), identifier: LibraryAccessibilityID.moveCancel) { dismiss() },
+        confirm: ShadowSheetConfirm(Text("Move", tableName: "Workspace"), isDisabled: !canMove, identifier: LibraryAccessibilityID.moveConfirm, action: move)
+      )
+      .shadowSheetStyle(.form)
+      .failureAlert(work)
+      .task(id: attempt) {
+        await records.run { [pages] in services.workspace.observe([.page]) { reads in try pages.compactMap { try reads.page($0) } } }
       }
+  }
+
+  @ViewBuilder
+  private var content: some View {
+    switch records.state {
+    case .loading: ShadowLoading(Text("Loading", tableName: "Workspace"))
+    case .failed(let failure): LibraryFailure(failure: failure, identifier: LibraryAccessibilityID.moveRetry) { attempt += 1 }
+    case .loaded:
+      PagePicker(selection: Binding(get: { destination }, set: { chosen = $0 }), excluding: Set(pages), places: places, isSettled: $isSettled)
     }
-    .frame(minHeight: LibraryMetrics.sheetListHeight)
-    .shadowSheetHeader(
-      title, subtitle: moved.count == 1 ? moved.first.map(PageWords.text) : nil,
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Workspace"), identifier: LibraryAccessibilityID.moveCancel) { dismiss() },
-      confirm: ShadowSheetConfirm(
-        Text("Move", tableName: "Workspace"), isDisabled: work.isBusy || homes.map { $0 == [destination] } ?? true, identifier: LibraryAccessibilityID.moveConfirm, action: move)
-    )
-    .shadowSheetStyle(.form)
-    .failureAlert(work)
-    .task { load() }
   }
 
   private var title: Text { pages.count == 1 ? Text("Move Page", tableName: "Workspace") : Text("Move \(pages.count) Pages", tableName: "Workspace") }
 
-  private var places: PagePlaces {
-    if moved.contains(where: { $0.variant.known == .folder }) { return .folders }
-    return moved.contains { $0.variant.known == .database } ? .pages : .pagesAndDatabases
+  private var subtitle: Text? {
+    guard pages.count == 1, let page = records.state.value?.first else { return nil }
+    return Text(verbatim: PageWords.title(page.title))
   }
 
-  private func load() {
-    work.run {
-      let records = try await services.workspace.read { reads in try pages.compactMap { try reads.page($0) } }
-      let containers = Set(records.map(\.place.container))
-      moved = records.map(PageSummary.init)
-      if containers.count == 1, let only = containers.first { destination = only }
-      homes = containers
-    }
+  /// Where the pages are now.
+  private var homes: Set<PageContainer> { Set((records.state.value ?? []).map(\.place.container)) }
+  private var destination: PageContainer { chosen ?? (homes.count == 1 ? homes.first : nil) ?? .workspace }
+  private var canMove: Bool { records.state.value?.isEmpty == false && homes != [destination] && isSettled && !work.isBusy }
+
+  private var places: PickerPlaces {
+    let kinds = (records.state.value ?? []).map(\.variant.known)
+    if kinds.contains(.folder) { return .folders }
+    return kinds.contains(.database) ? .pages : .pagesAndDatabases
   }
 
   private func move() {
-    work.run {
+    work.finish {
       try await PageActions(services: services, window: window).moving(pages, to: destination)
       dismiss()
     }

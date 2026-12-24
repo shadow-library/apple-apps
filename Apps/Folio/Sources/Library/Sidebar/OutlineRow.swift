@@ -5,7 +5,7 @@ import SwiftUI
 /// A page in the sidebar's tree. The Mac has the arrow before the page, as its lists do; under a finger it is after the page, where it can be large enough to hit.
 struct OutlineRow: View {
   let line: SidebarTree.Line
-  let outline: PageOutline
+  let outline: SidebarOutline
   @State private var isHovered = false
   @State private var size = CGSize.zero
   @Environment(\.layoutDirection) private var direction
@@ -14,9 +14,10 @@ struct OutlineRow: View {
     HStack(spacing: Spacing.space1) {
       Color.clear.frame(width: Self.indent(line.depth), height: 1)
       if !Self.isTouch { chevron }
-      PageRowLabel(page: line.page)
+      OutlinePageLabel(page: line.page)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(LibraryAccessibilityID.outlinePage(line.id))
+        .accessibilityActions { if line.hasChildren { toggle } }
         .simultaneousGesture(TapGesture().onEnded { outline.choose(.place(.page(line.id))) })
       if isHovered { addButton }
       if Self.isTouch { chevron }
@@ -32,7 +33,6 @@ struct OutlineRow: View {
       PageActionsMenu(page: line.id, known: line.page)
       OutlineStepItems(page: line.id, outline: outline)
     }
-    .accessibilityActions { if line.hasChildren { toggle } }
   }
 
   private var chevron: some View {
@@ -96,7 +96,7 @@ struct OutlineRow: View {
 /// A view of its own, so that a row's neighbors are looked for only when its menu opens.
 private struct OutlineStepItems: View {
   let page: PageID
-  let outline: PageOutline
+  let outline: SidebarOutline
 
   var body: some View {
     Section {
@@ -119,7 +119,7 @@ private struct OutlineStepItems: View {
 }
 
 /// A page's icon and title on one line.
-struct PageRowLabel: View {
+struct OutlinePageLabel: View {
   let page: PageSummary
 
   var body: some View {
@@ -158,7 +158,7 @@ struct PageRowLabel: View {
 /// Reads the drop by itself, so that a drag over the tree redraws only the lines it touches.
 private struct OutlineDropMark: View {
   let page: PageID
-  let outline: PageOutline
+  let outline: SidebarOutline
 
   var body: some View {
     if let drop = outline.drop, drop.line == page {
@@ -181,7 +181,7 @@ private struct OutlineDropMark: View {
 
 private struct OutlineDropDelegate: DropDelegate {
   let page: PageID
-  let outline: PageOutline
+  let outline: SidebarOutline
   let size: CGSize
   let isMirrored: Bool
 

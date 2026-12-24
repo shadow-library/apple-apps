@@ -6,7 +6,7 @@ import Observation
 /// The workspace's tree as one window shows it: its lines, the chosen one, and where something dragged would land.
 @MainActor
 @Observable
-final class PageOutline {
+final class SidebarOutline {
   private(set) var lines: [SidebarTree.Line] = []
   private(set) var drop: OutlineDrop?
   /// Where the sidebar goes once the arrow keys rest, so that running past pages does not open each of them.

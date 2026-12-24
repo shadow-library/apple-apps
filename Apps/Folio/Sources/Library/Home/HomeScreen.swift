@@ -12,16 +12,11 @@ struct HomeScreen: View {
   var body: some View {
     if sizeClass == .compact {
       WorkspaceList(kind: .screen, services: services, window: window)
-        .navigationTitle(workspaceName)
+        .navigationTitle(Text(verbatim: PageWords.workspace(services.library.settings)))
         .toolbar { ToolbarItem { SyncStatusIndicator().shadowBarItem() } }
         .shadowScreen(.root)
     } else {
       StartPage(services: services, window: window).navigationTitle(Text("Home", tableName: "Workspace")).shadowScreen(.root)
     }
-  }
-
-  private var workspaceName: Text {
-    guard let name = services.library.settings?.name, !name.isEmpty else { return Text("Workspace", tableName: "Workspace") }
-    return Text(verbatim: name)
   }
 }

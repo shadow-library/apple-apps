@@ -100,7 +100,7 @@ private struct TaggedPagesList: View {
     if pages.isEmpty {
       ShadowContentUnavailable(
         Text("No page has this tag", tableName: "Workspace"), systemImage: "tag",
-        message: Text("Drop a page on the tag in the sidebar, or add the tag on the page itself.", tableName: "Workspace"))
+        message: Text("Add it on a page, or drop a page on the tag in the list of tags.", tableName: "Workspace"))
     } else {
       List {
         Section {
