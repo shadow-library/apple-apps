@@ -285,7 +285,7 @@ struct OnboardingSyncTests {
     let world = try WorkspaceWorld(syncs: false)
     let workspace = try await world.open()
     let services = try #require(world.holder.services)
-    services.upkeep.runIfDue()
+    services.upkeep.beginSteps()
     try await LibraryBench.until { services.upkeep.status.lastRun != nil && services.library.tree != nil }
     #expect(try await BackupRestorer(workspace).isEmpty())
     await world.end()
