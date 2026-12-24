@@ -195,18 +195,28 @@ nonisolated enum PaletteMatcher {
   }
 
   static func actions(_ text: String, among actions: [PaletteAction]) -> [(item: PaletteItem, match: Match)] {
-    best(actions) { action in match(text, in: String(localized: action.title), keywords: action.keywords.map(words(of:)) ?? []) } item: { PaletteItem($0, marks: $1) }
+    best(actions) { action in
+      match(text, in: String(localized: action.title), keywords: action.keywords.map(words(of:)) ?? [])
+    } item: {
+      PaletteItem($0, marks: $1)
+    }
   }
 
   static func templates(_ text: String, among templates: [TemplateSummary]) -> [(item: PaletteItem, match: Match)] {
-    best(templates) { match(text, in: $0.name) } item: { PaletteItem($0, marks: $1) }
+    best(templates) {
+      match(text, in: $0.name)
+    } item: {
+      PaletteItem($0, marks: $1)
+    }
   }
 
   private static func best<Element>(
     _ elements: [Element], match: (Element) -> Match?, item: (Element, [Range<Int>]) -> PaletteItem
   ) -> [(item: PaletteItem, match: Match)] {
     let found = elements.compactMap { element in match(element).map { (item(element, $0.marks), $0) } }
-    return found.enumerated().sorted { $0.element.1.score == $1.element.1.score ? $0.offset < $1.offset : $0.element.1.score > $1.element.1.score }.map { ($0.element.0, $0.element.1) }
+    return found.enumerated().sorted { $0.element.1.score == $1.element.1.score ? $0.offset < $1.offset : $0.element.1.score > $1.element.1.score }.map {
+      ($0.element.0, $0.element.1)
+    }
   }
 
   private static func words(of list: LocalizedStringResource) -> [String] {

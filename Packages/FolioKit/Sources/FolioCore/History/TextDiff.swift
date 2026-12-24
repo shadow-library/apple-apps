@@ -9,6 +9,11 @@ public struct DiffPiece: Hashable, Sendable {
   public let change: Change
   /// What stayed looks as it does in the newer text.
   public let text: RichText
+
+  public init(change: Change, text: RichText) {
+    self.change = change
+    self.text = text
+  }
 }
 
 /// What changed between two texts, word by word. The pieces in order are both texts at once: those that stayed or came are the newer one, those that stayed or went

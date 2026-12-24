@@ -53,8 +53,10 @@ nonisolated enum SearchAccessibilityID {
   static func tip(_ key: String) -> String { "folio.search.tips.tip.row.\(key)" }
 
   static let fixed: [String] = [
-    field, clearText, newWindow, newWindowItem, list, count, partial, empty, failed, tryAgain, more, moreTryAgain, emptyClearFilters, emptyWholeWorkspace, scope, scopeWorkspace, scopeChoose, kind,
-    kindAny, tags, age, titlesOnly, moreFilters, favorites, trash, templates, clearFilters, tagField, tagClear, tagDone, tagTryAgain, scopeCancel, scopeConfirm, recentClear, palette,
+    field, clearText, newWindow, newWindowItem, list, count, partial, empty, failed, tryAgain, more, moreTryAgain, emptyClearFilters, emptyWholeWorkspace, scope, scopeWorkspace,
+    scopeChoose, kind,
+    kindAny, tags, age, titlesOnly, moreFilters, favorites, trash, templates, clearFilters, tagField, tagClear, tagDone, tagTryAgain, scopeCancel, scopeConfirm, recentClear,
+    palette,
     paletteField, paletteClose, paletteNewWindow, paletteList,
   ]
 }
