@@ -1,3 +1,4 @@
+import Accessibility
 import FolioCore
 import ShadowAppShell
 import ShadowDesignSystem
@@ -28,6 +29,9 @@ struct OnboardingView: View {
       case .phrase: OnboardingPhrase(model: model, sync: services.sync)
       }
     }
+    // The pages come and go by themselves too, as when the storage has been read, and VoiceOver would stay where nothing is any more.
+    .onChange(of: model.stage) { AccessibilityNotification.ScreenChanged().post() }
+    .onChange(of: model.arrival) { AccessibilityNotification.ScreenChanged().post() }
     .hostsWindow(window, services: services) { place in if let page = place.page { model.land(on: page) } }
     .onChange(of: model.outcome, initial: true) { _, outcome in
       guard let outcome else { return }

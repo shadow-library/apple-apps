@@ -106,6 +106,9 @@ Run 5.1 to 5.6 for iCloud, OneDrive and Google Drive. `folio-setup.md` says what
 | 5.12 | Sign in to OneDrive from a Debug build, whose bundle id is `dev.shadow.apps.folio`. | The page returns to the app all the same. | |
 | 5.13 | Open the app offline with each drive. | The workspace opens and is not shown as signed out. | |
 | 5.14 | A work or school Microsoft account. | Uncertain: an administrator may have to approve it, and its change feed is untested. | |
+| 5.15 | In onboarding connect one drive, go Back from “Looking in your storage”, choose Use Another Storage…, disconnect and connect the other drive. | The cards come back, only the second drive stays signed in, and the ways to begin are offered once it has been read. | |
+| 5.16 | In onboarding connect a drive on a network that lets nothing through, and press Back while it says it is looking at the storage. | The cards are there at once. | |
+| 5.17 | In onboarding with VoiceOver, on an iPhone at the largest accessibility text size: go through every page, and wait for a workspace that needs a key. | Each new page is read from its start without a touch, and every button can be scrolled to. | |
 
 ## 6. Files
 
