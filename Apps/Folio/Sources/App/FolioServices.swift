@@ -18,6 +18,7 @@ final class FolioServices {
   let day: DayClock
   /// The sidebar's tree, the tags and what menus need to know at once, read once for all windows.
   let library: WorkspaceLibrary
+  let backups: AutomaticBackups
   let downloads: FileDownloads
   /// The first start, at the same page in every window.
   @ObservationIgnored private(set) lazy var onboarding = OnboardingModel(workspace: workspace, sync: .live(sync))
@@ -32,6 +33,7 @@ final class FolioServices {
     upkeep = UpkeepRunner(workspace: workspace)
     day = DayClock(workspace: workspace)
     library = WorkspaceLibrary(workspace: workspace, defaults: defaults)
+    backups = AutomaticBackups(workspace: workspace, defaults: defaults)
     downloads = FileDownloads(workspace: workspace, attachments: attachments)
   }
 
@@ -39,12 +41,14 @@ final class FolioServices {
     day.start()
     upkeep.start()
     library.start()
+    backups.start()
   }
 
   func stop() async {
     day.stop()
     upkeep.stop()
     library.stop()
+    backups.stop()
     downloads.stop()
     await editors.close()
   }

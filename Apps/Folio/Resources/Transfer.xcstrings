@@ -1,0 +1,754 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld attachments could not be brought back": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachment could not be brought back"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachments could not be brought back"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld attachments were missing when it was made": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachment was missing when it was made"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachments were missing when it was made"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A backup of your workspace as it is now is made first. Earlier versions and what was in the trash stay in the file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A backup of your workspace as it is now is made first. Earlier versions and what was in the trash stay in the file."
+          }
+        }
+      }
+    },
+    "A file without a name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A file without a name"
+          }
+        }
+      }
+    },
+    "A newer version of Shadow Folio made this backup. Update the app, then try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A newer version of Shadow Folio made this backup. Update the app, then try again."
+          }
+        }
+      }
+    },
+    "Attachments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attachments"
+          }
+        }
+      }
+    },
+    "Attachments are listed, not included": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attachments are listed, not included"
+          }
+        }
+      }
+    },
+    "Backup from %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup from %@"
+          }
+        }
+      }
+    },
+    "Backup restored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup restored"
+          }
+        }
+      }
+    },
+    "Bringing back attachments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bringing back attachments"
+          }
+        }
+      }
+    },
+    "Bringing back pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bringing back pages"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Checking the backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the backup"
+          }
+        }
+      }
+    },
+    "Conflicts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conflicts"
+          }
+        }
+      }
+    },
+    "Databases": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Databases"
+          }
+        }
+      }
+    },
+    "Date": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Everything comes in as a copy, in a new folder named “%@”. Nothing you have now is changed or replaced.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything comes in as a copy, in a new folder named “%@”. Nothing you have now is changed or replaced."
+          }
+        }
+      }
+    },
+    "Everything is as it was on %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything is as it was on %@."
+          }
+        }
+      }
+    },
+    "Getting ready": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting ready"
+          }
+        }
+      }
+    },
+    "In the trash": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the trash"
+          }
+        }
+      }
+    },
+    "In this backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In this backup"
+          }
+        }
+      }
+    },
+    "Its trash, earlier versions and settings come back too.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its trash, earlier versions and settings come back too."
+          }
+        }
+      }
+    },
+    "Looking into the backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking into the backup"
+          }
+        }
+      }
+    },
+    "Making a backup of your workspace first": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making a backup of your workspace first"
+          }
+        }
+      }
+    },
+    "Nothing in your workspace was changed. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing in your workspace was changed. %@"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        }
+      }
+    },
+    "Pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages"
+          }
+        }
+      }
+    },
+    "Reading the backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the backup"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore"
+          }
+        }
+      }
+    },
+    "Restore a Backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore a Backup"
+          }
+        }
+      }
+    },
+    "Restore as a Copy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore as a Copy"
+          }
+        }
+      }
+    },
+    "Restoring your backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring your backup"
+          }
+        }
+      }
+    },
+    "Rows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows"
+          }
+        }
+      }
+    },
+    "Some newer changes are not in it": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some newer changes are not in it"
+          }
+        }
+      }
+    },
+    "Something was added while this was open, so the backup can now only come in as a copy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something was added while this was open, so the backup can now only come in as a copy."
+          }
+        }
+      }
+    },
+    "Stayed in the backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stayed in the backup"
+          }
+        }
+      }
+    },
+    "Stopping": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping"
+          }
+        }
+      }
+    },
+    "Sync is still looking for pages from your other devices. Wait for it to finish, and an empty workspace can become exactly what this backup holds.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync is still looking for pages from your other devices. Wait for it to finish, and an empty workspace can become exactly what this backup holds."
+          }
+        }
+      }
+    },
+    "Sync needs your attention, so this device can’t tell whether your workspace is empty. That is why nothing is replaced.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync needs your attention, so this device can’t tell whether your workspace is empty. That is why nothing is replaced."
+          }
+        }
+      }
+    },
+    "Templates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Templates"
+          }
+        }
+      }
+    },
+    "The backup could not be read. Check that the file is still there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup could not be read. Check that the file is still there."
+          }
+        }
+      }
+    },
+    "The backup was not restored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup was not restored"
+          }
+        }
+      }
+    },
+    "The file could not be opened. If it is in iCloud Drive, check your connection and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file could not be opened. If it is in iCloud Drive, check your connection and try again."
+          }
+        }
+      }
+    },
+    "The file could not be written.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file could not be written."
+          }
+        }
+      }
+    },
+    "The file still holds them. Only an empty workspace takes them back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file still holds them. Only an empty workspace takes them back."
+          }
+        }
+      }
+    },
+    "Their places in the pages are kept, and show the file as unavailable.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Their places in the pages are kept, and show the file as unavailable."
+          }
+        }
+      }
+    },
+    "There is no database here, and a CSV file holds one. Choose another format.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no database here, and a CSV file holds one. Choose another format."
+          }
+        }
+      }
+    },
+    "There is nothing here to export.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is nothing here to export."
+          }
+        }
+      }
+    },
+    "There isn’t enough free space on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There isn’t enough free space on this device."
+          }
+        }
+      }
+    },
+    "This backup is damaged, so it can’t be restored.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This backup is damaged, so it can’t be restored."
+          }
+        }
+      }
+    },
+    "This backup is larger than Shadow Folio can open.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This backup is larger than Shadow Folio can open."
+          }
+        }
+      }
+    },
+    "This backup was made automatically on a device. It names %lld attachments, and each comes back only if your workspace still holds it.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This backup was made automatically on a device. It names %lld attachment, which comes back only if your workspace still holds it."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This backup was made automatically on a device. It names %lld attachments, and each comes back only if your workspace still holds it."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This file can’t be restored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file can’t be restored"
+          }
+        }
+      }
+    },
+    "This file holds some Shadow Folio pages, not a whole workspace. Choose Import to bring them in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file holds some Shadow Folio pages, not a whole workspace. Choose Import to bring them in."
+          }
+        }
+      }
+    },
+    "This is more than one file can hold: 4 GB, or 65,000 attachments. Export it in parts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is more than one file can hold: 4 GB, or 65,000 attachments. Export it in parts."
+          }
+        }
+      }
+    },
+    "This isn’t a Shadow Folio backup, or part of the file is missing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This isn’t a Shadow Folio backup, or part of the file is missing."
+          }
+        }
+      }
+    },
+    "This page is in the trash or was deleted.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page is in the trash or was deleted."
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        }
+      }
+    },
+    "Versions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versions"
+          }
+        }
+      }
+    },
+    "When this backup was made, the workspace held %lld changes from a newer version of Shadow Folio, which it could not read.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "When this backup was made, the workspace held %lld change from a newer version of Shadow Folio, which it could not read."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "When this backup was made, the workspace held %lld changes from a newer version of Shadow Folio, which it could not read."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Workspace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workspace"
+          }
+        }
+      }
+    },
+    "Your backup is in a new folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your backup is in a new folder"
+          }
+        }
+      }
+    },
+    "Your workspace could not be backed up first, so nothing was changed. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace could not be backed up first, so nothing was changed. %@"
+          }
+        }
+      }
+    },
+    "Your workspace holds more than one backup can: 4 GB, or 65,000 attachments.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace holds more than one backup can: 4 GB, or 65,000 attachments."
+          }
+        }
+      }
+    },
+    "Your workspace holds something by now, so the backup can only come in as a copy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace holds something by now, so the backup can only come in as a copy."
+          }
+        }
+      }
+    },
+    "Your workspace is back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace is back"
+          }
+        }
+      }
+    },
+    "Your workspace is empty, so it becomes exactly what it was when this backup was made.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace is empty, so it becomes exactly what it was when this backup was made."
+          }
+        }
+      }
+    },
+    "Your workspace is not empty anymore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace is not empty anymore"
+          }
+        }
+      }
+    },
+    "“%@” is the last one in your workspace.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is the last one in your workspace."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
