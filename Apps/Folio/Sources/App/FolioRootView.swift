@@ -11,6 +11,7 @@ struct FolioRootView: View {
   /// Nil for a main window, which finds its own way back.
   let place: FolioPlace?
   @AppStorage(OnboardingAnswer.key) private var answer: String?
+  @State private var mark = WindowMark()
 
   var body: some View {
     Group {
@@ -27,7 +28,7 @@ struct FolioRootView: View {
       }
     }
     .task { await vault.open() }
-    .onOpenURL { url in incoming.receive(url) }
+    .onOpenURL { url in incoming.receive(url, in: mark) }
   }
 
   @ViewBuilder
@@ -35,7 +36,7 @@ struct FolioRootView: View {
     if answer == nil {
       OnboardingView(services: services) { choice in answer = choice.rawValue }
     } else {
-      FolioWindow(services: services, incoming: incoming, place: place)
+      FolioWindow(services: services, incoming: incoming, mark: mark, place: place)
         .id(ObjectIdentifier(services.workspace.store))
         .environment(services)
     }
