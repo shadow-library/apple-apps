@@ -1,5 +1,6 @@
 import FolioCore
 import Foundation
+import ShadowAppShell
 import Testing
 
 @testable import Folio

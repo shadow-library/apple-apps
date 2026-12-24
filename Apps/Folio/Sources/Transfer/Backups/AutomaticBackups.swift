@@ -40,12 +40,17 @@ final class AutomaticBackups {
     isStarted = true
   }
 
-  /// Returns once nothing is being written any more, since the folder may be about to go.
-  func stop() async {
+  func stop() {
     isStarted = false
     running?.cancel()
-    await running?.value
     running = nil
+  }
+
+  /// Stops, and returns once nothing is being written any more, since the folder may be about to go.
+  func stopWriting() async {
+    let last = running
+    stop()
+    await last?.value
   }
 
   func setOn(_ isOn: Bool) {

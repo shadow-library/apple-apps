@@ -175,12 +175,12 @@
         }
       }
     },
-    "A full backup holds everything, attachments too, and an empty workspace becomes exactly what it was.": {
+    "A backup holds everything that is on this device, attachments too, and makes an empty workspace exactly what it was. Keep it outside the app.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A full backup holds everything, attachments too, and an empty workspace becomes exactly what it was."
+            "value": "A backup holds everything that is on this device, attachments too, and makes an empty workspace exactly what it was. Keep it outside the app."
           }
         }
       }
@@ -1059,12 +1059,12 @@
         }
       }
     },
-    "Save a Backup First…": {
+    "Save a Backup First": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save a Backup First…"
+            "value": "Save a Backup First"
           }
         }
       }
