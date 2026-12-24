@@ -57,6 +57,9 @@ struct PagePurge {
 }
 
 extension IndexReads {
+  /// Those of the pages that are there and every page inside them: subpages, rows and the content of a database's templates, also what is in the trash.
+  public func everyPage(inside pages: [PageID]) throws(FolioError) -> Set<PageID> { Set(try pagesInside(pages).map(\.id)) }
+
   /// The pages, everything inside them, and the content of templates that belong to a database among them.
   func pagesInside(_ pages: [PageID]) throws(FolioError) -> [(id: PageID, container: PageContainer)] {
     let templates = IndexTable.name(of: .template)

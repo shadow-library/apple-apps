@@ -20,6 +20,7 @@ struct ImportSheet: View {
     .task { if model.phase == .choosing { model.read(files, in: services.workspace) } }
     .onChange(of: holdsWindow, initial: true) { _, holds in window.navigator.isSheetBusy = holds }
     .onChange(of: model.phase) { _, phase in announce(phase) }
+    .onChange(of: model.isRereading) { _, isRereading in if !isRereading { announce(model.phase) } }
     .onDisappear { model.close() }
   }
 
@@ -152,13 +153,15 @@ private struct ImportTakeBack {
   func callAsFunction() async throws {
     for page in result.roots { await services.editors.flush(page) }
     let undo = ImportUndo(workspace: services.workspace, result: result)
-    try await undo.undo()
+    let taken = try await undo.undo()
     window.say(
-      result.roots.isEmpty
+      taken.pages.isEmpty
         ? LocalizedStringResource("The import was undone.", table: "Import") : LocalizedStringResource("The import was undone. Its pages are in the trash.", table: "Import"),
       systemImage: "arrow.uturn.backward",
-      action: ShadowToastButton(LocalizedStringResource("Undo", table: "Import"), identifier: ImportAccessibilityID.toastUndo) {
-        window.perform(ImportErrors.headline) { try await undo.redo() }
-      })
+      action: taken.isEmpty
+        ? nil
+        : ShadowToastButton(LocalizedStringResource("Undo", table: "Import"), identifier: ImportAccessibilityID.toastUndo) {
+          window.perform(ImportErrors.headline) { try await undo.redo(taken) }
+        })
   }
 }

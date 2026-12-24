@@ -39,6 +39,21 @@ struct PageTrashTests {
     #expect(try await desk.links(on: a) == [b])
   }
 
+  @Test func shouldPassOverAPageThatSomethingElseWasPutInto() async throws {
+    let desk = try TestDesk()
+    let made = try await desk.pages.createPage(PageDraft(title: "made")).page
+    let inside = try await desk.pages.createPage(PageDraft(title: "inside"), in: .page(made)).page
+    let other = try await desk.pages.createPage(PageDraft(title: "other")).page
+    let added = try await desk.pages.createPage(PageDraft(title: "added"), in: .page(other)).page
+    let gone = PageID(UUID.v7())
+    let known: Set = [made, inside, other, gone]
+    #expect(try await desk.workspace.read { try $0.everyPage(inside: [made, other, gone]) } == [made, inside, other, added])
+    #expect(try await desk.pages.trash([made, other, gone], holdingOnly: known) == [made])
+    #expect(try await desk.outline() == ["other", " added"])
+    #expect(try await desk.pages.trash([made, gone], holdingOnly: known).isEmpty)
+    #expect(try await desk.pages.trash([other], holdingOnly: known.union([added])) == [other])
+  }
+
   @Test func shouldRestoreToTheTopWhenTheParentIsNotThere() async throws {
     let desk = try TestDesk()
     let a = try await desk.make("a")

@@ -144,4 +144,34 @@ struct ImportModelTests {
     model.setOpen(true, parent)
     #expect(model.lines.count == all)
   }
+
+  @Test("should go back to how the files on screen were read when reading them again fails, however often an answer changed")
+  func shouldKeepTheAnswersThatWereRead() async throws {
+    let bench = try ImportBench()
+    let notes = try bench.notes()
+    let model = ImportModel(hold: .none)
+    model.read([notes], in: bench.workspace)
+    try await LibraryBench.until { model.phase == .review }
+    try FileManager.default.removeItem(at: notes)
+    model.choose(ImportChoices(dayOrder: .dayFirst), in: bench.workspace)
+    model.choose(ImportChoices(dayOrder: .monthFirst), in: bench.workspace)
+    try await LibraryBench.until { !model.isRereading }
+    #expect(model.failure != nil)
+    #expect(model.choices == ImportChoices())
+    #expect(model.canImport)
+  }
+
+  @Test("should read nothing once its sheet has closed, and let go of what another app handed over too late")
+  func shouldReadNothingOnceClosed() async throws {
+    let bench = try ImportBench()
+    let folder = FileManager.default.temporaryDirectory.appending(path: "Dropped/\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let late = folder.appending(path: "Late.md", directoryHint: .notDirectory)
+    try Data("# Late\n".utf8).write(to: late)
+    let model = ImportModel(hold: .none)
+    model.close()
+    model.read([late], in: bench.workspace)
+    #expect(model.phase == .choosing && !model.isBusy)
+    try await LibraryBench.until { !FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) }
+  }
 }
