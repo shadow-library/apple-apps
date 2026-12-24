@@ -29,5 +29,11 @@ nonisolated extension DatabaseLayoutsAccessibilityID {
   static func galleryGroup(_ key: RowGroup.Key) -> String { galleryGroup(RowKey.make(key.text)) }
   static func galleryNewRow(_ key: RowGroup.Key?) -> String { galleryNewRow(RowKey.make(key?.text ?? "all")) }
 
+  static func calendarDay(_ day: CivilDate) -> String { calendarDay(day.description) }
+  static func calendarMore(_ day: CivilDate) -> String { calendarMore(day.description) }
+  static func calendarBar(_ row: PageID) -> String { calendarBar(RowKey.make(row.uuid)) }
+  static func calendarListRow(_ row: PageID) -> String { calendarListRow(RowKey.make(row.uuid)) }
+  static func calendarPlace(_ row: PageID) -> String { calendarPlace(RowKey.make(row.uuid)) }
+
   static func card(_ row: PageID) -> String { card(RowKey.make(row.uuid)) }
 }

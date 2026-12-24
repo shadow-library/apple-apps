@@ -135,7 +135,7 @@ struct LayoutDateMenu: View {
     Menu {
       if dated.isEmpty {
         Button {
-          for row in rows { model.move(row, to: model.today) }
+          LayoutActions(model).move(rows.map { RowMove(row: $0, day: model.today) }, snapshot)
         } label: {
           Text("Set to Today", tableName: "DatabaseLayouts")
         }
@@ -212,10 +212,9 @@ nonisolated enum DateNudge: String, CaseIterable {
 
   @MainActor
   func apply(to rows: [DatedRow], _ model: DatabaseModel, _ snapshot: DatabaseSnapshot) {
-    guard self != .removeDate else { return LayoutActions(model).removeDates(of: rows.map(\.id), snapshot) }
-    for row in rows {
-      guard changes(row), let days = days(of: row) else { continue }
-      if isMove { model.move(row.id, to: days.lowerBound) } else { model.setDays(days, of: row.id) }
-    }
+    let actions = LayoutActions(model)
+    guard self != .removeDate else { return actions.removeDates(of: rows.map(\.id), snapshot) }
+    let changes = rows.compactMap { row in changes(row) ? days(of: row).map { (row: row.id, days: $0) } : nil }
+    if isMove { actions.move(changes.map { RowMove(row: $0.row, day: $0.days.lowerBound) }, snapshot) } else { actions.setDays(changes, snapshot) }
   }
 }

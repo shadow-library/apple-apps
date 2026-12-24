@@ -23,11 +23,14 @@ final class LayoutDrag {
 
   private(set) var database: PageID?
   private(set) var content: Content?
+  /// Tells one drag from the next, for a layout that remembers where the pointer came in.
+  private(set) var number = 0
 
   /// Starts a drag. The names are what another app gets.
   func begin(_ content: Content, of database: PageID, names: [String]) -> NSItemProvider {
     self.database = database
     self.content = content
+    number += 1
     let provider = NSItemProvider(object: names.joined(separator: "\n") as NSString)
     provider.registerDataRepresentation(forTypeIdentifier: UTType.folioRows.identifier, visibility: .all) { completion in
       completion(Data(), nil)

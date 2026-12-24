@@ -169,6 +169,34 @@ struct LayoutActions {
     model.addRow(in: group, cells: [property: .date(DateValue(day))])
   }
 
+  /// Gives rows a new first day, all in one step for Undo. Each keeps its times and its length.
+  func move(_ moves: [RowMove], _ snapshot: DatabaseSnapshot) {
+    let (field, end) = (snapshot.dateField, snapshot.endField)
+    changeDates(moves) { writes, move in try await writes.moveRow(move.row, to: move.day, of: field, endField: end) }
+  }
+
+  func setDays(_ days: [(row: PageID, days: ClosedRange<CivilDate>)], _ snapshot: DatabaseSnapshot) {
+    let (field, end) = (snapshot.dateField, snapshot.endField)
+    changeDates(days) { writes, change in try await writes.setDays(change.days, of: field, endField: end, in: change.row) }
+  }
+
+  private func changeDates<Change>(_ changes: [Change], _ write: @escaping @MainActor (DatabaseWrites, Change) async throws -> RowPatch) {
+    guard !changes.isEmpty else { return }
+    let rows = model.changes
+    model.window.perform(DatabaseErrors.headline) {
+      var patch = RowPatch()
+      // A row that is locked stops the rest, and what was moved before it can still be taken back.
+      defer { rows.register(patch, named: LocalizedStringResource("Change Dates", table: "DatabaseLayouts")) }
+      for change in changes { patch = patch + (try await write(rows.writes, change)) }
+    }
+  }
+
   /// Takes the days off a row, which then waits among those without a date.
   func removeDates(of rows: [PageID], _ snapshot: DatabaseSnapshot) { model.set(nil, of: snapshot.dateField, in: rows) }
+}
+
+/// A row and the day it is to start on.
+nonisolated struct RowMove: Hashable {
+  let row: PageID
+  let day: CivilDate
 }
