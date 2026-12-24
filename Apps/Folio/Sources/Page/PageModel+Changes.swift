@@ -62,6 +62,28 @@ extension PageModel {
     }
   }
 
+  /// The text of the page and everything around it, taken back in the order it was done.
+  var undoTurn: UndoTurn {
+    let text = editor.flatMap { $0.isEditable ? $0.steps : nil }
+    return UndoTurn(text: text ?? UndoTurn.Ends(), page: window.steps.ends)
+  }
+
+  func undo() {
+    switch undoTurn.undo {
+    case .text?: editor?.undo()
+    case .page?: window.steps.undo()
+    case nil: break
+    }
+  }
+
+  func redo() {
+    switch undoTurn.redo {
+    case .text?: editor?.redo()
+    case .page?: window.steps.redo()
+    case nil: break
+    }
+  }
+
   func showFind() { if let editor, editor.phase == .ready { find.show(on: editor) } }
   func findNext() { if find.isShown { find.next() } else { showFind() } }
   func findPrevious() { if find.isShown { find.previous() } else { showFind() } }
@@ -124,7 +146,6 @@ extension PageModel {
 
   private func change<Value: Sendable>(_ name: LocalizedStringResource, from old: Value, to new: Value, write: @escaping @MainActor (PageWrites, Value) async throws -> Void) {
     window.perform(PageErrors.headline) { [writes] in try await write(writes, new) }
-    undoManager?.registerUndo(withTarget: self) { model in model.change(name, from: new, to: old, write: write) }
-    undoManager?.setActionName(String(localized: name))
+    window.steps.register(name, since: window.steps.turn) { [weak self] in self?.change(name, from: new, to: old, write: write) }
   }
 }

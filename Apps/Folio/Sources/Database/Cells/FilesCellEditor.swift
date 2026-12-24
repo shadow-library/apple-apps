@@ -208,14 +208,14 @@ struct FilesCellEditor: View {
   private func take(_ count: Int, _ read: @escaping @MainActor (FolioWorkspace) async throws -> [FileReference]) {
     guard count > 0 else { return }
     adding += count
-    let (cell, property) = (cell, property)
+    let (cell, property, turn) = (cell, property, window.steps.turn)
     window.perform(DatabaseErrors.headline) {
       defer { adding -= count }
       let added = try await read(cell.changes.workspace)
       guard !added.isEmpty else { return }
       files += added.filter { !files.contains($0) }
       let patch = try await cell.changes.writes.editFiles(of: property, in: cell.rows) { held in held + added.filter { !held.contains($0) } }
-      cell.changes.register(patch, named: LocalizedStringResource("Add Files", table: "Database"))
+      cell.changes.register(patch, named: LocalizedStringResource("Add Files", table: "Database"), since: turn)
     }
   }
 }

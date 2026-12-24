@@ -19,7 +19,6 @@ private struct RowPanel: View {
   @State private var editing: FieldKey?
   @State private var showsHidden = false
   @Environment(FolioServices.self) private var services
-  @Environment(\.undoManager) private var undoManager
 
   init(row: PageID, changes: RowChanges) {
     self.row = row
@@ -57,7 +56,6 @@ private struct RowPanel: View {
       }
     }
     .shadowFont(.body)
-    .onChange(of: undoManager, initial: true) { _, manager in changes.undoManager = manager }
     .task(id: Loading(day: services.day.today, attempt: attempt)) {
       let (row, workspace) = (row, services.workspace)
       await detail.run({

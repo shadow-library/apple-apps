@@ -12,6 +12,7 @@ final class FolioWindowModel {
   let toasts = ShadowToastCenter()
   /// Kept while the window shows other places, so that coming back finds the results again.
   let search = SearchModel()
+  let steps = PageSteps()
   /// Formulas left with a mistake in them, to go on with when their editor opens again. A row's page and a panel each load the database anew, so neither can keep them.
   @ObservationIgnored var unfinishedFormulas: [PropertyID: String] = [:]
   /// Files dropped onto the window while a sheet was open.

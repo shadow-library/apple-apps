@@ -22,7 +22,6 @@ struct DatabaseView: View {
 
 private struct DatabaseScreen: View {
   @State private var model: DatabaseModel
-  @Environment(\.undoManager) private var undoManager
 
   init(model: DatabaseModel) {
     _model = State(initialValue: model)
@@ -32,7 +31,6 @@ private struct DatabaseScreen: View {
     content
       .task(id: model.loading) { await model.observe() }
       .onChange(of: model.services.day.today) { _, day in model.query.day = day }
-      .onChange(of: undoManager, initial: true) { _, manager in model.changes.undoManager = manager }
   }
 
   @ViewBuilder
