@@ -139,11 +139,12 @@ struct DatabaseModelTests {
     let group = RowGroup.Key.option(bench.priorities[1])
     open.model.addRow(in: group, at: .after(first), cells: [bench.due: .date(DateValue(Self.today))])
     try await LibraryBench.until { open.window.navigator.sheet != nil }
-    guard case .templatePicker(let target) = open.window.navigator.sheet else {
+    guard case .templatePicker(let target, let chosen) = open.window.navigator.sheet else {
       Issue.record("The form should be open.")
       return
     }
-    let picker = TemplatePickerModel(target: target, chosen: .own(template.id), services: open.services, window: open.window)
+    #expect(chosen == template.id)
+    let picker = TemplatePickerModel(target: target, chosen: chosen.map { .own($0) }, services: open.services, window: open.window)
     #expect(picker.makesPage && !picker.canChoosePlace)
     await picker.load()
     #expect(await picker.create() == false, "the answer is missing")
