@@ -76,6 +76,8 @@ nonisolated enum BlockTextEvent {
   case composing(Bool)
   case focused
   case blurred
+  /// The caret is where the page asked for it with this token.
+  case placed(Int)
   case returned(Range<Int>)
   case backspaceAtStart
   case deleteAtEnd

@@ -121,6 +121,37 @@ struct PageEditorModelTests {
     #expect(bench.model.block(first.id)?.caret?.focus.place == .lastLine(x: 40))
   }
 
+  @Test func shouldForgetACaretRequestOnceItIsAnswered() async throws {
+    let bench = try await EditorBench([first, second])
+    try await bench.open()
+    bench.model.handle(.selected(1..<1), at: .text(first.id), in: bench.view)
+    bench.model.handle(.leaveDown(x: 40), at: .text(first.id), in: bench.view)
+    let asked = try #require(bench.model.block(second.id)?.caret)
+    bench.model.handle(.placed(asked.focus.token - 1), at: .text(second.id), in: bench.view)
+    #expect(bench.model.block(second.id)?.caret == asked)
+    bench.model.handle(.placed(asked.focus.token), at: .text(second.id), in: bench.view)
+    #expect(bench.model.block(second.id)?.caret == nil)
+  }
+
+  @Test func shouldLetTheTextAskForALinkAndADate() async throws {
+    let bench = try await EditorBench([first, second])
+    try await bench.open()
+    bench.model.handle(.selected(0..<2), at: .text(first.id), in: bench.view)
+    bench.model.run(.link)
+    #expect(bench.model.block(first.id)?.caret?.focus.place == .dialog(.link, 0..<2))
+    bench.model.run(.insertDate)
+    #expect(bench.model.block(first.id)?.caret?.focus.place == .dialog(.date, 0..<2))
+    #expect(bench.model.request == nil)
+  }
+
+  @Test func shouldTellTheTextWhatIsTypedNext() async throws {
+    let bench = try await EditorBench([first, second])
+    try await bench.open()
+    bench.model.handle(.selected(3..<3), at: .text(first.id), in: bench.view)
+    bench.model.run(.bold)
+    #expect(bench.model.block(first.id)?.caret?.focus.typing?.marks == .bold)
+  }
+
   @Test func shouldHandTheCaretToTheTitleAtTheTop() async throws {
     let bench = try await EditorBench([Block(.paragraph, "One"), Block(.divider), Block(.paragraph, "Two")])
     try await bench.open()

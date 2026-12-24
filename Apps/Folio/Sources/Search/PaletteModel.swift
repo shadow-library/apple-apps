@@ -149,7 +149,7 @@ final class PaletteModel {
     let actionsFirst = !titleIsWhole && found.first?.match.isWhole == true
     let more = [
       PaletteItem(
-        id: "more/new-page", target: .newPage(query), icon: .symbol("plus"), title: String(localized: "New page “\(query)”", table: "Search")),
+        id: "more/new-page", target: .newPage(query), icon: .symbol("plus"), title: String(localized: "New Page “\(query)”", table: "Search")),
       PaletteItem(id: "more/search", target: .search(query), icon: .symbol("magnifyingglass"), title: String(localized: "Search for “\(query)”", table: "Search")),
     ]
     let made = PaletteSection(kind: .templates, items: PaletteMatcher.templates(query, among: templates).prefix(5).map(\.item))

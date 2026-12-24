@@ -138,6 +138,7 @@ final class TextBench {
     case .composing(let isComposing): "composing \(isComposing)"
     case .focused: "focused"
     case .blurred: "blurred"
+    case .placed: "placed"
     case .returned(let range): "returned \(range.lowerBound)-\(range.upperBound)"
     case .backspaceAtStart: "backspace"
     case .deleteAtEnd: "delete"

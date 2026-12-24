@@ -24,7 +24,7 @@ nonisolated enum PaletteAction: String, CaseIterable, Hashable {
     case .search: LocalizedStringResource("Search Workspace", table: "Search")
     case .openInNewWindow: LocalizedStringResource("Open in New Window", table: "Search")
     case .tags: LocalizedStringResource("Tags…", table: "Search")
-    case .move: LocalizedStringResource("Move To…", table: "Search")
+    case .move: LocalizedStringResource("Move to…", table: "Search")
     case .history: LocalizedStringResource("Version History…", table: "Search")
     case .exportPage: LocalizedStringResource("Export Page…", table: "Search")
     case .importFiles: LocalizedStringResource("Import…", table: "Search")
