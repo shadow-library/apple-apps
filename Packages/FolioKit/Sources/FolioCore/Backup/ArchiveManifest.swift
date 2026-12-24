@@ -95,7 +95,8 @@ extension ArchiveManifest {
     guard Set(parts.map(\.name)).count == parts.count, Set(files.map(\.blob)).count == files.count else { throw .damaged("\(fileName) names an entry twice") }
     return ArchiveManifest(
       format: format, created: created, appVersion: json["app_version"]?.stringValue ?? "", registryVersion: registry, workspaceName: json["workspace"]?.stringValue ?? "",
-      counts: BackupCounts(stored: json["counts"] ?? .null), newerChanges: json["newer_changes"].flatMap(Int.init(stored:)) ?? 0, parts: parts, files: files)
+      counts: BackupCounts(stored: json["counts"] ?? .null), newerChanges: min(max(json["newer_changes"].flatMap(Int.init(stored:)) ?? 0, 0), BackupCounts.maximum), parts: parts,
+      files: files)
   }
 }
 
