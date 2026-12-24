@@ -19,6 +19,36 @@ nonisolated struct TopExit: Hashable {
   let token: Int
 }
 
+/// Where the keyboard is after a command.
+nonisolated enum CaretRule {
+  /// With the caret, once a text has it or the command moves the caret. Whoever only reads the page gets none.
+  case follows
+  /// In the caret's text in any case, for a command that asks for words.
+  case enters
+  /// Where it was, with what was selected, for a change from outside the text.
+  case stays
+}
+
+/// A selection to come back to once the page has changed.
+nonisolated struct HeldSelection {
+  let selection: EditorSelection
+  private let text: RichText?
+
+  init(_ editor: EditorState) {
+    selection = editor.selection
+    text = editor.focusedText
+  }
+
+  /// Around the same words as before. Nil when what was selected is gone or folded away by now.
+  func selection(in editor: EditorState) -> EditorSelection? {
+    guard selection.blockIDs.allSatisfy({ editor.folded.isDisjoint(with: editor.tree.ancestors(of: $0)) }) else { return nil }
+    guard case .text(let old) = selection else { return selection }
+    guard let text, let new = editor.tree.text(at: old.place) else { return nil }
+    let lower = text.offset(old.range.lowerBound, in: new)
+    return .text(TextSelection(old.place, lower..<max(lower, text.offset(old.range.upperBound, in: new))))
+  }
+}
+
 /// The editor of one open page, shared by every window that shows it. It turns what the text views and menus report into the core's commands, publishes only what
 /// changed, and saves by itself.
 @MainActor
@@ -71,7 +101,11 @@ final class PageEditorModel {
   @ObservationIgnored private var unsavedToken: UUID?
   @ObservationIgnored private var caretHolder: BlockID?
   @ObservationIgnored private var tokens = 0
-  @ObservationIgnored private var isComposing = false
+  @ObservationIgnored private(set) var isComposing = false
+  /// What is selected in the views that are not active.
+  @ObservationIgnored private var heldSelections: [UUID: HeldSelection] = [:]
+  /// The text with the keyboard in each view that has one.
+  @ObservationIgnored private var writing: [UUID: TextPlace] = [:]
   @ObservationIgnored private var held: StoredBlocks?
   /// Whether `editor` holds the page. From then on it is never read anew, which would drop what is not saved.
   @ObservationIgnored private var isOpen = false
@@ -104,18 +138,20 @@ final class PageEditorModel {
 
   /// Runs a command that changes the page. False when it was refused, with nothing changed.
   @discardableResult
-  func perform(_ command: (inout EditorState) -> EditorSelection?) -> Bool {
+  func perform(caret rule: CaretRule = .follows, _ command: (inout EditorState) -> EditorSelection?) -> Bool {
+    let before = HeldSelection(editor)
     guard isEditable, phase == .ready, command(&editor) != nil else { return false }
+    if rule == .stays, let kept = before.selection(in: editor) { editor.select(kept) }
     publish()
-    placeCaret()
+    if rule == .enters || rule == .follows && (isWriting || editor.selection != before.selection) { placeCaret() }
     edited()
     return true
   }
 
-  /// Text as the owner left it in a text view. `typed` is true for one character from the keyboard, which can complete a shortcut.
-  func type(_ text: RichText, at place: TextPlace, selection range: Range<Int>, typed: Bool) {
+  /// Text as the owner left it in a text view, which had `old` before. `typed` is true for one character from the keyboard, which can complete a shortcut.
+  func type(_ text: RichText, over old: RichText? = nil, at place: TextPlace, selection range: Range<Int>, typed: Bool) {
     guard isEditable, phase == .ready else { return }
-    editor.setText(text, of: place, selection: range, at: .now)
+    editor.setText(text, of: place, over: old, selection: range, at: .now)
     if typed, editor.applyShortcut() != nil {
       publish()
       placeCaret()
@@ -128,7 +164,7 @@ final class PageEditorModel {
 
   /// Follows a selection the owner made. With `placing`, the text views are told as well.
   func select(_ target: EditorSelection, in view: UUID? = nil, placing: Bool = true, at place: BlockTextFocus.Place? = nil) {
-    if let view { activeView = view }
+    if let view { enter(view) }
     let fitted = editor.select(target)
     let folds = editor.folded
     if folds == folded { publishSelection() } else { publish() }
@@ -146,8 +182,33 @@ final class PageEditorModel {
     publish()
   }
 
-  /// The window whose menus and drops act on the page next.
-  func activate(_ view: UUID) { activeView = view }
+  /// The window whose keys, menus and drops act on the page next, on what is selected there.
+  func activate(_ view: UUID) { if enter(view) { publishSelection() } }
+
+  /// The view goes away, and what was selected in it is forgotten.
+  func forget(_ view: UUID) {
+    heldSelections[view] = nil
+    writing[view] = nil
+  }
+
+  /// A text took the keyboard, or lost it.
+  func setWriting(_ isWriting: Bool, at place: TextPlace, in view: UUID) {
+    if isWriting { writing[view] = place } else if writing[view] == place { writing[view] = nil }
+  }
+
+  /// Whether the active view has the keyboard in one of its texts.
+  var isWriting: Bool { activeView.map { writing[$0] != nil } ?? false }
+
+  /// True when another view was active before. What is selected there waits until it is active again.
+  @discardableResult
+  private func enter(_ view: UUID) -> Bool {
+    guard view != activeView else { return false }
+    defer { activeView = view }
+    guard let activeView else { return false }
+    heldSelections[activeView] = HeldSelection(editor)
+    editor.select(heldSelections.removeValue(forKey: view)?.selection(in: editor) ?? .none)
+    return true
+  }
 
   func leaveTop(in view: UUID) {
     tokens += 1
@@ -279,7 +340,7 @@ final class PageEditorModel {
     let caret = editor.selection
     guard editor.rebase(onto: stored) else { return }
     publish()
-    if editor.selection != caret { placeCaret() }
+    if isWriting, editor.selection != caret { placeCaret() }
     if !editor.isDirty { settled() }
   }
 

@@ -153,6 +153,48 @@ struct EditorSyncTests {
     #expect(try await !desk.workspace.store.read { transaction in try transaction.database.tableExists(LostTextTable.name) })
   }
 
+  /// A text view that is composing goes on from the text it has while another one is stored.
+  @Test func shouldKeepATextThatArrivedUnderTypingWhichNeverSawIt() async throws {
+    let desk = try TestDesk()
+    let page = try await desk.addPage("Page", Sketch.branches("p start\ntable a\n  row a=one"))
+    let saver = EditorSaver(desk.workspace)
+    var editor = try await saver.open(page)
+    let (line, row) = (editor.id("start"), editor.tree.ordered[2])
+    let places = [TextPlace.text(line), .cell(row, column: "a")]
+    try await desk.edit(page) { tree in
+      tree.setText("start from there", at: places[0])
+      tree.setText("one from there", at: places[1])
+    }
+    editor.rebase(onto: try await saver.open(page).stored)
+    editor.setText("start here", of: places[0], over: "start", selection: 10..<10, at: desk.now)
+    editor.setText("one here", of: places[1], over: "one", selection: 8..<8, at: desk.now)
+    editor.setText("one here!", of: places[1], over: "one here", selection: 9..<9, at: desk.now)
+    try await editor.save(with: saver)
+    let kept = { try await desk.workspace.read { try $0.conflicts(on: page) }.map(\.text.plain).sorted() }
+    #expect(editor.sketch == "p start here\ntable a\n  row a=one here!")
+    #expect(try await kept() == ["one from there", "start from there"])
+
+    editor.setText("start here, on", of: places[0], over: "start here", selection: 14..<14, at: desk.now)
+    try await editor.save(with: saver)
+    #expect(try await kept().count == 2, "what was written here is known")
+  }
+
+  @Test func shouldCountATextAsReadOnceItIsBackOnScreen() async throws {
+    let desk = try TestDesk()
+    let page = try await desk.addPage("Page", Sketch.branches("p start"))
+    let saver = EditorSaver(desk.workspace)
+    var editor = try await saver.open(page)
+    let line = editor.id("start")
+    try await desk.edit(page) { $0.setText("start there", at: .text(line)) }
+    editor.rebase(onto: try await saver.open(page).stored)
+    editor.setText("start here", of: .text(line), over: "start", selection: 10..<10, at: desk.now)
+    editor.undo()
+    #expect(editor.sketch == "p start there" && !editor.isDirty)
+    editor.setText("start there!", of: .text(line), over: "start there", selection: 12..<12, at: desk.now)
+    try await editor.save(with: saver)
+    #expect(try await desk.workspace.read { try $0.conflicts(on: page) }.isEmpty)
+  }
+
   @Test func shouldSaveWhenTypingPausesOrGoesOnTooLong() {
     let start = Date(timeIntervalSince1970: 0)
     var clock = AutosaveClock()

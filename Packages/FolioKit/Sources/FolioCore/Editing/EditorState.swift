@@ -161,7 +161,14 @@ public struct EditorState: Sendable {
   }
 
   mutating func noteChange(of ids: some Sequence<BlockID>) {
-    for id in ids { if tree.placed[id] == base.placed[id] { dirtyBlocks.remove(id) } else { dirtyBlocks.insert(id) } }
+    for id in ids {
+      if tree.placed[id] == base.placed[id] {
+        dirtyBlocks.remove(id)
+        tree.takeVersions(of: id, from: base)
+      } else {
+        dirtyBlocks.insert(id)
+      }
+    }
   }
 
   /// Selects what is left of a target and opens what hides it.

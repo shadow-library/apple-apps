@@ -38,7 +38,8 @@ final class EditorBench {
   func type(_ words: String, in id: BlockID, typed: Bool = false) {
     let text = RichText(words)
     if typed {
-      model.handle(.changed(text, selection: text.length..<text.length), at: .text(id), in: view)
+      let old = model.editor.tree.text(at: .text(id)) ?? .empty
+      model.handle(.changed(text, from: old, selection: text.length..<text.length), at: .text(id), in: view)
     } else {
       model.type(text, at: .text(id), selection: text.length..<text.length, typed: false)
     }

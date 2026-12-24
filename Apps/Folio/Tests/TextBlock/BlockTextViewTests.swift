@@ -48,7 +48,7 @@ struct BlockTextViewTests {
 
   @Test func shouldTypeInTheStyleBeforeTheCaret() {
     var texts = [RichText]()
-    let (view, controller) = view(RichText("bold", InlineStyle(marks: .bold))) { if case .changed(let text, _) = $0 { texts.append(text) } }
+    let (view, controller) = view(RichText("bold", InlineStyle(marks: .bold))) { if case .changed(let text, _, _) = $0 { texts.append(text) } }
     view.place(4..<4)
     controller.selectionChanged()
     type("er", into: view)

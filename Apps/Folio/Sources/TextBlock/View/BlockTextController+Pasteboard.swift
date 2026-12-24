@@ -19,7 +19,10 @@ extension BlockTextController {
 
   func paste(isPlain: Bool) {
     guard isEditable, surface?.isComposing == false else { return }
-    let contents = SystemPasteboard.read()
+    paste(SystemPasteboard.read(), isPlain: isPlain)
+  }
+
+  func paste(_ contents: ClipboardContents, isPlain: Bool) {
     guard !contents.isEmpty else { return }
     let (role, range, words) = (role, selection, text)
     if contents.isSmall {
@@ -33,10 +36,11 @@ extension BlockTextController {
     // What is typed meanwhile comes after the words that are being pasted.
     KeyHandoff.shared.begin(self, for: .seconds(2))
     input.window?.perform(Self.pasteHeadline) { [weak self] in
-      defer { if let self, KeyHandoff.shared.isHolding(for: self) { KeyHandoff.shared.finish(self) } }
+      var isAnswered = false
+      defer { if let self, !isAnswered, KeyHandoff.shared.isHolding(for: self) { KeyHandoff.shared.finish(self) } }
       let read = try await Self.read(contents, role, !range.isEmpty, isPlain)
       guard let self else { return }
-      paste(read, over: text == words ? range : selection)
+      isAnswered = paste(read, over: text == words ? range : selection)
     }
   }
 
@@ -45,11 +49,21 @@ extension BlockTextController {
     SystemPasteboard.write(url)
   }
 
-  private func paste(_ content: PastedContent?, over range: Range<Int>) {
-    guard let content else { return }
-    closeMenu()
-    hideBar()
-    emit(.paste(content, replacing: range))
+  /// True when the page answers with another text or place for the caret, which what is typed next has to wait for.
+  @discardableResult
+  private func paste(_ content: PastedContent?, over range: Range<Int>) -> Bool {
+    guard let content else { return false }
+    switch content {
+    case .blocks, .url, .plain:
+      move(.paste(content, replacing: range))
+      return true
+    // They are read first, and the text stays as it is.
+    case .image, .files:
+      closeMenu()
+      hideBar()
+      emit(.paste(content, replacing: range))
+      return false
+    }
   }
 
   @concurrent

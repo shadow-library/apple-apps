@@ -138,7 +138,7 @@ enum InsertCommand {
       var new = Block(type)
       if isToggleable { new.attributes.isToggleable = true }
       let branch = BlockBranch(new)
-      model.perform { $0.insertBlock(branch, at: block) }
+      model.perform(caret: .enters) { $0.insertBlock(branch, at: block) }
     case .table: model.perform { $0.insertTable(at: block) }
     case .columns(let count): model.perform { $0.insertColumns(count, at: block) }
     case .ask(let need):

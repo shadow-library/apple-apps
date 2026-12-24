@@ -115,6 +115,10 @@ final class BlockTextController {
     guard let surface, surface === old else { return }
     if surface.isComposing || wasComposing { report(from: surface) }
     self.surface = nil
+    if isFocused {
+      isFocused = false
+      emit(.blurred)
+    }
     close()
   }
 
@@ -168,6 +172,7 @@ final class BlockTextController {
     guard !surface.isComposing else {
       if !wasComposing {
         wasComposing = true
+        Compositions.shared.begin(self)
         closeMenu()
         emit(.composing(true))
       }
@@ -217,10 +222,15 @@ final class BlockTextController {
   @discardableResult
   func press(_ key: TextKey) -> Bool {
     guard let surface, !surface.isComposing else { return false }
-    switch key {
-    case .enter where KeyHandoff.shared.hold(.enter, from: self), .backspace where KeyHandoff.shared.hold(.backspace, from: self): return true
-    default: return handle(key)
-    }
+    let waiting: KeyHandoff.Key? =
+      switch key {
+      case .enter: .enter
+      case .backspace: .backspace
+      case .tab, .backtab: .tab(backward: key == .backtab)
+      default: nil
+      }
+    if let waiting, KeyHandoff.shared.hold(waiting, from: self) { return true }
+    return handle(key)
   }
 
   /// Whether a key is answered here now, so that the view must not do anything with it.
@@ -249,7 +259,7 @@ final class BlockTextController {
     case .enter: move(.returned(selection))
     case .softReturn: surface.enter("\n", over: surface.selectedUnits)
     case .tab, .backtab:
-      if isCode { indentCode(isBackward: key == .backtab) } else { emit(.tab(backward: key == .backtab)) }
+      if isCode { indentCode(isBackward: key == .backtab) } else { move(.tab(backward: key == .backtab)) }
     case .escape:
       if case .link = bar { hideBar() } else { emit(.escape) }
     case .backspace: if isLine || isCode { move(.backspaceAtStart) }
@@ -275,12 +285,16 @@ final class BlockTextController {
     switch key {
     case .words(let words): surface.enter(words, over: surface.selectedUnits)
     case .enter: _ = handle(.enter)
+    case .tab(let backward): _ = handle(backward ? .backtab : .tab)
     case .backspace:
       guard !handle(.backspace) else { return }
       let units = surface.selectedUnits
       surface.enter("", over: units.isEmpty ? max(units.lowerBound - 1, 0)..<units.upperBound : units)
     }
   }
+
+  /// Takes the words that are still being composed as they are.
+  func endComposing() { if wasComposing { surface?.endComposing() } }
 
   // Changes from the bars and menus
 
@@ -329,6 +343,7 @@ final class BlockTextController {
 
   private func change(to new: RichText, selecting range: Range<Int>) {
     guard let surface else { return }
+    let old = text
     text = new
     units = TextUnits(new)
     selection = range
@@ -337,13 +352,13 @@ final class BlockTextController {
     apply { surface.show(rendering.attributed(new), selecting: units.shown(range)) }
     prepareTyping()
     surface.sizeChanged()
-    tell(new)
+    tell(new, from: old)
   }
 
   /// The page has the text from here on, whatever its last update said.
-  private func tell(_ new: RichText) {
+  private func tell(_ new: RichText, from old: RichText) {
     input.text = new
-    emit(.changed(new, selection: selection))
+    emit(.changed(new, from: old, selection: selection))
   }
 
   private func prepareTyping() {
@@ -361,6 +376,7 @@ final class BlockTextController {
   private func report(from surface: any BlockTextSurface) {
     let endsComposing = wasComposing
     wasComposing = false
+    Compositions.shared.end(self)
     let read = BlockTextRendering.text(in: surface.content, typed: typed)
     let new = isCode ? RichText(read.plain) : read
     let old = text
@@ -382,7 +398,7 @@ final class BlockTextController {
         isWaitingForUpdate = true
         KeyHandoff.shared.begin(self, for: .milliseconds(60))
       }
-      tell(new)
+      tell(new, from: old)
       surface.revealCaret()
       hideBar()
       followTrigger(typed: true)
@@ -399,8 +415,8 @@ final class BlockTextController {
 
   nonisolated static func endsShortcut(_ character: Character) -> Bool { " `*_~)-\u{2014}\u{A0}".contains(character) }
 
-  /// For what makes the caret go to another block: what is typed before it arrives goes there with it.
-  private func move(_ event: BlockTextEvent) {
+  /// For what makes the page change the text or take the caret to another block: what is typed before the caret is where it belongs goes there with it.
+  func move(_ event: BlockTextEvent) {
     isWaitingForUpdate = false
     closeMenu()
     hideBar()

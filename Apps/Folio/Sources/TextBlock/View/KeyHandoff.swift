@@ -10,6 +10,7 @@ final class KeyHandoff {
     case words(String)
     case enter
     case backspace
+    case tab(backward: Bool)
   }
 
   /// Longer than any screen update takes; what still waits then goes to where it was typed.

@@ -12,13 +12,18 @@ extension PageEditorModel {
 
   func handle(_ event: BlockTextEvent, at place: TextPlace, in view: UUID) {
     switch event {
-    case .changed(let text, let selection):
-      let before = editor.tree.text(at: place)?.length ?? 0
-      type(text, at: place, selection: selection, typed: selection.isEmpty && text.length == before + 1)
+    // A text can lose the keyboard after another window has become the active one.
+    case .blurred, .placed: break
+    default: activate(view)
+    }
+    switch event {
+    case .changed(let text, let old, let selection): type(text, over: old, at: place, selection: selection, typed: selection.isEmpty && text.length == old.length + 1)
     case .selected(let range): select(.text(TextSelection(place, range)), in: view, placing: false)
     case .composing(let isComposing): setComposing(isComposing)
-    case .focused: select(editor.selection.isText(at: place) ? editor.selection : .text(TextSelection(place, caret: 0)), in: view, placing: false)
-    case .blurred: break
+    case .focused:
+      setWriting(true, at: place, in: view)
+      select(editor.selection.isText(at: place) ? editor.selection : .text(TextSelection(place, caret: 0)), in: view, placing: false)
+    case .blurred: setWriting(false, at: place, in: view)
     case .placed(let token): caretPlaced(token, at: place)
     case .returned(let range): finishLine(at: place, range)
     case .backspaceAtStart: if case .text(let id) = place { mergeBackward(id, in: view) }
@@ -29,9 +34,7 @@ extension PageEditorModel {
     case .leaveDown(let x): leave(place, .below, in: view, at: .firstLine(x: x))
     case .leaveBackward: leave(place, .previous, in: view)
     case .leaveForward: leave(place, .next, in: view)
-    case .selectAll:
-      activate(view)
-      selectAll()
+    case .selectAll: selectAll()
     case .command(let command): run(command)
     case .restyle(let range, let change):
       select(.text(TextSelection(place, range)), in: view, placing: false)

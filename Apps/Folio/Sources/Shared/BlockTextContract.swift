@@ -69,8 +69,8 @@ nonisolated enum PastedContent: Hashable {
 
 /// Everything a text block reports. Offsets are UTF-16 and refer to the text as of the last `changed`.
 nonisolated enum BlockTextEvent {
-  /// After each change, never while an input method is still composing.
-  case changed(RichText, selection: Range<Int>)
+  /// After each change, never while an input method is still composing, with the text it was made in.
+  case changed(RichText, from: RichText, selection: Range<Int>)
   case selected(Range<Int>)
   /// An input method starts and ends composing. The page takes up nothing from elsewhere meanwhile.
   case composing(Bool)

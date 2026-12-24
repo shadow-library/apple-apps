@@ -37,6 +37,7 @@ struct FolioApp: App {
     }
     .onChange(of: scenePhase, initial: true) { _, phase in
       Task {
+        if phase == .background { Compositions.shared.endAll() }
         if phase != .active { await UnsavedWork.shared.flushBeforeSuspending() }
         await delegate.sync.phaseChanged(phase)
       }

@@ -92,6 +92,7 @@
       controller?.textChanged()
     }
 
+    func endComposing() { if markedTextRange != nil { unmarkText() } }
     func setTyping(_ attributes: [NSAttributedString.Key: Any]) { typingAttributes = attributes }
     func takeKeyboard() { becomeFirstResponder() }
     func dropKeyboard() { resignFirstResponder() }

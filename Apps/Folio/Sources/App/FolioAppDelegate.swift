@@ -76,6 +76,7 @@ final class FolioAppDelegate: NSObject {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+      Compositions.shared.endAll()
       guard UnsavedWork.shared.hasWork || sync.status != .off else { return .terminateNow }
       Task { @MainActor in
         await UnsavedWork.shared.flushAll(within: Self.quitDeadline)

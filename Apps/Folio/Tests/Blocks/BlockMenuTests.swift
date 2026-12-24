@@ -29,6 +29,21 @@ struct BlockMenuTests {
     #expect(bench.ids == [two.id, one.id])
   }
 
+  /// The content of a template is a page inside the template's own screen.
+  @Test func shouldGoToAPlaceOnThisPageWithoutLeavingTheScreen() async throws {
+    let (one, other) = (Block(.heading1, "One"), PageID.new())
+    let bench = try await EditorBench([one])
+    let (surface, window) = (BlockSurface(), FolioWindowModel())
+    let place = FolioPlace.template(.new())
+    surface.window = window
+    window.navigator.open(place)
+    let context = BlockContext(model: bench.model, surface: surface, view: bench.view, layout: PageLayout(), isCompact: false)
+    context.handle(.open(.block(bench.page, one.id)), at: .text(one.id))
+    #expect(window.navigator.place == place && window.navigator.takeFocus(on: bench.page) == one.id)
+    context.open(.block(other, one.id))
+    #expect(window.navigator.place == .page(other) && window.navigator.takeFocus(on: other) == one.id)
+  }
+
   @Test func shouldActOnTheSelectionTheBlockIsIn() async throws {
     let blocks = ["One", "Two", "Three"].map { Block(.paragraph, RichText($0)) }
     let bench = try await EditorBench(blocks)

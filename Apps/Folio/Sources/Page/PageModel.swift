@@ -117,6 +117,7 @@ final class PageModel {
     // Undo acts on what is on screen, and a page that has gone is no target for it.
     for target in [self, title, summary] as [AnyObject] { undoManager?.removeAllActions(withTarget: target) }
     rememberPlace()
+    editor?.forget(view)
   }
 
   private func flushFields() async {
@@ -203,7 +204,7 @@ final class PageModel {
   func enterEnd() {
     guard let editor else { return }
     editor.activate(view)
-    editor.perform { $0.focusEnd() }
+    editor.perform(caret: .enters) { $0.focusEnd() }
   }
 
   /// The caret goes to a field above the text: nothing in the text stays selected for the menus to act on.

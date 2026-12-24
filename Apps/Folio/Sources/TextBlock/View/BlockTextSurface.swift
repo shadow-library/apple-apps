@@ -30,6 +30,8 @@ protocol BlockTextSurface: AnyObject {
   func place(_ units: Range<Int>)
   /// Puts words over a range as if they were typed.
   func enter(_ words: String, over units: Range<Int>)
+  /// Takes the characters an input method is composing as they are.
+  func endComposing()
   func setTyping(_ attributes: [NSAttributedString.Key: Any])
   func takeKeyboard()
   func dropKeyboard()

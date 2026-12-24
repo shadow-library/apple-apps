@@ -71,6 +71,22 @@ struct FindModelTests {
     #expect(bench.shown(ids[0]) == "one more one more" && find.position == 3)
   }
 
+  @Test func shouldLeaveTheKeyboardInItsFieldWhenItReplaces() async throws {
+    let (bench, find) = try await Self.open("one two one", "one")
+    let ids = bench.ids
+    bench.model.handle(.focused, at: .text(ids[0]), in: bench.view)
+    bench.model.handle(.selected(7..<7), at: .text(ids[0]), in: bench.view)
+    try await Self.look(for: "one", with: find, on: bench)
+    bench.model.handle(.blurred, at: .text(ids[0]), in: bench.view)
+    find.replacement = "1"
+    find.replace()
+    find.next()
+    find.replace()
+    #expect(bench.shown(ids[0]) == "1 two 1" && bench.model.selection == .caret(ids[0], 5), "after the same word")
+    #expect(find.replaceAll() == 1)
+    #expect(ids.allSatisfy { bench.model.block($0)?.caret == nil })
+  }
+
   @Test func shouldReplaceAllAsOneStep() async throws {
     let (bench, find) = try await Self.open("one one", "ONE", "two")
     try await Self.look(for: "one", with: find, on: bench)
