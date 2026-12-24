@@ -97,6 +97,15 @@ struct FolioCommands: Commands {
       }
       .disabled(navigator == nil)
     }
+    CommandGroup(replacing: .printItem) {
+      Button {
+        if let page = navigator?.page { navigator?.sheet = .export(.print(page)) }
+      } label: {
+        Text("Print…", tableName: "App")
+      }
+      .keyboardShortcut("p")
+      .disabled(navigator?.page == nil)
+    }
     CommandGroup(after: .textEditing) {
       Button {
         page?.find()

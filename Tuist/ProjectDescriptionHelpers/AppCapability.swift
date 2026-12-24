@@ -7,6 +7,8 @@ public enum AppCapability: Hashable, Sendable {
   case keychainSharing
   case camera(usage: String)
   case macSandbox
+  /// Lets a sandboxed Mac app show the print panel; an iPhone or iPad needs nothing for it.
+  case macPrinting
   /// `BGContinuedProcessingTaskRequest` identifiers `<running bundle id>.<context>.<suffix>`, permitted by the wildcard `<bundle id>.<context>.*`. Apple documents no
   /// background mode for it, unlike `processing` for `BGProcessingTask` and `fetch` for `BGAppRefreshTask`.
   case continuedProcessing(context: String)
@@ -19,7 +21,7 @@ public enum AppCapability: Hashable, Sendable {
     case .iCloud, .pushNotifications, .keychainSharing: [.iOS, .macOS, .visionOS, .tvOS, .watchOS]
     case .remoteNotificationBackgroundMode: [.iOS, .visionOS, .tvOS]
     case .camera: [.iOS, .macOS, .visionOS]
-    case .macSandbox: [.macOS]
+    case .macSandbox, .macPrinting: [.macOS]
     case .continuedProcessing, .healthKit: [.iOS]
     }
   }
@@ -27,7 +29,7 @@ public enum AppCapability: Hashable, Sendable {
   var needsSigningTeam: Bool {
     switch self {
     case .iCloud, .pushNotifications, .keychainSharing, .healthKit: true
-    case .remoteNotificationBackgroundMode, .camera, .macSandbox, .continuedProcessing: false
+    case .remoteNotificationBackgroundMode, .camera, .macSandbox, .macPrinting, .continuedProcessing: false
     }
   }
 }
@@ -85,6 +87,8 @@ struct AppCapabilities {
         settings["ENABLE_APP_SANDBOX[sdk=macosx*]"] = "YES"
         settings["ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]"] = "YES"
         settings["ENABLE_USER_SELECTED_FILES[sdk=macosx*]"] = "readwrite"
+      case .macPrinting:
+        settings["ENABLE_RESOURCE_ACCESS_PRINTING[sdk=macosx*]"] = "YES"
       case .continuedProcessing(let context):
         if hasIOS { infoPlist["BGTaskSchedulerPermittedIdentifiers"] = [.string("$(PRODUCT_BUNDLE_IDENTIFIER).\(context).*")] }
       case .healthKit(let usage, let backgroundDelivery):

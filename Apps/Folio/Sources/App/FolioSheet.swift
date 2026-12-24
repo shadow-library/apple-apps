@@ -6,6 +6,8 @@ import SwiftUI
 nonisolated enum ExportRequest: Hashable {
   case pages([PageID])
   case workspace
+  /// A page on paper.
+  case print(PageID)
 }
 
 /// Every sheet that more than one area asks for; an area shows its own small sheets itself.
