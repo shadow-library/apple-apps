@@ -75,6 +75,47 @@ nonisolated final class FolioTransferFlows: XCTestCase {
     ).run(in: self)
   }
 
+  @MainActor
+  func testShouldExportAPageAsAPDF() throws {
+    try Flow(
+      id: "folio.transfer.export", title: "A page becomes a PDF to save, share or look at", app: FolioFlows.app, tags: ["transfer"], launch: FolioFlows.workspace,
+      coverageExemptions: .folio,
+      steps: [
+        Step("Export the page on screen", expected: "The sheet offers the formats, a PDF first, and says what goes into it.") { context in
+          try context.waitForLaunch()
+          try context.openPage(Seeded.page("trip-plan"), titled: "Trip Plan")
+          try context.choosePageOption(LibraryAccessibilityID.menuExport)
+          try context.waitFor(TransferAccessibilityID.exportFormat)
+        } assertions: { context in
+          try context.requirePresent(TransferAccessibilityID.exportSummary, because: "a format says what it keeps")
+          try context.reveal(TransferAccessibilityID.exportContents)
+        },
+        Step("Make the file", expected: "It is there under the page's title, to save, share or look at.") { context in
+          try context.pressEnabled(TransferAccessibilityID.exportConfirm)
+        } assertions: { context in
+          try context.requireValue(TransferAccessibilityID.exportReady, containing: "Trip Plan", because: "the file is named after the page")
+          try context.requirePresent(TransferAccessibilityID.exportSave, because: "it can be saved")
+          try context.requirePresent(TransferAccessibilityID.exportShare, because: "it can be shared")
+          try context.requirePresent(TransferAccessibilityID.exportPreview, because: "a PDF can be looked at here")
+          try context.requireAbsent(TransferAccessibilityID.exportFailed, because: "the file was made")
+        },
+        Step("Save it, then cancel", expected: "The system asks where, and after a Cancel the file still waits.") { context in
+          try context.tap(TransferAccessibilityID.exportSave)
+          try context.cancelSavePanel()
+        } assertions: { context in
+          try context.requirePresent(TransferAccessibilityID.exportReady, because: "the file is kept until the sheet closes")
+          try context.requireAbsent(TransferAccessibilityID.exportSaveFailed, because: "a cancelled save is no failure")
+        },
+        Step("Close the sheet", expected: "The page is on screen as it was.") { context in
+          try context.tap(TransferAccessibilityID.exportDone)
+          try context.waitForAbsence(TransferAccessibilityID.exportDone)
+        } assertions: { context in
+          try context.requireValue(PageAccessibilityID.title, "Trip Plan", because: "an export changes nothing")
+        },
+      ]
+    ).run(in: self)
+  }
+
   /// On disk, since only a workspace that is on disk is backed up by itself.
   @MainActor
   func testShouldMakeListAndDeleteBackups() throws {
