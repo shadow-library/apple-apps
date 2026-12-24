@@ -79,7 +79,8 @@ extension EditorState {
 }
 
 extension RichText {
-  func typingStyle(over range: Range<Int>) -> InlineStyle {
+  /// The style a character typed over a range, or at a caret, takes from the text around it. A link ends where its text ends.
+  public func typingStyle(over range: Range<Int>) -> InlineStyle {
     guard range.isEmpty else {
       var style = slice(range).spans.first?.style ?? .plain
       if style.isMention { style.target = nil }
