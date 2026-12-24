@@ -8,7 +8,7 @@ struct PagePurge {
   static let recordsPerWrite = 1000
   static let pagesPerWrite = 200
 
-  private static let ownedKinds: [FolioKind] = [.block, .cell, .pageTag, .version, .conflict, .view, .template]
+  static let ownedKinds: [FolioKind] = [.block, .cell, .pageTag, .version, .conflict, .view, .template]
 
   let root: PageID
   /// Everything inside the page, innermost first, the page last.
@@ -80,7 +80,7 @@ extension IndexReads {
   }
 
   /// Records that hang from the pages, removed ones too. A property comes after its choices, since those are found through it.
-  fileprivate func recordsOwned(by pages: [PageID], _ kinds: [FolioKind], limit: Int) throws(FolioError) -> [EntityRef] {
+  func recordsOwned(by pages: [PageID], _ kinds: [FolioKind], limit: Int) throws(FolioError) -> [EntityRef] {
     let owners = KeyList.text(pages)
     let columns =
       "SELECT key FROM \(IndexTable.name(of: .property)) WHERE owner IN (SELECT value FROM json_each(?1)) UNION "

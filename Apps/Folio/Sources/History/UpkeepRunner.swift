@@ -21,6 +21,7 @@ final class UpkeepRunner {
 
   private(set) var status = UpkeepStatus()
   @ObservationIgnored private let workspace: FolioWorkspace
+  @ObservationIgnored private let expiry: @Sendable () async -> ExpiryClock?
   @ObservationIgnored private var upkeep: (language: TemplateLanguage, steps: WorkspaceUpkeep)?
   @ObservationIgnored private var running: Task<Void, Never>?
   @ObservationIgnored private var hourly: Task<Void, Never>?
@@ -28,13 +29,21 @@ final class UpkeepRunner {
   /// Another run was asked for while one was going.
   @ObservationIgnored private var isOwed = false
 
-  init(workspace: FolioWorkspace) {
+  /// `expiry` says by which clock the trash is emptied, or nil while the workspace may be behind its storage.
+  init(workspace: FolioWorkspace, expiry: @escaping @Sendable () async -> ExpiryClock?) {
     self.workspace = workspace
+    self.expiry = expiry
   }
 
+  /// Keeps what syncs lose from the start on. The steps wait for `beginRuns`.
   func start() {
-    guard hourly == nil else { return }
+    guard keeper == nil else { return }
     keeper = Task { [workspace] in await Self.keepConflicts(of: workspace) }
+  }
+
+  /// Call it once the first sync of the launch has ended or failed: until then a page another device made or took back is not here yet.
+  func beginRuns() {
+    guard keeper != nil, hourly == nil else { return }
     hourly = Task { [weak self] in
       while !Task.isCancelled {
         self?.runIfDue()
@@ -52,7 +61,7 @@ final class UpkeepRunner {
     status.isRunning = false
   }
 
-  /// Does nothing before `start` and after `stop`. A run asked for while one is going follows it, so that a day that began meanwhile is not left out.
+  /// Does nothing before `beginRuns` and after `stop`. A run asked for while one is going follows it, so that a day that began meanwhile is not left out.
   func runIfDue() {
     guard hourly != nil else { return }
     guard running == nil else {
@@ -95,7 +104,7 @@ final class UpkeepRunner {
   private func steps() -> WorkspaceUpkeep {
     let language = TemplateLanguage.device
     if let upkeep, upkeep.language == language { return upkeep.steps }
-    let steps = WorkspaceUpkeep(workspace, language: language)
+    let steps = WorkspaceUpkeep(workspace, language: language, expiry: expiry)
     upkeep = (language, steps)
     return steps
   }

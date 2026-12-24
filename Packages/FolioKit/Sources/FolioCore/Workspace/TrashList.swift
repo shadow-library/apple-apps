@@ -29,22 +29,23 @@ public struct TrashList: Sendable, Equatable {
     let trashed = try reads.trashedStubs()
     guard !trashed.isEmpty else { return TrashList(items: []) }
     let ancestry = try PageAncestry(completing: trashed, in: reads)
-    let days = try reads.settings().trashDays
+    let expiries = try reads.expiries(of: trashed)
     let counts = try reads.countsInside(trashed.map(\.id))
     let items = trashed.compactMap { page in
       page.trashedAt.map { trashedAt in
         Item(
-          page: page.summary, trashedAt: trashedAt, expiresAt: expiry(of: page, days: days), path: ancestry.path(of: page.id).map(\.summary),
+          page: page.summary, trashedAt: trashedAt, expiresAt: expiries[page.id], path: ancestry.path(of: page.id).map(\.summary),
           hasHome: ancestry.hasHome(page.id, restoring: [page.id]), insideCount: counts[page.id] ?? 0)
       }
     }
     return TrashList(items: items.sorted { $0.trashedAt == $1.trashedAt ? $0.id < $1.id : $0.trashedAt > $1.trashedAt })
   }
 
-  /// A time before the page was made comes from a clock that was wrong, so it counts from then.
-  static func expiry(of page: PageStub, days: Int) -> Int64? {
-    guard let trashedAt = page.trashedAt, days > 0 else { return nil }
-    let (expiry, isTooFar) = max(trashedAt, page.createdAt).addingReportingOverflow(Int64(min(days, 100_000)) * 86_400_000)
+  /// `writtenAt` is the store's clock of the time the page keeps, which never runs behind what the device had seen. The latest counts: a time before the page was
+  /// made, or before it was written, comes from a clock that was wrong.
+  static func expiry(of page: PageStub, writtenAt: Int64?, days: Int) -> Int64? {
+    guard let trashedAt = page.trashedAt else { return nil }
+    let (expiry, isTooFar) = max(trashedAt, page.createdAt, writtenAt ?? 0).addingReportingOverflow(Int64(min(days, 100_000)) * 86_400_000)
     return isTooFar ? nil : expiry
   }
 }

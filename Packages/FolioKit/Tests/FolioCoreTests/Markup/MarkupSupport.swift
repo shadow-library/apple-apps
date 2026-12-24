@@ -19,6 +19,7 @@ func outline(_ branches: [BlockBranch], _ depth: Int = 0) -> String {
     case .emoji(let icon): line += " icon=\(icon)"
     case .symbol(let name, let color): line += " icon=\(name)\(color.map { "," + $0.rawValue } ?? "")"
     case .image: line += " icon=image"
+    case .unsupported: line += " icon=?"
     case nil: break
     }
     if let language = attributes.language { line += " language=\(language)" }

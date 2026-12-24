@@ -106,13 +106,36 @@ struct StarterContentTests {
     let (desk, other) = (try TestDesk(), try TestDesk(seed: 2, start: TestDesk.start + 86_400 * 2))
     let welcome = try #require(try await StarterContent.add(to: desk.workspace))
     let line = try #require(try await desk.blocks(of: welcome).roots.first)
-    try await desk.edit(welcome) { $0.update(line) { $0.text = "My own words" } }
+    try await desk.edit(welcome) { tree in
+      tree.update(line) { block in
+        block.text = "My own words"
+        block.type = .known(.quote)
+      }
+    }
+    let tasks = try #require(try await desk.pages().last)
+    let (column, view, row) = try await desk.workspace.read { reads in
+      (try reads.properties(of: tasks.id).first, try reads.views(of: tasks.id).first, try reads.pages(in: .database(tasks.id)).first)
+    }
+    let (changed, shown, moved) = (try #require(column), try #require(view), try #require(row))
+    try await desk.workspace.write { _, transaction in
+      try PageRecord.edit(tasks.id, in: &transaction) { page in
+        page.title = "Work"
+        page.place = PagePlace(.page(welcome), rank: .first)
+      }
+      try PropertyRecord.edit(changed.id, in: &transaction) { $0.name = "Job" }
+      try ViewRecord.edit(shown.id, in: &transaction) { $0.name = "Mine" }
+      try PageRecord.edit(moved.id, in: &transaction) { $0.title = "Real work" }
+    }
     #expect(try await StarterContent.add(to: other.workspace) == welcome)
     try await desk.exchange(with: other)
-    try await desk.recurring.run()
-    try await desk.exchange(with: other)
     for device in [desk, other] {
-      #expect(try await device.pages().count == 2)
+      #expect(try await device.pages().map(\.id) == [welcome])
+      let work = try #require(try await device.page(tasks.id))
+      #expect(work.title == "Work" && work.place.container == .page(welcome))
+      #expect(try await device.page(moved.id)?.title == "Real work")
+      #expect(try await device.workspace.read { try $0.property(changed.id) }?.name == "Job")
+      #expect(try await device.workspace.read { try $0.view(shown.id) }?.name == "Mine")
+      #expect(try await device.blocks(of: welcome)[line]?.type == .known(.quote))
       #expect(try await device.blocks(of: welcome).roots.count == desk.blocks(of: welcome).roots.count)
       #expect(try await device.texts(of: welcome).first == "My own words")
       #expect(try await device.workspace.read { try TemplateList.load(in: $0) }.templates.count == 1)
