@@ -51,6 +51,14 @@ struct PaletteTests {
     #expect(!model.sections.flatMap(\.items).contains { $0.target == .action(.conflicts) })
   }
 
+  @Test(arguments: [false, true]) func shouldOfferAWindowOnlyWhereThereCanBeOne(opensWindows: Bool) async throws {
+    let (workspace, pages) = try await Self.workspace(["Plan"])
+    let model = PaletteModel(page: pages[0], opensWindows: opensWindows)
+    await model.load(from: workspace)
+    let targets = model.sections.flatMap(\.items).map(\.target)
+    #expect(targets.contains(.action(.openInNewWindow)) == opensWindows && targets.contains(.action(.history)))
+  }
+
   @Test func shouldAnswerTheWordsThatAreThereNow() async throws {
     let (workspace, pages) = try await Self.workspace(["Plan", "Notes"])
     let model = PaletteModel(page: nil)

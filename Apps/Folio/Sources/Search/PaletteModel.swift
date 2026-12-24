@@ -30,6 +30,7 @@ final class PaletteModel {
   /// Return was pressed before there was an answer to the last words. It is kept until there is one: whether for a window of its own.
   private(set) var owedRun: Bool?
   @ObservationIgnored private let page: PageID?
+  @ObservationIgnored private let opensWindows: Bool
   @ObservationIgnored private var keysMoved: ContinuousClock.Instant?
   @ObservationIgnored private var contents: Contents?
   @ObservationIgnored private var titles: [PaletteItem] = []
@@ -37,8 +38,9 @@ final class PaletteModel {
   @ObservationIgnored private var texts: [PaletteItem] = []
 
   /// `page` is the one the window shows.
-  init(page: PageID?) {
+  init(page: PageID?, opensWindows: Bool = true) {
     self.page = page
+    self.opensWindows = opensWindows
   }
 
   var query: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -126,8 +128,11 @@ final class PaletteModel {
 
   private var actions: [PaletteAction] {
     PaletteAction.allCases.filter { action in
-      if action == .conflicts { return (contents?.conflicts ?? 0) > 0 }
-      return !action.needsPage || page != nil
+      switch action {
+      case .conflicts: (contents?.conflicts ?? 0) > 0
+      case .openInNewWindow: opensWindows && page != nil
+      default: !action.needsPage || page != nil
+      }
     }
   }
 

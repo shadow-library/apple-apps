@@ -34,6 +34,7 @@ struct ChangeListView: View {
         }
       }
     }
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier(HistoryAccessibilityID.changes)
   }
 
