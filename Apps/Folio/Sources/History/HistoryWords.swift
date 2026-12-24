@@ -25,30 +25,33 @@ nonisolated enum HistoryWords {
     return "\(blocks) \u{B7} \(Int64(version.bytes).formatted(.byteCount(style: .file)))"
   }
 
+  /// As the menus of the page call them.
   static func name(of type: BlockType?) -> String {
     switch type {
     case .paragraph: String(localized: "Text", table: "History")
-    case .heading1, .heading2, .heading3: String(localized: "Heading", table: "History")
-    case .bulleted: String(localized: "Bulleted list item", table: "History")
-    case .numbered: String(localized: "Numbered list item", table: "History")
-    case .todo: String(localized: "To-do", table: "History")
+    case .heading1: String(localized: "Heading 1", table: "History")
+    case .heading2: String(localized: "Heading 2", table: "History")
+    case .heading3: String(localized: "Heading 3", table: "History")
+    case .bulleted: String(localized: "Bulleted List", table: "History")
+    case .numbered: String(localized: "Numbered List", table: "History")
+    case .todo: String(localized: "To-Do", table: "History")
     case .toggle: String(localized: "Toggle", table: "History")
     case .quote: String(localized: "Quote", table: "History")
     case .callout: String(localized: "Callout", table: "History")
-    case .code: String(localized: "Code", table: "History")
+    case .code: String(localized: "Code Block", table: "History")
     case .divider: String(localized: "Divider", table: "History")
     case .image: String(localized: "Image", table: "History")
     case .file: String(localized: "File", table: "History")
-    case .bookmark: String(localized: "Bookmark", table: "History")
+    case .bookmark: String(localized: "Web Bookmark", table: "History")
     case .table: String(localized: "Table", table: "History")
-    case .tableRow: String(localized: "Table row", table: "History")
+    case .tableRow: String(localized: "Table Row", table: "History")
     case .columns: String(localized: "Columns", table: "History")
     case .column: String(localized: "Column", table: "History")
-    case .pageLink: String(localized: "Link to a page", table: "History")
-    case .databaseView: String(localized: "Database view", table: "History")
-    case .synced: String(localized: "Synced block", table: "History")
-    case .conditional: String(localized: "Conditional blocks", table: "History")
-    case .contents: String(localized: "Table of contents", table: "History")
+    case .pageLink: String(localized: "Link to Page", table: "History")
+    case .databaseView: String(localized: "View of a Database", table: "History")
+    case .synced: String(localized: "Reusable Block", table: "History")
+    case .conditional: String(localized: "Condition", table: "History")
+    case .contents: String(localized: "Table of Contents", table: "History")
     case nil: String(localized: "Block", table: "History")
     }
   }

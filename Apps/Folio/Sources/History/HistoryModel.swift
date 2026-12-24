@@ -55,22 +55,28 @@ final class HistoryModel {
   private(set) var changes = Loadable<ChangeList>.loading
   /// What `changes` were made for.
   private(set) var answered: ChangesRequest?
+  /// Versions that are gone, which the list may still have for a moment.
+  private var removed: Set<VersionID> = []
   /// A version that was just made, which the list does not have yet.
   @ObservationIgnored private var expected: VersionID?
   @ObservationIgnored private var isWriting = false
   @ObservationIgnored private let workspace: FolioWorkspace
   @ObservationIgnored private let editors: PageEditors
-  @ObservationIgnored let writes: VersionWrites
+  @ObservationIgnored private let writes: VersionWrites
 
-  init(page: PageID, services: FolioServices) {
+  init(page: PageID, workspace: FolioWorkspace, editors: PageEditors, fetch: @escaping AttachmentStore.Fetch) {
     self.page = page
-    workspace = services.workspace
-    editors = services.editors
-    let sync = services.sync
-    writes = VersionWrites(services.workspace) { blob in try await AttachmentStore.fetch(blob, through: sync) }
+    self.workspace = workspace
+    self.editors = editors
+    writes = VersionWrites(workspace, fetch: fetch)
   }
 
-  var versions: [VersionSummary] { listing.state.value?.versions ?? [] }
+  convenience init(page: PageID, services: FolioServices) {
+    let sync = services.sync
+    self.init(page: page, workspace: services.workspace, editors: services.editors) { blob in try await AttachmentStore.fetch(blob, through: sync) }
+  }
+
+  var versions: [VersionSummary] { (listing.state.value?.versions ?? []).filter { !removed.contains($0.id) } }
   var record: PageRecord? { listing.state.value?.page }
   var selected: VersionSummary? { selection.flatMap { id in versions.first { $0.id == id } } }
 
@@ -170,6 +176,7 @@ final class HistoryModel {
     isWriting = true
     defer { endWriting() }
     let named = try await writes.name(version, name)
+    if named != version { removed.insert(version) }
     if wasSelected { (selection, expected) = (named, named) }
   }
 
@@ -180,6 +187,7 @@ final class HistoryModel {
     isWriting = true
     defer { endWriting() }
     try await writes.delete([version])
+    removed.insert(version)
     if wasSelected { selection = isWide && !others.isEmpty ? others[min(index, others.count - 1)] : nil }
   }
 
