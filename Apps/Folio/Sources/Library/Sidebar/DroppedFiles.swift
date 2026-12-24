@@ -2,50 +2,74 @@ import FolioCore
 import Foundation
 import UniformTypeIdentifiers
 
-/// Files dropped from outside, for the import sheet.
-@MainActor
-enum DroppedFiles {
+/// Files dropped from outside, for the import sheet. Every load starts with the value, since a provider is good only while the drop is being answered.
+nonisolated struct DroppedFiles {
+  typealias Load = (NSItemProvider, @escaping @Sendable (URL?) -> Void) -> Void
+
+  private struct File {
+    let name: String
+    let arrival: AsyncStream<URL>
+  }
+
+  private let files: [File]
+
+  /// Nil for a drop without a file, as when a page or a block of this app is dragged.
+  init?(_ providers: [NSItemProvider], load: Load = Self.load) {
+    files = providers.filter { !$0.registeredTypeIdentifiers.contains(BlockClipboard.format) }.map { provider in
+      let (arrival, feed) = AsyncStream.makeStream(of: URL.self)
+      load(provider) { url in
+        if let url { feed.yield(url) }
+        feed.finish()
+      }
+      return File(name: provider.suggestedName ?? "", arrival: arrival)
+    }
+    if files.isEmpty { return nil }
+  }
+
+  /// In the order they were dropped. For one that could not be handed over it is an address nothing is at, so that the import names it with the others it cannot read.
+  func urls() async -> [URL] {
+    var urls = [URL]()
+    for file in files {
+      var arrived: URL?
+      for await url in file.arrival { arrived = url }
+      let name = file.name.isEmpty ? String(localized: "Unnamed file", table: "Import") : file.name.replacing("/", with: "-")
+      urls.append(arrived ?? Self.folder().appending(path: name, directoryHint: .notDirectory))
+    }
+    return urls
+  }
+
+  /// One of its own for each file, which `ImportFiles` deletes with it.
+  private static func folder() -> URL { FileManager.default.temporaryDirectory.appending(path: "Dropped/\(UUID().uuidString)", directoryHint: .isDirectory) }
+
   #if os(macOS)
     static let types: [UTType] = [.fileURL]
 
-    static func urls(from providers: [NSItemProvider]) async -> [URL] {
-      var urls = [URL]()
-      for provider in providers {
-        let url: URL? = await withCheckedContinuation { continuation in
-          _ = provider.loadObject(ofClass: URL.self) { @Sendable url, _ in continuation.resume(returning: url) }
-        }
-        if let url, url.isFileURL { urls.append(url) }
-      }
-      return urls
+    private static func load(_ provider: NSItemProvider, _ answer: @escaping @Sendable (URL?) -> Void) {
+      _ = provider.loadObject(ofClass: URL.self) { @Sendable url, _ in answer(url.flatMap { $0.isFileURL ? $0 : nil }) }
     }
   #else
-    /// Another app hands over a file by what is in it, not by its place.
+    /// Another app hands over a file by what is in it, not by its place. A link is no content.
     static let types: [UTType] = [
       UTType(exportedAs: "com.shadow.apps.folio.backup"), UTType(exportedAs: "com.shadow.apps.folio.pages"), .zip, .folder, .html, .commaSeparatedText,
-      .tabSeparatedText, .plainText,
+      .tabSeparatedText, .plainText, .image, .audiovisualContent, .pdf, .archive, .content,
     ]
 
-    static func urls(from providers: [NSItemProvider]) async -> [URL] {
-      var urls = [URL]()
-      for provider in providers {
-        guard let type = types.first(where: { provider.hasItemConformingToTypeIdentifier($0.identifier) }) else { continue }
-        let url: URL? = await withCheckedContinuation { continuation in
-          _ = provider.loadFileRepresentation(for: type, openInPlace: false) { @Sendable file, _, _ in continuation.resume(returning: file.flatMap(kept)) }
-        }
-        if let url { urls.append(url) }
-      }
-      return urls
+    private static func load(_ provider: NSItemProvider, _ answer: @escaping @Sendable (URL?) -> Void) {
+      let offered = provider.registeredTypeIdentifiers.compactMap { UTType($0) }
+      guard let type = types.lazy.compactMap({ wanted in offered.first { $0.conforms(to: wanted) } }).first else { return answer(nil) }
+      _ = provider.loadFileRepresentation(for: type, openInPlace: false) { @Sendable file, _, _ in answer(file.flatMap(kept)) }
     }
 
     /// The file is only lent until the system's callback returns.
-    nonisolated private static func kept(_ file: URL) -> URL? {
-      let folder = FileManager.default.temporaryDirectory.appending(path: "Dropped/\(UUID().uuidString)", directoryHint: .isDirectory)
+    private static func kept(_ file: URL) -> URL? {
+      let folder = folder()
       let copy = folder.appending(path: file.lastPathComponent)
       do {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: file, to: copy)
         return copy
       } catch {
+        try? FileManager.default.removeItem(at: folder)
         return nil
       }
     }

@@ -1911,6 +1911,16 @@
         }
       }
     },
+    "Unnamed file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unnamed file"
+          }
+        }
+      }
+    },
     "Values": {
       "localizations": {
         "en": {
