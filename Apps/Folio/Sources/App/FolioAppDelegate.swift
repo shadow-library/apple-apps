@@ -31,8 +31,8 @@ final class FolioAppDelegate: NSObject {
     return tabs
   }
 
-  /// Runs whenever the open workspace changes: the services first, so that windows show it, then sync. While the workspace is being deleted nothing may bring it back,
-  /// so the deletion asks for this itself once it is over.
+  /// Runs whenever the open workspace changes: the services first, so that windows show it, then sync, and upkeep once that has looked at the storage. While the
+  /// workspace is being deleted nothing may bring it back, so the deletion asks for this itself once it is over.
   func workspaceOpened() async {
     guard !deletion.isRunning else { return }
     guard let workspace = vault.opened else { return await holder.close() }
@@ -40,6 +40,8 @@ final class FolioAppDelegate: NSObject {
     holder.open(workspace)
     await sync.launch(SyncedVault(primary: workspace.store, schemaFloor: FolioSchema.syncFloor), trustedClock: vault.trustedClock)
     if isNew { await OnboardingAnswer.askAgainIfLost(workspace, sync: sync) }
+    // Another workspace may have been opened in its place while this one synced.
+    if let services = holder.services, services.workspace.store === workspace.store { services.upkeep.beginSteps() }
   }
 
   private func openAndSync() async {
@@ -82,6 +84,7 @@ final class FolioAppDelegate: NSObject {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+      Compositions.shared.endAll()
       guard UnsavedWork.shared.hasWork || sync.status != .off else { return .terminateNow }
       Task { @MainActor in
         await UnsavedWork.shared.flushAll(within: Self.quitDeadline)
