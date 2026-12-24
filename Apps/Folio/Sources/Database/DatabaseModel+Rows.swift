@@ -3,17 +3,23 @@ import Foundation
 import ShadowDesignSystem
 import SwiftUI
 
-#if os(macOS)
-  import AppKit
-#else
-  import UIKit
-#endif
-
 /// Where a new row goes and what it must hold there.
-struct NewRowPlace {
+nonisolated struct NewRowPlace: Hashable {
+  /// The view it is added in, whose filter it should pass.
+  var view: ViewID?
   var group: RowGroup.Key?
   var spot = ListSpot<PageID>.last
   var cells: [PropertyID: CellValue] = [:]
+
+  /// Makes the row from a template and puts it where it was asked for.
+  func make(
+    _ template: TemplateID, answers: FormAnswers = FormAnswers(), in database: PageID, _ runner: TemplateRunner, _ writes: DatabaseWrites
+  ) async throws -> PageID {
+    let row = try await runner.create(template, answers: answers, in: .database(database), cells: cells)
+    _ = try await writes.fillRow(row, for: view, group: group)
+    if spot != .last { _ = try await writes.moveRows([row], to: spot, in: database) }
+    return row
+  }
 }
 
 extension DatabaseModel {
@@ -33,7 +39,8 @@ extension DatabaseModel {
 
   /// A template that asks questions opens its form. A default one asks only when it could not do without the answers, so that adding a row stays one click.
   func makeRow(from template: TemplateSummary?, asksFirst: Bool, _ place: NewRowPlace) async throws {
-    let view = view?.id
+    var place = place
+    place.view = view?.id
     let workspace = services.workspace
     let row: PageID
     if let template {
@@ -43,15 +50,13 @@ extension DatabaseModel {
         let context = try await runner.context(in: .database(database))
         let answers = TemplateForm.defaults(of: form, in: context)
         guard !asksFirst, TemplateForm.problems(with: answers, for: form, in: context).isEmpty else {
-          window.navigator.sheet = .templatePicker(.newPage(.database(database)), chosen: template.id)
+          window.navigator.sheet = .templatePicker(.newRow(database, place), chosen: template.id)
           return
         }
       }
-      row = try await runner.create(template.id, in: .database(database), cells: place.cells)
-      _ = try await changes.writes.fillRow(row, for: view, group: place.group)
-      if place.spot != .last { _ = try await changes.writes.moveRows([row], to: place.spot, in: database) }
+      row = try await place.make(template.id, in: database, runner, changes.writes)
     } else {
-      row = try await changes.writes.addRow(to: database, in: view, group: place.group, at: place.spot, cells: place.cells)
+      row = try await changes.writes.addRow(to: database, in: place.view, group: place.group, at: place.spot, cells: place.cells)
     }
     changes.register(RowPatch(added: [row], at: workspace.moment().millis), named: LocalizedStringResource("Add Row", table: "Database"))
     startEditing(added: row, in: place.group)
@@ -78,42 +83,23 @@ extension DatabaseModel {
   /// Puts rows on the clipboard as a table, which a spreadsheet and this app both read.
   func copy(_ rows: [PageID]) {
     guard let snapshot else { return }
-    DatabaseClipboard.set(ClipboardGrid.text(of: snapshot.grid(of: rows, as: ValueText(shown: snapshot.lookup))))
+    DatabaseClipboard.copy(snapshot.cells(of: rows, as: DatabaseClipboard.words(snapshot.lookup)))
     window.say(LocalizedStringResource("\(rows.count) rows copied", table: "Database"), systemImage: "doc.on.doc")
   }
 
   /// Adds rows from a table on the clipboard, or changes the cells from a place on.
   func paste(from place: CellPlace? = nil) {
-    guard let snapshot, let text = DatabaseClipboard.text, !text.isEmpty else { return }
-    let grid = ClipboardGrid.rows(in: text)
-    guard !grid.isEmpty, let target = GridTarget(snapshot, from: place?.row, place?.field ?? snapshot.columns.first?.key ?? .title, in: place?.group) else { return }
+    guard let snapshot, let (cells, locale) = DatabaseClipboard.table,
+      let target = GridTarget(snapshot, from: place?.row, place?.field ?? snapshot.columns.first?.key ?? .title, in: place?.group)
+    else { return }
     window.perform(DatabaseErrors.headline) { [changes, window] in
-      let pasted = try await changes.writes.paste(grid, into: target, locale: .autoupdatingCurrent)
+      let pasted = try await changes.writes.paste(cells, into: target, locale: locale)
       changes.register(pasted.patch, named: LocalizedStringResource("Paste", table: "Database"))
       if !pasted.skipped.isEmpty {
         window.say(
           LocalizedStringResource("\(pasted.skipped.count) values didn’t fit and were left out", table: "Database"), systemImage: "exclamationmark.triangle", intent: .warning)
       }
     }
-  }
-}
-
-enum DatabaseClipboard {
-  static var text: String? {
-    #if os(macOS)
-      NSPasteboard.general.string(forType: .string)
-    #else
-      UIPasteboard.general.string
-    #endif
-  }
-
-  static func set(_ text: String) {
-    #if os(macOS)
-      NSPasteboard.general.clearContents()
-      NSPasteboard.general.setString(text, forType: .string)
-    #else
-      UIPasteboard.general.string = text
-    #endif
   }
 }
 

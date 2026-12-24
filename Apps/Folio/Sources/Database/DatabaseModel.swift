@@ -16,6 +16,8 @@ final class DatabaseModel {
     var search = ""
     /// A filter on trial, on top of the view's own and never stored.
     var quickFilter: FilterNode?
+    /// A field whose values are asked for although the view hides it.
+    var hidden: FieldKey?
     var day: CivilDate
   }
 
@@ -44,9 +46,6 @@ final class DatabaseModel {
   private var observers = 0
   var isObserving: Bool { observers > 0 }
   private var attempt = 0
-
-  /// Formulas left with a mistake in them, to go on with when their editor opens again.
-  @ObservationIgnored var unfinishedFormulas: [PropertyID: String] = [:]
 
   static let inlineRows = 10
 
@@ -113,11 +112,12 @@ final class DatabaseModel {
 
   nonisolated private static func snapshot(of database: PageID, _ query: Query, _ context: DatabaseContext, _ reads: IndexReads) throws -> DatabaseSnapshot? {
     let views = try reads.views(of: database)
+    let more = Set([query.hidden].compactMap(\.self))
     guard let filter = query.quickFilter, var view = views.first(where: { $0.id == query.view }) ?? views.first else {
-      return try DatabaseSnapshot.load(database, view: query.view, search: query.search, context: context, in: reads)
+      return try DatabaseSnapshot.load(database, view: query.view, search: query.search, more: more, context: context, in: reads)
     }
     view.filter = .all([view.filter, filter].compactMap(\.self))
-    return try DatabaseSnapshot.load(database, as: view, search: query.search, context: context, in: reads)
+    return try DatabaseSnapshot.load(database, as: view, search: query.search, more: more, context: context, in: reads)
   }
 
   /// The view as it is stored, without a filter on trial.
@@ -168,6 +168,18 @@ final class DatabaseModel {
     changes.apply(LocalizedStringResource("Move Row", table: "Database")) { writes in try await writes.moveRows(rows, from: source, to: group, in: view, at: spot) }
   }
 
+  /// Rows of different groups, each of which leaves its own.
+  func move(_ rows: [PageID], from sources: [PageID: RowGroup.Key], to group: RowGroup.Key, at spot: ListSpot<PageID>? = nil) {
+    guard let view = view?.id else { return }
+    changes.apply(LocalizedStringResource("Move Row", table: "Database")) { writes in try await writes.moveRows(rows, from: sources, to: group, in: view, at: spot) }
+  }
+
+  /// Past its neighbors in the owner's order. Steps in quick succession add up.
+  func move(_ row: PageID, by step: Int, among siblings: [PageID]) {
+    let database = database
+    changes.apply(LocalizedStringResource("Move Row", table: "Database")) { writes in try await writes.moveRow(row, by: step, among: siblings, in: database) }
+  }
+
   /// In the owner's order, which shows only while the view sorts by nothing.
   func move(_ rows: [PageID], to spot: ListSpot<PageID>) {
     let database = database
@@ -188,11 +200,9 @@ final class DatabaseModel {
 
   func duplicate(_ rows: [PageID]) {
     let workspace = services.workspace
-    window.perform(DatabaseErrors.headline) { [changes] in
-      let suffix = String(localized: " copy", table: "Database")
-      var copies = [PageID]()
-      defer { changes.register(RowPatch(added: copies, at: workspace.moment().millis), named: LocalizedStringResource("Duplicate", table: "Database")) }
-      for row in rows { copies.append(try await PageWrites(workspace).duplicate(row, suffix: suffix)) }
+    window.perform(DatabaseErrors.headline) { [changes, database] in
+      let copies = try await PageWrites(workspace).duplicateRows(rows, of: database, suffix: String(localized: " copy", table: "Database"))
+      changes.register(RowPatch(added: copies, at: workspace.moment().millis), named: LocalizedStringResource("Duplicate", table: "Database"))
     }
   }
 

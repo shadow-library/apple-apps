@@ -580,6 +580,5 @@ struct GroupPage: View {
 }
 
 extension DatabaseSnapshot {
-  /// Groups by title would hold one row each.
-  var groupFields: [DatabaseField] { filterFields.filter { $0.key != .title && $0.shape != .files && $0.shape != .unknown } }
+  var groupFields: [DatabaseField] { filterFields.filter(\.isGroupable) }
 }

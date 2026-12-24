@@ -55,8 +55,6 @@ final class GridState {
   private(set) var focusRequests = 0
   /// A paste that takes a while.
   var isPasting = false
-  /// The text of the last copy made here, which is pasted back as the same values whatever the device's language.
-  @ObservationIgnored var copied: String?
 
   /// Kept until the rows or a fold change, since a table with thousands of rows is drawn again for much less.
   func map(_ snapshot: DatabaseSnapshot, _ folded: Set<RowGroup.Key>) -> GridMap {
@@ -189,13 +187,12 @@ final class GridState {
 
   /// Shows where rows dropped at a point of the viewport would go, and says whether they can.
   func dragRows(at point: CGPoint, _ model: DatabaseModel, _ snapshot: DatabaseSnapshot) -> Bool {
-    guard let (_, source) = LayoutDrag.shared.rows(in: model.database) else { return false }
+    guard let (rows, source) = LayoutDrag.shared.rows(in: model.database) else { return false }
     let actions = LayoutActions(model)
     let place = { [self] () -> GridInsertion? in
       guard let (item, isLowerHalf) = item(at: scroll.content(at: point).y) else { return nil }
       guard let insertion = GridInsertion(on: item, isLowerHalf: isLowerHalf, arranges: actions.canArrange) else { return nil }
-      if insertion.group != source, !snapshot.groups.isEmpty { return actions.canChangeGroup(snapshot) ? insertion : nil }
-      return actions.canArrange ? insertion : nil
+      return actions.canDrop(rows, from: source, to: insertion.group, snapshot) ? insertion : nil
     }
     let update = { @MainActor [self] in
       let new = place()

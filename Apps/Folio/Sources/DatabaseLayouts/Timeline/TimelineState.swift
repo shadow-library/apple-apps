@@ -176,7 +176,7 @@ final class TimelineState {
 
   /// Over the titles rows are put in order; over the days they get another date.
   func drag(at point: CGPoint, _ model: DatabaseModel, _ snapshot: DatabaseSnapshot, _ data: TimelineData) -> Bool {
-    guard let geometry, let (_, source) = LayoutDrag.shared.rows(in: model.database) else { return false }
+    guard let geometry, let (rows, source) = LayoutDrag.shared.rows(in: model.database) else { return false }
     let isOverTitles = scroll.viewport(point).x < geometry.title
     if origin?.drag != LayoutDrag.shared.number { origin = (LayoutDrag.shared.number, isOverTitles ? nil : geometry.date(at: scroll.content(at: point).x)) }
     let actions = LayoutActions(model)
@@ -185,10 +185,7 @@ final class TimelineState {
       let day = isOverTitles || !LayoutActions.canChangeDates(snapshot) ? nil : geometry.date(at: content.x)
       if day != target { target = day }
       var found = isOverTitles ? TimelineInsertion.find(at: content.y, head: head, line: lineHeight, in: data.lines, arranges: actions.canArrange) : nil
-      if let insertion = found?.insertion {
-        let changesGroup = insertion.group != source && !snapshot.groups.isEmpty
-        if !(changesGroup ? actions.canChangeGroup(snapshot) : actions.canArrange) { found = nil }
-      }
+      if let insertion = found?.insertion, !actions.canDrop(rows, from: source, to: insertion.group, snapshot) { found = nil }
       if found?.insertion != insertion?.insertion || found?.y != insertion?.y { insertion = found }
     }
     update()

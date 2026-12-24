@@ -42,25 +42,16 @@ struct RelationCellEditor: View {
     names[page] = label
     let isLinked = linked.contains(page)
     if isLinked { linked.removeAll { $0 == page } } else { linked = cell.field.config.limitsToOne ? [page] : linked + [page] }
-    let (property, key, rows, pages) = (property, cell.field.key, cell.rows, linked)
-    cell.apply { writes in
-      guard rows.count == 1, let row = rows.first else { return try await writes.set(pages.isEmpty ? nil : .relation(pages), of: key, in: rows) }
-      return try await writes.toggleLink(to: page, of: property, in: row)
-    }
+    let (property, rows) = (property, cell.rows)
+    cell.apply { writes in try await writes.setLink(to: page, !isLinked, of: property, in: rows) }
     if cell.field.config.limitsToOne { isShown = false } else { search = "" }
   }
 
   private func make(_ title: String) {
-    let (property, key, rows, pages) = (property, cell.field.key, cell.rows, linked)
-    let limitsToOne = cell.field.config.limitsToOne
+    let (property, rows) = (property, cell.rows)
     search = ""
-    cell.apply { writes in
-      guard let first = rows.first else { return RowPatch() }
-      let made = try await writes.addLinkedRow(titled: title, of: property, in: first)
-      guard rows.count > 1 else { return made.patch }
-      return try await writes.set(.relation(limitsToOne ? [made.row] : pages + [made.row]), of: key, in: rows)
-    }
-    if limitsToOne { isShown = false }
+    cell.apply { writes in try await writes.addLinkedRow(titled: title, of: property, in: rows).patch }
+    if cell.field.config.limitsToOne { isShown = false }
   }
 }
 

@@ -19,9 +19,11 @@ struct TemplateCatalogTests {
     let blocks = TemplateCatalog.sections(for: .blocks(PageID(UUID()), after: nil), own: own, gallery: [])
     #expect(blocks.map(\.kind) == [.blocks, .own])
     #expect(blocks.flatMap(\.entries).map(\.name) == ["Signature", "Plan"])
-    let row = TemplateCatalog.sections(for: .newPage(.database(PageID(UUID()))), own: own, rows: [Self.entry("Bug")], gallery: [])
-    #expect(row.map(\.kind) == [.rows, .own])
-    #expect(row.flatMap(\.entries).map(\.name) == ["Bug", "Plan"])
+    for target in [TemplateTarget.newPage(.database(PageID(UUID()))), .newRow(PageID(UUID()), NewRowPlace())] {
+      let row = TemplateCatalog.sections(for: target, own: own, rows: [Self.entry("Bug")], gallery: [])
+      #expect(row.map(\.kind) == [.rows, .own])
+      #expect(row.flatMap(\.entries).map(\.name) == ["Bug", "Plan"])
+    }
   }
 
   @Test func shouldKeepTheJournalOutOfPages() {

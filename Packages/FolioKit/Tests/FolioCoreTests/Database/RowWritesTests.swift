@@ -135,6 +135,64 @@ struct RowWritesTests {
     #expect(try await tasks.desk.titles(tasks.id) == ["D", "A", "B", "C", "E"])
   }
 
+  @Test func shouldMoveARowOnWithEachStep() async throws {
+    let tasks = try await TaskDatabase.make()
+    let writes = tasks.desk.databases
+    var rows = [PageID]()
+    for title in ["A", "B", "C", "D", "E"] { rows.append(try await tasks.add(title)) }
+    // As they were shown before the first step.
+    let shown = [rows[0], rows[2], rows[3], rows[4]]
+    let patch = try await writes.moveRow(rows[0], by: 1, among: shown, in: tasks.id)
+    #expect(try await tasks.desk.titles(tasks.id) == ["B", "C", "A", "D", "E"], "past the row it is shown with, not only the next one")
+    try await writes.moveRow(rows[0], by: 1, among: shown, in: tasks.id)
+    #expect(try await tasks.desk.titles(tasks.id) == ["B", "C", "D", "A", "E"])
+    try await writes.moveRow(rows[0], by: -1, among: shown, in: tasks.id)
+    #expect(try await tasks.desk.titles(tasks.id) == ["B", "C", "A", "D", "E"])
+    #expect(try await writes.moveRow(rows[4], by: 1, among: shown, in: tasks.id).isEmpty)
+    #expect(!patch.isEmpty)
+  }
+
+  @Test func shouldMoveRowsOfDifferentGroupsTogether() async throws {
+    let tasks = try await TaskDatabase.make()
+    let writes = tasks.desk.databases
+    let (home, work) = (tasks.labelOptions[0], tasks.labelOptions[1])
+    let garden = try await writes.addOption(OptionDraft("Garden"), to: tasks.labels)
+    let rows = [
+      try await tasks.add("One", [tasks.labels: .options([home, garden])]), try await tasks.add("Two", [tasks.labels: .options([work])]),
+      try await tasks.add("Three", [tasks.labels: .options([garden, home])]), try await tasks.add("Four"),
+    ]
+    let view = try await writes.addView("", .board, to: tasks.id)
+    try await writes.setGrouping(GroupingRule(.property(tasks.labels)), of: view)
+    func labels() async throws -> [CellValue?] {
+      var labels = [CellValue?]()
+      for row in rows { labels.append(try await tasks.desk.cell(tasks.labels, in: row)) }
+      return labels
+    }
+    try await writes.moveRows(rows, from: [rows[0]: .option(home), rows[1]: .option(work), rows[2]: .option(garden), rows[3]: .none], to: .option(garden), in: view)
+    #expect(try await labels() == [.options([garden]), .options([garden]), .options([garden, home]), .options([garden])], "the third is in the group already")
+    try await writes.set(.options([home, work]), of: .property(tasks.labels), in: [rows[1]])
+    try await writes.moveRows([rows[0], rows[1]], from: [rows[0]: .option(garden), rows[1]: .option(home)], to: .none, in: view)
+    #expect(try await labels().prefix(2) == [nil, .options([work])], "each row loses the option it is grouped by")
+  }
+
+  @Test func shouldNotGroupByWhatNoRowCanBePutInto() async throws {
+    let tasks = try await TaskDatabase.make()
+    let writes = tasks.desk.databases
+    let view = try await writes.addView("", .table, to: tasks.id)
+    let files = try await writes.addProperty(PropertyDraft("Files", .files), to: tasks.id)
+    for field in [FieldKey.title, .property(files)] {
+      let error = await #expect(throws: FolioError.self) { try await writes.setGrouping(GroupingRule(field), of: view) }
+      #expect(error?.reason == .databaseInvalidValue)
+      #expect(try await tasks.desk.snapshot(tasks.id, view).field(field)?.isGroupable == false)
+    }
+    // A property can become one of files after the view was grouped by it.
+    try await writes.setGrouping(GroupingRule(.property(tasks.notes)), of: view)
+    #expect(try await tasks.desk.snapshot(tasks.id, view).field(.property(tasks.notes))?.isGroupable == true)
+    try await writes.changeType(of: tasks.notes, to: .files)
+    let row = try await writes.addRow(to: tasks.id, title: "New", in: view, group: .text("a.pdf"))
+    #expect(try await tasks.desk.cell(tasks.notes, in: row) == nil)
+  }
+
   @Test func shouldChangeOnlyTheGroupARowIsDraggedFrom() async throws {
     let tasks = try await TaskDatabase.make()
     let writes = tasks.desk.databases
@@ -195,6 +253,50 @@ struct RowWritesTests {
     #expect(try await tasks.desk.titles(tasks.id) == ["Two"])
     let error = await #expect(throws: FolioError.self) { try await writes.trashRows([tasks.id]) }
     #expect(error?.reason == .databaseNotARow)
+  }
+
+  @Test func shouldAddUpStepsInTime() async throws {
+    let tasks = try await TaskDatabase.make()
+    let writes = tasks.desk.databases
+    let end = try await writes.addProperty(PropertyDraft("End", .date), to: tasks.id)
+    let (due, today) = (FieldKey.property(tasks.due), Self.today)
+    let rows = [
+      try await tasks.add("One", [tasks.due: .date(DateValue(today, minute: 540)), end: .day(today.adding(days: 1))]), try await tasks.add("Two", [tasks.due: .day(today)]),
+      try await tasks.add("Three"),
+    ]
+    func days(_ row: PageID) async throws -> [String?] {
+      [try await tasks.desk.cell(tasks.due, in: row), try await tasks.desk.cell(end, in: row)].map { if case .date(let date)? = $0 { date.text } else { nil } }
+    }
+    for _ in 0..<3 { try await writes.shiftRows(rows, by: 1, of: due, endField: .property(end)) }
+    #expect(try await days(rows[0]) == ["2026-03-12T09:00", "2026-03-13"])
+    #expect(try await days(rows[1]) == ["2026-03-12", nil])
+    #expect(try await days(rows[2]) == [nil, nil])
+    for _ in 0..<2 { try await writes.shiftRows([rows[0]], .last, by: 2, of: due, endField: .property(end)) }
+    #expect(try await days(rows[0]) == ["2026-03-12T09:00", "2026-03-17"])
+    try await writes.shiftRows([rows[0]], .first, by: 9, of: due, endField: .property(end))
+    #expect(try await days(rows[0]) == ["2026-03-17T09:00", "2026-03-17"], "never shorter than a day")
+    #expect(try await writes.shiftRows([rows[0]], .last, by: -1, of: due, endField: .property(end)).isEmpty)
+    let patch = try await writes.moveRows([rows[1]: today, rows[2]: today], of: due)
+    #expect(try await [days(rows[1])[0], days(rows[2])[0]] == ["2026-03-09", "2026-03-09"])
+    try await writes.undo(patch)
+    #expect(try await [days(rows[1])[0], days(rows[2])[0]] == ["2026-03-12", nil], "one step takes all of them back")
+  }
+
+  @Test func shouldKeepWhenARowStartsAsItsEndIsPulledToTheFirstDay() async throws {
+    let tasks = try await TaskDatabase.make()
+    let writes = tasks.desk.databases
+    let end = try await writes.addProperty(PropertyDraft("End", .date), to: tasks.id)
+    let (due, today) = (FieldKey.property(tasks.due), Self.today)
+    let row = try await tasks.add("One", [tasks.due: .date(DateValue(today, minute: 600, end: today.adding(days: 2), endMinute: 540))])
+    try await writes.setDays(today...today, of: due, in: row)
+    #expect(try await tasks.desk.cell(tasks.due, in: row) == .date(DateValue(today, minute: 600)))
+    let short = try await tasks.add("Two", [tasks.due: .date(DateValue(today, minute: 600, end: today.adding(days: 2), endMinute: 660))])
+    try await writes.setDays(today...today, of: due, in: short)
+    #expect(try await tasks.desk.cell(tasks.due, in: short) == .date(DateValue(today, minute: 600, end: today, endMinute: 660)))
+    let split = try await tasks.add("Three", [tasks.due: .date(DateValue(today, minute: 600)), end: .date(DateValue(today.adding(days: 2), minute: 540))])
+    try await writes.setDays(today...today, of: due, endField: .property(end), in: split)
+    #expect(try await tasks.desk.cell(tasks.due, in: split) == .date(DateValue(today, minute: 600)))
+    #expect(try await tasks.desk.cell(end, in: split) == .day(today))
   }
 
   @Test func shouldMoveAndStretchARowInTime() async throws {
@@ -364,8 +466,8 @@ struct GridPasteTests {
   @Test func shouldReadQuotedCells() {
     #expect(ClipboardGrid.rows(in: "a\tb\r\nc\t\"two\nlines \"\"quoted\"\"\"\n") == [["a", "b"], ["c", "two\nlines \"quoted\""]])
     #expect(ClipboardGrid.rows(in: "5\" pipe\t\"open\nx") == [["5\" pipe", "\"open"], ["x"]])
-    #expect(ClipboardGrid.rows(in: "").isEmpty && ClipboardGrid.rows(in: "\n\n\t\n").isEmpty)
-    #expect(ClipboardGrid.rows(in: "a\n\nb") == [["a"], [""], ["b"]])
+    #expect(ClipboardGrid.rows(in: "").isEmpty && ClipboardGrid.rows(in: "\n\t\n") == [[""], ["", ""]])
+    #expect(ClipboardGrid.rows(in: "a\n\nb") == [["a"], [""], ["b"]] && ClipboardGrid.rows(in: "a\n\n\n") == [["a"], [""], [""]])
     #expect(ClipboardGrid.rows(in: "\"\"\t\"\"\"\"") == [["", "\""]])
   }
 
@@ -401,6 +503,63 @@ struct GridPasteTests {
     #expect(try await tasks.desk.stored(result.added[0])?.title == "Third", "a row in the trash keeps what it says")
     try await writes.undo(redo)
     #expect(try await tasks.desk.snapshot(tasks.id).rows == after.rows)
+  }
+
+  @Test func shouldEmptyWhatBlankRowsArePastedOver() async throws {
+    let tasks = try await TaskDatabase.make()
+    let writes = tasks.desk.databases
+    for title in ["One", "Two", "Three"] { try await tasks.add(title, [tasks.points: .number(9)]) }
+    let rows = try await tasks.desk.snapshot(tasks.id).rows.map(\.id)
+    let points = FieldKey.property(tasks.points)
+    func shown() async throws -> [ComputedValue] { try await tasks.desk.snapshot(tasks.id).rows.map { $0[points] } }
+    let grid = ClipboardGrid.rows(in: "1\n\n\n")
+    #expect(try await writes.paste(grid, into: GridTarget(tasks.id, rows: Array(rows.prefix(2)), fields: [points]), locale: Self.english).added.isEmpty)
+    #expect(try await shown() == [.number(1), .empty, .number(9)], "blank rows beyond the last one add none")
+    try await writes.paste([[GridCell()]], into: GridTarget(tasks.id, rows: [rows[2]], fields: [points]), locale: Self.english)
+    #expect(try await shown() == [.number(1), .empty, .empty])
+  }
+
+  @Test func shouldPasteTheVeryOptionsPagesAndTagsThatWereCopied() async throws {
+    let tasks = try await TaskDatabase.make()
+    let writes = tasks.desk.databases
+    let people = try await tasks.desk.newDatabase("People")
+    var draft = PropertyDraft("Owner", .relation)
+    draft.config.relatedDatabase = people
+    let owner = try await writes.addProperty(draft, to: tasks.id)
+    let others = try await writes.addProperty(PropertyDraft("Others", .multiSelect), to: tasks.id)
+    let (first, second, unnamed) = (
+      try await writes.addRow(to: people, title: "Ada"), try await writes.addRow(to: people, title: "Ada"), try await writes.addRow(to: people, title: "")
+    )
+    let comma = try await writes.addOption(OptionDraft("Smith, John"), to: tasks.labels)
+    let copied = [
+      try await tasks.add("One", [owner: .relation([second]), tasks.labels: .options([tasks.labelOptions[0], comma])]), try await tasks.add("Two", [owner: .relation([unnamed])]),
+    ]
+    let rows = [try await tasks.add("Three", [owner: .relation([first])]), try await tasks.add("Four", [owner: .relation([first])])]
+    let fields: [FieldKey] = [.property(owner), .property(tasks.labels)]
+    let snapshot = try await tasks.desk.snapshot(tasks.id)
+    let cells = snapshot.cells(of: copied, fields: fields, as: ValueText(snapshot.lookup, form: .data, locale: Self.english))
+    #expect(cells.map { $0.map(\.text) } == [["Ada", "Home, Smith, John"], ["", ""]])
+    #expect(try await writes.paste(cells, into: GridTarget(tasks.id, rows: rows, fields: fields), locale: Self.english).skipped.isEmpty)
+    #expect(try await tasks.desk.cell(owner, in: rows[0]) == .relation([second]))
+    #expect(try await tasks.desk.cell(owner, in: rows[1]) == .relation([unnamed]))
+    #expect(try await tasks.desk.cell(tasks.labels, in: rows[0]) == .options([tasks.labelOptions[0], comma]))
+    try await writes.fill(GridTarget(tasks.id, rows: rows, fields: [.property(others)]), with: cells[0][1], locale: Self.english)
+    let named = try await tasks.desk.optionRecords(of: others)
+    #expect(named.map(\.name) == ["Home", "Smith, John"], "another property gets options of the same names")
+    #expect(try await tasks.desk.cell(others, in: rows[1]) == .options(named.map(\.id)))
+    try await writes.paste([[cells[0][0]]], into: GridTarget(tasks.id, rows: rows, fields: [.property(tasks.notes)]), locale: Self.english)
+    #expect(try await tasks.desk.cell(tasks.notes, in: rows[0]) == .words("Ada"), "where only words fit they are written")
+  }
+
+  @Test func shouldFillMoreCellsThanAPasteMay() async throws {
+    let tasks = try await TaskDatabase.make()
+    let rows = [try await tasks.add("One", [tasks.points: .number(9)]), try await tasks.add("Two", [tasks.points: .number(9)])]
+    try await tasks.desk.workspace.write { _, transaction in try PageRecord.edit(rows[1], in: &transaction) { $0.isLocked = true } }
+    let target = GridTarget(tasks.id, rows: Array(repeating: rows[0], count: GridTarget.maximumCells) + [rows[1]], fields: [.property(tasks.points), .created])
+    let result = try await tasks.desk.databases.fill(target, locale: Self.english)
+    #expect(result.skipped == [GridPaste.Position(row: GridTarget.maximumCells, column: 0)])
+    #expect(try await tasks.desk.cell(tasks.points, in: rows[0]) == nil)
+    #expect(try await tasks.desk.cell(tasks.points, in: rows[1]) == .number(9))
   }
 
   @Test func shouldCopyAndPasteTheSameValues() async throws {

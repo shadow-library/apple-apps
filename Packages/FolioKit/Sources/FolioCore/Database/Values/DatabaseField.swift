@@ -68,7 +68,13 @@ extension RollupFunction {
     case .showAll, .showUnique: .list
     case .countAll, .countValues, .countUnique, .countEmpty, .percentEmpty, .percentFilled, .percentChecked, .sum, .average, .median, .range: .number
     case .earliest, .latest: .date
-    case .minimum, .maximum: field == .date ? .date : .number
+    case .minimum, .maximum:
+      switch field {
+      case .date: .date
+      // Only the values say whether a formula or another rollup gives numbers or dates.
+      case .unknown, .list: .unknown
+      default: .number
+      }
     }
   }
 
@@ -139,6 +145,9 @@ public struct DatabaseField: Sendable, Equatable, Identifiable {
     case .unsupported: false
     }
   }
+
+  /// Whether rows can be grouped by it. Each title and each list of files would be a group of its own, which no other row could be put into.
+  public var isGroupable: Bool { form != .title && ![.files, .unknown].contains(shape) }
 
   public var numberFormat: NumberFormat {
     guard form == .type(.rollup) else { return NumberFormat(config) }

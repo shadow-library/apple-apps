@@ -84,11 +84,11 @@ struct LayoutRowMenu: View {
     return Menu {
       ForEach(snapshot.groups) { target in
         Button {
-          model.move(rows, from: group, to: target.key)
+          actions.drop(rows, from: group, to: target.key, at: nil)
         } label: {
           Text(verbatim: LayoutWords.title(of: target.key, in: snapshot, text))
         }
-        .disabled(target.key == group)
+        .disabled(!actions.canRegroup(rows, from: group, to: target.key, snapshot))
         .accessibilityIdentifier(DatabaseLayoutsAccessibilityID.menuGroup(target.key))
       }
     } label: {
@@ -105,8 +105,10 @@ struct LayoutDateMenu: View {
   let snapshot: DatabaseSnapshot
 
   var body: some View {
-    let dated = snapshot.datedRows().dated.filter { rows.contains($0.id) }
     Menu {
+      // Worked out only when the menu opens, since every row of a layout has one.
+      let chosen = Set(rows)
+      let dated = snapshot.datedRows(snapshot.rows.filter { chosen.contains($0.id) }).dated
       if dated.isEmpty {
         Button {
           LayoutActions(model).move(rows.map { RowMove(row: $0, day: model.today) }, snapshot)
@@ -118,7 +120,7 @@ struct LayoutDateMenu: View {
         ForEach(DateNudge.allCases, id: \.self) { nudge in
           if nudge == .startEarlier || nudge == .removeDate { Divider() }
           Button {
-            nudge.apply(to: dated, model, snapshot)
+            nudge.apply(to: dated.map(\.id), model, snapshot)
           } label: {
             Text(nudge.title)
           }
@@ -148,10 +150,8 @@ extension DateNudge {
     }
   }
 
-  func apply(to rows: [DatedRow], _ model: DatabaseModel, _ snapshot: DatabaseSnapshot) {
+  func apply(to rows: [PageID], _ model: DatabaseModel, _ snapshot: DatabaseSnapshot) {
     let actions = LayoutActions(model)
-    guard self != .removeDate else { return actions.removeDates(of: rows.map(\.id), snapshot) }
-    let changes = rows.compactMap { row in changes(row) ? days(of: row).map { (row: row.id, days: $0) } : nil }
-    if isMove { actions.move(changes.map { RowMove(row: $0.row, day: $0.days.lowerBound) }, snapshot) } else { actions.setDays(changes, snapshot) }
+    if let step { actions.shift(rows, step.part, by: step.days, snapshot) } else { actions.removeDates(of: rows, snapshot) }
   }
 }

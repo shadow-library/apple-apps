@@ -12,28 +12,23 @@ nonisolated enum DateNudge: String, CaseIterable {
   case endLater = "end-later"
   case removeDate = "remove"
 
-  /// The days a row has after the step; nil when it takes the row's date away. A row never gets shorter than a day.
-  func days(of row: DatedRow) -> ClosedRange<CivilDate>? {
+  /// What moves and by how many days; nil takes the date away.
+  var step: (part: DatedRow.Part, days: Int)? {
     switch self {
-    case .dayEarlier: row.first.adding(days: -1)...row.last.adding(days: -1)
-    case .dayLater: row.first.adding(days: 1)...row.last.adding(days: 1)
-    case .weekEarlier: row.first.adding(days: -7)...row.last.adding(days: -7)
-    case .weekLater: row.first.adding(days: 7)...row.last.adding(days: 7)
-    case .startEarlier: row.first.adding(days: -1)...row.last
-    case .startLater: min(row.first.adding(days: 1), row.last)...row.last
-    case .endEarlier: row.first...max(row.last.adding(days: -1), row.first)
-    case .endLater: row.first...row.last.adding(days: 1)
+    case .dayEarlier: (.whole, -1)
+    case .dayLater: (.whole, 1)
+    case .weekEarlier: (.whole, -7)
+    case .weekLater: (.whole, 7)
+    case .startEarlier: (.first, -1)
+    case .startLater: (.first, 1)
+    case .endEarlier: (.last, -1)
+    case .endLater: (.last, 1)
     case .removeDate: nil
     }
   }
 
-  func changes(_ row: DatedRow) -> Bool { days(of: row) != row.first...row.last }
+  /// The days a row has after the step; nil when it takes the row's date away.
+  func days(of row: DatedRow) -> ClosedRange<CivilDate>? { step.map { row.days(moving: $0.part, by: $0.days) } }
 
-  /// Whether the row keeps its length, which a move leaves to the dates it has.
-  var isMove: Bool {
-    switch self {
-    case .dayEarlier, .dayLater, .weekEarlier, .weekLater: true
-    default: false
-    }
-  }
+  func changes(_ row: DatedRow) -> Bool { days(of: row) != row.first...row.last }
 }

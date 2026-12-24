@@ -41,7 +41,13 @@ extension DatabaseWrites {
   /// Puts an option on every row, or takes it off when all of them have it. A select or status holds one, so another one gives way.
   @discardableResult
   public func toggleOption(_ option: OptionID, of property: PropertyID, in rows: [PageID]) async throws(FolioError) -> RowPatch {
-    try await editRows { writer, transaction in try writer.toggleOption(option, of: property, in: rows, &transaction) }.patch
+    try await editRows { writer, transaction in try writer.setOption(option, of: property, in: rows, &transaction) }.patch
+  }
+
+  /// Puts an option on every row, or takes it off all of them, whichever had it before.
+  @discardableResult
+  public func setOption(_ option: OptionID, _ isOn: Bool, of property: PropertyID, in rows: [PageID]) async throws(FolioError) -> RowPatch {
+    try await editRows { writer, transaction in try writer.setOption(option, isOn, of: property, in: rows, &transaction) }.patch
   }
 
   /// Makes an option, or takes the one of that name, and puts it on the rows.
@@ -50,7 +56,7 @@ extension DatabaseWrites {
     let (option, patch) = try await editRows { writer, transaction in
       let (property, options) = try writer.editing.optionProperty(property)
       let option = try options.id(named: draft.name) ?? writer.addOption(draft, to: property, &transaction)
-      try writer.setOption(option, of: property.id, in: rows, &transaction)
+      try writer.setOption(option, true, of: property.id, in: rows, &transaction)
       return option
     }
     return (option, patch)
@@ -59,12 +65,24 @@ extension DatabaseWrites {
   /// Adds a link between two rows or takes it away, from whichever side of a two-way relation.
   @discardableResult
   public func toggleLink(to page: PageID, of property: PropertyID, in row: PageID) async throws(FolioError) -> RowPatch {
-    try await editRows { writer, transaction in try writer.toggleLink(page, of: property, in: row, &transaction) }.patch
+    try await editRows { writer, transaction in try writer.setLink(page, of: property, in: row, &transaction) }.patch
+  }
+
+  /// Adds one link to every row, or takes it from all of them, and leaves their other links as they are.
+  @discardableResult
+  public func setLink(to page: PageID, _ isOn: Bool, of property: PropertyID, in rows: [PageID]) async throws(FolioError) -> RowPatch {
+    try await editRows { writer, transaction in for row in rows { try writer.setLink(page, isOn, of: property, in: row, &transaction) } }.patch
   }
 
   /// Makes a row in the database a relation points to and links it.
   @discardableResult
   public func addLinkedRow(titled title: String, of property: PropertyID, in row: PageID) async throws(FolioError) -> (row: PageID, patch: RowPatch) {
+    try await addLinkedRow(titled: title, of: property, in: [row])
+  }
+
+  /// Makes one row and links it to each of several, beside the links they have.
+  @discardableResult
+  public func addLinkedRow(titled title: String, of property: PropertyID, in rows: [PageID]) async throws(FolioError) -> (row: PageID, patch: RowPatch) {
     let (added, patch) = try await editRows { writer, transaction in
       guard let record = try writer.editing.reads.property(property), record.type == .relation, let related = record.config.relatedDatabase else {
         throw FolioError.absent(property.ref)
@@ -74,10 +92,23 @@ extension DatabaseWrites {
       let added = try writer.addRow(title, at: Rank.between(last, nil) ?? .first, to: related, &transaction)
       let presets = try RowPresets(nil, title: title, shape: writer.shape(of: related), moment: writer.editing.moment, in: writer.editing.reads)
       try writer.apply(presets, to: added, &transaction)
-      try writer.toggleLink(added, of: property, in: row, &transaction)
+      for row in rows { try writer.setLink(added, true, of: property, in: row, &transaction) }
       return added
     }
     return (added, patch)
+  }
+
+  /// Changes the files each row holds, counted from what is in its own cell when it is written.
+  @discardableResult
+  public func editFiles(
+    of property: PropertyID, in rows: [PageID], _ change: @Sendable ([FileReference]) -> [FileReference]
+  ) async throws(FolioError) -> RowPatch {
+    try await editRows { writer, transaction in
+      for row in CellRules.unique(rows) {
+        let held: [FileReference] = if case .files(let files)? = try writer.stored(property, in: row, transaction) { files } else { [] }
+        try writer.set(.files(change(held)), of: .property(property), in: row, &transaction)
+      }
+    }.patch
   }
 
   @discardableResult

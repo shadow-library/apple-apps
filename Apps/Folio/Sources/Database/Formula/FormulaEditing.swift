@@ -30,8 +30,8 @@ final class FormulaEditing {
     checker = FormulaChecker(text, for: property)
     let shown = text.displayed(properties.first { $0.id == property }?.config.formula ?? "")
     original = shown
-    typed = model.unfinishedFormulas[property] ?? shown
-    check = checker.check(model.unfinishedFormulas[property] ?? shown)
+    typed = model.window.unfinishedFormulas[property] ?? shown
+    check = checker.check(model.window.unfinishedFormulas[property] ?? shown)
     selection = TextSelection(insertionPoint: typed.endIndex)
     complete()
   }
@@ -102,10 +102,10 @@ final class FormulaEditing {
 
   /// Saves what can be saved. What has a mistake waits for the next time the editor opens, and the property keeps the formula it had.
   func finish() {
-    model.unfinishedFormulas[property] = nil
+    model.window.unfinishedFormulas[property] = nil
     guard isChanged else { return }
     guard let stored = check.stored else {
-      model.unfinishedFormulas[property] = typed
+      model.window.unfinishedFormulas[property] = typed
       model.window.say(
         LocalizedStringResource("The formula has a mistake. The property keeps the last one that worked.", table: "Database"), systemImage: "exclamationmark.triangle",
         intent: .warning)

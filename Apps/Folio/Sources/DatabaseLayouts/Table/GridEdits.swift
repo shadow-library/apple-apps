@@ -2,12 +2,6 @@ import FolioCore
 import Foundation
 import ShadowDesignSystem
 
-#if os(macOS)
-  import AppKit
-#else
-  import UIKit
-#endif
-
 /// What the keyboard and the menus do to selected cells: copy, paste, clear, switch on and off.
 struct GridEdits {
   let model: DatabaseModel
@@ -34,26 +28,16 @@ struct GridEdits {
     return state.map.rows(in: block)
   }
 
-  /// The selected cells as a spreadsheet takes them.
-  func text() -> String? {
+  /// The selected cells as they are copied.
+  func cells() -> [[GridCell]]? {
     guard let snapshot = model.snapshot, let block = state.block else { return nil }
-    let text = ValueText(snapshot.lookup, form: .data, locale: Self.posix)
+    let words = DatabaseClipboard.words(snapshot.lookup)
     let fields = state.map.fields(in: block).compactMap(snapshot.field)
     let byID = Dictionary(snapshot.rows.map { ($0.id, $0) }) { first, _ in first }
-    let grid = state.map.places[block.rows].compactMap { byID[$0.row] }.map { row in fields.map { $0.key == .title ? row.title : text.string(for: row[$0.key], in: $0) } }
-    return ClipboardGrid.text(of: grid)
+    return state.map.places[block.rows].compactMap { byID[$0.row] }.map { row in fields.map { GridCell($0, of: row, as: words) } }
   }
 
-  func copy() {
-    guard let text = text() else { return }
-    state.copied = text
-    #if os(macOS)
-      NSPasteboard.general.clearContents()
-      NSPasteboard.general.setString(text, forType: .string)
-    #else
-      UIPasteboard.general.string = text
-    #endif
-  }
+  func copy() { if let cells = cells() { DatabaseClipboard.copy(cells) } }
 
   func cut() {
     copy()
@@ -61,27 +45,17 @@ struct GridEdits {
   }
 
   func paste() {
-    #if os(macOS)
-      let text = NSPasteboard.general.string(forType: .string)
-    #else
-      let text = UIPasteboard.general.string
-    #endif
-    if let text { paste(text) }
-  }
-
-  func paste(_ text: String) {
     guard let snapshot = model.snapshot, let block = state.block, let corner = state.map.cell(row: block.rows.lowerBound, column: block.columns.lowerBound) else { return }
-    let grid = ClipboardGrid.rows(in: text)
-    guard let first = grid.first?.first else { return }
-    // What was copied here reads the same everywhere; what comes from elsewhere is written the way the owner writes.
-    let locale = text == state.copied ? Self.posix : .autoupdatingCurrent
-    if grid.count == 1, grid[0].count == 1, !block.isSingle { return fill(block, with: first, locale) }
+    guard let (cells, locale) = DatabaseClipboard.table, let first = cells.first?.first else { return }
+    if cells.count == 1, cells[0].count == 1, !block.isSingle { return fill(block, with: first, locale) }
     guard let target = GridTarget(snapshot, from: corner.row, corner.field, in: corner.group) else { return }
-    write(grid, into: target, locale) { paste in
+    let columns = cells.map(\.count).max() ?? 1
+    write(cells.count * columns) { writes in
+      try await writes.paste(cells, into: target, locale: locale)
+    } done: { paste in
       guard let end = state.map.position(of: corner), paste.added.isEmpty else { return }
-      let columns = grid.map(\.count).max() ?? 1
       let last = state.map.cell(
-        row: min(end.row + grid.count, state.map.places.count) - 1, column: min(end.column + columns, state.map.fields.count) - 1)
+        row: min(end.row + cells.count, state.map.places.count) - 1, column: min(end.column + columns, state.map.fields.count) - 1)
       if let last { state.select(from: corner, to: last) }
     }
   }
@@ -89,23 +63,22 @@ struct GridEdits {
   /// Empties the selected cells. What is worked out stays.
   func clear() {
     guard let block = state.block else { return }
-    fill(block, with: "", Self.posix)
+    fill(block, with: GridCell(), .autoupdatingCurrent)
   }
 
-  private func fill(_ block: GridBlock, with text: String, _ locale: Locale) {
-    let rows = state.map.rows(in: block)
-    let fields = state.map.fields(in: block)
-    let grid = Array(repeating: Array(repeating: text, count: fields.count), count: rows.count)
-    write(grid, into: GridTarget(model.database, rows: rows, fields: fields, in: model.view?.id), locale)
+  private func fill(_ block: GridBlock, with cell: GridCell, _ locale: Locale) {
+    let target = GridTarget(model.database, rows: state.map.rows(in: block), fields: state.map.fields(in: block), in: model.view?.id)
+    write(target.rows.count * target.fields.count) { writes in try await writes.fill(target, with: cell, locale: locale) }
   }
 
-  private func write(_ grid: [[String]], into target: GridTarget, _ locale: Locale, done: @escaping @MainActor (GridPaste) -> Void = { _ in }) {
+  private func write(
+    _ count: Int, _ work: @escaping @MainActor (DatabaseWrites) async throws -> GridPaste, done: @escaping @MainActor (GridPaste) -> Void = { _ in }
+  ) {
     let (changes, window) = (model.changes, model.window)
-    let isLong = grid.count * (grid.first?.count ?? 0) > 400
     window.perform(DatabaseErrors.headline) {
-      if isLong { state.isPasting = true }
+      if count > 400 { state.isPasting = true }
       defer { state.isPasting = false }
-      let paste = try await changes.writes.paste(grid, into: target, locale: locale)
+      let paste = try await work(changes.writes)
       changes.register(paste.patch, named: LocalizedStringResource("Edit Cells", table: "DatabaseLayouts"))
       if !paste.skipped.isEmpty {
         window.say(LocalizedStringResource("\(paste.skipped.count) values didn’t fit their column and were left out.", table: "DatabaseLayouts"), intent: .warning)
@@ -135,6 +108,4 @@ struct GridEdits {
     case .files, .list, .error: return nil
     }
   }
-
-  private static let posix = Locale(identifier: "en_US_POSIX")
 }

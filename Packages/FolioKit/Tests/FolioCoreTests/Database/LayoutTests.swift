@@ -116,6 +116,11 @@ struct LayoutTests {
       view.options.dateField = .property(.new())
     }
     #expect(gone.datedRows().dated.count == 3, "a date property that is gone gives way to the first one, whose values are read then")
+    let reordered = try await tasks.desk.snapshot(tasks.id) { view in
+      view.layout = .known(.calendar)
+      view.columns = [ViewColumn(.title), ViewColumn(.property(end), visible: false), ViewColumn(.property(tasks.due), visible: false)]
+    }
+    #expect(reordered.dateField == .property(tasks.due) && reordered.datedRows().dated.count == 3, "whatever order the view lists them in")
   }
 
   @Test func shouldSayWhatACardShows() async throws {
