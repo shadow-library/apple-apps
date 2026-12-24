@@ -679,6 +679,16 @@
         }
       }
     },
+    "Its files could not be moved, so everything is still here. Restart the app and delete again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its files could not be moved, so everything is still here. Restart the app and delete again."
+          }
+        }
+      }
+    },
     "Its files could not be moved, so everything is still here. Sync is off now. Turn it on again in the settings, or restart the app and delete again.": {
       "localizations": {
         "en": {

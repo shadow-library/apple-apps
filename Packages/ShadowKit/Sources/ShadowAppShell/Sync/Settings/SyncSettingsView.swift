@@ -194,8 +194,7 @@ private struct AttachedSummary: View {
         Text(verbatim: SyncSettingsErrors(app: app).routedMoveText).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
       if model.connect == nil, model.confirmation == nil {
-        HStack(spacing: Spacing.space2) {
-          Spacer(minLength: Spacing.space3)
+        SyncActionRow {
           if phase?.canMove == true, model.sync.canMoveVault {
             Button {
               model.startMove()
@@ -272,8 +271,7 @@ private struct MovingSummary: View {
         SignInAgainButton(model: model, kind: needed.kind)
       }
       if model.confirmation == nil {
-        HStack(spacing: Spacing.space2) {
-          Spacer(minLength: Spacing.space3)
+        SyncActionRow {
           Button(role: .destructive) {
             model.confirm(.abandonMove)
           } label: {

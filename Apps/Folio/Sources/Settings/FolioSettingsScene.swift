@@ -17,6 +17,7 @@ extension SettingsTabs.Tab {
     let holder: FolioServicesHolder
     let sync: SyncRuntimes
     @Bindable var tabs: SettingsTabs
+    let open: () async -> Void
     @AppStorage(OnboardingAnswer.key) private var answer: String?
 
     private var services: FolioServices? {
@@ -51,13 +52,21 @@ extension SettingsTabs.Tab {
         .accessibilityIdentifier(SettingsAccessibilityID.tab(SettingsTabs.Tab.about.id))
       }
       .navigationTitle(Text("Settings", tableName: "Settings"))
+      // The main windows may all be closed, or may never have been open.
+      .task { await open() }
       .onDisappear { tabs.syncKeys = nil }
     }
 
     private func tab(_ tab: SettingsTabs.Tab, _ page: SettingsPage, @ViewBuilder content: @escaping () -> some View) -> some TabContent<SettingsTabs.Tab> {
       Tab(value: tab) {
         Group {
-          if let services { WorkspaceTab(services: services, content: content).id(ObjectIdentifier(services.workspace.store)) } else { NoWorkspace(isSetUp: answer != nil) }
+          if let services {
+            WorkspaceTab(services: services, content: content).id(ObjectIdentifier(services.workspace.store))
+          } else if let failure = vault.failure {
+            VaultFailureView(error: failure) { Task { await open() } }
+          } else {
+            NoWorkspace(isSetUp: answer != nil)
+          }
         }
         .settingsPane()
       } label: {

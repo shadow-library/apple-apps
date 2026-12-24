@@ -135,6 +135,95 @@ struct SyncStorageChooserTests {
     await device.shutDown()
   }
 
+  @Test func shouldNotStayOnThisDeviceBesideAStorageConnectedInAnotherWindow() async throws {
+    let device = try await DriveDevice.launch()
+    let chooser = await Self.chooser(device)
+    chooser.select(.storage(.googleDrive))
+    _ = await chooser.proceed()
+    let connect = try #require(chooser.connect)
+    try await device.connect(.oneDrive, as: "ada") { _ in .create }
+    connect.back()
+    chooser.select(.thisDevice)
+
+    #expect(await chooser.proceed() == nil, "the connected storage is shown before anything is answered")
+
+    #expect(chooser.attached == .oneDrive && chooser.connect == nil)
+    #expect(await chooser.proceed() == .connected(.oneDrive))
+    await device.shutDown()
+  }
+
+  @Test func shouldEndAPassThatAnotherWindowOvertook() async throws {
+    let device = try await DriveDevice.launch()
+    let chooser = await Self.chooser(device)
+    chooser.select(.storage(.s3))
+    _ = await chooser.proceed()
+    #expect(chooser.isConnecting)
+    try await device.connect(.oneDrive, as: "ada") { _ in .create }
+
+    await chooser.refresh()
+
+    #expect(chooser.attached == .oneDrive && !chooser.isConnecting && chooser.canContinue)
+    #expect(try device.isSignedIn(to: .oneDrive))
+    await device.shutDown()
+  }
+
+  @Test func shouldLeadBackFromAStorageThatDoesNotAnswer() async throws {
+    let device = try await DriveDevice.launch()
+    let chooser = await Self.chooser(device)
+    chooser.select(.storage(.oneDrive))
+    _ = await chooser.proceed()
+    let connect = try #require(chooser.connect)
+    device.files.refuse(.answering)
+    let looking = Task { await connect.signIn(through: device.pages.signing(in: "ada")) }
+    try await SyncWorld.until("the drive is looked at") { connect.step == .working(.checking) }
+
+    connect.back()
+    await looking.value
+
+    #expect(connect.step == .choosing && !chooser.isConnecting && chooser.failure == nil && chooser.canContinue)
+    device.files.refuse(.nothing)
+    chooser.select(.storage(.googleDrive))
+    _ = await chooser.proceed()
+    await connect.signIn(through: device.pages.signing(in: "ada"))
+    await connect.attach(.create)
+    #expect(await chooser.finish() == .connected(.googleDrive))
+    #expect(try !device.isSignedIn(to: .oneDrive))
+    await device.shutDown()
+  }
+
+  @Test func shouldLetTheOwnerUseAnotherStorageThanTheConnectedOne() async throws {
+    let device = try await DriveDevice.launch()
+    try await device.connect(.oneDrive, as: "ada") { _ in .create }
+    let chooser = await Self.chooser(device)
+    #expect(chooser.canDisconnect)
+    chooser.isAskingToDisconnect = true
+
+    await chooser.disconnect()
+
+    #expect(chooser.attached == nil && !chooser.isAskingToDisconnect && chooser.failure == nil && chooser.selection == nil)
+    #expect(try device.settings.location() == .turnedOff(.disconnected))
+    #expect(try !device.isSignedIn(to: .oneDrive))
+    chooser.select(.storage(.googleDrive))
+    _ = await chooser.proceed()
+    let connect = try #require(chooser.connect)
+    await connect.signIn(through: device.pages.signing(in: "ada"))
+    await connect.attach(.create)
+    #expect(await chooser.finish() == .connected(.googleDrive))
+    await device.shutDown()
+  }
+
+  @Test func shouldShowTheConnectedStorageWhileSyncIsStillOpening() async throws {
+    let device = try await DriveDevice.launch()
+    try await device.connect(.oneDrive, as: "ada") { _ in .create }
+    let opening = SyncStorageChooserModel(sync: SyncRuntimes(identity: .fixture, factory: { _, _ in nil }, wiring: device.world.wiring))
+    opening.select(.thisDevice)
+
+    #expect(await opening.proceed() == nil)
+
+    #expect(opening.readiness == .starting && opening.attached == .oneDrive && !opening.canDisconnect)
+    await device.shutDown()
+  }
+
   @Test func shouldTurnSyncOffToStayOnThisDeviceWhereICloudAttachesOnItsOwn() async throws {
     let clients = CloudKitClients()
     clients.zone.signOut()

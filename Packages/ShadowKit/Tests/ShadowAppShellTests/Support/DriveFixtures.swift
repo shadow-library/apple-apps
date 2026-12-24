@@ -48,6 +48,8 @@ nonisolated final class DriveFiles: Sendable {
     case everything
     /// So a move stops after its copy, when it reads that back.
     case readingChanges
+    /// Nothing comes back, as on a connection that loses what is sent, until whoever asked gives up.
+    case answering
   }
 
   private let root = FileManager.default.temporaryDirectory.appending(path: "ShadowAppShellDrives-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -86,29 +88,30 @@ nonisolated private struct DriveProvider: StorageProvider {
   var capabilities: StorageCapabilities { inner.capabilities }
 
   func list(prefix: String, after cursor: ListCursor?) async throws(StorageError) -> ListPage {
-    try admit()
+    try await admit()
     return try await inner.list(prefix: prefix, after: cursor)
   }
 
   func get(_ key: ObjectKey) async throws(StorageError) -> Data {
     if refusal() == .readingChanges, key.hasPrefix(VaultPath.replicasPrefix) { throw .unauthenticated }
-    try admit()
+    try await admit()
     return try await inner.get(key)
   }
 
   func put(_ key: ObjectKey, data: Data, condition: PutCondition) async throws(StorageError) -> PutReceipt {
-    try admit()
+    try await admit()
     return try await inner.put(key, data: data, condition: condition)
   }
 
   func delete(_ keys: [ObjectKey]) async throws(StorageError) {
-    try admit()
+    try await admit()
     try await inner.delete(keys)
   }
 
   func changeNotices() -> AsyncStream<Void> { inner.changeNotices() }
 
-  private func admit() throws(StorageError) {
+  private func admit() async throws(StorageError) {
+    if refusal() == .answering, (try? await Task.sleep(for: .seconds(600))) == nil { throw .unavailable("cancelled") }
     if refusal() == .everything { throw .unauthenticated }
   }
 }

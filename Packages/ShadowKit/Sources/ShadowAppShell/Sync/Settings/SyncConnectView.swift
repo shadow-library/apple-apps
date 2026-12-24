@@ -54,31 +54,48 @@ struct SyncConnectView: View {
 
   @ViewBuilder
   private var footer: some View {
-    HStack(spacing: Spacing.space2) {
-      if model.purpose == .move || model.purpose == .connect, model.step.goesBack {
-        Button {
-          model.back()
-        } label: {
-          Text("Back", tableName: "SyncSettings", bundle: .module)
-        }
-        .buttonStyle(.shadowBordered)
-        .shellID(.syncConnectBack)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.space2) {
+        back
+        Spacer(minLength: Spacing.space3)
+        end
       }
-      Spacer(minLength: Spacing.space3)
-      if model.step.isFinished {
-        Button(action: close) {
-          Text("Done", tableName: "SyncSettings", bundle: .module)
-        }
-        .buttonStyle(.shadowFilled)
-        .shellID(.syncConnectDone)
-      } else {
-        Button(action: close) {
-          Text("Cancel", tableName: "SyncSettings", bundle: .module)
-        }
-        .buttonStyle(.shadowBordered)
-        .disabled(model.isWorking)
-        .shellID(.syncConnectCancel)
+      VStack(alignment: .trailing, spacing: Spacing.space2) {
+        back
+        end
       }
+      .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+  }
+
+  @ViewBuilder
+  private var back: some View {
+    if model.purpose == .move || model.purpose == .connect, model.step.goesBack {
+      Button {
+        model.back()
+      } label: {
+        Text("Back", tableName: "SyncSettings", bundle: .module)
+      }
+      .buttonStyle(.shadowBordered)
+      .shellID(.syncConnectBack)
+    }
+  }
+
+  @ViewBuilder
+  private var end: some View {
+    if model.step.isFinished {
+      Button(action: close) {
+        Text("Done", tableName: "SyncSettings", bundle: .module)
+      }
+      .buttonStyle(.shadowFilled)
+      .shellID(.syncConnectDone)
+    } else {
+      Button(action: close) {
+        Text("Cancel", tableName: "SyncSettings", bundle: .module)
+      }
+      .buttonStyle(.shadowBordered)
+      .disabled(model.isWorking)
+      .shellID(.syncConnectCancel)
     }
   }
 }

@@ -56,7 +56,7 @@ struct FolioApp: App {
 
     #if os(macOS)
       Settings {
-        FolioSettingsScene(vault: delegate.vault, holder: delegate.holder, sync: delegate.sync, tabs: delegate.settingsTabs)
+        FolioSettingsScene(vault: delegate.vault, holder: delegate.holder, sync: delegate.sync, tabs: delegate.settingsTabs) { await delegate.openAndSync() }
           .environment(delegate.settingsTabs)
           .environment(delegate.sync)
           .environment(delegate.deletion)

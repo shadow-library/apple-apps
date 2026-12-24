@@ -23,6 +23,8 @@ public struct SyncStorageChooser: View {
       if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.syncChooserFailure.id) }
       if let kind = model.attached {
         AlreadySyncing(kind: kind)
+        if model.isAskingToDisconnect { DisconnectQuestion(model: model, kind: kind) }
+        if model.isDisconnecting { WorkingRow(text: Text("Turning sync off once the sync in progress ends…", tableName: "SyncSettings", bundle: .module)) }
       } else if let connect = model.connect, model.isConnecting {
         SyncConnectStep(model: connect).shadowCard()
       } else {
@@ -105,7 +107,7 @@ public struct SyncStorageChooser: View {
   private var actions: some View {
     if let connect = model.connect, model.isConnecting, model.attached == nil {
       SyncActionRow {
-        if connect.step.goesBack {
+        if connect.step.goesBack || connect.step == .working(.checking) {
           Button {
             connect.back()
           } label: {
@@ -117,7 +119,19 @@ public struct SyncStorageChooser: View {
         if connect.step.isFinished { continueButton { await model.finish() } }
       }
     } else {
-      SyncActionRow { continueButton { await model.proceed() }.disabled(!model.canContinue) }
+      SyncActionRow {
+        if model.attached != nil, !model.isAskingToDisconnect {
+          Button {
+            model.isAskingToDisconnect = true
+          } label: {
+            Text("Use Another Storage…", tableName: "SyncSettings", bundle: .module)
+          }
+          .buttonStyle(.shadowBordered)
+          .disabled(!model.canDisconnect)
+          .shellID(.syncChooserChange)
+        }
+        continueButton { await model.proceed() }.disabled(!model.canContinue)
+      }
     }
   }
 
@@ -196,6 +210,34 @@ private struct AlreadySyncing: View {
       Text("Your \(app.vaultNoun) already syncs with \(SyncProviderOption.name(of: kind)).", tableName: "SyncSettings", bundle: .module), intent: .success,
       systemImage: "checkmark.circle", identifier: ShellAccessibilityID.syncChooserConnected.id
     ) { EmptyView() }
+  }
+}
+
+private struct DisconnectQuestion: View {
+  @Environment(\.appIdentity) private var app
+  let model: SyncStorageChooserModel
+  let kind: SyncProviderKind
+
+  var body: some View {
+    ShadowCallout(
+      Text("Stop syncing with \(SyncProviderOption.name(of: kind))?", tableName: "SyncSettings", bundle: .module),
+      message: Text(
+        "Nothing is deleted: your \(app.vaultNoun) stays on this device, and what \(SyncProviderOption.name(of: kind)) holds already stays there. Then choose again where to keep it.",
+        tableName: "SyncSettings", bundle: .module), intent: .warning, systemImage: "questionmark.circle", identifier: ShellAccessibilityID.syncChooserChangeNotice.id
+    ) {
+      Button {
+        model.isAskingToDisconnect = false
+      } label: {
+        Text("Cancel", tableName: "SyncSettings", bundle: .module)
+      }
+      .shellID(.syncChooserChangeCancel)
+      Button(role: .destructive) {
+        Task { await model.disconnect() }
+      } label: {
+        Text("Disconnect", tableName: "SyncSettings", bundle: .module)
+      }
+      .shellID(.syncChooserChangeConfirm)
+    }
   }
 }
 

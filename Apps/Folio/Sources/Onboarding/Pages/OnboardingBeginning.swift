@@ -57,12 +57,15 @@ struct OnboardingBeginning: View {
       window.failure = $0
     }
     .restoresBackup($backup) { Task { await model.restored() } }
-    // An import that has ended, and pages a storage brings, are found here; a sheet that is still open is never taken away.
-    .task(id: Watched(pages: services.library.tree?.count ?? 0, isCovered: window.navigator.sheet != nil || backup != nil || isPickingBackup)) {
-      guard window.navigator.sheet == nil, backup == nil, !isPickingBackup, services.library.tree?.isEmpty == false else { return }
-      await model.pagesMayHaveCome()
+    .onChange(of: isCovered, initial: true) { _, isCovered in model.cover(window, isCovered) }
+    .onDisappear { model.cover(window, false) }
+    // An import that has ended, and pages a storage brings, are found here; a sheet that is still open, in whichever window, is never taken away.
+    .task(id: Watched(pages: services.library.tree?.count ?? 0, isCovered: model.isCovered)) {
+      if services.library.tree?.isEmpty == false { await model.pagesMayHaveCome() }
     }
   }
+
+  private var isCovered: Bool { window.navigator.sheet != nil || backup != nil || isPickingBackup }
 
   private struct Watched: Hashable {
     let pages: Int

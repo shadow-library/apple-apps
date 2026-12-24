@@ -98,11 +98,24 @@ struct WorkspaceDeletionTests {
     let deletion = world.deletion { _ in throw CocoaError(.fileWriteNoPermission) }
     try await deletion.delete()
 
-    #expect(deletion.notice == .kept)
+    #expect(deletion.notice == .kept(wasSyncing: false))
     let reopened = try #require(world.vault.opened)
     #expect(try await WorkspaceWorld.pages(reopened) == ["Diary"])
     #expect(world.defaults.string(forKey: OnboardingAnswer.key) == "synced")
     await world.end()
+  }
+
+  @Test("should say that sync is off only when it was on")
+  func shouldSayWhatBecameOfSync() async throws {
+    for connects in [false, true] {
+      let world = try WorkspaceWorld()
+      try await world.open()
+      if connects { try await world.attach() }
+      let deletion = world.deletion { _ in throw CocoaError(.fileWriteNoPermission) }
+      try await deletion.delete()
+      #expect(deletion.notice == .kept(wasSyncing: connects))
+      await world.end()
+    }
   }
 
   @Test("should delete once when it is asked twice at the same time")
@@ -145,6 +158,26 @@ struct WorkspaceDeletionTests {
     try await LibraryBench.until { !FileManager.default.fileExists(atPath: left.path(percentEncoded: false)) }
     #expect(FileManager.default.fileExists(atPath: location.databaseURL.path(percentEncoded: false)))
     try new.store.close()
+    await world.end()
+  }
+
+  @Test("should not leave the backups of a deleted workspace beside the one that follows")
+  func shouldEndADeletionStoppedBeforeTheBackups() async throws {
+    let world = try WorkspaceWorld(syncs: false)
+    let workspace = try await world.open()
+    await world.holder.close()
+    try workspace.store.close()
+    let folders = WorkspaceFolders(world.location)
+    try folders.setAside()
+    // The app stopped before they were set aside too, or one was still being written.
+    let backups = world.location.directory.appending(path: "Default.backups", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: backups, withIntermediateDirectories: true)
+    try Data("Diary".utf8).write(to: backups.appending(path: "Monday.shadowfolio"))
+
+    WorkspaceDeletion.endInterrupted(at: .vault(world.location), defaults: world.defaults)
+    #expect(!FileManager.default.fileExists(atPath: backups.path(percentEncoded: false)))
+    let kept = { try FileManager.default.contentsOfDirectory(atPath: world.location.directory.path(percentEncoded: false)) }
+    try await LibraryBench.until { (try? kept())?.isEmpty == true }
     await world.end()
   }
 

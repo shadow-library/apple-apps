@@ -37,7 +37,9 @@ extension WorkspaceDeletion.Notice {
     case .deleted: Text("Nothing of it is left on this device. You can begin again now.", tableName: "Settings")
     case .leftovers:
       Text("You can begin again now. Some of its files could not be removed yet, and go when you next open Shadow Folio.", tableName: "Settings")
-    case .kept:
+    case .kept(wasSyncing: false):
+      Text("Its files could not be moved, so everything is still here. Restart the app and delete again.", tableName: "Settings")
+    case .kept(wasSyncing: true):
       Text(
         "Its files could not be moved, so everything is still here. Sync is off now. Turn it on again in the settings, or restart the app and delete again.", tableName: "Settings")
     }

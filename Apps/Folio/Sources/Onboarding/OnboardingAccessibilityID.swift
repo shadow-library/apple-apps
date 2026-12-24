@@ -15,6 +15,7 @@ nonisolated enum OnboardingAccessibilityID {
   static let arrivalFailure = "folio.onboarding.arrival.failure"
   static let arrivalTryAgain = "folio.onboarding.arrival.try-again"
   static let arrivalOpenNow = "folio.onboarding.arrival.open-now"
+  static let arrivalBack = "folio.onboarding.arrival.back"
   static let beginningTitle = "folio.onboarding.beginning.title"
   static let beginningStarter = "folio.onboarding.beginning.starter"
   static let beginningEmpty = "folio.onboarding.beginning.empty"
@@ -28,7 +29,7 @@ nonisolated enum OnboardingAccessibilityID {
 
   static let fixed: [String] = [
     welcomeTitle, welcomeStart, storageOtherDevice, storageFailure, storageTryAgain, arrivalLooking, arrivalNeedsKey, arrivalStuck, arrivalPages, arrivalKeys, arrivalSettings,
-    arrivalFailure, arrivalTryAgain, arrivalOpenNow, beginningTitle, beginningStarter, beginningEmpty, beginningImport, beginningRestore, beginningFailure, beginningBack,
-    phraseTitle, phraseSetUp, phraseNotNow,
+    arrivalFailure, arrivalTryAgain, arrivalOpenNow, arrivalBack, beginningTitle, beginningStarter, beginningEmpty, beginningImport, beginningRestore, beginningFailure,
+    beginningBack, phraseTitle, phraseSetUp, phraseNotNow,
   ]
 }
