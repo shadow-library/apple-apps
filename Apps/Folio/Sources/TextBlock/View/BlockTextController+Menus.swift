@@ -107,13 +107,13 @@ extension BlockTextController {
     case .ask(.mentionDate):
       if !range.isEmpty { replace(range, with: .empty) }
       dialog = .date(DateDraft(range: range.lowerBound..<range.lowerBound, value: DateValue(today)))
-    default: emit(.slash(command.id, trigger: range))
+    default: move(.slash(command.id, trigger: range))
     }
   }
 
   func mention(_ target: InlineTarget, label: String, over range: Range<Int>) {
     if selection != range, TypingTrigger.before(selection.lowerBound, in: text, kinds)?.range != range { select(range) }
-    emit(.mention(target, label: label, trigger: range))
+    move(.mention(target, label: label, trigger: range))
   }
 
   private func createPage(_ title: String, over range: Range<Int>) {

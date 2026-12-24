@@ -30,7 +30,7 @@ final class BlockSurface {
   @ObservationIgnored var cursor: BlockCursor?
   /// The lines on screen, which is how far Page Up and Page Down go.
   @ObservationIgnored var shown: Set<BlockID> = []
-  @ObservationIgnored private(set) var window: FolioWindowModel?
+  @ObservationIgnored var window: FolioWindowModel?
   @ObservationIgnored private(set) var services: FolioServices?
   @ObservationIgnored private(set) var openURL: OpenURLAction?
   @ObservationIgnored private(set) var openWindow: OpenWindowAction?
@@ -159,9 +159,14 @@ struct BlockContext {
     }
   }
 
+  /// Follows a link. A place on this page is gone to right here, since the page can be part of another screen, such as a template's.
+  func open(_ target: InlineTarget) {
+    if case .block(model.page, let block) = target { surface.window?.navigator.point(to: block, on: model.page) } else { surface.open(target) }
+  }
+
   func handle(_ event: BlockTextEvent, at place: TextPlace) {
     switch event {
-    case .open(let target): surface.open(target)
+    case .open(let target): open(target)
     case .paste(.blocks(let branches), _) where takesDrag(branches, at: place): break
     default: model.handle(event, at: place, in: view)
     }

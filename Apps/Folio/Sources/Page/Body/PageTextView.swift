@@ -66,14 +66,20 @@ private struct PageScroller: View {
   let editor: PageEditorModel
   let proxy: ScrollViewProxy
 
+  /// What was selected in this window last. The editor's own selection was another window's when that one was in front.
+  @State private var followed = EditorSelection.none
+
   var body: some View {
     Color.clear
       .accessibilityHidden(true)
       .onChange(of: editor.phase, initial: true) { _, phase in if phase == .ready { arrive() } }
       .onChange(of: model.navigator.focus) { if let line = model.takeFocus() { scroll(to: line, Self.nearTop) } }
-      .onChange(of: editor.selection) { old, new in
+      .onChange(of: editor.selection) { _, new in
         model.commands.refresh(from: editor)
-        guard editor.activeView == model.view, let block = CaretFollower.block(from: old, to: new), let line = editor.line(of: block) else { return }
+        guard editor.activeView == model.view else { return }
+        let old = followed
+        followed = new
+        guard let block = CaretFollower.block(from: old, to: new), let line = editor.line(of: block) else { return }
         switch new {
         // Columns and tables are one line, perhaps a high one, and what is chosen in one of them is in sight already.
         case .blocks: if line == block || !model.isShown(line) { scroll(to: line, nil) }

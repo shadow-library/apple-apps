@@ -203,6 +203,21 @@ public struct BlockTree: Sendable {
     self.attributeVersions = attributeVersions
   }
 
+  /// Counts the texts of a block as read the way another tree has them.
+  mutating func takeVersions(of id: BlockID, from other: BlockTree) {
+    versions[id] = other.versions[id]
+    attributeVersions[id] = other.attributeVersions[id]
+  }
+
+  /// Counts a text as never read, so that writing over it keeps what is stored.
+  mutating func forgetVersion(of place: TextPlace) {
+    switch place {
+    case .text(let id): versions[id] = TextVersion()
+    case .caption(let id): attributeVersions[id, default: AttributeVersions()][.caption] = TextVersion()
+    case .cell(let id, let column): attributeVersions[id, default: AttributeVersions()][.cell(column: column)] = TextVersion()
+    }
+  }
+
   /// Counts what a save wrote as seen.
   mutating func take(_ receipt: CommitReceipt) {
     versions.merge(receipt.versions) { $1 }

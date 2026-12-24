@@ -108,6 +108,47 @@ struct AttachmentIntakeTests {
     #expect(names(bench) == ["Two", "A.png"])
   }
 
+  @Test func shouldLeaveTheCaretWithWhoeverTypesOn() async throws {
+    let bench = try await EditorBench([one, two])
+    try await bench.open()
+    bench.model.handle(.focused, at: .text(one.id), in: bench.view)
+    bench.model.handle(.selected(3..<3), at: .text(one.id), in: bench.view)
+    let intake = intake()
+    intake.take(files("A.png"), into: bench.model, at: .after(one.id))
+    bench.type("One mo", in: one.id)
+    try await bench.until { intake.progress == nil }
+    #expect(names(bench) == ["One mo", "A.png", "Two"])
+    #expect(bench.model.selection == .caret(one.id, 6))
+    #expect(bench.model.rows.allSatisfy { bench.model.block($0.id)?.caret == nil })
+  }
+
+  @Test func shouldTakeTheCaretAfterThePictureWhenTheOwnerWaited() async throws {
+    let bench = try await EditorBench([one, two])
+    try await bench.open()
+    bench.model.handle(.focused, at: .text(one.id), in: bench.view)
+    bench.model.handle(.selected(3..<3), at: .text(one.id), in: bench.view)
+    let intake = intake()
+    intake.take(files("A.png"), into: bench.model, at: .after(one.id))
+    try await bench.until { intake.progress == nil }
+    #expect(bench.model.selection == .caret(two.id, 0))
+  }
+
+  @Test func shouldKeepWordsThatAreComposedInTheLineAPictureWasChosenFor() async throws {
+    let blank = Block(.paragraph)
+    let bench = try await EditorBench([blank])
+    try await bench.open()
+    let text = TextBench(isFocused: false)
+    text.page = { event, _ in bench.model.handle(event, at: .text(blank.id), in: bench.view) }
+    text.surface.takeKeyboard()
+    let intake = intake()
+    intake.take(files("A.png"), into: bench.model, at: .after(blank.id))
+    text.surface.isComposing = true
+    text.surface.enter("ni", over: 0..<0)
+    try await bench.until { intake.progress == nil }
+    #expect(names(bench) == ["ni", "A.png", ""])
+    #expect(bench.model.selection == .caret(blank.id, 2) && bench.model.block(blank.id)?.caret == nil)
+  }
+
   @Test func shouldNotTakeFilesIntoAPageThatIsNotOpen() async throws {
     let bench = try await EditorBench([one])
     let intake = intake()

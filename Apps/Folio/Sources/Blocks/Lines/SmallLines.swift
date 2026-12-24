@@ -158,7 +158,7 @@ struct ContentsLine: View {
 
   private func entry(_ entry: PageOutline.Entry) -> some View {
     Button {
-      context.surface.window?.navigator.push(.page(context.model.page), focus: entry.id)
+      context.open(.block(context.model.page, entry.id))
     } label: {
       OutlineLabel(entry: entry)
     }
