@@ -825,6 +825,16 @@
         }
       }
     },
+    "Include a table of contents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include a table of contents"
+          }
+        }
+      }
+    },
     "Include attachments": {
       "localizations": {
         "en": {
@@ -1593,16 +1603,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Synced blocks are copies of what they show. Changing one no longer changes the others."
-          }
-        }
-      }
-    },
-    "Table of contents": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Table of contents"
           }
         }
       }

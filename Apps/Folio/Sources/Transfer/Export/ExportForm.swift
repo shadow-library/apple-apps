@@ -96,7 +96,7 @@ private struct ExportOptionsSection: View {
         subpages
         attachments(Text("Include pictures", tableName: "Transfer"))
         properties
-        Toggle(isOn: $model.choices.hasContents) { Text("Table of contents", tableName: "Transfer") }.accessibilityIdentifier(TransferAccessibilityID.exportContents)
+        Toggle(isOn: $model.choices.hasContents) { Text("Include a table of contents", tableName: "Transfer") }.accessibilityIdentifier(TransferAccessibilityID.exportContents)
         if let rows = model.overview?.counts.rows, rows > ExportOptions().rowLimit {
           Toggle(isOn: $model.choices.hasEveryRow) {
             Text("Every row of long databases", tableName: "Transfer")
