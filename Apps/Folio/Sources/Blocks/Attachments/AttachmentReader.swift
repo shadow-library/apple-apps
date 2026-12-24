@@ -9,7 +9,7 @@ nonisolated enum AttachmentReader {
   static let limit = 64 * 1024 * 1024
 
   @concurrent
-  static func read(_ source: AttachmentSource, _ keep: @Sendable (AttachmentDraft) async throws -> FileReference) async throws -> FileReference {
+  static func read(_ source: IncomingFile, _ keep: @Sendable (AttachmentDraft) async throws -> FileReference) async throws -> FileReference {
     switch source {
     case .file(let url):
       let scoped = url.startAccessingSecurityScopedResource()

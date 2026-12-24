@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// What a page takes: blocks of this app, files and pictures, and words and addresses from other apps.
-enum BlockDropTypes {
+nonisolated enum BlockDropTypes {
   static let blocks = UTType(exportedAs: BlockClipboard.format, conformingTo: .data)
   static let files: [UTType] = [.fileURL, .image, .movie, .audio, .pdf, .archive, .data]
   static let words: [UTType] = [.html, .url, .utf8PlainText, .plainText]
@@ -103,7 +103,7 @@ enum BlockDropping {
       context.model.intake.take(files, into: context.model, at: .drop(target))
       return true
     }
-    let words = providers.map(ProvidedWords.init)
+    let words = providers.map { ProvidedWords($0) }
     guard !words.isEmpty else { return false }
     context.surface.window?.perform { [model = context.model] in
       var branches = [BlockBranch]()
@@ -113,14 +113,5 @@ enum BlockDropping {
       model.drop(branches, at: target)
     }
     return true
-  }
-}
-
-extension PageEditorModel {
-  /// Blocks that come from elsewhere, after a while: their target can be gone by then.
-  func drop(_ branches: [BlockBranch], at target: DropTarget) {
-    guard !branches.isEmpty else { return }
-    if editor.tree.contains(target.block), perform({ $0.drop(branches, on: target) }) { return }
-    perform { $0.insert(branches, at: BlockPosition(index: $0.tree.roots.count)) }
   }
 }

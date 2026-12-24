@@ -9,6 +9,8 @@ struct BlockDrag: Identifiable {
   let model: PageEditorModel
   /// The outermost of the dragged blocks, in reading order.
   let ids: [BlockID]
+  /// The handle it started at. The page can scroll it away meanwhile, and it is the one who learns that the drag is over.
+  let handle: AnyObject?
 }
 
 @MainActor
@@ -21,8 +23,8 @@ final class BlockDrags {
 
   private(set) var current: BlockDrag?
 
-  func begin(_ ids: [BlockID], of model: PageEditorModel) -> BlockDrag {
-    let drag = BlockDrag(model: model, ids: ids)
+  func begin(_ ids: [BlockID], of model: PageEditorModel, from handle: AnyObject? = nil) -> BlockDrag {
+    let drag = BlockDrag(model: model, ids: ids, handle: handle)
     current = drag
     return drag
   }
@@ -65,5 +67,12 @@ extension PageEditorModel {
       source.perform { $0.delete(drag.ids) }
     }
     return true
+  }
+
+  /// Blocks that come from elsewhere, after a while: their target can be gone by then.
+  func drop(_ branches: [BlockBranch], at target: DropTarget) {
+    guard !branches.isEmpty else { return }
+    if editor.tree.contains(target.block), perform({ $0.drop(branches, on: target) }) { return }
+    perform { $0.insert(branches, at: BlockPosition(index: $0.tree.roots.count)) }
   }
 }

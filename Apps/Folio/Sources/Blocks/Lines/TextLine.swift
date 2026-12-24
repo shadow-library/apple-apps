@@ -145,59 +145,63 @@ struct LineMarker: View {
       .accessibilityHidden(true)
   }
 
+  @ViewBuilder
   private var box: some View {
-    Button {
-      actions?.check?()
-    } label: {
-      Image(systemName: block.isChecked ? "checkmark.square.fill" : "square")
-        .font(.system(size: size * 1.06))
-        .foregroundStyle(block.isChecked ? AnyShapeStyle(ShadowColor.accent) : AnyShapeStyle(ShadowColor.borderControl))
-        .frame(width: BlockMeasure.indent, height: line, alignment: .leading)
-        .contentShape(Rectangle().inset(by: isTouch ? -10 : -2))
+    let state = block.isChecked ? Text("Checked", tableName: "Blocks") : Text("Not checked", tableName: "Blocks")
+    let mark = Image(systemName: block.isChecked ? "checkmark.square.fill" : "square")
+      .font(.system(size: size * 1.06))
+      .foregroundStyle(block.isChecked ? AnyShapeStyle(ShadowColor.accent) : AnyShapeStyle(ShadowColor.borderControl))
+      .frame(width: BlockMeasure.indent, height: line, alignment: .leading)
+    if let check = actions?.check {
+      Button(action: check) { mark.contentShape(Rectangle().inset(by: isTouch ? -10 : -2)) }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Done", tableName: "Blocks"))
+        .accessibilityValue(state)
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityIdentifier(BlocksAccessibilityID.part(.check, block.id))
+    } else {
+      mark.accessibilityLabel(state)
     }
-    .buttonStyle(.plain)
-    .allowsHitTesting(actions?.check != nil)
-    .accessibilityLabel(Text("Done", tableName: "Blocks"))
-    .accessibilityValue(block.isChecked ? Text("Checked", tableName: "Blocks") : Text("Not checked", tableName: "Blocks"))
-    .accessibilityAddTraits(.isToggle)
-    .accessibilityIdentifier(BlocksAccessibilityID.part(.check, block.id))
   }
 
+  @ViewBuilder
   private var chevron: some View {
-    Button {
-      actions?.fold?()
-    } label: {
-      Image(systemName: row.isFolded ? "chevron.forward" : "chevron.down").font(.system(size: size * 0.72, weight: .semibold))
-        .foregroundStyle(ShadowColor.textSecondary)
-        .frame(width: BlockMeasure.indent, height: line)
-        .contentShape(Rectangle().inset(by: isTouch ? -10 : -2))
+    let mark = Image(systemName: row.isFolded ? "chevron.forward" : "chevron.down").font(.system(size: size * 0.72, weight: .semibold))
+      .foregroundStyle(ShadowColor.textSecondary)
+      .frame(width: BlockMeasure.indent, height: line)
+    if let fold = actions?.fold {
+      Button(action: fold) { mark.contentShape(Rectangle().inset(by: isTouch ? -10 : -2)) }
+        .buttonStyle(.plain)
+        .accessibilityLabel(row.isFolded ? Text("Unfold", tableName: "Blocks") : Text("Fold", tableName: "Blocks"))
+        .accessibilityIdentifier(BlocksAccessibilityID.part(.fold, block.id))
+    } else {
+      mark.accessibilityHidden(true)
     }
-    .buttonStyle(.plain)
-    .allowsHitTesting(actions?.fold != nil)
-    .accessibilityLabel(row.isFolded ? Text("Unfold", tableName: "Blocks") : Text("Fold", tableName: "Blocks"))
-    .accessibilityIdentifier(BlocksAccessibilityID.part(.fold, block.id))
   }
 
   private var icon: some View {
-    Button {
-      actions?.icon?()
-    } label: {
-      Group {
-        if let icon = block.attributes.icon {
-          PageIconView(icon: icon, variant: .page, side: size * 1.25)
-        } else {
-          Image(systemName: "lightbulb").font(.system(size: size)).foregroundStyle(ShadowColor.textSecondary)
-        }
+    Group {
+      if let change = actions?.icon {
+        Button(action: change) { iconMark.contentShape(Rectangle().inset(by: isTouch ? -8 : -2)) }
+          .buttonStyle(.plain)
+          .accessibilityLabel(Text("Icon", tableName: "Blocks"))
+          .accessibilityIdentifier(BlocksAccessibilityID.part(.icon, block.id))
+      } else {
+        iconMark.accessibilityHidden(true)
       }
-      .frame(width: BlockMeasure.calloutIcon, height: line, alignment: .leading)
-      .contentShape(Rectangle().inset(by: isTouch ? -8 : -2))
     }
-    .buttonStyle(.plain)
-    .allowsHitTesting(actions?.icon != nil)
     .padding(.leading, BlockMeasure.calloutPadding)
-    .accessibilityLabel(Text("Icon", tableName: "Blocks"))
-    .accessibilityHidden(actions?.icon == nil)
-    .accessibilityIdentifier(BlocksAccessibilityID.part(.icon, block.id))
+  }
+
+  private var iconMark: some View {
+    Group {
+      if let icon = block.attributes.icon {
+        PageIconView(icon: icon, variant: .page, side: size * 1.25)
+      } else {
+        Image(systemName: "lightbulb").font(.system(size: size)).foregroundStyle(ShadowColor.textSecondary)
+      }
+    }
+    .frame(width: BlockMeasure.calloutIcon, height: line, alignment: .leading)
   }
 }
 

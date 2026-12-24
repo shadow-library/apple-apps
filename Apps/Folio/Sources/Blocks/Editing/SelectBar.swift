@@ -36,7 +36,10 @@ struct SelectBar: View {
           action(Text("Duplicate", tableName: "Blocks"), "plus.square.on.square", BlocksAccessibilityID.selectDuplicate) { context.model.perform { $0.duplicate(ids) } }
           action(Text("Move Up", tableName: "Blocks"), "arrow.up", BlocksAccessibilityID.selectMoveUp) { context.model.perform { $0.moveUp(ids) } }
           action(Text("Move Down", tableName: "Blocks"), "arrow.down", BlocksAccessibilityID.selectMoveDown) { context.model.perform { $0.moveDown(ids) } }
-          action(Text("Delete", tableName: "Blocks"), "trash", BlocksAccessibilityID.selectDelete, role: .destructive) { context.model.perform { $0.delete(ids) } }
+          action(Text("Delete", tableName: "Blocks"), "trash", BlocksAccessibilityID.selectDelete, role: .destructive) {
+            // The caret that would go to the text above would end the choosing.
+            context.model.perform { $0.delete(ids) == nil ? nil : $0.select(.none) }
+          }
           Menu {
             if let id = ids.first { BlockMenuContent(context: context, id: id) }
           } label: {
