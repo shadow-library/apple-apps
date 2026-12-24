@@ -13,14 +13,13 @@ extension PageWrites {
       guard !original.place.container.isTemplate else { throw FolioError.page(.templatePage, page) }
       guard try !PageAncestry(of: [page], in: reads).standing(of: page).isTrashed else { throw FolioError.page(.pageInTrash, page) }
       let placement = try Self.placementOfCopy(of: original, in: reads)
-      var bundle = try reads.addingOwnTemplates(to: try reads.bundle(of: [page]))
+      var bundle = try reads.addingRowTemplates(to: reads.bundle(of: [page]))
       let ids = BundleIDs(of: bundle) { (moment.newID() as PageID).uuid }
       bundle = bundle.renamed(ids)
       for id in bundle.pages.keys {
         guard var copy = bundle.pages[id]?.page.copy(id: id, createdAt: moment.millis) else { continue }
         copy.favorite = nil
         copy.trashedAt = nil
-        copy.layout = copy.layout.renamed(ids)
         bundle.pages[id]?.page = copy
       }
       for index in bundle.templates.indices { bundle.templates[index].recurrence?.isPaused = true }
@@ -58,33 +57,5 @@ extension PageWrites {
     if let view = link.attributes.view { block.attributes.view = ids(view) }
     edited.insert([BlockBranch(block)], at: BlockPosition(parent: position.parent, index: position.index + 1))
     try BlockWrites.commit(edited, from: base, at: moment, in: &transaction)
-  }
-}
-
-extension IndexReads {
-  /// The bundle with the templates its databases make rows from, and their content.
-  func addingOwnTemplates(to bundle: ContentBundle) throws(FolioError) -> ContentBundle {
-    var bundle = bundle
-    var databases = bundle.pages.values.filter { $0.database != nil }.map(\.page.id).sorted()
-    while let database = databases.popLast() {
-      for template in try records(TemplateRecord.self, owner: database.text) where bundle.pages[template.root] == nil {
-        guard try page(template.root) != nil else { continue }
-        let content = try self.bundle(of: [template.root])
-        databases += content.pages.values.filter { $0.database != nil && bundle.pages[$0.page.id] == nil }.map(\.page.id)
-        bundle.pages.merge(content.pages) { first, _ in first }
-        bundle.tags.merge(content.tags) { first, _ in first }
-        bundle.templates.append(template)
-      }
-    }
-    return bundle
-  }
-}
-
-extension PageLayout {
-  /// A database's layout may name its template for new rows.
-  func renamed(_ ids: BundleIDs) -> PageLayout {
-    var copy = self
-    copy.members = members.mapValues { value in value.stringValue.flatMap { TemplateID($0) }.map { .string(ids($0).text) } ?? value }
-    return copy
   }
 }

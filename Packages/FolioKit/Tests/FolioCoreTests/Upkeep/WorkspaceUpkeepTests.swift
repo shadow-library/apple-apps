@@ -118,4 +118,22 @@ struct WorkspaceUpkeepTests {
     let memory = FolioWorkspace(try FolioStore.openInMemory())
     #expect(await WorkspaceUpkeep(memory, recurring: { _ in 0 }, trash: { _ in 0 }).run()?.failures.isEmpty == true)
   }
+
+  @Test func shouldMakeRecurringPagesAndForgetWhatIsGoneForGood() async throws {
+    let desk = try TestDesk()
+    let writes = PageWrites(desk.workspace)
+    let template = try await desk.templates.create(.page, named: "Daily")
+    try await desk.templates.setRecurrence(RecurrenceRule(.daily, start: desk.workspace.moment().today), of: template.id)
+    let page = try await desk.addPage("Gone")
+    let block = Block(.toggle, "Closed")
+    try await desk.edit(page) { $0.insert([BlockBranch(block)], at: BlockPosition(index: 0)) }
+    try await FoldStore(desk.workspace).save([block.id], on: page)
+    try await writes.trash([page])
+    let upkeep = WorkspaceUpkeep(desk.workspace, language: .english)
+    #expect(await upkeep.run()?.count(.recurring) == 1)
+    desk.advance(by: 31 * 86_400)
+    #expect(await upkeep.run()?.count(.trash) == 1)
+    #expect(try await desk.workspace.read { try $0.page(page) } == nil)
+    #expect(try await FoldStore(desk.workspace).folded(on: page).isEmpty)
+  }
 }
