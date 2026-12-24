@@ -25,6 +25,10 @@ final class OnboardingModel {
     let landing: PageID?
   }
 
+  private struct CoveredWindow {
+    weak var window: FolioWindowModel?
+  }
+
   private(set) var stage = Stage.welcome
   private(set) var arrival = Arrival.looking
   private(set) var isWorking = false
@@ -33,20 +37,29 @@ final class OnboardingModel {
   private(set) var failure: PresentedError?
   @ObservationIgnored private var answer = OnboardingAnswer.local
   @ObservationIgnored private var landing: PageID?
+  /// The windows in which a sheet is open that brings pages in. One that was closed under its sheet counts no more.
+  private var covered: [CoveredWindow] = []
+  /// Which wait for the storage is on. What an earlier one was still looking at says nothing about the storage that was chosen since.
+  @ObservationIgnored private var wait = 0
+  /// Whether the last look found files missing although sync says it has everything there is. Each look has sync say so again, so that is no reason for the next one.
+  @ObservationIgnored private var lacksFiles = false
   @ObservationIgnored private let workspace: FolioWorkspace
   @ObservationIgnored private let sync: OnboardingSync
+  @ObservationIgnored private let pause: Duration
 
-  init(workspace: FolioWorkspace, sync: OnboardingSync) {
+  init(workspace: FolioWorkspace, sync: OnboardingSync, pause: Duration = .seconds(10)) {
     self.workspace = workspace
     self.sync = sync
+    self.pause = pause
   }
 
   func start() {
     if stage == .welcome { stage = .storage }
   }
 
+  /// To where the storage was chosen, which offers to give a connected one up for another.
   func backToStorage() {
-    guard stage == .beginning, !isWorking else { return }
+    guard stage == .beginning || stage == .arriving, !isWorking else { return }
     failure = nil
     stage = .storage
   }
@@ -58,17 +71,35 @@ final class OnboardingModel {
       answer = .local
       await goOn()
     case .connected:
-      answer = .synced
       failure = nil
-      arrival = .looking
-      stage = .arriving
+      waitForTheStorage()
     }
   }
 
-  /// After the page that waits for the storage appeared, and when the owner did something about what is in the way.
+  private func waitForTheStorage() {
+    answer = .synced
+    arrival = .looking
+    lacksFiles = false
+    wait += 1
+    stage = .arriving
+  }
+
+  /// While the page that waits for the storage is shown, and anew when the owner did something about what is in the way. Files that were missing in the storage come there
+  /// without any news from sync, so it is looked at again now and then.
+  func watch() async {
+    await look()
+    while stage == .arriving, (try? await Task.sleep(for: pause)) != nil {
+      if arrival == .looking, failure == nil { await look() }
+    }
+  }
+
   func look() async {
     guard stage == .arriving else { return }
+    let wait = wait
     let reading = await sync.look()
+    let glanced = await sync.glance()
+    guard wait == self.wait else { return }
+    lacksFiles = reading == .looking && glanced == .settled
     await arrive(reading)
   }
 
@@ -76,7 +107,14 @@ final class OnboardingModel {
   func glance() async {
     guard stage == .arriving else { return }
     let reading = await sync.glance()
-    if reading == .settled || reading == .off { await look() } else { await arrive(reading) }
+    switch reading {
+    case .settled where lacksFiles: return
+    case .settled, .off: await look()
+    case .looking: await arrive(reading)
+    case .needsKey, .stuck:
+      lacksFiles = false
+      await arrive(reading)
+    }
   }
 
   private func arrive(_ reading: OnboardingSync.Reading) async {
@@ -121,9 +159,7 @@ final class OnboardingModel {
     isWorking = false
     guard stage == .beginning else { return false }
     guard reading != .settled, reading != .off else { return true }
-    answer = .synced
-    arrival = .looking
-    stage = .arriving
+    waitForTheStorage()
     return false
   }
 
@@ -132,8 +168,17 @@ final class OnboardingModel {
   /// A backup was restored; it may have held no page at all.
   func restored() async { await begin { await settle() } }
 
+  /// Going on ends the first start in every window, and with it whatever sheet one of them shows.
+  var isCovered: Bool { covered.contains { $0.window != nil } }
+
+  func cover(_ window: FolioWindowModel, _ isCovered: Bool) {
+    covered.removeAll { $0.window == nil || $0.window === window }
+    if isCovered { covered.append(CoveredWindow(window: window)) }
+  }
+
   /// The import's sheet closed, or pages came from the storage while the owner was choosing. Nothing is left to choose once there are pages.
   func pagesMayHaveCome() async {
+    guard !isCovered else { return }
     await begin {
       let pages = try await workspace.read { try $0.pages(in: .workspace).contains { $0.trashedAt == nil } }
       if pages { await settle() }

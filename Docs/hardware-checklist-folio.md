@@ -132,6 +132,9 @@ Run 5.1 to 5.6 for iCloud, OneDrive and Google Drive. `folio-setup.md` says what
 | 5.19 | Stop onboarding on each of its pages, and once while it signs in, then launch again. | It asks again, and starter pages or a restored backup are there only once. | |
 | 5.20 | Delete a synced workspace on one device, once with a forced quit in the middle. | The other device keeps everything; this one begins at the welcome, never with an empty workspace, and joining the same storage brings the workspace back. | |
 | 5.21 | Download all attachments on the second device; stop it half way and try it offline. | It goes on where it stopped and says what is missing. | |
+| 5.22 | In onboarding connect one drive, go Back from “Looking in your storage”, choose Use Another Storage…, disconnect and connect the other drive. | The cards come back, only the second drive stays signed in, and the ways to begin are offered once it has been read. | |
+| 5.23 | In onboarding connect a drive on a network that lets nothing through, and press Back while it says it is looking at the storage. | The cards are there at once. | |
+| 5.24 | In onboarding with VoiceOver, on an iPhone at the largest accessibility text size: go through every page, and wait for a workspace that needs a key. | Each new page is read from its start without a touch, and every button can be scrolled to. | |
 
 ## 6. Files
 
