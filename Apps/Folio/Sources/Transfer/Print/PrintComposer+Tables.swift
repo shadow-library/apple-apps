@@ -21,7 +21,9 @@ nonisolated extension PrintComposer {
     }
     let grid = PrintGrid(columns: columns, padding: padding, hasHeaderColumn: table.hasHeaderColumn)
     let header = table.header.map { row($0, of: table, in: grid, type, scale: scale, isHeader: true) }
-    var rows = table.rows.map { row($0, of: table, in: grid, type, scale: scale, isHeader: false) }
+    var rows: [PrintRow] = []
+    // A document that nobody waits for any longer is thrown away.
+    for cells in table.rows where !Task.isCancelled { rows.append(row(cells, of: table, in: grid, type, scale: scale, isHeader: false)) }
     // A heading that fills half a sheet stands once, as the first row.
     let isRepeated = header.map { $0.height < size.height * 0.35 } ?? false
     if !isRepeated, let header { rows.insert(header, at: 0) }
