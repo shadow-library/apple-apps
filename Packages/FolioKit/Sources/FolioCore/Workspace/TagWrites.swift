@@ -23,6 +23,14 @@ enum TagName {
   static func id(for name: String) -> TagID { TagID(derivedID(domain, folded(name))) }
 }
 
+/// A tag that was deleted, with the pages it was on.
+public struct DeletedTag: Sendable, Equatable {
+  public let tag: TagRecord
+  let links: [PageTagRecord]
+
+  public var pageCount: Int { links.count }
+}
+
 public struct TagWrites: Sendable {
   let workspace: FolioWorkspace
 
@@ -91,11 +99,29 @@ public struct TagWrites: Sendable {
     }
   }
 
-  /// Takes the tag off every page and removes it.
-  public func delete(_ tag: TagID) async throws(FolioError) {
+  /// Takes the tag off every page and removes it. Hand the result to `restore` for Undo; nil when the tag is gone already.
+  @discardableResult
+  public func delete(_ tag: TagID) async throws(FolioError) -> DeletedTag? {
     try await workspace.write { _, transaction in
-      for link in try IndexReads(transaction).pageTags(with: tag) { try PageTagRecord.remove(link.ref, in: &transaction) }
+      guard let record = try TagRecord.read(tag, in: transaction).live else { return nil }
+      let links = try IndexReads(transaction).pageTags(with: tag)
+      for link in links { try PageTagRecord.remove(link.ref, in: &transaction) }
       try TagRecord.remove(tag, in: &transaction)
+      return DeletedTag(tag: record, links: links)
+    }
+  }
+
+  /// Brings a deleted tag back to the pages it was on that are still there. Throws `tagNameTaken` when another tag has taken its name since.
+  public func restore(_ deleted: DeletedTag) async throws(FolioError) {
+    try await workspace.write { _, transaction in
+      let reads = IndexReads(transaction)
+      let folded = TagName.folded(deleted.tag.name)
+      guard try !reads.tags().contains(where: { $0.id != deleted.tag.id && TagName.folded($0.name) == folded }) else {
+        throw FolioError(.tagNameTaken, "Another tag has this name.")
+      }
+      try deleted.tag.put(in: &transaction)
+      let present = Set(try reads.stubs(of: deleted.links.map(\.page)).map(\.id))
+      for link in deleted.links where present.contains(link.page) { try link.put(in: &transaction) }
     }
   }
 
