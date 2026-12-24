@@ -19,6 +19,11 @@ public struct TableColumn: Hashable, Sendable, StoredValue {
   public var stored: JSONValue { .object(["id": .string(id)].merging(width.map { ["width": $0.stored] } ?? [:]) { $1 }) }
 }
 
+/// Where a picture narrower than the page stands.
+public enum BlockAlignment: String, CaseIterable, Hashable, Sendable {
+  case leading, center, trailing
+}
+
 /// What a block has beyond its text. Each block type reads the members that concern it; the others stay as they are, so turning a block into another type and
 /// back loses nothing.
 public struct BlockAttributes: StoredObject {
@@ -67,6 +72,11 @@ public struct BlockAttributes: StoredObject {
   public var widthPermille: Int? {
     get { value("width") }
     set { set("width", newValue.map { min(max($0, 100), 1000) }) }
+  }
+
+  public var alignment: BlockAlignment {
+    get { choice("align", .leading) }
+    set { setChoice("align", newValue, default: .leading) }
   }
 
   /// A column's share of its row, in thousandths; nil shares what is left.
