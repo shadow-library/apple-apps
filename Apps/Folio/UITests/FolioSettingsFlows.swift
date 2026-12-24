@@ -32,10 +32,18 @@ nonisolated final class FolioSettingsFlows: XCTestCase {
         } assertions: { context in
           try context.requirePresent(weekly, because: "Weekly Review makes pages by itself")
         },
-        Step("Open Storage & Sync", expected: "The page opens. Nothing is connected in a UI test.") { context in
+        // A UI test runs without sync, so the way to another storage ends here: nothing can be connected, and so nothing moved or turned off.
+        Step("Open Storage & Sync", expected: "The page opens and leads to the keys, and offers no storage to a test.") { context in
           try context.goBack()
           try context.press(SettingsAccessibilityID.link("sync"))
-          try context.waitForAbsence(SettingsAccessibilityID.link("sync"))
+          try context.press(ShellAccessibilityID.syncSettingsKeys.id)
+          try context.waitForAbsence(ShellAccessibilityID.syncSettingsKeys.id)
+          try context.goBack()
+        } assertions: { context in
+          try context.requirePresent(ShellAccessibilityID.syncSettingsKeys.id, because: "Back leaves the keys")
+          for id in [ShellAccessibilityID.syncSettingsTurnOn, .syncSettingsMove, .syncSettingsDisconnect, .syncSettingsFailure] {
+            try context.requireAbsent(id.id, because: "a UI test has no sync")
+          }
         },
         Step("Open Your Data", expected: "Pages can be moved in and out from here, and what the workspace holds is counted.") { context in
           try context.goBack()
@@ -44,6 +52,7 @@ nonisolated final class FolioSettingsFlows: XCTestCase {
           try context.requirePresent(SettingsAccessibilityID.dataImport, because: "files can be imported")
           try context.requirePresent(SettingsAccessibilityID.dataExport, because: "the workspace can be exported")
           try context.reveal(SettingsAccessibilityID.dataUsageAttachments)
+          try context.requireAbsent(SettingsAccessibilityID.link("delete"), because: "a test's workspace is not the owner's to delete")
         },
         Step("Check the workspace", expected: "The check ends and finds nothing wrong.") { context in
           try context.goBack()
@@ -51,6 +60,7 @@ nonisolated final class FolioSettingsFlows: XCTestCase {
           try context.pressEnabled(SettingsAccessibilityID.recoveryCheck)
         } assertions: { context in
           try context.requirePresent(SettingsAccessibilityID.recoveryHealthy, because: "nothing is damaged")
+          try context.requireAbsent(SettingsAccessibilityID.recoveryPhrase, because: "a workspace without a storage has no key to recover")
         },
         Step("Open About", expected: "It says what leaves the device and offers diagnostics.") { context in
           try context.goBack()
@@ -110,11 +120,12 @@ nonisolated final class FolioSettingsFlows: XCTestCase {
           try context.waitUntil("the settings window's \(Self.tabCount) tabs") { context.settingsTabs.count == Self.tabCount }
         } assertions: { context in
           let anchors = [
-            SettingsAccessibilityID.generalName, nil, SettingsAccessibilityID.dataImport, SettingsAccessibilityID.recoveryCheck, ShellAccessibilityID.aboutDiagnostics.id,
+            SettingsAccessibilityID.generalName, ShellAccessibilityID.syncSettingsKeys.id, SettingsAccessibilityID.dataImport, SettingsAccessibilityID.recoveryCheck,
+            ShellAccessibilityID.aboutDiagnostics.id,
           ]
           for (index, anchor) in anchors.enumerated() {
             context.settingsTabs[index].tapOrClick()
-            if let anchor { try context.reveal(anchor) }
+            try context.reveal(anchor)
             XCTAssertEqual(context.settingsTabs.count, Self.tabCount, "the window stays open on tab \(index + 1)")
           }
         }
@@ -144,9 +155,11 @@ extension FlowContext {
   func openSettings(file: StaticString = #filePath, line: UInt = #line) throws {
     if isPhone {
       try tap(AppAccessibilityID.tab("settings"), file: file, line: line)
+      leavePushedScreens()
     } else {
       try showSidebar(file: file, line: line)
       try press(LibraryAccessibilityID.sidebarPlace("settings"), file: file, line: line)
+      uncover()
     }
     try waitFor(SettingsAccessibilityID.link("general"), file: file, line: line)
   }

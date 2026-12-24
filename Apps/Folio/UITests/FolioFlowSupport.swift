@@ -147,6 +147,33 @@ extension FlowContext {
     try waitUntil("segment \(index + 1) of “\(identifier)” to be chosen (\(reason))", file: file, line: line) { segment.isSelected || segment.value as? Int == 1 }
   }
 
+  func requireInsideWindow(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    let frame = try waitFor(identifier, file: file, line: line).frame
+    let window = app.windows.firstMatch.frame
+    guard frame.minX >= window.minX, frame.maxX <= window.maxX else {
+      throw FlowExpectationFailure("“\(identifier)” runs past the window's sides", file: file, line: line)
+    }
+  }
+
+  /// Chooses from a picker that opens a menu. Its options carry ids, but SwiftUI does not hand the ids of a picker's options to every menu, so they are found by position then.
+  func chooseOption(_ identifier: String, at index: Int, of picker: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    try press(picker, file: file, line: line)
+    let named = element(identifier)
+    if named.waitForExistence(timeout: 2), named.isHittable { return named.tapOrClick() }
+    let menu = app.collectionViews.allElementsBoundByIndex.last
+    let options = device.kind == .mac ? element(picker).menuItems : menu?.buttons
+    guard let option = options?.element(boundBy: index), option.waitForExistence(timeout: 5) else {
+      throw FlowExpectationFailure("“\(picker)” offers no option \(index + 1)", file: file, line: line)
+    }
+    option.tapOrClick()
+  }
+
+  /// A switch says whether it is on in its value, on iOS as text and on the Mac as a number.
+  func requireSwitch(_ identifier: String, isOn: Bool, because reason: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    try reveal(identifier, file: file, line: line)
+    try waitUntil("“\(identifier)” to be \(isOn ? "on" : "off") (\(reason))", file: file, line: line) { self.element(identifier).textValue == (isOn ? "1" : "0") }
+  }
+
   func pressKey(_ key: String, _ modifiers: XCUIElement.KeyModifierFlags = .command) { app.typeKey(key, modifierFlags: modifiers) }
 }
 
@@ -168,6 +195,11 @@ extension FlowContext {
   }
 
   func waitForLaunch(file: StaticString = #filePath, line: UInt = #line) throws {
+    if device.kind == .pad {
+      let home = LibraryAccessibilityID.sidebarPlace("home")
+      try waitUntil("the workspace", timeout: Self.launchTimeout, file: file, line: line) { self.exists(home) || self.app.buttons["Show Sidebar"].firstMatch.exists }
+      return try showSidebar(file: file, line: line)
+    }
     try waitFor(isPhone ? AppAccessibilityID.tab("workspace") : LibraryAccessibilityID.sidebarPlace("home"), timeout: Self.launchTimeout, file: file, line: line)
   }
 
@@ -188,6 +220,8 @@ extension FlowContext {
       try press(LibraryAccessibilityID.sidebarPlace(screen.rawValue), file: file, line: line)
     }
     try waitFor(anchor(of: screen), file: file, line: line)
+    // What Home is asked about on a phone stands in the sidebar here.
+    if screen != .home { uncover() } else if !isPhone { try showSidebar(file: file, line: line) }
   }
 
   /// An iPad held upright may start with its sidebar put away, behind the split view's own button.
@@ -199,15 +233,30 @@ extension FlowContext {
     try waitUntil("the sidebar", file: file, line: line) { home.exists }
   }
 
+  /// The workspace's list with its favorites, pages and tags: a phone's first tab, and the sidebar elsewhere.
+  func showWorkspace(file: StaticString = #filePath, line: UInt = #line) throws {
+    if isPhone { try open(.home, file: file, line: line) } else { try showSidebar(file: file, line: line) }
+  }
+
+  /// An iPad held upright lays its sidebar over the screen beside it, and over what a flow taps next.
+  func uncover() {
+    guard device.kind == .pad else { return }
+    let (window, hide) = (app.windows.firstMatch.frame, app.buttons["Hide Sidebar"].firstMatch)
+    guard window.height > window.width, hide.exists else { return }
+    hide.tapOrClick()
+    _ = app.buttons["Show Sidebar"].firstMatch.waitForExistence(timeout: 2)
+  }
+
   /// Opens a page from the workspace's list. `parents` are the pages around it, the outermost first, whose branches are opened on the way when they are closed.
   func openPage(_ page: String, inside parents: [String] = [], titled title: String, file: StaticString = #filePath, line: UInt = #line) throws {
-    if isPhone { try open(.home, file: file, line: line) } else { try showSidebar(file: file, line: line) }
+    try showWorkspace(file: file, line: line)
     for (parent, child) in zip(parents, parents.dropFirst() + [page]) {
       try reveal(FolioRow.outline(parent), file: file, line: line)
       if !element(FolioRow.outline(child)).waitForExistence(timeout: 2) { try press(FolioRow.expand(parent), file: file, line: line) }
     }
     try press(FolioRow.outline(page), file: file, line: line)
     try requireValue(PageAccessibilityID.title, title, because: "the page opens under its title", file: file, line: line)
+    uncover()
   }
 
   func openTasks(file: StaticString = #filePath, line: UInt = #line) throws {
@@ -224,6 +273,7 @@ extension FlowContext {
   /// Makes a page at the top of the workspace, with the title typed first and Return to make it.
   func newPage(titled title: String, file: StaticString = #filePath, line: UInt = #line) throws {
     try open(.home, file: file, line: line)
+    uncover()
     try tap(anchor(of: .home), file: file, line: line)
     try type(title + Self.returnKey, into: LibraryAccessibilityID.newTitle, file: file, line: line)
     try requireValue(PageAccessibilityID.title, title, because: "Return makes the page and opens it", file: file, line: line)
@@ -242,7 +292,7 @@ extension FlowContext {
     backButton.tapOrClick()
   }
 
-  private func leavePushedScreens() {
+  func leavePushedScreens() {
     let back = backButton
     for _ in 0..<6 {
       guard back.waitForExistence(timeout: 1), back.isHittable else { return }

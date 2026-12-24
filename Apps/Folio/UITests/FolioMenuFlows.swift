@@ -88,8 +88,72 @@ nonisolated final class FolioMenuFlows: XCTestCase {
     ).run(in: self)
   }
 
+  @MainActor
+  func testShouldMovePagesInAndOutFromTheMenus() throws {
+    try Flow(
+      id: "folio.mac.transfer-menus", title: "The Mac's menus import, export and print, and lead to the backups and the trash", app: FolioFlows.app, tags: ["menus", "transfer"],
+      launch: FolioFlows.workspace, devices: [.mac], audit: .skip, coverageExemptions: .folio + .settingsTabs,
+      steps: [
+        Step("Import from the File menu", expected: "File > Import… and Shift-Command-I open the import, and Command-Return starts it.") { context in
+          try context.waitForLaunch()
+          context.app.activate()
+          context.chooseMenuItem("Import…", in: "File")
+          try context.tap(ImportAccessibilityID.chooseCancel)
+          try context.waitForAbsence(ImportAccessibilityID.chooseCancel)
+          context.pressKey("i", [.command, .shift])
+          try context.press(ImportAccessibilityID.chooseFolder)
+          try context.waitFor(ImportAccessibilityID.reviewSummary)
+          context.pressKey(FlowContext.returnKey)
+          try context.waitFor(ImportAccessibilityID.doneSummary)
+          try context.tap(ImportAccessibilityID.doneOpen)
+        } assertions: { context in
+          try context.requireValue(PageAccessibilityID.title, "Travel Notes", because: "the folder that was imported opens")
+        },
+        Step("Export the page from the File menu", expected: "Shift-Command-E exports the page in front.") { context in
+          try context.openPage(Seeded.page("trip-plan"), titled: "Trip Plan")
+          context.pressKey("e", [.command, .shift])
+          try context.chooseFormat("html", among: ["pdf", "markdown", "html", "pages"])
+          try context.makeFile("html", named: "Trip Plan.html")
+          try context.requireFinishedFile(canBeShown: true)
+          try context.closeExport()
+        },
+        Step("Export the workspace from the File menu", expected: "File > Export Workspace… makes a file of all databases.") { context in
+          context.chooseMenuItem("Export Workspace…", in: "File")
+          try context.chooseFormat("csv", among: FolioExports.Subject.workspace.kinds)
+          try context.makeFile("csv", named: "Willow House.zip")
+          try context.requireFinishedFile(canBeShown: false)
+          try context.closeExport()
+        },
+        Step("Print the page", expected: "Command-P asks how, makes the pages ready and goes on to the print panel by itself.") { context in
+          context.pressKey("p")
+          try context.reveal(TransferAccessibilityID.exportPaper)
+          try context.requireAbsent(TransferAccessibilityID.exportFormat, because: "printing is no choice of formats")
+          try context.pressEnabled(TransferAccessibilityID.exportConfirm)
+          try context.requireValue(TransferAccessibilityID.exportPrintPanel, "1", because: "the owner asked to print, not for a file")
+          try context.requireAbsent(TransferAccessibilityID.exportPrintFailed, because: "the system takes the file")
+          try context.closeExport()
+        } assertions: { context in
+          try context.requireValue(PageAccessibilityID.title, "Trip Plan", because: "the page is in front as before")
+        },
+        Step("Open the trash from the Go menu and empty it", expected: "Go > Trash opens it, and it is emptied after a question.") { context in
+          context.chooseMenuItem("Trash", in: "Go")
+          try context.pressEnabled(LibraryAccessibilityID.trashEmpty)
+          try context.tap(LibraryAccessibilityID.trashEmptyConfirm)
+        } assertions: { context in
+          try context.requirePresent(LibraryAccessibilityID.trashNothing, because: "the only page in it is gone")
+        },
+        Step("Open the backups by keyboard", expected: "Command-Comma opens the settings, whose data page leads to the backups.") { context in
+          try context.openBackups()
+          try context.backUpByHand()
+        } assertions: { context in
+          try context.requirePresent(TransferAccessibilityID.backupsSave, because: "the backup waits to be saved")
+        },
+      ]
+    ).run(in: self)
+  }
+
   private static let needsPage: [(String, [String])] = [
-    ("File", ["Open Page in New Window", "Export Page…"]), ("Edit", ["Find in Page…", "Find Next", "Find Previous"]), ("Format", ["Bold", "Indent", "Duplicate"]),
+    ("File", ["Open Page in New Window", "Export Page…", "Print…"]), ("Edit", ["Find in Page…", "Find Next", "Find Previous"]), ("Format", ["Bold", "Indent", "Duplicate"]),
   ]
   private static let always: [(String, [String])] = [
     ("File", ["New Page", "New from Template…", "New Window", "Open Quickly…", "Import…", "Export Workspace…"]), ("Edit", ["Search Workspace"]),

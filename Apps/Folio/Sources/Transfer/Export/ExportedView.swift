@@ -13,6 +13,7 @@ struct ExportedView: View {
   @State private var anchor = PrintAnchor()
   @State private var hasPrinted = false
   @State private var printFailed = false
+  @State private var printsAsked = 0
 
   var body: some View {
     Form {
@@ -44,7 +45,7 @@ struct ExportedView: View {
           Image(systemName: outcome.kind.symbol).foregroundStyle(.tint)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(TransferAccessibilityID.exportReady)
+        .accessibilityIdentifier(TransferAccessibilityID.exportReady(outcome.kind.rawValue))
         FinishedFileActions(
           file: outcome.file,
           identifiers: .init(save: TransferAccessibilityID.exportSave, share: TransferAccessibilityID.exportShare, failure: TransferAccessibilityID.exportSaveFailed))
@@ -60,6 +61,7 @@ struct ExportedView: View {
           ShadowValidationMessage(
             Text("It could not be printed. Save the PDF and print it from another app.", tableName: "Transfer"), identifier: TransferAccessibilityID.exportPrintFailed)
         }
+        if PDFPrinter.keepsPanelClosed, printsAsked > 0 { Text(verbatim: "\(printsAsked)").accessibilityIdentifier(TransferAccessibilityID.exportPrintPanel) }
       }
       if let sheets = outcome.sheets {
         LabeledContent {
@@ -104,7 +106,11 @@ struct ExportedView: View {
   private func showPrintPanel() {
     guard canPrint else { return }
     printFailed = false
-    if !PDFPrinter.show(outcome.file.url, title: outcome.file.name, isLandscape: isLandscape, from: anchor, failed: { printFailed = true }) { printFailed = true }
+    if PDFPrinter.show(outcome.file.url, title: outcome.file.name, isLandscape: isLandscape, from: anchor, failed: { printFailed = true }) {
+      printsAsked += 1
+    } else {
+      printFailed = true
+    }
   }
 
   @ViewBuilder
