@@ -109,7 +109,7 @@ struct PageRecoveryTests {
     #expect(try await away.workspace.read { try RecoveredTable.times(in: $0) }.isEmpty)
   }
 
-  @Test func shouldLetGoOfWhatIsInTheTrashHereToo() async throws {
+  @Test func shouldBringBackIntoTheTrashWhatWasThrownAwayHereToo() async throws {
     let (desk, away, untouched, page, _, lines) = try await Self.trashed()
     try await away.pages.restore([page])
     try await away.edit(page) { $0.update(lines[0]) { $0.text = "thrown away again" } }
@@ -120,6 +120,7 @@ struct PageRecoveryTests {
       try await Self.keep(device)
       #expect(try await device.outline().isEmpty)
     }
+    #expect(try await away.workspace.read { try TrashList.load(in: $0).items.map(\.page.id) } == [Self.recovered(page)])
     #expect(try await untouched.changeCount() == 0)
   }
 

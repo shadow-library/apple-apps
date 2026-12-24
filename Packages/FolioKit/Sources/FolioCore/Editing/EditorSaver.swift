@@ -21,12 +21,13 @@ public struct EditorSaver: Sendable {
     return EditorState(stored, folded: folded) { (workspace.moment().newID() as BlockID).uuid }
   }
 
-  /// The page's blocks now and after every write to blocks, for `EditorState.rebase`.
+  /// The page's blocks now and after every write to blocks, for `EditorState.rebase`. Ends with `absent` once the page is gone.
   public func changes(of page: PageID) -> AsyncThrowingStream<StoredBlocks, any Error> {
     let store = workspace.store
     return store.observeReads(writingTo: [IndexTable.name(of: .block)]) { transaction in
-      let mark = ReadingMark(replica: store.replica.description, sequence: try transaction.lastSequence())
-      return StoredBlocks(try IndexReads(transaction).blocks(of: page), mark: mark)
+      let reads = IndexReads(transaction)
+      guard try reads.page(page) != nil else { throw FolioError.absent(page.ref) }
+      return StoredBlocks(try reads.blocks(of: page), mark: ReadingMark(replica: store.replica.description, sequence: try transaction.lastSequence()))
     }
   }
 
@@ -38,6 +39,15 @@ public struct EditorSaver: Sendable {
       receipt.mark = ReadingMark(replica: store.replica.description, sequence: try transaction.nextSequence - 1)
       return receipt
     }
+  }
+
+  /// Keeps an editor's words when another device deleted its page for good before they were saved: they go into the page made anew of it, which this makes from the
+  /// editor and what is known of the page where nothing else of it was lost. Returns that page; nil for one deleted on this device, whose words the owner let go.
+  @discardableResult
+  public func rescue(_ editor: EditorState, of page: PageRecord?) async throws(FolioError) -> PageID? {
+    try await PageRecovery(workspace: workspace).run()
+    let (edited, base) = (editor.tree, editor.base)
+    return try await workspace.write { moment, transaction in try PageRecovery.rescue(edited, from: base, of: page, at: moment, in: &transaction) }
   }
 }
 

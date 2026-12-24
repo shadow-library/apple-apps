@@ -53,6 +53,11 @@ enum LostTextTable {
       arguments: [id.text, block.id.text, block.place.page.text, lost.place.map(text(of:)), text(of: lost.text), text(of: lost.version)])
   }
 
+  static func holdsAny(of page: PageID, in database: Database) throws -> Bool {
+    guard try database.tableExists(name) else { return false }
+    return try Bool.fetchOne(database, sql: "SELECT EXISTS (SELECT 1 FROM \(name) WHERE page = ?)", arguments: [page.text]) ?? false
+  }
+
   static func ids(in database: Database) throws -> [String] {
     guard try database.tableExists(name) else { return [] }
     return try String.fetchAll(database, sql: "SELECT id FROM \(name) ORDER BY id")
