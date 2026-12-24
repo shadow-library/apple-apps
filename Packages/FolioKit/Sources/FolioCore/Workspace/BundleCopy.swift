@@ -7,7 +7,12 @@ public struct BundleIDs: Sendable {
   private var ids: [UUID: UUID] = [:]
 
   public init(of bundle: ContentBundle, _ makeID: () -> UUID) {
-    func add(_ id: UUID) { ids[id] = makeID() }
+    self.init(renaming: bundle) { _ in makeID() }
+  }
+
+  /// Makes each new id from the old one, so that two devices that copy the same content on their own can give the same thing the same id.
+  public init(renaming bundle: ContentBundle, _ rename: (UUID) -> UUID) {
+    func add(_ id: UUID) { ids[id] = rename(id) }
     for content in bundle.pages.values.sorted(by: { $0.page.id < $1.page.id }) {
       add(content.page.id.uuid)
       for block in content.blocks.ordered { add(block.uuid) }
@@ -70,7 +75,11 @@ extension PageRecord {
     return copy
   }
 
-  func renamed(_ ids: BundleIDs) -> PageRecord { copy(id: ids(id), place: PagePlace(place.container.renamed(ids), rank: place.rank)) }
+  func renamed(_ ids: BundleIDs) -> PageRecord {
+    var copy = copy(id: ids(id), place: PagePlace(place.container.renamed(ids), rank: place.rank))
+    if let template = layout.defaultTemplate { copy.layout.defaultTemplate = ids(template) }
+    return copy
+  }
 }
 
 extension InlineTarget {
