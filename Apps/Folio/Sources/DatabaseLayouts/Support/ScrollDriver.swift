@@ -16,7 +16,9 @@ final class ScrollDriver {
   func content(at point: CGPoint) -> CGPoint { place.content(at: viewport(point)) }
 
   /// The same counted from the left, as the frames of views are.
-  func frame(at point: CGPoint) -> CGPoint { CGPoint(x: axis.offset(place.offset.x, content: place.content.width, viewport: place.viewport.width) + point.x, y: place.offset.y + point.y) }
+  func frame(at point: CGPoint) -> CGPoint {
+    CGPoint(x: axis.offset(place.offset.x, content: place.content.width, viewport: place.viewport.width) + point.x, y: place.offset.y + point.y)
+  }
 
   /// How far a frame of the content starts from the leading edge.
   func leading(of frame: CGRect) -> CGFloat { axis.isReversed ? place.content.width - frame.maxX : frame.minX }

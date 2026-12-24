@@ -37,7 +37,11 @@ struct BoardColumn: View {
           .padding(.vertical, Spacing.space1)
       }
       .driven(by: place.scroll, direction)
-      .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(BoardState.viewport)).minY } action: { place.top = $0 }
+      .onGeometryChange(for: CGFloat.self) {
+        $0.frame(in: .named(BoardState.viewport)).minY
+      } action: {
+        place.top = $0
+      }
     }
     .background(isTarget && state.insertion?.spot == nil ? ShadowColor.accentSoft : ShadowColor.surfaceWell, in: shape)
     .overlay { shape.strokeBorder(isTarget ? ShadowColor.accent : .clear) }

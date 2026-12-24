@@ -28,7 +28,9 @@ struct GridEdits {
 
   /// The rows an action on a cell is for: those selected in its column, or its own.
   private func rows(with place: CellPlace, _ snapshot: DatabaseSnapshot) -> [PageID] {
-    guard let block = state.block, let position = state.map.position(of: place), block.rows.contains(position.row), block.columns.contains(position.column) else { return [place.row] }
+    guard let block = state.block, let position = state.map.position(of: place), block.rows.contains(position.row), block.columns.contains(position.column) else {
+      return [place.row]
+    }
     return state.map.rows(in: block)
   }
 

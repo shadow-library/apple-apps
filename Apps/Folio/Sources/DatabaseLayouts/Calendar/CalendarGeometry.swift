@@ -36,6 +36,12 @@ nonisolated struct CalendarGeometry: Equatable {
   static let margin: CGFloat = 4
 }
 
+/// A row and the day it is to start on.
+nonisolated struct RowMove: Hashable {
+  let row: PageID
+  let day: CivilDate
+}
+
 /// What dropping rows on a day does to their dates.
 nonisolated enum CalendarMove {
   /// A row that was taken by one of its middle days keeps that day under the pointer, and the rows that come with it move by as many days. Rows without a date go

@@ -194,9 +194,3 @@ struct LayoutActions {
   /// Takes the days off a row, which then waits among those without a date.
   func removeDates(of rows: [PageID], _ snapshot: DatabaseSnapshot) { model.set(nil, of: snapshot.dateField, in: rows) }
 }
-
-/// A row and the day it is to start on.
-nonisolated struct RowMove: Hashable {
-  let row: PageID
-  let day: CivilDate
-}

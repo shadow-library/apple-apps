@@ -247,7 +247,9 @@ final class GridState {
     }
     if movingColumn != field { movingColumn = field }
     update()
-    scroll.follow(CGPoint(x: scroll.axis.leading(shown, in: place.viewport.width), y: place.viewport.height / 2), .horizontal, covered: EdgeInsets(top: 0, leading: columns.pinned, bottom: 0, trailing: 0), update)
+    scroll.follow(
+      CGPoint(x: scroll.axis.leading(shown, in: place.viewport.width), y: place.viewport.height / 2), .horizontal,
+      covered: EdgeInsets(top: 0, leading: columns.pinned, bottom: 0, trailing: 0), update)
   }
 
   func dropColumn(_ model: DatabaseModel) {

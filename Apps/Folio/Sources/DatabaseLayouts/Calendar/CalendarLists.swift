@@ -188,7 +188,10 @@ struct CompactCalendar: View {
           .monospacedDigit()
           .lineLimit(1)
           .minimumScaleFactor(0.6)
-          .foregroundStyle(isChosen ? ShadowColor.onAccent : isToday ? ShadowColor.accentText : mode == .week || data.layout.period.contains(day) ? ShadowColor.textPrimary : ShadowColor.textTertiary)
+          .foregroundStyle(
+            isChosen
+              ? ShadowColor.onAccent : isToday ? ShadowColor.accentText : mode == .week || data.layout.period.contains(day) ? ShadowColor.textPrimary : ShadowColor.textTertiary
+          )
           .frame(width: 32, height: 32)
           .background(isChosen ? ShadowColor.accent : .clear, in: Circle())
         HStack(spacing: 2) {

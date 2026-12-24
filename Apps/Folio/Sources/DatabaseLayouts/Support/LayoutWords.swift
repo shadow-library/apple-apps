@@ -16,8 +16,8 @@ nonisolated enum LayoutWords {
 
   static func title(of group: RowGroup.Key, in snapshot: DatabaseSnapshot, _ text: ValueText) -> String {
     switch group {
-    case .status(.todo): String(localized: "To Do", table: "DatabaseLayouts")
-    case .status(.active): String(localized: "In Progress", table: "DatabaseLayouts")
+    case .status(.todo): String(localized: "To do", table: "DatabaseLayouts")
+    case .status(.active): String(localized: "In progress", table: "DatabaseLayouts")
     case .status(.done): String(localized: "Done", table: "DatabaseLayouts")
     case .none:
       if let field = snapshot.grouping.flatMap({ snapshot.field($0.field) }) {
@@ -114,7 +114,9 @@ nonisolated enum RowSpeech {
 
   /// `Sum: 1,200`, with the name of the column it belongs to.
   static func calculation(_ value: ComputedValue, _ function: RollupFunction, _ field: DatabaseField, _ text: ValueText) -> String {
+    let name = String(localized: LayoutWords.calculation(function))
     let result = text.string(for: value, of: function, in: field)
-    return String(localized: "\(String(localized: LayoutWords.calculation(function))): \(result.isEmpty ? "–" : result)", table: "DatabaseLayouts")
+    let shown = result.isEmpty ? "–" : result
+    return String(localized: "\(name): \(shown)", table: "DatabaseLayouts")
   }
 }

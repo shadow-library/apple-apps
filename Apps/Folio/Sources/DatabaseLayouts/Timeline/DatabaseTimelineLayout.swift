@@ -26,7 +26,9 @@ struct DatabaseTimelineLayout: View {
         }
       }
     }
-    .modifier(LayoutExtent(style: model.style, height: snapshot.rows.isEmpty ? LayoutExtent.most : CGFloat(data.lines.count) * height + head + ShadowMetrics.tapTarget + Spacing.space4))
+    .modifier(
+      LayoutExtent(style: model.style, height: snapshot.rows.isEmpty ? LayoutExtent.most : CGFloat(data.lines.count) * height + head + ShadowMetrics.tapTarget + Spacing.space4)
+    )
     .modifier(LayoutUpkeep(model: model, snapshot: snapshot, folds: state.folds))
     .onChange(of: snapshot) { state.settle() }
     .onChange(of: snapshot.view.id) { state.reset() }
@@ -87,7 +89,13 @@ private struct TimelineBar: View {
   }
 
   private var scalePicker: some View {
-    Picker(selection: Binding { scale } set: { choose($0) }) {
+    Picker(
+      selection: Binding {
+        scale
+      } set: {
+        choose($0)
+      }
+    ) {
       ForEach(TimelineScale.allCases, id: \.self) { Text(Self.name(of: $0)).tag($0) }
     } label: {
       Text("Timeline scale", tableName: "DatabaseLayouts")
@@ -280,7 +288,8 @@ struct TimelineAxis: View {
         ShadowColor.accent.frame(width: max(span.width, 3), height: 3).placed(x: span.x, y: height - 3)
       }
       if geometry.title > 0 {
-        ShadowColor.surfaceApp.frame(width: geometry.title, height: height).overlay(alignment: .trailing) { ShadowColor.borderDefault.frame(width: 1) }.pinnedToLeadingEdge(direction)
+        ShadowColor.surfaceApp.frame(width: geometry.title, height: height).overlay(alignment: .trailing) { ShadowColor.borderDefault.frame(width: 1) }.pinnedToLeadingEdge(
+          direction)
       }
     }
     .frame(width: geometry.width, height: height, alignment: .topLeading)
@@ -396,7 +405,15 @@ private struct TimelineKeyboard: ViewModifier {
       guard let cursor = state.cursor else { return .ignored }
       LayoutActions(model).toggle(cursor.row)
     case .escape:
-      if state.adjusted != nil { state.adjusted = nil } else if !model.selection.isEmpty { model.selection = [] } else if state.cursor != nil { state.cursor = nil } else { return .ignored }
+      if state.adjusted != nil {
+        state.adjusted = nil
+      } else if !model.selection.isEmpty {
+        model.selection = []
+      } else if state.cursor != nil {
+        state.cursor = nil
+      } else {
+        return .ignored
+      }
     case "t" where press.modifiers.isDisjoint(with: [.command, .option]): state.show(Double(model.today.dayNumber) + 0.5, in: data.range, data.scale, direction)
     case _ where GridKey.isDelete(press.key):
       guard press.modifiers.contains(.command), let cursor = state.cursor else { return .ignored }
@@ -415,7 +432,9 @@ private struct TimelineKeyboard: ViewModifier {
     guard LayoutActions.canChangeDates(snapshot) else { return .handled }
     let rows = LayoutActions(model).affected(by: cursor.row, snapshot).compactMap { data.dates[$0] }
     let nudge: DateNudge =
-      if modifiers.contains(.option) { isLater ? .endLater : .endEarlier } else if modifiers.contains(.shift) { isLater ? .weekLater : .weekEarlier } else { isLater ? .dayLater : .dayEarlier }
+      if modifiers.contains(.option) { isLater ? .endLater : .endEarlier } else if modifiers.contains(.shift) { isLater ? .weekLater : .weekEarlier } else {
+        isLater ? .dayLater : .dayEarlier
+      }
     nudge.apply(to: rows, model, snapshot)
     return .handled
   }

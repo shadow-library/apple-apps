@@ -103,7 +103,8 @@ nonisolated enum DatabaseLayoutsAccessibilityID {
   ]
 
   private static let timeline = [
-    timelineScale, timelineOptions, timelineOwnLines, timelineSharedLines, timelinePrevious, timelineToday, timelineNext, timelineEarlier, timelineLater, timelineAdjustDone, timelineMenuShow,
+    timelineScale, timelineOptions, timelineOwnLines, timelineSharedLines, timelinePrevious, timelineToday, timelineNext, timelineEarlier, timelineLater, timelineAdjustDone,
+    timelineMenuShow,
     timelineMenuAdjust,
   ]
 

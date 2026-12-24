@@ -137,7 +137,8 @@ private struct RowList: View {
 
   private var map: CardMap {
     let groups = snapshot.groups.filter { !folds.isFolded($0) }
-    let lists = snapshot.groups.isEmpty ? [snapshot.rows.map { RowPlace(row: $0.id, group: nil) }] : groups.map { group in group.rows.map { RowPlace(row: $0.id, group: group.key) } }
+    let lists =
+      snapshot.groups.isEmpty ? [snapshot.rows.map { RowPlace(row: $0.id, group: nil) }] : groups.map { group in group.rows.map { RowPlace(row: $0.id, group: group.key) } }
     return CardMap(lists, wraps: true)
   }
 
@@ -225,7 +226,8 @@ struct ListRow: View {
 
   private func values(_ fields: [DatabaseField]) -> some View {
     ForEach(fields) { field in
-      CellView(value: row[field.key], field: field, lookup: snapshot.lookup, style: .card).frame(maxWidth: 220, alignment: .trailing).help(Text(verbatim: LayoutWords.name(of: field)))
+      CellView(value: row[field.key], field: field, lookup: snapshot.lookup, style: .card).frame(maxWidth: 220, alignment: .trailing).help(
+        Text(verbatim: LayoutWords.name(of: field)))
     }
   }
 
