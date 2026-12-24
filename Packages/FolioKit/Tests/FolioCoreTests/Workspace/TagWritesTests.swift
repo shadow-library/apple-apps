@@ -91,4 +91,28 @@ struct TagWritesTests {
     #expect(list.matching("WORK").map(\.name) == ["Work 2", "work 10", "Homework"])
     #expect(list.tag(named: "PLAY")?.name == "play")
   }
+
+  @Test func shouldBringADeletedTagBackToItsPages() async throws {
+    let desk = try TestDesk()
+    let (first, second) = (try await desk.make("first"), try await desk.make("second"))
+    let tag = try await desk.tags.create("work", color: .blue)
+    try await desk.tags.rename(tag, to: "Work at home")
+    let other = try await desk.tags.create("play")
+    try await desk.tags.setTags([tag, other], of: first)
+    try await desk.tags.add(tag, to: [second])
+    let deleted = try #require(try await desk.tags.delete(tag))
+    #expect(deleted.pageCount == 2)
+    #expect(try await desk.tags.delete(tag) == nil)
+    #expect(try await desk.header(first)?.tags.map(\.name) == ["play"])
+    try await desk.pages.trash([second])
+    try await desk.pages.deleteForever([second])
+    try await desk.tags.restore(deleted)
+    #expect(try await desk.header(first)?.tags.map(\.id) == [tag, other], "the order is the one it was")
+    #expect(try await desk.workspace.read { try $0.tag(tag) } == deleted.tag)
+    #expect(try await desk.workspace.read { try $0.pageTags(with: tag) }.map(\.page) == [first])
+    let again = try #require(try await desk.tags.delete(tag))
+    try await desk.tags.create("WORK at home")
+    #expect(await desk.refusal { try await desk.tags.restore(again) } == .tagNameTaken)
+    try await FolioReconcilerTests.expectEqualToRebuild(desk.workspace.store)
+  }
 }
