@@ -397,17 +397,6 @@
         }
       }
     },
-    "You can have up to 3 goals at once in one currency. Finish or set one aside first.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You can have up to 3 goals at once in one currency. Finish or set one aside first."
-          }
-        }
-      }
-    },
     "You have no budget in %@. Add one in Budgets first.": {
       "extractionState": "manual",
       "localizations": {
@@ -503,6 +492,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "That amount is larger than Shadow Accrue tracks."
+          }
+        }
+      }
+    },
+    "Give the category a name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the category a name."
+          }
+        }
+      }
+    },
+    "There’s already a category with that name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s already a category with that name."
+          }
+        }
+      }
+    },
+    "This charge’s expense has changed since, so it can’t be taken back. Edit or delete the expense instead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This charge’s expense has changed since, so it can’t be taken back. Edit or delete the expense instead."
+          }
+        }
+      }
+    },
+    "You can have up to 3 goals at once in one currency. Finish or stop one first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can have up to 3 goals at once in one currency. Finish or stop one first."
           }
         }
       }

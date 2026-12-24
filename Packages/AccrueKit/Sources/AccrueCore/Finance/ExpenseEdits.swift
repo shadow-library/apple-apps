@@ -8,6 +8,15 @@ public enum RefundAmount: Sendable, Hashable {
   case partial(Int64)
 }
 
+/// What `ExpenseEdits.delete` took away for good, so `restore` can write it back.
+public struct DeletedExpense: Sendable, Equatable {
+  public let expense: ExpenseRecord
+  let changes: [StoredExpenseChange]
+
+  /// The deletion purged the receipt with its photo.
+  public var canRestore: Bool { expense.receipt == nil }
+}
+
 /// The only writer of expenses, in the caller's write. `today` is the account's day.
 public enum ExpenseEdits {
   /// For a caller that uses the same id on every attempt: an existing entity, a removed or unreadable one included, keeps that id and nothing is written.
@@ -118,17 +127,63 @@ public enum ExpenseEdits {
     return updated
   }
 
-  public static func delete(_ id: UUID, in transaction: inout WriteTransaction) throws(FinanceError) {
-    let receipt = try present(id, in: transaction).receipt
+  @discardableResult
+  public static func delete(_ id: UUID, in transaction: inout WriteTransaction) throws(FinanceError) -> DeletedExpense {
+    let expense = try present(id, in: transaction)
+    let receipt = expense.receipt
+    var changes = [StoredExpenseChange]()
     try record { () throws(AccrueRecordError) in
       try ExpenseRecord.edit(id: id, in: &transaction) { expense in
         expense.note = nil
         expense.merchant = nil
       }
       try ExpenseRecord.remove(ExpenseRecord.ref(id), in: &transaction)
-      try ExpenseChangeRecord.purge(expense: id, in: &transaction)
+      changes = try ExpenseChangeRecord.purge(expense: id, in: &transaction)
       if let receipt { try ReceiptRecord.purge(receipt, in: &transaction) }
     }
+    return DeletedExpense(expense: expense, changes: changes)
+  }
+
+  /// Undoes `delete`: the expense returns with its refunds and edit history, and anything another device changed meanwhile stays. The fields the deletion
+  /// left alone are not written, and a note or merchant edited since is the edited one. A purged change's id is dead, so each change returns under an id derived from it.
+  @discardableResult
+  public static func restore(_ deleted: DeletedExpense, in transaction: inout WriteTransaction) throws(FinanceError) -> ExpenseRecord {
+    let id = deleted.expense.id
+    guard deleted.canRestore else { throw .expenseFieldFixed(ExpenseField.receipt.rawValue) }
+    guard case .readable(let entry) = try reading(id, in: transaction) else { throw .expenseAbsent(id) }
+    var restored = entry.record
+    if restored.note == nil { restored.note = deleted.expense.note }
+    if restored.merchant == nil { restored.merchant = deleted.expense.merchant }
+    try record { () throws(AccrueRecordError) in
+      for change in try ExpenseChangeRecord.changes(of: id, in: transaction).flatMap(\.changes) {
+        switch change {
+        case .note(_, let note): restored.note = note
+        case .merchant(_, let merchant): restored.merchant = merchant
+        default: continue
+        }
+      }
+      let written = restored
+      try ExpenseRecord.restore(ExpenseRecord.ref(id), in: &transaction)
+      try ExpenseRecord.edit(id: id, in: &transaction) { $0 = written }
+      for change in deleted.changes { try change.restore(in: &transaction) }
+    }
+    return restored
+  }
+
+  /// Gives an expense without a receipt the one saved in the same write. No change record: the history only names fields it can compare.
+  @discardableResult
+  public static func attach(receipt: UUID, to id: UUID, in transaction: inout WriteTransaction) throws(FinanceError) -> ExpenseRecord {
+    var expense = try present(id, in: transaction)
+    guard expense.receipt == nil else { throw .expenseFieldFixed(ExpenseField.receipt.rawValue) }
+    expense.receipt = receipt
+    try record { () throws(AccrueRecordError) in try ExpenseRecord.edit(id: id, in: &transaction) { $0.receipt = receipt } }
+    return expense
+  }
+
+  /// The closed period the expense falls in, where saving it changes neither the budget's figures nor what the close put in savings.
+  public static func closedPeriod(of expense: ExpenseRecord, subscriptionOverride: UUID?, budgets: Budgets, closed: Set<PeriodCloseKey>) -> PeriodCloseKey? {
+    guard let key = try? closeKey(of: expense, subscriptionOverride: subscriptionOverride, budgets: budgets), closed.contains(key) else { return nil }
+    return key
   }
 
   /// Refuses, as `update` does, an edit that would take the expense out of every budget or into another budget period that has closed; `subscriptionOverride` is the budget

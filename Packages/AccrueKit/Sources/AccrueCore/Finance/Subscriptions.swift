@@ -91,36 +91,87 @@ public enum SubscriptionCycles {
   public static let expenseDomain = "com.shadow.library.accruecore.subscription-cycle-expense"
 
   /// The same on every device, so two devices confirming one cycle write one expense.
-  public static func expenseID(for confirmation: CycleConfirmation) -> UUID {
-    derivedID(expenseDomain, "\(confirmation.subscription.lowercasedString)|\(confirmation.billingDate.isoString)")
+  public static func expenseID(for confirmation: CycleConfirmation) -> UUID { expenseID(for: confirmation, attempt: 0) }
+
+  /// A charge taken back leaves its id dead for good, so confirming the cycle again takes the next attempt's.
+  private static func expenseID(for confirmation: CycleConfirmation, attempt: Int) -> UUID {
+    let cycle = "\(confirmation.subscription.lowercasedString)|\(confirmation.billingDate.isoString)"
+    return derivedID(expenseDomain, attempt == 0 ? cycle : "\(cycle)|\(attempt)")
   }
 
   public static func expense(for confirmation: CycleConfirmation, of subscription: SubscriptionRecord, loggedAtMillis: Int64) -> ExpenseRecord {
+    expense(expenseID(for: confirmation), for: confirmation, of: subscription, loggedAtMillis: loggedAtMillis)
+  }
+
+  private static func expense(_ id: UUID, for confirmation: CycleConfirmation, of subscription: SubscriptionRecord, loggedAtMillis: Int64) -> ExpenseRecord {
     let seed = ExpenseCycleSeed(subscription: subscription.id, amountMinor: subscription.amountMinor, occurredOn: confirmation.billingDate, category: subscription.category)
     return ExpenseRecord(
-      id: expenseID(for: confirmation), amountMinor: seed.amountMinor, currency: subscription.currency, occurredOn: seed.occurredOn, category: seed.category,
-      cycle: seed, loggedAtMillis: loggedAtMillis)
+      id: id, amountMinor: seed.amountMinor, currency: subscription.currency, occurredOn: seed.occurredOn, category: seed.category, cycle: seed,
+      loggedAtMillis: loggedAtMillis)
   }
 
   /// The same cycle confirmed again, on this device or another, writes nothing and gives nil.
   @discardableResult
   public static func confirm(_ confirmation: CycleConfirmation, loggedAtMillis: Int64, in transaction: inout WriteTransaction) throws(FinanceError) -> ExpenseRecord? {
     let subscription = try SubscriptionEdits.present(confirmation.subscription, in: transaction)
-    let existing: EntityState?
-    do throws(StoreError) {
-      existing = try transaction.state(of: ExpenseRecord.ref(expenseID(for: confirmation)), scope: .vault)
-    } catch {
-      throw FinanceError(error)
-    }
+    let latest = try latestExpense(of: confirmation, in: transaction)
     _ = try BillingTerms(subscription)
-    guard existing == nil else { return nil }
+    guard !latest.isWritten else { return nil }
     guard try Budgets.live(in: transaction).currencies.contains(subscription.currency) else { throw .currencyNotBudgeted(subscription.currency) }
-    let written = self.expense(for: confirmation, of: subscription, loggedAtMillis: loggedAtMillis)
+    let written = self.expense(latest.id, for: confirmation, of: subscription, loggedAtMillis: loggedAtMillis)
     do throws(AccrueRecordError) {
       try written.createKeepingRemovalAndEdits(in: &transaction)
     } catch {
       throw FinanceError(error)
     }
     return written
+  }
+
+  /// Takes a confirmation back, so its cycle is due again, only while its expense is exactly as the confirmation wrote it: whatever the owner did to it
+  /// since, here or on another device, is kept.
+  public static func takeBack(_ confirmation: CycleConfirmation, in transaction: inout WriteTransaction) throws(FinanceError) {
+    let latest = try latestExpense(of: confirmation, in: transaction)
+    let isUntouched: Bool
+    do {
+      let entry = try ExpenseRecord.read(id: latest.id, in: transaction).entry
+      isUntouched = try entry.map { !$0.isRemoved && $0.record.isUntouchedCharge } ?? false && ExpenseChangeRecord.changes(of: latest.id, in: transaction).isEmpty
+    } catch let error as AccrueRecordError {
+      throw FinanceError(error)
+    } catch let error as StoreError {
+      throw FinanceError(error)
+    } catch {
+      throw .store("\(error)")
+    }
+    guard isUntouched else { throw .chargeChanged(latest.id) }
+    do throws(StoreError) {
+      _ = try transaction.purge(ExpenseRecord.ref(latest.id))
+    } catch {
+      throw FinanceError(error)
+    }
+  }
+
+  /// The cycle's expense under the first id not taken back: written, or free to write.
+  private static func latestExpense(of confirmation: CycleConfirmation, in transaction: borrowing WriteTransaction) throws(FinanceError) -> (id: UUID, isWritten: Bool) {
+    var attempt = 0
+    do throws(StoreError) {
+      while true {
+        let id = expenseID(for: confirmation, attempt: attempt)
+        let state = try transaction.state(of: ExpenseRecord.ref(id), scope: .vault)
+        guard case .purged? = state else { return (id, state != nil) }
+        attempt += 1
+      }
+    } catch {
+      throw FinanceError(error)
+    }
+  }
+}
+
+extension ExpenseRecord {
+  fileprivate var isUntouchedCharge: Bool {
+    guard let cycle else { return false }
+    let confirmed = ExpenseRecord(
+      id: id, amountMinor: cycle.amountMinor, currency: currency, occurredOn: cycle.occurredOn, category: cycle.category, cycle: cycle, loggedAtMillis: loggedAtMillis,
+      loggedZone: loggedZone)
+    return self == confirmed
   }
 }

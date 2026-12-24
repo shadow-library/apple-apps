@@ -15,6 +15,8 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
   case billingDayOutOfRange(Int)
   case dateOutOfRange
   case subscriptionAbsent(UUID)
+  /// The cycle's expense was edited, refunded or deleted since it was confirmed, or was never confirmed.
+  case chargeChanged(UUID)
   case categoryPermanent(CategoryKey)
   case expenseFieldFixed(String)
   case expenseAbsent(UUID)
@@ -79,6 +81,7 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .billingDayOutOfRange: "accrue_finance.billing_day_out_of_range"
     case .dateOutOfRange: "accrue_finance.date_out_of_range"
     case .subscriptionAbsent: "accrue_finance.subscription_absent"
+    case .chargeChanged: "accrue_finance.charge_changed"
     case .categoryPermanent: "accrue_finance.category_permanent"
     case .expenseFieldFixed: "accrue_finance.expense_field_fixed"
     case .expenseAbsent: "accrue_finance.expense_absent"
@@ -142,6 +145,7 @@ public enum FinanceError: ShadowError, Equatable, Hashable {
     case .billingDayOutOfRange(let day): "Billing day \(day) is not between 1 and 31."
     case .dateOutOfRange: "The date falls outside the years 0000 to 9999."
     case .subscriptionAbsent(let id): "Subscription \(id.lowercasedString) is not in the vault."
+    case .chargeChanged(let id): "The charge of expense \(id.lowercasedString) has changed since it was confirmed."
     case .categoryPermanent(let key): "Category \(key.key) is always available and cannot be archived."
     case .expenseFieldFixed(let field): "An expense's \(field) cannot change after it is written; record a new expense instead."
     case .expenseAbsent(let id): "Expense \(id.lowercasedString) is not in the vault."

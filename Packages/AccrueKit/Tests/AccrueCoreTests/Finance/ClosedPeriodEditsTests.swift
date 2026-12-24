@@ -133,6 +133,19 @@ struct ClosedPeriodEditsTests {
     #expect(ledger.expenses.map(\.occurredOn).sorted() == [Self.day("2026-11-03"), Self.day("2026-11-04")], "within one period, and out of a closed one")
   }
 
+  @Test func shouldTellAnExpenseInAClosedPeriodFromOneThatStillCounts() async throws {
+    let store = try await Self.store(created: "2026-10-01")
+    try await Self.create(Self.expense(1, on: "2026-10-20"), in: store)
+    let budgets = try await F.budgets(in: store)
+    let october = PeriodCloseKey(budget: MoneyReadsFixture.mainID, periodStart: Self.day("2026-10-01"))
+    let closed = { (expense: ExpenseRecord, closes: Set<PeriodCloseKey>) in
+      ExpenseEdits.closedPeriod(of: expense, subscriptionOverride: nil, budgets: budgets, closed: closes)
+    }
+    #expect(closed(Self.expense(2, on: "2026-10-31"), []) == nil)
+    #expect(closed(Self.expense(2, on: "2026-10-31"), [october]) == october)
+    #expect(closed(Self.expense(2, on: "2026-11-01"), [october]) == nil)
+  }
+
   @Test func shouldRefuseMovingAnExpenseIntoAClosedTripByDateOrOverride() async throws {
     let store = try await Self.store(created: "2026-10-01")
     _ = try await store.write { transaction in

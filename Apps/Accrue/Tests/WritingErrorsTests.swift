@@ -100,7 +100,7 @@ struct WritingErrorsTests {
     #expect(
       refused(.coolingOffNotMet(buyFrom: TestClock.day(3)))?.headline
         == String(localized: "This goal can be bought from \(buyFrom), a few days after it was made.", table: "Writing"))
-    #expect(refused(.goalLimitReached(maximum: 3))?.headline == "You can have up to 3 goals at once in one currency. Finish or set one aside first.")
+    #expect(refused(.goalLimitReached(maximum: 3))?.headline == "You can have up to 3 goals at once in one currency. Finish or stop one first.")
     #expect(refused(.goalCurrencyFixed)?.headline == "A goal keeps its currency. Make a new goal instead.")
     #expect(refused(.goalAbsent(UUID()))?.headline == "That’s no longer available.")
     #expect(refused(.goalExists(UUID()))?.headline == "Some of the details weren’t valid.")

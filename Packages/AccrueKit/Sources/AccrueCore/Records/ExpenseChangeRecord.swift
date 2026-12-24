@@ -125,19 +125,52 @@ public enum ExpenseChangeReason: String, CaseIterable, Hashable, Sendable {
   case refund
 }
 
-extension ExpenseChangeRecord {
-  @discardableResult
-  static func purge(expense: UUID, in transaction: inout WriteTransaction) throws(AccrueRecordError) -> Int {
+/// A purged change as it was stored, one this version cannot read included.
+struct StoredExpenseChange: Sendable, Equatable {
+  private static let domain = "com.shadow.library.accruecore.restored-expense-change"
+
+  let ref: EntityRef
+  let item: [String: JSONValue]
+  let clock: HLCTimestamp
+
+  func restore(in transaction: inout WriteTransaction) throws(AccrueRecordError) {
     do throws(StoreError) {
-      var purged = 0
-      for (ref, state) in try transaction.states(ofKind: kind.entityKind, scope: .vault) {
-        guard case .appended(let stored) = state, let member = stored.item[ExpenseChangeMember.expense.rawValue], UUID(stored: member) == expense else { continue }
-        _ = try transaction.purge(ref)
-        purged += 1
-      }
-      return purged
+      _ = try transaction.append(ExpenseChangeRecord.ref(derivedID(Self.domain, ref.key.rawValue)), item: item)
     } catch {
       throw .store(error)
     }
+  }
+}
+
+extension ExpenseChangeRecord {
+  private static func stored(of expense: UUID, in transaction: borrowing WriteTransaction) throws(AccrueRecordError) -> [StoredExpenseChange] {
+    do throws(StoreError) {
+      var changes = [StoredExpenseChange]()
+      for (ref, state) in try transaction.states(ofKind: kind.entityKind, scope: .vault) {
+        guard case .appended(let stored) = state, let member = stored.item[ExpenseChangeMember.expense.rawValue], UUID(stored: member) == expense else { continue }
+        changes.append(StoredExpenseChange(ref: ref, item: stored.item, clock: stored.clock))
+      }
+      return changes.sorted { $0.clock != $1.clock ? $0.clock < $1.clock : $0.ref < $1.ref }
+    } catch {
+      throw .store(error)
+    }
+  }
+
+  static func changes(of expense: UUID, in transaction: borrowing WriteTransaction) throws(AccrueRecordError) -> [ExpenseChangeRecord] {
+    try stored(of: expense, in: transaction).compactMap { change in
+      guard let id = UUID(uuidString: change.ref.key.rawValue), let reader = MemberReader<ExpenseChangeMember>(object: .object(change.item)) else { return nil }
+      return try? ExpenseChangeRecord(id: id, reading: reader)
+    }
+  }
+
+  @discardableResult
+  static func purge(expense: UUID, in transaction: inout WriteTransaction) throws(AccrueRecordError) -> [StoredExpenseChange] {
+    let changes = try stored(of: expense, in: transaction)
+    do throws(StoreError) {
+      for change in changes { _ = try transaction.purge(change.ref) }
+    } catch {
+      throw .store(error)
+    }
+    return changes
   }
 }
