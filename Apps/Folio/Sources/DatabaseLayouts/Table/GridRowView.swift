@@ -47,7 +47,8 @@ struct GridRowView: View {
   }
 
   private func cell(_ column: GridColumns.Column, _ mark: GridRowMark) -> some View {
-    GridCellView(row: row, group: group, column: column, model: model, state: state, mark: mark, lookup: lookup, wraps: wraps, height: height, showsOpen: isHovering && column.index == 0)
+    GridCellView(
+      row: row, group: group, column: column, model: model, state: state, mark: mark, lookup: lookup, wraps: wraps, height: height, showsOpen: isHovering && column.index == 0)
   }
 
   private func rowColor(_ isSelected: Bool) -> Color {

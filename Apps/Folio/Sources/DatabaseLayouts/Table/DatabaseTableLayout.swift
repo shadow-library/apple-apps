@@ -13,7 +13,9 @@ struct DatabaseTableLayout: View {
       .modifier(LayoutExtent(style: model.style, height: naturalHeight))
       .modifier(LayoutUpkeep(model: model, snapshot: snapshot, folds: state.folds))
       .overlay(alignment: .bottom) {
-        if state.isPasting { ShadowLoading(Text("Pasting…", tableName: "DatabaseLayouts"), extent: .inline).padding(Spacing.space3).shadowGlass(in: .capsule).padding(.bottom, height + Spacing.space3) }
+        if state.isPasting {
+          ShadowLoading(Text("Pasting…", tableName: "DatabaseLayouts"), extent: .inline).padding(Spacing.space3).shadowGlass(in: .capsule).padding(.bottom, height + Spacing.space3)
+        }
       }
   }
 
@@ -42,7 +44,8 @@ private struct GridView: View {
   var body: some View {
     let columns = columns
     let folded = state.folds.folded(snapshot.groups)
-    let content = GridContent(model: model, state: state, snapshot: snapshot, map: state.map(snapshot, folded), folded: folded, columns: columns, viewport: viewport, height: height, scale: scale)
+    let content = GridContent(
+      model: model, state: state, snapshot: snapshot, map: state.map(snapshot, folded), folded: folded, columns: columns, viewport: viewport, height: height, scale: scale)
     GridScroller(state: state, content: content, drawsAll: speaks)
       .modifier(GridKeyboard(model: model, state: state))
       .onDrop(

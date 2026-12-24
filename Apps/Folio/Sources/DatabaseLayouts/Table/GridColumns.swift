@@ -24,9 +24,9 @@ nonisolated struct GridColumns: Equatable {
     var start = gutter
     columns = fields.enumerated().map { index, field in
       let wanted = CGFloat(widths[field.key] ?? field.width) * scale
-      let width = index == 0 ? min(wanted, max(viewport * share - gutter, Self.leastPinned)) : wanted
+      let width = (index == 0 ? min(wanted, max(viewport * share - gutter, Self.leastPinned)) : wanted).rounded()
       defer { start += width }
-      return Column(field: field, index: index, start: start, width: width.rounded())
+      return Column(field: field, index: index, start: start, width: width)
     }
     self.gutter = gutter
     self.trailing = trailing
