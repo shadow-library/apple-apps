@@ -69,7 +69,7 @@ enum KernelSchema {
         """)
   }
 
-  /// A relayed row carries another write's record unchanged, so a rebuild never re-stamps it and the clock check never weighs it.
+  /// A relayed row carries another write's record unchanged, or one written with a `WriteStamp`, so a rebuild never re-stamps it and the clock check never weighs it.
   private static func addRelay(_ db: Database) throws {
     try db.execute(sql: "ALTER TABLE change_log ADD COLUMN relayed INTEGER NOT NULL DEFAULT 0 CHECK (relayed IN (0, 1))")
   }

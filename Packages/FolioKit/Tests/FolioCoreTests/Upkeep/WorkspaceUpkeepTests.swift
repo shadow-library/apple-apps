@@ -132,8 +132,29 @@ struct WorkspaceUpkeepTests {
     let upkeep = WorkspaceUpkeep(desk.workspace, language: .english)
     #expect(await upkeep.run()?.count(.recurring) == 1)
     desk.advance(by: 31 * 86_400)
+    #expect(await upkeep.run()?.count(.trash) == 0)
+    desk.advance(by: 86_400)
     #expect(await upkeep.run()?.count(.trash) == 1)
     #expect(try await desk.workspace.read { try $0.page(page) } == nil)
     #expect(try await FoldStore(desk.workspace).folded(on: page).isEmpty)
+  }
+
+  @Test func shouldLeaveTheTrashAloneUntilWhatOtherDevicesDidIsHere() async throws {
+    let (desk, other) = (try TestDesk(), try TestDesk(seed: 2))
+    let (restored, old) = (try await desk.addPage("Restored elsewhere"), try await desk.addPage("Old"))
+    try await PageWrites(desk.workspace).trash([restored, old])
+    try await desk.send(to: other)
+    other.advance(by: 86_400)
+    try await PageWrites(other.workspace).restore([restored])
+    desk.advance(by: 35 * 86_400)
+    let isCurrent = Mutex(false)
+    let upkeep = WorkspaceUpkeep(desk.workspace, language: .english) { isCurrent.withLock { $0 } ? .trusted : nil }
+    let first = try #require(await upkeep.run())
+    #expect(!first.entries.contains { $0.step == .trash } && first.failures.isEmpty)
+    #expect(try await desk.pages().count == 2)
+    try await other.send(to: desk)
+    isCurrent.withLock { $0 = true }
+    #expect(await upkeep.run()?.count(.trash) == 1, "it did not run before, so it does not wait an hour")
+    #expect(try await desk.pages().map(\.id) == [restored])
   }
 }

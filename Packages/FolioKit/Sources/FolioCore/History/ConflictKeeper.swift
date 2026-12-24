@@ -3,7 +3,8 @@ import ShadowCore
 import ShadowStore
 
 /// Settles the lost texts a sync noted. A text only one device had changed is put back as it was, with the version it had, so that every device writes the same and
-/// has nothing left to write once it sees it. One that two devices changed becomes a conflict record, which every device then shows until the owner settles it.
+/// has nothing left to write once it sees it. One that two devices changed becomes a conflict record, which every device then shows until the owner settles it. What
+/// a sync deleted for good before this device could send its changes becomes a new page.
 public struct ConflictKeeper: Sendable {
   private static let batch = 200
 
@@ -16,7 +17,9 @@ public struct ConflictKeeper: Sendable {
   /// Follows the store and keeps what each sync lost, until its task is cancelled or the store fails. Run one for each open workspace.
   public func follow() async throws(FolioError) {
     // The noted ids rather than how many there are: one that leaves as another comes would not change the number.
-    let changes = workspace.store.observeReads(writingTo: [LostTextTable.name]) { transaction in try LostTextTable.ids(in: transaction.database) }
+    let changes = workspace.store.observeReads(writingTo: [LostTextTable.name, LostPageTable.name]) { transaction in
+      try LostTextTable.ids(in: transaction.database) + PageRecovery.noted(in: transaction.database).map(\.key)
+    }
     do {
       for try await noted in changes where !noted.isEmpty { try await keep() }
     } catch {
@@ -28,13 +31,11 @@ public struct ConflictKeeper: Sendable {
   /// whose page has not arrived yet stays noted.
   @discardableResult
   public func keep() async throws(FolioError) -> Int {
-    let made = try await settle(keepingConflicts: true)
+    try await PageRecovery(workspace: workspace).run()
+    let made = try await settle()
     try await letGoOfSettled()
     return made
   }
-
-  /// Puts back the texts only one device had changed and leaves the others noted.
-  func putBack() async throws(FolioError) { _ = try await settle(keepingConflicts: false) }
 
   private enum Outcome {
     case done
@@ -42,7 +43,7 @@ public struct ConflictKeeper: Sendable {
     case waiting
   }
 
-  private func settle(keepingConflicts: Bool) async throws(FolioError) -> Int {
+  private func settle() async throws(FolioError) -> Int {
     let ids = try await workspace.read { reads in try reads.run { database in try LostTextTable.ids(in: database) } }
     var made = 0
     for start in stride(from: 0, to: ids.count, by: Self.batch) {
@@ -52,7 +53,7 @@ public struct ConflictKeeper: Sendable {
         // One that cannot be read any more is forgotten with the rest.
         var settled = Set(batch)
         for note in try LostTextTable.notes(batch, in: transaction.database) {
-          switch try Self.settle(note, keepingConflicts: keepingConflicts, at: moment, in: &transaction) {
+          switch try Self.settle(note, at: moment, in: &transaction) {
           case .done: break
           case .kept: made += 1
           case .waiting: settled.remove(note.id)
@@ -65,7 +66,7 @@ public struct ConflictKeeper: Sendable {
     return made
   }
 
-  private static func settle(_ note: LostTextTable.Note, keepingConflicts: Bool, at moment: EditMoment, in transaction: inout WriteTransaction) throws(FolioError) -> Outcome {
+  private static func settle(_ note: LostTextTable.Note, at moment: EditMoment, in transaction: inout WriteTransaction) throws(FolioError) -> Outcome {
     guard let id = ConflictID(note.id) else { return .done }
     let lost = note.lost
     guard case .absent = try ConflictRecord.read(id, in: transaction) else { return .done }
@@ -84,7 +85,6 @@ public struct ConflictKeeper: Sendable {
       return .done
     }
     guard !lost.text.isEmpty else { return .done }
-    guard keepingConflicts else { return .waiting }
     let page = reading.entry?.record.place.page ?? note.page
     switch try PageRecord.read(page, in: transaction) {
     case .purged: return .done

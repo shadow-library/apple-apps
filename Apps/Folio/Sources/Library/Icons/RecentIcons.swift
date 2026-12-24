@@ -19,7 +19,7 @@ nonisolated struct RecentIcons: Equatable {
     switch icon {
     case .emoji(let text): "emoji/\(text)"
     case .symbol(let name, let color): "symbol/\(name)/\(color?.rawValue ?? "")"
-    case .image: nil
+    case .image, .unsupported: nil
     }
   }
 

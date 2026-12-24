@@ -1,6 +1,7 @@
 import FolioCore
 import Foundation
 import ShadowDesignSystem
+import Synchronization
 import Testing
 
 @testable import Folio
@@ -66,5 +67,21 @@ struct ConflictsTests {
     #expect(status.failures.count == 1 && status.lastRun == second)
     status = UpkeepRunner.status(status, after: await WorkspaceUpkeep(workspace, steps: [UpkeepStep("trash", .eachTime) { _ in 0 }]).run(), at: second)
     #expect(status.failures.isEmpty)
+  }
+
+  @Test func shouldRunNoStepBeforeTheLaunchHasLookedAtTheStorage() async throws {
+    let bench = try await HistoryBench()
+    let asked = Mutex(0)
+    let runner = UpkeepRunner(workspace: bench.workspace) {
+      asked.withLock { $0 += 1 }
+      return nil
+    }
+    runner.start()
+    defer { runner.stop() }
+    runner.runIfDue()
+    #expect(!runner.status.isRunning)
+    runner.beginRuns()
+    try await bench.until { runner.status.lastRun != nil }
+    #expect(asked.withLock { $0 } == 1 && runner.status.failures.isEmpty)
   }
 }

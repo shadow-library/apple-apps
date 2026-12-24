@@ -352,6 +352,50 @@ struct SyncDriveSettingsTests {
     await device.shutDown()
   }
 
+  @Test func shouldMoveToADriveBesideWhatWasLeftThere() async throws {
+    let keychain = InMemoryKeychain()
+    let device = try await DriveDevice.launch(keychain: keychain.device("mac"))
+    _ = try await device.settings.connect(device.world.folder) { _ in .create }
+    try await device.writeUploaded("Ashfall")
+    let vault = try device.attached().vault
+
+    try await device.move(to: .googleDrive, as: "ada", givingUp: true)
+    #expect(try device.attached().kind == .localFolder)
+    #expect(SettingsFolders.holdsVault(device.files.folder(.googleDrive, of: "ada")))
+    try await device.move(to: .googleDrive, as: "ada")
+    #expect(try DriveFixture.folder(of: device.attached().settings) == "Sync 2")
+    try await device.move(to: .oneDrive, as: "ada")
+    #expect(try DriveFixture.folder(of: device.attached().settings) == "Sync")
+    try await device.move(to: .googleDrive, as: "ada")
+
+    let location = try device.attached()
+    #expect(location.kind == .googleDrive && location.vault == vault && DriveFixture.folder(of: location.settings) == "Sync 3")
+    #expect(SettingsFolders.holdsVault(device.files.folder(.googleDrive, of: "ada", named: "Sync 3")))
+    try await device.writeUploaded("Emberwake")
+
+    keychain.deliver()
+    let other = try await DriveDevice.launch(server: device.server, files: device.files, keychain: keychain.device("phone"))
+    let connect = try await other.signIn(to: .googleDrive, as: "ada")
+    #expect(connect.step == .discovered(location.settings, .found(vault)))
+    await other.settings.shutDown()
+    await device.shutDown()
+  }
+
+  @Test func shouldNotMoveBesideAnotherVaultOnADrive() async throws {
+    let first = try await DriveDevice.launch()
+    try await first.connect(.googleDrive, as: "ada") { _ in .create }
+    let second = try await DriveDevice.launch(server: first.server, files: first.files)
+    try await second.connect(.oneDrive, as: "ada") { _ in .create }
+
+    second.model.startMove()
+    let connect = try await second.signIn(to: .googleDrive, as: "ada")
+
+    #expect(connect.failure?.headline == Self.errors.presented(SyncMoveError.targetHoldsVault, kind: .googleDrive).headline)
+    #expect(connect.step == .signIn(try first.attached().settings))
+    await second.settings.shutDown()
+    await first.shutDown()
+  }
+
   @Test func shouldKeepTheDriveItSyncsWithWhenAMoveIsGivenUp() async throws {
     let device = try await DriveDevice.launch()
     try await device.connect(.oneDrive, as: "ada") { _ in .create }

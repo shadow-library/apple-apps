@@ -18,11 +18,12 @@ import ShadowSyncS3
 /// Google Drive in one registered with them. Make one per process: `drives` holds each drive's one session.
 nonisolated struct SyncWiring: Sendable {
   private static let logger = Logger(category: "sync")
-  /// The folder a vault is kept in inside the app's own folder of a drive, the same in every app and version, so every device looks in the same place.
-  static let driveFolder: VaultFolderName = {
-    guard let name = VaultFolderName("Sync") else { preconditionFailure("the drive folder's name is valid") }
+  /// The folders a vault is kept in inside the app's own folder of a drive, the same in every app and version, so every device looks in the same places. A vault is in the first
+  /// one unless it came back to a drive that still holds what it left there.
+  static let driveFolders = (1...99).map { number in
+    guard let name = VaultFolderName(number == 1 ? "Sync" : "Sync \(number)") else { preconditionFailure("the drive folder's name is valid") }
     return name
-  }()
+  }
 
   let identity: AppIdentity
   let paths: SyncPaths
@@ -139,7 +140,13 @@ nonisolated struct SyncWiring: Sendable {
 
   /// Where a drive new to the vault keeps it; nil for a drive this build is not registered with.
   func driveSettings(_ kind: SyncProviderKind) -> SyncProviderSettings? {
-    drives.registrations.settings(for: kind, vaultFolder: Self.driveFolder)
+    drives.registrations.settings(for: kind, vaultFolder: Self.driveFolders[0])
+  }
+
+  /// Every place of the storage a vault can be in, in the order they are used: the folders of a drive, and otherwise the one the settings name.
+  func places(in settings: SyncProviderSettings) -> [SyncProviderSettings] {
+    guard settings.kind.needsSignIn else { return [settings] }
+    return Self.driveFolders.compactMap { drives.registrations.settings(for: settings.kind, vaultFolder: $0) }
   }
 
   /// This build's way to the folder of a drive that another device moved the vault to; nil when it has none, being registered under another client id or not at all.
@@ -163,10 +170,12 @@ nonisolated struct SyncWiring: Sendable {
     }
   }
 
-  var attachedKind: SyncProviderKind? {
+  var attachedKind: SyncProviderKind? { attachedLocation?.kind }
+
+  var attachedLocation: SyncLocation? {
     do throws(SyncLocationError) {
       guard case .attached(let location) = try locationStore().load() else { return nil }
-      return location.kind
+      return location
     } catch {
       return nil
     }

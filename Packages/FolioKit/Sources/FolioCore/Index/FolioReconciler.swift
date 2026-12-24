@@ -39,6 +39,7 @@ public struct FolioReconciler: StoreReconciler {
   public func reconcile(_ touched: [EntityRef], origin: ChangeOrigin, in database: Database) throws {
     if try layOut(in: database) { return try project(in: database) }
     let transaction = ReadTransaction(database: database, registry: registry)
+    if origin == .remote { try LostPageTable.note(touched, in: transaction) }
     for ref in touched {
       guard let kind = FolioKind(ref.kind) else { continue }
       let state = try transaction.state(of: ref)

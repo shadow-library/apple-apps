@@ -43,9 +43,15 @@ struct BackupTests {
       var generator = SeededGenerator(seed: seed)
       let desk = try TestDesk(seed: seed)
       _ = try await RandomWorkspace.grow(desk, using: &generator, steps: 60)
+      // A restore counts the days of the trash anew.
+      try await desk.workspace.write { moment, transaction in
+        for page in try IndexReads(transaction).all(PageRecord.self) where page.trashedAt != nil {
+          try PageRecord.edit(page.id, in: &transaction) { $0.trashedAt = moment.millis }
+        }
+      }
       let folder = try ArchiveFolder()
       let result = try await exporter(desk).export(to: folder.file("a.foliobackup"))
-      let other = try TestDesk(seed: seed + 100)
+      let other = try TestDesk(seed: seed + 100, start: desk.now)
       let restored = try await BackupRestorer(other.workspace).restoreExactly(from: result.url)
       #expect(restored.missing.isEmpty, "seed \(seed)")
       #expect(try await other.workspace.state() == desk.workspace.state(), "seed \(seed)")
@@ -75,6 +81,63 @@ struct BackupTests {
     #expect(try await restored.workspace.state() == phone.workspace.state())
     #expect(try await restored.workspace.read { try $0.page(sample.root) }?.title == "On the phone")
     #expect(try await phone.blocks(of: sample.root).ordered.count == 4)
+  }
+
+  @Test func shouldLetNewerWorkOfOtherDevicesWinOverARestoredBackup() async throws {
+    let desk = try TestDesk()
+    let (page, folder) = (try await desk.addPage("Plan", [BlockBranch(Block(.paragraph, "old words"))]), try await desk.addPage("Folder", variant: .folder))
+    let line = try #require(try await desk.blocks(of: page).roots.first)
+    let archives = try ArchiveFolder()
+    let result = try await exporter(desk).export(to: archives.file("a.foliobackup"))
+    let phone = try TestDesk(seed: 2, start: desk.now + 5 * 86_400)
+    try await desk.send(to: phone)
+    try await phone.workspace.write { _, transaction in
+      try PageRecord.edit(page, in: &transaction) { page in
+        page.title = "The new plan"
+        page.place = PagePlace(.page(folder), rank: .first)
+      }
+    }
+    try await phone.edit(page) { tree in
+      tree.update(line) { block in
+        block.text = "new words"
+        block.type = .known(.heading1)
+      }
+    }
+    // The first device is lost, and its backup comes back on another one days after the phone was last used.
+    let restored = try TestDesk(seed: 3, start: desk.now + 11 * 86_400)
+    _ = try await BackupRestorer(restored.workspace).restoreExactly(from: result.url)
+    try await phone.send(to: restored)
+    try await restored.send(to: phone)
+    for device in [phone, restored] {
+      let record = try #require(try await device.workspace.read { try $0.page(page) })
+      #expect(record.title == "The new plan" && record.place.container == .page(folder))
+      let block = try #require(try await device.blocks(of: page)[line])
+      #expect(block.text.plain == "new words" && block.type == .known(.heading1))
+    }
+    try await restored.workspace.write { _, transaction in try PageRecord.edit(page, in: &transaction) { $0.title = "Later still" } }
+    try await restored.send(to: phone)
+    #expect(try await phone.workspace.read { try $0.page(page) }?.title == "Later still")
+  }
+
+  @Test func shouldGiveARestoredTrashAllItsDaysAgain() async throws {
+    let desk = try TestDesk()
+    let page = try await desk.addPage("Wanted back")
+    let template = try await desk.templates.create(.page, named: "Notes")
+    try await PageWrites(desk.workspace).trash([page])
+    try await desk.templates.delete(template.id)
+    let folder = try ArchiveFolder()
+    let result = try await exporter(desk).export(to: folder.file("a.foliobackup"))
+    let other = try TestDesk(seed: 2, start: desk.now + 60 * 86_400)
+    _ = try await BackupRestorer(other.workspace).restoreExactly(from: result.url)
+    func expire() async throws -> [Int] {
+      [try await PageWrites(other.workspace).expireTrash(by: .trusted).pages, try await other.templates.purgeExpired(by: .trusted)]
+    }
+    #expect(try await expire() == [0, 0])
+    other.advance(by: 29 * 86_400)
+    #expect(try await expire() == [0, 0])
+    #expect(try await other.workspace.read { try TrashList.load(in: $0) }.items.map(\.id) == [page])
+    other.advance(by: 86_400)
+    #expect(try await expire() == [1, 1])
   }
 
   @Test func shouldRefuseToRestoreOverAnything() async throws {

@@ -50,7 +50,7 @@ public struct IndexReads {
     }
   }
 
-  private static func decode<Record: IndexedRecord>(_: Record.Type, key: String, members: String) -> Record? {
+  static func decode<Record: IndexedRecord>(_: Record.Type, key: String, members: String) -> Record? {
     guard let key = EntityKey(key), let object = (try? CanonicalJSON.decode(Data(members.utf8), mode: .lenient))?.objectValue else { return nil }
     let reader = FolioMemberReader<Record.Field>(Dictionary(uniqueKeysWithValues: object.map { (ExactString($0.key), $0.value) }))
     return try? Record(ref: EntityRef(kind: Record.kind.entityKind, key: key), reading: reader)

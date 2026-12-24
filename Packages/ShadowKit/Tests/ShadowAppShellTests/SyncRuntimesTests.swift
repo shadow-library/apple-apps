@@ -290,6 +290,29 @@ struct SyncRuntimesTests {
     await runtimes.shutDown()
   }
 
+  @Test func shouldSayWhetherTheVaultHoldsWhatItsStorageDoes() async throws {
+    let world = try SyncWorld()
+    defer { world.remove() }
+    let runtimes = world.runtimes()
+    #expect(await runtimes.freshness() == .behind, "nothing is known before the launch")
+    let (store, clock) = try SyncWorld.openStore()
+    await runtimes.phaseChanged(.active)
+    await runtimes.launch(store, trustedClock: clock)
+    #expect(await runtimes.freshness() == .current(isTimeTrusted: false))
+    #expect(world.provider.listings == 0)
+
+    let runtime = try #require(runtimes.runtime)
+    #expect(try await runtime.attach(world.settings, choice: .create).canSync)
+    #expect(await runtimes.freshness() == .current(isTimeTrusted: false))
+    let before = world.provider.listings
+    clock.record(serverDate: .now)
+    #expect(await runtimes.freshness() == .current(isTimeTrusted: true))
+    #expect(world.provider.listings > before)
+
+    await runtimes.shutDown()
+    #expect(await runtimes.freshness() == .behind)
+  }
+
   @Test func shouldNameAReplicaFromTheVaultsReplicaDirectoryAndLeaveAnUnknownOneOut() async throws {
     let world = try SyncWorld()
     defer { world.remove() }

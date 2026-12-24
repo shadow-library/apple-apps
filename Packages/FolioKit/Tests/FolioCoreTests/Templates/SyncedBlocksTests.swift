@@ -105,7 +105,7 @@ struct SyncedBlocksTests {
     #expect(await reason { _ = try await desk.synced.block(footer.id, for: page) } == .absent)
     for device in [desk, other] {
       device.advance(by: 31 * 86_400)
-      #expect(try await device.templates.purgeExpired() == 1)
+      #expect(try await device.templates.purgeExpired(by: .trusted) == 1)
       #expect(try await Self.outline(page, device) == ["Thanks", "Thanks"])
       #expect(try await Self.outline(trashed, device) == ["Thanks"])
     }

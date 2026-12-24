@@ -2,9 +2,9 @@ import Foundation
 import GRDB
 import ShadowCore
 
-/// One store's part of an import. `entities` are written in the order given, each with a new clock, so items keep the order they are listed in. `kinds`
-/// are what counts as the store's data: the import refuses a store holding any entity of them, and an entity of any
-/// other kind. `alongside` writes the caller's own tables in the same transaction.
+/// One store's part of an import. `entities` are written in the order given, each with a new clock, so items keep the order they are listed in; with a `stamp`
+/// those clocks count from its time, so that what other devices wrote since then wins once the store joins them. `kinds` are what counts as the store's data:
+/// the import refuses a store holding any entity of them, and an entity of any other kind. `alongside` writes the caller's own tables in the same transaction.
 public struct StoreImport: Sendable {
   public enum Guard: Sendable {
     case storeHoldsNoneOfKinds
@@ -15,17 +15,19 @@ public struct StoreImport: Sendable {
   public let entities: [ImportedEntity]
   public let kinds: Set<EntityKind>
   public let guardedBy: Guard
+  public let stamp: WriteStamp?
   public let alongside: @Sendable (Database) throws -> Void
 
   /// `guardedBy` `.eachEntityAbsent` lets a store that holds other data of these kinds take an import, refusing it only when one of its own entities is held already.
   public init(
-    store: VaultStore, entities: [ImportedEntity], kinds: Set<EntityKind>, guardedBy: Guard = .storeHoldsNoneOfKinds,
+    store: VaultStore, entities: [ImportedEntity], kinds: Set<EntityKind>, guardedBy: Guard = .storeHoldsNoneOfKinds, stamp: WriteStamp? = nil,
     alongside: @escaping @Sendable (Database) throws -> Void = { _ in }
   ) {
     self.store = store
     self.entities = entities
     self.kinds = kinds
     self.guardedBy = guardedBy
+    self.stamp = stamp
     self.alongside = alongside
   }
 }
@@ -53,8 +55,12 @@ extension VaultStore {
       if part.guardedBy == .storeHoldsNoneOfKinds {
         guard try !transaction.holdsEntities(ofKinds: part.kinds) else { throw StoreError.importRefused("the store already holds data") }
       }
-      var changes = [ChangeRecord]()
-      for entity in part.entities { changes += try transaction.importEntity(entity) }
+      func written(in transaction: inout WriteTransaction) throws(StoreError) -> [ChangeRecord] {
+        var changes = [ChangeRecord]()
+        for entity in part.entities { changes += try transaction.importEntity(entity) }
+        return changes
+      }
+      let changes = if let stamp = part.stamp { try transaction.stamped(as: stamp, written(in:)) } else { try written(in: &transaction) }
       try part.alongside(db)
       return changes
     }
@@ -90,11 +96,11 @@ extension WriteTransaction {
       var written = [ExactString: String]()
       for revision in revisions.sorted(by: { ($0.generation, ExactString($0.id)) < ($1.generation, ExactString($1.id)) }) {
         let parent = revision.parent.map { written[ExactString($0)] ?? $0 }
-        let item = RevisionItem(parent: parent, body: revision.body, created: revision.created ?? clock.now(), generation: revision.generation)
+        let item = RevisionItem(parent: parent, body: revision.body, created: revision.created ?? nextClock(), generation: revision.generation)
         written[ExactString(revision.id)] = item.id
         let isHead = head.map { ExactString($0) == ExactString(revision.id) } ?? false
         changes.append(
-          try commit(.revise(id: ids.next(), clock: clock.now(), schema: registry.version, entity: ref.kind, key: ref.key, item: item, head: isHead)))
+          try commit(.revise(id: ids.next(), clock: nextClock(), schema: registry.version, entity: ref.kind, key: ref.key, item: item, head: isHead)))
       }
       return changes
     }
