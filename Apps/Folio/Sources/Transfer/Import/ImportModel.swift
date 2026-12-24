@@ -37,6 +37,10 @@ final class ImportModel {
   private(set) var lines: [ImportOutline.Line] = []
 
   private var files: ImportFiles?
+  /// The answers the draft on screen was read with.
+  @ObservationIgnored private var readChoices = ImportChoices()
+  /// The sheet has gone, and what another app hands over after that is not read any more.
+  @ObservationIgnored private var isClosed = false
   @ObservationIgnored private var work: Task<Void, Never>?
   /// Which work the progress is of, since one that was cancelled may still have some to tell.
   @ObservationIgnored private var turn = 0
@@ -65,7 +69,8 @@ final class ImportModel {
 
   func read(_ urls: [URL], in workspace: FolioWorkspace) {
     guard !urls.isEmpty, phase != .importing else { return }
-    read(ImportFiles(urls), in: workspace)
+    let files = ImportFiles(urls)
+    if !isClosed { read(files, in: workspace) }
   }
 
   var canReadAgain: Bool { files != nil }
@@ -106,7 +111,6 @@ final class ImportModel {
   /// Reads the same files again with another answer to what they leave open.
   func choose(_ choices: ImportChoices, in workspace: FolioWorkspace) {
     guard phase == .review, choices != self.choices, let sources = draft?.sources else { return }
-    let before = self.choices
     self.choices = choices
     forgetTrouble()
     isRereading = true
@@ -119,7 +123,7 @@ final class ImportModel {
       } catch {
         guard !Task.isCancelled else { return }
         model.isRereading = false
-        model.choices = before
+        model.choices = model.readChoices
         model.failure = FolioErrors.presented(error, headline: ImportErrors.headline)
       }
     }
@@ -161,6 +165,7 @@ final class ImportModel {
     let isSame = self.draft?.outline == draft.outline
     letGo()
     self.draft = draft
+    readChoices = choices
     guard !isSame else { return }
     openLines.formIntersection(draft.outline.parents)
     lines = draft.outline.visible(open: openLines)
@@ -213,6 +218,7 @@ final class ImportModel {
 
   /// Ends whatever runs, once the sheet has gone.
   func close() {
+    isClosed = true
     work?.cancel()
     letGo()
     files = nil

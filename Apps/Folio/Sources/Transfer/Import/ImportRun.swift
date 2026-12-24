@@ -5,6 +5,10 @@ import ShadowAppShell
 /// What an import made, which is all that taking it back needs to know.
 nonisolated struct ImportResult: Equatable, Sendable {
   var roots: [PageID] = []
+  /// The outermost pages the files brought, which are in the new folder when there is one.
+  var brought: [PageID] = []
+  /// Every page there was when the files had just been written. Whatever else is among them later is the owner's own.
+  var made: Set<PageID> = []
   var templates: [TemplateID] = []
   var totals = ImportTotals()
   /// Attachments whose files could not be read after all.
@@ -59,21 +63,29 @@ nonisolated struct ImportRun: Sendable {
     if let folder, !draft.sources.packages.isEmpty {
       let made = try await makeFolder(folder)
       result.roots = [made]
+      result.made = [made]
       target = .page(made)
       title = nil
     }
     let isGathered = !result.roots.isEmpty
+    func add(_ roots: [PageID]) async throws {
+      if !isGathered { result.roots += roots }
+      result.brought += roots
+      result.made.formUnion(roots)
+      // In a task of its own: a stopped import has to know all the more what it made.
+      result.made.formUnion(try await Task { [workspace] in try await workspace.read { reads in try reads.everyPage(inside: roots) } }.value)
+    }
     if let plan = draft.plan, !plan.isEmpty {
       let outcome = try await Importer(workspace).apply(plan, into: target, folder: title) { progress(ImportStep($0)) }
-      if !isGathered { result.roots += outcome.roots }
       result.missing += outcome.missing
+      try await add(outcome.roots)
     }
     for package in draft.sources.packages {
       try Task.checkCancellation()
       let copied = try await BundleArchive(workspace, appVersion: AppVersion().text).bringIn(from: package.url, into: target, source: source) { progress(ImportStep($0)) }
-      if !isGathered { result.roots += copied.roots }
       result.templates += copied.templates
       result.missing += copied.missing
+      try await add(copied.roots)
     }
   }
 
@@ -85,31 +97,48 @@ nonisolated struct ImportRun: Sendable {
     return try await writes.createFolder(titled: title, in: container)
   }
 
-  /// Deletes for good what a stopped import made. It runs to its end whether or not the import's own task was cancelled.
-  private static func takeBack(_ result: ImportResult, from workspace: FolioWorkspace) async -> Bool {
+  /// Deletes for good what a stopped import made, except for pages the owner has put others into meanwhile, and says whether none of it is left. It runs to its
+  /// end whether or not the import's own task was cancelled.
+  static func takeBack(_ result: ImportResult, from workspace: FolioWorkspace) async -> Bool {
     guard !result.roots.isEmpty || !result.templates.isEmpty else { return true }
     let work = Task {
-      let writes = PageWrites(workspace)
-      try await writes.trash(result.roots)
-      try await writes.deleteForever(result.roots)
-      for template in result.templates { try await TemplateWrites(workspace).deleteForever(template) }
+      let (writes, templates) = (PageWrites(workspace), TemplateWrites(workspace))
+      let whole = try await writes.trash(result.roots, holdingOnly: result.made)
+      let parts = try await writes.trash(result.brought, holdingOnly: result.made)
+      try await writes.deleteForever(whole + parts)
+      let deletable = try await workspace.read { reads in try result.templates.filter { try reads.template($0) != nil } }
+      for template in deletable { try await templates.deleteForever(template) }
+      return try await workspace.read { reads in try reads.everyPage(inside: Array(result.made)).isEmpty }
     }
-    return if case .success = await work.result { true } else { false }
+    return if case .success(let isGone) = await work.result { isGone } else { false }
   }
 }
 
-/// Taking back a finished import: its pages go to the trash, where they can still be fetched from, and its templates are deleted as any other.
+/// Taking back a finished import: its pages go to the trash, where they can still be fetched from, and its templates are deleted as any other. What the owner has
+/// deleted before is passed over.
 nonisolated struct ImportUndo: Sendable {
+  /// What there was to take away, which is what comes back.
+  struct Taken: Equatable, Sendable {
+    var pages: [PageID]
+    var templates: [TemplateID]
+
+    var isEmpty: Bool { pages.isEmpty && templates.isEmpty }
+  }
+
   let workspace: FolioWorkspace
   let result: ImportResult
 
-  func undo() async throws {
-    if !result.roots.isEmpty { try await PageWrites(workspace).trash(result.roots) }
-    for template in result.templates { try await TemplateWrites(workspace).delete(template) }
+  func undo() async throws -> Taken {
+    var taken = try await workspace.read { [result] reads in
+      Taken(pages: try result.roots.filter { try reads.page($0) != nil }, templates: try result.templates.filter { try reads.template($0) != nil })
+    }
+    taken.pages = try await PageWrites(workspace).trash(taken.pages)
+    for template in taken.templates { try await TemplateWrites(workspace).delete(template) }
+    return taken
   }
 
-  func redo() async throws {
-    if !result.roots.isEmpty { try await PageWrites(workspace).restore(result.roots) }
-    for template in result.templates { try await TemplateWrites(workspace).restore(template) }
+  func redo(_ taken: Taken) async throws {
+    if !taken.pages.isEmpty { try await PageWrites(workspace).restore(taken.pages) }
+    for template in taken.templates { try await TemplateWrites(workspace).restore(template) }
   }
 }
