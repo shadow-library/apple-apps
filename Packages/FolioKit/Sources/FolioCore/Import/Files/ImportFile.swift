@@ -13,7 +13,7 @@ struct ImportFile: Hashable, Sendable {
   let path: String
   let source: Source
   let bytes: Int
-  let kind: FileKind
+  var kind: FileKind
   /// In milliseconds, where the disk knows them.
   var createdAt: Int64?
   var editedAt: Int64?
@@ -22,20 +22,29 @@ struct ImportFile: Hashable, Sendable {
   var folder: String { ImportPath.folder(of: path) }
 }
 
+/// Paths are taken apart by their bytes: a name can begin with a combining accent, which would make one character of it and the sign before.
 enum ImportPath {
-  static func name(of path: String) -> String { path.lastIndex(of: "/").map { String(path[path.index(after: $0)...]) } ?? path }
+  private static let sign = UInt8(ascii: "/")
+
+  static func name(of path: String) -> String { path.utf8.lastIndex(of: sign).map { String(path[path.utf8.index(after: $0)...]) } ?? path }
 
   /// The folder a path is in; the root is "".
-  static func folder(of path: String) -> String { path.lastIndex(of: "/").map { String(path[..<$0]) } ?? "" }
+  static func folder(of path: String) -> String { path.utf8.lastIndex(of: sign).map { String(path[..<$0]) } ?? "" }
 
   static func joined(_ folder: String, _ name: String) -> String { folder.isEmpty ? name : folder + "/" + name }
 
-  static func depth(of path: String) -> Int { path.utf8.count { $0 == UInt8(ascii: "/") } }
+  static func depth(of path: String) -> Int { path.utf8.count { $0 == sign } }
+
+  static func parts(of path: String) -> [String] { path.utf8.split(separator: sign).map { String(Substring($0)) } }
+
+  static func isAbsolute(_ path: String) -> Bool { path.utf8.first == sign }
+
+  static func isFolder(_ path: String) -> Bool { path.utf8.last == sign }
 
   /// A relative path followed from a folder; nil when it leads out of the root.
   static func resolved(_ path: String, from folder: String) -> String? {
-    var parts = path.hasPrefix("/") || folder.isEmpty ? [] : folder.split(separator: "/")
-    for part in path.split(separator: "/") where part != "." {
+    var parts = isAbsolute(path) || folder.isEmpty ? [] : self.parts(of: folder)
+    for part in self.parts(of: path) where part != "." {
       if part == ".." {
         guard parts.popLast() != nil else { return nil }
       } else {

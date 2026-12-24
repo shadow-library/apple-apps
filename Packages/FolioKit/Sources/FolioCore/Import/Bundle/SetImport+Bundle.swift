@@ -14,7 +14,7 @@ extension SetImport {
       let created = page.content.createdAt ?? moment.millis
       var record = PageRecord(
         id: page.id, variant: page.variant, createdAt: created, title: title(of: node), icon: page.content.icon, cover: page.content.cover,
-        place: PagePlace(container(of: node), rank: ranks[node] ?? .first), summary: page.content.summary, editedAt: max(page.content.editedAt ?? created, created),
+        place: PagePlace(container(of: node), rank: ranks[node] ?? .first), summary: page.content.summary ?? "", editedAt: max(page.content.editedAt ?? created, created),
         layout: page.content.layout)
       record.isLocked = page.content.isLocked
       let branches = finisher.finished((page.content.table.map { [$0] } ?? []) + page.content.branches, of: node)
@@ -59,7 +59,7 @@ extension SetImport {
   private func ranks(of shown: [Bool]) -> [Int: Rank] {
     var ranks = [Int: Rank]()
     for (parent, children) in Dictionary(grouping: nodes.indices.filter { shown[$0] }, by: { nodes[$0].parent }) {
-      let mentions = Dictionary((parent.map { nodes[$0].content.mentions } ?? []).enumerated().map { ($1, $0) }) { first, _ in first }
+      let mentions = Dictionary(((parent.map { nodes[$0].content.mentions } ?? []) + contents).enumerated().map { ($1, $0) }) { first, _ in first }
       let names = Dictionary(uniqueKeysWithValues: children.map { ($0, title(of: $0)) })
       let isDatabase = parent.map { nodes[$0].variant == .database } ?? false
       func turn(_ node: Int) -> (Int, Int) { isDatabase ? (nodes[node].row ?? .max, 0) : (nodes[node].item ?? .max, mentions[node] ?? .max) }
@@ -76,7 +76,7 @@ extension SetImport {
 
   private mutating func tags(of node: Int, in bundle: inout ContentBundle) -> [TagID] {
     var ids = [TagID]()
-    for text in nodes[node].content.tags {
+    for text in nodes[node].content.tags ?? [] {
       do {
         let name = try TagName.valid(text)
         let id = TagName.id(for: name)

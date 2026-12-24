@@ -29,6 +29,8 @@ public struct ImportWarning: Hashable, Sendable {
     case remotePicture = "remote_picture"
     /// Something for which there is no block, such as a form or a drawing. `detail` names the elements.
     case unsupportedBlock = "unsupported_block"
+    /// A page of an export of the app was changed, and what its file has no word for could not be put back in some places: a color, a date, a reusable block. The words are there.
+    case detailsLost = "details_lost"
     /// A formula in mathematical notation, kept as code.
     case equationAsCode = "equation_as_code"
     /// A tag whose name is too long. `detail` is the name.
@@ -39,7 +41,8 @@ public struct ImportWarning: Hashable, Sendable {
     case valuesAsText = "values_as_text"
     /// The column was a formula or rollup and holds what it had worked out.
     case computedValues = "computed_values"
-    /// Values someone changed in an export of the app, in a column that works out its own and goes on doing so.
+    /// Values someone changed in an export of the app, in a column that works out its own and goes on doing so, or in a table by which a page only shows a database; `detail` is
+    /// the database's title then.
     case changesIgnored = "changes_ignored"
     /// The column links to pages that are not all rows of one imported database.
     case relationAsText = "relation_as_text"

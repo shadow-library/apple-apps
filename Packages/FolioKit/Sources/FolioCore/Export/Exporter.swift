@@ -140,9 +140,8 @@ extension ExportContent {
         }
       }
       // The table of a database shows the files of all its rows; those of a row by itself stand with its other values.
-      guard medium != .print, case .database(let database) = page.record.place.container, hasProperties || tables[database] != nil,
-        let cells = table(of: id)?.cells[id]
-      else { continue }
+      guard medium != .print, hasProperties || page.record.place.container.parent.map({ tables[$0] != nil }) ?? false else { continue }
+      let cells = (table(of: id)?.cells[id] ?? [:]).merging(medium == .markdown ? spare[id] ?? [:] : [:]) { own, _ in own }
       for (_, value) in cells.sorted(by: { $0.key < $1.key }) { if case .files(let named) = value { for file in named { files.want(file) } } }
     }
     return files
@@ -237,18 +236,20 @@ private struct ExportJob: Sendable {
     let hasRecords = options.includesProperties && !isSingle
     for folder in paths.folders { try output.add(Data(), as: folder + "/", modified: stamp) }
     var digests = [PageID: String]()
-    var inexact = Set<PageID>()
+    /// The files that do not say all of their pages.
+    var inexact = [PageID: String]()
     for (index, id) in content.order.enumerated() {
       try Task.checkCancellation()
       guard let page = content.pages[id] else { continue }
       if let path = paths[id]?.file {
         let shown = content.shown(on: id)
-        let data = Data(export.text(of: id, shown).utf8)
+        let text = export.text(of: id, shown)
+        let data = Data(text.utf8)
         try output.add(data, as: path, modified: stamp(page))
         ExportScan(shown, in: content, export.reach).report(on: id, to: &report)
         if hasRecords {
           digests[id] = sha256Hex(data)
-          if !export.isExact(id, String(decoding: data, as: UTF8.self)) { inexact.insert(id) }
+          if !export.isExact(id, text) { inexact[id] = text }
         }
       }
       if let path = paths[id]?.table { try output.add(export.csv(of: id), as: path, modified: stamp(page)) }
@@ -263,10 +264,11 @@ private struct ExportJob: Sendable {
       .colors, .dates, .pictureSizes, .tableLooks, .captions, .databaseViews, .shortenedTables, .conditionalBlocks, .blockLinks, .newerContent, .icons,
     ]
     var kept = inBlocks.union([.cellStyles, .pageDetails, .valueErrors, .deepFolders])
-    var records = export.records(digests, blocks: inexact).encoded()
+    var records = export.records(digests, inexact: inexact).encoded()
     if records.count > ExportSidecar.maximumBytes, !inexact.isEmpty {
       kept.subtract(inBlocks)
-      records = export.records(digests, blocks: []).encoded()
+      // Without a digest a file is not taken for all of its page.
+      records = export.records(digests.filter { inexact[$0.key] == nil }, inexact: [:]).encoded()
     }
     guard records.count <= ExportSidecar.maximumBytes else {
       report.add(.recordsLeftOut)

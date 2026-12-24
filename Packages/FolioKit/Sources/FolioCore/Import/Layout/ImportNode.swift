@@ -10,6 +10,8 @@ struct ImportNode {
   var name: String
   /// The folder it was found in.
   let folder: String
+  /// Whether the owner gave its file or folder another name after the export.
+  var isRenamed = false
   /// Its text, and the tables of a database, the whole one first.
   var file: Int?
   var tables = [Int]()
@@ -31,8 +33,9 @@ struct ImportedPage {
   var title: String?
   var icon: PageIcon?
   var cover: PageCover?
-  var summary = ""
-  var tags = [String]()
+  var summary: String?
+  /// Nil when the file says nothing of them, which is not the same as none.
+  var tags: [String]?
   var createdAt: Int64?
   var editedAt: Int64?
   var layout = PageLayout()
@@ -46,10 +49,24 @@ struct ImportedPage {
   var views: [BlockID: Int] = [:]
   /// A row's values as its own file gives them.
   var values = [(column: HTMLTable.Column, cell: ImportCell)]()
+  /// The same by the place of the column, for a row of the app's own export.
+  var fields: [Int: String] = [:]
   /// The pages it names, in the order of the text.
   var mentions = [Int]()
+  /// Whether it is the list of contents of a site the app wrote.
+  var isIndex = false
   /// Whether the file is byte for byte what the app's own record says it wrote.
   var isUnchanged = false
+  /// Whether the file still begins with what the app writes about a page, so that what is missing there was taken out.
+  var hasHead = false
+  /// What the file said when the app wrote it, for one that was changed.
+  var told: [BlockBranch]?
+  /// The blocks of a web page that have names.
+  var anchors: [String: BlockID] = [:]
+  /// The headings links in other files lead to, by the names they had when the app wrote them.
+  var headings: HeadingNames?
+  /// Blocks the app's own record has, which are not read as anything else than they are.
+  var kept = Set<BlockID>()
 }
 
 extension [ImportNode] {

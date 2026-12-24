@@ -14,7 +14,8 @@ struct ImportSet: Sendable {
 
 /// Lists what there is to import. Nothing is followed out of what was chosen: not a link, not a path with `..`, not an address on the web.
 struct FileCollector {
-  private static let noise: Set<String> = [".DS_Store", "__MACOSX", "Thumbs.db", "desktop.ini", "Icon\r"]
+  private static let systemFolder = "__MACOSX"
+  private static let noise: Set<String> = [".DS_Store", systemFolder, "Thumbs.db", "desktop.ini", "Icon\r"]
   /// A nameless file larger than this is not looked into.
   private static let peekedBytes = 32 << 20
 
@@ -145,7 +146,7 @@ struct FileCollector {
     opened[index] = archive
     let names = archive.entries.keys
     // Some old programs for Windows write their own sign between folders.
-    let isWindows = names.contains { $0.contains("\\") } && !names.contains { $0.contains("/") }
+    let isWindows = names.contains { $0.contains("\\") } && !names.contains { ImportPath.depth(of: $0) > 0 }
     var folders = Set<String>()
     var filled = Set<String>()
     for entry in archive.entries.values.sorted(by: { $0.name < $1.name }) {
@@ -155,7 +156,8 @@ struct FileCollector {
         notes.add(.unsafePath, name)
         continue
       }
-      let path = ImportPath.joined(root, ImportPath.composed(name.hasSuffix("/") ? String(name.dropLast()) : name))
+      let isFolder = ImportPath.isFolder(name)
+      let path = ImportPath.joined(root, ImportPath.composed(isFolder ? String(name.unicodeScalars.dropLast()) : name))
       guard keeps(path, path, &set) else { continue }
       if ImportPath.depth(of: path) > ImportLimits.depth {
         notes.add(.tooDeep, path)
@@ -163,16 +165,17 @@ struct FileCollector {
       }
       var folder = ImportPath.folder(of: path)
       while !folder.isEmpty, filled.insert(folder).inserted { folder = ImportPath.folder(of: folder) }
-      if name.hasSuffix("/") { folders.insert(path) } else { try add(archive, entry, index, path: path, to: &set) }
+      if isFolder { folders.insert(path) } else { try add(archive, entry, index, path: path, to: &set) }
     }
     set.emptyFolders += folders.subtracting(filled).sorted()
   }
 
   /// Whether a path is one the owner sees. What only the system puts there is passed over without a word.
   private mutating func keeps(_ names: String, _ path: String, _ set: inout ImportSet) -> Bool {
-    let parts = names.split(separator: "/")
-    guard let hidden = parts.firstIndex(where: { $0.hasPrefix(".") || Self.noise.contains(String($0)) }) else { return true }
-    if Self.noise.contains(String(parts[hidden])) || parts[hidden].hasPrefix("._") { return false }
+    let parts = ImportPath.parts(of: names)
+    func isNoise(_ index: Int) -> Bool { index == parts.count - 1 ? Self.noise.contains(parts[index]) : parts[index] == Self.systemFolder }
+    guard let hidden = parts.indices.first(where: { parts[$0].hasPrefix(".") || isNoise($0) }) else { return true }
+    if isNoise(hidden) || parts[hidden].hasPrefix("._") { return false }
     if parts[hidden] == ".obsidian" { set.isVault = true }
     notes.add(.hiddenFile, names == path ? parts[...hidden].joined(separator: "/") : path)
     return false

@@ -64,7 +64,7 @@ extension SetImport {
       let cells = table.rows.map { $0.cells[place] }
       let name = table.columns[place].name
       var kinds = [ImportWarning.Kind]()
-      let read = reader.read(table.columns[place], cells) { kinds.append($0) }
+      let read = reader.read(table.columns[place], cells, isList: table.lists.contains(place)) { kinds.append($0) }
       for kind in kinds { notes.add(kind, file, name) }
       for column in read {
         let property = maker.add(column, from: place)

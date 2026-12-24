@@ -24,10 +24,13 @@ struct ExportSidecarTests {
           database: content),
         .init(
           PageRecord(id: row, createdAt: 2, title: "Write", place: PagePlace(.database(database), rank: .first)), path: "Tasks/Write.md", tags: [tag.id],
-          cells: [status: .option(option.id)], written: [status: "Done"], digest: sha256Hex(Data("x".utf8))),
+          cells: [status: .option(option.id)], written: [status: "Done"], digest: sha256Hex(Data("x".utf8)),
+          blocks: [BlockBranch(.text(.paragraph, "Colored"))], text: "---\ntitle: Write\n---\n\nColored\n"),
       ], tags: [tag], files: ["Attachments/a.png": FileReference(blob: .random(), name: "a.png", type: "public.png", bytes: 1)])
     let read = ExportSidecar(sidecar.encoded())
     #expect(read == sidecar)
+    // Only a page whose file does not say all of it has the text of the file beside it.
+    #expect(read?.items.map { $0.text != nil } == [false, true])
   }
 
   @Test(arguments: ["", "{}", "[1]", #"{"format":"other","version":1}"#, #"{"format":"com.shadow.apps.folio.export","version":2}"#])
