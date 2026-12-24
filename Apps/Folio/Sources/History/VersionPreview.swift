@@ -161,7 +161,7 @@ struct VersionPreview: View {
       ) {}
     } else {
       switch model.changes {
-      case _ where model.answered != model.changesRequest: loading
+      case _ where !model.hasAnswer: loading
       case .loading: loading
       case .failed(let failure): failed(failure)
       case .loaded(let list) where list.isEmpty:

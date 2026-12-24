@@ -62,7 +62,7 @@ private struct PageConflictsContent: View {
       navigator.push(.page(item.page), focus: item.current == nil ? nil : item.block)
     } said: { toast, remains in
       // With the last one settled the sheet closes, and the window under it says it.
-      if remains { toasts.show(toast) } else { window.toasts.show(toast) }
+      if remains, !model.work.hasGone { toasts.show(toast) } else { window.toasts.show(toast) }
     }
     .shadowToastPresenter(toasts)
     .shadowSheetHeader(

@@ -39,6 +39,15 @@ final class HistoryModel {
     var isNow: Bool
     var isShown: Bool
     var attempts: Int
+    /// How often the page has changed since the sheet opened; 0 for a comparison of two versions.
+    var edits: Int
+
+    /// Whether only the page has changed since, so that what is shown may stay until the new answer is there.
+    func isSameQuestion(as other: ChangesRequest) -> Bool {
+      var own = self
+      own.edits = other.edits
+      return own == other
+    }
   }
 
   let page: PageID
@@ -54,7 +63,8 @@ final class HistoryModel {
   private(set) var values: [CellChangeText] = []
   private(set) var changes = Loadable<ChangeList>.loading
   /// What `changes` were made for.
-  private(set) var answered: ChangesRequest?
+  private var answered: ChangesRequest?
+  private var edits = 0
   /// Versions that are gone, which the list may still have for a moment.
   private var removed: Set<VersionID> = []
   /// A version that was just made, which the list does not have yet.
@@ -90,13 +100,31 @@ final class HistoryModel {
 
   var changesRequest: ChangesRequest {
     ChangesRequest(
-      version: selection, other: comparison == .before ? selection.flatMap(previous(of:)) : nil, isNow: comparison == .now, isShown: showsChanges, attempts: previewAttempts)
+      version: selection, other: comparison == .before ? selection.flatMap(previous(of:)) : nil, isNow: comparison == .now, isShown: showsChanges, attempts: previewAttempts,
+      edits: comparison == .now ? edits : 0)
   }
+
+  /// Whether `changes` are what is asked for now, the page's last edits aside.
+  var hasAnswer: Bool { answered?.isSameQuestion(as: changesRequest) ?? false }
 
   func observe() async {
     let page = page
     await listing.run {
       workspace.observe(VersionList.kinds.union([.page])) { reads in Listing(page: try reads.page(page), versions: try VersionList.load(page, in: reads).versions) }
+    }
+  }
+
+  /// The page can be changed in another window or by a sync while its versions are looked at. Not every word is worth reading a long page for.
+  func followPage() async {
+    let page = page
+    let contents = workspace.observe([.page, .block, .cell, .pageTag, .property, .option, .view]) { reads in try PageSnapshot.load(page, in: reads) }
+    do {
+      for try await _ in contents.dropFirst() {
+        edits += 1
+        try await Task.sleep(for: .seconds(1))
+      }
+    } catch {
+      // The comparison says itself what cannot be read.
     }
   }
 
@@ -133,7 +161,7 @@ final class HistoryModel {
 
   func loadChanges(_ request: ChangesRequest) async {
     guard request.isShown, let version = request.version, request.isNow || request.other != nil else { return }
-    changes = .loading
+    if changes.value == nil || answered?.isSameQuestion(as: request) != true { changes = .loading }
     answered = request
     do {
       if request.isNow { await editors.flush(page) }
@@ -207,12 +235,33 @@ final class HistoryModel {
   }
 }
 
-/// What the sheet does, one thing at a time. A failure is said in the sheet, since the window under it can show nothing meanwhile.
+/// What the sheet does, one thing at a time. A failure is said in the sheet, since the window under it can show nothing meanwhile. Files may have to be fetched for it,
+/// so the owner can close the sheet before it is done; what is left to say is for the window then.
 @MainActor
 @Observable
 final class HistoryWork {
   private(set) var isBusy = false
   var failure: PresentedError?
+  @ObservationIgnored private var successor: FolioWindowModel?
+  /// A screen that changes what it shows can appear anew before it has disappeared.
+  @ObservationIgnored private var appearances = 0
+
+  /// Whether the owner has left the screen this was asked for on, and must not be led anywhere by it.
+  var hasGone: Bool { successor != nil }
+
+  func leave(to window: FolioWindowModel) {
+    appearances = max(0, appearances - 1)
+    guard appearances == 0 else { return }
+    successor = window
+    guard let failure else { return }
+    window.failure = failure
+    self.failure = nil
+  }
+
+  func appear() {
+    appearances += 1
+    successor = nil
+  }
 
   func run(_ work: @escaping @MainActor () async throws -> Void) {
     guard !isBusy else { return }
@@ -224,15 +273,23 @@ final class HistoryWork {
       } catch is CancellationError {
         return
       } catch {
-        failure = FolioErrors.presented(error, headline: HistoryErrors.headline)
+        let failure = FolioErrors.presented(error, headline: HistoryErrors.headline)
+        if let successor { successor.failure = failure } else { self.failure = failure }
       }
     }
   }
 }
 
 extension View {
-  func historyFailure(_ work: HistoryWork) -> some View {
-    alert(
+  func historyFailure(_ work: HistoryWork) -> some View { modifier(HistoryFailure(work: work)) }
+}
+
+private struct HistoryFailure: ViewModifier {
+  let work: HistoryWork
+  @Environment(FolioWindowModel.self) private var window
+
+  func body(content: Content) -> some View {
+    content.alert(
       Text(verbatim: work.failure?.headline ?? ""), isPresented: Binding(get: { work.failure != nil }, set: { if !$0 { work.failure = nil } }), presenting: work.failure
     ) { _ in
       Button(role: .cancel) {
@@ -243,5 +300,7 @@ extension View {
     } message: { failure in
       if let detail = failure.detail { Text(verbatim: detail) }
     }
+    .onAppear { work.appear() }
+    .onDisappear { work.leave(to: window) }
   }
 }

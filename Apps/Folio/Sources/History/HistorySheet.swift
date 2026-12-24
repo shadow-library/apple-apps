@@ -62,6 +62,7 @@ private struct HistoryContent: View {
       .modifier(HistoryDialogs(questions: $questions, restore: restore, delete: delete, saveName: saveName))
       .task(id: model.attempts) { await model.observe() }
       .task(id: model.previewRequest) { await model.loadDetail(model.previewRequest) }
+      .task { await model.followPage() }
       .task(id: model.changesRequest) { await model.loadChanges(model.changesRequest) }
       .onChange(of: model.versions.map(\.id)) { model.settleSelection() }
       .onChange(of: isWide) { _, isWide in
@@ -157,7 +158,7 @@ private struct HistoryContent: View {
   private func restore(_ version: VersionSummary) {
     work.run {
       let restoration = try await model.restore(version.id)
-      dismiss()
+      if !work.hasGone { dismiss() }
       say(restoration)
     }
   }
@@ -181,8 +182,10 @@ private struct HistoryContent: View {
   private func copy(_ version: VersionSummary) {
     work.run {
       let copy = try await model.copy(version)
-      dismiss()
-      navigator.open(.page(copy.page))
+      if !work.hasGone {
+        dismiss()
+        navigator.open(.page(copy.page))
+      }
       let (window, navigator, workspace) = (window, navigator, services.workspace)
       let undo = ShadowToastButton(LocalizedStringResource("Undo", table: "History"), identifier: HistoryAccessibilityID.undoCopy) {
         if navigator.page == copy.page { navigator.goBack() }
