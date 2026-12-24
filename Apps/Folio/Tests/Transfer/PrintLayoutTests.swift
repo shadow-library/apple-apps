@@ -1,6 +1,7 @@
 import CoreGraphics
 import FolioCore
 import Foundation
+import ShadowSync
 import Testing
 
 @testable import Folio
@@ -79,6 +80,28 @@ struct PrintLayoutTests {
     #expect(sheets.allSatisfy { PrintBench.lines($0).filter { $0 == "Number" }.count == 1 })
     let lines = sheets.flatMap(PrintBench.lines)
     #expect((1...80).allSatisfy { index in lines.filter { $0 == "Row \(index)" }.count == 1 })
+  }
+
+  @Test("should keep a picture whole, no larger than a sheet, and where it stands")
+  func shouldPlacePictures() async throws {
+    let bench = try TransferBench()
+    let workspace = try bench.workspace("Notes")
+    let blob = BlobID.random()
+    let branches = BlockAlignment.allCases.map { alignment in
+      var block = Block(.image)
+      block.attributes.file = FileReference(blob: blob, name: "Tower.png", type: "public.png", bytes: 5, width: 200, height: 2000)
+      block.attributes.alignment = alignment
+      return BlockBranch(block)
+    }
+    let page = try await PageWrites(workspace).createPage(PageDraft(title: "Plan", blocks: branches)).page
+    let document = try await ExportJob.exporter(workspace).printDocument(.pages([page], withSubpages: false))
+    let composer = PrintBench.composer(CGSize(width: 400, height: 300), pictures: [blob: CGSize(width: 200, height: 2000)])
+    let sheets = try PrintLayout.sheets(of: document, hasContents: false, composer: composer).sheets
+    let frames = sheets.map { $0.compactMap { if case .picture = $0.shape { $0.frame } else { nil } } }
+    let placed = frames.joined()
+    #expect(placed.count == 3 && frames.allSatisfy { $0.count <= 1 })
+    #expect(placed.allSatisfy { $0.height == 234 && $0.maxY <= 300 && ($0.width - 23.4).magnitude < 0.01 })
+    #expect(zip(placed, [0, 188.3, 376.6]).allSatisfy { ($0.minX - $1).magnitude < 0.01 })
   }
 
   @Test("should make one sheet of a page with nothing on it")
