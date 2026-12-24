@@ -51,11 +51,11 @@ struct TemplateQuestionsSection: View {
   }
 }
 
-/// A question on its way to another place in the form, within this app only.
+/// A question on its way to another place in the form.
 nonisolated private struct QuestionDragItem: Codable, Transferable {
   let key: String
 
-  static var transferRepresentation: some TransferRepresentation { CodableRepresentation(contentType: .json).visibility(.ownProcess) }
+  static var transferRepresentation: some TransferRepresentation { CodableRepresentation(contentType: .folioTemplateItem) }
 }
 
 private struct QuestionRow: View {
@@ -86,7 +86,7 @@ private struct QuestionRow: View {
       }
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(DragSourceButtonStyle { $0.buttonStyle(.plain) })
     .overlay(alignment: .top) { if isTargeted { ShadowColor.accent.frame(height: 2) } }
     #if os(macOS)
       .draggable(QuestionDragItem(key: field.key))

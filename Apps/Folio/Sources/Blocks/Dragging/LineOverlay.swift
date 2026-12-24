@@ -13,24 +13,24 @@ import UniformTypeIdentifiers
     /// Words and addresses from other apps go to the text under the pointer where there is one.
     let takesWords: Bool
 
-    var body: some View { if context.isEditable { DropCatcher(line: line, takesWords: takesWords) } }
+    var body: some View { if context.isEditable { DropCatcher(place: line, takesWords: takesWords) } }
   }
 
-  private struct DropCatcher: NSViewRepresentable {
-    let line: LineDrop
+  struct DropCatcher: NSViewRepresentable {
+    let place: any PageDropPlace
     let takesWords: Bool
 
     func makeNSView(context: Context) -> DropCatcherView { DropCatcherView() }
 
     func updateNSView(_ view: DropCatcherView, context: Context) {
-      view.line = line
+      view.place = place
       view.isMirrored = context.environment.layoutDirection == .rightToLeft
       view.takesWords = takesWords
     }
   }
 
   final class DropCatcherView: NSView {
-    var line: LineDrop?
+    var place: (any PageDropPlace)?
     var isMirrored = false
     var takesWords: Bool? {
       didSet { if takesWords != oldValue { register() } }
@@ -51,8 +51,8 @@ import UniformTypeIdentifiers
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation { hover(sender) }
     override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation { hover(sender) }
-    override func draggingExited(_ sender: (any NSDraggingInfo)?) { line?.leave() }
-    override func draggingEnded(_ sender: any NSDraggingInfo) { line?.leave() }
+    override func draggingExited(_ sender: (any NSDraggingInfo)?) { place?.leave() }
+    override func draggingEnded(_ sender: any NSDraggingInfo) { place?.leave() }
     override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool { true }
 
     private func drag(_ sender: any NSDraggingInfo) -> BlockDrag? { BlockDrags.shared.drag(sender.draggingPasteboard.data(forType: Self.marker)) }
@@ -60,10 +60,10 @@ import UniformTypeIdentifiers
     private func isCopying(_ sender: any NSDraggingInfo) -> Bool { !sender.draggingSourceOperationMask.contains(.move) }
 
     private func hover(_ sender: any NSDraggingInfo) -> NSDragOperation {
-      guard let line else { return [] }
+      guard let place else { return [] }
       let point = convert(sender.draggingLocation, from: nil)
       scroll(at: sender.draggingLocation)
-      guard line.hover(at: point, in: bounds.size, isMirrored: isMirrored) else { return [] }
+      guard place.hover(at: point, in: bounds.size, isMirrored: isMirrored) else { return [] }
       return drag(sender) == nil || isCopying(sender) ? .copy : .move
     }
 
@@ -82,9 +82,9 @@ import UniformTypeIdentifiers
     }
 
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
-      guard let line, let target = line.take() else { return false }
-      let model = line.context.model
-      let view = line.context.view
+      guard let place, let target = place.take() else { return false }
+      let model = place.context.model
+      let view = place.context.view
       if let drag = drag(sender) {
         let isCopying = isCopying(sender)
         BlockDrags.shared.end(drag.id)
@@ -106,7 +106,7 @@ import UniformTypeIdentifiers
         return true
       default: break
       }
-      line.context.surface.window?.perform {
+      place.context.surface.window?.perform {
         if let read = try await BlockPasteboard.read(items.words) { model.drop(read.branches, at: target) }
       }
       return true
@@ -152,7 +152,7 @@ import UniformTypeIdentifiers
           .overlay {
             if BlockDrags.shared.current != nil {
               Color.clear.contentShape(Rectangle())
-                .onDrop(of: BlockDropTypes.all, delegate: LineDropDelegate(line: line, size: size, isMirrored: direction == .rightToLeft))
+                .onDrop(of: BlockDropTypes.all, delegate: PageDropDelegate(place: line, size: size, isMirrored: direction == .rightToLeft))
             }
           }
           .accessibilityHidden(true)
@@ -169,7 +169,7 @@ import UniformTypeIdentifiers
     func body(content: Content) -> some View {
       content
         .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
-        .onDrop(of: BlockDropTypes.all, delegate: LineDropDelegate(line: line, size: size, isMirrored: direction == .rightToLeft))
+        .onDrop(of: BlockDropTypes.all, delegate: PageDropDelegate(place: line, size: size, isMirrored: direction == .rightToLeft))
     }
   }
 #endif

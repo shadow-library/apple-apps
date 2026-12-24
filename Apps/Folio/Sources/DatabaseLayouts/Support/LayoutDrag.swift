@@ -39,6 +39,13 @@ final class LayoutDrag {
     return provider
   }
 
+  /// Starts a drag of a row, with the rest of the selection when it is part of one. Other apps get the titles of all of them unless some are `named`.
+  func begin(_ row: DatabaseRow, from group: RowGroup.Key?, in model: DatabaseModel, named: [PageID]? = nil) -> NSItemProvider {
+    let rows = model.snapshot.map { LayoutActions(model).affected(by: row.id, $0) } ?? [row.id]
+    let titles = Dictionary((model.snapshot?.rows ?? []).map { ($0.id, LayoutWords.title(of: $0)) }) { first, _ in first }
+    return begin(.rows(rows, from: group), of: model.database, names: (named ?? rows).compactMap { titles[$0] })
+  }
+
   func rows(in database: PageID) -> (rows: [PageID], source: RowGroup.Key?)? {
     guard self.database == database, case .rows(let rows, let source) = content else { return nil }
     return (rows, source)
@@ -87,12 +94,26 @@ struct LayoutRowDrag: ViewModifier {
 
   func body(content: Content) -> some View {
     content.onDrag {
-      let rows = model.snapshot.map { LayoutActions(model).affected(by: row.id, $0) } ?? [row.id]
-      let titles = Dictionary((model.snapshot?.rows ?? []).map { ($0.id, LayoutWords.title(of: $0)) }) { first, _ in first }
-      return LayoutDrag.shared.begin(.rows(rows, from: group), of: model.database, names: rows.compactMap { titles[$0] })
+      LayoutDrag.shared.begin(row, from: group, in: model)
     } preview: {
       LayoutDragPreview(row: row, model: model)
     }
+  }
+}
+
+/// Lets a row of a `List` be dragged. On the Mac the list drags it by itself: `onDrag` would take the click that selects a row and the second one that opens it. The
+/// list asks each row that is dragged for what it carries, so there a row names only itself.
+struct LayoutListRowDrag: ViewModifier {
+  let row: DatabaseRow
+  let group: RowGroup.Key?
+  let model: DatabaseModel
+
+  func body(content: Content) -> some View {
+    #if os(macOS)
+      content.itemProvider { LayoutDrag.shared.begin(row, from: group, in: model, named: [row.id]) }
+    #else
+      content.modifier(LayoutRowDrag(row: row, group: group, model: model))
+    #endif
   }
 }
 

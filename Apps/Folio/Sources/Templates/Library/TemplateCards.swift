@@ -4,11 +4,16 @@ import ShadowDesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// A template on its way to another place in its list, within this app only.
+nonisolated extension UTType {
+  /// A template or a question while it is dragged to another place among its own. It means nothing outside this app.
+  static let folioTemplateItem = UTType(exportedAs: "com.shadow.apps.folio.template-item", conformingTo: .data)
+}
+
+/// A template on its way to another place in its list.
 nonisolated struct TemplateDragItem: Codable, Transferable {
   let template: TemplateID
 
-  static var transferRepresentation: some TransferRepresentation { CodableRepresentation(contentType: .json).visibility(.ownProcess) }
+  static var transferRepresentation: some TransferRepresentation { CodableRepresentation(contentType: .folioTemplateItem) }
 }
 
 /// Cards side by side, as many as fit, and one under the other at the sizes that need the width for words.
@@ -63,7 +68,7 @@ private struct TemplateCard: View {
         if !notes.isEmpty { ShadowFlowLayout(spacing: Spacing.space1) { ForEach(notes, id: \.self) { note in ShadowBadge(Text(verbatim: note)) } } }
       }
     }
-    .buttonStyle(.shadowCard)
+    .buttonStyle(DragSourceButtonStyle { $0.buttonStyle(.shadowCard) })
     .overlay { if isTargeted { RoundedRectangle(cornerRadius: ShadowCardMetrics().cornerRadius, style: .continuous).strokeBorder(ShadowColor.accent, lineWidth: 2) } }
     .contextMenu { menu }
     .draggable(TemplateDragItem(template: template.id))

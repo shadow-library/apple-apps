@@ -101,7 +101,7 @@ private struct RowList: View {
     let content = ForEach(rows) { row in
       let place = RowPlace(row: row.id, group: group)
       ListRow(row: row, group: group, model: model, snapshot: snapshot)
-        .modifier(LayoutRowDrag(row: row, group: group, model: model))
+        .modifier(LayoutListRowDrag(row: row, group: group, model: model))
         .listRowBackground(background(place))
         .listRowSeparatorTint(ShadowColor.borderSubtle)
         .tag(place)
@@ -123,9 +123,9 @@ private struct RowList: View {
   }
 
   private func insert(at index: Int, among rows: [DatabaseRow], in group: RowGroup.Key?) {
-    guard let (moved, source) = LayoutDrag.shared.rows(in: model.database) else { return }
+    guard let (moved, taken) = LayoutDrag.shared.rows(in: model.database) else { return }
     let spot: ListSpot<PageID> = rows.indices.contains(index) ? .before(rows[index].id) : rows.last.map { .after($0.id) } ?? .last
-    actions.drop(moved, from: source, to: group, at: spot)
+    actions.drop(moved, from: LayoutActions.source(of: moved, taken: taken, chosen: map.lists.joined().filter(chosen.contains), to: group), to: group, at: spot)
     LayoutDrag.shared.end()
   }
 
