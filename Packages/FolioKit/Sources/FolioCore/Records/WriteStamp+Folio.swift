@@ -8,3 +8,8 @@ extension WriteStamp {
     WriteStamp(date: Date(timeIntervalSince1970: 1_577_836_800), replica: ReplicaID(derivedID("\(FolioCore.identifier).\(purpose)-stamp", key)))
   }
 }
+
+extension HLCTimestamp {
+  /// Whether the change was written with a stamp, whose replica id is a derived one, while a device's is made from the time.
+  var isStamped: Bool { replica.uuid.uuid.6 >> 4 == 8 }
+}

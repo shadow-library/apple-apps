@@ -63,7 +63,7 @@ final class TestDesk: Sendable {
   }
 }
 
-private final class SharedTime: Sendable {
+final class SharedTime: Sendable {
   private let value: Mutex<Date>
 
   init(_ start: Date) { value = Mutex(start) }
@@ -72,7 +72,7 @@ private final class SharedTime: Sendable {
   func advance(by seconds: TimeInterval) { value.withLock { $0 += seconds } }
 }
 
-private final class SharedIDs: Sendable {
+final class SharedIDs: Sendable {
   private let state: Mutex<(seed: UInt64, count: UInt64)>
 
   init(seed: UInt64) { state = Mutex((seed, 0)) }

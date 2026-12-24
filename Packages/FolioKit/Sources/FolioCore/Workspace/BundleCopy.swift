@@ -23,8 +23,18 @@ public struct BundleIDs: Sendable {
     for template in bundle.templates { add(template.id.uuid) }
   }
 
+  init() {}
+
+  var isEmpty: Bool { ids.isEmpty }
+
   /// Gives one page the id asked for, as a recurring template does so that two devices make the same page.
   public mutating func assign(_ id: PageID, to page: PageID) { ids[page.uuid] = id.uuid }
+
+  /// The new id of one that gets one.
+  subscript(_ id: UUID) -> UUID? {
+    get { ids[id] }
+    set { ids[id] = newValue }
+  }
 
   public func callAsFunction<Scope>(_ id: FolioID<Scope>) -> FolioID<Scope> { FolioID(ids[id.uuid] ?? id.uuid) }
 
@@ -56,15 +66,19 @@ extension ContentBundle {
 
 extension PageContent {
   func renamed(_ ids: BundleIDs) -> PageContent {
-    var content = PageContent(
-      page.renamed(ids), blocks: blocks.renamed(ids), tags: tags,
-      cells: Dictionary(uniqueKeysWithValues: cells.map { (ids($0.key), $0.value.renamed(ids)) }),
-      database: database.map { database in
-        DatabaseContent(
-          properties: database.properties.map { $0.renamed(ids) }, options: database.options.map { $0.renamed(ids) }, views: database.views.map { $0.renamed(ids) })
-      })
+    var content = PageContent(page.renamed(ids), blocks: blocks.renamed(ids), tags: tags, cells: cells.renamed(ids), database: database?.renamed(ids))
     for (id, rest) in blockRests { content.blockRests[ids(id)] = rest.mapping { ids($0) } }
     return content
+  }
+}
+
+extension [PropertyID: CellValue] {
+  func renamed(_ ids: BundleIDs) -> [PropertyID: CellValue] { Dictionary(uniqueKeysWithValues: map { (ids($0.key), $0.value.renamed(ids)) }) }
+}
+
+extension DatabaseContent {
+  func renamed(_ ids: BundleIDs) -> DatabaseContent {
+    DatabaseContent(properties: properties.map { $0.renamed(ids) }, options: options.map { $0.renamed(ids) }, views: views.map { $0.renamed(ids) })
   }
 }
 
@@ -122,21 +136,40 @@ extension BlockTree {
     func rename(_ branch: BlockBranch) -> BlockBranch { BlockBranch(branch.block.renamed(ids), branch.children.map(rename)) }
     return BlockTree(ids(page), branches.map(rename))
   }
+
+  /// The same blocks in the same order, down to the ranks and to what was read of them. Two that get one id are one block, of which both were read.
+  func renamedInPlace(_ ids: BundleIDs) -> BlockTree {
+    var entries = [BlockID: PlacedBlock?]()
+    for (id, entry) in placed { entries[ids(id)] = .some(PlacedBlock(entry.block.renamed(ids), parent: entry.parent.map { ids($0) }, rank: entry.rank)) }
+    var tree = BlockTree(ids(page))
+    tree.replace(entries)
+    tree.setVersions(
+      Dictionary(versions.map { (ids($0.key), $0.value) }) { $0.joined(with: $1) }, Dictionary(attributeVersions.map { (ids($0.key), $0.value) }) { $0.joined(with: $1) })
+    return tree
+  }
 }
 
 extension Block {
   func renamed(_ ids: BundleIDs) -> Block {
     var block = copy(id: ids(id))
     block.text = text.renamed(ids)
-    for (name, value) in attributes.members {
-      block.attributes.members[name] =
+    block.attributes = attributes.renamed(ids)
+    return block
+  }
+}
+
+extension BlockAttributes {
+  func renamed(_ ids: BundleIDs) -> BlockAttributes {
+    var copy = self
+    for (name, value) in members {
+      copy.members[name] =
         switch name {
         case AttributeMember.caption: ids(text: value)
         case AttributeMember.cells: value.objectValue.map { cells in .object(cells.mapValues { ids(text: $0) }) } ?? ids(value)
         default: ids(value)
         }
     }
-    return block
+    return copy
   }
 }
 
