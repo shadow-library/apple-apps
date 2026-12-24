@@ -193,7 +193,7 @@ struct PageEditorModelTests {
   }
 }
 
-private final class Counter: Sendable {
+nonisolated private final class Counter: Sendable {
   private let value = Mutex(0)
 
   var count: Int { value.withLock { $0 } }
