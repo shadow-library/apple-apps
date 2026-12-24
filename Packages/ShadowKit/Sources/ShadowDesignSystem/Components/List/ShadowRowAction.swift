@@ -68,9 +68,12 @@ private struct ShadowRowActionsModifier: ViewModifier {
       .swipeActions(edge: .leading, allowsFullSwipe: allowsFullSwipe) { buttons(leading) }
       .swipeActions(edge: .trailing, allowsFullSwipe: allowsFullSwipe) { buttons(trailing) }
       .contextMenu {
-        ForEach(menu.safe) { button(for: $0) }
-        if !menu.destructive.isEmpty && !menu.safe.isEmpty { Divider() }
-        ForEach(menu.destructive) { button(for: $0) }
+        Group {
+          ForEach(menu.safe) { button(for: $0) }
+          if !menu.destructive.isEmpty && !menu.safe.isEmpty { Divider() }
+          ForEach(menu.destructive) { button(for: $0) }
+        }
+        .shadowMenuContent()
       }
   }
 

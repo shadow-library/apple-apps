@@ -55,20 +55,21 @@ public struct ShadowAccountMenu<Content: View>: View {
 
   public var body: some View {
     let menu = Menu {
-      Section {
-        Button(action: onAccount) {
-          Label {
+      Group {
+        Section {
+          // A menu item shows a second line only when its label is the bare texts; inside a `Label` the system drops it.
+          Button(action: onAccount) {
             Text(verbatim: name)
             Text(verbatim: email)
-          } icon: {
             headerIcon
           }
         }
+        content
+        Section {
+          Button(signOutTitle, systemImage: "xmark.circle", action: onSignOut)
+        }
       }
-      content
-      Section {
-        Button(signOutTitle, systemImage: "xmark.circle", action: onSignOut)
-      }
+      .shadowMenuContent()
     } label: {
       label
     }

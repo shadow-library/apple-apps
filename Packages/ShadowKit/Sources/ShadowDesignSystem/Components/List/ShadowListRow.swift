@@ -138,14 +138,19 @@ public struct ShadowListRow<Leading: View, Trailing: View>: View {
     let metrics = ShadowListMetrics()
     let phase = phase
     let palette = ShadowListRowPalette(density: .current, phase: phase, isDestructive: role == .destructive)
-    let inset = metrics.separatorInset(leadingWidth: hasLeading ? leadingWidth : nil)
+    let stacksLeading = dynamicTypeSize.isAccessibilitySize
+    let inset = metrics.separatorInset(leadingWidth: hasLeading && !stacksLeading ? leadingWidth : nil)
     let padding = drawsBackground ? metrics.rowInsets : EdgeInsets()
     let listInsets = drawsBackground ? 0 : metrics.rowInsets.top + metrics.rowInsets.bottom
+    let leadingLayout =
+      stacksLeading ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2)) : AnyLayout(HStackLayout(alignment: .center, spacing: metrics.leadingGap))
     HStack(alignment: .center, spacing: metrics.leadingGap) {
-      if hasLeading {
-        leading.onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { leadingWidth = $0 })
+      leadingLayout {
+        if hasLeading {
+          leading.onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { leadingWidth = $0 })
+        }
+        content(palette: palette, metrics: metrics)
       }
-      content(palette: palette, metrics: metrics)
       if accessory == .chevron && metrics.showsChevron {
         Image(systemName: "chevron.forward")
           .font(.footnote.weight(.semibold))

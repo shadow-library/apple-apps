@@ -131,8 +131,9 @@ public struct ShadowCommandPalette: View {
     HStack(spacing: Spacing.space2) {
       Image(systemName: "magnifyingglass")
         .foregroundStyle(ShadowColor.textSecondary)
+        .dynamicTypeSize(...ShadowFieldAccessoryLayout.largestSymbolSize)
         .accessibilityHidden(true)
-      TextField(prompt, text: $query)
+      TextField(prompt, text: $query, prompt: Text(prompt).shadowPrompt())
         .textFieldStyle(.plain)
         .foregroundStyle(ShadowColor.textPrimary)
         .focused($isSearchFocused)
@@ -165,6 +166,7 @@ public struct ShadowCommandPalette: View {
         .padding(.horizontal, Spacing.space1)
         .padding(.vertical, Spacing.space05)
         .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).strokeBorder(ShadowColor.borderDefault))
+        .dynamicTypeSize(...ShadowFieldAccessoryLayout.largestSymbolSize)
         .accessibilityHidden(true)
     }
     .shadowFont(metrics.fieldStyle)

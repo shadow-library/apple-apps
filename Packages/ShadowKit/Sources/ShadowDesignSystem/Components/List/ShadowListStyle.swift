@@ -27,6 +27,24 @@ public struct ShadowSectionHeader: View {
   }
 }
 
+public struct ShadowSectionFooter: View {
+  private let text: Text
+
+  public init(_ text: Text) {
+    self.text = text
+  }
+
+  public init(_ textKey: LocalizedStringKey) {
+    self.init(Text(textKey))
+  }
+
+  public var body: some View {
+    text
+      .shadowFont(.footnote)
+      .foregroundStyle(ShadowColor.textSecondary)
+  }
+}
+
 private struct ShadowListStyleModifier: ViewModifier {
   let kind: ShadowListKind
 
@@ -59,7 +77,9 @@ private struct ShadowListStyleModifier: ViewModifier {
         .scrollContentBackground(.hidden)
         .background(ShadowColor.surfaceCard)
     case .sidebar:
-      content.listStyle(.sidebar)
+      content
+        .listStyle(.sidebar)
+        .tint(ShadowColor.accent)
     }
   }
 }

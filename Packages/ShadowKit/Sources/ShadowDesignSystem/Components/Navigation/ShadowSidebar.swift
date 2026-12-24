@@ -19,6 +19,7 @@ public struct ShadowSidebarLabel: View {
   private let title: Text
   private let systemImage: String
   private let badge: ShadowSidebarBadge?
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   public init(_ title: Text, systemImage: String, badge: ShadowSidebarBadge? = nil) {
     self.title = title
@@ -31,16 +32,43 @@ public struct ShadowSidebarLabel: View {
   }
 
   public var body: some View {
-    Label {
-      HStack(spacing: Spacing.space2) {
-        title.frame(maxWidth: .infinity, alignment: .leading)
-        if let alert = badge?.alertCount { ShadowBadge(count: alert) }
+    Group {
+      if dynamicTypeSize.isAccessibilitySize {
+        // Beside its icon, a name breaks inside the word at the largest text sizes.
+        VStack(alignment: .leading, spacing: Spacing.space1) {
+          icon.accessibilityHidden(true)
+          name
+        }
+        .accessibilityElement(children: .combine)
+      } else {
+        Label {
+          name
+        } icon: {
+          icon
+        }
       }
-    } icon: {
-      Image(systemName: systemImage)
-        .foregroundStyle(ShadowProminenceStyle(.accentText))
     }
-    .badge(badge?.count ?? 0)
+    #if os(macOS)
+      .badge(badge?.count ?? 0)
+    #endif
+  }
+
+  private var icon: some View {
+    Image(systemName: systemImage).foregroundStyle(ShadowProminenceStyle(.accentText))
+  }
+
+  private var name: some View {
+    HStack(spacing: Spacing.space2) {
+      title.frame(maxWidth: .infinity, alignment: .leading)
+      #if !os(macOS)
+        if let count = badge?.count {
+          Text(count, format: .number)
+            .monospacedDigit()
+            .foregroundStyle(ShadowProminenceStyle(.textSecondary))
+        }
+      #endif
+      if let alert = badge?.alertCount { ShadowBadge(count: alert) }
+    }
   }
 }
 
