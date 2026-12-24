@@ -50,7 +50,7 @@ public struct FolioMembers<Field: FolioField>: Sendable, Equatable {
 
   /// A setting still at its default is not written.
   public mutating func put(_ field: Field, unlessEmpty value: some StoredObject) {
-    values[field.rawValue] = value.isEmpty ? nil : value.stored
+    put(field, value.isEmpty ? nil : value)
   }
 }
 

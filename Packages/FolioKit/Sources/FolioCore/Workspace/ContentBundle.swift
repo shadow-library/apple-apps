@@ -98,7 +98,11 @@ extension IndexReads {
       guard bundle.pages[page.id] == nil else { continue }
       var content = PageContent(page, blocks: try blocks(of: page.id), tags: try pageTags(of: page.id).map(\.tag))
       tagIDs.formUnion(content.tags)
-      if case .database = page.place.container { content.cells = try cells(of: page.id) }
+      switch page.place.container {
+      // A template that makes a database's rows keeps the values they start with as cells of its own page.
+      case .database, .template: content.cells = try cells(of: page.id)
+      case .workspace, .page: break
+      }
       if page.variant == .database { content.database = try databaseContent(of: page.id) }
       bundle.pages[page.id] = content
       guard case .withDescendants = scope else { continue }
