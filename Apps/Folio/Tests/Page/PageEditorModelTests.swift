@@ -1,0 +1,201 @@
+import FolioCore
+import Foundation
+import Observation
+import ShadowAppShell
+import Synchronization
+import Testing
+
+@testable import Folio
+
+@Suite("Page editor", TestTimeLimit.quick)
+@MainActor
+struct PageEditorModelTests {
+  private let first = Block(.paragraph, "One")
+  private let second = Block(.paragraph, "Two")
+
+  @Test func shouldShowThePageOnceItIsRead() async throws {
+    let bench = try await EditorBench([first, second])
+    try await bench.open()
+    #expect(bench.model.phase == .ready)
+    #expect(bench.ids == [first.id, second.id])
+    #expect(bench.shown(first.id) == "One")
+    #expect(!bench.unsaved.hasWork)
+  }
+
+  @Test func shouldSaveByItselfSoonAfterTyping() async throws {
+    let bench = try await EditorBench([first, second])
+    try await bench.open()
+    bench.type("One more", in: first.id)
+    #expect(bench.shown(first.id) == "One more")
+    #expect(bench.unsaved.hasWork)
+    try await bench.until { try await bench.stored() == ["One more", "Two"] }
+    try await bench.until { !bench.unsaved.hasWork }
+    #expect(bench.model.saveState == .saved)
+  }
+
+  @Test func shouldSaveEverythingWhenAskedTo() async throws {
+    let bench = try await EditorBench([first, second])
+    try await bench.open()
+    bench.type("One more", in: first.id)
+    bench.model.saveNow()
+    bench.type("One more word", in: first.id)
+    await bench.unsaved.flushAll()
+    let stored = try await bench.stored()
+    #expect(stored == ["One more word", "Two"])
+    #expect(!bench.unsaved.hasWork)
+  }
+
+  @Test func shouldKeepWhatIsTypedWhenThePageChangesElsewhere() async throws {
+    let bench = try await EditorBench([first, second])
+    try await bench.open()
+    bench.type("Mine", in: first.id)
+    try await bench.elsewhere { $0.replaceText(at: TextSelection(.text(second.id), 0..<3), with: "Theirs") }
+    try await bench.until { bench.shown(second.id) == "Theirs" }
+    #expect(bench.shown(first.id) == "Mine")
+    await bench.model.flush()
+    let stored = try await bench.stored()
+    #expect(stored == ["Mine", "Theirs"])
+  }
+
+  @Test func shouldTakeUpNothingWhileCharactersAreComposed() async throws {
+    let bench = try await EditorBench([first, second])
+    try await bench.open()
+    bench.model.handle(.composing(true), at: .text(first.id), in: bench.view)
+    try await bench.elsewhere { $0.replaceText(at: TextSelection(.text(second.id), 0..<3), with: "Theirs") }
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(bench.shown(second.id) == "Two")
+    bench.model.handle(.composing(false), at: .text(first.id), in: bench.view)
+    #expect(bench.shown(second.id) == "Theirs")
+  }
+
+  @Test func shouldLeaveOtherLinesAloneWhileTyping() async throws {
+    let bench = try await EditorBench([first, second])
+    try await bench.open()
+    let other = try #require(bench.model.block(second.id))
+    let changes = Counter()
+    withObservationTracking {
+      _ = (other.block, other.isSelected, other.caret, bench.model.rows, bench.model.structure)
+    } onChange: {
+      changes.add()
+    }
+    bench.type("One more", in: first.id)
+    #expect(changes.count == 0)
+    #expect(bench.model.revision > 0)
+  }
+
+  @Test func shouldTurnATypedShortcutIntoItsBlock() async throws {
+    let bench = try await EditorBench([Block(.paragraph, "#")])
+    try await bench.open()
+    let id = try #require(bench.ids.first)
+    bench.type("# ", in: id, typed: true)
+    #expect(bench.model.block(id)?.block.type == .known(.heading1))
+    #expect(bench.shown(id)?.isEmpty == true)
+    bench.model.undo()
+    #expect(bench.shown(id) == "# ")
+  }
+
+  @Test func shouldSplitAndJoinLines() async throws {
+    let bench = try await EditorBench([first])
+    try await bench.open()
+    bench.model.handle(.returned(1..<1), at: .text(first.id), in: bench.view)
+    #expect(bench.ids.compactMap(bench.shown) == ["O", "ne"])
+    let made = try #require(bench.ids.last)
+    #expect(bench.model.block(made)?.caret?.place == .text(made))
+    #expect(bench.model.block(made)?.caret?.view == nil || bench.model.block(made)?.caret?.view == bench.view)
+    bench.model.handle(.backspaceAtStart, at: .text(made), in: bench.view)
+    #expect(bench.ids.compactMap(bench.shown) == ["One"])
+    #expect(bench.model.selection == .caret(first.id, 1))
+  }
+
+  @Test func shouldCarryTheCaretToTheNextLine() async throws {
+    let bench = try await EditorBench([first, second])
+    try await bench.open()
+    bench.model.handle(.selected(1..<1), at: .text(first.id), in: bench.view)
+    #expect(bench.model.block(first.id)?.caret == nil)
+    bench.model.handle(.leaveDown(x: 40), at: .text(first.id), in: bench.view)
+    let asked = try #require(bench.model.block(second.id)?.caret)
+    #expect(asked.focus.place == .firstLine(x: 40))
+    #expect(asked.view == bench.view)
+    bench.model.handle(.leaveUp(x: 40), at: .text(second.id), in: bench.view)
+    #expect(bench.model.block(second.id)?.caret == nil)
+    #expect(bench.model.block(first.id)?.caret?.focus.place == .lastLine(x: 40))
+  }
+
+  @Test func shouldSelectBlocksWithEscapeAndShift() async throws {
+    let bench = try await EditorBench([first, second])
+    try await bench.open()
+    bench.model.handle(.selected(1..<1), at: .text(first.id), in: bench.view)
+    bench.model.handle(.escape, at: .text(first.id), in: bench.view)
+    #expect(bench.model.selection == .blocks([first.id]))
+    #expect(bench.model.block(first.id)?.isSelected == true)
+    bench.model.selectBlocks(from: first.id, to: second.id)
+    #expect(bench.model.block(second.id)?.isSelected == true)
+    bench.model.select(.caret(second.id, 0))
+    #expect(bench.model.block(first.id)?.isSelected == false)
+    #expect(bench.model.block(second.id)?.isSelected == false)
+  }
+
+  @Test func shouldPasteWordsAndAddresses() async throws {
+    let bench = try await EditorBench([first, second])
+    try await bench.open()
+    bench.model.select(.text(TextSelection(.text(first.id), 0..<3)))
+    let address = try #require(URL(string: "https://example.com/a"))
+    bench.model.paste(.url(address))
+    #expect(bench.shown(first.id) == "One")
+    #expect(bench.model.editor.tree[first.id]?.text.spans.first?.style.target == .url("https://example.com/a"))
+    bench.model.select(.caret(second.id, 3))
+    bench.model.paste(.plain("a\n\nb"))
+    #expect(bench.ids.compactMap(bench.shown) == ["One", "Two", "a", "b"])
+  }
+
+  @Test func shouldAskForWhatACommandNeeds() async throws {
+    let bench = try await EditorBench([Block(.paragraph, "/image")])
+    try await bench.open()
+    let id = try #require(bench.ids.first)
+    bench.model.handle(.selected(6..<6), at: .text(id), in: bench.view)
+    let command = try #require(SlashCommand.all.first { $0.action == .ask(.image) })
+    bench.model.handle(.slash(command.id, trigger: 0..<6), at: .text(id), in: bench.view)
+    #expect(bench.model.request == .need(.image))
+    #expect(bench.shown(id)?.isEmpty == true)
+  }
+
+  @Test func shouldKeepWhatWasTypedBeforeThePageWasLocked() async throws {
+    let bench = try await EditorBench([first])
+    try await bench.open()
+    bench.type("Typed", in: first.id)
+    bench.model.setEditable(false)
+    bench.type("Refused", in: first.id)
+    #expect(!bench.model.perform { $0.delete([first.id]) })
+    try await bench.until { try await bench.stored() == ["Typed"] }
+  }
+
+  @Test func shouldKeepAVersionFromBeforeTheFirstEdit() async throws {
+    let bench = try await EditorBench([first])
+    try await bench.open()
+    bench.type("Changed", in: first.id)
+    await bench.model.flush()
+    let (workspace, page) = (bench.workspace, bench.page)
+    let versions = try await workspace.read { reads in try VersionList.load(page, in: reads).versions }
+    let kept = try #require(versions.first)
+    let detail = try await VersionWrites(workspace).detail(kept.id)
+    let before = detail.snapshot.blocks
+    #expect(versions.count == 1)
+    #expect(before.rows().compactMap { before[$0.id]?.text.plain } == ["One"])
+  }
+
+  @Test func shouldSayThatThePageIsGone() async throws {
+    let bench = try await EditorBench([first])
+    let writes = PageWrites(bench.workspace)
+    try await writes.trash([bench.page])
+    try await writes.deleteForever([bench.page])
+    try await bench.open()
+    #expect(bench.model.phase == .gone)
+  }
+}
+
+private final class Counter: Sendable {
+  private let value = Mutex(0)
+
+  var count: Int { value.withLock { $0 } }
+  func add() { value.withLock { $0 += 1 } }
+}
