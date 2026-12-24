@@ -80,6 +80,7 @@ struct SearchHitView: View {
   let today: CivilDate
   let open: (SearchTarget, Bool) -> Void
   @Environment(\.openWindow) private var openWindow
+  @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -191,7 +192,7 @@ struct SearchHitView: View {
 
   @ViewBuilder
   private var menu: some View {
-    if hit.standing == .live { PageActionsMenu(page: hit.id) } else { newWindowButton }
+    if hit.standing == .live { PageActionsMenu(page: hit.id) } else if supportsMultipleWindows { newWindowButton }
   }
 
   private var newWindowButton: some View {

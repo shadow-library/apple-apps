@@ -30,6 +30,7 @@ private struct SearchContent: View {
   @Environment(FolioWindowModel.self) private var window
   @Environment(FolioNavigator.self) private var navigator
   @Environment(\.openWindow) private var openWindow
+  @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
   @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverRunning
 
   init(model: SearchModel, defaults: UserDefaults, day: DayClock) {
@@ -180,7 +181,7 @@ private struct SearchContent: View {
   private func open(_ target: SearchTarget, inNewWindow: Bool) {
     guard let hit = model.hits.first(where: { $0.id == target.page }) else { return }
     recents.remember(model.text)
-    if inNewWindow { openWindow(id: FolioApp.pageWindow, value: hit.destination) } else { navigator.push(hit.destination, focus: target.block) }
+    if inNewWindow, supportsMultipleWindows { openWindow(id: FolioApp.pageWindow, value: hit.destination) } else { navigator.push(hit.destination, focus: target.block) }
   }
 
   private func announce() {

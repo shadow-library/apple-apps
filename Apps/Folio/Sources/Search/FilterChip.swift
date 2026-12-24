@@ -66,6 +66,15 @@ struct FilterToggle: View {
 }
 
 extension View {
+  /// Several choices in one go; the menus of a Mac close with each.
+  func staysOpenOnTouch() -> some View {
+    #if os(iOS)
+      menuActionDismissBehavior(.disabled)
+    #else
+      self
+    #endif
+  }
+
   /// Draws a menu as its label is, without the platform's own button around it.
   func filterMenu() -> some View { menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize() }
 }

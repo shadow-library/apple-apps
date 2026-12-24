@@ -112,12 +112,6 @@ nonisolated struct PaletteItem: Identifiable, Equatable {
   var marks: [Range<Int>] = []
   var subtitle: String?
   var shortcut: String?
-
-  /// Whether Command-Return has somewhere to open it.
-  var opensInWindow: Bool {
-    guard case .place = target else { return false }
-    return true
-  }
 }
 
 nonisolated struct PaletteSection: Identifiable, Equatable {

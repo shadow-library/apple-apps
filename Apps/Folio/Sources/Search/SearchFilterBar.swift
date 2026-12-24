@@ -106,7 +106,7 @@ struct SearchFilterBar: View {
       FilterChip(title: kindsTitle, isActive: !choices.types.isEmpty)
     }
     .filterMenu()
-    .menuActionDismissBehavior(.disabled)
+    .staysOpenOnTouch()
     .accessibilityLabel(Text("Kind", tableName: "Search"))
     .accessibilityValue(kindsTitle)
     .accessibilityIdentifier(SearchAccessibilityID.kind)
@@ -176,7 +176,7 @@ struct SearchFilterBar: View {
       FilterChip(title: Text("More", tableName: "Search"), isActive: isActive)
     }
     .filterMenu()
-    .menuActionDismissBehavior(.disabled)
+    .staysOpenOnTouch()
     .accessibilityLabel(Text("More filters", tableName: "Search"))
     .accessibilityAddTraits(isActive ? .isSelected : [])
     .accessibilityIdentifier(SearchAccessibilityID.moreFilters)

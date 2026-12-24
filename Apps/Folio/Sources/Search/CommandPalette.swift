@@ -19,6 +19,7 @@ private struct CommandPaletteModifier: ViewModifier {
   @Environment(FolioNavigator.self) private var navigator
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
 
   func body(content: Content) -> some View {
     content
@@ -26,7 +27,7 @@ private struct CommandPaletteModifier: ViewModifier {
         ZStack(alignment: .top) {
           if isPresented {
             Color.clear.contentShape(Rectangle()).onTapGesture { close(returningCaret: true) }.accessibilityHidden(true)
-            CommandPalette(page: navigator.page, close: close(returningCaret:))
+            CommandPalette(page: navigator.page, opensWindows: supportsMultipleWindows, close: close(returningCaret:))
               .padding(.horizontal, Spacing.space4)
               .padding(.top, sizeClass == .compact ? Spacing.space2 : ShadowCommandPaletteMetrics().topInset)
               .padding(.bottom, Spacing.space4)
@@ -86,6 +87,7 @@ private final class CaretMemory {
 private struct CommandPalette: View {
   /// Whether the caret goes back to where it was, which it does unless something was chosen.
   let close: (Bool) -> Void
+  let opensWindows: Bool
   @State private var model: PaletteModel
   @State private var resultsHeight: CGFloat?
   @FocusState private var isFieldFocused: Bool
@@ -100,9 +102,10 @@ private struct CommandPalette: View {
 
   private let metrics = ShadowCommandPaletteMetrics()
 
-  init(page: PageID?, close: @escaping (Bool) -> Void) {
+  init(page: PageID?, opensWindows: Bool, close: @escaping (Bool) -> Void) {
     self.close = close
-    _model = State(initialValue: PaletteModel(page: page))
+    self.opensWindows = opensWindows
+    _model = State(initialValue: PaletteModel(page: page, opensWindows: opensWindows))
   }
 
   var body: some View {
@@ -261,7 +264,7 @@ private struct CommandPalette: View {
     close(false)
     switch item.target {
     case .place(let place, let block):
-      if inNewWindow { openWindow(id: FolioApp.pageWindow, value: place) } else { navigator.open(place, focus: block) }
+      if inNewWindow, opensWindows { openWindow(id: FolioApp.pageWindow, value: place) } else { navigator.open(place, focus: block) }
     case .action(let action): run(action)
     case .template(let template, let hasForm): use(template, hasForm: hasForm)
     case .newPage(let title):
