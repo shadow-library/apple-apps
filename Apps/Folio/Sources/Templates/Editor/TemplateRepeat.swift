@@ -125,7 +125,7 @@ struct TemplateRepeatSection: View {
       .accessibilityIdentifier(TemplatesAccessibilityID.repeatLast)
     } else if !rule.isPaused, let day = rule.latest(onOrBefore: model.today) {
       Button {
-        model.makeDuePage()
+        model.makeDuePage(template)
       } label: {
         day == model.today
           ? Text("Make Today’s Page Now", tableName: "Templates") : Text("Make the Page of \(TemplateWords.day(day, from: model.today)) Now", tableName: "Templates")
