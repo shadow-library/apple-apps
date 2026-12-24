@@ -14,6 +14,8 @@ public struct TemplateInspection: Sendable, Equatable {
   public let unknownConditions: [String]
   /// Sections without a condition, which always stay.
   public let sectionsWithoutCondition: [BlockID]
+  /// Sections whose condition only a newer build can read. They always stay here too, and there is nothing to mend in them.
+  public let sectionsWithUnknownCondition: [BlockID]
 
   public var isClean: Bool { withoutQuestion.isEmpty && unreadable.isEmpty && unusedQuestions.isEmpty && unknownConditions.isEmpty && sectionsWithoutCondition.isEmpty }
 }
@@ -34,6 +36,7 @@ public enum TemplateInspector {
     }
     var conditions = [String]()
     var bare = [BlockID]()
+    var unknown = [BlockID]()
     for page in content.ownPages.compactMap({ content.bundle.pages[$0] }) {
       _ = filler.fill(page.page.title)
       _ = filler.fill(page.page.summary)
@@ -43,14 +46,21 @@ public enum TemplateInspector {
           _ = filler.fill(block)
           continue
         }
-        if let key = block.attributes.condition?.key { conditions.append(FormKey.normalized(key)) } else { bare.append(id) }
+        if let key = block.attributes.condition?.key {
+          conditions.append(FormKey.normalized(key))
+        } else if block.attributes.holdsUnknownCondition {
+          unknown.append(id)
+        } else {
+          bare.append(id)
+        }
       }
       for cell in page.cells.sorted(by: { $0.key < $1.key }) { _ = filler.fill(cell.value, of: nil, options: []) }
     }
     let used = Set(variables + conditions + form.flatMap { TemplateEngine.names(in: $0.defaultText) } + [FormKey.title])
     return TemplateInspection(
       variables: unique(variables), withoutQuestion: unique(variables.filter { !known.contains($0) }), unreadable: unique(unreadable),
-      unusedQuestions: questions.filter { !used.contains($0) }, unknownConditions: unique(conditions.filter { !known.contains($0) }), sectionsWithoutCondition: bare)
+      unusedQuestions: questions.filter { !used.contains($0) }, unknownConditions: unique(conditions.filter { !known.contains($0) }), sectionsWithoutCondition: bare,
+      sectionsWithUnknownCondition: unknown)
   }
 
   /// One answer of each question's type, to see whether a variable's filters and argument fit it.

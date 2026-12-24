@@ -3,8 +3,8 @@ import ShadowCore
 
 /// A view's filter with everything looked up once: the days counted from today, the words folded, the choices that still exist.
 ///
-/// A condition that cannot be asked is left out as if it were not there: one still without an operand, one on a property that is gone, and one whose operand does not
-/// fit, such as a number for a date or only options that were deleted. It neither hides every row nor, inside "any", lets every row through.
+/// A condition that cannot be asked is left out as if it were not there: one still without an operand, one on a property that is gone, one of a newer build, and one
+/// whose operand does not fit, such as a number for a date or only options that were deleted. It neither hides every row nor, inside "any", lets every row through.
 struct PreparedFilter {
   private indirect enum Node {
     case test(FieldKey, (ComputedValue) -> Bool)
@@ -50,6 +50,7 @@ struct PreparedFilter {
     case .condition(let condition):
       guard let shape = shape(condition.field), let test = test(condition.comparison, condition.operand, on: shape, context, names) else { return nil }
       return .test(condition.field, test)
+    case .unknown: return nil
     }
   }
 

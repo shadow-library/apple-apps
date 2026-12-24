@@ -57,22 +57,32 @@ extension BlockTree {
   public func rebased(from base: BlockTree, onto stored: BlockTree) -> BlockTree {
     var changed = [BlockID: PlacedBlock?]()
     var versions = stored.versions
+    var attributeVersions = stored.attributeVersions
+    let seen = { (id: BlockID) in self.attributeVersions[id] ?? base.attributeVersions[id] ?? AttributeVersions() }
     for (id, entry) in BlockPatch(from: base, to: self).entries {
       guard let after = entry.after else {
         changed[id] = .some(nil)
-        if let seen = self.versions[id] { versions[id] = seen }
+        if let version = self.versions[id] { versions[id] = version }
+        attributeVersions[id] = seen(id)
         continue
       }
-      if let before = entry.before, let current = stored.placed[id] {
-        changed[id] = Self.merged(before, after, over: current) { _, _ in true }
-      } else {
+      guard let before = entry.before, let current = stored.placed[id] else {
+        // Written as a whole, over whatever texts it was removed with.
         changed[id] = .some(after)
+        if let version = self.versions[id] ?? base.versions[id] { versions[id] = version }
+        if let version = self.attributeVersions[id] { attributeVersions[id] = version } else if entry.before != nil { attributeVersions[id] = seen(id) }
+        continue
       }
-      if entry.before?.block.text != after.block.text { versions[id] = self.versions[id] }
+      changed[id] = Self.merged(before, after, over: current) { _, _ in true }
+      if before.block.text != after.block.text { versions[id] = self.versions[id] }
+      let edited = BlockAttributes.changedPlaces(from: before.block.attributes, to: after.block.attributes)
+      guard !edited.isEmpty else { continue }
+      // Kept even when it is empty, which says that nothing newer was seen.
+      attributeVersions[id, default: AttributeVersions()].merge(seen(id), at: edited)
     }
     var tree = stored
     tree.replace(changed)
-    tree.setVersions(versions)
+    tree.setVersions(versions, attributeVersions)
     return tree
   }
 

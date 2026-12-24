@@ -34,8 +34,9 @@ public struct EditorSaver: Sendable {
   public func save(_ commit: PendingCommit) async throws(FolioError) -> CommitReceipt {
     let store = workspace.store
     return try await workspace.write { moment, transaction in
-      let versions = try BlockWrites.commit(commit.edited, from: commit.base, at: moment, in: &transaction)
-      return CommitReceipt(versions: versions, mark: ReadingMark(replica: store.replica.description, sequence: try transaction.nextSequence - 1))
+      var receipt = try BlockWrites.commit(commit.edited, from: commit.base, at: moment, in: &transaction)
+      receipt.mark = ReadingMark(replica: store.replica.description, sequence: try transaction.nextSequence - 1)
+      return receipt
     }
   }
 }
