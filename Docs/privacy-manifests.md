@@ -24,7 +24,7 @@ call no listed API. SQLite is the system `libsqlite3`, outside the app binary.
 | --- | --- | --- | --- |
 | UserDefaults | CA92.1 | Accrue, Folio, Novel Forge, Reader | Device-local settings under `com.shadow.apps.<app>.*` and the shell's `.ai.*`/`.sync.*` keys, read and written by the app alone; no App Group suite |
 | FileTimestamp | 3B52.1 | Accrue, Folio, Novel Forge, Reader | `LocalFolderProvider` reads entry kind and size (`lstat`) and the age of its own stale temporary files (`.modificationDate`) inside the folder the owner picked through `LocalFolderAccess` |
-| FileTimestamp | C617.1 | Folio | `SafetyBackups` reads when a file that a stopped backup left in the app's own container was last written, to remove it once it is stale |
+| FileTimestamp | C617.1 | Folio | `SafetyBackups` reads when a file that a stopped backup left in the app's own container was last written, to remove it once it is stale; `ImportFiles` does the same with files the system left in the app's own inbox |
 | DiskSpace | E174.1 | Reader | `VolumeStorageSpace` reads `volumeAvailableCapacityForImportantUsage` of the volume holding catalog downloads, so an update that would not fit is not started and the owner is told why; the value never leaves the device |
 
 No app uses a SystemBootTime or ActiveKeyboards API, and only Reader a DiskSpace one; elapsed time comes from `ContinuousClock` (Novel Forge's chat trace through
@@ -43,7 +43,7 @@ record's metadata, not a file's). The reason codes are the ones Xcode's own `.xc
 | --- | --- | --- |
 | DiskSpace | `Apps/Reader/Sources/App/DeviceServices.swift` | Reader |
 | FileTimestamp | `Packages/ShadowKit/Sources/ShadowSync/Storage/LocalFolderProvider.swift` | Accrue, Folio, Novel Forge, Reader |
-| FileTimestamp | `Packages/FolioKit/Sources/FolioCore/Backup/SafetyBackups.swift` | Folio |
+| FileTimestamp | `Packages/FolioKit/Sources/FolioCore/Backup/SafetyBackups.swift`, `Apps/Folio/Sources/Transfer/Import/Reading/ImportFiles.swift` | Folio |
 | UserDefaults | `Packages/ShadowKit/Sources/ShadowAppShell/AI/AIServices.swift`, `Packages/ShadowKit/Sources/ShadowAppShell/Sync/Keys/RecoveryPhraseRecord.swift` | Accrue, Folio, Novel Forge, Reader |
 | UserDefaults | `Apps/Accrue/Sources/`: `AI/AccrueConsent.swift`, `Ask/AskView.swift`, `Data/AccrueDeviceDefaults.swift`, `Data/AccrueVaultDeletion.swift`, `Money/AccrueRates.swift`, `Money/ExpensesView.swift`, `Onboarding/AccrueWelcome.swift`, `Reminders/ReminderDeviceSetting.swift`, `Reminders/RemindersSettingsView.swift`, `Settings/SettingsView.swift`, `Shared/AccrueScreenContext.swift`, `UITest/AccrueUITestMode.swift` | Accrue |
 | UserDefaults | `Apps/NovelForge/Sources/`: `Chapters/Finalize/FinalizeButton.swift`, `Shared/AIServices+NovelForge.swift`, `Worker/WorkerModel.swift`, `Worker/WorkerRecordAccess.swift` | Novel Forge |

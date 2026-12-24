@@ -59,6 +59,7 @@ final class FolioAppDelegate: NSObject {
   }
 
   private func launched() {
+    ImportFiles.clearLeftovers()
     DiagnosticsArchives.clearLeftovers(identity: .folio)
     AttachmentStore.clearLeftovers()
     TransferFolder.clearLeftovers()

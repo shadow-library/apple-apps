@@ -94,6 +94,10 @@ struct MarkdownReaderTests {
     try expect("a | b\n- | -\n1 | **2**<br>3", "table headerRow\n  table_row a | b\n  table_row 1 | {b:2}⏎3")
     try expect("|  |  |\n| --- | --- |\n| 1 | 2 |", "table\n  table_row 1 | 2")
     try expect("a | b\nno table", "paragraph a | b no table")
+    // A cell holds only words, so its pictures and files follow the table.
+    try expect(
+      "| a | b |\n|---|---|\n| ![A pier](pier.png) | see [plan](plan.pdf) |\n\nafter",
+      "table headerRow\n  table_row a | b\n  table_row  | see plan\nimage file=pier.png caption=A pier\nfile file=plan.pdf\nparagraph after")
   }
 
   @Test func shouldGivePicturesAndFilesBlocksOfTheirOwn() throws {

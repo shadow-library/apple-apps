@@ -24,14 +24,11 @@ struct FolioWindow: View {
     }
     .onChange(of: layout, initial: true) { _, layout in navigator.layout = layout }
     .commandPalette(isPresented: Bindable(navigator).isPaletteShown)
-    .presents(model, services: services)
+    .presents(model, services: services, onDismiss: takeFiles)
     .syncSettingsSection { MissingFilesSection(services: services) }
     .focusedSceneValue(\.folioWindow, model)
     .diagnostics(.folio(services))
-    .task(id: incoming.arrivals) {
-      let files = incoming.takeAll()
-      if !files.isEmpty { navigator.sheet = .importFiles(files) }
-    }
+    .task(id: incoming.arrivals) { takeFiles() }
     .onAppear {
       restore()
       arrive()
@@ -48,6 +45,13 @@ struct FolioWindow: View {
   }
 
   private var layout: FolioLayout { sizeClass == .compact ? .tabs : .columns }
+
+  /// Files that arrive over another sheet wait until it has gone.
+  private func takeFiles() {
+    guard model.navigator.sheet == nil else { return }
+    let files = incoming.takeAll()
+    if !files.isEmpty { model.navigator.sheet = .importFiles(files) }
+  }
 
   private func restore() {
     guard let place = place ?? stored.flatMap(FolioPlace.init(text:)) else { return }
