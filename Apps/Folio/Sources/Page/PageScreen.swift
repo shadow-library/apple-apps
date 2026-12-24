@@ -94,11 +94,15 @@ private struct LoadedPage: View {
   private var header: PageHeader { contents.header }
   private var isCompact: Bool { sizeClass == .compact }
   private var outline: Binding<Bool> { isCompact ? $isSheetShown : $isInspectorShown }
+  /// Inside the template's own screen, which has a title and buttons already.
+  private var isEmbedded: Bool { if case .template(let template) = header.standing { model.navigator.place == .template(template) } else { false } }
 
   var body: some View {
     screen
-      .modifier(WindowTitle(title: model.title))
-      .toolbar { PageToolbar(model: model, contents: contents, isCompact: isCompact, isOutlineShown: outline, isInfoShown: $isInfoShown) }
+      .modifier(WindowTitle(title: isEmbedded ? nil : model.title))
+      .toolbar {
+        PageToolbar(model: model, contents: contents, isCompact: isCompact, isEmbedded: isEmbedded, isOutlineShown: outline, isInfoShown: $isInfoShown)
+      }
       .modifier(CoverPickers(model: model))
       .focusedSceneValue(\.folioPage, pageCommands)
       .focusedSceneValue(\.folioEditor, editorCommands)
@@ -164,7 +168,9 @@ private struct LoadedPage: View {
 
 /// The page's title in the window's bar, on its own so that typing it draws nothing else anew.
 private struct WindowTitle: ViewModifier {
-  let title: PageField
+  let title: PageField?
 
-  func body(content: Content) -> some View { content.navigationTitle(Text(verbatim: PageTitle.shown(title.text))) }
+  func body(content: Content) -> some View {
+    if let title { content.navigationTitle(Text(verbatim: PageTitle.shown(title.text))) } else { content }
+  }
 }

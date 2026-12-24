@@ -477,12 +477,12 @@
         }
       }
     },
-    "Move To…": {
+    "Move to…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Move To…"
+            "value": "Move to…"
           }
         }
       }
@@ -497,22 +497,22 @@
         }
       }
     },
+    "New Page “%@”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Page “%@”"
+          }
+        }
+      }
+    },
     "New from Template…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "New from Template…"
-          }
-        }
-      }
-    },
-    "New page “%@”": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New page “%@”"
           }
         }
       }

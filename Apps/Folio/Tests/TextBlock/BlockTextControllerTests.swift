@@ -92,7 +92,7 @@ struct BlockTextControllerTests {
     bench.update { $0.focus = BlockTextFocus(place: .range(2..<3), token: 1) }
     #expect(bench.surface.hasKeyboard)
     #expect(bench.surface.selectedUnits == 2..<3)
-    #expect(bench.taken() == ["focused"])
+    #expect(bench.taken() == ["focused", "placed"])
     bench.select(5..<5)
     bench.update { _ in }
     #expect(bench.surface.selectedUnits == 5..<5)
@@ -102,7 +102,7 @@ struct BlockTextControllerTests {
     let bench = TextBench("0123456789abcdefghijklmno", isFocused: false)
     bench.update { $0.focus = BlockTextFocus(place: .lastLine(x: 30), token: 1) }
     #expect(bench.controller.selection == 23..<23)
-    #expect(bench.taken() == ["focused", "selected 23-23"])
+    #expect(bench.taken() == ["focused", "selected 23-23", "placed"])
     bench.update { $0.focus = BlockTextFocus(place: .firstLine(x: 70), token: 2) }
     #expect(bench.controller.selection == 7..<7)
   }

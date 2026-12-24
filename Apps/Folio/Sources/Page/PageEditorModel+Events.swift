@@ -19,6 +19,7 @@ extension PageEditorModel {
     case .composing(let isComposing): setComposing(isComposing)
     case .focused: select(editor.selection.isText(at: place) ? editor.selection : .text(TextSelection(place, caret: 0)), in: view, placing: false)
     case .blurred: break
+    case .placed(let token): caretPlaced(token, at: place)
     case .returned(let range): finishLine(at: place, range)
     case .backspaceAtStart: if case .text(let id) = place { mergeBackward(id, in: view) }
     case .deleteAtEnd: if case .text(let id) = place { perform { $0.mergeForward(id) } }

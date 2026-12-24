@@ -368,6 +368,12 @@ final class PageEditorModel {
     return ids.contains(id)
   }
 
+  /// Done once, or a line that is scrolled away and made anew would take the caret again.
+  func caretPlaced(_ token: Int, at place: TextPlace) {
+    guard let model = models[place.block], model.caret?.focus.token == token else { return }
+    model.ask(nil)
+  }
+
   /// Lets the text with the caret ask in a dialog of its own, beside the words.
   func ask(_ dialog: BlockTextDialog) {
     guard isEditable, case .text(let current) = editor.selection else { return }
@@ -380,7 +386,7 @@ final class PageEditorModel {
     caretHolder = holder
     guard case .text(let current) = editor.selection else { return }
     tokens += 1
-    let focus = BlockTextFocus(place: place ?? .range(current.range), token: tokens)
+    let focus = BlockTextFocus(place: place ?? .range(current.range), token: tokens, typing: current.isCaret ? editor.typingStyle : nil)
     block(current.place.block)?.ask(CaretRequest(place: current.place, focus: focus, view: activeView))
   }
 }
