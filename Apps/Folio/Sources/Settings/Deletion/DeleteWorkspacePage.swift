@@ -78,14 +78,10 @@ struct DeleteWorkspacePage: View {
       if let warning {
         ShadowCallout(Text("Not everything is in your storage", tableName: "Settings"), message: warning, intent: .warning, identifier: SettingsAccessibilityID.deleteUnsent)
       }
-      Button {
-        window.navigator.sheet = .export(.workspace)
-      } label: {
-        Text("Save a Backup First…", tableName: "Settings")
-      }
-      .accessibilityIdentifier(SettingsAccessibilityID.deleteBackup)
+      NavigationLink(value: FolioPlace.settingsPage(.backups)) { Text("Save a Backup First", tableName: "Settings") }
+        .accessibilityIdentifier(SettingsAccessibilityID.deleteBackup)
     } footer: {
-      Text("A full backup holds everything, attachments too, and an empty workspace becomes exactly what it was.", tableName: "Settings")
+      Text("A backup holds everything that is on this device, attachments too, and makes an empty workspace exactly what it was. Keep it outside the app.", tableName: "Settings")
     }
   }
 
