@@ -58,9 +58,22 @@ nonisolated enum DatabaseLayoutsAccessibilityID {
   static let listSwipeTrash = "folio.layouts.list.swipe-trash"
   static let listSwipeDuplicate = "folio.layouts.list.swipe-duplicate"
 
+  static let calendarMode = "folio.layouts.calendar.mode"
+  static let calendarMonth = "folio.layouts.calendar.month"
+  static let calendarWeek = "folio.layouts.calendar.week"
+  static let calendarOptions = "folio.layouts.calendar.options"
+  static let calendarPrevious = "folio.layouts.calendar.previous"
+  static let calendarToday = "folio.layouts.calendar.today"
+  static let calendarNext = "folio.layouts.calendar.next"
+  static let calendarUndated = "folio.layouts.calendar.undated"
+  static let calendarUndatedDone = "folio.layouts.calendar.undated-done"
+  static let calendarNewRow = "folio.layouts.calendar.new-row"
+  static let calendarMenuNewRow = "folio.layouts.calendar.menu-new-row"
+  static let calendarMenuShowRows = "folio.layouts.calendar.menu-show-rows"
+
   static let fixed: [String] =
     [empty, emptySearch, emptyFilter, emptyNewRow, emptyClearSearch, emptyClearFilters] + menu + [groupNewRow, groupFoldAll, groupUnfoldAll] + table
-    + [boardColumnLeft, boardColumnRight, boardColumnHide, listSwipeTrash, listSwipeDuplicate]
+    + [boardColumnLeft, boardColumnRight, boardColumnHide, listSwipeTrash, listSwipeDuplicate] + calendar
 
   private static let menu = [menuRename, menuSelect, menuInsertAbove, menuInsertBelow, menuMoveUp, menuMoveDown, menuMoveTo, menuDates, menuDateToday]
   private static let table =
@@ -70,6 +83,11 @@ nonisolated enum DatabaseLayoutsAccessibilityID {
       tableColumnInsertLeft, tableColumnInsertRight, tableColumnMoveLeft, tableColumnMoveRight, tableColumnWidth, tableColumnWider, tableColumnNarrower,
       tableColumnResetWidth, tableColumnWrap, tableColumnHide,
     ] + [tableFilterChecked, tableFilterUnchecked, tableFilterEmpty, tableFilterNotEmpty]
+
+  private static let calendar = [
+    calendarMode, calendarMonth, calendarWeek, calendarOptions, calendarPrevious, calendarToday, calendarNext, calendarUndated, calendarUndatedDone, calendarNewRow,
+    calendarMenuNewRow, calendarMenuShowRows,
+  ]
 
   static func menuGroup(_ key: String) -> String { "folio.layouts.menu.group.row.\(key)" }
   static func menuDate(_ key: String) -> String { "folio.layouts.menu.date.row.\(key)" }
@@ -99,6 +117,12 @@ nonisolated enum DatabaseLayoutsAccessibilityID {
 
   static func galleryGroup(_ group: String) -> String { "folio.layouts.gallery.group.row.\(group)" }
   static func galleryNewRow(_ group: String) -> String { "folio.layouts.gallery.new-row.row.\(group)" }
+
+  static func calendarDay(_ day: String) -> String { "folio.layouts.calendar.day.row.\(day)" }
+  static func calendarMore(_ day: String) -> String { "folio.layouts.calendar.more.row.\(day)" }
+  static func calendarBar(_ row: String) -> String { "folio.layouts.calendar.bar.row.\(row)" }
+  static func calendarListRow(_ row: String) -> String { "folio.layouts.calendar.item.row.\(row)" }
+  static func calendarPlace(_ row: String) -> String { "folio.layouts.calendar.place.row.\(row)" }
 
   static func card(_ row: String) -> String { "folio.layouts.card.item.row.\(row)" }
 }
