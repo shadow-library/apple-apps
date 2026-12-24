@@ -1,0 +1,161 @@
+import FolioCore
+import ShadowAppShell
+import ShadowDesignSystem
+import SwiftUI
+
+/// A page, whatever it is: a text, a folder or a database.
+struct PageScreen: View {
+  let page: PageID
+  @Environment(FolioServices.self) private var services
+  @Environment(FolioWindowModel.self) private var window
+
+  var body: some View { OpenPage(page: page, services: services, window: window).id(page) }
+}
+
+private struct OpenPage: View {
+  @State private var model: PageModel
+  @Environment(\.undoManager) private var undoManager
+  @Environment(\.scenePhase) private var scenePhase
+
+  init(page: PageID, services: FolioServices, window: FolioWindowModel) {
+    _model = State(initialValue: PageModel(page: page, services: services, window: window))
+  }
+
+  var body: some View {
+    content
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .shadowScreen(.pushed)
+      .task(id: model.attempts) { await model.follow() }
+      .onChange(of: undoManager, initial: true) { model.undoManager = undoManager }
+      .onChange(of: scenePhase) { _, phase in if phase != .active { model.rememberPlace() } }
+      .onDisappear { model.leave() }
+  }
+
+  @ViewBuilder
+  private var content: some View {
+    switch model.contents.state {
+    case .loading: PageLoading()
+    case .failed(let failure):
+      ShadowContentUnavailable(
+        Text("This page could not be opened", tableName: "Page"), kind: .error, message: Text(verbatim: failure.headline), identifier: PageAccessibilityID.failure
+      ) {
+        Button {
+          model.tryAgain()
+        } label: {
+          Text("Try Again", tableName: "Page")
+        }
+        .buttonStyle(.shadowFilled)
+        .accessibilityIdentifier(PageAccessibilityID.tryAgain)
+      }
+    case .loaded(nil): gone
+    case .loaded(let contents?): if contents.header.standing == .absent { gone } else { LoadedPage(model: model, contents: contents) }
+    }
+  }
+
+  private var gone: some View {
+    ShadowContentUnavailable(
+      Text("This page is gone", tableName: "Page"), systemImage: "doc.questionmark",
+      message: Text("It was deleted, here or on another device, or it has not arrived on this one yet.", tableName: "Page"), identifier: PageAccessibilityID.gone
+    ) {
+      Button {
+        model.navigator.open(.home)
+      } label: {
+        Text("Go Home", tableName: "Page")
+      }
+      .buttonStyle(.shadowFilled)
+      .accessibilityIdentifier(PageAccessibilityID.goneHome)
+    }
+  }
+}
+
+/// A page is there in a moment, so that it is loading is said only when it takes longer.
+private struct PageLoading: View {
+  @State private var isLong = false
+
+  var body: some View {
+    ZStack { if isLong { ShadowLoading(Text("Opening the page", tableName: "Page")) } }
+      .task {
+        try? await Task.sleep(for: .milliseconds(400))
+        if !Task.isCancelled { isLong = true }
+      }
+  }
+}
+
+private struct LoadedPage: View {
+  let model: PageModel
+  let contents: PageContents
+  @State private var isShown = false
+  @State private var isInfoShown = false
+  @State private var isSheetShown = false
+  @SceneStorage("com.shadow.apps.folio.page.outline") private var isInspectorShown = false
+  @Environment(\.horizontalSizeClass) private var sizeClass
+
+  private var header: PageHeader { contents.header }
+  private var isCompact: Bool { sizeClass == .compact }
+  private var outline: Binding<Bool> { isCompact ? $isSheetShown : $isInspectorShown }
+
+  var body: some View {
+    screen
+      .navigationTitle(Text(verbatim: PageTitle.shown(model.title.text)))
+      .toolbar { PageToolbar(model: model, contents: contents, isOutlineShown: outline, isInfoShown: $isInfoShown) }
+      .modifier(CoverPickers(model: model))
+      .focusedSceneValue(\.folioPage, pageCommands)
+      .focusedSceneValue(\.folioEditor, editorCommands)
+      .task(id: header.standing == .live) { if header.standing == .live { await model.noteOpened() } }
+      .onAppear { isShown = true }
+      .onDisappear { isShown = false }
+  }
+
+  @ViewBuilder
+  private var screen: some View {
+    switch header.page.variant.known {
+    case .page: text
+    case .folder: PageFolderView(model: model, contents: contents)
+    case .database: PageDatabaseView(model: model, contents: contents)
+    case nil:
+      ShadowContentUnavailable(
+        Text("This page needs a newer version", tableName: "Page"), systemImage: "arrow.up.circle",
+        message: Text("“\(PageTitle.shown(header.page.title))” was made with a newer version of Shadow Folio. Update this device to open it.", tableName: "Page"),
+        identifier: PageAccessibilityID.newer)
+    }
+  }
+
+  private var text: some View {
+    ZStack {
+      if let editor = model.editor {
+        PageTextView(model: model, editor: editor, contents: contents)
+          .safeAreaBar(edge: .top, spacing: 0) {
+            VStack(spacing: 0) {
+              SaveFailureBar(model: model, editor: editor)
+              if model.find.isShown, !isCompact { find }
+            }
+          }
+          .safeAreaBar(edge: .bottom, spacing: 0) { if model.find.isShown, isCompact { find } }
+          .editorRequests(of: editor, in: model.view)
+          .inspector(isPresented: isCompact ? .constant(false) : $isInspectorShown) {
+            PageOutlinePanel(model: model, editor: editor) {}.shadowColumnWidth(.inspector)
+          }
+          .sheet(isPresented: $isSheetShown) { PageOutlineSheet(model: model, editor: editor) }
+      }
+    }
+    .task { await model.openText(isEditable: model.contents.state.value??.header.isEditable ?? false) }
+  }
+
+  private var find: some View {
+    FindBar(find: model.find, isCompact: isCompact) { count in
+      if count > 0 { model.window.say(LocalizedStringResource("\(count) replaced.", table: "Page"), systemImage: "arrow.2.squarepath") }
+    }
+  }
+
+  // A page below another one in the stack is still there, and its menus must not be.
+
+  private var pageCommands: PageCommandTarget? {
+    guard isShown, header.page.variant == .page, model.editor?.phase == .ready else { return nil }
+    return PageCommandTarget(page: model.page, find: { model.showFind() }, findNext: { model.findNext() }, findPrevious: { model.findPrevious() })
+  }
+
+  private var editorCommands: EditorCommandTarget? {
+    guard isShown, header.isEditable, header.page.variant == .page, let editor = model.editor, editor.phase == .ready else { return nil }
+    return model.commands.target(for: editor, in: model.view)
+  }
+}

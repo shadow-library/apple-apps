@@ -1,0 +1,198 @@
+import FolioCore
+import ShadowAppShell
+import ShadowDesignSystem
+import SwiftUI
+
+/// Where the page is linked from, and where its name stands without a link.
+struct BacklinksSection: View {
+  let model: PageModel
+  let title: String
+  let isBlank: Bool
+  @State private var linked = ReadObserver<Backlinks>()
+  @State private var isLooking = false
+
+  private var groups: [Backlinks.Group] { linked.state.value?.groups ?? [] }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Spacing.space5) {
+      if case .failed(let failure) = linked.state {
+        ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .warning, identifier: PageAccessibilityID.backlinksFailure)
+      }
+      if !groups.isEmpty { links }
+      // A new page has no name that could stand anywhere yet.
+      if !isBlank || !groups.isEmpty, title.count >= Self.shortestName { mentions }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .task {
+      await linked.run { [page = model.page] in model.services.workspace.observe(Backlinks.kinds) { try Backlinks.load(to: page, in: $0) } }
+    }
+  }
+
+  private var links: some View {
+    VStack(alignment: .leading, spacing: Spacing.space3) {
+      Text("Linked from \(linked.state.value?.pageCount ?? 0) pages", tableName: "Page").shadowFont(.sectionHeader).foregroundStyle(ShadowColor.textSecondary)
+        .accessibilityAddTraits(.isHeader)
+      ForEach(groups) { MentionGroup(group: $0, link: nil) }
+      if let count = linked.state.value?.pageCount, count > groups.count {
+        Text("The \(groups.count) pages edited last are shown.", tableName: "Page").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+      }
+    }
+  }
+
+  private var mentions: some View {
+    VStack(alignment: .leading, spacing: Spacing.space3) {
+      Button {
+        isLooking.toggle()
+      } label: {
+        HStack(spacing: Spacing.space1) {
+          Image(systemName: "chevron.forward").imageScale(.small).rotationEffect(.degrees(isLooking ? 90 : 0)).accessibilityHidden(true)
+          Text("Mentions without a link", tableName: "Page")
+          Spacer(minLength: 0)
+        }
+        .shadowFont(.sectionHeader)
+        .foregroundStyle(ShadowColor.textSecondary)
+        .frame(minHeight: IconButton.side)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityAddTraits(.isHeader)
+      .accessibilityValue(isLooking ? Text("Expanded", tableName: "Page") : Text("Collapsed", tableName: "Page"))
+      .accessibilityIdentifier(PageAccessibilityID.mentions)
+      if isLooking { UnlinkedMentions(model: model, title: title) }
+    }
+    .shadowAnimation(.fast, value: isLooking)
+  }
+
+  private static let shortestName = 3
+}
+
+/// The mentions are looked for only once the owner asks for them, since every text of the workspace is searched.
+private struct UnlinkedMentions: View {
+  let model: PageModel
+  let title: String
+  @State private var found = ReadObserver<[Backlinks.Group]>()
+  @State private var attempts = 0
+
+  var body: some View {
+    Group {
+      switch found.state {
+      case .loading: ShadowLoading(Text("Looking for mentions", tableName: "Page"), extent: .inline)
+      case .failed(let failure):
+        ShadowCallout(Text(verbatim: failure.headline), intent: .warning, identifier: PageAccessibilityID.mentionsFailure) {
+          Button {
+            attempts += 1
+          } label: {
+            Text("Try Again", tableName: "Page")
+          }
+          .accessibilityIdentifier(PageAccessibilityID.mentionsTryAgain)
+        }
+      case .loaded(let groups) where groups.isEmpty:
+        Text("No other page mentions “\(title)” without a link.", tableName: "Page").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+          .accessibilityIdentifier(PageAccessibilityID.mentionsEmpty)
+      case .loaded(let groups): ForEach(groups) { group in MentionGroup(group: group) { blocks in model.link(blocks, of: group.page) } }
+      }
+    }
+    .task(id: attempts) {
+      await found.run { [page = model.page] in model.services.workspace.observe(Backlinks.kinds) { try Backlinks.unlinkedMentions(of: page, in: $0) } }
+    }
+  }
+}
+
+/// One page that links here or names this page, with the words around each place.
+private struct MentionGroup: View {
+  let group: Backlinks.Group
+  /// Makes links of the mentions in some blocks; nil where they are links already.
+  let link: (([BlockID]) -> Void)?
+  @Environment(FolioWindowModel.self) private var window
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Button {
+        window.navigator.push(.page(group.page.id))
+      } label: {
+        PageRowLabel(page: group.page, detail: path)
+      }
+      .buttonStyle(.plain)
+      .contextMenu { PageActionsMenu(page: group.page.id) }
+      .accessibilityIdentifier(PageAccessibilityID.mentionPage(group.page.id))
+      ForEach(group.links) { mention in
+        if mention.snippet != nil || mention.isCell { row(mention) }
+      }
+    }
+  }
+
+  private var path: Text? { group.path.isEmpty ? nil : Text(verbatim: group.path.map { PageTitle.shown($0) }.formatted(.list(type: .and, width: .narrow))) }
+
+  private func row(_ mention: Backlink) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
+      Button {
+        window.navigator.push(.page(group.page.id), focus: mention.block)
+      } label: {
+        words(mention).shadowFont(.callout).lineLimit(3).multilineTextAlignment(.leading).padding(.vertical, Spacing.space1)
+          .frame(maxWidth: .infinity, minHeight: IconButton.side, alignment: .leading)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier(PageAccessibilityID.mention(group.page.id, mention.place))
+      if let link, let block = mention.block {
+        Button {
+          link([block])
+        } label: {
+          Text("Link", tableName: "Page")
+        }
+        .buttonStyle(.shadowBordered)
+        .controlSize(.small)
+        .accessibilityIdentifier(PageAccessibilityID.mentionLink(block))
+      }
+    }
+    .padding(.leading, Spacing.space6)
+  }
+
+  private func words(_ mention: Backlink) -> Text {
+    let snippet = mention.snippet.map { Text(SnippetWords.styled($0)) }
+    guard case .cell(_, let name?) = mention.place else { return snippet ?? Text(verbatim: "") }
+    let property = Text(verbatim: name).foregroundStyle(ShadowColor.textSecondary)
+    return snippet.map { Text("\(property): \($0)", tableName: "Page") } ?? property
+  }
+}
+
+extension Backlink {
+  fileprivate var block: BlockID? { if case .block(let block) = place { block } else { nil } }
+  fileprivate var isCell: Bool { if case .cell(_, _?) = place { true } else { false } }
+}
+
+/// The words around a mention, with the mention itself standing out.
+enum SnippetWords {
+  private static var quietDots: AttributedString {
+    var dots = AttributedString("…")
+    dots.foregroundColor = ShadowColor.textSecondary
+    return dots
+  }
+
+  static func styled(_ snippet: TextSnippet) -> AttributedString {
+    var words = AttributedString()
+    var end = 0
+    let units = snippet.text.utf16
+    func part(_ range: Range<Int>) -> AttributedString {
+      let start = units.index(units.startIndex, offsetBy: range.lowerBound)
+      return AttributedString(String(snippet.text[start..<units.index(start, offsetBy: range.count)]))
+    }
+    func quiet(_ range: Range<Int>) {
+      var plain = part(range)
+      plain.foregroundColor = ShadowColor.textSecondary
+      words += plain
+    }
+    for match in snippet.matches where match.lowerBound >= end && match.upperBound <= units.count {
+      quiet(end..<match.lowerBound)
+      var marked = part(match)
+      marked.foregroundColor = ShadowColor.textPrimary
+      marked.inlinePresentationIntent = .stronglyEmphasized
+      words += marked
+      end = match.upperBound
+    }
+    quiet(end..<units.count)
+    if snippet.isCutAtStart { words = quietDots + words }
+    if snippet.isCutAtEnd { words += quietDots }
+    return words
+  }
+}
