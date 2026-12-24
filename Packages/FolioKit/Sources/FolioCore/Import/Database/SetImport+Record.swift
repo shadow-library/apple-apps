@@ -348,6 +348,7 @@ extension FilterNode {
     switch self {
     case .all(let nodes): .all(nodes.map { $0.mappingTags(other) })
     case .any(let nodes): .any(nodes.map { $0.mappingTags(other) })
+    case .unknown: self
     case .condition(let condition):
       if case .tags(let tags) = condition.operand { .condition(FilterCondition(condition.field, condition.comparison, .tags(tags.compactMap(other)))) } else { self }
     }
