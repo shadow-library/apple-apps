@@ -897,16 +897,6 @@
         }
       }
     },
-    "Move To…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move To…"
-          }
-        }
-      }
-    },
     "Move Up": {
       "localizations": {
         "en": {
@@ -923,6 +913,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move to Trash"
+          }
+        }
+      }
+    },
+    "Move to…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to…"
           }
         }
       }
