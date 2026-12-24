@@ -63,7 +63,16 @@ final class ImportModel {
 
   func read(_ urls: [URL], in workspace: FolioWorkspace) {
     guard !urls.isEmpty, phase != .importing else { return }
-    let files = ImportFiles(urls)
+    read(ImportFiles(urls), in: workspace)
+  }
+
+  var canReadAgain: Bool { files != nil }
+
+  func readAgain(in workspace: FolioWorkspace) {
+    if let files { read(files, in: workspace) }
+  }
+
+  private func read(_ files: ImportFiles, in workspace: FolioWorkspace) {
     self.files = files
     letGo()
     choices = ImportChoices()
@@ -112,12 +121,6 @@ final class ImportModel {
         model.failure = FolioErrors.presented(error, headline: ImportErrors.headline)
       }
     }
-  }
-
-  var canReadAgain: Bool { files != nil }
-
-  func readAgain(in workspace: FolioWorkspace) {
-    if let files { read(files.urls, in: workspace) }
   }
 
   /// The system's picker could not hand anything over.
@@ -239,10 +242,13 @@ final class ImportModel {
     (isNothingAdded, leftSome) = (false, false)
   }
 
-  /// A plan deletes what it unpacked when nobody holds it any more, which can be thousands of files.
+  /// A plan deletes what it unpacked once nobody holds it, which can be thousands of files. The views and the work that hold it still are done with it by then.
   private func letGo() {
     guard let held = draft else { return }
     draft = nil
-    Task.detached(priority: .utility) { withExtendedLifetime(held) {} }
+    Task.detached(priority: .utility) {
+      try? await Task.sleep(for: .seconds(1))
+      withExtendedLifetime(held) {}
+    }
   }
 }
