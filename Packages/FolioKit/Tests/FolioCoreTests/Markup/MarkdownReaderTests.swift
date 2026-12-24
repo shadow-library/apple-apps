@@ -148,6 +148,7 @@ struct MarkdownReaderTests {
     #expect(outline(kept.branches) == "heading_1 My: page\nparagraph Body")
     options.takesTitle = true
     #expect(outline(try MarkdownReader.read(text, options: options).branches) == "paragraph Body")
+    #expect(try MarkdownReader.read("---\nshort: [a]\nlong:\n  - a\none: a\nnone: []\n---\n").frontMatter.map(\.isList) == [true, true, false, false])
     try expect("---\nno end", "divider\nparagraph no end")
     try expect("---\n\ntext\n\n---\n", "divider\nparagraph text\ndivider")
   }
