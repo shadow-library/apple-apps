@@ -14,7 +14,7 @@ final class ImportModel {
   }
 
   private(set) var phase = Phase.choosing
-  private(set) var step: ImportStep?
+  private(set) var step: TransferStep?
   private(set) var isStopping = false
   private(set) var draft: ImportDraft?
   private(set) var result: ImportResult?
@@ -24,6 +24,8 @@ final class ImportModel {
   private(set) var isNothingAdded = false
   /// The same, when not all of it could be taken back.
   private(set) var leftSome = false
+  /// The backup before the import could not be made, so the owner may choose to go on without one.
+  private(set) var isUnguarded = false
   /// What was left out or changed by the import that is done.
   private(set) var leftOut: [ImportFinding] = []
   /// The same files are being read in another way, with the review still on screen.
@@ -44,11 +46,6 @@ final class ImportModel {
   @ObservationIgnored private var work: Task<Void, Never>?
   /// Which work the progress is of, since one that was cancelled may still have some to tell.
   @ObservationIgnored private var turn = 0
-  @ObservationIgnored private let hold: WakeHold
-
-  init(hold: WakeHold = .system) {
-    self.hold = hold
-  }
 
   /// What the chosen files are called: the one, or how many there are.
   var name: String? {
@@ -179,12 +176,15 @@ final class ImportModel {
 
   // Writing.
 
-  func start(in services: FolioServices) {
+  func start(in services: FolioServices, withoutBackup: Bool = false) {
     guard canImport, let draft else { return }
     let title = folderTitle.trimmingCharacters(in: .whitespacesAndNewlines)
     let folder = isInFolder ? (title.isEmpty ? folderName : title) : nil
-    let (sync, editors, parent) = (services.sync, services.editors, container.parent)
-    let run = ImportRun(workspace: services.workspace, draft: draft, container: container, folder: folder) { blob in try? await AttachmentStore.fetch(blob, through: sync) }
+    let (sync, editors, backups, parent) = (services.sync, services.editors, services.backups, container.parent)
+    let safeguard: @Sendable () async throws -> Void = { try await backups.make(.importing) }
+    let run = ImportRun(workspace: services.workspace, draft: draft, container: container, folder: folder, safeguard: withoutBackup ? nil : safeguard) { blob in
+      try? await AttachmentStore.fetch(blob, through: sync)
+    }
     forgetTrouble()
     isStopping = false
     phase = .importing
@@ -203,6 +203,7 @@ final class ImportModel {
         model.isStopping = false
         model.leftSome = stopped?.leftSome == true
         model.isNothingAdded = !model.leftSome
+        model.isUnguarded = (cause as? FolioError)?.reason == .importUnguarded
         if !ImportErrors.isCancellation(cause) { model.failure = FolioErrors.presented(cause, headline: ImportErrors.headline) }
         model.phase = .review
       }
@@ -228,29 +229,17 @@ final class ImportModel {
     self.work?.cancel()
     turn += 1
     step = nil
-    self.work = Task { [hold] in await hold.during { await work(self) } }
+    self.work = Task { await work(self) }
   }
 
-  /// Hands on how far the work is, as often as an eye can follow and no more.
-  private func measured<Value: Sendable>(_ work: (@escaping ImportStepHandler) async throws -> Value) async throws -> Value {
-    let (steps, feed) = AsyncStream.makeStream(of: ImportStep.self, bufferingPolicy: .bufferingNewest(1))
+  private func measured<Value: Sendable>(_ work: @MainActor (_ report: @escaping ImportStepHandler) async throws -> Value) async throws -> Value {
     let turn = turn
-    let watch = Task {
-      for await step in steps where turn == self.turn {
-        self.step = step
-        try? await Task.sleep(for: .milliseconds(80))
-      }
-    }
-    defer {
-      feed.finish()
-      watch.cancel()
-    }
-    return try await work { feed.yield($0) }
+    return try await TransferWork.run(showing: { step in if turn == self.turn { self.step = ImportWords.step(step) } }, work: work)
   }
 
   private func forgetTrouble() {
     failure = nil
-    (isNothingAdded, leftSome) = (false, false)
+    (isNothingAdded, leftSome, isUnguarded) = (false, false, false)
   }
 
   /// A plan deletes what it unpacked once nobody holds it, which can be thousands of files. The views and the work that hold it still are done with it by then.

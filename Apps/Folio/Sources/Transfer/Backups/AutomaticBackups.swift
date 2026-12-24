@@ -18,12 +18,14 @@ final class AutomaticBackups {
   private(set) var failure: PresentedError?
   /// Nil for a workspace that is not on disk.
   @ObservationIgnored let backups: SafetyBackups?
+  @ObservationIgnored private let workspace: FolioWorkspace
   @ObservationIgnored private let directory: URL?
   @ObservationIgnored private let defaults: UserDefaults
   @ObservationIgnored private var running: Task<Void, Never>?
   @ObservationIgnored private var isStarted = false
 
   init(workspace: FolioWorkspace, defaults: UserDefaults) {
+    self.workspace = workspace
     self.defaults = defaults
     isOn = defaults.object(forKey: Self.key) as? Bool ?? true
     directory = workspace.store.blobDirectory.map(Self.directory)
@@ -75,9 +77,11 @@ final class AutomaticBackups {
     }
   }
 
-  /// Does nothing for a workspace that is not on disk, which has nothing to lose.
+  /// Does nothing for a workspace that is not on disk or holds nothing, which has nothing to lose. What is still being typed belongs to it.
   func make(_ reason: SafetyBackups.Reason) async throws {
     guard let backups else { return }
+    await UnsavedWork.shared.flushAll(within: .seconds(10))
+    guard try await !BackupRestorer(workspace).isEmpty() else { return }
     await prepare()
     try await backups.make(reason)
     revision += 1

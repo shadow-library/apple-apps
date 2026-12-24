@@ -47,7 +47,16 @@ struct ImportReview: View {
           Text(verbatim: failure.headline),
           message: model.isNothingAdded ? Text("Nothing was added to your workspace.", tableName: "Import") : failure.detail.map { Text(verbatim: $0) }, intent: .danger,
           identifier: ImportAccessibilityID.reviewFailure
-        ) {}
+        ) {
+          if model.isUnguarded {
+            Button {
+              model.start(in: services, withoutBackup: true)
+            } label: {
+              Text("Import Without a Backup", tableName: "Import")
+            }
+            .accessibilityIdentifier(ImportAccessibilityID.reviewWithoutBackup)
+          }
+        }
         .listRowSeparator(.hidden)
       }
     } else if model.isNothingAdded {

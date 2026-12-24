@@ -63,8 +63,10 @@ final class ImportBench {
     return try await reader.draft(sources, choices, { _ in })
   }
 
-  func run(_ draft: ImportDraft, into container: PageContainer = .workspace, folder: String? = nil) -> ImportRun {
-    ImportRun(workspace: workspace, draft: draft, container: container, folder: folder) { _ in nil }
+  func run(
+    _ draft: ImportDraft, into container: PageContainer = .workspace, folder: String? = nil, safeguard: (@Sendable () async throws -> Void)? = nil
+  ) -> ImportRun {
+    ImportRun(workspace: workspace, draft: draft, container: container, folder: folder, safeguard: safeguard) { _ in nil }
   }
 
   /// The titles in a container, in order.

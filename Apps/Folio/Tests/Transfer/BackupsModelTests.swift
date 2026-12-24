@@ -60,6 +60,18 @@ struct BackupsModelTests {
     #expect(model.entries == [] && !exists(entry.url) && model.failure == nil)
   }
 
+  @Test("should make none of a workspace that holds nothing")
+  func shouldLeaveOutAnEmptyWorkspace() async throws {
+    let bench = try TransferBench()
+    let workspace = try bench.workspace("Notes")
+    let backups = bench.backups(of: workspace)
+    try await backups.make(.importing)
+    #expect(try await backups.entries().isEmpty && backups.revision == 0)
+    _ = try await bench.page("Plan", in: workspace)
+    try await backups.make(.importing)
+    #expect(try await backups.entries().map(\.reason) == [.importing] && backups.revision == 1)
+  }
+
   @Test("should back up once a day while it is on")
   func shouldBackUpDaily() async throws {
     let bench = try TransferBench()
