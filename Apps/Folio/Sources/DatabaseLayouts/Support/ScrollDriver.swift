@@ -25,6 +25,15 @@ final class ScrollDriver {
 
   func scroll(to point: CGPoint) { position.scroll(to: point, place, axis) }
 
+  /// Scrolls across content that has just been given another width, which the scroll view has not told yet.
+  func scroll(to x: CGFloat, width: CGFloat, viewport: CGFloat, _ direction: LayoutDirection) {
+    axis = ReadingAxis(isReversed: direction == .rightToLeft)
+    var next = place
+    next.content.width = width
+    next.viewport.width = viewport
+    position.scroll(to: CGPoint(x: x, y: place.offset.y), next, axis)
+  }
+
   /// Scrolls no further than it takes to show a part of the content. `covered` is what bars and pinned columns hide of the viewport.
   func reveal(_ frame: CGRect, covered: EdgeInsets = EdgeInsets()) {
     let across = ScrollPlace.reveal(frame.minX...frame.maxX, offset: place.offset.x, viewport: place.viewport.width, start: covered.leading, end: covered.trailing)
