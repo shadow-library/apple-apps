@@ -19,6 +19,23 @@ struct HTMLWriterTests {
     return String(text.components(separatedBy: "<main>\n").last?.components(separatedBy: "</main>").first ?? "")
   }
 
+  @Test func shouldPlaceANarrowPicture() {
+    func image(_ alignment: BlockAlignment, _ width: Int?) -> String {
+      body([
+        BlockBranch(
+          .with(.image) { attributes in
+            attributes.file = MarkupWorld.file("a.png")
+            attributes.alignment = alignment
+            attributes.widthPermille = width
+          })
+      ])
+    }
+    #expect(!image(.leading, nil).contains("style="))
+    #expect(image(.leading, 500).contains("style=\"width:50%\""))
+    #expect(image(.center, 500).contains("style=\"width:50%;display:block;margin-inline:auto\""))
+    #expect(image(.trailing, nil).contains("style=\"display:block;margin-inline:auto 0\""))
+  }
+
   @Test func shouldReadBackAPageWithAllItsParts() throws {
     var writing = HTMLWriter.Options()
     writing.title = "Trip <1>"

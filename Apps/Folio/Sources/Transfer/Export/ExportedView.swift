@@ -53,6 +53,8 @@ struct ExportedView: View {
             HStack(spacing: Spacing.space3) { looks }
             VStack(alignment: .leading, spacing: Spacing.space2) { looks }
           }
+          // Around both layouts, since the one that is not shown has no window.
+          .background(PrintAnchorView(anchor: anchor))
         }
         if printFailed {
           ShadowValidationMessage(
@@ -86,7 +88,6 @@ struct ExportedView: View {
         Label(title: { Text("Print…", tableName: "Transfer") }, icon: { Image(systemName: "printer") })
       }
       .buttonStyle(.shadowBordered)
-      .background(PrintAnchorView(anchor: anchor))
       .accessibilityIdentifier(TransferAccessibilityID.exportPrint)
     }
     if ExportKind.hasPreview(outcome.file) {

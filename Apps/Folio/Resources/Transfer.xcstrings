@@ -865,12 +865,22 @@
         }
       }
     },
-    "Include the pages inside": {
+    "Include the pages inside it": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Include the pages inside"
+            "value": "Include the pages inside it"
+          }
+        }
+      }
+    },
+    "Include the pages inside them": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include the pages inside them"
           }
         }
       }

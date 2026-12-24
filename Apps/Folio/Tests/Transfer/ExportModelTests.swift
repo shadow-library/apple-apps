@@ -60,6 +60,20 @@ struct ExportModelTests {
     #expect(model.overview?.counts.pages == 1)
   }
 
+  @Test("should have a table of contents by itself only when there are several pages")
+  func shouldDecideOnContents() async throws {
+    let bench = try TransferBench()
+    let workspace = try bench.workspace("Notes")
+    let page = try await bench.page("Plan", in: workspace)
+    let one = await model(.print(page), workspace, bench)
+    #expect(!one.hasContents)
+    _ = try await bench.page("Part", in: workspace, .page(page))
+    let model = await model(.pages([page]), workspace, bench)
+    #expect(model.hasContents)
+    model.hasContents = false
+    #expect(!model.hasContents && model.choices.hasContents == false)
+  }
+
   @Test("should say what is wrong with a page that is gone, and look again when asked")
   func shouldRefuseAGonePage() async throws {
     let bench = try TransferBench()
