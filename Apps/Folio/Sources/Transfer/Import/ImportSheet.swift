@@ -24,7 +24,12 @@ struct ImportSheet: View {
   }
 
   /// A menu or a file that arrives must not put another sheet in the place of one that has something to lose.
-  private var holdsWindow: Bool { model.isBusy || work.isBusy || model.phase == .review }
+  private var holdsWindow: Bool {
+    switch model.phase {
+    case .reading, .review, .importing, .restoring: true
+    case .choosing, .failed, .done: work.isBusy
+    }
+  }
 
   private var sheet: some View {
     content
@@ -104,26 +109,21 @@ struct ImportSheet: View {
 
   private func open() {
     guard let result = model.result else { return }
+    let takeBack = ImportTakeBack(services: services, window: window, result: result)
     services.library.setOpen(true, [result.container.parent, result.roots.count == 1 ? result.roots.first : nil].compactMap(\.self))
     dismiss()
     window.navigator.open(result.place)
+    window.say(
+      LocalizedStringResource("Import complete", table: "Import"), systemImage: "checkmark",
+      action: ShadowToastButton(LocalizedStringResource("Undo Import", table: "Import"), identifier: ImportAccessibilityID.toastTakeBack) { takeBack.perform() })
   }
 
   private func undo() {
     guard let result = model.result else { return }
-    let (services, window) = (services, window)
-    let undo = ImportUndo(workspace: services.workspace, result: result)
+    let takeBack = ImportTakeBack(services: services, window: window, result: result)
     work.finish {
-      for page in result.roots { await services.editors.flush(page) }
-      try await undo.undo()
+      try await takeBack()
       dismiss()
-      window.say(
-        result.roots.isEmpty
-          ? LocalizedStringResource("The import was undone.", table: "Import") : LocalizedStringResource("The import was undone. Its pages are in the trash.", table: "Import"),
-        systemImage: "arrow.uturn.backward",
-        action: ShadowToastButton(LocalizedStringResource("Undo", table: "Import"), identifier: ImportAccessibilityID.toastUndo) {
-          window.perform(ImportErrors.headline) { try await undo.redo() }
-        })
     }
   }
 
@@ -138,5 +138,27 @@ struct ImportSheet: View {
       case .choosing, .reading, .importing, .restoring: nil
       }
     if let words { AccessibilityNotification.Announcement(words).post() }
+  }
+}
+
+/// Undoes an import that is done, from its sheet or once its pages have been looked at.
+private struct ImportTakeBack {
+  let services: FolioServices
+  let window: FolioWindowModel
+  let result: ImportResult
+
+  func perform() { window.perform(ImportErrors.headline) { try await self() } }
+
+  func callAsFunction() async throws {
+    for page in result.roots { await services.editors.flush(page) }
+    let undo = ImportUndo(workspace: services.workspace, result: result)
+    try await undo.undo()
+    window.say(
+      result.roots.isEmpty
+        ? LocalizedStringResource("The import was undone.", table: "Import") : LocalizedStringResource("The import was undone. Its pages are in the trash.", table: "Import"),
+      systemImage: "arrow.uturn.backward",
+      action: ShadowToastButton(LocalizedStringResource("Undo", table: "Import"), identifier: ImportAccessibilityID.toastUndo) {
+        window.perform(ImportErrors.headline) { try await undo.redo() }
+      })
   }
 }
