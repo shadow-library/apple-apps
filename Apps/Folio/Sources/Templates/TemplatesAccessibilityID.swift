@@ -155,7 +155,8 @@ nonisolated enum TemplatesAccessibilityID {
     editorTryAgain, editorWaiting, editorGone, editorRestore, editorAllTemplates, setupIcon, setupName, setupSummary, setupDatabase, setupUsual, setupAddQuestion, questionEdit,
     questionCopy, questionUp, questionDown, questionDelete, setupAddSection, repeatFrequency, repeatInterval, repeatStart, repeatHasEnd, repeatEnd, repeatPaused, repeatPlace,
     repeatProblem, repeatNext, repeatLast, repeatMake, questionLabel, questionType, questionHelp, questionRequired, questionDefault, defaultMenu, questionDefaultFlag, questionKey,
-    questionAddChoice, questionProblem, questionRemove, questionCancel, questionSave, questionDiscard, questionKeepEditing, sectionCancel, sectionSave, sectionUnreadable, sectionShow,
+    questionAddChoice, questionProblem, questionRemove, questionCancel, questionSave, questionDiscard, questionKeepEditing, sectionCancel, sectionSave, sectionUnreadable,
+    sectionShow,
     sectionRemove, sectionRemoveConfirm, sectionRemoveCancel, conditionSubject, conditionTest, conditionValue, saveName, saveSubpages, saveRows, saveCancel, saveConfirm,
     saveFailure, blocksIcon, blocksName, blocksCancel, blocksConfirm, blocksFailure,
   ]

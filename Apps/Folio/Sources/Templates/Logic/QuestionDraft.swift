@@ -86,6 +86,7 @@ nonisolated struct QuestionDraft: Equatable, Identifiable {
     field.isRequired = false
     var reasons = key.isEmpty ? [] : TemplateForm.problems(in: [field]).map(\.reason)
     if taken.map(FormKey.normalized).contains(FormKey.normalized(key)) { reasons.append(.formKeyTaken) }
+    guard reasons.isEmpty else { return reasons }
     let answers = SampleAnswers.make(for: earlier, named: "", in: context)
     reasons += TemplateForm.problems(with: answers, for: earlier + [field], in: context).filter { $0.index == earlier.count }.map(\.reason)
     return reasons
@@ -105,5 +106,17 @@ nonisolated struct QuestionDraft: Equatable, Identifiable {
     if type == .choice, !choices.map(\.text).contains(defaultText) { defaultText = "" }
     if type == .number, DecimalText.number(defaultText) == nil, !defaultText.contains("{{") { defaultText = "" }
     if type == .date, DateValue(defaultText) == nil, !defaultText.contains("{{") { defaultText = "" }
+  }
+}
+
+nonisolated extension [FormField] {
+  func ordered(by keys: [String]) -> [FormField] { keys.compactMap { key in first { $0.key == key } } }
+
+  /// The form with a question in the place of the one it changes, or at the end.
+  func setting(_ field: FormField, over key: String?) -> [FormField] {
+    guard let key, let index = firstIndex(where: { $0.key == key }) else { return self + [field] }
+    var form = self
+    form[index] = field
+    return form
   }
 }

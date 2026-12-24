@@ -27,7 +27,7 @@ struct TemplateConditionsSection: View {
       Text("Sections with a condition", tableName: "Templates").setupHeader()
     } footer: {
       if shown.sections.isEmpty {
-        Text("Blocks in such a section stay in the page only when an answer or the day fits. While you write, type / and choose Conditional Section to put one anywhere.", tableName: "Templates")
+        Text("Its blocks stay in the page only when an answer or the day fits. In the content, type / to put a section anywhere.", tableName: "Templates")
       }
     }
   }
@@ -123,7 +123,8 @@ struct SectionSheet: View {
       }
     )
     .shadowSheetStyle(.form)
-    .confirmationDialog(Text("Remove this section with everything in it?", tableName: "Templates"), isPresented: $isRemoving, titleVisibility: .visible, presenting: draft.section) {
+    .confirmationDialog(Text("Remove this section with everything in it?", tableName: "Templates"), isPresented: $isRemoving, titleVisibility: .visible, presenting: draft.section)
+    {
       section in
       Button(role: .destructive) {
         onRemove(section)
