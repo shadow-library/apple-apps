@@ -22,6 +22,25 @@ struct RowWritesTests {
     #expect(error?.reason == .databaseAbsent)
   }
 
+  @Test func shouldTakeBackSeveralWritesAsOne() async throws {
+    let tasks = try await TaskDatabase.make()
+    let writes = tasks.desk.databases
+    let rows = [try await tasks.add("One"), try await tasks.add("Two")]
+    let due = FieldKey.property(tasks.due)
+    try await writes.moveRow(rows[0], to: Self.today, of: due)
+    func days() async throws -> [CellValue?] {
+      let cells = try await tasks.desk.workspace.read { reads in try rows.map { try reads.cells(of: $0) } }
+      return cells.map { $0[tasks.due] }
+    }
+    let first = try await writes.moveRow(rows[0], to: Self.today.adding(days: 1), of: due)
+    let second = try await writes.moveRow(rows[1], to: Self.today.adding(days: 2), of: due)
+    let third = try await writes.moveRow(rows[0], to: Self.today.adding(days: 3), of: due)
+    let redo = try await writes.undo(first + second + third)
+    #expect(try await days() == [.day(Self.today), nil])
+    try await writes.undo(redo)
+    #expect(try await days() == [.day(Self.today.adding(days: 3)), .day(Self.today.adding(days: 2))])
+  }
+
   @Test func shouldStartARowWithWhatFilterAndGroupAskFor() async throws {
     let tasks = try await TaskDatabase.make()
     let writes = tasks.desk.databases
@@ -231,8 +250,12 @@ struct ViewWritesTests {
     var options = ViewOptions()
     options.groupsByStatus = true
     options.icon = .emoji("🌿")
-    #expect(options.members == ["status_groups": true, "icon": ["emoji": "🌿"]])
+    options.fitsPictures = true
+    options.sharesLanes = true
+    #expect(options.members == ["status_groups": true, "icon": ["emoji": "🌿"], "fit": true, "shared_lanes": true])
     options.groupsByStatus = false
+    options.fitsPictures = false
+    options.sharesLanes = false
     options.icon = nil
     #expect(options.isEmpty)
   }
