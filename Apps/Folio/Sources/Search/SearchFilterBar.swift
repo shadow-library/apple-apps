@@ -74,7 +74,6 @@ struct SearchFilterBar: View {
         title: choices.inside.map { Text(verbatim: SearchWords.title(of: $0)) } ?? Text("Whole Workspace", tableName: "Search"), systemImage: "scope",
         isActive: choices.inside != nil
       )
-      .frame(maxWidth: 240)
     }
     .filterMenu()
     .accessibilityLabel(Text("Search in", tableName: "Search"))
@@ -290,6 +289,7 @@ private struct SearchScopeSheet: View {
   @State private var selection = PageContainer.workspace
   @State private var isWorking = false
   @Environment(FolioServices.self) private var services
+  @Environment(FolioWindowModel.self) private var window
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -311,11 +311,9 @@ private struct SearchScopeSheet: View {
   private func confirm() {
     guard let id = selection.parent, !isWorking else { return }
     isWorking = true
-    Task {
-      let page = try? await services.workspace.read { reads in try reads.page(id) }
-      isWorking = false
-      if let page { choose(PageSummary(page)) }
-      dismiss()
+    window.perform {
+      defer { dismiss() }
+      if let page = try await services.workspace.read({ reads in try reads.page(id) }) { choose(PageSummary(page)) }
     }
   }
 }

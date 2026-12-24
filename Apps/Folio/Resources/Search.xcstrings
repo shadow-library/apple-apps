@@ -967,6 +967,16 @@
         }
       }
     },
+    "Your pages can’t be listed: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your pages can’t be listed: %@"
+          }
+        }
+      }
+    },
     "backup, save, archive": {
       "localizations": {
         "en": {
