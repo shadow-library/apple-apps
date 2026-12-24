@@ -14,6 +14,11 @@ nonisolated struct SyncProviderOption: Equatable, Identifiable, Sendable {
   var id: SyncProviderKind { kind }
   var isAvailable: Bool { unavailability == nil }
 
+  /// The services this build can offer; one it does not support yet is left out, not shown as unavailable.
+  static func offered(hasICloud: Bool) -> [SyncProviderOption] {
+    all(hasICloud: hasICloud).filter { $0.unavailability != .noAppRegistration }
+  }
+
   static func all(hasICloud: Bool) -> [SyncProviderOption] {
     SyncProviderKind.allCases.map { kind in
       switch kind {

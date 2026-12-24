@@ -140,10 +140,10 @@ private struct ProviderRow: View {
         Spacer(minLength: Spacing.space2)
         if option.isAvailable { Image(systemName: "chevron.forward").foregroundStyle(ShadowColor.textTertiary) }
       }
+      .foregroundStyle(ShadowColor.textPrimary)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.shadowRow)
     .disabled(!option.isAvailable)
     .shellID(.syncConnectProvider, row: option.kind.rawValue)
     .accessibilityHint(option.reason(app: app).map { Text(verbatim: $0) } ?? Text(verbatim: option.summary))
@@ -159,7 +159,8 @@ private struct FollowHint: View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       if case .localFolder(let folder) = target {
         Text("Choose the folder your \(app.vaultNoun) moved to on this device.", tableName: "SyncSettings", bundle: .module)
-        Text("On the device that moved it, it is \(folder.path).", tableName: "SyncSettings", bundle: .module).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        Text("On the device that moved it, it is \(SyncLocationText(app: app).elsewhere(folder)).", tableName: "SyncSettings", bundle: .module).shadowFont(.footnote)
+          .foregroundStyle(ShadowColor.textSecondary)
           .textSelection(.enabled)
         HStack {
           Spacer(minLength: Spacing.space3)

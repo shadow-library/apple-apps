@@ -103,6 +103,12 @@ final class SyncSettingsModel {
     self.connect = nil
   }
 
+  /// For a screen reached to turn sync on: the choices open at once where nothing syncs yet.
+  func startConnectIfOff() {
+    guard case .off(let reason) = overview, reason != .newerFormat, connect == nil, canChangeLocation else { return }
+    startConnect()
+  }
+
   func startConnect() {
     begin(.connect)
   }

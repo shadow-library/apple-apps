@@ -29,7 +29,7 @@ struct KeyRequestView: View {
       case .enteringCode, .adding:
         Text("Type the six-digit code your other device shows. If it is not the code you expected, cancel.", tableName: "SyncKeys", bundle: .module)
           .foregroundStyle(ShadowColor.textSecondary)
-        TextField(text: $model.code, prompt: Text(verbatim: "000000")) { Text("Code from the other device", tableName: "SyncKeys", bundle: .module) }
+        TextField(text: $model.code, prompt: Text(verbatim: "000000").shadowPrompt()) { Text("Code from the other device", tableName: "SyncKeys", bundle: .module) }
           .shadowField(identifier: ShellAccessibilityID.syncKeysCodeField.id)
           .monospacedDigit()
           .autocorrectionDisabled()

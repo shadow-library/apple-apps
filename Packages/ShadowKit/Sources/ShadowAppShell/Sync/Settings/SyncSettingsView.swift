@@ -8,13 +8,16 @@ public struct SyncSettingsView: View {
   @State private var model: SyncSettingsModel
   @State private var offer: RecoveryPhraseOffer
   @State private var keysRouteHere: SyncKeysStart?
+  @State private var opensChoices: Bool
   private let keysRoute: Binding<SyncKeysStart?>?
   @Environment(\.syncSettingsSection) private var appSection
 
-  /// `keysRoute` lets another screen open Keys and Devices, as the Mac's sync indicator does through the Settings tabs.
-  public init(sync: SyncRuntimes, keysRoute: Binding<SyncKeysStart?>? = nil) {
+  /// `keysRoute` lets another screen open Keys and Devices, as the Mac's sync indicator does through the Settings tabs. `opensChoices` shows the
+  /// storage choices at once while sync is off, for a button that already said it turns sync on.
+  public init(sync: SyncRuntimes, keysRoute: Binding<SyncKeysStart?>? = nil, opensChoices: Bool = false) {
     _model = State(initialValue: SyncSettingsModel(sync: sync))
     _offer = State(initialValue: RecoveryPhraseOffer(sync: sync))
+    _opensChoices = State(initialValue: opensChoices)
     self.keysRoute = keysRoute
   }
 
@@ -41,7 +44,12 @@ public struct SyncSettingsView: View {
       .frame(maxWidth: .infinity)
     }
     .background(ShadowColor.surfaceApp)
-    .task(id: model.sync.runtime.map(ObjectIdentifier.init)) { await model.refresh() }
+    .task(id: model.sync.runtime.map(ObjectIdentifier.init)) {
+      await model.refresh()
+      guard opensChoices, model.overview != .loading, model.overview != .unavailable else { return }
+      opensChoices = false
+      model.startConnectIfOff()
+    }
     .task(id: model.sync.runtime.map(ObjectIdentifier.init)) { await offer.refresh() }
     .onChange(of: model.sync.status) {
       Task { await model.refresh() }

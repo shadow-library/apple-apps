@@ -71,7 +71,7 @@ struct KeyCodeReader: View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       Text("Or paste the code’s text", tableName: "SyncKeys", bundle: .module).shadowFont(.subheadline)
       HStack(spacing: Spacing.space2) {
-        TextField(text: $pasted, prompt: Text(verbatim: "SLX1:…")) { Text("Code text", tableName: "SyncKeys", bundle: .module) }
+        TextField(text: $pasted, prompt: Text(verbatim: "SLX1:…").shadowPrompt()) { Text("Code text", tableName: "SyncKeys", bundle: .module) }
           .shadowField(identifier: ShellAccessibilityID.syncKeysPastedField.id)
           .autocorrectionDisabled()
           #if os(iOS)

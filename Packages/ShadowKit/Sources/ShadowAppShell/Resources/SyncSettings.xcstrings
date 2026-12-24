@@ -351,6 +351,26 @@
         }
       }
     },
+    "%@, in iCloud Drive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, in iCloud Drive"
+          }
+        }
+      }
+    },
+    "%@, on this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, on this device"
+          }
+        }
+      }
+    },
     "%@ at %@": {
       "localizations": {
         "en": {

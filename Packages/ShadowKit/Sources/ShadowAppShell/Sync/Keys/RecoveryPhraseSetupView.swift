@@ -119,14 +119,16 @@ private struct PhraseConfirmation: View {
       ForEach(model.positions, id: \.self) { position in
         VStack(alignment: .leading, spacing: Spacing.space1) {
           Text("Word \(position)", tableName: "SyncKeys", bundle: .module).shadowFont(.subheadline)
-          TextField(text: entry(position)) { Text("Word \(position)", tableName: "SyncKeys", bundle: .module) }
-            .shadowField(identifier: ShellAccessibilityID.syncKeysWordField.row(String(position)))
-            .autocorrectionDisabled()
-            #if os(iOS)
-              .textInputAutocapitalization(.never)
-            #endif
-            .privacySensitive()
-            .onSubmit { Task { await model.confirm() } }
+          TextField(text: entry(position), prompt: Text("Word \(position)", tableName: "SyncKeys", bundle: .module).shadowPrompt()) {
+            Text("Word \(position)", tableName: "SyncKeys", bundle: .module)
+          }
+          .shadowField(identifier: ShellAccessibilityID.syncKeysWordField.row(String(position)))
+          .autocorrectionDisabled()
+          #if os(iOS)
+            .textInputAutocapitalization(.never)
+          #endif
+          .privacySensitive()
+          .onSubmit { Task { await model.confirm() } }
           if model.mismatched.contains(position) {
             ShadowValidationMessage(
               Text("This is not word \(position).", tableName: "SyncKeys", bundle: .module), identifier: ShellAccessibilityID.syncKeysWordIssue.row(String(position)))

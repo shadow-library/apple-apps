@@ -28,7 +28,9 @@ struct SyncS3FormView: View {
       field(.credentials, title: Text("Access key ID", tableName: "SyncSettings", bundle: .module), text: $model.s3.accessKeyID, prompt: nil, showsIssue: false)
       VStack(alignment: .leading, spacing: Spacing.space1) {
         Text("Secret access key", tableName: "SyncSettings", bundle: .module).shadowFont(.subheadline)
-        SecureField(text: edited($model.s3.secretAccessKey)) {
+        SecureField(
+          text: edited($model.s3.secretAccessKey), prompt: Text("Secret access key", tableName: "SyncSettings", bundle: .module).shadowPrompt()
+        ) {
           Text("Secret access key", tableName: "SyncSettings", bundle: .module)
         }
         .shadowField(identifier: ShellAccessibilityID.syncS3Secret.id)
@@ -59,7 +61,7 @@ struct SyncS3FormView: View {
   private func field(_ field: SyncS3Form.Field, title: Text, text: Binding<String>, prompt: Text?, showsIssue: Bool = true) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       title.shadowFont(.subheadline)
-      TextField(text: edited(text), prompt: prompt) { title }
+      TextField(text: edited(text), prompt: (prompt ?? title).shadowPrompt()) { title }
         .shadowField(identifier: ShellAccessibilityID.syncS3Field.row(field.rawValue))
         .autocorrectionDisabled()
         #if os(iOS)

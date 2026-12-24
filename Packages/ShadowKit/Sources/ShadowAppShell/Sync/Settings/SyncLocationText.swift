@@ -8,7 +8,7 @@ struct SyncLocationText {
   func place(_ settings: SyncProviderSettings) -> String {
     switch settings {
     case .iCloud: String(localized: "Your iCloud account", table: "SyncSettings", bundle: .module)
-    case .localFolder(let folder): folder.path
+    case .localFolder(let folder): place(folder)
     case .s3(let s3):
       String(
         localized: "\(s3.keyPrefix.isEmpty ? s3.bucket : "\(s3.bucket)/\(s3.keyPrefix)") at \(s3.endpoint.host() ?? s3.endpoint.absoluteString)", table: "SyncSettings",
@@ -16,6 +16,24 @@ struct SyncLocationText {
     case .oneDrive(let drive): drive.vaultFolder
     case .googleDrive(let drive): drive.vaultFolder
     }
+  }
+
+  /// A folder as another device knows it: its path where that is one a person chose, else only its name.
+  func elsewhere(_ folder: SyncLocalFolderSettings) -> String {
+    SyncFolderPlace(path: folder.path) == .elsewhere ? folder.path : folder.url.lastPathComponent
+  }
+
+  private func place(_ folder: SyncLocalFolderSettings) -> String {
+    #if os(macOS)
+      (folder.path as NSString).abbreviatingWithTildeInPath
+    #else
+      let name = folder.url.lastPathComponent
+      return switch SyncFolderPlace(path: folder.path) {
+      case .onThisDevice: String(localized: "\(name), on this device", table: "SyncSettings", bundle: .module)
+      case .iCloudDrive: String(localized: "\(name), in iCloud Drive", table: "SyncSettings", bundle: .module)
+      case .elsewhere: name
+      }
+    #endif
   }
 
   func offReason(_ reason: SyncTurnedOffReason?) -> String {
@@ -47,6 +65,23 @@ struct SyncLocationText {
       String(localized: "Sign in again to the account this \(app.vaultNoun) synced with, or disconnect and turn sync on with this account.", table: "SyncSettings", bundle: .module)
     case .appUpdateRequired: SyncSettingsErrors(app: app).newerFormatHeadline
     default: nil
+    }
+  }
+}
+
+/// Where the Files app keeps a folder, read from its path: iPhone and iPad paths hold container ids that say nothing to a person.
+nonisolated enum SyncFolderPlace: Equatable, Sendable {
+  case onThisDevice
+  case iCloudDrive
+  case elsewhere
+
+  init(path: String) {
+    if path.contains("/File Provider Storage/") {
+      self = .onThisDevice
+    } else if path.contains("/Mobile Documents/") {
+      self = .iCloudDrive
+    } else {
+      self = .elsewhere
     }
   }
 }

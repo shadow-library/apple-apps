@@ -221,7 +221,18 @@ struct SyncSettingsTests {
     return issue.field
   }
 
-  @Test func shouldOfferICloudOnlyWhenSignedForItAndShowOneDriveAndGoogleDriveDisabledWithAReason() {
+  @Test func shouldLeaveOutTheServicesThisBuildDoesNotSupport() {
+    #expect(SyncProviderOption.offered(hasICloud: true).map(\.kind) == [.iCloud, .localFolder, .s3])
+    #expect(SyncProviderOption.offered(hasICloud: false).map(\.kind) == [.iCloud, .localFolder, .s3])
+  }
+
+  @Test func shouldNameWhereTheFilesAppKeepsAFolder() {
+    #expect(SyncFolderPlace(path: "/private/var/mobile/Containers/Shared/AppGroup/D73845AE/File Provider Storage/Notes/") == .onThisDevice)
+    #expect(SyncFolderPlace(path: "/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs/Notes/") == .iCloudDrive)
+    #expect(SyncFolderPlace(path: "/private/var/mobile/Containers/Shared/AppGroup/1F2E/Provider/Notes/") == .elsewhere)
+  }
+
+  @Test func shouldKeepAReasonForEveryServiceThisBuildCannotUse() {
     let unsigned = SyncProviderOption.all(hasICloud: false)
     let signed = SyncProviderOption.all(hasICloud: true)
 
@@ -329,6 +340,17 @@ struct SyncSettingsTests {
     let broken = SyncLocalFolderSettings(url: FileManager.default.temporaryDirectory, bookmark: Data("not a bookmark".utf8))
 
     #expect(throws: StorageError.self) { try LocalFolderAccess().resolve(broken) }
+  }
+
+  @Test func shouldOpenTheStorageChoicesAtOnceOnlyWhileNothingSyncs() async throws {
+    let device = try await SettingsDevice.launch(try SyncWorld())
+    device.model.startConnectIfOff()
+    #expect(device.model.connect?.step == .choosing)
+    await device.model.closeConnect()
+    _ = try await device.connect(device.world.folder) { _ in .create }
+    device.model.startConnectIfOff()
+    #expect(device.model.connect == nil)
+    await device.shutDown()
   }
 
   @Test func shouldRefuseAFolderInsideTheAppsOwnDataAndStayOnTheListWhenTheImporterFails() async throws {

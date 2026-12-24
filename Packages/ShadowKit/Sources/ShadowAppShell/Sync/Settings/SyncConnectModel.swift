@@ -64,7 +64,7 @@ final class SyncConnectModel {
     self.purpose = purpose
     self.runtime = runtime
     self.wiring = wiring
-    options = SyncProviderOption.all(hasICloud: wiring.cloudKit != nil)
+    options = SyncProviderOption.offered(hasICloud: wiring.cloudKit != nil)
   }
 
   var isWorking: Bool {
