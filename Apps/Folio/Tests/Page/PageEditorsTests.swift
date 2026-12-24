@@ -38,6 +38,19 @@ struct PageEditorsTests {
     again.cancel()
   }
 
+  @Test func shouldSaveTheFieldsOfEachViewWithThePage() async throws {
+    let page = try await makePage()
+    let (one, other) = (UUID(), UUID())
+    var saved = [UUID]()
+    editors.setFields(of: page, in: one) { saved.append(one) }
+    editors.setFields(of: page, in: other) { saved.append(other) }
+    await editors.flush(page)
+    #expect(Set(saved) == [one, other])
+    editors.setFields(of: page, in: one, nil)
+    await editors.flush(page)
+    #expect(saved.count == 3 && saved.last == other)
+  }
+
   @Test func shouldLetGoOfPagesLeftLongAgo() async throws {
     let page = try await makePage()
     let model = editors.model(for: page)

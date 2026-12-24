@@ -27,7 +27,7 @@ struct PageTextView: View {
       .background { PageScroller(model: model, editor: editor, proxy: proxy) }
       .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentInsets.bottom }) { old, new in
         // A keyboard that comes up would cover the line it was called for.
-        if new > old, let line = model.caretLine { proxy.scrollTo(line) }
+        if new > old, let caret = model.caret { proxy.scrollTo(caret.line, anchor: caret.depth.map { UnitPoint(x: 0.5, y: $0) }) }
       }
       .onScrollGeometryChange(for: CGFloat.self, of: { ($0.contentOffset.y + $0.contentInsets.top).rounded() }) { model.scrolled(to: $1) }
     }
@@ -73,18 +73,18 @@ private struct PageScroller: View {
       .onChange(of: editor.selection) { old, new in
         model.commands.refresh(from: editor)
         guard editor.activeView == model.view, let block = CaretFollower.block(from: old, to: new), let line = editor.line(of: block) else { return }
-        proxy.scrollTo(line)
+        if case .blocks = new { scroll(to: line, nil) } else { showCaret() }
       }
       .onChange(of: editor.revision) {
         model.commands.refresh(from: editor)
         model.find.pageChanged()
       }
-      .onChange(of: editor.structure) {
-        // The caret's block moved, or another one came before it.
-        if editor.activeView == model.view, let line = model.caretLine { proxy.scrollTo(line) }
-      }
+      // The caret's block may have moved, or another one come before it.
+      .onChange(of: editor.structure) { showCaret() }
       .onChange(of: model.find.reveals) {
-        if let match = model.find.current, let line = editor.reveal(match.block) { scroll(to: line, .center) }
+        guard let match = model.find.current, let line = editor.reveal(match.block) else { return }
+        let depth = CaretFollower.depth(of: match.place, at: match.range.lowerBound, on: line, in: editor.editor.tree)
+        scroll(to: line, UnitPoint(x: 0.5, y: depth ?? 0.5))
       }
       .onChange(of: model.chosenHeading) { _, heading in if let heading, let line = editor.reveal(heading.block) { scroll(to: line, .top) } }
       .onChange(of: editor.topExit) { _, exit in
@@ -103,8 +103,14 @@ private struct PageScroller: View {
     }
   }
 
+  /// A text on screen shows its caret itself; one that is not there yet has to come first.
+  private func showCaret() {
+    guard let caret = model.caret, !model.isShown(caret.line) else { return }
+    scroll(to: caret.line, caret.depth.map { UnitPoint(x: 0.5, y: $0) })
+  }
+
   /// The lines are laid out after this change, and only then can one be scrolled to.
-  private func scroll(to line: BlockID, _ anchor: UnitPoint) {
+  private func scroll(to line: BlockID, _ anchor: UnitPoint?) {
     Task {
       await Task.yield()
       proxy.scrollTo(line, anchor: anchor)

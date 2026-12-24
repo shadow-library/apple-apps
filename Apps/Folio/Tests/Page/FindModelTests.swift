@@ -43,6 +43,14 @@ struct FindModelTests {
     #expect(bench.model.block(ids[1])?.matches(at: .text(ids[1]), in: bench.view).ranges.isEmpty == true)
   }
 
+  @Test func shouldLeaveTheSelectionAloneWhenThePageGoes() async throws {
+    let (bench, find) = try await Self.open("one two")
+    try await Self.look(for: "two", with: find, on: bench)
+    let selection = bench.model.selection
+    find.close(selectsMatch: false)
+    #expect(!find.isShown && bench.model.selection == selection)
+  }
+
   @Test func shouldLookForTheSelectedWords() async throws {
     let (bench, find) = try await Self.open("one two", "two")
     bench.model.select(.text(TextSelection(.text(bench.ids[0]), 4..<7)), in: bench.view, placing: false)

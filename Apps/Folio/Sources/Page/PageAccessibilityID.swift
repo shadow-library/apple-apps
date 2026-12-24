@@ -92,6 +92,7 @@ nonisolated enum PageAccessibilityID {
   static let infoWords = "folio.page.info.words"
   static let outlineDone = "folio.page.outline.done"
   static let outlineEmpty = "folio.page.outline.empty"
+  static let outlineToggle = "folio.page.outline.toggle"
   static let failure = "folio.page.failure.message"
   static let tryAgain = "folio.page.failure.try-again"
   static let gone = "folio.page.gone.message"
@@ -109,7 +110,7 @@ nonisolated enum PageAccessibilityID {
     findCount, findField, findMatchCase, findNext, findOptions, findPrevious, findReplace, findReplaceAll, findReplacement, findShowReplace,
     findWholeWords, saveCopyPage, saveFailure, saveTryAgain, favorite, options, optionsCopyLink, optionsCopyPage, optionsCover, optionsFind,
     optionsFont, optionsFontMono, optionsFontSans, optionsFontSerif, optionsFullWidth, optionsInfo, optionsOutline, optionsRedo, optionsSmallText,
-    optionsSummary, optionsUndo, info, infoCharacters, infoCreated, infoDense, infoEdited, infoReading, infoWords, outlineDone, outlineEmpty, failure,
+    optionsSummary, optionsUndo, info, infoCharacters, infoCreated, infoDense, infoEdited, infoReading, infoWords, outlineDone, outlineEmpty, outlineToggle, failure,
     tryAgain, gone, goneHome, newer,
   ]
 }

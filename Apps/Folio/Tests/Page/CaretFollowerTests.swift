@@ -28,3 +28,27 @@ nonisolated struct CaretFollowerTests {
     #expect(CaretFollower.block(from: .caret(blocks[1], 0), to: .blocks(blocks)) == nil)
   }
 }
+
+@Suite("Depth of a place on its line", TestTimeLimit.quick)
+nonisolated struct CaretDepthTests {
+  @Test func shouldShowAShortTextWhole() {
+    let block = Block(.paragraph, "Short")
+    let tree = BlockTree(.new(), [BlockBranch(block)])
+    #expect(CaretFollower.depth(of: .text(block.id), at: 3, on: block.id, in: tree) == nil)
+  }
+
+  @Test func shouldKnowHowFarDownALongTextIs() {
+    let block = Block(.paragraph, RichText(String(repeating: "word ", count: 200)))
+    let tree = BlockTree(.new(), [BlockBranch(block)])
+    let depths = [0, 250, 1000, 5000].map { CaretFollower.depth(of: .text(block.id), at: $0, on: block.id, in: tree) }
+    #expect(depths == [0, 0.25, 1, 1])
+  }
+
+  @Test func shouldKnowTheRowOfATable() {
+    let rows = (0..<4).map { _ in Block(.tableRow) }
+    let table = Block(.table)
+    let tree = BlockTree(.new(), [BlockBranch(table, rows.map { BlockBranch($0) })])
+    #expect(CaretFollower.depth(of: .cell(rows[1].id, column: "a"), at: 0, on: table.id, in: tree) == 0.375)
+    #expect(CaretFollower.depth(of: .cell(rows[1].id, column: "a"), at: 0, on: rows[0].id, in: tree) == nil)
+  }
+}

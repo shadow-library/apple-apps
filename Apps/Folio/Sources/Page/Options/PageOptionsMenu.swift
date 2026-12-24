@@ -29,8 +29,8 @@ struct PageOptionsMenu: View {
         item(Text("Copy Link", tableName: "Page"), "link", PageAccessibilityID.optionsCopyLink) { model.copyLink() }
         if isPage { item(Text("Copy Page", tableName: "Page"), "doc.on.doc", PageAccessibilityID.optionsCopyPage) { model.copyPage() } }
       }
-      // What is in the trash is restored or deleted from its banner.
-      if !header.standing.isTrashed { PageActionsMenu(page: model.page) }
+      // What is in the trash is restored or deleted from its banner, and a template's page is no page of the workspace.
+      if header.standing == .live { PageActionsMenu(page: model.page) }
     } label: {
       Label {
         Text("More Options", tableName: "Page")

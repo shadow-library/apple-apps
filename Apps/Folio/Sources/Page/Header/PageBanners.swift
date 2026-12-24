@@ -11,6 +11,7 @@ struct PageBanners: View {
   private var header: PageHeader { contents.header }
 
   var body: some View {
+    ConflictBanner(page: model.page)
     switch header.standing {
     case .trashed: trash
     case .template(let template):
@@ -18,7 +19,6 @@ struct PageBanners: View {
       if header.page.isLocked { lock }
     case .live, .absent: if header.page.isLocked { lock }
     }
-    ConflictBanner(page: model.page)
   }
 
   private var trash: some View {

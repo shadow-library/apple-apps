@@ -28,6 +28,7 @@ final class PageModel {
   @ObservationIgnored var titleEnd: CGFloat = 0
   /// The first line on screen, which the outline follows.
   private(set) var topLine: BlockID?
+  @ObservationIgnored private var shown: Set<BlockID> = []
   /// Counts the attempts to read the page after a failure.
   private(set) var attempts = 0
   /// The cover's place while the owner moves its picture.
@@ -110,9 +111,11 @@ final class PageModel {
 
   /// The view goes: what was typed is saved, and the page remembers where it was.
   func leave() {
-    find.close()
+    find.close(selectsMatch: false)
     title.endEditing()
     summary.endEditing()
+    // Undo acts on what is on screen, and a page that has gone is no target for it.
+    for target in [self, title, summary] as [AnyObject] { undoManager?.removeAllActions(withTarget: target) }
     rememberPlace()
   }
 
@@ -124,7 +127,7 @@ final class PageModel {
   // The place in the page
 
   func shows(_ lines: [BlockID]) {
-    let shown = Set(lines)
+    shown = Set(lines)
     let top = editor?.rows.first { shown.contains($0.id) }?.id
     if top != topLine { topLine = top }
   }
@@ -162,10 +165,12 @@ final class PageModel {
 
   // The caret
 
-  /// The line with the caret of this view.
-  var caretLine: BlockID? {
-    guard let editor, editor.activeView == view, case .text(let caret) = editor.selection else { return nil }
-    return editor.line(of: caret.place.block)
+  func isShown(_ line: BlockID) -> Bool { shown.contains(line) }
+
+  /// The line with this view's caret, and how far down it is on a high one.
+  var caret: (line: BlockID, depth: Double?)? {
+    guard let editor, editor.activeView == view, case .text(let caret) = editor.editor.selection, let line = editor.line(of: caret.place.block) else { return nil }
+    return (line, CaretFollower.depth(of: caret.place, at: caret.range.upperBound, on: line, in: editor.editor.tree))
   }
 
   /// Nothing was written yet.
