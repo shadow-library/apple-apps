@@ -10,6 +10,8 @@ import ShadowDesignSystem
 final class FolioWindowModel {
   let navigator = FolioNavigator()
   let toasts = ShadowToastCenter()
+  /// Kept while the window shows other places, so that coming back finds the results again.
+  let search = SearchModel()
   /// Shown as an alert, since something the owner asked for did not happen.
   var failure: PresentedError?
 

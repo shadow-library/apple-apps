@@ -84,6 +84,9 @@ public struct BlockChange: Equatable, Sendable, Identifiable {
 /// The blocks of two trees as one list in reading order: the newer tree's, with each removed block where it was. For one column, show it as it is; for two, show
 /// `before` on one side and `after` on the other, and what lines up is the same block.
 public struct TreeDiff: Equatable, Sendable {
+  /// For an app that has a `BlockChange` of its own.
+  public typealias Change = BlockChange
+
   public let blocks: [BlockChange]
 
   public init(from old: BlockTree, to new: BlockTree) {
@@ -189,6 +192,12 @@ public struct CellChange: Equatable, Sendable {
   public let property: PropertyID
   public let before: CellValue?
   public let after: CellValue?
+
+  public init(property: PropertyID, before: CellValue?, after: CellValue?) {
+    self.property = property
+    self.before = before
+    self.after = after
+  }
 }
 
 /// What changed between two snapshots of a page.

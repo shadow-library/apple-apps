@@ -228,7 +228,7 @@ private struct SearchPlan {
       case .inside(let id): page.id == id || ancestry.isInside(page.id, id)
       case .rows(let id): page.container == .database(id)
       }
-    guard isInScope, !filters.favoritesOnly || page.favorite != nil else { return false }
+    guard isInScope, !filters.favoritesOnly || page.favorite != nil, filters.editedSince.map({ page.editedAt >= $0 }) ?? true else { return false }
     switch ancestry.standing(of: page.id) {
     case .live: guard filters.trash != .only, filters.templates != .only else { return false }
     case .trashed: guard filters.trash == .only || filters.trash == .with && filters.templates != .only else { return false }
