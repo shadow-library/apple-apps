@@ -43,7 +43,8 @@ struct PrintLayoutTests {
     let document = try await document(PrintBench.sample, inside: ["Part", "Other part"])
     let printed = try layout(document, hasContents: true)
     let targets = printed.sheets.flatMap { $0 }.compactMap { mark -> PrintLink? in if case .link(let link) = mark.shape { link } else { nil } }
-    #expect(targets.contains(.address("https://example.com")))
+    let linked = printed.sheets.joined().compactMap { mark in if case .line(let paragraph, _) = mark.shape { paragraph.runs.first { $0.link != nil } } else { nil } }
+    #expect(linked.contains { $0.text == "link" && $0.link == .address("https://example.com") })
     #expect(document.contents.count >= 5)
     for entry in document.contents {
       #expect(targets.contains(.place(entry.place)))
