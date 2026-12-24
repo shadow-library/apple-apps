@@ -15,6 +15,7 @@ final class FolioServices {
   /// One editor for each open page, whichever windows show it.
   let editors: PageEditors
   let upkeep: UpkeepRunner
+  let day: DayClock
 
   init(workspace: FolioWorkspace, sync: SyncRuntimes, defaults: UserDefaults) {
     self.workspace = workspace
@@ -23,11 +24,16 @@ final class FolioServices {
     attachments = AttachmentStore(workspace: workspace, sync: sync)
     editors = PageEditors(workspace: workspace)
     upkeep = UpkeepRunner(workspace: workspace)
+    day = DayClock(workspace: workspace)
   }
 
-  func start() { upkeep.start() }
+  func start() {
+    day.start()
+    upkeep.start()
+  }
 
   func stop() async {
+    day.stop()
     upkeep.stop()
     await editors.flush()
   }
