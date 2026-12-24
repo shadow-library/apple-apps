@@ -106,12 +106,13 @@ public actor WorkspaceUpkeep {
     self.steps = steps
   }
 
-  /// The usual steps in their order: pages are made and thrown away before the files they name are looked at. `recurring` makes the pages recurring templates owe
-  /// and `trash` deletes for good what has been in the trash too long; each returns how many pages that was.
+  /// The usual steps in their order: pages are made and thrown away before the files they name are looked at. `imports` deletes what an import
+  /// left that was stopped by the end of the process, `recurring` makes the pages recurring templates owe and `trash` deletes for good what has been in the trash too
+  /// long; each returns how many pages that was.
   public init(
     _ workspace: FolioWorkspace, recurring: @escaping @Sendable (FolioWorkspace) async throws -> Int, trash: @escaping @Sendable (FolioWorkspace) async throws -> Int
   ) {
-    self.init(workspace, steps: [.conflicts, UpkeepStep(.recurring, .eachTime, recurring), UpkeepStep(.trash, .hourly, trash), .versions, .attachments])
+    self.init(workspace, steps: [.conflicts, .imports, UpkeepStep(.recurring, .eachTime, recurring), UpkeepStep(.trash, .hourly, trash), .versions, .attachments])
   }
 
   /// The steps with FolioCore's own work in them. `language` is what recurring templates fill their dates in with.

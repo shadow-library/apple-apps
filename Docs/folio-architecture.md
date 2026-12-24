@@ -99,6 +99,7 @@ Tables named `fo_local_*` belong to this device: they never sync, are created by
 |---|---|---|
 | `fo_local_fold` | The folded blocks of each page | with the page or block, by the daily upkeep (`FoldStore.cleanUp`) |
 | `fo_local_recent` | When each page was last opened, 100 at most | when the page is deleted, by the next page opened, or by the owner |
+| `fo_local_import` | The outermost pages of an import that is still being written, which stand in the trash until it is done | when it ends, or by the upkeep after the process ended first (`Importer.cleanUp`) |
 | `fo_local_upkeep` | When each upkeep step last ran | never; one row for each step |
 | `fo_local_lost_text` | Texts a sync replaced or removed that `ConflictKeeper` has not settled yet | once each is settled |
 

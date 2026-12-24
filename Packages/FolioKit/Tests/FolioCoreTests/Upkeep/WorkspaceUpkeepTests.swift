@@ -46,7 +46,10 @@ struct WorkspaceUpkeepTests {
       desk.workspace, recurring: { workspace in throw FolioError.absent(PageID(UUID()).ref) }, trash: { _ in 4 })
     let report = await upkeep.run()
     let outcomes = Self.outcomes(report)
-    #expect(outcomes == ["conflicts": .done(0), "recurring": .failed(FolioError.Code.absent.rawValue), "trash": .done(4), "versions": .done(0), "attachments": .done(0)])
+    #expect(
+      outcomes == [
+        "conflicts": .done(0), "imports": .done(0), "recurring": .failed(FolioError.Code.absent.rawValue), "trash": .done(4), "versions": .done(0), "attachments": .done(0),
+      ])
     #expect(report?.count(.trash) == 4 && report?.failures.map(\.step) == [.recurring])
     let broken = WorkspaceUpkeep(desk.workspace, steps: [UpkeepStep("broken", .daily) { _ in throw Broken() }])
     #expect(await broken.run()?.failures.count == 1)
