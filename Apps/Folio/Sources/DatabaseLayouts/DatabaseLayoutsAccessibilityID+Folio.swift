@@ -15,5 +15,19 @@ nonisolated extension DatabaseLayoutsAccessibilityID {
   static func tableNewRow(_ key: RowGroup.Key?) -> String { tableNewRow(RowKey.make(key?.text ?? "all")) }
   static func tableFilterOption(_ option: OptionID) -> String { tableFilterOption(RowKey.make(option.uuid)) }
 
+  static func boardColumnMenu(_ key: RowGroup.Key) -> String { boardColumnMenu(RowKey.make(key.text)) }
+  static func boardAdd(_ key: RowGroup.Key) -> String { boardAdd(RowKey.make(key.text)) }
+  static func boardNewRow(_ key: RowGroup.Key) -> String { boardNewRow(RowKey.make(key.text)) }
+  static func boardStrip(_ key: RowGroup.Key) -> String { boardStrip(RowKey.make(key.text)) }
+  static func boardShow(_ key: RowGroup.Key) -> String { boardShow(RowKey.make(key.text)) }
+
+  static func listRow(_ row: PageID) -> String { listRow(RowKey.make(row.uuid)) }
+  static func listOpen(_ row: PageID) -> String { listOpen(RowKey.make(row.uuid)) }
+  static func listGroup(_ key: RowGroup.Key) -> String { listGroup(RowKey.make(key.text)) }
+  static func listNewRow(_ key: RowGroup.Key?) -> String { listNewRow(RowKey.make(key?.text ?? "all")) }
+
+  static func galleryGroup(_ key: RowGroup.Key) -> String { galleryGroup(RowKey.make(key.text)) }
+  static func galleryNewRow(_ key: RowGroup.Key?) -> String { galleryNewRow(RowKey.make(key?.text ?? "all")) }
+
   static func card(_ row: PageID) -> String { card(RowKey.make(row.uuid)) }
 }

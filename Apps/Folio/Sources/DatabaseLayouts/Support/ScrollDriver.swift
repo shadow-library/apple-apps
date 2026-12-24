@@ -15,6 +15,12 @@ final class ScrollDriver {
   /// What of the content lies under a point of the viewport, the point as gestures and drops give it.
   func content(at point: CGPoint) -> CGPoint { place.content(at: viewport(point)) }
 
+  /// The same counted from the left, as the frames of views are.
+  func frame(at point: CGPoint) -> CGPoint { CGPoint(x: axis.offset(place.offset.x, content: place.content.width, viewport: place.viewport.width) + point.x, y: place.offset.y + point.y) }
+
+  /// How far a frame of the content starts from the leading edge.
+  func leading(of frame: CGRect) -> CGFloat { axis.isReversed ? place.content.width - frame.maxX : frame.minX }
+
   func viewport(_ point: CGPoint) -> CGPoint { CGPoint(x: axis.leading(point.x, in: place.viewport.width), y: point.y) }
 
   func scroll(to point: CGPoint) { position.scroll(to: point, place, axis) }

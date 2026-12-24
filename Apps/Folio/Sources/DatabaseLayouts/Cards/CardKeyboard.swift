@@ -9,6 +9,8 @@ struct CardKeyboard: ViewModifier {
   /// Which way a list runs: down a board's column, or across a gallery's line.
   let axis: Axis
   @Binding var cursor: RowPlace?
+  /// Whether Option with an arrow moves the card itself.
+  var moves = false
   let reveal: (RowPlace) -> Void
   @FocusState private var isFocused: Bool
   @Environment(\.layoutDirection) private var direction
@@ -33,6 +35,7 @@ struct CardKeyboard: ViewModifier {
     let actions = LayoutActions(model)
     switch press.key {
     case .upArrow, .downArrow, .leftArrow, .rightArrow:
+      if press.modifiers.contains(.option), moves, let cursor { return carry(cursor, press.key) }
       guard press.modifiers.isDisjoint(with: [.command, .option, .control]) else { return .ignored }
       return move(press.key)
     case .return:
@@ -52,10 +55,34 @@ struct CardKeyboard: ViewModifier {
     return .handled
   }
 
-  private func move(_ key: KeyEquivalent) -> KeyPress.Result {
-    let isAlong = (axis == .vertical) == (key == .upArrow || key == .downArrow)
+  private func step(_ key: KeyEquivalent) -> (isAlong: Bool, step: Int) {
     let isForward = key == .downArrow || key == (direction == .rightToLeft ? .leftArrow : .rightArrow)
-    let step = isForward ? 1 : -1
+    return ((axis == .vertical) == (key == .upArrow || key == .downArrow), isForward ? 1 : -1)
+  }
+
+  /// Moves the card within its column, or to the next one.
+  private func carry(_ place: RowPlace, _ key: KeyEquivalent) -> KeyPress.Result {
+    let actions = LayoutActions(model)
+    let (isAlong, step) = step(key)
+    if isAlong {
+      let siblings = RowSiblings(snapshot, group: place.group)
+      guard actions.canArrange, let spot = step < 0 ? siblings.up([place.row]) : siblings.down([place.row]) else { return .handled }
+      model.move([place.row], to: spot)
+    } else if let group = place.group, actions.canChangeGroup(snapshot), let next = neighbor(of: group, by: step) {
+      model.move([place.row], from: group, to: next)
+      cursor = RowPlace(row: place.row, group: next)
+    }
+    return .handled
+  }
+
+  private func neighbor(of group: RowGroup.Key, by step: Int) -> RowGroup.Key? {
+    let shown = snapshot.groups.filter { !$0.isHidden }.map(\.key)
+    guard let index = shown.firstIndex(of: group), shown.indices.contains(index + step) else { return nil }
+    return shown[index + step]
+  }
+
+  private func move(_ key: KeyEquivalent) -> KeyPress.Result {
+    let (isAlong, step) = step(key)
     guard let place = cursor else {
       guard let first = map.first else { return .ignored }
       cursor = first

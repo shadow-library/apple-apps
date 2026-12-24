@@ -26,7 +26,7 @@ final class GridState {
 
   let scroll = ScrollDriver()
   let folds = GroupFolds()
-  @ObservationIgnored let frames = ItemFrames<GridItem.ID>()
+  @ObservationIgnored let frames = ItemFrames<GridLine.ID>()
 
   /// The columns that are drawn beside the first one.
   private(set) var window: Range<Int> = 1..<1
@@ -154,7 +154,7 @@ final class GridState {
   var covered: EdgeInsets { EdgeInsets(top: rowHeight, leading: columns.pinned, bottom: rowHeight, trailing: 0) }
 
   func reveal(_ place: CellPlace) {
-    let id = GridItem.ID.row(RowPlace(row: place.row, group: place.group))
+    let id = GridLine.ID.row(RowPlace(row: place.row, group: place.group))
     guard let line = map.line(of: id), let column = columns[place.field] else { return }
     var covered = covered
     if column.index == 0 { covered.leading = 0 }
@@ -164,7 +164,7 @@ final class GridState {
   }
 
   /// Lines that are not loaded have no frame yet. They are as far from a loaded one as there are lines between.
-  private func frame(of id: GridItem.ID, _ line: Int) -> CGRect {
+  private func frame(of id: GridLine.ID, _ line: Int) -> CGRect {
     if let frame = frames[id] { return frame }
     let near = frames.frames.lazy.compactMap { [map] entry in map.line(of: entry.key).map { (line: $0, frame: entry.value) } }.min { abs($0.line - line) < abs($1.line - line) }
     let (known, top) = near.map { ($0.line, $0.frame.minY) } ?? (0, rowHeight)
@@ -174,9 +174,9 @@ final class GridState {
   // Dragging rows
 
   /// The loaded lines from top to bottom.
-  private var lines: [(id: GridItem.ID, frame: CGRect)] { frames.ordered.filter { map.line(of: $0.id) != nil } }
+  private var lines: [(id: GridLine.ID, frame: CGRect)] { frames.ordered.filter { map.line(of: $0.id) != nil } }
 
-  func item(at y: CGFloat) -> (item: GridItem, isLowerHalf: Bool)? {
+  func item(at y: CGFloat) -> (item: GridLine, isLowerHalf: Bool)? {
     let lines = lines
     guard let (index, isLowerHalf) = FrameSearch.item(at: y, in: lines), let line = map.line(of: lines[index].id) else { return nil }
     return (map.items[line], isLowerHalf)
