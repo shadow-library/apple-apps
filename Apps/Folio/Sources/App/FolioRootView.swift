@@ -48,7 +48,8 @@ struct FolioRootView: View {
   }
 }
 
-private struct VaultFailureView: View {
+/// Shown by the windows and by the Mac’s settings alike.
+struct VaultFailureView: View {
   let error: VaultOpenError
   let retry: () -> Void
 
