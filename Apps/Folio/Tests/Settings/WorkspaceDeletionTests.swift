@@ -23,6 +23,7 @@ struct WorkspaceDeletionTests {
     let blob = try #require(try await workspace.localURL(of: file.blob))
     let backups = world.location.directory.appending(path: "Default.backups", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: backups, withIntermediateDirectories: true)
+    let export = try TransferFolder(in: world.temporary)
     let keys = ["onboarding.answer", "sidebar.open", "appearance", "sync.recovery-recipient.v"].map { "com.shadow.apps.folio.\($0)" }
     for key in keys + ["other.app.key"] { world.defaults.set("x", forKey: key) }
     await world.sync.runtime?.changeNotice()
@@ -37,6 +38,7 @@ struct WorkspaceDeletionTests {
     #expect(try await reopened.read { try $0.page(page) } == nil)
     #expect(try await BackupRestorer(reopened).isEmpty())
     #expect(!FileManager.default.fileExists(atPath: blob.path(percentEncoded: false)) && !FileManager.default.fileExists(atPath: backups.path(percentEncoded: false)))
+    #expect(!FileManager.default.fileExists(atPath: export.url.path(percentEncoded: false)), "an export that was shared goes too")
     #expect(try FileManager.default.contentsOfDirectory(atPath: world.location.directory.path(percentEncoded: false)) == ["Default"])
     #expect(keys.map { world.defaults.string(forKey: $0) } == [nil, nil, "x", "x"] && world.defaults.string(forKey: "other.app.key") == "x")
     #expect(try world.locations.load() == .turnedOff(.disconnected), "a later launch must not bring the workspace back by itself")

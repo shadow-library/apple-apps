@@ -65,9 +65,10 @@ final class WorkspaceWorld {
   }
 
   func deletion(setAside: @escaping @Sendable (WorkspaceFolders) throws -> Void = { try $0.setAside() }) -> WorkspaceDeletion {
-    let location = location
+    let (location, temporary) = (location, temporary)
     return WorkspaceDeletion(
       vault: vault, sync: sync, holder: holder, location: { () throws(VaultOpenError) in .vault(location) }, defaults: defaults, setAside: setAside,
+      clearTemporaryFiles: { TransferFolder.clearLeftovers(in: temporary) },
       reopened: { [weak self] in
         self?.reopenings += 1
         await self?.follow()
@@ -99,6 +100,9 @@ final class WorkspaceWorld {
     await runtime.changeNotice()
     try await LibraryBench.until { sync.status == .upToDate }
   }
+
+  /// In place of the system's, whose files belong to the tests that run beside this one.
+  var temporary: URL { directory.appending(path: "Temporary", directoryHint: .isDirectory) }
 
   var otherSettings: SyncProviderSettings { Self.settings(directory, "Other Storage") }
 
