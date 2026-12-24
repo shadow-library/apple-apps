@@ -10,7 +10,7 @@ struct FolioWindow: View {
   /// The place a window of its own was opened for; nil for a main window, which keeps its place in the scene's storage.
   let place: FolioPlace?
   @State private var model = FolioWindowModel()
-  @SceneStorage("com.shadow.apps.folio.window.place") private var stored: String?
+  @SceneStorage(FolioPlace.storageKey) private var stored: String?
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.scenePhase) private var scenePhase
 
@@ -23,33 +23,25 @@ struct FolioWindow: View {
       }
     }
     .onChange(of: layout, initial: true) { _, layout in navigator.layout = layout }
-    .sheet(item: Bindable(navigator).sheet, onDismiss: takeFiles) { sheet in
-      FolioSheetView(sheet: sheet).environment(services).environment(model).environment(navigator).shadowTheme()
-    }
     .commandPalette(isPresented: Bindable(navigator).isPaletteShown)
-    .alert(
-      Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }), presenting: model.failure
-    ) { _ in
-      Button(role: .cancel) {
-      } label: {
-        Text("OK", tableName: "App")
-      }
-      .accessibilityIdentifier(AppAccessibilityID.failureOK)
-    } message: { failure in
-      if let detail = failure.detail { Text(verbatim: detail) }
-    }
-    .environment(model)
-    .environment(navigator)
+    .presents(model, services: services, onDismiss: takeFiles)
+    .syncSettingsSection { MissingFilesSection(services: services) }
     .focusedSceneValue(\.folioWindow, model)
     .diagnostics(.folio(services))
     .task(id: incoming.arrivals) { takeFiles() }
-    .onAppear { restore() }
+    .onAppear {
+      restore()
+      arrive()
+    }
+    .onChange(of: services.arrival) { arrive() }
     .onChange(of: navigator.place) { _, place in if self.place == nil { stored = place.text } }
     .onChange(of: scenePhase, initial: true) { _, phase in
       guard phase == .active else { return }
       services.day.refresh()
       services.upkeep.runIfDue()
+      services.backups.runIfDue()
     }
+    .onChange(of: services.day.today) { services.backups.runIfDue() }
   }
 
   private var layout: FolioLayout { sizeClass == .compact ? .tabs : .columns }
@@ -64,6 +56,14 @@ struct FolioWindow: View {
   private func restore() {
     guard let place = place ?? stored.flatMap(FolioPlace.init(text:)) else { return }
     model.navigator.restore(root: place, path: [])
+  }
+
+  /// Also in a window that was open on the place already, which then only comes to the front, and may show something else by now.
+  private func arrive() {
+    guard let arrival = services.arrival, arrival.place == place else { return }
+    services.arrival = nil
+    if model.navigator.place != arrival.place { model.navigator.open(arrival.place) }
+    model.navigator.point(to: arrival.focus.block, on: arrival.focus.page)
   }
 }
 
@@ -135,6 +135,7 @@ struct FolioPlaceView: View {
     case .conflicts: ConflictsScreen()
     case .trash: TrashScreen()
     case .settings: SettingsScreen()
+    case .settingsPage(let page): SettingsPageView(page: page)
     }
   }
 }
@@ -142,5 +143,37 @@ struct FolioPlaceView: View {
 extension View {
   func folioDestinations() -> some View {
     navigationDestination(for: FolioPlace.self) { FolioPlaceView(place: $0) }
+  }
+
+  /// What a window model asks for: its sheets, and the alert that says why something did not happen. `onDismiss` is called whenever one of the sheets has closed.
+  func presents(_ model: FolioWindowModel, services: FolioServices, onDismiss: @escaping () -> Void = {}) -> some View {
+    modifier(WindowPresentation(model: model, services: services, onDismiss: onDismiss))
+  }
+}
+
+private struct WindowPresentation: ViewModifier {
+  let model: FolioWindowModel
+  let services: FolioServices
+  let onDismiss: () -> Void
+
+  func body(content: Content) -> some View {
+    let navigator = model.navigator
+    content
+      .sheet(item: Bindable(navigator).sheet, onDismiss: onDismiss) { sheet in
+        FolioSheetView(sheet: sheet).environment(services).environment(model).environment(navigator).shadowTheme()
+      }
+      .alert(
+        Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }), presenting: model.failure
+      ) { _ in
+        Button(role: .cancel) {
+        } label: {
+          Text("OK", tableName: "App")
+        }
+        .accessibilityIdentifier(AppAccessibilityID.failureOK)
+      } message: { failure in
+        if let detail = failure.detail { Text(verbatim: detail) }
+      }
+      .environment(model)
+      .environment(navigator)
   }
 }
