@@ -129,18 +129,21 @@ extension View {
     navigationDestination(for: FolioPlace.self) { FolioPlaceView(place: $0) }
   }
 
-  /// What a window model asks for: its sheets, and the alert that says why something did not happen.
-  func presents(_ model: FolioWindowModel, services: FolioServices) -> some View { modifier(WindowPresentation(model: model, services: services)) }
+  /// What a window model asks for: its sheets, and the alert that says why something did not happen. `onDismiss` is called whenever one of the sheets has closed.
+  func presents(_ model: FolioWindowModel, services: FolioServices, onDismiss: @escaping () -> Void = {}) -> some View {
+    modifier(WindowPresentation(model: model, services: services, onDismiss: onDismiss))
+  }
 }
 
 private struct WindowPresentation: ViewModifier {
   let model: FolioWindowModel
   let services: FolioServices
+  let onDismiss: () -> Void
 
   func body(content: Content) -> some View {
     let navigator = model.navigator
     content
-      .sheet(item: Bindable(navigator).sheet) { sheet in
+      .sheet(item: Bindable(navigator).sheet, onDismiss: onDismiss) { sheet in
         FolioSheetView(sheet: sheet).environment(services).environment(model).environment(navigator).shadowTheme()
       }
       .alert(
