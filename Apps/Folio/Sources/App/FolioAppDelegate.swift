@@ -44,7 +44,8 @@ final class FolioAppDelegate: NSObject {
     if let services = holder.services, services.workspace.store === workspace.store { services.upkeep.beginSteps() }
   }
 
-  private func openAndSync() async {
+  /// For whoever needs the workspace without a window that opens it.
+  func openAndSync() async {
     await vault.open()
     await workspaceOpened()
   }
