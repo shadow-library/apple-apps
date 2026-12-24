@@ -22,23 +22,26 @@ nonisolated struct EdgeScroll: Equatable {
 @MainActor
 final class EdgeScroller {
   private var velocity = CGVector.zero
+  /// The latest one, since each carries the point where the drag is.
+  private var step: (@MainActor (CGSize) -> Bool)?
   private var running: Task<Void, Never>?
 
   /// `step` moves the list by a distance and says whether there was any way left to go.
   func run(_ velocity: CGVector, _ step: @escaping @MainActor (CGSize) -> Bool) {
     self.velocity = velocity
+    self.step = step
     guard velocity != .zero else { return stop() }
     guard running == nil else { return }
     running = Task { [weak self] in
       var last = ContinuousClock.now
       while !Task.isCancelled {
         try? await Task.sleep(for: .milliseconds(16))
-        guard !Task.isCancelled, let velocity = self?.velocity, velocity != .zero else { return }
+        guard !Task.isCancelled, let velocity = self?.velocity, velocity != .zero, let step = self?.step else { return }
         let now = ContinuousClock.now
         let seconds = min((now - last) / .seconds(1), 0.1)
         last = now
         guard step(CGSize(width: velocity.dx * seconds, height: velocity.dy * seconds)) else {
-          self?.running = nil
+          self?.stop()
           return
         }
       }
@@ -47,6 +50,7 @@ final class EdgeScroller {
 
   func stop() {
     velocity = .zero
+    step = nil
     running?.cancel()
     running = nil
   }

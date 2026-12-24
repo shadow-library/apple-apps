@@ -104,6 +104,7 @@ private struct GalleryView: View {
           ForEach(snapshot.groups) { group in section(group) }
         }
       }
+      .scrollTargetLayout()
       .padding(Self.margin)
       .coordinateSpace(.named(GalleryState.space))
       .overlay { if let line = state.insertion?.line { DropLine(frame: line) } }

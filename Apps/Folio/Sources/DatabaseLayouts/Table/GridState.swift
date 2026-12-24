@@ -63,6 +63,7 @@ final class GridState {
     if let source, source.folded == folded, source.snapshot == snapshot { return map }
     source = (snapshot, folded)
     map = GridMap(rows: snapshot.rows, groups: snapshot.groups, folded: folded, fields: snapshot.columns.map(\.key))
+    marks = marks.filter { map.index(of: $0.key) != nil }
     refreshMarks()
     return map
   }
@@ -81,8 +82,6 @@ final class GridState {
     update(mark, of: place)
     return mark
   }
-
-  func forget(_ place: RowPlace) { marks[place] = nil }
 
   func select(_ place: CellPlace?, extending: Bool = false, reveals: Bool = false) {
     if extending, let place, let selection { self.selection = GridSelection(selection.anchor, to: place) } else { selection = place.map { GridSelection($0) } }
@@ -161,6 +160,12 @@ final class GridState {
     let frame = frame(of: id, line)
     let across = column.index == 0 ? CGRect(x: scroll.place.offset.x, y: 0, width: 1, height: 1) : CGRect(x: column.start, y: 0, width: column.width, height: 1)
     scroll.reveal(CGRect(x: across.minX, y: frame.minY, width: across.width, height: frame.height), covered: covered)
+  }
+
+  /// Brings the heading of a column out from under the first one, as for the settings that open below it.
+  func reveal(_ field: FieldKey) {
+    guard let column = columns[field], column.index > 0 else { return }
+    scroll.reveal(CGRect(x: column.start, y: scroll.place.offset.y, width: column.width, height: 1), covered: EdgeInsets(top: 0, leading: columns.pinned, bottom: 0, trailing: 0))
   }
 
   /// Lines that are not loaded have no frame yet. They are as far from a loaded one as there are lines between.

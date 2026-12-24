@@ -14,6 +14,21 @@ struct ScrollGeometryTests {
     #expect(edge.velocity(at: 60, in: 80) == 0 && edge.velocity(at: 80, in: 80) == 1000 && edge.velocity(at: 0, in: 0) == 0)
   }
 
+  @Test("should go on from where a drag is, not from where it came near the edge")
+  func shouldFollowTheLatestPoint() async throws {
+    let scroller = EdgeScroller()
+    var steps = [String]()
+    for name in ["earlier", "latest"] {
+      scroller.run(CGVector(dx: 0, dy: 100)) { distance in
+        steps.append(name)
+        return distance.height <= 0
+      }
+    }
+    while steps.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+    scroller.stop()
+    #expect(steps == ["latest"])
+  }
+
   @Test("should stop scrolling at the ends of the content")
   func shouldStayWithinTheContent() {
     let place = ScrollPlace(offset: CGPoint(x: 0, y: 90), viewport: CGSize(width: 100, height: 100), content: CGSize(width: 80, height: 200))

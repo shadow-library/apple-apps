@@ -135,7 +135,8 @@ final class TimelineState {
       guard var pull, !pull.isReleased else { return }
       let shift = pull.shift
       pull.move(to: geometry.time(at: scroll.content(at: point).x))
-      if pull.shift != shift { self.pull = pull }
+      // A bar that left the days altogether would take its own drag with it.
+      if pull.shift != shift, pull.days.flatMap(geometry.span) != nil { self.pull = pull }
     }
     update()
     scroll.follow(point, .horizontal, covered: EdgeInsets(top: 0, leading: geometry.title, bottom: 0, trailing: 0), update)

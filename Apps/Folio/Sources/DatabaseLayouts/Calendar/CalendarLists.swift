@@ -91,6 +91,19 @@ struct UndatedDrawer: View {
 
   var body: some View {
     let rows = data.layout.undated.compactMap { data.rows[$0] }
+    ScrollViewReader { proxy in list(rows).onChange(of: model.editing?.row, initial: true) { _, row in if let row { proxy.scrollTo(row) } } }
+      .background(state.dropsDate ? ShadowColor.accentSoft : .clear)
+      .onDrop(
+        of: [.folioRows],
+        delegate: LayoutDrop(
+          accepts: { canChange && LayoutDrag.shared.rows(in: model.database) != nil },
+          moved: { _ in
+            if !state.dropsDate { state.dropsDate = true }
+            return true
+          }, left: { state.dropsDate = false }, dropped: { _ in drop() }))
+  }
+
+  private func list(_ rows: [DatabaseRow]) -> some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: Spacing.space05) {
         Group {
@@ -112,15 +125,6 @@ struct UndatedDrawer: View {
       }
       .padding(Spacing.space2)
     }
-    .background(state.dropsDate ? ShadowColor.accentSoft : .clear)
-    .onDrop(
-      of: [.folioRows],
-      delegate: LayoutDrop(
-        accepts: { canChange && LayoutDrag.shared.rows(in: model.database) != nil },
-        moved: { _ in
-          if !state.dropsDate { state.dropsDate = true }
-          return true
-        }, left: { state.dropsDate = false }, dropped: { _ in drop() }))
   }
 
   private func placeButton(_ row: DatabaseRow) -> some View {
