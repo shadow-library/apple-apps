@@ -192,6 +192,12 @@ public struct CellChange: Equatable, Sendable {
   public let property: PropertyID
   public let before: CellValue?
   public let after: CellValue?
+
+  public init(property: PropertyID, before: CellValue?, after: CellValue?) {
+    self.property = property
+    self.before = before
+    self.after = after
+  }
 }
 
 /// What changed between two snapshots of a page.
