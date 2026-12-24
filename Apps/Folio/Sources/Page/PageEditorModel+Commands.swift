@@ -67,7 +67,7 @@ extension PageEditorModel {
     case .blocks(let branches): perform { $0.paste(branches) }
     case .plain(let words): paste(words)
     case .url(let url): paste(url)
-    case .image, .files: attach(content)
+    case .image, .files, .provided: attach(content)
     }
   }
 

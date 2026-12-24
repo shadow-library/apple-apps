@@ -63,6 +63,8 @@ nonisolated enum PastedContent: Hashable {
   case url(URL)
   case image(Data, type: String)
   case files([URL])
+  /// Handed over by another app, and still on their way.
+  case provided(ProvidedFiles)
   /// Words only, when the owner asked for them without their style.
   case plain(String)
 }
