@@ -29,9 +29,12 @@ public struct VersionRecord: IdentifiedFolioRecord {
   public let blockCount: Int
   public let attachments: [BlobID]
   public let body: Body
+  /// How long a body kept in a blob is, stored where a short one would be, so that a list can say it without the blob.
+  public let blobBytes: Int?
 
   public init(
-    id: VersionID, page: PageID, createdAt: Int64, reason: VersionReason, name: String? = nil, title: String, digest: String, blockCount: Int, attachments: [BlobID], body: Body
+    id: VersionID, page: PageID, createdAt: Int64, reason: VersionReason, name: String? = nil, title: String, digest: String, blockCount: Int, attachments: [BlobID], body: Body,
+    blobBytes: Int? = nil
   ) {
     self.id = id
     self.page = page
@@ -43,6 +46,7 @@ public struct VersionRecord: IdentifiedFolioRecord {
     self.blockCount = blockCount
     self.attachments = attachments
     self.body = body
+    if case .blob = body { self.blobBytes = blobBytes } else { self.blobBytes = nil }
   }
 
   public init(id: VersionID, reading reader: FolioMemberReader<VersionField>) throws(FolioUnreadable) {
@@ -57,8 +61,11 @@ public struct VersionRecord: IdentifiedFolioRecord {
     attachments = try reader.optional(.attachments) ?? []
     if let blob: BlobID = try reader.optional(.bodyBlob) {
       body = .blob(blob)
+      let bytes: JSONValue? = try reader.optional(.body)
+      blobBytes = bytes.flatMap(Int.init(stored:))
     } else {
       body = .inline(try reader.required(.body))
+      blobBytes = nil
     }
   }
 
@@ -74,7 +81,9 @@ public struct VersionRecord: IdentifiedFolioRecord {
     members.put(.attachments, attachments.isEmpty ? nil : attachments)
     switch body {
     case .inline(let json): members.put(.body, json)
-    case .blob(let id): members.put(.bodyBlob, id)
+    case .blob(let id):
+      members.put(.bodyBlob, id)
+      members.put(.body, blobBytes)
     }
     return members
   }
