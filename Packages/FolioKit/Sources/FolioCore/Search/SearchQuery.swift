@@ -26,12 +26,14 @@ public struct SearchFilters: Sendable, Hashable {
   public var tags: [String] = []
   public var excludedTags: [String] = []
   public var favoritesOnly = false
+  /// The earliest time of the last edit, in milliseconds since 1970; nil finds pages of any age.
+  public var editedSince: Int64?
   public var trash = SearchInclusion.without
   public var templates = SearchInclusion.without
 
   public init() {}
 
-  var narrows: Bool { !types.isEmpty || !tags.isEmpty || !excludedTags.isEmpty || favoritesOnly || trash == .only || templates == .only }
+  var narrows: Bool { !types.isEmpty || !tags.isEmpty || !excludedTags.isEmpty || favoritesOnly || editedSince != nil || trash == .only || templates == .only }
 }
 
 /// What the owner typed, taken apart: words, “phrases in quotes”, `-words` to leave out, and filters. Everything that is no filter is looked for as it is, so no
