@@ -49,10 +49,14 @@ struct DatabaseCalendarLayout: View {
     }
     .modifier(LayoutExtent(style: model.style, height: LayoutExtent.most))
     .modifier(LayoutUpkeep(model: model, snapshot: snapshot))
+    .onChange(of: undatedEdit(data), initial: true) { _, row in if row != nil { state.showsUndated = true } }
     .onChange(of: snapshot.view.id) { state.reset() }
     .onChange(of: snapshot.view.options.timelineScale) { state.mode = nil }
     .task { await state.week.observe(model.services.workspace) }
   }
+
+  /// A row that is edited without a date, as one just added from the toolbar. It is only in the drawer.
+  private func undatedEdit(_ data: CalendarData) -> PageID? { model.editing.flatMap { data.layout.undated.contains($0.row) ? $0.row : nil } }
 }
 
 /// What the calendar shows and the ways to other days.

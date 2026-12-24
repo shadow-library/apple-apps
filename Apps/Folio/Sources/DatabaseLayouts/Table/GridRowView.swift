@@ -40,7 +40,6 @@ struct GridRowView: View {
     .background(rowColor(isSelected))
     .overlay(alignment: .bottom) { ShadowColor.borderSubtle.frame(height: 1) }
     .onHover { isHovering = $0 }
-    .onDisappear { state.forget(place) }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text(verbatim: LayoutWords.title(of: row)))
     .modifier(RowMoveActions(row: row.id, group: group, model: model))
