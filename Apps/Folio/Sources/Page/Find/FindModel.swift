@@ -49,8 +49,8 @@ final class FindModel {
     look(after: .zero, movesOn: true)
   }
 
-  /// Leaves the caret on the match the owner is at.
-  func close() {
+  /// Leaves the caret on the match the owner is at, unless the page goes with it.
+  func close(selectsMatch: Bool = true) {
     guard isShown else { return }
     let found = current
     looking?.cancel()
@@ -58,7 +58,7 @@ final class FindModel {
     result = nil
     current = nil
     editor?.mark([], current: nil, in: view)
-    if let found { editor?.select(.text(TextSelection(found.place, found.range)), in: view) }
+    if selectsMatch, let found { editor?.select(.text(TextSelection(found.place, found.range)), in: view) }
     editor = nil
   }
 

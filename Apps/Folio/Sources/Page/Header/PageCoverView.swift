@@ -19,7 +19,7 @@ struct PageCoverView: View {
     ZStack {
       switch cover {
       case .color(let color): FolioPalette.cover(color).ground.color
-      case .image(let file, let place): GeometryReader { picture(file, place, in: $0.size) }
+      case .image(let file, let place): GeometryReader { if $0.size.width > 0 { picture(file, place, in: $0.size) } }
       }
     }
     .frame(height: sizeClass == .compact ? Self.compactHeight : Self.height)
@@ -103,6 +103,7 @@ struct PageCoverView: View {
           .accessibilityIdentifier(PageAccessibilityID.coverMoveDone)
       }
       .controlSize(.small)
+      .background(ShadowColor.surfaceRaised, in: Self.controlShape)
       .padding(Spacing.space3)
     } else {
       Menu {
@@ -120,6 +121,7 @@ struct PageCoverView: View {
       .buttonStyle(.shadowBordered)
       .controlSize(.small)
       .fixedSize()
+      .background(ShadowColor.surfaceRaised, in: Self.controlShape)
       .padding(Spacing.space3)
       .opacity(ShadowDensity.current == .touch || isHovering ? 1 : 0)
       .accessibilityIdentifier(PageAccessibilityID.coverMenu)
@@ -129,10 +131,12 @@ struct PageCoverView: View {
   private func move(by step: Int) { model.coverPlace = model.coverPlace.map { CoverPlacement.fitted($0 + step) } }
 
   private func finishMoving() {
-    if case .image(let file, _) = cover, let place = model.coverPlace { model.setCover(.image(file, offset: place)) }
-    model.coverPlace = nil
+    guard case .image(let file, let old) = cover, let place = model.coverPlace else { return }
+    // The picture stays where it was moved to until the page says so too.
+    if place == old { model.coverPlace = nil } else { model.setCover(.image(file, offset: place)) }
   }
 
+  private static let controlShape = RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
   private static let height: CGFloat = 200
   private static let compactHeight: CGFloat = 132
 }

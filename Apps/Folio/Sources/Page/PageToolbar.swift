@@ -6,6 +6,7 @@ import SwiftUI
 struct PageToolbar: ToolbarContent {
   let model: PageModel
   let contents: PageContents
+  let isCompact: Bool
   @Binding var isOutlineShown: Bool
   @Binding var isInfoShown: Bool
 
@@ -39,9 +40,28 @@ struct PageToolbar: ToolbarContent {
       }
     }
     ToolbarItem(placement: .primaryAction) {
-      PageOptionsMenu(model: model, contents: contents, showOutline: model.editor == nil ? nil : { isOutlineShown.toggle() }, showInfo: { isInfoShown = true })
+      PageOptionsMenu(model: model, contents: contents, showOutline: isCompact ? { isOutlineShown = true } : nil, showInfo: { isInfoShown = true })
         .popover(isPresented: $isInfoShown) { PageInfo(model: model, contents: contents) }
         .shadowBarItem()
+    }
+    // Beside the text it opens; an iPhone has it in the menu.
+    if !isCompact, header.page.variant == .page {
+      ToolbarItem(placement: .primaryAction) {
+        Button {
+          isOutlineShown.toggle()
+        } label: {
+          Label {
+            Text("Outline", tableName: "Page")
+          } icon: {
+            Image(systemName: "sidebar.trailing")
+          }
+        }
+        .keyboardShortcut("i", modifiers: [.command, .option])
+        .help(Text("Outline", tableName: "Page"))
+        .shadowBarItem()
+        .accessibilityAddTraits(isOutlineShown ? .isSelected : [])
+        .accessibilityIdentifier(PageAccessibilityID.outlineToggle)
+      }
     }
   }
 }

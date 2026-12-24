@@ -16,6 +16,7 @@ struct PageBreadcrumb: View {
     }
     .shadowFont(.footnote)
     .foregroundStyle(ShadowColor.textSecondary)
+    .padding(.leading, -Spacing.space1)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text("Location", tableName: "Page"))
   }
