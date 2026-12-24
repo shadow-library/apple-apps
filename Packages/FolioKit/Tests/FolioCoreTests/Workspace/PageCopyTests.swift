@@ -46,6 +46,22 @@ struct PageCopyTests {
     #expect(try await desk.titles(in: .database(child.page)) == ["Row", "Row 2"])
   }
 
+  @Test func shouldDuplicateSeveralRowsInOneWriteOrNotAtAll() async throws {
+    let desk = try TestDesk()
+    let database = try await desk.pages.createDatabase(DatabaseDraft(title: "Tasks")).page
+    var rows = [PageID]()
+    for title in ["A", "B", "C"] { rows.append(try await desk.pages.createRow(in: database, titled: title)) }
+    let copies = try await desk.pages.duplicateRows([rows[1], rows[0], rows[1]], of: database, suffix: " 2")
+    #expect(try await desk.titles(in: .database(database)) == ["A", "A 2", "B", "B 2", "B 2", "C"])
+    #expect(try await desk.page(copies[1])?.title == "A 2" && Set(copies).count == 3)
+    try await desk.pages.trash([rows[2]])
+    #expect(await desk.refusal { try await desk.pages.duplicateRows(rows, of: database, suffix: " 3") } == .pageInTrash)
+    #expect(try await desk.titles(in: .database(database)).allSatisfy { !$0.hasSuffix("3") }, "all of them or none")
+    let page = try await desk.addPage("Page", [])
+    #expect(await desk.refusal { try await desk.pages.duplicateRows([page], of: database, suffix: "") } == .databaseNotARow)
+    try await FolioReconcilerTests.expectEqualToRebuild(desk.workspace.store)
+  }
+
   @Test func shouldBringADatabasesTemplatesAndLeaveOutWhatIsInTheTrash() async throws {
     let desk = try TestDesk()
     let database = try await desk.pages.createDatabase(DatabaseDraft(title: "Database")).page

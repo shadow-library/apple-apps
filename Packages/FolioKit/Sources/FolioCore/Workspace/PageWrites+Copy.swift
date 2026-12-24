@@ -9,30 +9,70 @@ extension PageWrites {
   public func duplicate(_ page: PageID, suffix: String) async throws(FolioError) -> PageID {
     try await workspace.write { moment, transaction in
       let reads = IndexReads(transaction)
-      guard let original = try reads.page(page) else { throw FolioError.absent(page.ref) }
-      guard !original.place.container.isTemplate else { throw FolioError.page(.templatePage, page) }
-      guard try !PageAncestry(of: [page], in: reads).standing(of: page).isTrashed else { throw FolioError.page(.pageInTrash, page) }
+      let original = try Self.original(page, in: reads)
       let placement = try Self.placementOfCopy(of: original, in: reads)
-      var bundle = try reads.addingRowTemplates(to: reads.bundle(of: [page]))
-      let ids = BundleIDs(of: bundle) { (moment.newID() as PageID).uuid }
-      bundle = bundle.renamed(ids)
-      for id in bundle.pages.keys {
-        guard var copy = bundle.pages[id]?.page.copy(id: id, createdAt: moment.millis) else { continue }
-        copy.favorite = nil
-        copy.trashedAt = nil
-        bundle.pages[id]?.page = copy
-      }
-      for index in bundle.templates.indices { bundle.templates[index].recurrence?.isPaused = true }
-      let id = ids(page)
       let plan = try placement.plan(1, at: .after(page), in: reads)
-      bundle.pages[id]?.page.place = PagePlace(placement.container, rank: plan.inserted[0])
-      bundle.pages[id]?.page.isLocked = false
-      if !original.title.isEmpty { bundle.pages[id]?.page.title = PageTitle.oneLine(original.title + suffix) }
       try PageRecord.shift(plan, in: &transaction)
-      try BundleWriter.write(bundle, at: moment, in: &transaction)
-      try Self.linkCopy(id, of: original, ids, on: placement.parent, moment, in: reads, &transaction)
-      return id
+      return try Self.copy(original, to: placement, plan.inserted[0], suffix, moment, in: reads, &transaction)
     }
+  }
+
+  /// Copies rows of one database in one write, each right after its own, and returns the copies in the same order.
+  @discardableResult
+  public func duplicateRows(_ rows: [PageID], of database: PageID, suffix: String) async throws(FolioError) -> [PageID] {
+    try await workspace.write { moment, transaction in
+      let reads = IndexReads(transaction)
+      let placement = try PagePlacement(.database(database), in: reads)
+      let originals = try rows.map { row throws(FolioError) in try Self.original(row, in: reads) }
+      if let other = originals.first(where: { $0.place.container != placement.container }) { throw FolioError(.databaseNotARow, "\(other.id) is not a row of \(database).") }
+      let before = try reads.ranks(in: placement.container)
+      // The index does not show a copy until the write is over, so the places of all of them are found first, each under an id that stands in for it.
+      var ranks = before
+      var copies = [PageID]()
+      for row in rows {
+        let index = PagePosition.after(row).index(among: ranks.map(\.id))
+        let plan = RankPlan(inserting: 1, at: index, in: ranks)
+        let shifted = Dictionary(uniqueKeysWithValues: plan.shifted.map { ($0.id, $0.rank) })
+        for index in ranks.indices { if let rank = shifted[ranks[index].id] { ranks[index].rank = rank } }
+        copies.append(moment.newID())
+        ranks.insert((copies[copies.count - 1], plan.inserted[0]), at: index)
+      }
+      let places = Dictionary(ranks.map { ($0.id, $0.rank) }) { first, _ in first }
+      for (id, rank) in before { if let place = places[id], place != rank { try PageRecord.edit(id, in: &transaction) { $0.place.rank = place } } }
+      return try zip(originals, copies).map { original, copy throws(FolioError) in
+        try Self.copy(original, to: placement, places[copy] ?? .first, suffix, moment, in: reads, &transaction)
+      }
+    }
+  }
+
+  private static func original(_ page: PageID, in reads: IndexReads) throws(FolioError) -> PageRecord {
+    guard let original = try reads.page(page) else { throw FolioError.absent(page.ref) }
+    guard !original.place.container.isTemplate else { throw FolioError.page(.templatePage, page) }
+    guard try !PageAncestry(of: [page], in: reads).standing(of: page).isTrashed else { throw FolioError.page(.pageInTrash, page) }
+    return original
+  }
+
+  private static func copy(
+    _ original: PageRecord, to placement: PagePlacement, _ rank: Rank, _ suffix: String, _ moment: EditMoment, in reads: IndexReads,
+    _ transaction: inout WriteTransaction
+  ) throws(FolioError) -> PageID {
+    var bundle = try reads.addingRowTemplates(to: reads.bundle(of: [original.id]))
+    let ids = BundleIDs(of: bundle) { (moment.newID() as PageID).uuid }
+    bundle = bundle.renamed(ids)
+    for id in bundle.pages.keys {
+      guard var copy = bundle.pages[id]?.page.copy(id: id, createdAt: moment.millis) else { continue }
+      copy.favorite = nil
+      copy.trashedAt = nil
+      bundle.pages[id]?.page = copy
+    }
+    for index in bundle.templates.indices { bundle.templates[index].recurrence?.isPaused = true }
+    let id = ids(original.id)
+    bundle.pages[id]?.page.place = PagePlace(placement.container, rank: rank)
+    bundle.pages[id]?.page.isLocked = false
+    if !original.title.isEmpty { bundle.pages[id]?.page.title = PageTitle.oneLine(original.title + suffix) }
+    try BundleWriter.write(bundle, at: moment, in: &transaction)
+    try linkCopy(id, of: original, ids, on: placement.parent, moment, in: reads, &transaction)
+    return id
   }
 
   /// A page whose parent is gone is shown at the top, so its copy goes there too.

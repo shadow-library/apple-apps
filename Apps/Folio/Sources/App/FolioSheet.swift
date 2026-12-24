@@ -28,8 +28,19 @@ nonisolated enum FolioSheet: Identifiable, Hashable {
 /// Where what a template makes goes.
 nonisolated enum TemplateTarget: Hashable {
   case newPage(PageContainer)
+  /// A row where it was asked for in a view.
+  case newRow(PageID, NewRowPlace)
   /// Into a page's blocks, after a block or, without one, at the end.
   case blocks(PageID, after: BlockID?)
+
+  /// Where a new page goes; nil when blocks are made.
+  var container: PageContainer? {
+    switch self {
+    case .newPage(let container): container
+    case .newRow(let database, _): .database(database)
+    case .blocks: nil
+    }
+  }
 }
 
 struct FolioSheetView: View {

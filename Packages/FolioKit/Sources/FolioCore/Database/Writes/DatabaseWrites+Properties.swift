@@ -58,6 +58,28 @@ extension DatabaseEditing {
     try ViewRecord.edit(view, in: &transaction) { $0.columns = changed }
   }
 
+  /// Gives each part of the work that no option belongs to the draft for it, or the option of that name while it belongs to no part itself.
+  func complete(_ options: inout [OptionRecord], of property: PropertyRecord, with drafts: [OptionDraft], _ transaction: inout WriteTransaction) throws(FolioError) {
+    let named = Dictionary(options.indices.map { (OptionList.key(options[$0].name), $0) }) { first, _ in first }
+    for draft in drafts {
+      guard let index = named[OptionList.key(draft.name)], options[index].group == nil else { continue }
+      options[index].group = draft.group
+      try OptionRecord.edit(options[index].id, in: &transaction) { $0.group = draft.group }
+    }
+    for var draft in drafts where !options.contains(where: { $0.group ?? .todo == draft.group ?? .todo }) {
+      draft.name = DatabaseNames.free(draft.name, among: options.map(\.name))
+      options.append(try addOption(draft, of: property, after: options, &transaction))
+    }
+  }
+
+  func addOption(
+    _ draft: OptionDraft, of property: PropertyRecord, after options: [OptionRecord], _ transaction: inout WriteTransaction
+  ) throws(FolioError) -> OptionRecord {
+    let option = try makeOption(draft, of: property, after: options)
+    try option.create(in: &transaction)
+    return option
+  }
+
   func addOtherSide(
     of near: PropertyID, in database: PageID, to related: PageID, _ name: String, besides names: [String], _ transaction: inout WriteTransaction
   ) throws(FolioError) -> PropertyID {
@@ -114,22 +136,25 @@ extension DatabaseWrites {
   }
 
   /// Cells stay as they are and are read as the new type, so changing back loses nothing. `makingOptions` adds the options that the cells' words ask for, as
-  /// `OptionSuggestions` lists them.
-  public func changeType(of id: PropertyID, to type: PropertyType, makingOptions: Bool = false) async throws(FolioError) {
+  /// `OptionSuggestions` lists them. A property that becomes a status gets from `statuses` an option for each part of the work that has none, since rows grouped by
+  /// the parts could not be moved into it.
+  public func changeType(of id: PropertyID, to type: PropertyType, makingOptions: Bool = false, statuses: [OptionDraft] = []) async throws(FolioError) {
     try await edit { editing, transaction in
       let property = try editing.property(id)
       guard property.type != type else { return }
       for far in try editing.reads.farSides(of: property) { try editing.handOver(from: property, to: far, mirroring: true, &transaction) }
       try PropertyRecord.edit(id, in: &transaction) { $0.type = .known(type) }
-      guard makingOptions, type.hasOptions else { return }
+      guard type.hasOptions else { return }
       var changed = property
       changed.type = .known(type)
+      let statuses = type == .status ? statuses : []
       var options = try editing.reads.options(of: id)
-      for name in OptionSuggestions(for: try editing.cells(of: property).map(\.value), as: type, OptionList(options)).names {
-        let option = try editing.makeOption(OptionDraft(name), of: changed, after: options)
-        try option.create(in: &transaction)
-        options.append(option)
+      let suggested = makingOptions ? OptionSuggestions(for: try editing.cells(of: property).map(\.value), as: type, OptionList(options)).names : []
+      for name in suggested {
+        let part = statuses.first { OptionList.key($0.name) == OptionList.key(name) }?.group
+        options.append(try editing.addOption(OptionDraft(name, group: part), of: changed, after: options, &transaction))
       }
+      try editing.complete(&options, of: changed, with: statuses, &transaction)
     }
   }
 

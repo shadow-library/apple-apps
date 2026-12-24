@@ -171,12 +171,14 @@ extension CellWriter {
     try putLinks(wanted, of: property, in: row, &transaction)
   }
 
-  /// Adds or takes away one link, whichever side of the relation is asked.
-  mutating func toggleLink(_ page: PageID, of property: PropertyID, in row: PageID, _ transaction: inout WriteTransaction) throws(FolioError) {
+  /// Adds or takes away one link, whichever side of the relation is asked. Nil turns it round.
+  mutating func setLink(_ page: PageID, _ isOn: Bool? = nil, of property: PropertyID, in row: PageID, _ transaction: inout WriteTransaction) throws(FolioError) {
     let property = try self.property(property, in: try self.row(row, transaction).shape)
     guard property.type == .relation else { throw .invalidValue(property) }
     let current = try links(of: property, in: row, transaction)
-    guard !current.contains(page) else {
+    let isLinked = current.contains(page)
+    guard isOn != isLinked else { return }
+    guard !isLinked else {
       if let near = try sides(of: property).near { return try unlink(row, from: near, in: page, &transaction) }
       return try putLinks(current.filter { $0 != page }, of: property, in: row, &transaction)
     }
@@ -226,8 +228,8 @@ extension CellWriter {
 
 // Options, tags and typed words.
 extension CellWriter {
-  /// Puts an option on every row, or takes it off when all of them have it.
-  mutating func toggleOption(_ option: OptionID, of property: PropertyID, in rows: [PageID], _ transaction: inout WriteTransaction) throws(FolioError) {
+  /// Puts an option on every row or takes it off them. Nil takes it off when all of them have it.
+  mutating func setOption(_ option: OptionID, _ isOn: Bool? = nil, of property: PropertyID, in rows: [PageID], _ transaction: inout WriteTransaction) throws(FolioError) {
     var current = [(row: PageID, options: [OptionID])]()
     var type: PropertyType?
     for row in CellRules.unique(rows) {
@@ -237,20 +239,10 @@ extension CellWriter {
       type = property.type.known
       current.append((row, GroupValue.chosen(try stored(property.id, in: row, transaction), shape.options(of: property.id))))
     }
-    let isOn = current.allSatisfy { $0.options.contains(option) }
-    for (row, options) in current where options.contains(option) == isOn {
+    let isOn = isOn ?? !current.allSatisfy { $0.options.contains(option) }
+    for (row, options) in current where options.contains(option) != isOn {
       let kept = type == .multiSelect ? options.filter { $0 != option } : []
-      try set(.options(isOn ? kept : kept + [option]), of: .property(property), in: row, &transaction)
-    }
-  }
-
-  /// Puts an option on rows that do not have it.
-  mutating func setOption(_ option: OptionID, of property: PropertyID, in rows: [PageID], _ transaction: inout WriteTransaction) throws(FolioError) {
-    for row in CellRules.unique(rows) {
-      let shape = try self.row(row, transaction).shape
-      let property = try self.property(property, in: shape)
-      if GroupValue.chosen(try stored(property.id, in: row, transaction), shape.options(of: property.id)).contains(option) { continue }
-      try toggleOption(option, of: property.id, in: [row], &transaction)
+      try set(.options(isOn ? kept + [option] : kept), of: .property(property), in: row, &transaction)
     }
   }
 
@@ -338,10 +330,50 @@ extension CellWriter {
     let names = OptionList.names(in: text)
     let wanted = Set(names.compactMap { known[OptionList.key($0)] })
     guard wanted.count == names.count else { return false }
+    try setTags(wanted, on: row, &transaction)
+    return true
+  }
+
+  private mutating func setTags(_ wanted: Set<TagID>, on row: PageID, _ transaction: inout WriteTransaction) throws(FolioError) {
     let current = Set(try editing.reads.pageTags(of: row).map(\.tag))
     for tag in current.subtracting(wanted).sorted() { try setTag(tag, false, on: row, &transaction) }
     for tag in wanted.subtracting(current).sorted() { try setTag(tag, true, on: row, &transaction) }
-    return true
+  }
+
+  /// Writes a copied cell: the pages, options or tags themselves where the column can hold them, else the words as `setText` reads them.
+  mutating func setCell(_ cell: GridCell, of field: FieldKey, in row: PageID, locale: Locale, _ transaction: inout WriteTransaction) throws(FolioError) -> Bool {
+    switch cell.value {
+    case .tags(let ids) where field == .tags:
+      var wanted = Set<TagID>()
+      for tag in ids { if try editing.reads.tag(tag) != nil { wanted.insert(tag) } }
+      guard !wanted.isEmpty else { break }
+      try setTags(wanted, on: row, &transaction)
+      return true
+    case .pages(let ids):
+      guard case .property(let id) = field else { break }
+      let property = try self.property(id, in: try self.row(row, transaction).shape)
+      guard property.type == .relation, let database = property.config.relatedDatabase else { break }
+      var wanted = [PageID]()
+      for page in ids { if try isLinkable(page, in: database, transaction) { wanted.append(page) } }
+      guard !wanted.isEmpty else { break }
+      try set(.relation(wanted), of: field, in: row, &transaction)
+      return true
+    case .options(let ids):
+      guard case .property(let id) = field else { break }
+      let property = try self.property(id, in: try self.row(row, transaction).shape)
+      guard property.type == .multiSelect || (property.type.known?.hasOptions == true && ids.count == 1) else { break }
+      var wanted = [OptionID]()
+      for option in ids {
+        // An option of another property stands for the one of its name here.
+        guard let record = try OptionRecord.read(option, in: transaction).live else { continue }
+        wanted.append(record.property == id ? option : try self.option(named: record.name, of: property, &transaction))
+      }
+      guard !wanted.isEmpty else { break }
+      try set(.options(wanted), of: field, in: row, &transaction)
+      return true
+    default: break
+    }
+    return try setText(cell.text, of: field, in: row, locale: locale, &transaction)
   }
 }
 

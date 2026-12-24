@@ -60,6 +60,20 @@ struct SnapshotTests {
     #expect(snapshot.totalRows == 2 && snapshot.rows.count == 1)
   }
 
+  @Test func shouldReadAHiddenFieldThatIsAskedFor() async throws {
+    let tasks = try await TaskDatabase.make()
+    try await tasks.add("One", [tasks.points: .number(3)])
+    let context = tasks.desk.databaseContext()
+    let points = FieldKey.property(tasks.points)
+    var view = ViewRecord.fallback(of: tasks.id)
+    view.columns = [ViewColumn(.title), ViewColumn(points, visible: false)]
+    let shown = view
+    for more in [Set<FieldKey>(), [points, .property(.new())]] {
+      let row = try await tasks.desk.workspace.read { try DatabaseSnapshot.load(tasks.id, as: shown, more: more, context: context, in: $0) }?.rows.first
+      #expect(row?.holds(points) == !more.isEmpty && row?[points] == (more.isEmpty ? .empty : .number(3)))
+    }
+  }
+
   @Test func shouldShowOnlyTheFirstRowsWhereThereIsLittleRoom() async throws {
     let tasks = try await TaskDatabase.make()
     for number in 1...5 { try await tasks.add("Task \(number)", [tasks.points: .number(Decimal(number))]) }

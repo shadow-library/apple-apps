@@ -55,7 +55,7 @@ final class TemplatePickerModel {
     self.chosen = chosen
     self.services = services
     self.window = window
-    place = if case .newPage(let container) = target { container } else { .workspace }
+    place = target.container ?? .workspace
     context = TemplateContext(at: services.workspace.moment(), language: .device)
     recent = RecentTemplates.load(from: services.defaults)
   }
@@ -63,9 +63,9 @@ final class TemplatePickerModel {
   private var workspace: FolioWorkspace { services.workspace }
   private var runner: TemplateRunner { TemplateRunner(workspace, language: context.language) }
 
-  var makesPage: Bool { if case .newPage = target { true } else { false } }
+  var makesPage: Bool { target.container != nil }
   /// A row stays in the database it was asked for.
-  var canChoosePlace: Bool { if case .newPage(let container) = target { !container.isDatabase } else { false } }
+  var canChoosePlace: Bool { target.container?.isDatabase == false }
 
   var sections: [TemplateEntrySection] {
     let library = library.state.value ?? Library()
@@ -110,7 +110,7 @@ final class TemplatePickerModel {
   }
 
   func observe() async {
-    let database: PageID? = if case .newPage(.database(let id)) = target { id } else { nil }
+    let database: PageID? = if case .database(let id) = target.container { id } else { nil }
     await library.run {
       workspace.observe([.template, .page]) { reads in
         var library = Library(own: try TemplateList.load(in: reads).templates.compactMap(TemplateEntry.init))
@@ -172,7 +172,7 @@ final class TemplatePickerModel {
 
   nonisolated private static func destination(of target: TemplateTarget, _ place: PageContainer, _ reads: IndexReads) throws -> Destination {
     switch target {
-    case .newPage:
+    case .newPage, .newRow:
       let title = try place.parent.flatMap { try reads.page($0)?.title }
       return Destination(name: title.map(TemplateWords.pageTitle), parentTitle: title ?? "")
     case .blocks(let id, _):
@@ -208,7 +208,7 @@ final class TemplatePickerModel {
     defer { isWorking = false }
     do {
       switch target {
-      case .newPage: try await makePage(chosen)
+      case .newPage, .newRow: try await makePage(chosen)
       case .blocks(let page, let block): try await insert(chosen, into: page, after: block)
       }
       return true
@@ -226,7 +226,12 @@ final class TemplatePickerModel {
       window.navigator.push(made.map { .page($0) } ?? .template(template))
       return
     }
-    let page = try await runner.create(template, answers: answers, in: place)
+    let page =
+      if case .newRow(let database, let place) = target {
+        try await place.make(template, answers: answers, in: database, runner, DatabaseWrites(workspace))
+      } else {
+        try await runner.create(template, answers: answers, in: place)
+      }
     window.navigator.push(.page(page))
   }
 

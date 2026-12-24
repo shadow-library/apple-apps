@@ -430,7 +430,7 @@ private struct TimelineKeyboard: ViewModifier {
       return .handled
     }
     guard LayoutActions.canChangeDates(snapshot) else { return .handled }
-    let rows = LayoutActions(model).affected(by: cursor.row, snapshot).compactMap { data.dates[$0] }
+    let rows = LayoutActions(model).affected(by: cursor.row, snapshot)
     let nudge: DateNudge =
       if modifiers.contains(.option) { isLater ? .endLater : .endEarlier } else if modifiers.contains(.shift) { isLater ? .weekLater : .weekEarlier } else {
         isLater ? .dayLater : .dayEarlier

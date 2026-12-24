@@ -56,7 +56,7 @@ struct PanelNameField: View {
   let identifier: String
   var allowsEmpty = false
   let rename: (String) -> Void
-  @State private var typed: String
+  @State private var draft: EditDraft<String>
   /// What was asked for last, so that a name that is refused is asked for once and not again with every way out of the field.
   @State private var asked: String?
   @FocusState private var isFocused: Bool
@@ -67,11 +67,11 @@ struct PanelNameField: View {
     self.identifier = identifier
     self.allowsEmpty = allowsEmpty
     self.rename = rename
-    _typed = State(initialValue: name)
+    _draft = State(initialValue: EditDraft(name))
   }
 
   var body: some View {
-    TextField(text: $typed, prompt: title) { title }
+    TextField(text: $draft.value, prompt: title) { title }
       .textFieldStyle(.plain)
       .focused($isFocused)
       .submitLabel(.done)
@@ -79,14 +79,14 @@ struct PanelNameField: View {
       .onChange(of: isFocused) { if !isFocused { save() } }
       .onChange(of: name) {
         asked = nil
-        if !isFocused { typed = name }
+        if isFocused { draft.follow(name) } else { draft = EditDraft(name) }
       }
       .task(id: isFocused) {
         guard !isFocused, asked != nil else { return }
         try? await Task.sleep(for: .seconds(1))
         guard !Task.isCancelled, asked != nil else { return }
         asked = nil
-        typed = name
+        draft = EditDraft(name)
       }
       .onDisappear(perform: save)
       .accessibilityLabel(title)
@@ -94,13 +94,14 @@ struct PanelNameField: View {
   }
 
   private func save() {
-    let new = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard new != name, allowsEmpty || !new.isEmpty else {
-      typed = name
+    let new = draft.value.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard draft.isChanged, new != name, allowsEmpty || !new.isEmpty else {
+      draft = EditDraft(name)
       return
     }
     guard new != asked else { return }
     asked = new
+    draft.value = new
     rename(new)
   }
 }

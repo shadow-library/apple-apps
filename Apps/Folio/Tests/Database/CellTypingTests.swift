@@ -39,6 +39,18 @@ struct CellTypingTests {
     #expect(CellTyping.fits("soon", as: .words, locale: english))
   }
 
+  @Test("should refuse what is no address, email address or phone number")
+  func shouldRefuseWhatIsNoAddress() {
+    let kinds: [(CellEditorKind.TextInput, fits: [String], not: [String])] = [
+      (.url, ["example.com", "mailto:ann@example.com", ""], ["my site", "example"]), (.email, ["ann@example.com", " "], ["ann", "ann @example.com"]),
+      (.phone, ["+1 555 0100", "tel:555"], ["later"]),
+    ]
+    for (input, fitting, refused) in kinds {
+      for text in fitting { #expect(CellTyping.fits(text, as: input, locale: english), "\(text)") }
+      for text in refused { #expect(!CellTyping.fits(text, as: input, locale: english), "\(text)") }
+    }
+  }
+
   @Test("should keep the styles of the words that stayed")
   func shouldKeepStyles() {
     let old = RichText("Call ") + RichText("Ann", InlineStyle(marks: .bold)) + RichText(" today")

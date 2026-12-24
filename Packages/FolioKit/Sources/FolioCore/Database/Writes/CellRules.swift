@@ -35,9 +35,9 @@ enum CellRules {
       } else {
         result = .checkbox(CellConversion.value(of: value, as: .checkbox, options: options) == .flag(true))
       }
-    case .url: result = address(CellConversion.value(of: value, as: .url, options: options).text).map { .url($0) }
-    case .email: result = email(CellConversion.value(of: value, as: .email, options: options).text).map { .email($0) }
-    case .phone: result = phone(CellConversion.value(of: value, as: .phone, options: options).text).map { .phone($0) }
+    case .url: result = CellConversion.value(of: value, as: .url, options: options).text.flatMap(CellConversion.address).map { .url($0) }
+    case .email: result = CellConversion.value(of: value, as: .email, options: options).text.flatMap(CellConversion.email).map { .email($0) }
+    case .phone: result = CellConversion.value(of: value, as: .phone, options: options).text.flatMap(CellConversion.phone).map { .phone($0) }
     case .files: if case .files = value { result = value } else { result = nil }
     case .relation:
       guard case .relation(let pages) = value else { throw .invalidValue(property) }
@@ -65,26 +65,6 @@ enum CellRules {
       return ids
     case nil: return []
     }
-  }
-
-  /// An address typed without a scheme gets one, as a browser gives it.
-  private static func address(_ text: String?) -> String? {
-    guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty, !text.contains(where: \.isWhitespace) else { return nil }
-    let hasPort = text.wholeMatch(of: /(localhost|[^\/:]+\.[^\/:]+):\d+([\/?#].*)?/) != nil
-    if !hasPort, text.wholeMatch(of: /[A-Za-z][A-Za-z0-9+.\-]*:.+/) != nil { return text }
-    return text.contains(".") || text.hasPrefix("localhost") ? "https://" + text : nil
-  }
-
-  private static func email(_ text: String?) -> String? {
-    guard var text = text?.trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
-    if text.lowercased().hasPrefix("mailto:") { text = String(text.dropFirst("mailto:".count)) }
-    return text.wholeMatch(of: /[^\s@]+@[^\s@]+/) == nil ? nil : text
-  }
-
-  private static func phone(_ text: String?) -> String? {
-    guard var text = text?.trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
-    if text.lowercased().hasPrefix("tel:") { text = String(text.dropFirst("tel:".count)) }
-    return text.contains(where: \.isNumber) && !text.contains(where: \.isNewline) ? text : nil
   }
 }
 
