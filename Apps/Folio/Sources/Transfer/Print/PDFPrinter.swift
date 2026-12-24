@@ -47,6 +47,7 @@ enum PDFPrinter {
       return controller.present(animated: true, completionHandler: ended)
     #else
       let info = NSPrintInfo.shared.copy() as? NSPrintInfo ?? NSPrintInfo()
+      info.orientation = isLandscape ? .landscape : .portrait
       guard let document = PDFDocument(url: url), let operation = document.printOperation(for: info, scalingMode: .pageScaleDownToFit, autoRotate: true) else { return false }
       operation.jobTitle = title
       operation.showsPrintPanel = true

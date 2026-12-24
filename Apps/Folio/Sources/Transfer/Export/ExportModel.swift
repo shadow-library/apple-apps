@@ -59,6 +59,10 @@ final class ExportModel {
   var canExport: Bool { isReady && work == nil }
   /// Whether an attachment that is not here can be asked for.
   var canFetch: Bool { source() != nil }
+  var hasContents: Bool {
+    get { choices.hasContents ?? overview.map { $0.counts.pages + $0.counts.databases > 1 } ?? false }
+    set { choices.hasContents = newValue }
+  }
   var question: Question { Question(scope: subject.map { choices.scope(of: $0) }, attempt: attempt) }
 
   private var isReady: Bool {
@@ -146,6 +150,8 @@ final class ExportModel {
   }
 
   private func make(of subject: ExportSubject) async -> Phase {
+    var choices = choices
+    choices.hasContents = hasContents
     do {
       await UnsavedWork.shared.flushAll(within: .seconds(10))
       try Task.checkCancellation()

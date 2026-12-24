@@ -95,7 +95,7 @@ nonisolated struct PrintComposer {
   func blocks(_ blocks: [PrintBlock], in room: Room, _ type: PrintType) -> StackPiece {
     var stack = StackPiece()
     var last: PrintBlock?
-    for block in blocks {
+    for block in blocks where !Task.isCancelled {
       let isRight = isRightToLeft(words(of: block))
       let room = room.inset(CGFloat(block.indent) * type.size * 1.8, atRight: isRight)
       var piece = self.piece(block, in: room, type, isRight: isRight)
@@ -122,7 +122,7 @@ nonisolated struct PrintComposer {
     case .callout(let words, let icon, let color, let inside): return callout(words, icon, color, inside, in: room, type, isRight: isRight)
     case .code(let code, let language, let caption): return self.code(code, language, caption, in: room, type)
     case .divider: return rule
-    case .picture(let file, let width, let caption, let link): return picture(file, width, caption, link, in: room, type)
+    case .picture(let file, let width, let alignment, let caption, let link): return picture(file, width, alignment, caption, link, in: room, type)
     case .file(let file, let caption): return self.file(file, caption, in: room, type)
     case .bookmark(let url, let title, let summary, let caption): return bookmark(url, title, summary, caption, in: room, type)
     case .pageLink(let title, let icon, let link):
@@ -199,7 +199,9 @@ nonisolated struct PrintComposer {
     return captioned(FramedPiece(grounds: [ground], padding: padding, piece: stack), caption, in: room, type)
   }
 
-  private func picture(_ file: FileReference, _ width: Int?, _ caption: PrintText, _ link: PrintLink?, in room: Room, _ type: PrintType) -> any PrintPiece {
+  private func picture(
+    _ file: FileReference, _ width: Int?, _ alignment: BlockAlignment, _ caption: PrintText, _ link: PrintLink?, in room: Room, _ type: PrintType
+  ) -> any PrintPiece {
     guard let pixels = pictures[file.blob], pixels.width > 0, pixels.height > 0 else {
       return captioned(card(symbol: "photo", name: file.name, detail: nil, link: link, in: room, type), caption, in: room, type)
     }
@@ -207,7 +209,14 @@ nonisolated struct PrintComposer {
     let wished = width.map { room.width * CGFloat($0) / 1000 } ?? min(room.width, pixels.width / 2)
     let scale = min(wished / pixels.width, size.height * 0.78 / pixels.height)
     let frame = CGRect(x: 0, y: 0, width: pixels.width * scale, height: pixels.height * scale)
-    let placed = frame.offsetBy(dx: isMirrored ? room.x + room.width - frame.width : room.x, dy: 0)
+    let spare = room.width - frame.width
+    let shift =
+      switch alignment {
+      case .leading: isMirrored ? spare : 0
+      case .center: spare / 2
+      case .trailing: isMirrored ? 0 : spare
+      }
+    let placed = frame.offsetBy(dx: room.x + shift, dy: 0)
     var marks = [SheetMark(.picture(file.blob, name: caption.isEmpty ? file.name : caption.plain, offset: nil, radius: 4), placed)]
     if let link { marks.append(SheetMark(.link(link), placed)) }
     return captioned(SolidPiece(marks: marks, height: frame.height), caption, in: room, type)

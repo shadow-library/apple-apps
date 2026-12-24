@@ -39,7 +39,9 @@ nonisolated protocol FinishedFileType: Sendable {
 }
 
 nonisolated enum FinishedFileTypes {
-  enum Markdown: FinishedFileType { static var contentType: UTType { UTType("net.daringfireball.markdown") ?? .plainText } }
+  enum Markdown: FinishedFileType {
+    static var contentType: UTType { UTType("net.daringfireball.markdown") ?? UTType(filenameExtension: "md", conformingTo: .plainText) ?? .plainText }
+  }
   enum HTML: FinishedFileType { static var contentType: UTType { .html } }
   enum CSV: FinishedFileType { static var contentType: UTType { .commaSeparatedText } }
   enum PDF: FinishedFileType { static var contentType: UTType { .pdf } }

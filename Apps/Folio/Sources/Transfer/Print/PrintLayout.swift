@@ -32,8 +32,9 @@ nonisolated enum PrintLayout {
       add(composer.contents(title: document.title, entries: entries(of: document)), title: nil, to: &made, composer)
     }
     for (index, page) in document.pages.enumerated() {
+      let stack = composer.page(page)
       guard !Task.isCancelled else { throw CancellationError() }
-      add(composer.page(page), title: page.title, to: &made, composer)
+      add(stack, title: page.title, to: &made, composer)
       progress(Double(index + 1) / Double(document.pages.count))
     }
     return made

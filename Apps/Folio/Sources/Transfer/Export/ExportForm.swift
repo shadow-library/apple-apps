@@ -96,7 +96,7 @@ private struct ExportOptionsSection: View {
         subpages
         attachments(Text("Include pictures", tableName: "Transfer"))
         properties
-        Toggle(isOn: $model.choices.hasContents) { Text("Include a table of contents", tableName: "Transfer") }.accessibilityIdentifier(TransferAccessibilityID.exportContents)
+        Toggle(isOn: $model.hasContents) { Text("Include a table of contents", tableName: "Transfer") }.accessibilityIdentifier(TransferAccessibilityID.exportContents)
         if let rows = model.overview?.counts.rows, rows > ExportOptions().rowLimit {
           Toggle(isOn: $model.choices.hasEveryRow) {
             Text("Every row of long databases", tableName: "Transfer")
@@ -130,9 +130,11 @@ private struct ExportOptionsSection: View {
 
   @ViewBuilder
   private var subpages: some View {
-    if model.subject?.subpages == .asked {
-      Toggle(isOn: $model.choices.includesSubpages) { Text("Include the pages inside", tableName: "Transfer") }
-        .accessibilityIdentifier(TransferAccessibilityID.exportSubpages)
+    if let subject = model.subject, subject.subpages == .asked {
+      Toggle(isOn: $model.choices.includesSubpages) {
+        subject.pages.count == 1 ? Text("Include the pages inside it", tableName: "Transfer") : Text("Include the pages inside them", tableName: "Transfer")
+      }
+      .accessibilityIdentifier(TransferAccessibilityID.exportSubpages)
     }
   }
 
