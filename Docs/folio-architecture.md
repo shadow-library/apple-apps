@@ -38,7 +38,7 @@ Attachments are blobs of the same store (`FileReference`). A blob stays only whi
 - One user action is one `FolioWorkspace.write`. Inside a write the index shows what it held when the write began, not the body's own changes.
 - Ranks (`Rank`, `RankPlan`) order every list. Only a moved item gets a new rank, unless neighbours share one.
 - A record can arrive before the change that created it, or name something that is gone. Reads are total: they repair a loop or a missing parent the same way on every device and write nothing.
-- Trash is `trashed` on the page itself; what is inside follows. Only deleting forever purges, and a purged id can never be used again.
+- Trash is `trashed` on the page itself; what is inside follows. Only deleting forever purges, and a purged id can never be used again. A purge says what its device had seen (`purge(_:statingSeen:)`), so that work it knew nothing of is not lost with the page (see [Editing and conflicts](#editing-and-conflicts)).
 - What the trash held for its days is deleted for good only by a device that has just taken in everything its storage holds, and only by a time it can trust. Without one, the device's own clock has to have said the same the day before (`ExpiryClock`, `TrashExpiry`).
 - What several devices make alike without knowing of each other (the starter pages, the page of a recurring template, a recovered page) is written with a clock older than any edit (`WriteStamp`), so nobody's work loses to it. An exact restore keeps the time its backup was made for the same reason.
 - Computed values (rollups, formulas, the far side of a two-way relation, backlinks) are worked out when read and never stored.
@@ -104,6 +104,7 @@ Tables named `fo_local_*` belong to this device: they never sync, are created by
 | `fo_local_import` | The outermost pages of an import that is still being written, which stand in the trash until it is done | when it ends, or by the upkeep after the process ended first (`Importer.cleanUp`) |
 | `fo_local_upkeep` | When each upkeep step last ran | never; one row for each step |
 | `fo_local_lost_text` | Texts a sync replaced or removed that `ConflictKeeper` has not settled yet | once each is settled |
+| `fo_local_lost_record` | What another device deleted for good without having seen all that was done to it, until `PageRecovery` has made it anew, and pieces of a page whose own deletion is still to come | once the page is made anew, or found to have gone knowingly |
 
 ## Editing and conflicts
 
@@ -121,7 +122,9 @@ A block's removal says which texts the owner saw go: `removed` holds `{"seen": <
 
 The other attributes are last writer wins, as is everything that is not words: a color, an icon, the width of a picture or a column, the language of code, a table's columns and headers, the condition of a section. Two devices that change such a setting of one block at once keep the later one's attributes, and the earlier one's setting is gone without a notice, whether they changed the same setting or two different ones. So are a page's title, icon and cover and a row's values, each of which is a field or a record of its own and only competes with itself. No words of a block are lost silently.
 
-When another device deleted a page for good while this one had restored it or still held edits of it that were not sent, `PageRecovery` puts what this device has of its text into a new page. What was sent before went with the page.
+When a page is deleted for good, that takes away only what the deleting device had seen. `LostPages` compares, inside the sync, what each deletion says was seen with what is here. A page that somebody had edited, restored or moved out of the trash meanwhile is noted in `fo_local_lost_record`, and `PageRecovery` makes it anew with everything on it: its blocks, cells and database, its conflicts and its versions. The new ids derive from the old ones and are written with a clock older than any edit, so every device that notices makes the same page. It comes back in the trash where the owner had thrown it away after the edit, on the device that made it. Pages that were inside it go where it went. A long page is deleted in several writes, so an editor can save into one whose blocks are half gone: such a block goes on under an id derived from its spent one (`BlockWrites.renewed`), and comes back as that one alone. Words an open editor had not saved when the deletion came go into the same page (`EditorSaver.rescue`), and the window goes on with it (`IndexReads.successor(of:)`). Links from other pages still name the old page.
+
+This needs a device that held the edit when the deletion arrived. An edit whose device never syncs again is known to the others only as a change to something that is gone, which `WorkspaceHealth` counts.
 
 ## Content bundles
 

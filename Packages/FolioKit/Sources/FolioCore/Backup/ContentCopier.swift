@@ -203,9 +203,10 @@ struct ContentCopier {
     }
   }
 
-  /// Runs to its end even when the copy was cancelled. What cannot be taken back stays in the trash.
+  /// Runs to its end even when the copy was cancelled. What cannot be taken back stays in the trash. Pages go after what is on them, as `LostPages` expects.
   private static func takeBack(_ written: [EntityRef], from workspace: FolioWorkspace) async {
-    let refs = Array(Set(written))
+    let holders = Set([FolioKind.page, .template].map(\.entityKind))
+    let refs = Set(written).filter { !holders.contains($0.kind) } + Set(written).filter { holders.contains($0.kind) }
     let work = Task {
       for start in stride(from: 0, to: refs.count, by: 2_000) {
         try await workspace.write { _, transaction in for ref in refs[start..<min(start + 2_000, refs.count)] { try PageRecord.purge(ref, in: &transaction) } }

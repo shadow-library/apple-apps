@@ -17,10 +17,10 @@ public struct PageSnapshot: Equatable, Sendable {
   public let layout: PageLayout
   /// Sorted, since a page's tags have no order of their own.
   public let tags: [TagID]
-  public let blocks: BlockTree
+  public private(set) var blocks: BlockTree
   /// Nil when the page was no database's row.
-  public let cells: [PropertyID: CellValue]?
-  public let database: DatabaseContent?
+  public private(set) var cells: [PropertyID: CellValue]?
+  public private(set) var database: DatabaseContent?
   /// How many blocks were kept in a form this build cannot read; always 0 for a page that was read from the workspace.
   public let skippedBlocks: Int
 
@@ -89,6 +89,15 @@ public struct PageSnapshot: Equatable, Sendable {
     page.keptIcon = keptIcon
     page.keptCover = keptCover
     return PageContent(page, blocks: blocks, tags: tags, cells: cells ?? [:], database: database)
+  }
+
+  func renamed(_ ids: BundleIDs) -> PageSnapshot {
+    guard !ids.isEmpty else { return self }
+    var copy = self
+    copy.blocks = blocks.renamedInPlace(ids)
+    copy.cells = cells?.renamed(ids)
+    copy.database = database?.renamed(ids)
+    return copy
   }
 
   /// A block shown away from where its rank says, because its parent was gone, gets the rank of where it was shown, so that the ranks alone give the order.

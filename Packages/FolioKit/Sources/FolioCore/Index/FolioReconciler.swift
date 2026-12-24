@@ -37,15 +37,24 @@ public struct FolioReconciler: StoreReconciler {
   }
 
   public func reconcile(_ touched: [EntityRef], origin: ChangeOrigin, in database: Database) throws {
+    try reconcile(touched, origin: origin, purges: [:], in: database)
+  }
+
+  public func reconcile(_ touched: [EntityRef], purges: [EntityRef: RemotePurge], in database: Database) throws {
+    try reconcile(touched, origin: .remote, purges: purges, in: database)
+    try LostPages.note(purges, in: ReadTransaction(database: database, registry: registry))
+  }
+
+  private func reconcile(_ touched: [EntityRef], origin: ChangeOrigin, purges: [EntityRef: RemotePurge], in database: Database) throws {
     if try layOut(in: database) { return try project(in: database) }
     let transaction = ReadTransaction(database: database, registry: registry)
-    if origin == .remote { try LostPageTable.note(touched, in: transaction) }
     for ref in touched {
       guard let kind = FolioKind(ref.kind) else { continue }
       let state = try transaction.state(of: ref)
       let before = origin == .remote && kind == .block ? try IndexReads(transaction).record(BlockRecord.self, ref) : nil
       try index(ref, of: kind, state, in: database)
-      if origin == .remote, kind == .block { try LostTextTable.note(before, replacedBy: state, of: ref, in: transaction) }
+      // What replaced a text can have been deleted right after, in the same batch.
+      if origin == .remote, kind == .block { try LostTextTable.note(before, replacedBy: purges[ref]?.before ?? state, of: ref, in: transaction) }
     }
   }
 

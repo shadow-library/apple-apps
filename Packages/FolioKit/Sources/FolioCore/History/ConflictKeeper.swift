@@ -17,8 +17,8 @@ public struct ConflictKeeper: Sendable {
   /// Follows the store and keeps what each sync lost, until its task is cancelled or the store fails. Run one for each open workspace.
   public func follow() async throws(FolioError) {
     // The noted ids rather than how many there are: one that leaves as another comes would not change the number.
-    let changes = workspace.store.observeReads(writingTo: [LostTextTable.name, LostPageTable.name]) { transaction in
-      try LostTextTable.ids(in: transaction.database) + PageRecovery.noted(in: transaction.database).map(\.key)
+    let changes = workspace.store.observeReads(writingTo: [LostTextTable.name, LostRecordTable.name]) { transaction in
+      try LostTextTable.ids(in: transaction.database) + LostRecordTable.pending(in: transaction.database)
     }
     do {
       for try await noted in changes where !noted.isEmpty { try await keep() }
@@ -72,7 +72,7 @@ public struct ConflictKeeper: Sendable {
     guard case .absent = try ConflictRecord.read(id, in: transaction) else { return .done }
     let state = try state(of: note.block, in: transaction)
     let reading = BlockRecord.reading(state, of: note.block.ref)
-    if case .purged = reading { return .done }
+    if case .purged = reading { return try settleRecovered(note, at: moment, in: &transaction) }
     if var block = reading.live {
       let current = block.versionedText(at: lost.place)
       if current.version.covers(lost.version) || current.text == lost.text { return .done }
@@ -93,6 +93,16 @@ public struct ConflictKeeper: Sendable {
       try ConflictRecord(id: id, page: page, block: note.block, place: lost.place, text: lost.text, keptAt: moment.millis).create(in: &transaction)
       return .kept
     }
+  }
+
+  /// The block can have been deleted for good after its text was lost, and have been made anew.
+  private static func settleRecovered(_ note: LostTextTable.Note, at moment: EditMoment, in transaction: inout WriteTransaction) throws(FolioError) -> Outcome {
+    guard let new = try PageRecovery.reborn(note.block.ref, in: transaction) else { return .done }
+    let block = BlockID(new)
+    guard case .readable = try BlockRecord.read(block, in: transaction) else { return .done }
+    let page = try PageRecovery.reborn(note.page.ref, in: transaction).map { PageID($0) } ?? note.page
+    let moved = LostTextTable.Note(id: LostTextTable.id(of: block, note.lost).text, block: block, page: page, lost: note.lost)
+    return try settle(moved, at: moment, in: &transaction)
   }
 
   private static func state(of block: BlockID, in transaction: borrowing WriteTransaction) throws(FolioError) -> EntityState? {

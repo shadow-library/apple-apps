@@ -37,6 +37,7 @@ let package = Package(
         .product(name: "ShadowCore", package: "ShadowKit"),
         .product(name: "ShadowStore", package: "ShadowKit"),
         .product(name: "ShadowSync", package: "ShadowKit"),
+        .product(name: "ShadowSyncRuntime", package: "ShadowKit"),
         .product(name: "GRDB", package: "GRDB.swift"),
         .product(name: "ShadowTestSupport", package: "ShadowKit"),
       ],
