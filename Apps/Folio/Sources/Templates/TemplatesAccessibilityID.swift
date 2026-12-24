@@ -48,6 +48,7 @@ nonisolated enum TemplatesAccessibilityID {
   static let pickerTryAgain = "folio.templates.picker.try-again"
   static let pickerListTryAgain = "folio.templates.picker.list-try-again"
   static let pickerRepeats = "folio.templates.picker.repeats"
+  static let pickerInsertAs = "folio.templates.picker.insert-as"
   static let pickerCopy = "folio.templates.picker.copy"
   static let pickerSynced = "folio.templates.picker.synced"
   static let pickerTitle = "folio.templates.picker.title"
@@ -55,6 +56,7 @@ nonisolated enum TemplatesAccessibilityID {
   static let placeCancel = "folio.templates.place.cancel"
   static let placeChoose = "folio.templates.place.choose"
 
+  static let editorMode = "folio.templates.editor.mode"
   static let editorContent = "folio.templates.editor.content"
   static let editorSetup = "folio.templates.editor.setup"
   static let editorPreview = "folio.templates.editor.preview"
@@ -154,9 +156,9 @@ nonisolated enum TemplatesAccessibilityID {
     cardDuplicate, cardEarlier, cardLater, cardDelete, galleryClose, galleryConfirm, galleryRepeats, repeatingAdd, repeatingCancel, deletedDone, deletedEmpty, deletedFailed,
     deletedFailure,
     deletedTryAgain, deletedConfirm, deletedCancel, pickerCancel, pickerCreate, pickerDiscard, pickerKeepEditing, pickerSearch, pickerBack, pickerNoResults,
-    pickerNothingChosen, pickerFailed, pickerFailure, pickerTryAgain, pickerListTryAgain, pickerRepeats, pickerCopy, pickerSynced, pickerTitle, pickerPlace, placeCancel,
-    placeChoose,
-    editorContent, editorSetup, editorPreview, editorPanel, editorMore, editorUse, editorDuplicate, editorDelete, editorDeleteConfirm, editorDeleteCancel, editorFailed,
+    pickerNothingChosen, pickerFailed, pickerFailure, pickerTryAgain, pickerListTryAgain, pickerRepeats, pickerInsertAs, pickerCopy, pickerSynced, pickerTitle, pickerPlace,
+    placeCancel, placeChoose,
+    editorMode, editorContent, editorSetup, editorPreview, editorPanel, editorMore, editorUse, editorDuplicate, editorDelete, editorDeleteConfirm, editorDeleteCancel, editorFailed,
     editorTryAgain, editorWaiting, editorGone, editorRestore, editorAllTemplates, setupIcon, setupName, setupSummary, setupDatabase, setupUsual, setupAddQuestion, questionEdit,
     questionCopy, questionUp, questionDown, questionDelete, setupAddSection, repeatFrequency, repeatInterval, repeatStart, repeatHasEnd, repeatEnd, repeatPaused, repeatPlace,
     repeatProblem, repeatNext, repeatLast, repeatMake, questionLabel, questionType, questionHelp, questionRequired, questionDefault, defaultMenu, questionDefaultFlag, questionKey,

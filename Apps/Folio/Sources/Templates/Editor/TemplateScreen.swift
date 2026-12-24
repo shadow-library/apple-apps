@@ -95,6 +95,7 @@ private struct TemplateEditor: View {
     }
     .pickerStyle(.segmented)
     .labelsHidden()
+    .accessibilityIdentifier(TemplatesAccessibilityID.editorMode)
     .frame(maxWidth: 420)
     .padding(.horizontal, Spacing.space4)
     .padding(.vertical, Spacing.space2)

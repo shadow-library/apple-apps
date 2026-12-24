@@ -1,0 +1,115 @@
+import ShadowUITesting
+import XCTest
+
+nonisolated final class FolioMenuFlows: XCTestCase {
+  @MainActor
+  func testShouldDoWhatTheMenusSay() throws {
+    let saturday = Seeded.block("trip-plan", "day-2")
+    try Flow(
+      id: "folio.mac.menus", title: "The Mac's menus act on the page in front, and are disabled without one", app: FolioFlows.app, tags: ["menus"],
+      launch: FolioFlows.workspace, devices: [.mac], audit: .skip, coverageExemptions: .folio,
+      steps: [
+        Step("Read the menus at home", expected: "What needs a page or a caret is disabled.", audit: .skip) { context in
+          try context.waitForLaunch()
+          context.app.activate()
+          for (menu, titles) in Self.needsPage {
+            for title in titles { XCTAssertEqual(context.isMenuItemEnabled(title, in: menu), false, "\(menu) > \(title) is disabled without a page") }
+          }
+          for (menu, titles) in Self.always { for title in titles { XCTAssertEqual(context.isMenuItemEnabled(title, in: menu), true, "\(menu) > \(title) is enabled") } }
+        },
+        Step("Walk Go by keyboard", expected: "Command-1 to Command-4 open its places in order, and Back goes one back.", audit: .skip) { context in
+          for (index, screen) in [FolioScreen.home, .search, .templates, .trash].enumerated() {
+            context.pressKey("\(index + 1)")
+            try context.requirePresent(context.anchor(of: screen), because: "Command-\(index + 1) opens \(screen.rawValue)")
+          }
+          context.pressKey("1")
+          try context.waitFor(context.anchor(of: .home))
+        },
+        Step("Choose New Page", expected: "The sheet opens with the caret in the title, and Return makes the page.", audit: .skip) { context in
+          context.chooseMenuItem("New Page", in: "File")
+          try context.waitFor(LibraryAccessibilityID.newTitle)
+          try context.type("Boiler" + FlowContext.returnKey, into: LibraryAccessibilityID.newTitle)
+          try context.requireValue(PageAccessibilityID.title, "Boiler", because: "File > New Page makes a page")
+        },
+        Step("Read the menus on a page", expected: "The page can be exported, searched and opened in a window of its own.", audit: .skip) { context in
+          for (menu, titles) in Self.needsPage where menu != "Format" {
+            for title in titles { XCTAssertEqual(context.isMenuItemEnabled(title, in: menu), true, "\(menu) > \(title) is enabled on a page") }
+          }
+        },
+        Step("Use the Format menu", expected: "Duplicate copies the line with the caret, and Turn Into makes a to-do of it.", audit: .skip) { context in
+          try context.openPage(Seeded.page("trip-plan"), titled: "Trip Plan")
+          try context.reveal(FolioRow.text(saturday))
+          context.placeCaret(atEndOf: context.element(FolioRow.text(saturday)))
+          try context.waitUntil("the Format menu to be enabled with the caret in a line") { context.isMenuItemEnabled("Duplicate", in: "Format") == true }
+          XCTAssertEqual(context.isMenuItemEnabled("Check or Uncheck", in: "Format"), false, "a paragraph has nothing to check")
+          context.chooseMenuItem("Duplicate", in: "Format")
+          try context.waitUntil("the line twice") { context.pageTexts.count(where: { context.words(of: $0) == "Saturday: walk to the old mill" }) == 2 }
+          try context.requireAbsent(BlocksAccessibilityID.part(.check, saturday), because: "it is a paragraph")
+          context.placeCaret(atEndOf: context.element(FolioRow.text(saturday)))
+          context.pressKey("4", [.command, .option])
+          try context.requirePresent(BlocksAccessibilityID.part(.check, saturday), because: "Option-Command-4 makes a to-do of the line")
+        },
+        Step("Find in the page", expected: "Command-F opens the find bar.", audit: .skip) { context in
+          context.pressKey("f")
+          try context.requirePresent(PageAccessibilityID.findField, because: "Command-F looks for words in the page")
+          try context.tap(PageAccessibilityID.findClose)
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
+  func testShouldOpenMoreWindows() throws {
+    try Flow(
+      id: "folio.mac.windows", title: "A second window, and a page in a window of its own", app: FolioFlows.app, tags: ["menus"], launch: FolioFlows.workspace,
+      devices: [.mac], audit: .skip, coverageExemptions: .folio,
+      steps: [
+        Step("Open a page in a window of its own", expected: "The window has the page and no sidebar.", audit: .skip) { context in
+          try context.waitForLaunch()
+          context.app.activate()
+          try context.openPage(Seeded.page("shopping-list"), titled: "Shopping List")
+          let before = context.app.windows.count
+          context.chooseMenuItem("Open Page in New Window", in: "File")
+          try context.waitUntil("a window more") { context.app.windows.count == before + 1 }
+        } assertions: { context in
+          let isPageAlone = { (window: XCUIElement) in
+            let title = window.descendants(matching: .any).matching(identifier: PageAccessibilityID.title).firstMatch
+            let sidebar = window.descendants(matching: .any).matching(identifier: LibraryAccessibilityID.sidebarPlace("home")).firstMatch
+            return context.words(of: title) == "Shopping List" && !sidebar.exists
+          }
+          try context.waitUntil("a window with the page and no sidebar") { context.app.windows.allElementsBoundByIndex.contains(where: isPageAlone) }
+        },
+        Step("Open another window of the workspace", expected: "Shift-Command-N opens it.", audit: .skip) { context in
+          let before = context.app.windows.count
+          context.pressKey("n", [.command, .shift])
+          try context.waitUntil("another window") { context.app.windows.count == before + 1 }
+        },
+      ]
+    ).run(in: self)
+  }
+
+  private static let needsPage: [(String, [String])] = [
+    ("File", ["Open Page in New Window", "Export Page…"]), ("Edit", ["Find in Page…", "Find Next", "Find Previous"]), ("Format", ["Bold", "Indent", "Duplicate"]),
+  ]
+  private static let always: [(String, [String])] = [
+    ("File", ["New Page", "New from Template…", "New Window", "Open Quickly…", "Import…", "Export Workspace…"]), ("Edit", ["Search Workspace"]),
+    ("Go", ["Home", "Search", "Templates", "Trash"]),
+  ]
+}
+
+extension FlowContext {
+  /// Nil when the menu has no such item.
+  fileprivate func isMenuItemEnabled(_ title: String, in menu: String) -> Bool? {
+    let item = app.menuBars.menuBarItems[menu]
+    item.tapOrClick()
+    defer { app.typeKey(.escape, modifierFlags: []) }
+    let found = item.menus.menuItems[title].firstMatch
+    return found.waitForExistence(timeout: 5) ? found.isEnabled : nil
+  }
+
+  fileprivate func chooseMenuItem(_ title: String, in menu: String) {
+    let item = app.menuBars.menuBarItems[menu]
+    item.tapOrClick()
+    item.menus.menuItems[title].firstMatch.tapOrClick()
+  }
+}

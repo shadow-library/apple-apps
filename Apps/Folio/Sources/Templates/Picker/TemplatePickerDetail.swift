@@ -100,6 +100,7 @@ struct TemplatePickerDetail: View {
       }
       .pickerStyle(.segmented)
       .labelsHidden()
+      .accessibilityIdentifier(TemplatesAccessibilityID.pickerInsertAs)
       Group {
         if model.isSynced {
           Text("Shows the reusable block itself. A change to it shows everywhere it is used.", tableName: "Templates")
