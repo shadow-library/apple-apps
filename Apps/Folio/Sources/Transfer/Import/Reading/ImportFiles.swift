@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// The files that were chosen, open to the app for as long as this is kept. Copies the system or a drop made for the import alone are deleted with it.
 nonisolated final class ImportFiles: Sendable {
@@ -17,13 +18,45 @@ nonisolated final class ImportFiles: Sendable {
     for url in copies { try? FileManager.default.removeItem(at: url) }
   }
 
-  /// Coordinated reading is what brings a file from iCloud Drive to this device. One that stays away is named by whoever reads it next.
-  @concurrent
+  /// Coordinated reading is what brings a file from iCloud Drive to this device, which can take as long as any download. One that stays away is named by whoever
+  /// reads it next.
   func bringHere() async throws {
     for url in urls {
+      let arrival = Arrival()
+      await withTaskCancellationHandler {
+        await withCheckedContinuation { continuation in arrival.wait(for: url) { continuation.resume() } }
+      } onCancel: {
+        arrival.stop()
+      }
       try Task.checkCancellation()
-      var fault: NSError?
-      NSFileCoordinator().coordinate(readingItemAt: url, options: .withoutChanges, error: &fault) { _ in }
+    }
+  }
+
+  private final class Arrival: Sendable {
+    private struct State {
+      var coordinator: NSFileCoordinator?
+      var isStopped = false
+    }
+
+    private static let queue = OperationQueue()
+    private let state = Mutex(State())
+
+    func wait(for url: URL, _ done: @escaping @Sendable () -> Void) {
+      let isWaiting = state.withLock { state in
+        guard !state.isStopped else { return false }
+        let coordinator = NSFileCoordinator()
+        state.coordinator = coordinator
+        coordinator.coordinate(with: [.readingIntent(with: url, options: .withoutChanges)], queue: Self.queue) { _ in done() }
+        return true
+      }
+      if !isWaiting { done() }
+    }
+
+    func stop() {
+      state.withLock { state in
+        state.isStopped = true
+        state.coordinator?.cancel()
+      }
     }
   }
 
@@ -39,7 +72,7 @@ nonisolated final class ImportFiles: Sendable {
   }
 
   /// Deletes what a run that was killed left. A file the system has just handed over is on its way to a window.
-  static func clearLeftovers(now: Date = .now) {
+  static func clearLeftovers(dropped: URL = dropped, inbox: URL = inbox, now: Date = .now) {
     let files = FileManager.default
     try? files.removeItem(at: dropped)
     let waiting = (try? files.contentsOfDirectory(at: inbox, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []

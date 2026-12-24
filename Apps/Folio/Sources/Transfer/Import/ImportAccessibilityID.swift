@@ -36,6 +36,9 @@ nonisolated enum ImportAccessibilityID {
   static let doneOpen = "folio.import.done.open"
   static let doneClose = "folio.import.done.close"
   static let undo = "folio.import.done.undo"
+  /// On the toast after Open, which offers to take the import back once its pages have been seen.
+  static let toastTakeBack = "folio.import.done.toast-take-back"
+  /// On the toast after that, which brings the pages back.
   static let toastUndo = "folio.import.done.toast-undo"
 
   /// A line of the pages that are going to be imported, by its place among them.
@@ -44,6 +47,6 @@ nonisolated enum ImportAccessibilityID {
   static let fixed: [String] = [
     chooseCancel, chooseFiles, chooseFolder, progress, readCancel, importStop, failed, failedAgain, failedOthers, failedCancel, reviewCancel, reviewImport, reviewSummary,
     reviewOthers, reviewNothing, reviewNothingAdded, reviewSomeLeft, reviewFailure, place, placeDone, folder, folderTitle, dayOrder, headerRow, copyList, missing,
-    doneSummary, doneOpen, doneClose, undo, toastUndo,
+    doneSummary, doneOpen, doneClose, undo, toastTakeBack, toastUndo,
   ]
 }
