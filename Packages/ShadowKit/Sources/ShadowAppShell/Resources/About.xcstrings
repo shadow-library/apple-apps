@@ -130,6 +130,26 @@
           }
         }
       }
+    },
+    "While iCloud Keychain is on, %@ keeps your %@’s sync keys and any S3 access key you entered in it, end-to-end encrypted by Apple.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While iCloud Keychain is on, %@ keeps your %@’s sync keys and any S3 access key you entered in it, end-to-end encrypted by Apple."
+          }
+        }
+      }
+    },
+    "If you sync with OneDrive or Google Drive, you sign in on Microsoft’s or Google’s own page. %@ can then use only its own folder there. It asks which account that is, to show you and to notice another one, and keeps the sign-in in this device’s keychain, outside iCloud, until you stop using that storage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you sync with OneDrive or Google Drive, you sign in on Microsoft’s or Google’s own page. %@ can then use only its own folder there. It asks which account that is, to show you and to notice another one, and keeps the sign-in in this device’s keychain, outside iCloud, until you stop using that storage."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

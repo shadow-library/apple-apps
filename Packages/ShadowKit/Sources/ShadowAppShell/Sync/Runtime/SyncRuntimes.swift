@@ -75,14 +75,16 @@ public final class SyncRuntimes {
     self.init(identity: identity, factory: factory, wiring: nil)
   }
 
-  public static func live(identity: AppIdentity) -> SyncRuntimes {
+  /// `attachesICloudOnFirstUse: false` is for an app whose owner chooses a storage, as with `SyncStorageChooser`: nothing syncs until then, and iCloud is
+  /// connected as any other storage is. A build whose Info.plist names OneDrive's or Google Drive's client id offers those too.
+  public static func live(identity: AppIdentity, attachesICloudOnFirstUse: Bool = true) -> SyncRuntimes {
     #if DEBUG
       if let refusal = uiTestRefusal(in: UITestMode.current) { fatalError(UITestMode.failureMessage(refusal)) }
     #endif
     guard !VaultDirectory.isHostedByTests else { return SyncRuntimes(identity: identity, factory: nil) }
     let wiring: SyncWiring
     do throws(VaultOpenError) {
-      wiring = try SyncWiring.live(identity: identity)
+      wiring = try SyncWiring.live(identity: identity, attachesICloudOnFirstUse: attachesICloudOnFirstUse)
     } catch {
       logger.error("Sync is off: its files have no place code=\(error.code, privacy: .public)")
       return SyncRuntimes(identity: identity, factory: { _, _ in nil })
@@ -169,6 +171,22 @@ public final class SyncRuntimes {
     await foreground(at: now)
   }
 
+  /// After the owner signed in to the attached drive again: every store looks at once instead of at its next try.
+  func signedInAgain() async {
+    await foreground(at: .now)
+  }
+
+  /// The drive the vault syncs with, when it has to be signed in to again before sync goes on.
+  func driveToSignInTo() -> SyncProviderKind? {
+    guard status.needsAccount, let wiring else { return nil }
+    do throws(SyncLocationError) {
+      guard case .attached(let location) = try wiring.locationStore().load(), location.kind.needsSignIn else { return nil }
+      return wiring.drives.registrations.refusal(of: location.settings) == nil ? location.kind : nil
+    } catch {
+      return nil
+    }
+  }
+
   /// For a silent push: false when no vault syncs, true once the syncs it started are done.
   public func changeNotice() async -> Bool {
     guard runtime != nil else { return false }
@@ -230,6 +248,7 @@ public final class SyncRuntimes {
     summarize()
     await replaced?.shutdown()
     guard let vault, self.store == ObjectIdentifier(vault.primary), let made = factory?(vault.primaryStore, trustedClock) else { return }
+    await wiring?.signOutUnusedDrives()
     runtime = made
     self.vault = vault
     canMoveVault = vault.declaredRoutes.isEmpty

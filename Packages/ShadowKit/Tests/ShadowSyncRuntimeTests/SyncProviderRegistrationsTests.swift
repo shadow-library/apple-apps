@@ -91,4 +91,30 @@ struct SyncProviderRegistrationsTests {
     #expect(registrations.refusal(of: .oneDrive(variant.settings(vaultFolder: SignInFixture.folder))) == nil)
     #expect(SyncProviderRegistrations.none.refusal(of: RuntimeFixture.iCloud) == nil)
   }
+
+  private static func read(_ clients: Any?) throws -> (registrations: SyncProviderRegistrations, refused: [SyncRegistrationError]) {
+    let redirect = try #require(URL(string: "com.shadow.apps.test://onedrive-sign-in"))
+    return SyncProviderRegistrations.reading(clients.map { [SyncProviderRegistrations.infoKey: $0] } ?? [:], oneDriveRedirect: redirect)
+  }
+
+  @Test
+  func shouldReadTheClientIDsOfAnInfoPlist() throws {
+    let both = try Self.read([SyncProviderRegistrations.oneDriveKey: Self.microsoftID, SyncProviderRegistrations.googleDriveKey: SignInFixture.googleID])
+    #expect(both.registrations.kinds == [.oneDrive, .googleDrive] && both.refused.isEmpty)
+    #expect(both.registrations.oneDrive?.redirectURI.absoluteString == "com.shadow.apps.test://onedrive-sign-in")
+    let google = try Self.read([SyncProviderRegistrations.googleDriveKey: SignInFixture.googleID])
+    #expect(google.registrations.kinds == [.googleDrive] && google.refused.isEmpty)
+    for absent in [nil, "text" as Any, [String: String](), [SyncProviderRegistrations.oneDriveKey: ""]] {
+      let none = try Self.read(absent)
+      #expect(none.registrations == .none && none.refused.isEmpty)
+    }
+  }
+
+  @Test
+  func shouldLeaveOnlyTheDriveOutWhoseClientIDIsNotOne() throws {
+    let google = try Self.read([SyncProviderRegistrations.oneDriveKey: "Abc8Q~verysecret", SyncProviderRegistrations.googleDriveKey: SignInFixture.googleID])
+    #expect(google.registrations.kinds == [.googleDrive] && google.refused == [.invalidClientID(.oneDrive)])
+    let microsoft = try Self.read([SyncProviderRegistrations.oneDriveKey: Self.microsoftID, SyncProviderRegistrations.googleDriveKey: 7])
+    #expect(microsoft.registrations.kinds == [.oneDrive] && microsoft.refused == [.invalidClientID(.googleDrive)])
+  }
 }

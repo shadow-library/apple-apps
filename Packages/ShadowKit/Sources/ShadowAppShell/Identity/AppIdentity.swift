@@ -38,10 +38,15 @@ public nonisolated struct AppIdentity: Equatable, Sendable {
   public var recoveryOfferDeclinedKeyPrefix: String { "\(id).sync.recovery-offer-declined." }
 
   /// Where OpenRouter's sign-in returns, under the app's id as a URL scheme. `ASWebAuthenticationSession` catches it itself, so no app registers it.
-  public var openRouterCallback: URL {
+  public var openRouterCallback: URL { signInCallback("openrouter-sign-in") }
+
+  /// Where Microsoft's sign-in returns: the redirect address of the app's registration there, the same in every configuration. No app registers it with the system either.
+  public var oneDriveCallback: URL { signInCallback("onedrive-sign-in") }
+
+  private func signInCallback(_ host: String) -> URL {
     var components = URLComponents()
     components.scheme = id
-    components.host = "openrouter-sign-in"
+    components.host = host
     guard let url = components.url else { preconditionFailure("An app id is always a valid URL scheme.") }
     return url
   }

@@ -1,6 +1,7 @@
 import Foundation
 import ShadowCore
 import ShadowKeychain
+import ShadowNetworking
 import ShadowSync
 import ShadowSyncRuntime
 
@@ -22,6 +23,7 @@ struct SyncSettingsErrors {
     case let error as SecureStoreError: error.isMissingEntitlement
     case let error as KeyRingError: error == .keychainUnavailable
     case let error as SyncCredentialError: error == .keychainUnavailable
+    case let error as SyncSignInError: error == .credentials(.keychainUnavailable)
     case let error as VaultSetupError: error == .keyRing(.keychainUnavailable)
     case let error as SyncStartupError:
       switch error {
@@ -49,6 +51,7 @@ struct SyncSettingsErrors {
     case let error as SyncMoveError: headline(for: error, kind: kind)
     case let error as StorageError: headline(for: error, kind: kind)
     case let error as SyncCredentialError: headline(for: error)
+    case let error as SyncSignInError: headline(for: error, kind: kind)
     case is SecureStoreError, is KeyRingError: keychainHeadline
     case is SyncLocationError: locationHeadline
     default: String(localized: "Something went wrong.", table: "SyncSettings", bundle: .module)
@@ -60,6 +63,7 @@ struct SyncSettingsErrors {
     case .deviceLocked: lockedHeadline
     case .keychainUnavailable: teamlessHeadline
     case .noStorageAccount where kind == .iCloud: String(localized: "Sign in to iCloud on this device first.", table: "SyncSettings", bundle: .module)
+    case .noStorageAccount where kind?.needsSignIn == true: String(localized: "Sign in to \(storage(kind)) first.", table: "SyncSettings", bundle: .module)
     case .noStorageAccount: String(localized: "No account is signed in for this storage.", table: "SyncSettings", bundle: .module)
     case .accountUnavailable: String(localized: "The storage account cannot be reached right now. Try again later.", table: "SyncSettings", bundle: .module)
     case .alreadyAttached: String(localized: "Sync was turned on meanwhile, perhaps in another window.", table: "SyncSettings", bundle: .module)
@@ -129,6 +133,8 @@ struct SyncSettingsErrors {
     switch error {
     case .unauthenticated where kind == .s3:
       String(localized: "The storage did not accept these keys, or they may not list, read, write and delete in this bucket.", table: "SyncSettings", bundle: .module)
+    case .unauthenticated where kind?.needsSignIn == true:
+      String(localized: "Your sign-in to \(storage(kind)) no longer works. Sign in again.", table: "SyncSettings", bundle: .module)
     case .unauthenticated: String(localized: "\(storage(kind)) refused access. Check that you are signed in.", table: "SyncSettings", bundle: .module)
     case .deleteRefused where kind == .s3:
       String(
@@ -147,6 +153,49 @@ struct SyncSettingsErrors {
     case .underlying: String(localized: "\(storage(kind)) refused the request.", table: "SyncSettings", bundle: .module)
     case .notFound, .alreadyExists, .keyConflict: String(localized: "\(storage(kind)) answered unexpectedly. Try again.", table: "SyncSettings", bundle: .module)
     }
+  }
+
+  private func headline(for error: SyncSignInError, kind: SyncProviderKind?) -> String {
+    switch error {
+    case .notRegistered(let kind): SyncProviderOption(kind: kind, unavailability: .noAppRegistration).reason(app: app) ?? ""
+    case .otherAccount:
+      String(
+        localized: "That is not the \(storage(kind)) account your \(app.vaultNoun) syncs with, so nothing changed. Sign in with the account you used before.",
+        table: "SyncSettings", bundle: .module)
+    case .oauth(let error): headline(for: error, kind: kind)
+    case .storage(.unauthenticated): deniedHeadline(kind)
+    case .storage(let error): headline(for: error, kind: kind)
+    case .credentials(.unreadable): String(localized: "The saved sign-in could not be read. Sign in again.", table: "SyncSettings", bundle: .module)
+    case .credentials(let error): headline(for: error)
+    }
+  }
+
+  private func headline(for error: OAuthError, kind: SyncProviderKind?) -> String {
+    switch error {
+    case .accessDenied: deniedHeadline(kind)
+    case .transport: headline(for: StorageError.unavailable(""), kind: kind)
+    case .rateLimited, .serviceUnavailable: headline(for: StorageError.rateLimited(retryAfter: nil), kind: kind)
+    case .reauthorizationRequired, .tokenRequestRejected, .notSignedIn:
+      String(localized: "The sign-in to \(storage(kind)) expired before it was finished. Sign in again.", table: "SyncSettings", bundle: .module)
+    case .tokenStorage: keychainHeadline
+    case .invalidConfiguration, .redirectMismatch, .invalidCallback, .stateMismatch, .authorizationFailed, .missingAuthorizationCode, .malformedTokenResponse,
+      .unsupportedTokenType, .cancelled, .underlying:
+      String(localized: "The sign-in to \(storage(kind)) did not finish, and nothing was saved. Try again.", table: "SyncSettings", bundle: .module)
+    }
+  }
+
+  /// The owner declined, or left the permission for the app's folder unticked.
+  private func deniedHeadline(_ kind: SyncProviderKind?) -> String {
+    String(
+      localized: "\(app.displayName) was not allowed to use its folder in \(storage(kind)). Sign in again and allow it, or choose other storage.", table: "SyncSettings",
+      bundle: .module)
+  }
+
+  func signOutFailed(_ error: any ShadowError) -> PresentedError {
+    PresentedError(
+      headline: String(
+        localized: "The storage’s sign-in could not be removed from this device yet. \(app.displayName) tries again when it next opens.", table: "SyncSettings", bundle: .module),
+      detail: error.code)
   }
 
   /// The storage as the subject of a sentence.

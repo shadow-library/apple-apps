@@ -26,6 +26,7 @@ final class SyncSettingsModel {
   }
 
   enum Work: Equatable {
+    case signingIn(SyncProviderKind)
     case disconnecting
     case continuingMove
     case abandoningMove
@@ -42,23 +43,56 @@ final class SyncSettingsModel {
   private(set) var overview = Overview.loading
   /// The keychain refuses this build (a Mac build signed without a team), as the runtime found; nothing can be connected, moved or followed.
   private(set) var isKeychainRefused = false
+  /// The drive to sign in to again before the vault can sync or finish its move: its account is signed out, or the drive took the app's access back.
+  private(set) var signInNeeded: SyncLocation?
+  /// Who is signed in to the attached drive: for the screen only.
+  private(set) var account: StorageAccount?
   private(set) var work: Work?
   private(set) var notice: Notice?
   var confirmation: Confirmation?
   var failure: PresentedError?
   private(set) var connect: SyncConnectModel?
+  private let signInRun: SyncSignInRun?
+  /// Set once another account than the location's was refused, which the browser would only offer again.
+  private var signsInPrivately = false
+  private var refusingDrive: SyncProviderKind?
 
   private var errors: SyncSettingsErrors { SyncSettingsErrors(app: sync.identity) }
 
   init(sync: SyncRuntimes) {
     self.sync = sync
+    signInRun = sync.wiring.map { SyncSignInRun(drives: $0.drives) }
   }
 
   var wiring: SyncWiring? { sync.wiring }
 
   var canChangeLocation: Bool { work == nil && !isKeychainRefused && connect?.isWorking != true }
 
+  /// An app that connects iCloud by itself has no "This Device Only" to choose, and its move keeps to storages.
+  var offersThisDeviceOnly: Bool { wiring?.attachesICloudOnFirstUse == false }
+
+  var attachedDrive: SyncProviderKind? {
+    guard case .attached(let location, _) = overview, location.kind.needsSignIn else { return nil }
+    return location.kind
+  }
+
+  /// What to do about the attached location's phase. For a drive the phase is only asked again by a sync, so its advice goes with `signInNeeded`.
+  var advice: String? {
+    guard case .attached(let location, let phase) = overview else { return nil }
+    let text = SyncLocationText(app: sync.identity)
+    guard location.kind.needsSignIn, phase == .accountUnavailable || phase == .accountChanged else { return text.advice(phase) }
+    guard canSignIn(to: location) else { return text.unregisteredAdvice(location.kind) }
+    return signInNeeded.map { text.signInAdvice($0.kind) }
+  }
+
+  /// False for a location another edition of the app saved, whose registration with the drive is not this build's.
+  func canSignIn(to location: SyncLocation) -> Bool {
+    wiring?.drives.registrations.refusal(of: location.settings) == nil
+  }
+
   func refresh() async {
+    var needed: SyncLocation?
+    defer { signInNeeded = needed }
     guard let wiring, let runtime = sync.runtime else {
       overview = .unavailable
       return
@@ -78,9 +112,11 @@ final class SyncSettingsModel {
     case .firstUse: overview = .off(nil)
     case .turnedOff(let reason): overview = .off(reason)
     case .attached(let location):
+      account = wiring.signedInAccount(location.kind)
       do throws(SyncMoveError) {
         if let journal = try SyncMoveJournalStore(beside: store).load() {
           overview = .moving(journal)
+          needed = [location, journal.target].first(where: refusesSignIn)
           return
         }
       } catch {
@@ -88,15 +124,21 @@ final class SyncSettingsModel {
         return
       }
       overview = .attached(location, phase)
+      if sync.status.needsAccount, location.kind.needsSignIn, canSignIn(to: location) { needed = location }
       closeOvertakenConnect()
     }
+  }
+
+  private func refusesSignIn(_ location: SyncLocation) -> Bool {
+    guard location.kind.needsSignIn, let drives = wiring?.drives, canSignIn(to: location) else { return false }
+    return location.kind == refusingDrive || drives.account(for: location.settings) == .noAccount
   }
 
   /// iCloud attaches on its own on first use, which can land while a connect pass still waits on a choice that could only be refused as already attached.
   private func closeOvertakenConnect() {
     guard let connect, connect.purpose == .connect else { return }
     switch connect.step {
-    case .choosing, .discovered: break
+    case .choosing, .signIn, .discovered: break
     case .s3Form, .confirmingMove, .working, .finished: return
     }
     connect.cancel()
@@ -132,9 +174,49 @@ final class SyncSettingsModel {
   }
 
   func closeConnect() async {
-    connect?.cancel()
+    let closed = connect
+    refusingDrive = closed?.refusingDrive
+    closed?.cancel()
     connect = nil
+    await closed?.cancelled()
     await refresh()
+  }
+
+  /// "This Device Only" among the storages to move to: that is no move but a disconnect, which asks first.
+  func stayOnDeviceInstead() async {
+    await closeConnect()
+    confirm(.disconnect)
+  }
+
+  /// Signs in to `signInNeeded` again, as its own account and no other, then syncs, or carries on the move, at once.
+  func signInAgain(through sheet: @escaping SyncSignInSheet) async {
+    guard work == nil, connect == nil, let signInRun, let location = signInNeeded else { return }
+    confirmation = nil
+    notice = nil
+    failure = nil
+    work = .signingIn(location.kind)
+    let signedIn: StorageAccount?
+    do throws(SyncSignInError) {
+      signedIn = try await signInRun.signIn(location.kind, expecting: location.account, isPrivate: signsInPrivately, through: sheet)
+    } catch {
+      signsInPrivately = error == .otherAccount
+      failure = errors.presented(error, kind: location.kind)
+      work = nil
+      return
+    }
+    work = nil
+    guard signedIn != nil else { return }
+    signsInPrivately = false
+    refusingDrive = nil
+    signInNeeded = nil
+    account = signedIn
+    if case .moving = overview { return await continueMove() }
+    await sync.signedInAgain()
+    await refresh()
+  }
+
+  func stopSigningIn() {
+    signInRun?.stop()
   }
 
   func confirm(_ confirmation: Confirmation) {
@@ -151,10 +233,17 @@ final class SyncSettingsModel {
 
   func continueMove() async {
     guard case .moving(let journal?) = overview else { return }
+    refusingDrive = nil
+    let source = wiring?.attachedKind
     await perform(.continuingMove, notice: nil) { runtime throws(SyncMoveError) in
-      switch journal {
-      case .movingOut(_, let target): _ = try await runtime.moveVault(to: target.settings)
-      case .following(_, let target): _ = try await runtime.followMove(to: target.settings)
+      do throws(SyncMoveError) {
+        switch journal {
+        case .movingOut(_, let target): _ = try await runtime.moveVault(to: target.settings)
+        case .following(_, let target): _ = try await runtime.followMove(to: target.settings)
+        }
+      } catch {
+        refusingDrive = error.refusingDrive(source: source, target: journal.target.kind)
+        throw error
       }
     }
   }
@@ -188,6 +277,7 @@ final class SyncSettingsModel {
     do throws(E) {
       try await action(runtime)
       self.notice = notice
+      if let kept = await sync.wiring?.signOutUnusedDrives() { failure = errors.signOutFailed(kept) }
     } catch {
       if SyncSettingsErrors.isKeychainRefusal(error) { isKeychainRefused = true }
       failure = errors.presented(error, kind: kind)

@@ -1,3 +1,4 @@
+import AuthenticationServices
 import ShadowCore
 import ShadowDesignSystem
 import ShadowSync
@@ -33,7 +34,9 @@ public struct SyncSettingsView: View {
         SyncLocationSection(model: model)
         if let appSection, model.connect == nil { appSection.content() }
         if case .attached(_, .vaultMoved(let notice)?) = model.overview, model.connect == nil { MoveNoticeSection(model: model, notice: notice) }
-        if let connect = model.connect { SyncConnectView(model: connect) { Task { await model.closeConnect() } } }
+        if let connect = model.connect {
+          SyncConnectView(model: connect, stayOnDevice: model.offersThisDeviceOnly ? { Task { await model.stayOnDeviceInstead() } } : nil) { Task { await model.closeConnect() } }
+        }
         keysSection
       }
       .padding(Spacing.space4)
@@ -101,7 +104,11 @@ private struct SyncLocationSection: View {
         if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.syncSettingsFailure.id) }
         if let notice = model.notice { NoticeCallout(notice: notice) }
         content
-        if let work = model.work { WorkingRow(text: text(for: work)) }
+        if case .signingIn(let kind) = model.work {
+          SigningInRow(kind: kind, id: .syncSettingsStopSignIn) { model.stopSigningIn() }
+        } else if let work = model.work {
+          WorkingRow(text: text(for: work))
+        }
         if let confirmation = model.confirmation { ConfirmationCallout(model: model, confirmation: confirmation) }
       }
       .padding(Spacing.space3)
@@ -143,6 +150,7 @@ private struct SyncLocationSection: View {
 
   private func text(for work: SyncSettingsModel.Work) -> Text {
     switch work {
+    case .signingIn(let kind): Text("Waiting for you to sign in to \(SyncProviderOption.name(of: kind))…", tableName: "SyncSettings", bundle: .module)
     case .disconnecting: Text("Turning sync off once the sync in progress ends…", tableName: "SyncSettings", bundle: .module)
     case .continuingMove: Text("Moving your \(app.vaultNoun). Keep \(app.displayName) open until it is done…", tableName: "SyncSettings", bundle: .module)
     case .abandoningMove: Text("Abandoning the move…", tableName: "SyncSettings", bundle: .module)
@@ -169,13 +177,19 @@ private struct AttachedSummary: View {
       ShadowLabeledContent(title: Text("Location", tableName: "SyncSettings", bundle: .module)) {
         Text(verbatim: SyncLocationText(app: app).place(location.settings)).textSelection(.enabled).multilineTextAlignment(.trailing)
       }
+      if let account = model.account?.label {
+        ShadowLabeledContent(title: Text("Account", tableName: "SyncSettings", bundle: .module)) {
+          Text(verbatim: account).textSelection(.enabled).multilineTextAlignment(.trailing)
+        }
+      }
       ShadowLabeledContent(title: Text(verbatim: app.vaultTitle)) {
         Text(verbatim: location.vault.rawValue).shadowFont(.caption).monospaced().textSelection(.enabled)
       }
       ShadowLabeledContent(title: Text("Status", tableName: "SyncSettings", bundle: .module)) { status }
-      if let advice = SyncLocationText(app: app).advice(phase) {
+      if let advice = model.advice {
         Text(verbatim: advice).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
+      if model.confirmation == nil, model.work == nil, model.connect == nil, let needed = model.signInNeeded { SignInAgainButton(model: model, kind: needed.kind) }
       if !model.sync.canMoveVault {
         Text(verbatim: SyncSettingsErrors(app: app).routedMoveText).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
@@ -221,6 +235,24 @@ private struct AttachedSummary: View {
   }
 }
 
+private struct SignInAgainButton: View {
+  @Environment(\.webAuthenticationSession) private var session
+  let model: SyncSettingsModel
+  let kind: SyncProviderKind
+
+  var body: some View {
+    SyncActionRow {
+      Button {
+        Task { await model.signInAgain(through: session.syncSheet) }
+      } label: {
+        Text("Sign In to \(SyncProviderOption.name(of: kind)) Again", tableName: "SyncSettings", bundle: .module)
+      }
+      .buttonStyle(.shadowFilled)
+      .shellID(.syncSettingsSignIn)
+    }
+  }
+}
+
 private struct MovingSummary: View {
   @Environment(\.appIdentity) private var app
   let model: SyncSettingsModel
@@ -234,6 +266,11 @@ private struct MovingSummary: View {
         tableName: "SyncSettings", bundle: .module
       )
       .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+      if model.confirmation == nil, model.work == nil, let needed = model.signInNeeded {
+        Text("Sign in to \(SyncProviderOption.name(of: needed.kind)) again to go on with the move.", tableName: "SyncSettings", bundle: .module)
+          .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        SignInAgainButton(model: model, kind: needed.kind)
+      }
       if model.confirmation == nil {
         HStack(spacing: Spacing.space2) {
           Spacer(minLength: Spacing.space3)
@@ -348,7 +385,8 @@ private struct ConfirmationCallout: View {
   }
 
   private var message: Text {
-    switch confirmation {
+    if confirmation == .disconnect, let drive = model.attachedDrive { return disconnectMessage(from: drive) }
+    return switch confirmation {
     case .disconnect:
       Text(
         "Your \(app.vaultNoun) stays on this device, and its synced copy and keys stay where they are, so your other devices keep syncing. This device stops sending and receiving changes until you turn sync on again.",
@@ -362,6 +400,12 @@ private struct ConfirmationCallout: View {
         "This device keeps syncing at the old location, but it no longer sees changes from devices that followed the move, and they no longer see its changes.",
         tableName: "SyncSettings", bundle: .module)
     }
+  }
+
+  private func disconnectMessage(from drive: SyncProviderKind) -> Text {
+    Text(
+      "Your \(app.vaultNoun) stays on this device, and its synced copy and keys stay where they are, so your other devices keep syncing. This device signs out of \(SyncProviderOption.name(of: drive)) and stops sending and receiving changes until you turn sync on again.",
+      tableName: "SyncSettings", bundle: .module)
   }
 
   private var confirmLabel: Text {

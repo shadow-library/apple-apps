@@ -8,25 +8,22 @@ import UniformTypeIdentifiers
 struct SyncConnectView: View {
   @Environment(\.appIdentity) private var app
   let model: SyncConnectModel
+  /// Offered among the storages to move to by an app whose owner chooses to sync at all; nil in one that syncs by itself.
+  var stayOnDevice: (() -> Void)?
   let close: () -> Void
 
   var body: some View {
-    @Bindable var model = model
     ShadowGroupedSection {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         if let failure = model.failure { ShadowValidationMessage(failure.text, identifier: ShellAccessibilityID.syncConnectFailure.id) }
-        content
+        if model.step == .choosing { choosing } else { SyncConnectStep(model: model) }
         footer
       }
       .padding(Spacing.space3)
     } header: {
       title.shadowFont(.headline)
     }
-    .fileImporter(isPresented: $model.isImporterPresented, allowedContentTypes: [.folder]) { result in
-      Task { await model.folderPicked(result) }
-    }
-    .fileDialogMessage(Text("Choose the folder your \(app.vaultNoun) syncs with.", tableName: "SyncSettings", bundle: .module))
-    .fileDialogConfirmationLabel(Text("Choose", tableName: "SyncSettings", bundle: .module))
+    .syncFolderImporter(model)
   }
 
   private var title: Text {
@@ -38,30 +35,13 @@ struct SyncConnectView: View {
   }
 
   @ViewBuilder
-  private var content: some View {
-    switch model.step {
-    case .choosing:
-      choosing
-    case .s3Form:
-      SyncS3FormView(model: model)
-    case .working(let work):
-      WorkingRow(text: text(for: work))
-    case .discovered(let settings, let discovery):
-      DiscoveryView(model: model, settings: settings, discovery: discovery)
-    case .confirmingMove(let settings):
-      MoveConfirmation(model: model, settings: settings)
-    case .finished(let finish):
-      FinishedView(finish: finish)
-    }
-  }
-
-  @ViewBuilder
   private var choosing: some View {
     if case .follow(let target) = model.purpose {
       FollowHint(target: target) { model.isImporterPresented = true }
     } else {
       Text(prompt).foregroundStyle(ShadowColor.textSecondary)
       ForEach(model.options) { option in ProviderRow(option: option) { Task { await model.choose(option.kind) } } }
+      if model.purpose == .move, let stayOnDevice { ThisDeviceOnlyRow(action: stayOnDevice) }
     }
   }
 
@@ -75,7 +55,7 @@ struct SyncConnectView: View {
   @ViewBuilder
   private var footer: some View {
     HStack(spacing: Spacing.space2) {
-      if model.purpose == .move || model.purpose == .connect, Self.showsBack(model.step) {
+      if model.purpose == .move || model.purpose == .connect, model.step.goesBack {
         Button {
           model.back()
         } label: {
@@ -85,7 +65,7 @@ struct SyncConnectView: View {
         .shellID(.syncConnectBack)
       }
       Spacer(minLength: Spacing.space3)
-      if Self.isFinished(model.step) {
+      if model.step.isFinished {
         Button(action: close) {
           Text("Done", tableName: "SyncSettings", bundle: .module)
         }
@@ -101,26 +81,76 @@ struct SyncConnectView: View {
       }
     }
   }
+}
 
-  private static func showsBack(_ step: SyncConnectModel.Step) -> Bool {
-    switch step {
-    case .s3Form, .discovered, .confirmingMove: true
+extension SyncConnectModel.Step {
+  var goesBack: Bool {
+    switch self {
+    case .s3Form, .signIn, .discovered, .confirmingMove: true
     case .choosing, .working, .finished: false
     }
   }
 
-  private static func isFinished(_ step: SyncConnectModel.Step) -> Bool {
-    guard case .finished = step else { return false }
+  var isFinished: Bool {
+    guard case .finished = self else { return false }
     return true
+  }
+}
+
+/// Every step after the choice of a storage, the same in Sync Settings and in the storage chooser.
+struct SyncConnectStep: View {
+  @Environment(\.appIdentity) private var app
+  let model: SyncConnectModel
+
+  var body: some View {
+    switch model.step {
+    case .choosing:
+      EmptyView()
+    case .s3Form:
+      SyncS3FormView(model: model)
+    case .signIn(let settings):
+      SyncSignInStep(model: model, kind: settings.kind)
+    case .working(.signingIn(let kind)):
+      SigningInRow(kind: kind, id: .syncConnectStopSignIn) { model.stopSigningIn() }
+    case .working(let work):
+      WorkingRow(text: text(for: work))
+    case .discovered(let settings, let discovery):
+      DiscoveryView(model: model, settings: settings, discovery: discovery)
+    case .confirmingMove(let settings):
+      MoveConfirmation(model: model, settings: settings)
+    case .finished(let finish):
+      FinishedView(finish: finish)
+    }
   }
 
   private func text(for work: SyncConnectModel.Work) -> Text {
     switch work {
-    case .checking: Text("Looking at the storage…", tableName: "SyncSettings", bundle: .module)
+    case .checking, .signingIn: Text("Looking at the storage…", tableName: "SyncSettings", bundle: .module)
     case .attaching: Text("Turning on sync…", tableName: "SyncSettings", bundle: .module)
     case .moving: Text("Moving your \(app.vaultNoun). This can take a while; keep \(app.displayName) open until it is done…", tableName: "SyncSettings", bundle: .module)
     case .following: Text("Following the move…", tableName: "SyncSettings", bundle: .module)
     }
+  }
+}
+
+private struct SyncFolderImporter: ViewModifier {
+  @Environment(\.appIdentity) private var app
+  let model: SyncConnectModel?
+
+  func body(content: Content) -> some View {
+    content
+      .fileImporter(isPresented: Binding(get: { model?.isImporterPresented ?? false }, set: { model?.isImporterPresented = $0 }), allowedContentTypes: [.folder]) { result in
+        Task { await model?.folderPicked(result) }
+      }
+      .fileDialogMessage(Text("Choose the folder your \(app.vaultNoun) syncs with.", tableName: "SyncSettings", bundle: .module))
+      .fileDialogConfirmationLabel(Text("Choose", tableName: "SyncSettings", bundle: .module))
+  }
+}
+
+extension View {
+  /// Outside every view that changes with the pass, so the importer stays the same view while one begins.
+  func syncFolderImporter(_ model: SyncConnectModel?) -> some View {
+    modifier(SyncFolderImporter(model: model))
   }
 }
 
@@ -147,6 +177,32 @@ private struct ProviderRow: View {
     .disabled(!option.isAvailable)
     .shellID(.syncConnectProvider, row: option.kind.rawValue)
     .accessibilityHint(option.reason(app: app).map { Text(verbatim: $0) } ?? Text(verbatim: option.summary))
+  }
+}
+
+private struct ThisDeviceOnlyRow: View {
+  @Environment(\.appIdentity) private var app
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
+        Image(systemName: StorageCard.thisDeviceImage).frame(width: Spacing.space5)
+        VStack(alignment: .leading, spacing: Spacing.space05) {
+          Text("This Device Only", tableName: "SyncSettings", bundle: .module).foregroundStyle(ShadowColor.textPrimary)
+          Text(
+            "Turns sync off instead of moving: your \(app.vaultNoun) stays here, and the synced copy stays where it is.", tableName: "SyncSettings", bundle: .module
+          )
+          .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        }
+        Spacer(minLength: Spacing.space2)
+        Image(systemName: "chevron.forward").foregroundStyle(ShadowColor.textTertiary)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .shellID(.syncConnectThisDevice)
   }
 }
 
@@ -183,6 +239,7 @@ private struct DiscoveryView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
       Text(verbatim: SyncLocationText(app: app).place(settings)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).textSelection(.enabled)
+      if settings.kind.needsSignIn, let account = model.account { SignedInAccount(account: account, kind: settings.kind).shadowFont(.footnote) }
       if model.conditionalWritesUnsupported {
         ShadowCallout(
           Text("This storage cannot refuse a second writer.", tableName: "SyncSettings", bundle: .module),
@@ -230,6 +287,7 @@ private struct MoveConfirmation: View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
       Text("Move your \(app.vaultNoun) to \(SyncProviderOption.name(of: settings.kind))?", tableName: "SyncSettings", bundle: .module).foregroundStyle(ShadowColor.textPrimary)
       Text(verbatim: SyncLocationText(app: app).place(settings)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).textSelection(.enabled)
+      if settings.kind.needsSignIn, let account = model.account { SignedInAccount(account: account, kind: settings.kind).shadowFont(.footnote) }
       if model.conditionalWritesUnsupported {
         ShadowCallout(
           Text("This storage cannot refuse a second writer.", tableName: "SyncSettings", bundle: .module),

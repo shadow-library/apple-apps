@@ -169,8 +169,9 @@ The `-ShadowDemo` launch argument enters the demo too, but only for UI tests and
 
 None blocks a TestFlight build; each changes what a reviewer or a first owner may meet.
 
-- The About screen's keychain line names "storage credentials" among what iCloud Keychain keeps; once a storage provider that signs in with
-  OAuth ships (its tokens stay on the device), that line must narrow to S3 keys.
+- The About screen's keychain line (`AboutDisclosure.keychain`) names "storage credentials" among what iCloud Keychain keeps, which is true while an app
+  offers S3 as its only storage with credentials. A OneDrive or Google Drive sign-in stays on the device, so an app that gets a client id for either
+  (`CloudClients` in the project helpers) shows `AboutDisclosure.syncKeychain` and `.storageAccounts` in the same change.
 - QA-141, open: XCUITest has waited about 60 s for Novel Forge to go idle after a chat send, once in 10 to 20 rounds. Examined: the audit's process
   samples taken during a stall (main thread parked in its run loop, no CPU on any thread, so not an app hang), and a source search for repeating
   animations and timers. Ruled out as a lasting animation in Novel Forge's screens: the design system's skeleton, indeterminate linear progress and

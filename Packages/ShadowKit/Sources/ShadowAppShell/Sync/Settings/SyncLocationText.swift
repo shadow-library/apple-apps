@@ -13,8 +13,8 @@ struct SyncLocationText {
       String(
         localized: "\(s3.keyPrefix.isEmpty ? s3.bucket : "\(s3.bucket)/\(s3.keyPrefix)") at \(s3.endpoint.host() ?? s3.endpoint.absoluteString)", table: "SyncSettings",
         bundle: .module)
-    case .oneDrive(let drive): drive.vaultFolder
-    case .googleDrive(let drive): drive.vaultFolder
+    case .oneDrive: String(localized: "\(app.displayName)’s own folder in your OneDrive", table: "SyncSettings", bundle: .module)
+    case .googleDrive: String(localized: "\(app.displayName)’s hidden folder in your Google Drive", table: "SyncSettings", bundle: .module)
     }
   }
 
@@ -48,5 +48,17 @@ struct SyncLocationText {
     case .appUpdateRequired: SyncSettingsErrors(app: app).newerFormatHeadline
     default: nil
     }
+  }
+
+  func signInAdvice(_ drive: SyncProviderKind) -> String {
+    String(
+      localized: "Sign in again with the \(SyncProviderOption.name(of: drive)) account your \(app.vaultNoun) syncs with. Your changes are kept on this device until then.",
+      table: "SyncSettings", bundle: .module)
+  }
+
+  func unregisteredAdvice(_ drive: SyncProviderKind) -> String {
+    String(
+      localized: "This copy of \(app.displayName) cannot use the \(SyncProviderOption.name(of: drive)) folder your \(app.vaultNoun) is in. Another edition of the app made it.",
+      table: "SyncSettings", bundle: .module)
   }
 }
