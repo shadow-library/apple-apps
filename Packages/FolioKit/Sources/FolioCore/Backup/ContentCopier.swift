@@ -74,6 +74,20 @@ extension IndexReads {
     }
   }
 
+  /// Every folder as a page that leads to what was in it, as an import from other apps makes one where no folder can be.
+  fileprivate func foldersAsPages(_ moment: EditMoment) throws(FolioError) -> [PageID: PageContent] {
+    let pages = try PageForest(in: self).live
+    let folders = Set(pages.filter { $0.variant == .folder }.map(\.id))
+    var bundle = ContentBundle()
+    for page in pages {
+      let isInFolder = page.place.container.parent.map(folders.contains) ?? false
+      guard folders.contains(page.id) || isInFolder else { continue }
+      if !isInFolder { bundle.roots.append(page.id) }
+      bundle.pages[page.id] = PageContent(page, database: page.variant == .database ? DatabaseContent(views: try views(of: page.id)) : nil)
+    }
+    return bundle.settlingFolders(allowed: false, moment).pages.filter { folders.contains($0.key) }
+  }
+
   /// One table of ids for the whole copy, so that a reference is followed into any part. What is not copied has no entry, and a reference to it keeps its id.
   fileprivate func newIDs(for pages: [PageRecord], templates: [TemplateRecord], _ makeID: () -> UUID) throws(FolioError) -> BundleIDs {
     var old = pages.map(\.id.uuid) + templates.map(\.id.uuid)
@@ -129,10 +143,12 @@ struct ContentCopier {
     let moment = target.moment()
     let limit = partRecords
     let plan = try await scratch.read { reads in try CopyPlan(partRecords: limit, makeID: { (moment.newID() as PageID).uuid }, in: reads) }
-    let (end, known, lastTemplate) = try await target.read { reads in
+    let (end, known, lastTemplate, takesFolders) = try await target.read { reads in
       try reads.checkTakesPages(container)
-      return (try reads.pages(in: container).last?.place.rank, try reads.tags(), try reads.templates().map(\.rank).max())
+      let takesFolders = try container.parent.map { try reads.page($0)?.variant.known == .folder } ?? true
+      return (try reads.pages(in: container).last?.place.rank, try reads.tags(), try reads.templates().map(\.rank).max(), takesFolders)
     }
+    let settled = takesFolders || title != nil ? [:] : try await scratch.read { reads in try reads.foldersAsPages(moment) }
     let folder = title.map { title in
       PageRecord(id: moment.newID(), variant: .folder, createdAt: moment.millis, title: title, place: PagePlace(container, rank: Rank.between(end, nil) ?? .first))
     }
@@ -152,6 +168,11 @@ struct ContentCopier {
         let isLast = index == plan.parts.count - 1
         var bundle = try await scratch.read { reads in try reads.bundle(of: part, scope: .only) }
         if isLast { bundle.templates = templates }
+        for id in part {
+          guard let page = settled[id] else { continue }
+          bundle.pages[id]?.page = page.page
+          bundle.pages[id]?.blocks = page.blocks
+        }
         try await settle(bundle.mentions)
         bundle = bundle.replacing(blobs).renamed(plan.ids).asCopy(at: places, tags: tags)
         if index == 0, let folder { bundle.pages[folder.id] = PageContent(folder) }
