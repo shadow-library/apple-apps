@@ -11,6 +11,15 @@ extension View {
     #endif
   }
 
+  /// For the safe first choice of an alert. iPhone and iPad fill a default action with the tint its label is drawn in, which hides the label.
+  public func shadowDialogDefaultAction() -> some View {
+    #if os(macOS)
+      keyboardShortcut(.defaultAction)
+    #else
+      self
+    #endif
+  }
+
   public func shadowDestructiveDialogAction() -> some View {
     #if os(macOS)
       keyboardShortcut(.delete, modifiers: .command)

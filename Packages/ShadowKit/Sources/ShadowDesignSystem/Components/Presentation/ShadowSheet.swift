@@ -153,7 +153,7 @@ extension View {
     onDiscard: @escaping () -> Void
   ) -> some View {
     interactiveDismissDisabled(!guardState.wrappedValue.allowsInteractiveDismiss)
-      .confirmationDialog(title, isPresented: guardState.isConfirmingDiscard, titleVisibility: .visible) {
+      .shadowAlert(title, isPresented: guardState.isConfirmingDiscard) {
         Button(role: .destructive) {
           guardState.wrappedValue.discard()
           onDiscard()
@@ -284,13 +284,21 @@ private struct ShadowSheetHeaderModifier: ViewModifier {
           .background { submitShortcut }
           .navigationTitle(title)
           #if os(iOS)
-            .modifier(SubtitleModifier(subtitle: subtitle))
+            .background { subtitleAnchor }
             .navigationBarTitleDisplayMode(.inline)
           #endif
           .toolbar { toolbar }
       }
     #endif
   }
+
+  #if os(iOS)
+    // The subtitle sits on a view of its own, so the sheet's fields keep their focus when it comes and goes.
+    @ViewBuilder
+    private var subtitleAnchor: some View {
+      if let subtitle { Color.clear.navigationSubtitle(subtitle) }
+    }
+  #endif
 
   @ViewBuilder
   private var submitShortcut: some View {
@@ -353,20 +361,6 @@ private struct ShadowSheetContentInsetModifier: ViewModifier {
     }
   }
 }
-
-#if os(iOS)
-  private struct SubtitleModifier: ViewModifier {
-    let subtitle: Text?
-
-    func body(content: Content) -> some View {
-      if let subtitle {
-        content.navigationSubtitle(subtitle)
-      } else {
-        content
-      }
-    }
-  }
-#endif
 
 private struct ShadowSheetActionLabel: View {
   let title: Text
