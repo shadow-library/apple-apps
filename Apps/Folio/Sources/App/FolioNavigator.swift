@@ -14,7 +14,9 @@ final class FolioNavigator {
   var path: [FolioPlace] = []
   var tab = FolioTab.workspace
   var paths: [FolioTab: [FolioPlace]] = [:]
-  var sheet: FolioSheet?
+  /// Set while the sheet has something to lose, so that no menu, file or notification puts another in its place.
+  var isSheetBusy = false
+  private var presented: FolioSheet?
   var isPaletteShown = false
   /// Raised each time the search is asked for, also while it shows, so that its field takes the caret again.
   private(set) var searchRequests = 0
@@ -38,6 +40,14 @@ final class FolioNavigator {
 
   init(layout: FolioLayout? = nil) {
     self.layout = layout
+  }
+
+  var sheet: FolioSheet? {
+    get { presented }
+    set {
+      if newValue == nil { isSheetBusy = false }
+      if !isSheetBusy { presented = newValue }
+    }
   }
 
   /// What the window shows now.
