@@ -5,6 +5,9 @@ struct FlatBranches {
     var block: Block
   }
 
+  /// Deeper than anyone nests blocks. What is read from elsewhere can say anything, and what goes over a tree calls itself for every level.
+  static let deepest = 256
+
   var entries = [Entry]()
 
   init() {}
@@ -19,7 +22,7 @@ struct FlatBranches {
     }
   }
 
-  /// A block deeper than one level below the one before it goes one level below.
+  /// A block deeper than one level below the one before it goes one level below, and one deeper than the deepest level beside its parent.
   var branches: [BlockBranch] {
     var levels: [[BlockBranch]] = [[]]
     func close(to depth: Int) {
@@ -29,7 +32,7 @@ struct FlatBranches {
       }
     }
     for entry in entries {
-      let depth = min(max(entry.depth, 0), levels.last?.isEmpty ?? true ? levels.count - 1 : levels.count)
+      let depth = min(max(entry.depth, 0), levels.last?.isEmpty ?? true ? levels.count - 1 : levels.count, Self.deepest)
       close(to: depth)
       if depth == levels.count { levels.append([]) }
       levels[depth].append(BlockBranch(entry.block))
