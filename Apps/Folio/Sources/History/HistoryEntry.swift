@@ -1,5 +1,4 @@
 import FolioCore
-import Observation
 import SwiftUI
 
 struct HistorySheet: View {
@@ -23,14 +22,4 @@ struct ConflictBanner: View {
   let page: PageID
 
   var body: some View { EmptyView() }
-}
-
-@MainActor
-@Observable
-final class UpkeepRunner {
-  init(workspace: FolioWorkspace) {}
-
-  func start() {}
-  func stop() {}
-  func runIfDue() {}
 }
