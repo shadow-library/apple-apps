@@ -61,9 +61,9 @@ nonisolated enum BlocksAccessibilityID {
   }
 
   /// An entry of a block's menu, by its stable name.
-  static func menu(_ item: String) -> String { "folio.blocks.menu.row.\(item)" }
+  static func menu(_ item: String) -> String { "folio.blocks.menu.row.\(RowKey.name(item))" }
   /// A command of an insert menu, by the id the slash menu knows it by.
-  static func insert(_ command: String) -> String { "folio.blocks.insert.row.\(command)" }
+  static func insert(_ command: String) -> String { "folio.blocks.insert.row.\(RowKey.name(command))" }
   static func cell(row: String, column: String) -> String { "folio.blocks.table.cell.row.\(row).\(column)" }
   static func tableRow(_ row: String) -> String { "folio.blocks.table.row-menu.row.\(row)" }
   static func tableColumn(_ table: String, _ column: String) -> String { "folio.blocks.table.column-menu.row.\(table).\(column)" }
