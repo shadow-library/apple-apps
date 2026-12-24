@@ -117,6 +117,7 @@ nonisolated extension ImportWords {
       case .valuesAsText: return String(localized: "\(count) values didn’t fit their column", table: "Import")
       case .computedValues: return String(localized: "\(columns) columns no longer work out their values", table: "Import")
       case .changesIgnored: return String(localized: "\(count) changed values", table: "Import")
+      case .detailsLost: return String(localized: "\(count) details of changed pages", table: "Import")
       case .relationAsText: return String(localized: "\(columns) relations are kept as text", table: "Import")
       case .unclearDates: return String(localized: "\(columns) columns have dates that can be read in two ways", table: "Import")
       case .unclearRows: return String(localized: "\(count) rows look the same", table: "Import")
@@ -150,7 +151,9 @@ nonisolated extension ImportWords {
       case .tagLeftOut: String(localized: "Their pages come in without them.", table: "Import")
       case .valuesAsText: String(localized: "They are in a text column beside it.", table: "Import")
       case .computedValues: String(localized: "They were formulas or rollups and keep the results they had.", table: "Import")
-      case .changesIgnored: String(localized: "They were changed outside Shadow Folio, in columns that work out their own values.", table: "Import")
+      case .changesIgnored: String(localized: "They were changed outside Shadow Folio, in places that only show what stands elsewhere.", table: "Import")
+      case .detailsLost:
+        String(localized: "The words are all there, but some colors, dates or reusable blocks had no place left in the changed text.", table: "Import")
       case .relationAsText: String(localized: "The pages they lead to are not all rows of one imported database.", table: "Import")
       case .unclearDates: String(localized: "They stay text unless you choose how to read them.", table: "Import")
       case .unclearRows: String(localized: "Their names and values are the same, so the pages in them may be exchanged.", table: "Import")

@@ -30,7 +30,7 @@ struct BlockMerge {
     let captions = Captions(of: own, isPage)
     let told = captions.folded(told)
     let now = captions.folded(now, as: told)
-    let places = BlockAlignment(isPage: isPage, files: files).places(of: own, in: told)
+    let places = BlockMatching(isPage: isPage, files: files).places(of: own, in: told)
     let pairs = BlockEdits.pairs(told, now)
     var owner = [Int?](repeating: nil, count: told.count)
     for (index, place) in places.enumerated() { for line in place ?? 0..<0 { owner[line] = index } }

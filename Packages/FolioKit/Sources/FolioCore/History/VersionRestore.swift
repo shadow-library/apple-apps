@@ -149,9 +149,9 @@ struct SnapshotRestorer {
   private func writeTags(_ target: [TagID], over current: [TagID], in transaction: inout WriteTransaction) throws(FolioError) {
     for tag in current where !target.contains(tag) { try PageTagRecord.remove(FolioKey.pageTag(page, tag).ref, in: &transaction) }
     // A tag the owner deleted since stays deleted.
-    for tag in target where !current.contains(tag) {
+    for (step, tag) in target.enumerated() where !current.contains(tag) {
       guard try TagRecord.read(tag, in: transaction).live != nil else { continue }
-      try PageTagRecord(page: page, tag: tag, addedAt: moment.millis).put(in: &transaction)
+      try PageTagRecord(page: page, tag: tag, addedAt: moment.millis + Int64(step)).put(in: &transaction)
     }
   }
 
