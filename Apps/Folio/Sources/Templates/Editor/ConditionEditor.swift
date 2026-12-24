@@ -36,7 +36,7 @@ struct ConditionEditor: View {
 
   private var subjectMenu: some View {
     let current = condition.map { ConditionSubject(key: $0.key, fields: fields) }
-    let name = current.map { String(localized: "when \(ConditionWords.name(of: $0))", table: "Templates") } ?? String(localized: "always", table: "Templates")
+    let name = current.map { String(localized: "when \(ConditionWords.name(of: $0))", table: "Templates") } ?? String(localized: "Always", table: "Templates")
     return Menu {
       ShadowMenuChoice(isSelected: condition == nil, identifier: TemplatesAccessibilityID.subjectChoice("always")) {
         condition = nil
@@ -164,10 +164,4 @@ struct ConditionEditor: View {
 nonisolated extension DeviceWeek {
   /// ISO weekdays in the order the owner's calendar shows them.
   static var days: [Int] { (0..<7).map { (start - 1 + $0) % 7 + 1 } }
-}
-
-/// A number typed the owner's way is stored with a point, which is what every device reads.
-nonisolated enum ConditionNumber {
-  static func shown(_ stored: String, separator: String = Locale.autoupdatingCurrent.decimalSeparator ?? ".") -> String { stored.replacing(".", with: separator) }
-  static func stored(_ typed: String, separator: String = Locale.autoupdatingCurrent.decimalSeparator ?? ".") -> String { typed.replacing(separator, with: ".") }
 }

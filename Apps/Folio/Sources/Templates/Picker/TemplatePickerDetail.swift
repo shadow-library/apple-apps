@@ -86,7 +86,7 @@ struct TemplatePickerDetail: View {
   private var startsRepeating: some View {
     ShadowCallout(
       Text("It makes a page every day", tableName: "Templates"),
-      message: Text("Shadow Folio adds a Journal folder at the top of your workspace and makes a page in it every day, starting today. You can change or stop this in the template.", tableName: "Templates"),
+      message: Text("It adds a Journal folder and puts a page in it each day, starting today. You can change or stop this in the template.", tableName: "Templates"),
       systemImage: "repeat", identifier: TemplatesAccessibilityID.pickerRepeats
     ) {
       EmptyView()
@@ -161,7 +161,7 @@ struct TemplatePickerDetail: View {
       TemplatePreview(content: content, answers: previewAnswers, context: model.previewContext) { title in
         if model.title.isEmpty { model.suggestedTitle = title }
       }
-        .id(model.chosen)
+      .id(model.chosen)
     }
   }
 
@@ -176,7 +176,7 @@ struct PlaceSheet: View {
   private let onChoose: (PageContainer) -> Void
   @Environment(\.dismiss) private var dismiss
 
-  init(place: PageContainer, title: Text = Text("Where It Goes", tableName: "Templates"), excluding: Set<PageID> = [], onChoose: @escaping (PageContainer) -> Void) {
+  init(place: PageContainer, title: Text = Text("Choose a Place", tableName: "Templates"), excluding: Set<PageID> = [], onChoose: @escaping (PageContainer) -> Void) {
     _place = State(initialValue: place)
     self.title = title
     self.excluding = excluding

@@ -49,7 +49,8 @@ struct TemplateFormTests {
 
   @Test func shouldFillDefaultsFromTheAnswersGivenSoFar() {
     let form = [
-      FormField(key: "project", label: "Project"), FormField(key: "file", label: "File", defaultText: "{{project|lower}}.txt"), FormField(key: "seats", label: "Seats", type: .number),
+      FormField(key: "project", label: "Project"), FormField(key: "file", label: "File", defaultText: "{{project|lower}}.txt"),
+      FormField(key: "seats", label: "Seats", type: .number),
     ]
     #expect(TemplateForm.completed([:], for: form, in: .sample)["file"] == .text(".txt"))
     let answers = TemplateForm.completed(["project": .text("Roof"), "seats": .text("many")], for: form, in: .sample)

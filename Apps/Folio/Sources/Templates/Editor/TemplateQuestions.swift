@@ -16,7 +16,11 @@ struct TemplateQuestionsSection: View {
     let form = form
     Section {
       ForEach(form) { field in
-        QuestionRow(field: field, keys: form.map(\.key)) { action in perform(action, on: field) }
+        QuestionRow(field: field, keys: form.map(\.key)) { action in
+          perform(action, on: field)
+        } onDrop: { key in
+          if let keys = ListOrder.moving(key, onto: field.key, in: form.map(\.key)) { model.setForm(form.ordered(by: keys)) }
+        }
       }
       #if os(iOS)
         .onMove { model.setForm(ListOrder.moving(form, from: $0, to: $1)) }
@@ -42,14 +46,9 @@ struct TemplateQuestionsSection: View {
     case .edit: onEdit(QuestionDraft(field, besides: form.filter { $0.key != field.key }))
     case .copy: model.copy(VariableText.variable(field.key))
     case .move(let step): if let keys = ListOrder.moving(field.key, step, in: form.map(\.key)) { model.setForm(form.ordered(by: keys)) }
-    case .drop(let key): if let keys = ListOrder.moving(key, onto: field.key, in: form.map(\.key)) { model.setForm(form.ordered(by: keys)) }
     case .delete: model.setForm(form.filter { $0.key != field.key })
     }
   }
-}
-
-nonisolated extension [FormField] {
-  func ordered(by keys: [String]) -> [FormField] { keys.compactMap { key in first { $0.key == key } } }
 }
 
 /// A question on its way to another place in the form, within this app only.
@@ -63,12 +62,13 @@ private struct QuestionRow: View {
   enum Action {
     case edit, copy, delete
     case move(ListOrder.Step)
-    case drop(String)
   }
 
   let field: FormField
   let keys: [String]
   let onAction: (Action) -> Void
+  /// Another question was dropped here, named by its key.
+  let onDrop: (String) -> Void
   @State private var isTargeted = false
 
   var body: some View {
@@ -92,7 +92,7 @@ private struct QuestionRow: View {
       .draggable(QuestionDragItem(key: field.key))
       .dropDestination(for: QuestionDragItem.self) { items, _ in
         guard let item = items.first, item.key != field.key, keys.contains(item.key) else { return false }
-        onAction(.drop(item.key))
+        onDrop(item.key)
         return true
       } isTargeted: {
         isTargeted = $0
@@ -122,16 +122,35 @@ private struct QuestionRow: View {
     return field.isRequired && field.type != .toggle ? String(localized: "\(variable), required", table: "Templates") : variable
   }
 
-  @ViewBuilder
   private func button(_ action: Action) -> some View {
-    switch action {
-    case .edit: Button { onAction(action) } label: { Label(title: { Text("Edit Question…", tableName: "Templates") }, icon: { Image(systemName: "pencil") }) }
-    case .copy: Button { onAction(action) } label: { Label(title: { Text("Copy Variable", tableName: "Templates") }, icon: { Image(systemName: "doc.on.doc") }) }
-    case .move(.up): Button { onAction(action) } label: { Label(title: { Text("Move Up", tableName: "Templates") }, icon: { Image(systemName: "arrow.up") }) }
-    case .move(.down): Button { onAction(action) } label: { Label(title: { Text("Move Down", tableName: "Templates") }, icon: { Image(systemName: "arrow.down") }) }
-    case .delete:
-      Button(role: .destructive) { onAction(action) } label: { Label(title: { Text("Delete Question", tableName: "Templates") }, icon: { Image(systemName: "trash") }) }
-    case .drop: EmptyView()
+    Button(role: action.isDestructive ? .destructive : nil) {
+      onAction(action)
+    } label: {
+      Label(title: { action.title }, icon: { Image(systemName: action.systemImage) })
+    }
+  }
+}
+
+extension QuestionRow.Action {
+  fileprivate var isDestructive: Bool { if case .delete = self { true } else { false } }
+
+  fileprivate var title: Text {
+    switch self {
+    case .edit: Text("Edit Question…", tableName: "Templates")
+    case .copy: Text("Copy Variable", tableName: "Templates")
+    case .move(.up): Text("Move Up", tableName: "Templates")
+    case .move(.down): Text("Move Down", tableName: "Templates")
+    case .delete: Text("Delete Question", tableName: "Templates")
+    }
+  }
+
+  fileprivate var systemImage: String {
+    switch self {
+    case .edit: "pencil"
+    case .copy: "doc.on.doc"
+    case .move(.up): "arrow.up"
+    case .move(.down): "arrow.down"
+    case .delete: "trash"
     }
   }
 }

@@ -54,7 +54,7 @@ nonisolated extension FormFieldType {
     case .number: String(localized: "Number", table: "Templates")
     case .date: String(localized: "Date", table: "Templates")
     case .choice: String(localized: "Choice", table: "Templates")
-    case .toggle: String(localized: "Yes or no", table: "Templates")
+    case .toggle: String(localized: "On or off", table: "Templates")
     }
   }
 

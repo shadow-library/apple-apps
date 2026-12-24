@@ -166,3 +166,9 @@ nonisolated enum ConditionWords {
     return DateText.string(date, today: today)
   }
 }
+
+/// A number typed the owner's way is stored with a point, which is what every device reads.
+nonisolated enum ConditionNumber {
+  static func shown(_ stored: String, separator: String = Locale.autoupdatingCurrent.decimalSeparator ?? ".") -> String { stored.replacing(".", with: separator) }
+  static func stored(_ typed: String, separator: String = Locale.autoupdatingCurrent.decimalSeparator ?? ".") -> String { typed.replacing(separator, with: ".") }
+}
