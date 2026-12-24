@@ -22,15 +22,27 @@ nonisolated struct WorkspaceFolders: Sendable, Equatable {
   func setAside() throws {
     let files = FileManager.default
     guard files.fileExists(atPath: workspace.path(percentEncoded: false)) else { return }
+    try setAside(workspace)
+    setBackupsAside()
+  }
+
+  /// Also for a deletion that was stopped before it came to them, and for a backup that was still being made and made their folder again. False when they are still there.
+  @discardableResult
+  func setBackupsAside() -> Bool {
+    guard FileManager.default.fileExists(atPath: backups.path(percentEncoded: false)) else { return true }
+    return (try? setAside(backups)) != nil
+  }
+
+  private func setAside(_ folder: URL) throws {
+    let files = FileManager.default
     let aside = parent.appending(path: Self.asidePrefix + UUID().uuidString, directoryHint: .isDirectory)
     try files.createDirectory(at: aside, withIntermediateDirectories: true)
     do {
-      try files.moveItem(at: workspace, to: aside.appending(path: workspace.lastPathComponent, directoryHint: .isDirectory))
+      try files.moveItem(at: folder, to: aside.appending(path: folder.lastPathComponent, directoryHint: .isDirectory))
     } catch {
       try? files.removeItem(at: aside)
       throw error
     }
-    try? files.moveItem(at: backups, to: aside.appending(path: backups.lastPathComponent, directoryHint: .isDirectory))
   }
 
   /// Whether a deletion was stopped after it had decided and before the app began again: nothing is here but what was set aside.
@@ -40,12 +52,6 @@ nonisolated struct WorkspaceFolders: Sendable, Equatable {
   @discardableResult
   func clearAway() -> Bool {
     setAsideFolders().reduce(true) { cleared, folder in (try? FileManager.default.removeItem(at: folder)) != nil && cleared }
-  }
-
-  /// A backup that was being made as the workspace was set aside may have made their folder again.
-  func removeBackups() -> Bool {
-    guard FileManager.default.fileExists(atPath: backups.path(percentEncoded: false)) else { return true }
-    return (try? FileManager.default.removeItem(at: backups)) != nil
   }
 
   private func setAsideFolders() -> [URL] {
