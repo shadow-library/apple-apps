@@ -19,7 +19,7 @@ struct TemplatePickerDetail: View {
         if showsBack { back }
         heading
         if let failure = model.failure { failed(failure) }
-        if model.startsRepeating { startsRepeating }
+        if model.startsRepeating { RepeatsByItselfNote(identifier: TemplatesAccessibilityID.pickerRepeats) }
         if model.canSync { copyOrSynced($model.isSynced) }
         if let content = model.content {
           if !model.isSynced, !model.startsRepeating { questions($model.title, $model.draft) }
@@ -29,7 +29,7 @@ struct TemplatePickerDetail: View {
           ShadowLoading(Text("Loading the template", tableName: "Templates"), extent: .section)
         }
       }
-      .padding(Spacing.space5)
+      .modifier(PickerInsets(isLeading: false))
       .frame(maxWidth: ShadowMetrics.readableWidth, alignment: .leading)
       .frame(maxWidth: .infinity)
     }
@@ -80,16 +80,6 @@ struct TemplatePickerDetail: View {
         }
         .accessibilityIdentifier(TemplatesAccessibilityID.pickerTryAgain)
       }
-    }
-  }
-
-  private var startsRepeating: some View {
-    ShadowCallout(
-      Text("It makes a page every day", tableName: "Templates"),
-      message: Text("It adds a Journal folder and puts a page in it each day, starting today. You can change or stop this in the template.", tableName: "Templates"),
-      systemImage: "repeat", identifier: TemplatesAccessibilityID.pickerRepeats
-    ) {
-      EmptyView()
     }
   }
 
@@ -166,6 +156,19 @@ struct TemplatePickerDetail: View {
   }
 
   private var previewAnswers: FormAnswers { model.isSynced ? FormAnswers() : model.answers }
+}
+
+/// The space around the picker's two halves. A Mac sheet has its own margin already.
+struct PickerInsets: ViewModifier {
+  let isLeading: Bool
+
+  func body(content: Content) -> some View {
+    #if os(macOS)
+      content.padding(isLeading ? .trailing : .leading, Spacing.space4).padding(isLeading ? .leading : .trailing, Spacing.space1)
+    #else
+      content.padding(isLeading ? Spacing.space4 : Spacing.space5)
+    #endif
+  }
 }
 
 /// Where a page goes, chosen from the workspace's tree.

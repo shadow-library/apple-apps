@@ -97,6 +97,13 @@ struct TemplateFormEditingTests {
     #expect(answers == ["title": .text("Plan"), "guest": .text("Guest"), "size": .text("Small"), "count": .number(3)])
   }
 
+  @Test func shouldKeepWhatWasTriedOutUntilTheQuestionChanges() {
+    let form = [FormField(key: "guest", label: "Guest"), FormField(key: "count", label: "Count", type: .number)]
+    let tried: FormAnswers = ["guest": .text("Ada"), "count": .text("Ada"), "gone": .flag(true)]
+    #expect(SampleAnswers.refreshing(tried, for: form, named: "", in: Self.context) == ["guest": .text("Ada"), "count": .number(3)])
+    #expect(SampleAnswers.refreshing([:], for: form, named: "", in: Self.context) == ["guest": .text("Guest"), "count": .number(3)])
+  }
+
   @Test func shouldPointAtAMissingAnswerOnlyAfterTheFirstTry() {
     let field = FormField(key: "guest", label: "Guest", required: true)
     let number = FormField(key: "count", label: "Count", type: .number)

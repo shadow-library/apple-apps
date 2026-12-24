@@ -64,8 +64,7 @@ final class TemplateModel {
   private func arrived(_ shown: Shown) {
     context = TemplateContext(at: workspace.moment(), language: .device, parentTitle: shown.destination?.title ?? "")
     if shown.template.variant == .block { context.pageTitle = String(localized: "Page title", table: "Templates") }
-    let missing = SampleAnswers.make(for: shown.template.form, named: TemplateWords.name(shown.template.name), in: context)
-    for key in missing.keys where samples.given[key] == nil { samples.given[key] = missing[key] }
+    samples.given = SampleAnswers.refreshing(samples.given, for: shown.template.form, named: TemplateWords.name(shown.template.name), in: context)
     guard !hasArrived else { return }
     hasArrived = true
     asksForName = shown.template.name.isEmpty

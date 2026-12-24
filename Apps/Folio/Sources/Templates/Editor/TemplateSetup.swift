@@ -22,6 +22,7 @@ struct TemplateSetup: View {
     }
     .formStyle(.grouped)
     .scrollDismissesKeyboard(.interactively)
+    .task { if shown.template.variant == .block { await model.loadUses() } else { await model.loadDatabases() } }
     .sheet(item: $question) { draft in
       QuestionSheet(
         draft: draft, form: model.questions(template), used: shown.detail.inspection.variables, repeats: model.recurrence(template)?.isPaused == false, context: model.context
@@ -77,25 +78,21 @@ private struct TemplateDetailsSection: View {
           .onSubmit(saveName)
           .accessibilityIdentifier(TemplatesAccessibilityID.setupName)
       }
+      .onChange(of: template.name) { _, stored in name.receive(stored) }
+      .onChange(of: focus) { old, _ in if old == .name { saveName() } }
+      .task(id: name.text) { if await pause(name) { saveName() } }
+      .task { if model.takeNameRequest() { focus = .name } }
+      .onDisappear(perform: saveName)
       TextField(text: $summary.text, prompt: Text("What it is for", tableName: "Templates"), axis: .vertical) { Text("What it is for", tableName: "Templates") }
         .labelsHidden()
         .lineLimit(1...4)
         .focused($focus, equals: .summary)
         .onSubmit(saveSummary)
         .accessibilityIdentifier(TemplatesAccessibilityID.setupSummary)
-    }
-    .onChange(of: template.name) { _, stored in name.receive(stored) }
-    .onChange(of: template.summary) { _, stored in summary.receive(stored) }
-    .onChange(of: focus) { old, _ in
-      if old == .name { saveName() }
-      if old == .summary { saveSummary() }
-    }
-    .task(id: name.text) { if await pause(name) { saveName() } }
-    .task(id: summary.text) { if await pause(summary) { saveSummary() } }
-    .task { if model.takeNameRequest() { focus = .name } }
-    .onDisappear {
-      saveName()
-      saveSummary()
+        .onChange(of: template.summary) { _, stored in summary.receive(stored) }
+        .onChange(of: focus) { old, _ in if old == .summary { saveSummary() } }
+        .task(id: summary.text) { if await pause(summary) { saveSummary() } }
+        .onDisappear(perform: saveSummary)
     }
   }
 
@@ -203,7 +200,6 @@ private struct TemplateOfferSection: View {
           .accessibilityIdentifier(TemplatesAccessibilityID.setupUsual)
       }
     }
-    .task { await model.loadDatabases() }
   }
 
   private var databases: [PageSummary] {
@@ -241,7 +237,6 @@ private struct TemplateUsesSection: View {
         Text("A change to its content shows on all of them.", tableName: "Templates")
       }
     }
-    .task { await model.loadUses() }
   }
 }
 

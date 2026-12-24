@@ -10,6 +10,15 @@ nonisolated enum SampleAnswers {
     return answers
   }
 
+  /// Keeps the answers the owner tried out, except those a changed question cannot have any more.
+  static func refreshing(_ given: FormAnswers, for form: [FormField], named name: String, in context: TemplateContext) -> FormAnswers {
+    let unfit = Set(TemplateForm.problems(with: given, for: form, in: context).filter { $0.reason != .answerRequired }.map(\.key))
+    let samples = make(for: form, named: name, in: context)
+    var answers = FormAnswers()
+    for field in form { answers[field.key] = unfit.contains(field.key) ? samples[field.key] : given[field.key] ?? samples[field.key] }
+    return answers
+  }
+
   private static func sample(_ field: FormField, _ name: String, _ context: TemplateContext) -> FormAnswer? {
     switch field.type {
     case .text, .longText: FormKey.normalized(field.key) == FormKey.title ? .text(name) : .text(VariableText.words(field.key))
