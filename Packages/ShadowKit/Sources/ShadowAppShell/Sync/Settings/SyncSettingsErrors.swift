@@ -72,6 +72,7 @@ struct SyncSettingsErrors {
     case .setup(let setup): headline(for: setup, kind: kind)
     case .storage(let storage): headline(for: storage, kind: kind)
     case .keyRing, .marker: keychainHeadline
+    case .store: String(localized: "Something went wrong.", table: "SyncSettings", bundle: .module)
     case .unavailable: String(localized: "Sync cannot run right now. Resolve the problem shown above first.", table: "SyncSettings", bundle: .module)
     }
   }
@@ -103,8 +104,9 @@ struct SyncSettingsErrors {
       String(localized: "That location already holds a synced \(app.vaultNoun). A \(app.vaultNoun) moves only into an empty location.", table: "SyncSettings", bundle: .module)
     case .targetMissingVault:
       String(
-        localized: "Your \(app.vaultNoun) is not at that location yet. Check that it is where your other device moved it, or try again later.", table: "SyncSettings",
-        bundle: .module)
+        localized:
+          "Your \(app.vaultNoun) is not at that location yet. Check that it is where your other device moved it, or try again later. If it has moved on since, disconnect, then turn sync on again where it is now.",
+        table: "SyncSettings", bundle: .module)
     case .targetKindMismatch: String(localized: "Your \(app.vaultNoun) moved to another kind of storage.", table: "SyncSettings", bundle: .module)
     case .blobTooLarge: String(localized: "A file in your \(app.vaultNoun) is too large for that storage.", table: "SyncSettings", bundle: .module)
     case .alreadyMoved: String(localized: "Another device has already moved your \(app.vaultNoun). Follow it instead.", table: "SyncSettings", bundle: .module)

@@ -2,6 +2,7 @@ import Foundation
 import OSLog
 import ShadowCore
 import ShadowSync
+import ShadowSyncCloudKit
 
 enum SyncMoveFollowStep: Sendable, Equatable, CaseIterable {
   case journaled
@@ -52,6 +53,12 @@ public struct SyncMoveFollower: Sendable {
       _ = try await engine.followMove(notice, from: from, admitting: targetProvider.capabilities.classPolicy)
     } catch {
       throw .sync(error)
+    }
+    do {
+      try await engine.queueBlobs(missingFrom: targetProvider)
+    } catch {
+      guard case .storage(let storage) = error else { throw .sync(error) }
+      throw .target(storage)
     }
     try checkpoint(.followed)
     do {
@@ -105,8 +112,9 @@ public struct SyncMoveFollower: Sendable {
       data = try await targetProvider.get(VaultPath.hint)
       parts = try await targetProvider.listAll(prefix: VaultPath.basePrefix(notice.to))
     } catch {
-      guard case .notFound = error else { throw .target(error) }
-      throw .targetMissingVault
+      if case .notFound = error { throw .targetMissingVault }
+      if let cloudKit = targetProvider as? CloudKitStorageProvider, case .zoneLost? = try? await cloudKit.condition() { throw .targetMissingVault }
+      throw .target(error)
     }
     guard let hint = try? VaultHint(decoding: data) else { throw .targetMissingVault }
     guard hint.vault == target.vault else { throw .vaultMismatch(expected: target.vault, found: hint.vault) }

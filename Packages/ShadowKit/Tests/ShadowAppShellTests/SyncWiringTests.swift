@@ -11,22 +11,43 @@ import Testing
 
 @testable import ShadowAppShell
 
+/// One iCloud account's zones, shared by the devices that are given `access()`; each device reads them with an index of its own.
 nonisolated final class CloudKitClients: Sendable {
-  let zone = FakeCloudKitZone(configuration: CloudKitClients.configuration)
-  private let made = Mutex(0)
+  private struct State {
+    var made = 0
+    var zones: [String: FakeCloudKitZone] = [:]
+  }
+
+  private let state = Mutex(State())
 
   static let configuration: CloudKitConfiguration = {
     guard let configuration = try? CloudKitConfiguration(containerIdentifier: "iCloud.com.shadow.apps.shelltest") else { preconditionFailure("fixture container is valid") }
     return configuration
   }()
 
-  var count: Int { made.withLock(\.self) }
+  static let places = configuration.vaultZones.map { SyncICloudSettings($0) }
+
+  var count: Int { state.withLock(\.made) }
+
+  /// The zone a vault new to iCloud is kept in.
+  var zone: FakeCloudKitZone { zone(of: Self.configuration) }
+
+  func zone(of configuration: CloudKitConfiguration) -> FakeCloudKitZone {
+    state.withLock { state in
+      if let zone = state.zones[configuration.zoneName] { return zone }
+      let zone = FakeCloudKitZone(configuration: configuration)
+      state.zones[configuration.zoneName] = zone
+      return zone
+    }
+  }
 
   func access() -> CloudKitAccess {
-    CloudKitAccess(configuration: Self.configuration, stateStore: InMemoryCloudKitStateStore()) { _ throws(CloudKitConfigurationError) in
-      self.made.withLock { $0 += 1 }
-      return self.zone
-    }
+    CloudKitAccess(
+      configuration: Self.configuration, stateStore: { _ in InMemoryCloudKitStateStore() },
+      makeClient: { zone, _ throws(CloudKitConfigurationError) in
+        self.state.withLock { $0.made += 1 }
+        return self.zone(of: zone)
+      })
   }
 }
 
@@ -125,6 +146,32 @@ struct SyncWiringTests {
     #expect(throws: StorageError.self) { try access.provider(for: SyncICloudSettings(other)) }
     _ = try access.provider(for: access.settings)
     #expect(clients.count == 1)
+  }
+
+  @Test func shouldKeepOneProviderForEachZoneAVaultCanBeInAndRefuseEveryOtherZone() throws {
+    let clients = CloudKitClients()
+    let access = clients.access()
+    let unknown = try CloudKitConfiguration(containerIdentifier: CloudKitClients.configuration.containerIdentifier, zoneName: "drafts")
+    #expect(access.places.first == access.settings)
+
+    let (first, second) = (try access.provider(for: access.places[0]), try access.provider(for: access.places[1]))
+
+    #expect(first !== second)
+    #expect(try access.provider(for: access.places[0]) === first && access.provider(for: access.places[1]) === second)
+    #expect(clients.count == 2)
+    #expect(throws: StorageError.self) { try access.provider(for: SyncICloudSettings(unknown)) }
+  }
+
+  @Test func shouldKeepTheIndexOfEachZoneInAFileOfItsOwn() throws {
+    let world = try SyncWorld()
+    defer { world.remove() }
+    let paths = world.wiring.paths
+    let files = CloudKitClients.configuration.vaultZones.dropFirst().map { paths.cloudKitIndex(ofZone: $0.zoneName) }
+
+    #expect(paths.cloudKitIndex.lastPathComponent == "cloudkit-index.json")
+    #expect(files.first?.lastPathComponent == "cloudkit-index-vault-default-2.json")
+    #expect(Set(files + [paths.cloudKitIndex]).count == files.count + 1)
+    #expect(files.allSatisfy { $0.deletingLastPathComponent() == paths.cloudKitIndex.deletingLastPathComponent() })
   }
 
   @Test func shouldNeedStoredCredentialsForS3AndNoAccountForALocalFolder() async throws {

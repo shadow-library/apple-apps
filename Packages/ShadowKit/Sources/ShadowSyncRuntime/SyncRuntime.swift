@@ -162,11 +162,25 @@ public actor SyncRuntime {
     return try await startup.discover(settings)
   }
 
+  /// Which of a storage's `places` a vault joins at or moves to, and what it holds; see `SyncStartup.look(in:for:)`.
+  public func look(in places: [SyncProviderSettings], for purpose: VaultPlace.Purpose) async throws(SyncStartupError) -> VaultPlace? {
+    await acquire()
+    defer { release() }
+    return try await startup.look(in: places, for: purpose)
+  }
+
   /// The explicit "Create a vault here" or "Join the vault found here"; also turns sync back on after `detach()` or unreadable settings.
   public func attach(_ settings: SyncProviderSettings, choice: VaultChoice) async throws(SyncStartupError) -> SyncPhase {
     await acquire()
     defer { release() }
-    let result = try await startup.attach(settings, choice: choice)
+    let store = store
+    let result = try await startup.attach(settings, choice: choice) { () async throws(SyncStartupError) in
+      do throws(StoreError) {
+        try await SyncEngine.prepareAttach(of: store)
+      } catch {
+        throw .store(error.code)
+      }
+    }
     scheduler.reset()
     if let retry = apply(result) { scheduler.finish(retry, performed: [], at: clock.now()) }
     if result.phase.canSync { scheduler.request(.launch) }
@@ -217,7 +231,7 @@ public actor SyncRuntime {
     await acquire()
     defer { release() }
     return try await moving { () async throws(SyncMoveError) in
-      let context = try await moveContext(to: settings)
+      let context = try await moveContext(to: settings, makesPlace: true)
       let engine = try await startedEngine(for: context.source)
       let mover = SyncMover(
         engine: engine, attachment: context.source, target: context.target, targetProvider: context.targetProvider, locations: context.locations,
@@ -367,9 +381,9 @@ public actor SyncRuntime {
     return outcome
   }
 
-  private func moveContext(to settings: SyncProviderSettings?) async throws(SyncMoveError) -> SyncMoveContext {
+  private func moveContext(to settings: SyncProviderSettings?, makesPlace: Bool = false) async throws(SyncMoveError) -> SyncMoveContext {
     do {
-      return try await startup.moveContext(to: settings)
+      return try await startup.moveContext(to: settings, makesPlace: makesPlace)
     } catch {
       throw .startup(error)
     }
@@ -708,7 +722,7 @@ public actor SyncRuntime {
     case .location:
       _ = apply(.settingsUnreadable)
       return .failed(retry: .launch)
-    case .alreadyAttached, .setup, .keyRing, .marker, .notAttached, .unavailable:
+    case .alreadyAttached, .setup, .keyRing, .marker, .store, .notAttached, .unavailable:
       return failed(code: error.code, retry: .launch)
     }
   }

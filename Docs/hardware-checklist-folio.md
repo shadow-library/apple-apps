@@ -106,6 +106,10 @@ Run 5.1 to 5.6 for iCloud, OneDrive and Google Drive. `folio-setup.md` says what
 | 5.12 | Sign in to OneDrive from a Debug build, whose bundle id is `dev.shadow.apps.folio`. | The page returns to the app all the same. | |
 | 5.13 | Open the app offline with each drive. | The workspace opens and is not shown as signed out. | |
 | 5.14 | A work or school Microsoft account. | Uncertain: an administrator may have to approve it, and its change feed is untested. | |
+| 5.15 | Move from iCloud to a drive and back to iCloud while the second device is offline, then bring it online and follow. | Moving back is offered; the CloudKit console shows the zones `vault-default` and `vault-default-2`; the second device is led to the drive and on to iCloud; both hold everything. | |
+| 5.16 | As 5.15, but delete the app's folder on the drive before the second device is online. | Following says that the workspace is not there; after Disconnect and turning sync on with iCloud, both hold everything, an edit made offline on the second device too. | |
+| 5.17 | With the workspace on a drive, delete the app's iCloud data in the system settings, then move to iCloud. | The move goes through. | |
+| 5.18 | With iCloud sync on, sign out of iCloud, sign in again with the same account. | Sync goes on by itself. | |
 
 ## 6. Files
 

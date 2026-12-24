@@ -6,7 +6,7 @@ nonisolated struct SyncProviderOption: Equatable, Identifiable, Sendable {
     /// The build was signed without the iCloud and push capabilities, so it never touches CloudKit.
     case notSignedForICloud
     case noAppRegistration
-    /// A device signs in to one account of a drive, so the vault cannot move to another account of the drive it syncs with.
+    /// A device has one account of iCloud or a drive, so the vault cannot move to another account of the storage it syncs with.
     case inUse
   }
 
@@ -20,7 +20,7 @@ nonisolated struct SyncProviderOption: Equatable, Identifiable, Sendable {
   static func all(hasICloud: Bool, registrations: SyncProviderRegistrations = .none, movingFrom syncedKind: SyncProviderKind? = nil) -> [SyncProviderOption] {
     SyncProviderKind.allCases.map { kind in
       switch kind {
-      case .iCloud: SyncProviderOption(kind: kind, unavailability: hasICloud ? nil : .notSignedForICloud)
+      case .iCloud: SyncProviderOption(kind: kind, unavailability: !hasICloud ? .notSignedForICloud : kind == syncedKind ? .inUse : nil)
       case .localFolder, .s3: SyncProviderOption(kind: kind, unavailability: nil)
       case .oneDrive, .googleDrive:
         SyncProviderOption(kind: kind, unavailability: !registrations.kinds.contains(kind) ? .noAppRegistration : kind == syncedKind ? .inUse : nil)

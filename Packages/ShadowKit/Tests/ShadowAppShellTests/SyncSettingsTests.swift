@@ -230,6 +230,10 @@ struct SyncSettingsTests {
     #expect(unsigned.map(\.kind) == SyncProviderKind.allCases)
     #expect(unsigned.first { $0.kind == .iCloud }?.unavailability == .notSignedForICloud)
     #expect(signed.first { $0.kind == .iCloud }?.isAvailable == true)
+    let moving = SyncProviderOption.all(hasICloud: true, movingFrom: .iCloud).first { $0.kind == .iCloud }
+    #expect(moving?.unavailability == .inUse)
+    #expect(moving?.reason(app: .fixture)?.contains("iCloud") == true)
+    #expect(SyncProviderOption.all(hasICloud: false, movingFrom: .iCloud).first { $0.kind == .iCloud }?.unavailability == .notSignedForICloud)
     for kind in [SyncProviderKind.oneDrive, .googleDrive] {
       let option = unsigned.first { $0.kind == kind }
       #expect(option?.unavailability == .noAppRegistration)

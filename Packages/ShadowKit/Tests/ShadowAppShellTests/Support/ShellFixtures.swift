@@ -39,6 +39,14 @@ enum ShellStore {
     return ref
   }
 
+  static func titles(in store: VaultStore) async throws -> Set<String> {
+    Set(
+      try await store.read { try $0.states(ofKind: note) }.compactMap { _, state in
+        guard case .record(let record) = state, case .string(let title)? = record[field: "title"]?.value else { return nil }
+        return title
+      })
+  }
+
   static func title(of ref: EntityRef, in store: VaultStore) async throws -> String? {
     guard case .record(let record)? = try await store.read({ try $0.state(of: ref) }), case .string(let title)? = record[field: "title"]?.value else { return nil }
     return title

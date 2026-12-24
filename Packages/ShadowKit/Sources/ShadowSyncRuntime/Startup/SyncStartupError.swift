@@ -13,6 +13,7 @@ public enum SyncStartupError: ShadowError, Equatable {
   case storage(StorageError)
   case keyRing(KeyRingError)
   case marker(String)
+  case store(String)
   /// A move needs an attached vault.
   case notAttached
   /// The attached vault is in a phase that hands out nothing to sync with.
@@ -30,6 +31,7 @@ public enum SyncStartupError: ShadowError, Equatable {
     case .storage(let error): error.code
     case .keyRing(let error): error.code
     case .marker: "sync-startup.marker"
+    case .store: "sync-startup.store"
     case .notAttached: "sync-startup.not-attached"
     case .unavailable: "sync-startup.unavailable"
     }
@@ -47,6 +49,7 @@ public enum SyncStartupError: ShadowError, Equatable {
     case .storage(let error): error.errorDescription
     case .keyRing(let error): error.errorDescription
     case .marker(let reason): "This device's sync marker could not be read or cleared (\(reason))."
+    case .store(let code): "The vault's database could not be written (\(code))."
     case .notAttached: "No vault syncs with a location on this device."
     case .unavailable: "The attached vault cannot sync right now."
     }
