@@ -60,6 +60,19 @@ struct SnapshotTests {
     #expect(snapshot.totalRows == 2 && snapshot.rows.count == 1)
   }
 
+  @Test func shouldShowOnlyTheFirstRowsWhereThereIsLittleRoom() async throws {
+    let tasks = try await TaskDatabase.make()
+    for number in 1...5 { try await tasks.add("Task \(number)", [tasks.points: .number(Decimal(number))]) }
+    let whole = try await tasks.desk.snapshot(tasks.id) { $0.options.calculations = [.property(tasks.points): .sum] }
+    let part = whole.showing(first: 2)
+    #expect(part.rows.map(\.title) == ["Task 1", "Task 2"] && part.omittedRows == 3)
+    #expect(part.calculations == whole.calculations && part.totalRows == 5)
+    #expect(whole.showing(first: 5) == whole && whole.omittedRows == 0)
+    #expect(whole.showing(first: -1).omittedRows == 5)
+    let grouped = try await tasks.desk.snapshot(tasks.id) { $0.grouping = GroupingRule(.property(tasks.priority)) }
+    #expect(grouped.showing(first: 1) == grouped, "the size of a group is read from its rows")
+  }
+
   @Test func shouldSearchTheFieldsAViewShows() async throws {
     let tasks = try await TaskDatabase.make()
     try await tasks.add("Buy milk", [tasks.priority: .option(tasks.priorities[2]), tasks.notes: .words("Oat")])
