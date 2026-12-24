@@ -18,7 +18,7 @@ struct ReusableSheet: View {
     VStack(spacing: Spacing.space3) {
       Picker(selection: $isSynced) {
         Text("Synced", tableName: "Blocks").tag(true)
-        Text("A Copy", tableName: "Blocks").tag(false)
+        Text("Copy", tableName: "Blocks").tag(false)
       } label: {
         Text("Insert as", tableName: "Blocks")
       }
