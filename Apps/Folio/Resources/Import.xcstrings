@@ -331,6 +331,28 @@
         }
       }
     },
+    "%lld files are too large": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld file is too large"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files are too large"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld files can’t be read": {
       "localizations": {
         "en": {
@@ -705,28 +727,6 @@
         }
       }
     },
-    "%lld texts or tables are too large": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld text or table is too large"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld texts or tables are too large"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld times": {
       "localizations": {
         "en": {
@@ -1011,12 +1011,12 @@
         }
       }
     },
-    "Export your workspace there as Markdown & CSV with its subpages, and choose the archive as it is.": {
+    "Export your workspace there as HTML with its subpages, and choose the archive as it is. Markdown & CSV comes in without icons, covers and colors.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Export your workspace there as Markdown & CSV with its subpages, and choose the archive as it is."
+            "value": "Export your workspace there as HTML with its subpages, and choose the archive as it is. Markdown & CSV comes in without icons, covers and colors."
           }
         }
       }
@@ -1197,6 +1197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Location"
+          }
+        }
+      }
+    },
+    "Making a backup of your workspace first…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making a backup of your workspace first…"
           }
         }
       }
@@ -1761,12 +1771,12 @@
         }
       }
     },
-    "They hold more than one page or database can. Split them and import them again.": {
+    "They hold more than one page or database can. Split or unpack them and import them again.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "They hold more than one page or database can. Split them and import them again."
+            "value": "They hold more than one page or database can. Split or unpack them and import them again."
           }
         }
       }
@@ -1821,12 +1831,12 @@
         }
       }
     },
-    "This file can’t be opened. It may be damaged, protected with a password or of a kind Shadow Folio doesn’t read.": {
+    "This file can’t be opened. It may be damaged, protected with a password or of a kind Shadow Folio doesn’t read. If it is an archive, unpack it and choose its folder.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This file can’t be opened. It may be damaged, protected with a password or of a kind Shadow Folio doesn’t read."
+            "value": "This file can’t be opened. It may be damaged, protected with a password or of a kind Shadow Folio doesn’t read. If it is an archive, unpack it and choose its folder."
           }
         }
       }
@@ -1927,6 +1937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Where it goes"
+          }
+        }
+      }
+    },
+    "Your workspace could not be backed up first, so nothing was imported. Check that this device has free space.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace could not be backed up first, so nothing was imported. Check that this device has free space."
           }
         }
       }

@@ -1,5 +1,6 @@
 import FolioCore
 import Foundation
+import ShadowStore
 import Testing
 
 @testable import Folio
@@ -82,5 +83,24 @@ struct ImportRunTests {
     try await undo.redo()
     #expect(try await bench.titles() == ["Mine", "Loose", "Saved"])
     #expect(try await bench.templates() == 1)
+  }
+
+  @Test("should keep a backup of the workspace beside it before a large import, and none before a small one")
+  func shouldBackUpFirst() async throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "import-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let workspace = FolioWorkspace(try FolioStore.open(try #require(FolioVault(directory: folder))))
+    let blobs = try #require(workspace.store.blobDirectory)
+    let backups = SafetyBackups(workspace, in: try ImportSafeguard.directory(besideBlobs: blobs), appVersion: "1.0")
+    try await ImportSafeguard.make(of: workspace)
+    #expect(try await backups.entries().isEmpty, "an empty workspace has nothing to keep")
+    _ = try await PageWrites(workspace).createPage(PageDraft(title: "Mine"))
+    try await ImportSafeguard.make(of: workspace)
+    #expect(try await backups.entries().map(\.reason) == [.importing])
+    var totals = ImportTotals()
+    totals.pages = ImportSafeguard.largeRecords - 1
+    #expect(!ImportSafeguard.isNeeded(for: totals))
+    totals.rows = 1
+    #expect(ImportSafeguard.isNeeded(for: totals))
   }
 }
