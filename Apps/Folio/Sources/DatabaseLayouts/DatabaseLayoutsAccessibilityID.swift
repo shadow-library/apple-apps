@@ -118,7 +118,7 @@ nonisolated enum DatabaseLayoutsAccessibilityID {
   static func tableColumn(_ field: String) -> String { "folio.layouts.table.column.row.\(field)" }
   static func tableColumnMenu(_ field: String) -> String { "folio.layouts.table.column-menu.row.\(field)" }
   static func tableCalculate(_ field: String) -> String { "folio.layouts.table.calculate.row.\(field)" }
-  static func tableCalculation(_ function: String) -> String { "folio.layouts.table.calculation.row.\(function)" }
+  static func tableCalculation(_ function: String) -> String { "folio.layouts.table.calculation.row.\(RowKey.name(function))" }
   static func tableGroup(_ group: String) -> String { "folio.layouts.table.group.row.\(group)" }
   static func tableNewRow(_ group: String) -> String { "folio.layouts.table.new-row.row.\(group)" }
   static func tableFilterOption(_ option: String) -> String { "folio.layouts.table.filter-option.row.\(option)" }
