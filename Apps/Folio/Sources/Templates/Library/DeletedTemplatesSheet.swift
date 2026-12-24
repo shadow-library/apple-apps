@@ -128,6 +128,7 @@ struct DeletedTemplatesSheet: View {
     Task {
       do {
         try await work(workspace)
+        // A template deleted for good was in no table of the index, so nothing tells the observation.
         attempt += 1
       } catch {
         failure = FolioErrors.presented(error, headline: TemplateErrors.headline)

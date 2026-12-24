@@ -14,27 +14,34 @@ struct TemplatePickerDetail: View {
 
   var body: some View {
     @Bindable var model = model
-    ScrollView {
-      VStack(alignment: .leading, spacing: Spacing.space5) {
-        if showsBack { back }
-        heading
-        if let failure = model.failure { failed(failure) }
-        if model.startsRepeating { RepeatsByItselfNote(identifier: TemplatesAccessibilityID.pickerRepeats) }
-        if model.canSync { copyOrSynced($model.isSynced) }
-        if let content = model.content {
-          if !model.isSynced, !model.startsRepeating { questions($model.title, $model.draft) }
-          if model.makesPage, !model.startsRepeating { place }
-          preview(of: content)
-        } else if model.failure == nil {
-          ShadowLoading(Text("Loading the template", tableName: "Templates"), extent: .section)
+    ScrollViewReader { proxy in
+      ScrollView {
+        VStack(alignment: .leading, spacing: Spacing.space5) {
+          if showsBack { back }
+          heading
+          if let failure = model.failure { failed(failure) }
+          if model.startsRepeating { RepeatsByItselfNote(identifier: TemplatesAccessibilityID.pickerRepeats) }
+          if model.canSync { copyOrSynced($model.isSynced) }
+          if let content = model.content {
+            if !model.isSynced, !model.startsRepeating { questions($model.title, $model.draft) }
+            if model.makesPage, !model.startsRepeating { place }
+            preview(of: content)
+          } else if model.failure == nil {
+            ShadowLoading(Text("Loading the template", tableName: "Templates"), extent: .section)
+          }
         }
+        .modifier(PickerInsets(isLeading: false))
+        .frame(maxWidth: ShadowMetrics.readableWidth, alignment: .leading)
+        .frame(maxWidth: .infinity)
       }
-      .modifier(PickerInsets(isLeading: false))
-      .frame(maxWidth: ShadowMetrics.readableWidth, alignment: .leading)
-      .frame(maxWidth: .infinity)
+      .scrollDismissesKeyboard(.interactively)
+      .disabled(model.isWorking)
+      .onChange(of: model.refusals) {
+        guard let key = model.problems.first?.key else { return }
+        focus.wrappedValue = key
+        proxy.scrollTo(key, anchor: .center)
+      }
     }
-    .scrollDismissesKeyboard(.interactively)
-    .disabled(model.isWorking)
     .sheet(isPresented: $isChoosingPlace) { PlaceSheet(place: model.place) { model.place = $0 } }
   }
 

@@ -106,11 +106,7 @@ private struct TemplatePicker: View {
 
   private func create() {
     Task {
-      if await model.create() {
-        dismiss()
-      } else if model.draft.showsMissing, let first = model.problems.first {
-        focus = first.key
-      }
+      if await model.create() { dismiss() }
     }
   }
 }
