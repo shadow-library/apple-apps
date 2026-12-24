@@ -102,6 +102,9 @@ final class BackupsModel {
       let source = source()
       let result = try await TransferWork.run(
         showing: { [weak self] in self?.show($0) }, work: { report in try await exporter.export(to: url, source: source, progress: report) })
+      #if DEBUG
+        if FolioUITestMode.current != nil { try FolioUITestBackupFile.save(result.url) }
+      #endif
       making = .ready(Finished(file: FinishedFile(url: result.url, bytes: result.bytes, in: folder), summary: result.summary))
     } catch {
       making = TransferErrors.isStop(error) ? .idle : .failed(TransferErrors.presented(error, during: .backingUp))

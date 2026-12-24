@@ -29,7 +29,11 @@ struct ExportForm: View {
     if model.kinds.count > 1 {
       Section {
         Picker(selection: $model.choices.kind) {
-          ForEach(model.kinds) { kind in Label(title: { Text(kind.title) }, icon: { Image(systemName: kind.symbol) }).tag(kind) }
+          ForEach(model.kinds) { kind in
+            Label(title: { Text(kind.title) }, icon: { Image(systemName: kind.symbol) })
+              .tag(kind)
+              .accessibilityIdentifier(TransferAccessibilityID.exportFormatOption(kind.rawValue))
+          }
         } label: {
           Text("Format", tableName: "Transfer")
         }
@@ -38,7 +42,7 @@ struct ExportForm: View {
           .shadowFont(.subheadline)
           .foregroundStyle(ShadowColor.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-          .accessibilityIdentifier(TransferAccessibilityID.exportSummary)
+          .accessibilityIdentifier(TransferAccessibilityID.exportSummary(model.choices.kind.rawValue))
       } footer: {
         if model.choices.kind == .pages || model.choices.kind == .backup {
           Text("It is not encrypted, so anyone who has the file can read it.", tableName: "Transfer")

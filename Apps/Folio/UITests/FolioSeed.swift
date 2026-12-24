@@ -93,5 +93,9 @@ enum FolioRow {
   static func repeating(_ template: String) -> String { "folio.templates.list.repeating.row.\(template)" }
   static func gallery(_ template: String) -> String { "folio.templates.gallery.card.row.\(RowKey.make(template))" }
   static func galleryAdd(_ template: String) -> String { "folio.templates.gallery.add.row.\(RowKey.make(template))" }
+  static let backups = "folio.transfer.backups.backup.row."
+  /// A kind of thing an import left out or changed, as `ImportWarning` names it, with hyphens.
+  static func finding(_ kind: String) -> String { "folio.import.findings.kind.row.\(RowKey.make(kind))" }
+
   static func pickerEntry(_ template: String) -> String { "folio.templates.picker.entry.row.\(template)" }
 }

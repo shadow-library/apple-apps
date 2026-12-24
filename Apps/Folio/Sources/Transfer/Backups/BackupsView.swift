@@ -3,7 +3,6 @@ import Foundation
 import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
-import UniformTypeIdentifiers
 
 #if os(macOS)
   import AppKit
@@ -17,13 +16,8 @@ struct BackupsView: View {
 }
 
 private struct BackupsContent: View {
-  private struct Restoring: Identifiable {
-    let file: URL
-    var id: URL { file }
-  }
-
   @State private var model: BackupsModel
-  @State private var restoring: Restoring?
+  @State private var restoring: PickedBackup?
   @State private var isPicking = false
   @State private var deleting: SafetyBackups.Entry?
   @Environment(FolioServices.self) private var services
@@ -44,13 +38,12 @@ private struct BackupsContent: View {
     .shadowScreen(.pushed)
     .task(id: [services.backups.revision, model.attempt]) { await model.load() }
     .onDisappear { model.leave() }
-    .fileImporter(isPresented: $isPicking, allowedContentTypes: [FinishedFileTypes.Backup.contentType, .zip]) { result in
-      switch result {
-      case .success(let url): restoring = Restoring(file: url)
-      case .failure(let error): if (error as? CocoaError)?.code != .userCancelled { model.failure = TransferErrors.presented(PickedFileError.unavailable, during: .restoring) }
-      }
+    .picksBackup(isPresented: $isPicking) {
+      restoring = $0
+    } onFailure: {
+      model.failure = $0
     }
-    .sheet(item: $restoring) { restoring in RestoreSheet(file: restoring.file).shadowTheme() }
+    .restoresBackup($restoring)
     .modifier(BackupDialogs(model: model, deleting: $deleting))
   }
 
@@ -160,7 +153,7 @@ private struct BackupsContent: View {
         Section {
           ForEach(entries) { entry in
             BackupRow(entry: entry, today: services.day.today) {
-              restoring = Restoring(file: entry.url)
+              restoring = PickedBackup(file: entry.url)
             } delete: {
               deleting = entry
             }

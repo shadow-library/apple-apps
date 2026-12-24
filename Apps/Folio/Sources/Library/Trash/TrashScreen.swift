@@ -86,7 +86,8 @@ struct TrashScreen: View {
 
   private var nothing: some View {
     ShadowContentUnavailable(
-      Text("The trash is empty", tableName: "Workspace"), systemImage: "trash", message: Text("Pages you delete wait here before they are gone.", tableName: "Workspace"))
+      Text("The trash is empty", tableName: "Workspace"), systemImage: "trash", message: Text("Pages you delete wait here before they are gone.", tableName: "Workspace"),
+      identifier: LibraryAccessibilityID.trashNothing)
   }
 
   private func list(_ list: TrashList) -> some View {
