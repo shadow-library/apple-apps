@@ -6,11 +6,14 @@ public enum ArchiveName {
   public static let maximumBytes = 160
 
   private static let reserved: Set<String> = Set(["con", "prn", "aux", "nul"] + (1...9).flatMap { ["com\($0)", "lpt\($0)"] })
+  /// What systems leave beside other files, which programs that read an archive pass over.
+  private static let systemNames: Set<String> = ["thumbs.db", "desktop.ini", "__macosx"]
 
   /// The title as a file name with an extension, `fallback` when nothing of the title can be kept.
   public static func file(_ title: String, extension suffix: String = "", fallback: String = "Untitled") -> String {
     let ending = suffix.isEmpty ? "" : "." + suffix
-    return stem(title, fallback: fallback, bytes: maximumBytes - ending.utf8.count) + ending
+    let name = stem(title, fallback: fallback, bytes: maximumBytes - ending.utf8.count) + ending
+    return systemNames.contains(name.lowercased()) ? "_" + name : name
   }
 
   static func stem(_ title: String, fallback: String, bytes: Int) -> String {

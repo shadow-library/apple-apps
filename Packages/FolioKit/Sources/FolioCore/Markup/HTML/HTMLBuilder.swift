@@ -86,9 +86,12 @@ struct HTMLBuilder {
     var code = ""
     var captions = [RichText]()
     var options = [HTMLCell.Option]()
+    /// The names of a block that is only made when the frame closes.
+    var anchors = [String]()
   }
 
   static let deepestElement = 256
+  private static let mostAnchors = 64
 
   let maker: BlockMaker
   private let blockLimit: Int
@@ -104,6 +107,8 @@ struct HTMLBuilder {
   private var hasPageTitle = false
   private var collectionTitle: RichText?
   private var formula: String?
+  /// Names that belong to the next block.
+  private var openAnchors = [String]()
 
   init(_ bytes: [UInt8], _ maker: BlockMaker, blockLimit: Int) {
     tokens = HTMLTokens(bytes)
@@ -258,8 +263,21 @@ struct HTMLBuilder {
 
   mutating func emit(_ branch: BlockBranch) {
     emitUnusedTitle()
+    takeAnchors(branch.block.id)
     blockCount += 1
     frames[top].children.append(branch)
+  }
+
+  private mutating func noteAnchor(of tag: HTMLTagToken) {
+    guard let name = tag["id"] ?? (tag.tag == .a ? tag["name"] : nil), !name.isEmpty, openAnchors.count < Self.mostAnchors else { return }
+    if tag.tag.endsParagraph { flush() }
+    openAnchors.append(name)
+  }
+
+  private mutating func takeAnchors(_ block: BlockID) {
+    guard !openAnchors.isEmpty else { return }
+    for name in openAnchors where document.anchors[name] == nil { document.anchors[name] = block }
+    openAnchors = []
   }
 
   /// The name of a database whose table did not follow stays in the page.
@@ -301,6 +319,11 @@ struct HTMLBuilder {
 
   private mutating func openFrame(_ kind: Frame.Kind, takesText: Bool = false, isNested: Bool = false) -> Int {
     frames.append(Frame(kind: kind, depth: frames[top].depth + (isNested ? 1 : 0), takesText: takesText))
+    switch kind {
+    case .holder(let block): takeAnchors(block.id)
+    case .table, .figure, .code, .bookmark: swap(&frames[top].anchors, &openAnchors)
+    default: break
+    }
     return top
   }
 
@@ -331,6 +354,7 @@ struct HTMLBuilder {
       push(Element(tag: tag.tag, isInline: false, isHidden: true, hasMedia: address != nil))
       return
     }
+    noteAnchor(of: tag)
     if startMarked(tag, effect) { return }
     if tag.tag.isInline { startInline(tag, effect) } else { startBlock(tag, effect) }
   }
@@ -679,6 +703,10 @@ extension HTMLBuilder {
       flush()
       emit(BlockBranch(maker.block(.contents)))
       element.isHidden = true
+    } else if has("breadcrumb") || has("subpages"), tag.tag == .nav {
+      // The ways between the pages of a site are no part of its text.
+      flush()
+      element.isHidden = true
     } else if has("selected-value") || has("status-value"), case .cell = frames[top].kind {
       element.frame = openFrame(.capture(.option(HTMLEffect.blockColor(of: tag)?.color)))
     } else if tag.tag == .a, has("bookmark"), let address = tag.address("href") {
@@ -827,6 +855,7 @@ extension HTMLBuilder {
     flush()
     let isToggleItem = elements.contains { $0.frame == top && $0.isToggleList }
     let frame = frames.removeLast()
+    if !frame.anchors.isEmpty { openAnchors = frame.anchors }
     for index in elements.indices where elements[index].frame.map({ $0 > top }) ?? false { elements[index].frame = nil }
     switch frame.kind {
     case .root: frames.append(frame)

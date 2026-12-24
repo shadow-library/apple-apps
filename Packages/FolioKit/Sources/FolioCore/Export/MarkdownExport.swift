@@ -22,11 +22,10 @@ struct MarkdownExport: Sendable {
     self.words = words
     self.context = context
     self.hasProperties = hasProperties
-    keys = content.tables.merging(content.distantTables) { first, _ in first }.mapValues { Self.keys(of: Array($0.properties)) }
+    keys = content.tables.merging(content.distantTables) { first, _ in first }.mapValues { FrontMatterNames.names(of: $0.properties.map(\.name)) }
     var slugs = [PageID: [BlockID: String]]()
     for page in content.anchors.keys where paths[page]?.file != nil {
-      var taken = HeadingSlugs()
-      if let title = content.pages[page]?.record.title, !title.isEmpty { _ = taken.next(title) }
+      var taken = HeadingSlugs(title: content.pages[page]?.record.title ?? "")
       content.shown(on: page).branches.visit { block in
         guard block.type.known?.isHeading ?? false, !block.text.isBlank else { return }
         let slug = taken.next(content.plain(block.text, words))
@@ -49,7 +48,7 @@ struct MarkdownExport: Sendable {
     options.title = page.record.title
     if hasProperties { options.frontMatter = frontMatter(of: page) }
     options.links = links(from: path)
-    return MarkdownWriter.text(of: shown.branches, options: options)
+    return MarkdownWriter.text(of: shown.branches, options: options).withoutZeros
   }
 
   private func links(from path: String) -> MarkupLinks {
@@ -93,21 +92,6 @@ struct MarkdownExport: Sendable {
     return fields.map { MarkupField($0.name, $0.values.map(\.withoutControls), isList: $0.isList) }
   }
 
-  /// The names of a database's properties in front matter, where each may stand only once, whatever its case.
-  private static func keys(of properties: [DatabaseField]) -> [String] {
-    var taken: Set<String> = ["title", "icon", "tags", "created", "edited", "summary"]
-    return properties.map { field in
-      let name = field.name.split(whereSeparator: \.isNewline).joined(separator: " ").withoutControls
-      var key = name
-      var number = 1
-      while key.allSatisfy(\.isWhitespace) || !taken.insert(key.lowercased()).inserted {
-        number += 1
-        key = name + " \(number)"
-      }
-      return key
-    }
-  }
-
   // Reading back.
 
   /// Whether an import finds the page's blocks in its file just as they are. The file is read to tell, since nothing else knows for sure what Markdown can say.
@@ -137,25 +121,7 @@ struct MarkdownExport: Sendable {
     options.resolver = MarkupResolver(target: { found[$0] }, file: { attachments[$0] })
     options.makeID = { ExportValues.made.uuid }
     guard let document = try? MarkdownReader.read(text, options: options) else { return false }
-    return document.branches.map { Self.comparable($0) } == page.blocks.branches.map { Self.comparable($0) }
-  }
-
-  /// A block without what an import gives it anew: ids, and the words of a link to a page, which are always the page's title.
-  private static func comparable(_ branch: BlockBranch, columns: [String: String] = [:]) -> BlockBranch {
-    func comparable(_ text: RichText) -> RichText { RichText(text.spans.map { $0.style.isMention ? InlineSpan("page", $0.style) : $0 }) }
-    var block = branch.block.copy(id: ExportValues.made)
-    block.text = comparable(block.text)
-    var columns = columns
-    if !block.attributes.isEmpty {
-      if !block.attributes.caption.isEmpty { block.attributes.caption = comparable(block.attributes.caption) }
-      if block.type == .table {
-        columns = Dictionary(block.attributes.tableColumns.enumerated().map { ($1.id, "c\($0)") }) { first, _ in first }
-        block.attributes.tableColumns = block.attributes.tableColumns.map { TableColumn(id: columns[$0.id] ?? $0.id, width: $0.width) }
-      } else if block.type == .tableRow {
-        block.attributes.cells = Dictionary(block.attributes.cells.map { (columns[$0] ?? $0, comparable($1)) }) { first, _ in first }
-      }
-    }
-    return BlockBranch(block, branch.children.map { Self.comparable($0, columns: columns) })
+    return document.branches.map { $0.comparable() } == page.blocks.branches.map { $0.comparable() }
   }
 
   // Tables.
@@ -186,8 +152,8 @@ struct MarkdownExport: Sendable {
 
   // Records.
 
-  /// `digests` are those of the page files; `inexact` the pages whose blocks their file does not say all of.
-  func records(_ digests: [PageID: String], blocks inexact: Set<PageID>) -> ExportSidecar {
+  /// `digests` are those of the page files; `inexact` the files that do not say all of their pages' blocks.
+  func records(_ digests: [PageID: String], inexact: [PageID: String]) -> ExportSidecar {
     var used = Set<TagID>()
     let items = content.order.compactMap { id -> ExportSidecar.Item? in
       guard let page = content.pages[id] else { return nil }
@@ -198,7 +164,7 @@ struct MarkdownExport: Sendable {
       if content.isRoot(id), let parent = record.place.container.parent, content.pages[parent] != nil { record.place = PagePlace(.workspace, rank: .first) }
       var item = ExportSidecar.Item(
         record, path: place?.file, folder: place?.folder, table: place?.table, tags: page.tags, digest: digests[id], database: content.tables[id]?.database)
-      if inexact.contains(id) { item.blocks = page.blocks.branches }
+      if let text = inexact[id] { (item.blocks, item.text) = (page.blocks.branches, text) }
       if let table = content.table(of: id) {
         item.cells = table.cells[id] ?? [:]
         for field in table.properties {
@@ -207,6 +173,7 @@ struct MarkdownExport: Sendable {
           if !values.isEmpty { item.written[property] = values.joined(separator: ", ") }
         }
       }
+      item.cells.merge(content.spare[id] ?? [:]) { own, _ in own }
       return item
     }
     return ExportSidecar(roots: content.roots, items: items, tags: used.sorted().compactMap { content.tags[$0] }, files: files.references)
@@ -225,44 +192,5 @@ extension ExportContent {
       case .url, .date, nil: span.text
       }
     }.joined()
-  }
-}
-
-extension String {
-  /// A text without the characters that no line shows and that front matter must not have, or other programs refuse all of it.
-  fileprivate var withoutControls: String {
-    guard utf8.contains(where: { $0 < 0x20 || $0 == 0x7F || $0 == 0xC2 }) else { return self }
-    return String(String.UnicodeScalarView(withPlainBreaks.unicodeScalars.filter { $0.properties.generalCategory != .control || $0 == "\n" || $0 == "\t" }))
-  }
-}
-
-/// What a link has after `#` to lead to a heading, made as GitHub and most programs that show Markdown make it.
-struct HeadingSlugs {
-  private var taken: [String: Int] = [:]
-
-  mutating func next(_ heading: String) -> String {
-    let base = Self.slug(heading)
-    var slug = base
-    var number = taken[base] ?? 0
-    while taken[slug] != nil {
-      number += 1
-      slug = base + "-\(number)"
-    }
-    taken[base] = number
-    taken[slug] = taken[slug] ?? 0
-    return slug
-  }
-
-  private static func slug(_ heading: String) -> String {
-    var slug = String.UnicodeScalarView()
-    for scalar in heading.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().unicodeScalars {
-      switch scalar.properties.generalCategory {
-      case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter, .nonspacingMark, .spacingMark, .enclosingMark, .decimalNumber, .letterNumber,
-        .connectorPunctuation:
-        slug.append(scalar)
-      default: if scalar == "-" { slug.append(scalar) } else if scalar.properties.isWhitespace { slug.append("-") }
-      }
-    }
-    return String(slug)
   }
 }

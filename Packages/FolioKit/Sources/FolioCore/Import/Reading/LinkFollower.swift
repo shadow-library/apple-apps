@@ -53,20 +53,23 @@ struct LinkFollower: Sendable {
   let pages: [PageID]
   let shelf: AttachmentShelf
   let anchors: ImportAnchors
-  let folder: String
+  /// Where the links start from. A file that was moved has the ways it had before, unless the program that moved it wrote others.
+  let folders: [String]
   let node: Int
   private let log = Log()
 
-  init(_ index: LinkIndex, pages: [PageID], shelf: AttachmentShelf, anchors: ImportAnchors, folder: String, node: Int) {
+  init(_ index: LinkIndex, pages: [PageID], shelf: AttachmentShelf, anchors: ImportAnchors, folders: [String], node: Int) {
     self.index = index
     self.pages = pages
     self.shelf = shelf
     self.anchors = anchors
-    self.folder = folder
+    self.folders = folders
     self.node = node
   }
 
   var resolver: MarkupResolver { MarkupResolver(target: { target($0) }, file: { file($0) }) }
+
+  private func find(_ address: String) -> (target: LinkIndex.Target, fragment: String?)? { folders.lazy.compactMap { index(address, from: $0) }.first }
 
   private func target(_ address: String) -> InlineTarget? {
     note(address, asPicture: false)
@@ -74,7 +77,7 @@ struct LinkFollower: Sendable {
       let name = String(address.dropFirst())
       return name.isEmpty ? nil : .block(pages[node], anchors.id(of: ImportAnchors.Place(node: node, name: name.removingPercentEncoding ?? name)))
     }
-    guard let (found, fragment) = index(address, from: folder), case .node(let page) = found else { return nil }
+    guard let (found, fragment) = find(address), case .node(let page) = found else { return nil }
     log.state.withLock { state in if state.seen.insert(page).inserted { state.mentions.append(page) } }
     guard let fragment, !fragment.isEmpty else { return .page(pages[page]) }
     return .block(pages[page], anchors.id(of: ImportAnchors.Place(node: page, name: fragment)))
@@ -83,7 +86,7 @@ struct LinkFollower: Sendable {
   private func file(_ address: String) -> FileReference? {
     note(address, asPicture: true)
     if let picture = embedded(address) { return picture }
-    guard let (found, _) = index(address, from: folder), case .file(let file) = found else { return nil }
+    guard let (found, _) = find(address), case .file(let file) = found else { return nil }
     return shelf[file]
   }
 
@@ -111,7 +114,7 @@ struct LinkFollower: Sendable {
         if isPicture { notes.add(.remotePicture, path, address) }
         continue
       }
-      guard isPicture || isLocal(address), !address.hasPrefix("#"), !address.isEmpty, index(address, from: folder) == nil, embedded(address) == nil else { continue }
+      guard isPicture || isLocal(address), !address.hasPrefix("#"), !address.isEmpty, find(address) == nil, embedded(address) == nil else { continue }
       notes.add(isPicture || Self.namesFile(address) ? .attachmentMissing : .linkTargetMissing, path, MarkupAddress.isAllowed(address) ? address : String(address.prefix(40)))
     }
   }

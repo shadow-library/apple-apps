@@ -27,11 +27,7 @@ extension SetImport {
     }
     for group in order {
       let files = groups[group] ?? []
-      let blocks = files.map { file in
-        var attributes = BlockAttributes()
-        attributes.file = file
-        return BlockBranch(Block(id: moment.newID(), FileType.isImage(file.type) ? .image : .file, attributes: attributes))
-      }
+      let blocks = blocks(showing: files)
       if let page = group.page {
         nodes[page].content.branches += blocks
         continue
@@ -45,6 +41,14 @@ extension SetImport {
       node.content.title = title
       node.content.branches = blocks
       _ = try add(node)
+    }
+  }
+
+  func blocks(showing files: [FileReference]) -> [BlockBranch] {
+    files.map { file in
+      var attributes = BlockAttributes()
+      attributes.file = file
+      return BlockBranch(Block(id: moment.newID(), FileType.isImage(file.type) ? .image : .file, attributes: attributes))
     }
   }
 

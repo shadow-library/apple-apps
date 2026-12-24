@@ -22,15 +22,17 @@ public struct ExportSidecar: Equatable, Sendable {
     public var cells: [PropertyID: CellValue]
     /// What the files say for each cell. While a file still says it, the value in `cells` is the exact one; otherwise the owner changed the file.
     public var written: [PropertyID: String]
-    /// The digest of the page's text as it was written: `sha256Hex` of the file's bytes.
+    /// The digest of the page's file as it was written: `sha256Hex` of its bytes. While the file still has it and there are no `blocks`, the file says all of the page.
     public var digest: String?
     public var database: DatabaseContent?
-    /// The page's blocks where its text does not say all of them. They are the page's only while the file has its `digest`; otherwise the file's words are.
+    /// The page's blocks where its text does not say all of them. What the owner changed in the file goes before them.
     public var blocks: [BlockBranch]?
+    /// The page's file as it was written, where `blocks` are. What the file says otherwise by now was changed by the owner, and the rest is still as `blocks` have it.
+    public var text: String?
 
     public init(
       _ page: PageRecord, path: String? = nil, folder: String? = nil, table: String? = nil, tags: [TagID] = [], cells: [PropertyID: CellValue] = [:],
-      written: [PropertyID: String] = [:], digest: String? = nil, database: DatabaseContent? = nil, blocks: [BlockBranch]? = nil
+      written: [PropertyID: String] = [:], digest: String? = nil, database: DatabaseContent? = nil, blocks: [BlockBranch]? = nil, text: String? = nil
     ) {
       self.page = page
       self.path = path
@@ -42,6 +44,7 @@ public struct ExportSidecar: Equatable, Sendable {
       self.digest = digest
       self.database = database
       self.blocks = blocks
+      self.text = text
     }
   }
 
@@ -112,6 +115,7 @@ extension ExportSidecar.Item {
       ])
     }
     members["blocks"] = blocks.flatMap { try? CanonicalJSON.decode(BlockClipboard.data($0), mode: .lenient) }
+    members["text"] = text.map(JSONValue.string)
     return .object(members)
   }
 
@@ -130,6 +134,7 @@ extension ExportSidecar.Item {
         properties: ExportSidecar.records(database["properties"]), options: ExportSidecar.records(database["options"]), views: ExportSidecar.records(database["views"]))
     }
     blocks = stored["blocks"].flatMap { try? BlockClipboard.branches(in: CanonicalJSON.encode($0)) }
+    text = stored["text"]?.stringValue
   }
 
   private static func byProperty<Value>(_ stored: JSONValue?, _ read: (JSONValue) -> Value?) -> [PropertyID: Value] {

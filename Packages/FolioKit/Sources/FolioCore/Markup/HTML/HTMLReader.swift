@@ -12,6 +12,8 @@ public struct HTMLDocument: Hashable, Sendable {
   public var branches: [BlockBranch]
   /// The databases and row properties of a Notion export or one of ours. An ordinary table is only a block.
   public var tables: [HTMLTable]
+  /// The blocks that `#name` in an address leads to.
+  public var anchors: [String: BlockID] = [:]
 
   public init(title: String? = nil, meta: [MarkupField] = [], branches: [BlockBranch] = [], tables: [HTMLTable] = []) {
     self.title = title

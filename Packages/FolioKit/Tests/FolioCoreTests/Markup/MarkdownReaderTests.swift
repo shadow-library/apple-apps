@@ -160,6 +160,10 @@ struct MarkdownReaderTests {
     #expect(document.title == "The title")
     #expect(outline(document.branches) == "paragraph text\nheading_1 Next")
     #expect(try MarkdownReader.read("text\n\n# Later", options: options).title == nil)
+    // A heading has no spaces around it, and stands for a title that does.
+    let spaced = try MarkdownReader.read("---\ntitle: \" Plan \"\n---\n\n# Plan\n\ntext", options: options)
+    #expect(spaced.title == " Plan ")
+    #expect(outline(spaced.branches) == "paragraph text")
   }
 
   @Test func shouldReadWhatNotionExports() throws {

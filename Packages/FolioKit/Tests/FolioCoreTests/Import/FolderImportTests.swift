@@ -45,7 +45,8 @@ struct FolderImportTests {
     let desk = try ImportDesk()
     let found = try await desk.bring(ImportDesk.fixture("website"))
     #expect(found.outline == ["/pages", "  About us", "Sea and shore"])
-    #expect(found.lines(try found.page("Sea and shore")).prefix(2) == ["paragraph Read [about us|About us] or nothing.", "image <shell.png>"])
+    let index = found.lines(try found.page("Sea and shore"))
+    #expect(index.prefix(2) == ["paragraph Read [about us|About us#Who we are] or nothing.", "image <shell.png>"])
     #expect(found.lines(try found.page("About us")) == ["heading_2 Who we are", "paragraph Three people and a boat. [Back|Sea and shore]"])
     #expect(found.warnings == ["link_target_missing index.html | pages/none.html", "skipped_file style.css", "unsupported_block index.html | input"])
   }

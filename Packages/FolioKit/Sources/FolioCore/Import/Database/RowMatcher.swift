@@ -71,7 +71,10 @@ struct RowMatcher {
     return exact(value.split(separator: ",").map { ImportPath.name(of: String($0)) }.joined(separator: ","))
   }
 
-  static func exact(_ title: String) -> String { title.split(whereSeparator: \.isWhitespace).joined(separator: " ").precomposedStringWithCanonicalMapping }
+  /// A title without what files do not keep of it.
+  static func exact(_ title: String) -> String {
+    title.withoutControls.split(whereSeparator: \.isWhitespace).joined(separator: " ").trimmingCharacters(in: .whitespaces).precomposedStringWithCanonicalMapping
+  }
 
   /// A name as a file can have it: letters and digits alone. A page without a name is called Untitled.
   private static func loose(_ title: String) -> String {
