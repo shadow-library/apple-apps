@@ -18,6 +18,11 @@ let project = Project.app(
   infoPlist: [
     "UTExportedTypeDeclarations": [
       [
+        "UTTypeIdentifier": "com.shadow.apps.folio.database-item",
+        "UTTypeDescription": "Shadow Folio View or Property",
+        "UTTypeConformsTo": ["public.data"],
+      ],
+      [
         "UTTypeIdentifier": "com.shadow.apps.folio.backup",
         "UTTypeDescription": "Shadow Folio Backup",
         "UTTypeConformsTo": ["public.zip-archive", "public.data"],
