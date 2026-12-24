@@ -59,7 +59,7 @@ struct PageCopyTests {
       let record = TemplateRecord(
         id: id, variant: .page, root: root, database: database, name: "Entry", recurrence: RecurrenceRule(.daily, start: moment.today), rank: .first)
       try BundleWriter.write(ContentBundle(roots: [root], pages: [root: content], templates: [record]), at: moment, in: &transaction)
-      try PageRecord.edit(database, in: &transaction) { $0.layout.members["template"] = .string(id.text) }
+      try PageRecord.edit(database, in: &transaction) { $0.layout.defaultTemplate = id }
       return id
     }
     let copy = try await desk.pages.duplicate(database, suffix: " copy")
@@ -67,7 +67,7 @@ struct PageCopyTests {
     let own = try #require(templates.first { $0.database == copy })
     #expect(templates.count == 2 && own.id != template && own.recurrence?.isPaused == true)
     #expect(try await desk.page(own.root)?.place.container == .template(own.id))
-    #expect(try await desk.page(copy)?.layout.members["template"] == .string(own.id.text))
+    #expect(try await desk.page(copy)?.layout.defaultTemplate == own.id)
     #expect(try await desk.titles(in: .database(copy)) == ["kept"])
     #expect(await desk.refusal { try await desk.pages.duplicate(own.root, suffix: "") } == .templatePage)
     #expect(await desk.refusal { try await desk.pages.duplicate(.new(), suffix: "") } == .absent)

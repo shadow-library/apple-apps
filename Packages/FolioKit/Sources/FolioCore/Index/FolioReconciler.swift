@@ -11,7 +11,8 @@ public struct FolioReconciler: StoreReconciler {
 
   static let migrationPrefix = FolioCore.identifier + ".index."
   private static let layoutTable = IndexTable.prefix + "layout"
-  private static let definitions = FolioKind.allCases.map(IndexTable.definition(of:)) + [LinkTable.definition, TextTable.definition, FaultTable.definition, RemovedTable.definition]
+  private static let definitions =
+    FolioKind.allCases.map(IndexTable.definition(of:)) + [LinkTable.definition, TextTable.definition, FaultTable.definition, RemovedTable.definition]
 
   public let registry: SchemaRegistry
   private let fingerprint: String

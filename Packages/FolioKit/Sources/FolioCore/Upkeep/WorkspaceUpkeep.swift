@@ -114,6 +114,20 @@ public actor WorkspaceUpkeep {
     self.init(workspace, steps: [.conflicts, UpkeepStep(.recurring, .eachTime, recurring), UpkeepStep(.trash, .hourly, trash), .versions, .attachments])
   }
 
+  /// The steps with FolioCore's own work in them. `language` is what recurring templates fill their dates in with.
+  public init(_ workspace: FolioWorkspace, language: TemplateLanguage) {
+    self.init(workspace) { workspace in
+      let outcome = try await RecurringTemplates(workspace, language: language).run()
+      if let failure = outcome.failed.first { throw failure.error }
+      return outcome.made.count
+    } trash: { workspace in
+      let pages = try await PageWrites(workspace).expireTrash().pages
+      let templates = try await TemplateWrites(workspace).purgeExpired()
+      try await FoldStore(workspace).cleanUp()
+      return pages + templates
+    }
+  }
+
   /// Nil when a run is still going. A step that fails is reported and does not keep the others from running; a cancelled run stops after what it has done.
   @discardableResult
   public func run() async -> UpkeepReport? {

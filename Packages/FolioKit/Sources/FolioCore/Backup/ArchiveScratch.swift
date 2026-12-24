@@ -59,6 +59,6 @@ struct ArchiveScratch {
 
   private static func isRemoved(_ entity: ImportedEntity) -> Bool {
     guard case .record(_, let fields) = entity else { return false }
-    return fields[CommonField.removed.rawValue] == .bool(true)
+    return CommonField.isRemoved(fields[CommonField.removed.rawValue])
   }
 }

@@ -19,7 +19,6 @@ extension TestDesk {
   var synced: SyncedBlocks { SyncedBlocks(workspace) }
   var recurring: RecurringTemplates { RecurringTemplates(workspace, language: .english) }
 
-  func page(_ id: PageID) async throws -> PageRecord? { try await workspace.read { try $0.page(id) } }
   func pages(in container: PageContainer = .workspace) async throws -> [PageRecord] { try await workspace.read { try $0.pages(in: container) } }
   func texts(of page: PageID) async throws -> [String] {
     let tree = try await blocks(of: page)

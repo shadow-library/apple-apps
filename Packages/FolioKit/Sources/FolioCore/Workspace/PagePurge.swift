@@ -41,6 +41,7 @@ struct PagePurge {
     let present = try reads.stubs(of: batch)
     for page in batch where present.contains(where: { $0.id == page }) { try PageRecord.purge(page.ref, in: &transaction) }
     try RecentTable.forget(batch, in: reads)
+    try reads.run { database in for page in batch { try FoldStore.forget(page, in: database) } }
     return (owned.count + present.count, present.count, true)
   }
 
