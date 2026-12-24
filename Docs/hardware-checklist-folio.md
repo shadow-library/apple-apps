@@ -31,7 +31,7 @@ No run has been recorded yet.
 | 1.4 | `mise run uitest -- --app Folio`. | All flows pass on iPhone, iPad and Mac. | |
 | 1.5 | `mise run icons`, `mise run lint`, `mise run lint:graph`, `mise run check:build-options`. | Icons redraw with at most invisible differences; the rest passes. | |
 | 1.6 | With `TUIST_DEVELOPMENT_TEAM` set, install on each device. | Signs and installs without manual entitlement edits; the name is Shadow Folio Dev. | |
-| 1.7 | Look first at the tests that never ran anywhere: `BlockTextViewTests`, `BlockTextThemeTests` and `TextPartsTests`, which need real text views, and in ShadowKit `SyncDriveSettingsTests`, `SyncStorageChooserTests` and `SyncSettingsTests`. | All pass. | |
+| 1.7 | Look first at the tests that never ran anywhere: `BlockTextControllerTests`, `BlockTextViewTests`, `BlockTextThemeTests` and `TextPartsTests`, which need real text views, `PDFRendererTests`, which needs Core Graphics, and in ShadowKit `SyncDriveSettingsTests`, `SyncStorageChooserTests` and `SyncSettingsTests`. | All pass. | |
 
 ## 2. Writing
 
@@ -55,6 +55,14 @@ No run has been recorded yet.
 | 2.16 | A cover from Photos and from Files, moved with Reposition; a picture resized and aligned; Quick Look and Save a Copy. | Nothing jumps; the copy opens elsewhere. | |
 | 2.17 | Open one page in two windows and type in both. | Both show the same text at once, with one undo order. | |
 | 2.18 | Close the window, quit, and lock the phone right after typing. | The last words are there after opening again. | |
+| 2.19 | Quit on the Mac, and leave the app on an iPhone, while characters of an input method are still composed. | The composed words are there after opening again. | |
+| 2.20 | With an input method, compose in an empty line while a picture chosen for that line is still loading from iCloud. | The words stay, and the picture comes after them. | |
+| 2.21 | With one page in two windows, switch between them without clicking into the text; press Return and use the Format menu. | Only the window in front changes, and neither scrolls. | |
+| 2.22 | Type at once after Tab in a table, after a slash or mention choice, and after a small and a large paste. | Every key lands where the caret went. | |
+| 2.23 | On an iPhone, tick a to-do with the keyboard away; then replace words from the “Replace with” field. | The keyboard stays away for the first and stays in the field for the second. | |
+| 2.24 | Drop .txt, .md, .csv, .png and .pdf files from Finder and Files onto an empty line, below the last block and into an empty column; drop words and a web address there too. | Text becomes blocks, other files are attached with their own names and contents. | |
+| 2.25 | Choose a page icon from Photos and from Files out of the icon popover, and cancel each once. | The picture becomes the icon; canceling changes nothing. | |
+| 2.26 | Rewrite a paragraph with Writing Tools while another device changes the same paragraph. | The other text is offered under Conflicts. | |
 
 ## 3. Databases and templates
 
@@ -71,6 +79,13 @@ No run has been recorded yet.
 | 3.9 | Scroll and edit a table with several thousand rows, and an inline database in a long page. | It stays smooth. | |
 | 3.10 | Fill in a template's form by keyboard with a required answer missing. | The question scrolls into view and has the keyboard. | |
 | 3.11 | In a time zone far from GMT, set a repeating template's first day. | The chosen day is the one stored and the first of the next pages. | |
+| 3.12 | Hold an arrow key on a card and on a timeline bar, with Shift and Option too. | The row moves once for each repeat, and Undo takes the steps back. | |
+| 3.13 | Select rows of several groups and drag one of them to another group, on a board, a gallery, a table, a list and a timeline. | All of them move, also in a sorted view. | |
+| 3.14 | In a list, click, Command-click, Shift-click and double-click a row, and drag one and several into another app. | A plain click still chooses; the other app gets the rows as text. | |
+| 3.15 | Copy one empty cell and paste it over a filled one, on an iPhone. | The cell is empty. | |
+| 3.16 | Edit a formula in the middle, and choose completions there. | The caret stays where the word was put. | |
+| 3.17 | Drag a template’s variable into its page, a view tab, a template’s question and a template’s card. | Each starts by its button, and a plain click still works. | |
+| 3.18 | Begin a row from a day of the calendar and from a column of the board, with a default template that asks a question. | After the form, the row is on that day and in that column. | |
 
 ## 4. Finding, moving and accessibility
 
@@ -85,6 +100,10 @@ No run has been recorded yet.
 | 4.7 | Restore an older version, then Undo; restore while the page has unsaved typing. | Nothing typed is lost: it is in the version history. | |
 | 4.8 | Every screen in a 320-point window and on a small iPhone, and every sheet on Mac, iPad and iPhone. | Nothing is clipped, and buttons stay above the keyboard. | |
 | 4.9 | Scroll and type with about 10,000 pages open in the sidebar's outline. | It stays smooth. | |
+| 4.10 | Open a found block with Command-Return from search and from Open Quickly, on the Mac and an iPad, with and without a window already on that page. | The window goes to the block; an open one comes to the front. | |
+| 4.11 | Choose Light, Dark and System with several windows, sheets and menus open. | Everything changes at once. | |
+| 4.12 | Go through onboarding, settings, import, export and backups with VoiceOver, with the largest text, at 320 points and in a right-to-left language. | Nothing is clipped or unnamed. | |
+| 4.13 | On the Mac, use the Settings window with the main window open and closed. | Pages open and go back, the window fits each tab, and a notice always has a window to show in. | |
 
 ## 5. Sync (two devices)
 
@@ -106,6 +125,13 @@ Run 5.1 to 5.6 for iCloud, OneDrive and Google Drive. `folio-setup.md` says what
 | 5.12 | Sign in to OneDrive from a Debug build, whose bundle id is `dev.shadow.apps.folio`. | The page returns to the app all the same. | |
 | 5.13 | Open the app offline with each drive. | The workspace opens and is not shown as signed out. | |
 | 5.14 | A work or school Microsoft account. | Uncertain: an administrator may have to approve it, and its change feed is untested. | |
+| 5.15 | Launch with an old page in the trash and no network; then with that page restored on the other device meanwhile. | Nothing is deleted before a sync has completed, and the restored page stays. | |
+| 5.16 | Take the app’s access back at the provider and look at the device’s backup settings; then sign in again. | The workspace is part of the device’s own backup only while it does not sync. | |
+| 5.17 | Stop a move to a drive half way, then move to the same drive again. | It goes into a new folder beside the first, and the other device joins that one. | |
+| 5.18 | Join with iCloud Keychain off on the second device. | It waits for the key or the phrase, offers no starter pages, and opens the workspace afterwards. | |
+| 5.19 | Stop onboarding on each of its pages, and once while it signs in, then launch again. | It asks again, and starter pages or a restored backup are there only once. | |
+| 5.20 | Delete a synced workspace on one device, once with a forced quit in the middle. | The other device keeps everything; this one begins at the welcome, never with an empty workspace, and joining the same storage brings the workspace back. | |
+| 5.21 | Download all attachments on the second device; stop it half way and try it offline. | It goes on where it stopped and says what is missing. | |
 
 ## 6. Files
 
@@ -115,3 +141,14 @@ Run 5.1 to 5.6 for iCloud, OneDrive and Google Drive. `folio-setup.md` says what
 | 6.2 | Export the workspace in each format, and print a long page with a table. | Files open in other apps; the PDF has page numbers, whole table rows and working links. | |
 | 6.3 | Make a full backup, delete the workspace, and restore it. | Pages, versions, templates and attachments are back. | |
 | 6.4 | Open a `.foliobackup` and a `.foliopages` file from Finder and from Files. | The app offers to restore or import. | |
+| 6.5 | Look at a PDF of real notes in Preview: serif and monospaced text, emoji, right-to-left text, icons, covers, callouts, long and wide tables, centered pictures. | It looks like the page, nothing is cut, and table headings repeat. | |
+| 6.6 | In that PDF, follow links to the web and between pages, the contents and the outline; read it with VoiceOver. | Each leads to its place; reading order, headings and picture descriptions are right. Tables are read as paragraphs. | |
+| 6.7 | Print from the export sheet on iPhone, iPad and Mac (Command-P), portrait and landscape, and cancel once. | The system’s panel opens by itself over the sheet and leaves it as it was. | |
+| 6.8 | Save and share a file of every kind. | Names and extensions are right, and each opens elsewhere. | |
+| 6.9 | Import files and a folder by the picker and by dropping them, from iCloud Drive too, with files not downloaded yet; cancel while it waits. | It waits for them, and canceling leaves nothing. | |
+| 6.10 | Open .foliopages and .foliobackup files from Mail and Files with the app closed, open, and showing a sheet. | The right screen opens once, and no copy stays in the app’s Inbox. | |
+| 6.11 | Stop a large import in the middle; then end the app during another. | No page of it is left after the next launch. | |
+| 6.12 | Leave the app during a long import on an iPhone and come back. | The screen stays on while it works and locks as usual afterwards. | |
+| 6.13 | Undo an import from its last page, and from the message after Open. | Its pages are gone; Undo in the next message brings them back. | |
+| 6.14 | Leave automatic backups on over several days. | One backup a day, older ones thinned out, and none without need. | |
+| 6.15 | Import the app’s own Markdown export into an empty workspace. | Pages, databases, links and attachments are as before. | |
