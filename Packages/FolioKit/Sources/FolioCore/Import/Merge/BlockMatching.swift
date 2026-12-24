@@ -2,7 +2,7 @@ import Foundation
 import ShadowSync
 
 /// Finds the blocks of a page in what its file says of them, which has the same ones in the same order, only poorer.
-struct BlockAlignment {
+struct BlockMatching {
   /// What a block shows, the same for both sides. A text that names a date can say anything and has none.
   private struct Key: Hashable {
     var type: BlockType

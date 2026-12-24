@@ -58,7 +58,9 @@ nonisolated struct ImportFinding: Identifiable, Equatable, Sendable {
     case .backupAside, .pagesUnreadable, .attachmentAbsent: .lost
     case .warning(let kind):
       switch kind {
-      case .unreadableFile, .fileTooLarge, .attachmentTooLarge, .missingPage, .unsafePath, .tooDeep, .attachmentMissing, .unsupportedBlock, .tagLeftOut, .changesIgnored: .lost
+      case .unreadableFile, .fileTooLarge, .attachmentTooLarge, .missingPage, .unsafePath, .tooDeep, .attachmentMissing, .unsupportedBlock, .tagLeftOut, .changesIgnored,
+        .detailsLost:
+        .lost
       case .movedUp, .linkTargetMissing, .remotePicture, .equationAsCode, .valuesAsText, .computedValues, .relationAsText, .unclearDates, .unclearRows, .viewsNotIncluded,
         .recordUnreadable:
         .changed
