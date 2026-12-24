@@ -71,7 +71,7 @@ final class FindModel {
   func replace() {
     guard let editor, canReplace, let result, let current else { return }
     let changed = result.replacing(current, with: replacement, in: editor.editor.tree)
-    guard editor.perform({ $0.apply(changed) }) else { return }
+    guard editor.perform(caret: .stays, { $0.apply(changed) }) else { return }
     origin = (current.block, current.range.lowerBound + replacement.utf16.count)
     show(FindInPage(text, options: options, in: editor.editor.tree), movesOn: true)
   }
@@ -80,7 +80,7 @@ final class FindModel {
   func replaceAll() -> Int {
     guard let editor, canReplaceAll, let result else { return 0 }
     let (changed, count) = result.replacingAll(with: replacement, in: editor.editor.tree)
-    guard editor.perform({ $0.apply(changed) }) else { return 0 }
+    guard editor.perform(caret: .stays, { $0.apply(changed) }) else { return 0 }
     show(FindInPage(text, options: options, in: editor.editor.tree), movesOn: false)
     return count
   }

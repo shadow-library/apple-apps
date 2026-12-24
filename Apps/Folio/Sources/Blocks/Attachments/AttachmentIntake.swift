@@ -73,12 +73,12 @@ final class AttachmentIntake {
   func take(_ sources: [IncomingFile], into model: PageEditorModel, at place: AttachmentPlace) {
     guard !sources.isEmpty, model.isEditable, model.phase == .ready else { return }
     progress = Progress(done: progress?.done ?? 0, total: (progress?.total ?? 0) + sources.count)
-    let before = running.last
+    let (before, selection) = (running.last, model.editor.selection)
     // The model is held on purpose: files chosen for a page belong into it even when the owner has moved on.
     running.append(
       Task { [read] in
         await before?.value
-        await keep(sources, in: model, at: place, read)
+        await keep(sources, in: model, at: place, chosenAt: selection, read)
         finish()
       })
   }
@@ -88,7 +88,7 @@ final class AttachmentIntake {
     for task in running { task.cancel() }
   }
 
-  private func keep(_ sources: [IncomingFile], in model: PageEditorModel, at place: AttachmentPlace, _ read: Reader) async {
+  private func keep(_ sources: [IncomingFile], in model: PageEditorModel, at place: AttachmentPlace, chosenAt selection: EditorSelection, _ read: Reader) async {
     let workspace = model.workspace
     let isPictureNeeded = if case .replacing(let id) = place { model.editor.tree[id]?.type == .known(.image) } else { false }
     var kept = [FileReference]()
@@ -114,7 +114,7 @@ final class AttachmentIntake {
       progress?.done += 1
     }
     guard !Task.isCancelled else { return }
-    model.place(kept, at: place)
+    model.place(kept, at: place, chosenAt: selection)
     // Nobody may be looking at the page any more, and until it is stored nothing names the files.
     if !kept.isEmpty { await model.flush() }
   }
@@ -126,24 +126,37 @@ final class AttachmentIntake {
 }
 
 extension PageEditorModel {
-  /// The blocks of files the workspace keeps. A page that was closed or locked meanwhile takes none, and the workspace lets go of what no block names.
-  func place(_ files: [FileReference], at place: AttachmentPlace) {
+  /// The blocks of files the workspace keeps. A page that was closed or locked meanwhile takes none, and the workspace lets go of what no block names. The caret goes
+  /// after them only when the owner waited for them where they were chosen: reading a file takes a while, and typing goes on.
+  func place(_ files: [FileReference], at place: AttachmentPlace, chosenAt selection: EditorSelection) {
     guard let first = files.first else { return }
+    // An empty line makes way for the blocks. The page does not know yet that words are being composed in this one.
+    if isComposing, case .after(let id?) = place, editor.tree[id]?.text.isEmpty == true { Compositions.shared.endAll() }
+    let caret: CaretRule = isWaiting(at: selection) ? .follows : .stays
     let blocks = files.map(Self.block(showing:))
     let branches = blocks.map { BlockBranch($0) }
     switch place {
     case .replacing(let id):
-      perform { editor in editor.updateAttributes(of: [id]) { $0.file = first } }
+      perform(caret: .stays) { editor in editor.updateAttributes(of: [id]) { $0.file = first } }
     case .drop(let target) where editor.tree.contains(target.block):
-      if !perform({ $0.drop(branches, on: target) }) { append(branches) }
-    case .after(let id?) where editor.tree.contains(id): perform { $0.put(branches, after: id) }
-    case .drop, .after: append(branches)
+      if !perform(caret: caret, { $0.drop(branches, on: target) }) { append(branches, caret) }
+    case .after(let id?) where editor.tree.contains(id): perform(caret: caret) { $0.put(branches, after: id) }
+    case .drop, .after: append(branches, caret)
     }
   }
 
-  private func append(_ branches: [BlockBranch]) {
+  private func isWaiting(at selection: EditorSelection) -> Bool {
+    guard editor.selection == selection, !isComposing else { return false }
+    return switch selection {
+    case .none: false
+    case .text: isWriting
+    case .blocks: true
+    }
+  }
+
+  private func append(_ branches: [BlockBranch], _ caret: CaretRule) {
     let end = BlockPosition(index: editor.tree.roots.count)
-    perform { $0.insert(branches, at: end) }
+    perform(caret: caret) { $0.insert(branches, at: end) }
   }
 
   static func block(showing file: FileReference) -> Block {

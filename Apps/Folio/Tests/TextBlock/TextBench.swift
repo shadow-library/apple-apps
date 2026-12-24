@@ -38,6 +38,11 @@ final class BenchSurface: BlockTextSurface {
     controller?.textChanged()
   }
 
+  func endComposing() {
+    isComposing = false
+    controller?.textChanged()
+  }
+
   func setTyping(_ attributes: [NSAttributedString.Key: Any]) { typing = attributes }
 
   func takeKeyboard() {
@@ -124,7 +129,7 @@ final class TextBench {
 
   private func take(_ event: BlockTextEvent) {
     events.append(Self.words(for: event))
-    if answers, case .changed(let text, _) = event {
+    if answers, case .changed(let text, _, _) = event {
       input.text = text
       controller.update(input)
     }
@@ -133,7 +138,7 @@ final class TextBench {
 
   private static func words(for event: BlockTextEvent) -> String {
     switch event {
-    case .changed(let text, let range): "changed \(text.plain) \(range.lowerBound)-\(range.upperBound)"
+    case .changed(let text, _, let range): "changed \(text.plain) \(range.lowerBound)-\(range.upperBound)"
     case .selected(let range): "selected \(range.lowerBound)-\(range.upperBound)"
     case .composing(let isComposing): "composing \(isComposing)"
     case .focused: "focused"

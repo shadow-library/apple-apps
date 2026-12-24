@@ -68,6 +68,78 @@ struct PageEditorModelTests {
     #expect(bench.shown(second.id) == "Theirs")
   }
 
+  @Test func shouldKeepWhatCameFromElsewhereUnderWordsThatNeverSawIt() async throws {
+    let bench = try await EditorBench([first, second])
+    try await bench.open()
+    try await bench.elsewhere { $0.replaceText(at: TextSelection(.text(first.id), 0..<3), with: "Theirs") }
+    try await bench.until { bench.shown(first.id) == "Theirs" }
+    bench.model.handle(.changed("One more", from: "One", selection: 8..<8), at: .text(first.id), in: bench.view)
+    await bench.model.flush()
+    let page = bench.page
+    #expect(try await bench.stored() == ["One more", "Two"])
+    #expect(try await bench.workspace.read { reads in try reads.conflicts(on: page) }.map(\.text.plain) == ["Theirs"])
+  }
+
+  // The keyboard and the windows
+
+  @Test func shouldLeaveTheKeyboardAwayWhenAToDoIsTicked() async throws {
+    let todo = Block(.todo, "Three")
+    let bench = try await EditorBench([first, todo])
+    try await bench.open()
+    bench.model.handle(.focused, at: .text(first.id), in: bench.view)
+    bench.model.handle(.selected(1..<1), at: .text(first.id), in: bench.view)
+    bench.model.handle(.blurred, at: .text(first.id), in: bench.view)
+    bench.model.perform { $0.toggleCheck([todo.id]) }
+    #expect(bench.model.block(todo.id)?.block.isChecked == true && bench.model.block(first.id)?.caret == nil)
+    bench.model.perform(caret: .enters) { $0.toggleCheck([todo.id]) }
+    #expect(bench.model.block(first.id)?.caret?.focus.place == .range(1..<1), "a command that asks for words gets the keyboard")
+  }
+
+  @Test func shouldKeepTheCaretInTheWindowThatHasIt() async throws {
+    let bench = try await EditorBench([first, second])
+    let other = UUID()
+    try await bench.open()
+    for (view, id) in [(bench.view, first.id), (other, second.id)] {
+      bench.model.handle(.focused, at: .text(id), in: view)
+      bench.model.handle(.selected(3..<3), at: .text(id), in: view)
+    }
+    // Its text has the keyboard still, so nothing but the key itself says that its window is in front again.
+    bench.model.handle(.returned(3..<3), at: .text(first.id), in: bench.view)
+    let made = bench.ids[1]
+    #expect(bench.model.block(made)?.caret?.view == bench.view)
+  }
+
+  @Test func shouldActOnWhatIsSelectedInTheWindowInFront() async throws {
+    let bench = try await EditorBench([first, second])
+    let (other, third) = (UUID(), UUID())
+    try await bench.open()
+    bench.model.handle(.selected(1..<3), at: .text(first.id), in: bench.view)
+    bench.model.handle(.selected(0..<1), at: .text(second.id), in: other)
+    bench.model.handle(.changed("Now Two", from: "Two", selection: 4..<5), at: .text(second.id), in: other)
+    bench.model.perform { $0.replaceText(at: TextSelection(.text(first.id), 0..<0), with: "No ") }
+    bench.model.activate(bench.view)
+    #expect(bench.model.selection == .text(TextSelection(.text(first.id), 4..<6)), "the same words")
+    let commands = EditorCommands()
+    commands.target(for: bench.model, in: bench.view).perform(.bold)
+    #expect(bench.model.editor.tree[first.id]?.text == "No O" + RichText("ne", InlineStyle(marks: .bold)))
+    bench.model.activate(third)
+    #expect(bench.model.selection == .none)
+    commands.target(for: bench.model, in: third).perform(.bold)
+    #expect(bench.model.editor.tree[second.id]?.text == "Now Two")
+  }
+
+  @Test func shouldSelectNothingInsideWhatWasFoldedMeanwhile() async throws {
+    let bench = try await EditorBench([first])
+    let (toggle, inner) = (Block(.toggle, "More"), Block(.paragraph, "Inside"))
+    try await bench.elsewhere { $0.insert([BlockBranch(toggle, [BlockBranch(inner)])], at: BlockPosition(index: 1)) }
+    try await bench.open()
+    bench.model.handle(.selected(2..<2), at: .text(inner.id), in: bench.view)
+    bench.model.activate(UUID())
+    bench.model.setFolded(true, toggle.id)
+    bench.model.activate(bench.view)
+    #expect(bench.model.selection == .none && bench.model.folded == [toggle.id])
+  }
+
   @Test func shouldLeaveOtherLinesAloneWhileTyping() async throws {
     let bench = try await EditorBench([first, second])
     try await bench.open()
@@ -147,6 +219,7 @@ struct PageEditorModelTests {
   @Test func shouldTellTheTextWhatIsTypedNext() async throws {
     let bench = try await EditorBench([first, second])
     try await bench.open()
+    bench.model.handle(.focused, at: .text(first.id), in: bench.view)
     bench.model.handle(.selected(3..<3), at: .text(first.id), in: bench.view)
     bench.model.run(.bold)
     #expect(bench.model.block(first.id)?.caret?.focus.typing?.marks == .bold)

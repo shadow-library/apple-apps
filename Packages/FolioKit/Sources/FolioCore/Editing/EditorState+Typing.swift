@@ -14,10 +14,12 @@ extension EditorState {
   /// After a pause this long the step ends at the next word.
   public static let typingHesitation: TimeInterval = 1
 
-  /// Takes over a text as the text view has it after typing, with the selection it has now. Stretches of typing at one place become one undo step.
+  /// Takes over a text as the text view has it after typing, with the selection it has now. Stretches of typing at one place become one undo step. `seen` is the
+  /// text the view had before. When another device's has taken the place of that one, nobody here has read it, and saving keeps it as a conflict.
   @discardableResult
-  public mutating func setText(_ text: RichText, of place: TextPlace, selection range: Range<Int>, at now: Date) -> EditorSelection? {
-    write(text, of: place, before: nil, after: range, at: now)
+  public mutating func setText(_ text: RichText, of place: TextPlace, over seen: RichText? = nil, selection range: Range<Int>, at now: Date) -> EditorSelection? {
+    if let seen, let current = tree.text(at: place), current != seen, current != text, current == base.text(at: place) { tree.forgetVersion(of: place) }
+    return write(text, of: place, before: nil, after: range, at: now)
   }
 
   /// Types plain characters over a range, or over the selection in the place, in the style the caret has.

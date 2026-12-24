@@ -156,6 +156,37 @@ struct BlockTextControllerTests {
     #expect(bench.taken().prefix(2) == ["changed ab\u{4F60}\u{597D} 4-4", "composing false"])
   }
 
+  @Test func shouldTellWhatWasThereBeforeAChange() {
+    let bench = TextBench("One")
+    var before = [RichText]()
+    bench.page = { event, _ in if case .changed(_, let old, _) = event { before.append(old) } }
+    bench.select(3..<3)
+    bench.surface.isComposing = true
+    bench.surface.enter("s", over: 3..<3)
+    bench.update { $0.text = "One from elsewhere" }
+    bench.surface.isComposing = false
+    bench.surface.enter("s!", over: 3..<4)
+    bench.type("?")
+    #expect(before == ["One", "Ones!"], "the page's text came while nothing here could show it")
+  }
+
+  @Test func shouldTakeComposedWordsBeforeTheAppStops() {
+    let bench = TextBench("ab")
+    bench.surface.isComposing = true
+    bench.surface.enter("ni", over: 2..<2)
+    #expect(bench.taken() == ["composing true"])
+    Compositions.shared.endAll()
+    #expect(bench.taken() == ["changed abni 4-4", "composing false"])
+    Compositions.shared.endAll()
+    #expect(bench.taken().isEmpty)
+  }
+
+  @Test func shouldSayThatTheKeyboardIsGoneWithItsView() {
+    let bench = TextBench("One")
+    bench.controller.detach(bench.surface)
+    #expect(bench.taken() == ["blurred"])
+  }
+
   // Keys
 
   @Test func shouldLeaveKeysInsideTheTextToTheView() {
@@ -176,7 +207,9 @@ struct BlockTextControllerTests {
     #expect(bench.press(.down))
     KeyHandoff.shared.finish(bench.controller)
     #expect(bench.press(.enter))
+    KeyHandoff.shared.finish(bench.controller)
     #expect(bench.press(.tab))
+    KeyHandoff.shared.finish(bench.controller)
     #expect(bench.press(.backtab))
     #expect(bench.press(.escape))
     #expect(
@@ -272,6 +305,43 @@ struct BlockTextControllerTests {
     #expect(last.text == "c")
   }
 
+  @Test func shouldCarryKeysOnThroughTheCellsOfATable() {
+    let bench = TextBench("One", role: .cell)
+    let next = TextBench("Two", role: .cell, isFocused: false)
+    let last = TextBench(role: .cell, isFocused: false)
+    bench.press(.tab)
+    bench.type("a")
+    bench.press(.tab)
+    bench.type("b")
+    #expect(bench.text == "One" && bench.taken() == ["tab"])
+    next.update { $0.focus = BlockTextFocus(place: .range(3..<3), token: 1) }
+    #expect(next.text == "Twoa" && next.taken().last == "tab")
+    last.update { $0.focus = BlockTextFocus(place: .range(0..<0), token: 1) }
+    #expect(last.text == "b")
+  }
+
+  @Test(arguments: ["two", String(repeating: "word ", count: 20_000)])
+  func shouldKeepKeysForTheTextAPasteMakes(_ words: String) async throws {
+    let bench = TextBench("One ")
+    let window = FolioWindowModel()
+    bench.update { $0.window = window }
+    bench.select(4..<4)
+    _ = bench.taken()
+    var contents = ClipboardContents()
+    contents.items = PasteboardItems(text: words)
+    bench.controller.paste(contents, isPlain: true)
+    bench.type("x")
+    let start = ContinuousClock.now
+    while bench.events.isEmpty, start.duration(to: .now) < .seconds(5) { try await Task.sleep(for: .milliseconds(5)) }
+    #expect(bench.events.count == 1 && bench.events[0].hasPrefix("paste ") && bench.text == "One ")
+    let caret = 4 + words.utf16.count
+    bench.update {
+      $0.text = "One " + RichText(words)
+      $0.focus = BlockTextFocus(place: .range(caret..<caret), token: 1)
+    }
+    #expect(bench.text == "One " + RichText(words + "x") && window.failure == nil)
+  }
+
   @Test func shouldDropKeysWhoseTextIsGone() async throws {
     var bench: TextBench? = TextBench("One")
     bench?.press(.backspace)
@@ -312,6 +382,9 @@ struct BlockTextControllerTests {
     #expect(bench.press(.enter))
     #expect(bench.controller.menu == nil)
     #expect(bench.taken().last == "slash divider 4-8")
+    bench.type("x")
+    #expect(bench.text == "See /div", "what is typed next goes where the command puts the caret")
+    KeyHandoff.shared.finish(bench.controller)
   }
 
   @Test func shouldStayClosedAfterEscapeUntilAnotherSlash() {
@@ -362,7 +435,13 @@ struct BlockTextControllerTests {
     #expect(menu.highlighted?.id == "date.tomorrow")
     bench.press(.enter)
     #expect(bench.taken().last?.hasPrefix("mention ") == true)
-    #expect(bench.taken().isEmpty)
+    bench.type("!")
+    #expect(bench.text == "@tom" && bench.taken().isEmpty, "the sign goes behind the day, once that is there")
+    bench.update {
+      $0.text = day
+      $0.focus = BlockTextFocus(place: .range(10..<10), token: 1)
+    }
+    #expect(bench.text == day + "!")
   }
 
   @Test func shouldLeaveReturnAloneWhenAnAtSignIsJustASign() {

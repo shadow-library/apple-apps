@@ -90,6 +90,7 @@ private struct LoadedPage: View {
   @State private var isSheetShown = false
   @SceneStorage("com.shadow.apps.folio.page.outline") private var isInspectorShown = false
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.appearsActive) private var appearsActive
 
   private var header: PageHeader { contents.header }
   private var isCompact: Bool { sizeClass == .compact }
@@ -137,6 +138,7 @@ private struct LoadedPage: View {
           }
           .safeAreaBar(edge: .bottom, spacing: 0) { if model.find.isShown, isCompact { find } }
           .editorRequests(of: editor, in: model.view)
+          .onChange(of: isShown && appearsActive, initial: true) { _, isActive in if isActive { editor.activate(model.view) } }
           .environment(model.commands)
           .inspector(isPresented: isCompact ? .constant(false) : $isInspectorShown) {
             PageOutlinePanel(model: model, editor: editor) {}.shadowColumnWidth(.inspector)

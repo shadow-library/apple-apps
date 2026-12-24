@@ -82,7 +82,8 @@ struct TextLine: View {
       return LineMarker.Actions(check: nil, fold: { context.model.setFolded(!row.isFolded, row.id) }, icon: nil)
     }
     return LineMarker.Actions(
-      check: { context.model.perform { $0.toggleCheck([row.id]) } }, fold: { context.model.setFolded(!row.isFolded, row.id) }, icon: { context.surface.sheet = .icon(row.id) })
+      check: { context.model.perform(caret: .stays) { $0.toggleCheck([row.id]) } }, fold: { context.model.setFolded(!row.isFolded, row.id) },
+      icon: { context.surface.sheet = .icon(row.id) })
   }
 
   private var addInside: some View {

@@ -40,6 +40,26 @@ struct BlockMovesTests {
     #expect(try await bench.stored() == ["One", "Toggle", "Inner"])
   }
 
+  @Test func shouldLeaveTheMovedBlocksThereWhenTheMoveIsUndone() async throws {
+    let source = try await EditorBench([Block(.paragraph, "Stays"), Block(.paragraph, "Moves")])
+    try await source.open()
+    let editors = PageEditors(workspace: source.workspace) { _ in throw CocoaError(.fileNoSuchFile) }
+    let target = try await PageWrites(source.workspace).createPage(PageDraft(title: "Target")).page
+    let moved = source.ids[1]
+    try await BlockMoves.append(source.model.editor.copy([moved]), to: target, editors: editors, workspace: source.workspace)
+    source.model.perform { $0.delete([moved]) }
+    await source.model.flush()
+    let saver = EditorSaver(source.workspace)
+    var there = try await saver.open(target)
+    there.insertText(" and grows", replacing: 5..<5, in: .text(try #require(there.tree.roots.last)), at: .now)
+    _ = try await saver.save(try #require(there.beginCommit()))
+    source.model.undo()
+    await source.model.flush()
+    #expect(try await source.stored() == ["Stays", "Moves"])
+    let tree = try await saver.open(target).tree
+    #expect(tree.roots.last.flatMap { tree[$0]?.text.plain } == "Moves and grows")
+  }
+
   @Test func shouldMergeWithWhatIsTypedInAnotherWindow() async throws {
     let one = Block(.paragraph, "One")
     let bench = try await EditorBench([one])
