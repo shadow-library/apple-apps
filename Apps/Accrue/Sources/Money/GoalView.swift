@@ -1,10 +1,11 @@
 import AccrueCore
 import Foundation
 import ShadowAppShell
+import ShadowCore
 import ShadowDesignSystem
 import SwiftUI
 
-/// One goal: its ring, what it holds against its target, its forecast, and buying it, setting it aside or deleting it.
+/// One goal: its ring, what it holds against its target, its forecast, and buying it, giving it up or deleting it.
 struct GoalView: View {
   let id: UUID
   @State private var model: GoalsModel
@@ -54,7 +55,7 @@ private struct GoalDeleted: View {
       } label: {
         Text("Back to Savings", tableName: "Money")
       }
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.shadowFilled)
       .accessibilityIdentifier(MoneyAccessibilityID.goalDeletedBack)
     }
   }
@@ -65,20 +66,17 @@ private struct GoalDetail: View {
   let snapshot: SavingsSnapshot
   let pot: SavingsPot
   let goal: SavingsGoalRecord
-  @State private var confirming: Confirmation?
   @Environment(\.locale) private var locale
-
-  private enum Confirmation: Identifiable {
-    case bought
-    case abandon
-    case delete
-
-    var id: Self { self }
-  }
 
   private var share: GoalShare? { pot.allocation.share(of: goal.id) }
   private var forecast: GoalForecast? { pot.forecast(of: goal.id) }
   private var isActive: Bool { goal.state == .known(.active) }
+  private var isPurchased: Bool { snapshot.purchased.contains(goal.id) }
+
+  private var waitsUntil: LocalDate? {
+    guard let day = SavingsRules.buyFrom(createdOn: goal.createdOn), day > snapshot.overview.today else { return nil }
+    return day
+  }
 
   var body: some View {
     ScrollView {
@@ -93,53 +91,23 @@ private struct GoalDetail: View {
         }
         ShadowAdaptiveColumns(minColumnWidth: MoneyLayout.columnMinWidth) {
           MoneyCard(Text("Progress", tableName: "Money")) { progress }
-          if let forecast {
+          if let forecast, !isPurchased {
             MoneyCard(Text("Forecast", tableName: "Money")) {
               MoneyProse(Text(verbatim: snapshot.forecastLine(forecast, currency: goal.currency, locale: locale))).accessibilityIdentifier(MoneyAccessibilityID.goalForecast)
-              if let need = forecast.need, need.perMonthMinor > 0 {
-                Text(verbatim: GoalCopy.need(need, currency: goal.currency, locale: locale)).shadowFont(.caption).monospacedDigit()
-                  .foregroundStyle(ShadowColor.textSecondary)
+              if let need = GoalCopy.need(beside: forecast, currency: goal.currency, locale: locale) {
+                Text(verbatim: need).shadowFont(.caption).monospacedDigit().foregroundStyle(ShadowColor.textSecondary)
                   .accessibilityIdentifier(MoneyAccessibilityID.goalNeed)
               }
             }
           }
-          actions
+          if isActive { buying }
+          GoalActionButton(action: .delete) { await model.delete(goal.id) }
         }
       }
       .padding(Spacing.space4)
       .frame(maxWidth: .infinity)
     }
     .disabled(model.working.contains(goal.id))
-    .confirmationDialog(confirmationTitle, isPresented: isConfirming, titleVisibility: .visible, presenting: confirming) { confirmation in
-      if confirmation == .bought {
-        Button {
-          Task { await perform(confirmation) }
-        } label: {
-          Text("Mark as Bought", tableName: "Money")
-        }
-        .accessibilityIdentifier(MoneyAccessibilityID.goalConfirm)
-      } else {
-        Button(role: .destructive) {
-          Task { await perform(confirmation) }
-        } label: {
-          confirmation == .abandon ? Text("Set Aside", tableName: "Money") : Text("Delete Goal", tableName: "Money")
-        }
-        .shadowDestructiveDialogAction()
-        .accessibilityIdentifier(MoneyAccessibilityID.goalConfirm)
-      }
-      Button(role: .cancel) {
-      } label: {
-        Text("Cancel", tableName: "Money")
-      }
-      .shadowDialogCancelAction()
-      .accessibilityIdentifier(MoneyAccessibilityID.goalConfirmCancel)
-    } message: { confirmation in
-      switch confirmation {
-      case .bought: Text(verbatim: GoalCopy.boughtWarning)
-      case .abandon: Text("What it holds goes back to savings for the goals after it. You can’t pick it up again.", tableName: "Money")
-      case .delete: Text("Expenses that bought it keep their savings part, which then counts as any other draw.", tableName: "Money")
-      }
-    }
   }
 
   @ViewBuilder
@@ -149,7 +117,8 @@ private struct GoalDetail: View {
       VStack(alignment: .leading, spacing: Spacing.space05) {
         if let share, isActive {
           Text(verbatim: GoalCopy.saved(share, locale: locale)).shadowFont(.headline).monospacedDigit()
-          Text(verbatim: GoalCopy.amounts(share, locale: locale)).shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textSecondary)
+          Text(verbatim: isPurchased ? GoalCopy.filled(share, locale: locale) : GoalCopy.amounts(share, locale: locale))
+            .shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textSecondary)
         } else {
           Text(verbatim: MoneyText.formatted(goal.targetMinor, goal.currency, locale: locale)).shadowFont(.headline).monospacedDigit()
         }
@@ -168,67 +137,127 @@ private struct GoalDetail: View {
     }
   }
 
-  @ViewBuilder
-  private var actions: some View {
-    if isActive {
-      MoneyCard(Text("Buying it", tableName: "Money")) {
+  private var buying: some View {
+    MoneyCard(Text("Buying it", tableName: "Money")) {
+      if let waitsUntil {
+        MoneyProse(Text(verbatim: GoalCopy.buyFrom(waitsUntil, locale: locale))).accessibilityIdentifier(MoneyAccessibilityID.goalBuyFrom)
+      } else {
         MoneyProse(
-          Text(
-            "When you buy it, log the purchase here to pay for it from savings. Then mark it as bought.",
-            tableName: "Money"))
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: Spacing.space2) { buyingButtons }
-          VStack(alignment: .leading, spacing: Spacing.space2) { buyingButtons }
+          isPurchased
+            ? Text(verbatim: GoalCopy.purchased)
+            : Text("When you buy it, log the purchase here to pay for it from savings. Then mark it as bought.", tableName: "Money"))
+      }
+      ShadowButtonRow(spacing: Spacing.space2) {
+        if isPurchased {
+          boughtButton.buttonStyle(.shadowFilled)
+          purchaseLink.buttonStyle(.shadowBordered)
+        } else {
+          purchaseLink.buttonStyle(.shadowFilled)
+          boughtButton.buttonStyle(.shadowBordered)
         }
+        GoalActionButton(action: .stop) { await model.abandon(goal.id) }.buttonStyle(.shadowBordered)
       }
     }
-    Button(role: .destructive) {
-      confirming = .delete
-    } label: {
-      Text("Delete Goal", tableName: "Money").frame(maxWidth: .infinity)
+  }
+
+  private var purchaseLink: some View {
+    NavigationLink(value: AccrueRoute.money(.buyGoal(goal.id))) { Text("Log the Purchase", tableName: "Money") }
+      .disabled(waitsUntil != nil)
+      .accessibilityIdentifier(MoneyAccessibilityID.goalLogPurchase)
+  }
+
+  private var boughtButton: some View {
+    GoalActionButton(action: .bought) { await model.markBought(goal.id) }
+  }
+}
+
+private enum GoalAction {
+  case bought
+  case stop
+  case delete
+
+  var title: Text {
+    switch self {
+    case .bought: Text("Mark as Bought", tableName: "Money")
+    case .stop: Text("Stop Saving for This", tableName: "Money")
+    case .delete: Text("Delete Goal", tableName: "Money")
     }
-    .buttonStyle(.shadowPlain)
-    .accessibilityIdentifier(MoneyAccessibilityID.goalDelete)
+  }
+
+  var question: Text {
+    switch self {
+    case .bought: Text("Mark this goal as bought?", tableName: "Money")
+    case .stop: Text("Stop saving for this goal?", tableName: "Money")
+    case .delete: Text("Delete this goal?", tableName: "Money")
+    }
+  }
+
+  var consequence: Text {
+    switch self {
+    case .bought: Text(verbatim: GoalCopy.boughtWarning)
+    case .stop: Text("What it holds goes back to savings for the goals after it. You can’t pick it up again.", tableName: "Money")
+    case .delete: Text("Expenses that bought it keep their savings part, which then counts as any other draw.", tableName: "Money")
+    }
+  }
+
+  var identifier: String {
+    switch self {
+    case .bought: MoneyAccessibilityID.goalMarkBought
+    case .stop: MoneyAccessibilityID.goalSetAside
+    case .delete: MoneyAccessibilityID.goalDelete
+    }
+  }
+}
+
+private struct GoalActionButton: View {
+  let action: GoalAction
+  let perform: () async -> Bool
+  @State private var isConfirming = false
+
+  var body: some View {
+    button
+      .accessibilityIdentifier(action.identifier)
+      .shadowConfirmationDialog(action.question, isPresented: $isConfirming, titleVisibility: .visible) {
+        if action == .bought {
+          confirm(role: nil).shadowDialogDefaultAction()
+        } else {
+          confirm(role: .destructive).shadowDestructiveDialogAction()
+        }
+        Button(role: .cancel) {
+        } label: {
+          Text("Cancel", tableName: "Money")
+        }
+        .shadowDialogCancelAction()
+        .accessibilityIdentifier(MoneyAccessibilityID.goalConfirmCancel)
+      } message: {
+        action.consequence
+      }
   }
 
   @ViewBuilder
-  private var buyingButtons: some View {
-    NavigationLink(value: AccrueRoute.money(.buyGoal(goal.id))) { Text("Log the Purchase", tableName: "Money") }
-      .buttonStyle(.shadowFilled)
-      .accessibilityIdentifier(MoneyAccessibilityID.goalLogPurchase)
-    Button {
-      confirming = .bought
+  private var button: some View {
+    if action == .delete {
+      Button(role: .destructive) {
+        isConfirming = true
+      } label: {
+        action.title.frame(maxWidth: .infinity)
+      }
+      .buttonStyle(.shadowPlain)
+    } else {
+      Button {
+        isConfirming = true
+      } label: {
+        action.title
+      }
+    }
+  }
+
+  private func confirm(role: ButtonRole?) -> some View {
+    Button(role: role) {
+      Task { _ = await perform() }
     } label: {
-      Text("Mark as Bought", tableName: "Money")
+      action.title
     }
-    .buttonStyle(.shadowBordered)
-    .accessibilityIdentifier(MoneyAccessibilityID.goalMarkBought)
-    Button {
-      confirming = .abandon
-    } label: {
-      Text("Set Aside", tableName: "Money")
-    }
-    .buttonStyle(.shadowBordered)
-    .accessibilityIdentifier(MoneyAccessibilityID.goalSetAside)
-  }
-
-  private var isConfirming: Binding<Bool> {
-    Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } })
-  }
-
-  private var confirmationTitle: Text {
-    switch confirming {
-    case .bought: Text("Mark this goal as bought?", tableName: "Money")
-    case .delete: Text("Delete this goal?", tableName: "Money")
-    case .abandon, nil: Text("Set this goal aside?", tableName: "Money")
-    }
-  }
-
-  private func perform(_ confirmation: Confirmation) async {
-    switch confirmation {
-    case .bought: await model.markBought(goal.id)
-    case .abandon: await model.abandon(goal.id)
-    case .delete: await model.delete(goal.id)
-    }
+    .accessibilityIdentifier(MoneyAccessibilityID.goalConfirm)
   }
 }

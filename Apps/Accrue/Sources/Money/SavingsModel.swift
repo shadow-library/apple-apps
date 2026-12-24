@@ -13,6 +13,7 @@ nonisolated struct SavingsSnapshot: Sendable, Equatable {
   let labels: [CategoryKey: String]
   /// The currencies with a monthly budget, which a goal can be made in.
   let budgeted: [CurrencyCode]
+  let purchased: Set<UUID>
 
   static func load(in transaction: ReadTransaction, today: LocalDate) throws -> SavingsSnapshot {
     let book = try SavingsBook.load(from: transaction)
@@ -29,7 +30,9 @@ nonisolated struct SavingsSnapshot: Sendable, Equatable {
         labels[record.categoryKey] = record.label
       }
     }
-    return SavingsSnapshot(overview: overview, causes: causes, labels: labels, budgeted: book.budgets.assignments.budgets.currencies)
+    return SavingsSnapshot(
+      overview: overview, causes: causes, labels: labels, budgeted: book.budgets.assignments.budgets.currencies,
+      purchased: Set(book.budgets.assignments.expenses.lazy.filter { $0.amountMinor > 0 }.compactMap(\.goal)))
   }
 
   /// The savings in `currency`, else the first ones.
@@ -46,7 +49,7 @@ nonisolated struct SavingsSnapshot: Sendable, Equatable {
   }
 
   /// At most `SavingsRules.maximumActiveGoals` are active in one currency; two devices adding at once can leave more, which stay until one is finished or
-  /// set aside.
+  /// stopped.
   func canAddGoal(in currency: CurrencyCode) -> Bool {
     budgeted.contains(currency) && (overview.pot(in: currency)?.allocation.active.count ?? 0) < SavingsRules.maximumActiveGoals
   }
@@ -64,7 +67,8 @@ nonisolated struct SavingsSnapshot: Sendable, Equatable {
   }
 
   func forecastLine(_ forecast: GoalForecast, currency: CurrencyCode, locale: Locale) -> String {
-    GoalCopy.forecast(forecast, today: overview.today, currency: currency, cause: causeTitle, category: categoryName, locale: locale)
+    guard !purchased.contains(forecast.goal) else { return GoalCopy.purchased }
+    return GoalCopy.forecast(forecast, today: overview.today, currency: currency, cause: causeTitle, category: categoryName, locale: locale)
   }
 }
 
@@ -79,6 +83,7 @@ extension SavingsPot {
 final class SavingsModel {
   let snapshot = MoneyFeed<SavingsSnapshot>()
   @ObservationIgnored let context: AccrueScreenContext
+  @ObservationIgnored private var runs = LatestRun()
 
   init(context: AccrueScreenContext) {
     self.context = context
@@ -87,7 +92,8 @@ final class SavingsModel {
   var value: SavingsSnapshot? { snapshot.state.value }
 
   func run() async {
-    defer { snapshot.stop() }
+    let run = runs.begin()
+    defer { if runs.isLatest(run) { snapshot.stop() } }
     var followed: LocalDate?
     do {
       for try await today in context.observeToday() where today.date != followed {
@@ -109,7 +115,7 @@ nonisolated enum GoalActionNotice: Equatable, Sendable {
   case deleted
 }
 
-/// The goals screens' writes, each through `GoalEdits` in one write: reordering the active goals, marking one bought, setting one aside and deleting one.
+/// The goals screens' writes, each through `GoalEdits` in one write: reordering the active goals, marking one bought, giving one up and deleting one.
 @MainActor
 @Observable
 final class GoalsModel {

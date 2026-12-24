@@ -152,7 +152,7 @@ struct SavingsTests {
     #expect(model.failure?.headline == String(localized: "That goal is no longer active.", table: "Writing"))
   }
 
-  @Test("should set a goal aside, returning its share, and delete one")
+  @Test("should stop saving for a goal, returning its share, and delete one")
   func abandonsAndDeletes() async throws {
     let world = try await W(goals: [W.goal(W.bike, target: 30_000), W.goal(W.laptop, name: "Laptop", rank: "2")])
     #expect(try await world.pot().allocation.active.map(\.shareMinor) == [30_000, 10_000])
@@ -161,7 +161,7 @@ struct SavingsTests {
     #expect(model.notice == .abandoned)
     let snapshot = try await world.snapshot()
     #expect(try await world.pot().allocation.active.map(\.shareMinor) == [40_000], "the share returns to the goals after it")
-    #expect(GoalCopy.state(try #require(snapshot.goal(W.bike))) == String(localized: "Set Aside", table: "Money"))
+    #expect(GoalCopy.state(try #require(snapshot.goal(W.bike))) == String(localized: "Stopped", table: "Money"))
     #expect(await model.delete(W.bike))
     #expect(model.notice == .deleted)
     #expect(try await world.snapshot().goal(W.bike) == nil)
@@ -182,7 +182,7 @@ struct SavingsTests {
     form.name = "Camera"
     form.targetText = "500"
     #expect(await form.save() == nil)
-    #expect(form.failure?.headline == String(localized: "You can have up to 3 goals at once in one currency. Finish or set one aside first.", table: "Writing"))
+    #expect(form.failure?.headline == String(localized: "You can have up to 3 goals at once in one currency. Finish or stop one first.", table: "Writing"))
   }
 }
 

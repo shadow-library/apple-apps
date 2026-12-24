@@ -79,18 +79,15 @@ struct GoalFormScreen: View {
 
 private struct GoalFormFields: View {
   @Bindable var form: GoalForm
-  @State private var dismissGuard = ShadowDismissGuard()
   @Environment(\.dismiss) private var dismiss
   @Environment(\.locale) private var locale
 
   var body: some View {
     Form {
-      if let failure = form.failure {
-        Section { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.goalFormFailure) }
-      }
+      MoneyFormFailure(failure: form.failure, identifier: MoneyAccessibilityID.goalFormFailure)
       Section {
         MoneyFieldRow(label: Text("Name", tableName: "Money")) {
-          TextField(text: $form.name, prompt: Text("New bike", tableName: "Money")) { Text("Name", tableName: "Money") }
+          TextField(text: $form.name, prompt: Text("New bike", tableName: "Money").shadowPrompt()) { Text("Name", tableName: "Money") }
             .accessibilityIdentifier(MoneyAccessibilityID.goalFormName)
         }
       }
@@ -121,45 +118,21 @@ private struct GoalFormFields: View {
         Text("Target", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
       } footer: {
         if form.canChangeTarget {
-          Text(
-            "Filled from your \(form.currency.code) savings. They fill your goals in order, after paying back anything borrowed. A date shows what it needs each month to arrive on time.",
-            tableName: "Money")
+          ShadowSectionFooter(
+            Text(
+              "Filled from your \(form.currency.code) savings. They fill your goals in order, after paying back anything borrowed. A date shows what it needs each month to arrive on time.",
+              tableName: "Money"))
         } else {
-          Text("This goal is no longer filling, so its target and date stay as they were.", tableName: "Money")
+          ShadowSectionFooter(Text("This goal is no longer filling, so its target and date stay as they were.", tableName: "Money"))
         }
       }
       .disabled(!form.canChangeTarget)
     }
-    .formStyle(.grouped)
-    .disabled(form.isSaving)
-    .toolbar {
-      ToolbarItem(placement: .cancellationAction) {
-        Button {
-          if dismissGuard.requestDismiss() { dismiss() }
-        } label: {
-          Text("Cancel", tableName: "Money")
-        }
-        .keyboardShortcut(.cancelAction)
-        .accessibilityIdentifier(MoneyAccessibilityID.goalFormCancel)
-      }
-      ToolbarItem(placement: .confirmationAction) {
-        Button {
-          Task { if await form.save() != nil { dismiss() } }
-        } label: {
-          form.isEditing ? Text("Save Changes", tableName: "Money") : Text("Save Goal", tableName: "Money")
-        }
-        .disabled(!form.canSave)
-        .keyboardShortcut(.defaultAction)
-        .accessibilityIdentifier(MoneyAccessibilityID.goalFormSave)
-      }
-    }
-    .navigationBarBackButtonHidden()
-    .shadowDismissGuard(
-      $dismissGuard, title: Text("Discard your changes?", tableName: "Money"), discardTitle: Text("Discard", tableName: "Money"),
-      keepEditingTitle: Text("Keep Editing", tableName: "Money"), onDiscard: { dismiss() }
-    )
-    .onChange(of: form.hasChanges, initial: true) { dismissGuard.hasUnsavedChanges = form.hasChanges }
-    .onChange(of: form.isSaving) { dismissGuard.isBusy = form.isSaving }
+    .moneyForm(
+      MoneyFormState(
+        discardTitle: Text("Discard your changes?", tableName: "Money"), hasChanges: form.hasChanges, isSaving: form.isSaving, canSave: form.canSave, failure: form.failure,
+        cancelIdentifier: MoneyAccessibilityID.goalFormCancel, saveIdentifier: MoneyAccessibilityID.goalFormSave)
+    ) { await form.save() != nil }
     .onChange(of: form.targetText) { form.edited() }
     .onChange(of: form.name) { form.edited() }
   }

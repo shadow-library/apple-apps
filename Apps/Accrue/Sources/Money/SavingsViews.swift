@@ -146,6 +146,7 @@ struct SavingsSummary: View {
             } label: {
               Text("Show \(pot.history.count - Self.shownFirst) Earlier", tableName: "Money")
             }
+            .cardLinks()
             .buttonStyle(.borderless)
             .accessibilityIdentifier(MoneyAccessibilityID.savingsShowEarlier(code))
           }

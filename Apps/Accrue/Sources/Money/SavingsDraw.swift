@@ -44,13 +44,14 @@ struct SavingsDrawSection: View {
     Section {
       if let name = form.goalName {
         LabeledContent {
-          Text(verbatim: name)
+          Text(verbatim: name).foregroundStyle(ShadowColor.textSecondary)
         } label: {
           Text("Goal", tableName: "Money")
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(MoneyAccessibilityID.expenseFormGoal)
       }
+      if let issue = form.goalIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.expenseFormGoalIssue) }
       MoneyAmountField(
         text: $form.fromSavingsText, currency: form.currency, issue: form.fromSavingsIssue, identifier: MoneyAccessibilityID.expenseFormFromSavings,
         issueIdentifier: MoneyAccessibilityID.expenseFormFromSavingsIssue, label: Text("From savings", tableName: "Money"))
@@ -59,7 +60,7 @@ struct SavingsDrawSection: View {
     } footer: {
       VStack(alignment: .leading, spacing: Spacing.space1) {
         ForEach(form.savingsNotes(locale: locale), id: \.self) { note in
-          Text(verbatim: note.text).accessibilityIdentifier(Self.identifier(of: note.kind))
+          ShadowSectionFooter(Text(verbatim: note.text)).accessibilityIdentifier(Self.identifier(of: note.kind))
         }
       }
     }

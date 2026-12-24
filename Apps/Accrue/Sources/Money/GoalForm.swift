@@ -70,7 +70,7 @@ final class GoalForm {
 
   var targetIssue: String? {
     guard !targetText.trimmingCharacters(in: .whitespaces).isEmpty, case .failure(let refusal) = target else { return nil }
-    return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
+    return MoneyLabels.amountIssue(refusal, typed: targetText, currency: currency, format: format, locale: locale)
   }
 
   var draft: GoalDraft? {

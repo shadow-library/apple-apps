@@ -4,8 +4,8 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// What budgets left unspent and the goals it fills: the balance and its pace, then the active goals in fill order, moved by dragging or from a row's
-/// menu, and the bought and set-aside ones. Each currency has its own savings, one under the other.
+/// What closed months added and the goals it fills: the balance and its pace, then the active goals in fill order, moved by dragging or from a row's
+/// menu, and the bought and stopped ones. Each currency has its own savings, one under the other.
 struct SavingsView: View {
   @State private var model: GoalsModel
 
@@ -33,7 +33,7 @@ struct SavingsView: View {
       }
     }
     .shadowScreen(.root)
-    .task { await model.run() }
+    .sectionTask { [model] in await model.run() }
   }
 }
 
@@ -70,7 +70,7 @@ private struct SavingsList: View {
             SettledGoalRow(goal: share.goal)
           }
         } header: {
-          Text("Done and set aside", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
+          Text("Bought and stopped", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
         }
       }
       Section {
@@ -88,13 +88,17 @@ private struct SavingsList: View {
       }
       ForEach(Array(pot.allocation.active.enumerated()), id: \.element.id) { index, share in
         GoalRow(share: share, snapshot: snapshot, pot: pot)
-          .contextMenu { moveActions(index, in: pot) }
+          .contextMenu { moveActions(index, in: pot).shadowMenuContent() }
           .accessibilityActions { moveActions(index, in: pot) }
           .disabled(model.working.contains(share.id))
       }
       .onMove { sources, destination in Task { await model.move(in: pot.currency, from: sources, to: destination) } }
     } header: {
       Text("Goals", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
+    } footer: {
+      if pot.allocation.active.count > 1 {
+        ShadowSectionFooter(Text(verbatim: GoalCopy.fillOrder)).accessibilityIdentifier(MoneyAccessibilityID.savingsOrderNote)
+      }
     }
   }
 

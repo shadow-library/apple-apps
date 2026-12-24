@@ -69,18 +69,23 @@ struct SavingsDrawTests {
     let form = try await world.form(.buying(try await world.goal(W.bike)))
     form.amountText = "3000"
     form.fromSavingsText = "2000"
-    #expect(await form.save() == nil)
     let available = MoneyText.formatted(140_000, MoneyFixture.euro, locale: current)
-    #expect(form.failure?.headline == String(localized: "Your savings can cover up to \(available) right now.", table: "Writing"))
+    #expect(form.fromSavingsIssue == String(localized: "Your savings can cover up to \(available) right now.", table: "Money"))
+    #expect(!form.canSave)
+    form.fromSavingsText = "0"
+    #expect(form.fromSavingsIssue == String(localized: "Enter an amount above zero, or leave it empty.", table: "Money"))
+    form.amountText = "100"
+    form.fromSavingsText = "200"
+    #expect(form.fromSavingsIssue == String(localized: "The part from savings can’t be more than the expense.", table: "Money"))
   }
 
   @Test("should give the day a goal can be bought from while it cools off")
   func waitsForTheCoolingOff() async throws {
     let world = try await W(goals: [W.goal(W.bike, createdOn: "2026-03-02")])
     let form = try await world.form(.buying(try await world.goal(W.bike)))
-    #expect(await form.save() == nil)
-    let day = MoneyDates.text(W.date("2026-03-05"), locale: current)
-    #expect(form.failure?.headline == String(localized: "This goal can be bought from \(day), a few days after it was made.", table: "Writing"))
+    let day = MoneyDates.text(W.date("2026-03-05"), locale: W.english)
+    #expect(form.goalIssue == String(localized: "This goal can be bought from \(day), a few days after it was made.", table: "Money"))
+    #expect(!form.canSave)
   }
 
   @Test("should keep a goal's purchase in the goal's currency")

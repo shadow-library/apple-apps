@@ -1,10 +1,14 @@
 import AccrueCore
 import Foundation
 
-/// Savings in the owner's words, localized in `Money.xcstrings`: what budgets left unspent, never a balance of real money.
+/// Savings in the owner's words, localized in `Money.xcstrings`: a tally of what months spent below the usual one, never a balance of real money.
 nonisolated enum SavingsCopy {
   static var explanation: String {
-    String(localized: "What your monthly budget left unspent when each month closed. It’s a tally to plan with, not money in an account.", table: "Money")
+    let share = (Double(SavingsRules.referenceThousandths - 1000) / 1000).formatted(.percent.precision(.fractionLength(0)))
+    return String(
+      localized:
+        "A month that closes adds what you spent below your usual month plus \(share), and never more than the budget had left. Your usual month is the middle of the \(BudgetThresholds.typicalMonths) before it, and a new budget’s first \(BudgetThresholds.calibrationMonths) months add nothing. It’s a tally to plan with, not money in an account.",
+      table: "Money")
   }
 
   static func repaying(_ owedMinor: Int64, currency: CurrencyCode, locale: Locale) -> String {
@@ -36,12 +40,12 @@ nonisolated enum SavingsCopy {
   }
 
   static func liveMonth(_ projectedMinor: Int64, currency: CurrencyCode, locale: Locale) -> String {
-    String(localized: "This month is on pace to add \(MoneyText.formatted(projectedMinor, currency, locale: locale)).", table: "Money")
+    String(localized: "This month is on pace to add \(MoneyText.formatted(projectedMinor, currency, locale: locale)), compared with your usual month.", table: "Money")
   }
 
   static func month(_ month: SavingsMonth, currency: CurrencyCode, locale: Locale) -> (title: String, amount: String) {
     let amount =
-      month.depositedMinor > 0 ? MoneyText.formatted(month.depositedMinor, currency, locale: locale) : String(localized: "Nothing put aside", table: "Money")
+      month.depositedMinor > 0 ? MoneyText.formatted(month.depositedMinor, currency, locale: locale) : String(localized: "Nothing added", table: "Money")
     return (MoneyDates.month(month.month, locale: locale), amount)
   }
 }
@@ -142,7 +146,11 @@ nonisolated enum GoalCopy {
       guard let target else {
         return String(localized: "It needs about \(money(perMonth)) more a month, about \(money(perDay)) a day.", table: "Money")
       }
+      guard target > today else { return String(localized: "Due today, \(money(perDay)) short.", table: "Money") }
       let date = MoneyDates.text(target, locale: locale)
+      guard target.monthIndex > today.monthIndex else {
+        return String(localized: "To reach it by \(date), it needs about \(money(perDay)) more a day.", table: "Money")
+      }
       return String(localized: "To reach it by \(date), it needs about \(money(perMonth)) more a month, about \(money(perDay)) a day.", table: "Money")
     case .lever(let key, let monthsSooner):
       let share = (Double(SavingsRules.leverThousandths) / 1000).formatted(.percent.precision(.fractionLength(0)).locale(locale))
@@ -152,7 +160,7 @@ nonisolated enum GoalCopy {
       }
       return String(localized: "Spending \(share) less on \(category(key)) could bring it \(sooner) sooner, to around \(month(eta)).", table: "Money")
     case .noPace:
-      return String(localized: "Nothing was left under budget in recent months, so there’s no estimate yet. The next month that is starts it moving.", table: "Money")
+      return String(localized: "Recent months added nothing to savings, so there’s no estimate yet. The next month that does starts it moving.", table: "Money")
     case .calibrating(let monthsLeft) where monthsLeft > 0:
       let months = String(localized: "\(monthsLeft) more months", table: "Money")
       return String(localized: "An estimate comes once budgets have closed \(months).", table: "Money")
@@ -174,11 +182,21 @@ nonisolated enum GoalCopy {
     }
   }
 
-  /// What a goal with a target date needs to arrive on it, a month and a day.
+  /// The target date's need under a forecast that doesn't already ask for more; nil without one.
+  static func need(beside forecast: GoalForecast, currency: CurrencyCode, locale: Locale) -> String? {
+    if case .behind = forecast.state { return nil }
+    guard let need = forecast.need, need.perMonthMinor > 0 else { return nil }
+    return self.need(need, currency: currency, locale: locale)
+  }
+
+  /// What a goal with a target date needs to arrive on it: a month and a day, or only a day once its month has come.
   static func need(_ need: GoalTargetNeed, currency: CurrencyCode, locale: Locale) -> String {
     let month = MoneyText.formatted(need.perMonthMinor, currency, locale: locale)
     let day = MoneyText.formatted(need.perDayMinor, currency, locale: locale)
-    return String(localized: "By \(MoneyDates.text(need.target, locale: locale)): \(month) a month, about \(day) a day", table: "Money")
+    let target = MoneyDates.text(need.target, locale: locale)
+    guard need.daysLeft > 1 else { return String(localized: "Due today, \(day) short.", table: "Money") }
+    guard need.monthsLeft > 0 else { return String(localized: "By \(target): about \(day) a day", table: "Money") }
+    return String(localized: "By \(target): \(month) a month, about \(day) a day", table: "Money")
   }
 
   /// The estimate in a few words, for a chip read aloud.
@@ -197,13 +215,25 @@ nonisolated enum GoalCopy {
     switch goal.state {
     case .known(.active): return nil
     case .known(.bought): return String(localized: "Bought", table: "Money")
-    case .known(.abandoned): return String(localized: "Set Aside", table: "Money")
+    case .known(.abandoned): return String(localized: "Stopped", table: "Money")
     case .unknown: return String(localized: "Update Shadow Accrue to see this goal’s state", table: "Money")
     }
   }
 
   static func limit(_ maximum: Int) -> String {
-    String(localized: "Up to \(maximum) goals fill at once in each currency, in the order you put them. Buy or set one aside to start another.", table: "Money")
+    String(localized: "Up to \(maximum) goals fill at once in each currency, in the order you put them. Buy one or stop saving for one to start another.", table: "Money")
+  }
+
+  static func buyFrom(_ day: LocalDate, locale: Locale) -> String {
+    String(localized: "This goal can be bought from \(MoneyDates.text(day, locale: locale)), a few days after it was made.", table: "Money")
+  }
+
+  static var fillOrder: String {
+    String(localized: "Savings fill goals from the top. Touch and hold a goal to change the order.", table: "Money")
+  }
+
+  static var purchased: String {
+    String(localized: "Its purchase is logged. Mark it as bought to finish the goal.", table: "Money")
   }
 
   static var boughtWarning: String {
@@ -221,7 +251,7 @@ nonisolated enum GoalCopy {
   static func notice(_ notice: GoalActionNotice) -> String {
     switch notice {
     case .bought: String(localized: "Bought. What it didn’t use goes back to savings.", table: "Money")
-    case .abandoned: String(localized: "Set aside. What it held goes back to savings for the other goals.", table: "Money")
+    case .abandoned: String(localized: "Stopped. What it held goes back to savings for the other goals.", table: "Money")
     case .deleted: String(localized: "Deleted.", table: "Money")
     }
   }
