@@ -36,7 +36,7 @@ struct RecentCard: View {
       .shadowCard()
       .contentShape(RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(DragSourceButtonStyle { $0.buttonStyle(.plain) })
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier(identifier)

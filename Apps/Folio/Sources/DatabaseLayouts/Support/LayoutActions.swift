@@ -26,6 +26,13 @@ struct LayoutActions {
     }
   }
 
+  /// The group that dropped rows leave. Rows chosen in several groups have to leave another one than they are dropped on, or none of them would change its group; the
+  /// Mac's list drags such rows without saying at which of them the drag began.
+  nonisolated static func source(of moved: [PageID], taken: RowGroup.Key?, chosen places: [RowPlace], to group: RowGroup.Key?) -> RowGroup.Key? {
+    guard moved.count > 1 else { return taken }
+    return places.first { moved.contains($0.row) && $0.group != group }?.group ?? taken
+  }
+
   /// Opens a row, or adds it to the selection and takes it out again once there is one.
   func tap(_ row: PageID, extending: Bool = false) {
     if extending || !model.selection.isEmpty { toggle(row) } else { model.open(row) }

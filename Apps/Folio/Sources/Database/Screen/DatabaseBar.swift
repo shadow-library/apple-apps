@@ -172,7 +172,7 @@ private struct ViewTab: View {
       .overlay(alignment: .leading) { if isTargeted { Capsule().fill(ShadowColor.accent).frame(width: Spacing.space05) } }
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(DragSourceButtonStyle { $0.buttonStyle(.plain) })
     .id(view.id)
     .onHover { isHovering = $0 }
     .accessibilityAddTraits(isCurrent ? .isSelected : [])

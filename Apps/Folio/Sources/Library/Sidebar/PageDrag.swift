@@ -24,7 +24,7 @@ enum PageDrag {
   }
 
   nonisolated private static func register(_ data: Data, as type: UTType, in provider: NSItemProvider) {
-    provider.registerDataRepresentation(for: type, visibility: .ownProcess) { completion in
+    provider.registerDataRepresentation(for: type, visibility: .all) { completion in
       completion(data, nil)
       return nil
     }

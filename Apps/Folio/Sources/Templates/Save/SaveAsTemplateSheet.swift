@@ -177,6 +177,7 @@ struct SaveBlocksSheet: View {
       )
       .templateIconPicker()
     }
+    .iconPictures()
   }
 
   private func save() {

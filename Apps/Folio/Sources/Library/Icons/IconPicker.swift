@@ -1,7 +1,5 @@
 import FolioCore
 import Foundation
-import PhotosUI
-import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
@@ -38,10 +36,11 @@ private struct IconPickerPanel: View {
   @State private var query = ""
   @State private var color: FolioColor?
   @State private var recents: RecentIcons
-  @State private var picked: PhotosPickerItem?
-  @State private var isChoosingFile = false
-  @State private var work = SheetWork()
+  @State private var own = IconPictures()
+  @Environment(IconPictures.self) private var hosted: IconPictures?
   @FocusState private var isSearching: Bool
+
+  private var pictures: IconPictures { hosted ?? own }
 
   init(selection: Binding<PageIcon?>, services: FolioServices) {
     _selection = selection
@@ -90,7 +89,7 @@ private struct IconPickerPanel: View {
       choose(.emoji(typed))
       query = ""
     }
-    .failureAlert(work)
+    .iconPicturePanels(own)
   }
 
   private var search: some View {
@@ -192,19 +191,23 @@ private struct IconPickerPanel: View {
           .accessibilityHidden(true)
       }
       VStack(spacing: Spacing.space2) {
-        PhotosPicker(selection: $picked, matching: .images) { Text("Choose from Photos…", tableName: "Workspace").frame(maxWidth: .infinity) }
-          .buttonStyle(.shadowBordered)
-          .accessibilityIdentifier(LibraryAccessibilityID.iconPhotos)
         Button {
-          isChoosingFile = true
+          pictures.choose(\.isChoosingPhoto, keep: keep)
+        } label: {
+          Text("Choose from Photos…", tableName: "Workspace").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.shadowBordered)
+        .accessibilityIdentifier(LibraryAccessibilityID.iconPhotos)
+        Button {
+          pictures.choose(\.isChoosingFile, keep: keep)
         } label: {
           Text("Choose from Files…", tableName: "Workspace").frame(maxWidth: .infinity)
         }
         .buttonStyle(.shadowBordered)
         .accessibilityIdentifier(LibraryAccessibilityID.iconFiles)
       }
-      .disabled(work.isBusy)
-      if work.isBusy {
+      .disabled(pictures.work.isBusy)
+      if pictures.work.isBusy {
         ProgressView()
       } else {
         Text("The picture is kept small, at up to 512 pixels.", tableName: "Workspace").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).multilineTextAlignment(
@@ -213,18 +216,6 @@ private struct IconPickerPanel: View {
     }
     .frame(maxWidth: Self.idealWidth)
     .padding(.top, Spacing.space4)
-    .onChange(of: picked) { _, item in
-      guard let item else { return }
-      picked = nil
-      take {
-        guard let data = try await item.loadTransferable(type: Data.self) else { return nil }
-        return await IconPicture.shrunk(data)
-      }
-    }
-    .fileImporter(isPresented: $isChoosingFile, allowedContentTypes: [.image]) { result in
-      guard case .success(let url) = result else { return }
-      take { await IconPicture.shrunk(contentsOf: url) }
-    }
   }
 
   private func choose(_ icon: PageIcon) {
@@ -243,16 +234,10 @@ private struct IconPickerPanel: View {
     if case .symbol(let name, _)? = selection { choose(.symbol(name, chosen)) }
   }
 
-  private func take(_ load: @escaping @MainActor () async throws -> IconPicture?) {
-    work.run {
-      guard let picture = try await load() else {
-        work.failure = PresentedError(headline: String(localized: "This picture can’t be read.", table: "Workspace"), detail: nil)
-        return
-      }
-      let file = try await services.workspace.addFile(
-        picture.data, name: "icon.\(picture.type.preferredFilenameExtension ?? "png")", type: picture.type.identifier, size: (picture.width, picture.height))
-      selection = .image(file.blob)
-    }
+  private func keep(_ picture: IconPicture) async throws {
+    let file = try await services.workspace.addFile(
+      picture.data, name: "icon.\(picture.type.preferredFilenameExtension ?? "png")", type: picture.type.identifier, size: (picture.width, picture.height))
+    selection = .image(file.blob)
   }
 
   private static func label(_ icon: PageIcon) -> String {

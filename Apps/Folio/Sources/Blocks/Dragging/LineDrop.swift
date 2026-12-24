@@ -10,8 +10,19 @@ nonisolated enum BlockDropTypes {
   static let all: [UTType] = [blocks] + words + files
 }
 
-/// Dropping on one line of the page. The platform's views tell it where the pointer is; where that is among the blocks is for the core to say.
-struct LineDrop {
+/// Somewhere in a page that takes a drop. The platform's views tell it where the pointer is.
+@MainActor
+protocol PageDropPlace {
+  var context: BlockContext { get }
+  /// Shows where a drop would go; false where it cannot.
+  func hover(at point: CGPoint, in size: CGSize, isMirrored: Bool) -> Bool
+  func leave()
+  /// The target that was shown last, which is what the owner aimed at.
+  func take() -> DropTarget?
+}
+
+/// Dropping on one line of the page. Where the pointer is among the blocks is for the core to say.
+struct LineDrop: PageDropPlace {
   let context: BlockContext
   let id: BlockID
   let column: BlockColumn
@@ -26,7 +37,6 @@ struct LineDrop {
     return frame.target(at: point, of: id, in: context.model.editor, dragging: drag?.model === context.model ? drag?.ids ?? [] : [], isMirrored: isMirrored)
   }
 
-  /// Shows where a drop would go; false where it cannot.
   func hover(at point: CGPoint, in size: CGSize, isMirrored: Bool) -> Bool {
     let target = target(at: point, in: size, isMirrored: isMirrored)
     context.surface.show(drop: target.map { DropIndicator(line: id, target: $0, in: context.tree, isCompact: context.isCompact) })
@@ -35,7 +45,6 @@ struct LineDrop {
 
   func leave() { context.surface.endDrop(over: id) }
 
-  /// The target the line showed last, which is what the owner aimed at.
   func take() -> DropTarget? {
     defer { context.surface.show(drop: nil) }
     guard let drop = context.surface.drop, drop.line == id else { return nil }
@@ -43,42 +52,22 @@ struct LineDrop {
   }
 }
 
-/// A drop on a line through SwiftUI, for touch.
-struct LineDropDelegate: DropDelegate {
-  let line: LineDrop
-  let size: CGSize
-  let isMirrored: Bool
-
-  func validateDrop(info: DropInfo) -> Bool { line.context.isEditable }
-  func dropEntered(info: DropInfo) { _ = line.hover(at: info.location, in: size, isMirrored: isMirrored) }
-  func dropExited(info: DropInfo) { line.leave() }
-
-  func dropUpdated(info: DropInfo) -> DropProposal? {
-    guard line.hover(at: info.location, in: size, isMirrored: isMirrored) else { return DropProposal(operation: .forbidden) }
-    return DropProposal(operation: BlockDrags.shared.current == nil ? .copy : .move)
-  }
-
-  func performDrop(info: DropInfo) -> Bool {
-    guard let target = line.take() else { return false }
-    return BlockDropping.accept(info.itemProviders(for: BlockDropTypes.all), at: target, in: line.context)
-  }
-}
-
-/// A drop below the last block or in a column without any.
-struct EndDrop: DropDelegate {
+/// Dropping below the last block or in a column without any.
+struct EndDrop: PageDropPlace {
   let context: BlockContext
   let place: InsertLine.Place
   @Binding var isTargeted: Bool
 
-  func validateDrop(info: DropInfo) -> Bool { context.isEditable && target != nil }
-  func dropEntered(info: DropInfo) { isTargeted = true }
-  func dropExited(info: DropInfo) { isTargeted = false }
-  func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: BlockDrags.shared.current == nil ? .copy : .move) }
+  func hover(at point: CGPoint, in size: CGSize, isMirrored: Bool) -> Bool {
+    isTargeted = context.isEditable && target != nil
+    return isTargeted
+  }
 
-  func performDrop(info: DropInfo) -> Bool {
+  func leave() { isTargeted = false }
+
+  func take() -> DropTarget? {
     isTargeted = false
-    guard let target else { return false }
-    return BlockDropping.accept(info.itemProviders(for: BlockDropTypes.all), at: target, in: context)
+    return target
   }
 
   private var target: DropTarget? {
@@ -86,6 +75,27 @@ struct EndDrop: DropDelegate {
     case .end: context.tree.roots.last.map { DropTarget($0, .after) }
     case .column(let id): DropTarget(id, .inside)
     }
+  }
+}
+
+/// A drop through SwiftUI, for touch.
+struct PageDropDelegate: DropDelegate {
+  let place: any PageDropPlace
+  let size: CGSize
+  let isMirrored: Bool
+
+  func validateDrop(info: DropInfo) -> Bool { place.context.isEditable }
+  func dropEntered(info: DropInfo) { _ = place.hover(at: info.location, in: size, isMirrored: isMirrored) }
+  func dropExited(info: DropInfo) { place.leave() }
+
+  func dropUpdated(info: DropInfo) -> DropProposal? {
+    guard place.hover(at: info.location, in: size, isMirrored: isMirrored) else { return DropProposal(operation: .forbidden) }
+    return DropProposal(operation: BlockDrags.shared.current == nil ? .copy : .move)
+  }
+
+  func performDrop(info: DropInfo) -> Bool {
+    guard let target = place.take() else { return false }
+    return BlockDropping.accept(info.itemProviders(for: BlockDropTypes.all), at: target, in: place.context)
   }
 }
 
@@ -103,7 +113,7 @@ enum BlockDropping {
       context.model.intake.take(files, into: context.model, at: .drop(target))
       return true
     }
-    let words = providers.map { ProvidedWords($0) }
+    let words = providers.compactMap(ProvidedWords.init)
     guard !words.isEmpty else { return false }
     context.surface.window?.perform { [model = context.model] in
       var branches = [BlockBranch]()
