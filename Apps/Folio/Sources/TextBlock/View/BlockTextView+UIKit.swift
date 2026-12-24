@@ -205,8 +205,16 @@
     private static let keys: [(input: String, modifiers: UIKeyModifierFlags, key: TextKey)] = [
       ("\r", .shift, .softReturn), ("\t", [], .tab), ("\t", .shift, .backtab), (UIKeyCommand.inputEscape, [], .escape), (UIKeyCommand.inputUpArrow, [], .up),
       (UIKeyCommand.inputDownArrow, [], .down), (UIKeyCommand.inputLeftArrow, [], .left), (UIKeyCommand.inputRightArrow, [], .right),
-      (UIKeyCommand.inputDelete, [], .deleteForward),
     ]
+
+    /// Told by the number of the key, since the input string of a key command does not say which of the two Delete keys it means.
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+      let deletesForward = presses.compactMap(\.key).contains { key in
+        key.keyCode == .keyboardDeleteForward || (key.keyCode == .keyboardD && key.modifierFlags.contains(.control))
+      }
+      if deletesForward, controller?.press(.deleteForward) == true { return }
+      super.pressesBegan(presses, with: event)
+    }
 
     @objc private func pressed(_ command: UIKeyCommand) {
       guard let key = Self.keys.first(where: { $0.input == command.input && $0.modifiers == command.modifierFlags })?.key else { return }
