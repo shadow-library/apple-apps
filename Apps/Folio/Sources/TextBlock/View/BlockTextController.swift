@@ -428,6 +428,7 @@ final class BlockTextController {
     prepareTyping()
     surface.revealCaret()
     if isElsewhere { emit(.selected(reached)) }
+    emit(.placed(focus.token))
     KeyHandoff.shared.finish(self)
     switch focus.place {
     case .firstLine(let x), .lastLine(let x): column = x
