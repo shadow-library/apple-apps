@@ -36,7 +36,7 @@ public struct ConflictWrites: Sendable {
         if choice != .keepCurrent, try PageRecord.read(page, in: transaction) != .purged {
           _ = try PageRecord.present(page, in: transaction)
           var tree = try trees[page] ?? IndexReads(transaction).blocks(of: page)
-          if choice == .useKept, let block, block.record.holdsText(at: conflict.place) {
+          if choice == .useKept, let block, BlockRecord.holdsText(block.record.type, at: conflict.place) {
             try Self.use(conflict, in: block.record, in: &transaction)
           } else {
             try Self.add(conflict, after: block, to: &tree, in: &transaction)
@@ -105,8 +105,8 @@ public struct ConflictWrites: Sendable {
 }
 
 extension BlockRecord {
-  /// Whether the block's type has a text at a place. One only a newer build knows may.
-  fileprivate func holdsText(at place: AttributePlace?) -> Bool {
+  /// Whether a type has a text at a place. One only a newer build knows may.
+  static func holdsText(_ type: StoredChoice<BlockType>, at place: AttributePlace?) -> Bool {
     switch place {
     case nil: type.known?.hasText ?? true
     case .caption: type.known?.hasCaption ?? true

@@ -331,6 +331,16 @@
         }
       }
     },
+    "Caption": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caption"
+          }
+        }
+      }
+    },
     "Caption of: %@": {
       "localizations": {
         "en": {

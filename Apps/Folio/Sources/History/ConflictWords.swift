@@ -1,24 +1,26 @@
 import FolioCore
 import Foundation
 
-/// Which text a conflict is about. A block without a line of its own can only have lost its caption, and a table's row one of its cells.
+/// Which text a conflict is about.
 nonisolated enum ConflictSubject: Equatable {
   case text(BlockType?)
-  case caption(BlockType)
+  case caption(BlockType?)
   case cell
 
   init(_ item: ConflictItem) {
-    guard let type = item.type?.known, !type.hasText else {
-      self = .text(item.type?.known)
-      return
-    }
-    self = type == .tableRow ? .cell : .caption(type)
+    self =
+      switch item.place {
+      case .caption: .caption(item.type?.known)
+      case .cell: .cell
+      case .unknown, nil: .text(item.type?.known)
+      }
   }
 
   var title: String {
     switch self {
     case .text(let type): HistoryWords.name(of: type ?? .paragraph)
-    case .caption(let type): String(localized: "Caption of: \(HistoryWords.name(of: type))", table: "History")
+    case .caption(let type?): String(localized: "Caption of: \(HistoryWords.name(of: type))", table: "History")
+    case .caption(nil): String(localized: "Caption", table: "History")
     case .cell: String(localized: "Table Cell", table: "History")
     }
   }

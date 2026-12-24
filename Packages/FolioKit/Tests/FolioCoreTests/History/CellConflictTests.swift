@@ -165,6 +165,43 @@ struct CellConflictTests {
     if choice == .keepBoth { #expect(beside[1].text == "mine") }
   }
 
+  @Test(arguments: [ConflictChoice.keepCurrent, .useKept], [false, true])
+  func shouldAskAboutACellAgainOnceItsChoiceIsTakenBack(_ choice: ConflictChoice, _ removing: Bool) async throws {
+    let shared = try await SharedTable(2)
+    try await shared.write("mine", at: shared.cell("a"), on: 0)
+    shared.desks[1].advance(by: 10)
+    try await shared.desks[1].edit(shared.page) { tree in if removing { tree.remove(shared.row.id) } else { tree.setText("theirs", at: shared.cell("a")) } }
+    try await shared.sync()
+    let conflicts = try await shared.expectSame()
+    let conflict = try #require(conflicts.first)
+    let before = try await shared.texts([shared.cell("a"), shared.cell("b")])
+    let writes = ConflictWrites(shared.desks[0].workspace)
+    #expect(conflict.canReopen(after: choice) && !conflict.canReopen(after: .keepBoth))
+    #expect(try await writes.resolve([conflict.id], choice) == 1)
+    try await shared.sync()
+    shared.desks[0].advance(by: 5)
+    #expect(try await writes.reopen([conflict]) == 1)
+    try await shared.sync()
+    #expect(try await shared.expectSame() == conflicts)
+    #expect(try await shared.texts([shared.cell("a"), shared.cell("b")]) == before)
+  }
+
+  @Test func shouldAskAboutACaptionAgainOnceItsChoiceIsTakenBack() async throws {
+    let shared = try await SharedTable(2)
+    try await shared.write("mine", at: shared.caption, on: 0)
+    try await shared.write("theirs", at: shared.caption, on: 1, after: 10)
+    try await shared.sync()
+    let conflicts = try await shared.expectSame()
+    let conflict = try #require(conflicts.first)
+    let writes = ConflictWrites(shared.desks[0].workspace)
+    try await writes.resolve([conflict.id], .useKept)
+    #expect(try await shared.texts([shared.caption]) == ["mine"])
+    #expect(try await writes.reopen([conflict]) == 1)
+    try await shared.sync()
+    #expect(try await shared.expectSame() == conflicts)
+    #expect(try await shared.texts([shared.caption]) == ["theirs"])
+  }
+
   @Test(arguments: [false, true])
   func shouldAskAboutACellWhoseRowWasRemoved(_ isTypedLater: Bool) async throws {
     for choice in [ConflictChoice.useKept, .keepBoth] {

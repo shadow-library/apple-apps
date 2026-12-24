@@ -74,10 +74,16 @@ nonisolated struct QuestionDraft: Equatable, Identifiable {
   var isRenamed: Bool { original.map { FormKey.normalized($0.key) != FormKey.normalized(key) } ?? false }
 
   var field: FormField {
-    FormField(
-      key: key, label: label.trimmingCharacters(in: .whitespacesAndNewlines), type: type, help: help.trimmingCharacters(in: .whitespacesAndNewlines),
-      required: isRequired && type != .toggle, choices: type == .choice ? choices.map { $0.text.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } : [],
-      defaultText: defaultText.trimmingCharacters(in: .whitespacesAndNewlines))
+    // Begins with the stored one, which can hold parts that only a newer version knows.
+    var field = original ?? FormField(key: key, label: label)
+    field.key = key
+    field.label = label.trimmingCharacters(in: .whitespacesAndNewlines)
+    field.type = type
+    field.help = help.trimmingCharacters(in: .whitespacesAndNewlines)
+    field.isRequired = isRequired && type != .toggle
+    field.choices = type == .choice ? choices.map { $0.text.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } : []
+    field.defaultText = defaultText.trimmingCharacters(in: .whitespacesAndNewlines)
+    return field
   }
 
   /// What is wrong with it as it stands, the default included. A label that is still empty is no mistake yet.
