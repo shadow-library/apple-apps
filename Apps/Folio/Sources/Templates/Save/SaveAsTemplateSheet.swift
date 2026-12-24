@@ -97,7 +97,7 @@ struct SaveAsTemplateSheet: View {
     if takesSubpages { parts.insert(.subpages) }
     if takesRows { parts.insert(.rows) }
     saving.save { [services, page, parts] in
-      await services.editors.flush()
+      await services.editors.flush(page)
       return try await TemplateWrites(services.workspace).create(from: page, named: chosen, including: parts)
     }
   }
@@ -181,7 +181,7 @@ struct SaveBlocksSheet: View {
 
   private func save() {
     saving.save { [services, page, blocks, name, icon] in
-      await services.editors.flush()
+      await services.editors.flush(page)
       return try await TemplateWrites(services.workspace).create(fromBlocks: blocks, of: page, named: name, icon: icon)
     }
   }
