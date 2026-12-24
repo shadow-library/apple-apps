@@ -17,7 +17,7 @@ struct ReceiptViewerButton: View {
     } label: {
       Label(title: { Text("View Receipt", tableName: "Receipts") }, icon: { Image(systemName: "doc.text.image") })
     }
-    .buttonStyle(.bordered)
+    .buttonStyle(.shadowBordered)
     .accessibilityIdentifier(ReceiptsAccessibilityID.viewerOpen)
     .sheet(isPresented: $isViewing) {
       let main = context.store

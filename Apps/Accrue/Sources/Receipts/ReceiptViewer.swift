@@ -137,6 +137,14 @@ nonisolated struct ReceiptZoom: Equatable {
   mutating func zoomOut() { set(scale / Self.step) }
 
   mutating func toggle() { set(scale > 1 ? 1 : 2.5) }
+
+  /// The scroll offset that keeps what is under `point` of the viewport where it is when the photo's scale changes.
+  static func offset(_ offset: CGPoint, holding point: CGPoint, in viewport: CGSize, from old: CGFloat, to new: CGFloat) -> CGPoint {
+    let ratio = new / old
+    return CGPoint(
+      x: min(max((offset.x + point.x) * ratio - point.x, 0), viewport.width * (new - 1)),
+      y: min(max((offset.y + point.y) * ratio - point.y, 0), viewport.height * (new - 1)))
+  }
 }
 
 /// Pinch, double-tap, the toolbar or VoiceOver's zoom action scale the photo inside a scroll view, so a zoomed receipt pans in both directions.
@@ -145,9 +153,13 @@ private struct ReceiptZoomableImage: View {
   let label: Text
   @Binding var zoom: ReceiptZoom
   @GestureState private var pinch: CGFloat = 1
+  @State private var position = ScrollPosition()
+  @State private var offset = CGPoint.zero
+  @State private var held: CGPoint?
 
   var body: some View {
     GeometryReader { geometry in
+      let viewport = geometry.size
       let scale = min(max(zoom.scale * pinch, ReceiptZoom.range.lowerBound), ReceiptZoom.range.upperBound)
       ScrollView([.horizontal, .vertical]) {
         Image(image, scale: 1, label: label)
@@ -156,12 +168,26 @@ private struct ReceiptZoomableImage: View {
           .frame(width: geometry.size.width * scale, height: geometry.size.height * scale)
       }
       .scrollIndicators(scale > 1 ? .automatic : .hidden)
+      .scrollPosition($position)
+      .onScrollGeometryChange(for: CGPoint.self) { geometry in
+        CGPoint(x: geometry.contentOffset.x + geometry.contentInsets.leading, y: geometry.contentOffset.y + geometry.contentInsets.top)
+      } action: { _, new in
+        offset = new
+      }
+      .onChange(of: scale) { old, new in
+        let point = held ?? CGPoint(x: viewport.width / 2, y: viewport.height / 2)
+        position.scrollTo(point: ReceiptZoom.offset(offset, holding: point, in: viewport, from: old, to: new))
+      }
       .gesture(
         MagnifyGesture()
           .updating($pinch) { value, state, _ in state = value.magnification }
-          .onEnded { value in zoom.set(zoom.scale * value.magnification) }
+          .onChanged { value in held = value.startLocation }
+          .onEnded { value in
+            zoom.set(zoom.scale * value.magnification)
+            held = nil
+          }
       )
-      .onTapGesture(count: 2) { withAnimation { zoom.toggle() } }
+      .onTapGesture(count: 2) { zoom.toggle() }
       .accessibilityZoomAction { action in
         switch action.direction {
         case .zoomIn: zoom.zoomIn()

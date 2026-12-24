@@ -1,17 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "A receipt photo can only be added while an expense is first saved.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A receipt photo can only be added while an expense is first saved."
-          }
-        }
-      }
-    },
     "Amount": {
       "extractionState": "manual",
       "localizations": {
@@ -195,17 +184,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Merchant"
-          }
-        }
-      }
-    },
-    "No receipt": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No receipt"
           }
         }
       }
@@ -426,17 +404,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "That photo is too large to keep. Pick a smaller one."
-          }
-        }
-      }
-    },
-    "The photo is kept with this expense once you save it. Reading it fills the form for you to check — nothing is saved until you do.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The photo is kept with this expense once you save it. Reading it fills the form for you to check — nothing is saved until you do."
           }
         }
       }
@@ -668,6 +635,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "check"
+          }
+        }
+      }
+    },
+    "A saved receipt photo stays with its expense.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A saved receipt photo stays with its expense."
+          }
+        }
+      }
+    },
+    "The photo is kept with this expense once you save it. Reading it suggests values under it, for you to check and use.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The photo is kept with this expense once you save it. Reading it suggests values under it, for you to check and use."
+          }
+        }
+      }
+    },
+    "The receipt was read. Check its values under Receipt review.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The receipt was read. Check its values under Receipt review."
           }
         }
       }

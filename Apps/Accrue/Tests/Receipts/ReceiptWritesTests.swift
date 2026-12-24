@@ -1,4 +1,5 @@
 import AccrueCore
+import CoreGraphics
 import Foundation
 import ShadowAppShell
 import ShadowStore
@@ -28,6 +29,41 @@ struct ReceiptWritesTests {
     #expect(receipt.byteCount == photo.data.count)
     #expect(written.receipt == receipt.id)
     #expect(try await MoneyFixture.expenseEntries(context).map(\.record.receipt) == [receipt.id])
+  }
+
+  @Test("should add a first receipt to a saved expense, alone or with an edit, and never a second")
+  func attachesToASavedExpense() async throws {
+    let context = try await MoneyFixture.context()
+    let blobs = FakeReceiptBlobs()
+    let photo = try ReceiptFixture.photo()
+    let saved = try await MoneyFixture.expense(context, 500, note: "Lunch")
+
+    let attached = try await ReceiptWrites.update(saved.id, attaching: photo, blobs: blobs.blobs, writer: context.writer) { _ in }
+
+    let receipt = try #require(try await ReceiptFixture.receipts(context).first?.record)
+    #expect(attached.receipt == receipt.id)
+    var expected = saved
+    expected.receipt = receipt.id
+    #expect(attached == expected, "nothing else changed")
+
+    await #expect(throws: ReceiptWriteError.self) {
+      try await ReceiptWrites.update(saved.id, attaching: photo, blobs: blobs.blobs, writer: context.writer) { $0.note = "Dinner" }
+    }
+    #expect(try await ReceiptFixture.receipts(context).count == 1)
+    #expect(try await MoneyFixture.liveExpenses(context).first?.note == "Lunch")
+
+    let other = try await MoneyFixture.expense(context, 700)
+    let edited = try await ReceiptWrites.update(other.id, attaching: photo, blobs: blobs.blobs, writer: context.writer) { $0.note = "Dinner" }
+    #expect(edited.note == "Dinner" && edited.receipt != nil)
+  }
+
+  @Test("should keep what is under the fingers in place while a receipt is zoomed, and stay inside the photo")
+  func zoomsAroundAPoint() {
+    let viewport = CGSize(width: 300, height: 600)
+    let middle = CGPoint(x: 150, y: 300)
+    #expect(ReceiptZoom.offset(.zero, holding: middle, in: viewport, from: 1, to: 2) == CGPoint(x: 150, y: 300))
+    #expect(ReceiptZoom.offset(.zero, holding: .zero, in: viewport, from: 1, to: 2) == .zero)
+    #expect(ReceiptZoom.offset(CGPoint(x: 300, y: 600), holding: middle, in: viewport, from: 2, to: 1) == .zero)
   }
 
   @Test("should write nothing when the image cannot be kept")

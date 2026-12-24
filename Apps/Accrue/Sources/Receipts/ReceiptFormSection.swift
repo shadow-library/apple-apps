@@ -1,3 +1,4 @@
+import Accessibility
 import AccrueCore
 import Foundation
 import ImageIO
@@ -6,23 +7,23 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// The expense form's receipt: a photo to add while the expense is first saved, read on request; once saved, only whether it has one.
+/// The expense form's receipt: a photo to add, read on request; an expense that already has one only says so.
 struct ReceiptFormSection: View {
   let form: ExpenseForm
 
   var body: some View {
     if let draft = form.receipt {
       ReceiptDraftSection(form: form, draft: draft)
-    } else if case .edit(let expense) = form.mode {
+    } else if case .edit = form.mode {
       Section {
         LabeledContent {
-          expense.receipt == nil ? Text("No receipt", tableName: "Receipts") : Text("Receipt attached", tableName: "Receipts")
+          Text("Receipt attached", tableName: "Receipts").foregroundStyle(ShadowColor.textSecondary)
         } label: {
           Text("Receipt Photo", tableName: "Receipts")
         }
         .accessibilityIdentifier(ReceiptsAccessibilityID.formStatus)
       } footer: {
-        Text("A receipt photo can only be added while an expense is first saved.", tableName: "Receipts").foregroundStyle(ShadowColor.textSecondary)
+        ShadowSectionFooter(Text("A saved receipt photo stays with its expense.", tableName: "Receipts"))
       }
     }
   }
@@ -31,7 +32,7 @@ struct ReceiptFormSection: View {
 private struct ReceiptDraftSection: View {
   let form: ExpenseForm
   @Bindable var draft: ReceiptDraft
-  @Environment(AIServices.self) private var services: AIServices?
+  @Environment(MoneyFormScroller.self) private var scroller: MoneyFormScroller?
 
   var body: some View {
     Section {
@@ -59,18 +60,21 @@ private struct ReceiptDraftSection: View {
         Button(role: .destructive) {
           draft.remove()
         } label: {
-          Text("Remove Photo", tableName: "Receipts")
+          Text("Remove Photo", tableName: "Receipts").dangerLabel()
         }
         .accessibilityIdentifier(ReceiptsAccessibilityID.formRemoveFailed)
       }
     } header: {
       Text("Receipt Photo", tableName: "Receipts").foregroundStyle(ShadowColor.textSecondary)
     } footer: {
-      Text(
-        "The photo is kept with this expense once you save it. Reading it fills the form for you to check — nothing is saved until you do.", tableName: "Receipts"
-      ).foregroundStyle(ShadowColor.textSecondary)
+      ShadowSectionFooter(
+        Text("The photo is kept with this expense once you save it. Reading it suggests values under it, for you to check and use.", tableName: "Receipts"))
     }
-    .modifier(ReceiptConsentPrompt(draft: draft, services: services))
+    .onChange(of: draft.reading) { _, reading in
+      guard case .read = reading else { return }
+      scroller?.scroll(to: ReceiptSuggestionSection.anchor)
+      AccessibilityNotification.Announcement(String(localized: "The receipt was read. Check its values under Receipt review.", table: "Receipts")).post()
+    }
     if case .read(let reading) = draft.reading {
       ReceiptSuggestionSection(suggestion: form.suggestion(from: reading), form: form) {
         form.use(form.suggestion(from: reading))
@@ -152,6 +156,8 @@ private struct ReceiptPhotoRow: View {
 }
 
 private struct ReceiptSuggestionSection: View {
+  static let anchor = "receipt-review"
+
   let suggestion: ReceiptSuggestion
   let form: ExpenseForm
   let use: () -> Void
@@ -191,22 +197,22 @@ private struct ReceiptSuggestionSection: View {
       if let category = suggestion.category {
         row(Text("Category", tableName: "Receipts"), form.options.name(of: category), identifier: ReceiptsAccessibilityID.suggestionCategory)
       }
-      HStack {
-        Button(action: dismiss) { Text("Dismiss", tableName: "Receipts") }
+      ShadowButtonRow(fillsWidth: true) {
+        Button(action: dismiss) { Text("Dismiss", tableName: "Receipts").frame(maxWidth: .infinity) }
+          .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(ReceiptsAccessibilityID.suggestionDismiss)
-        Spacer()
-        Button(action: use) { Text("Use These Values", tableName: "Receipts") }
-          .buttonStyle(.borderedProminent)
+        Button(action: use) { Text("Use These Values", tableName: "Receipts").frame(maxWidth: .infinity) }
+          .buttonStyle(.shadowFilled)
           .disabled(suggestion.isEmpty)
           .accessibilityIdentifier(ReceiptsAccessibilityID.suggestionUse)
       }
-      .buttonStyle(.borderless)
     } header: {
-      Text("Receipt review", tableName: "Receipts").foregroundStyle(ShadowColor.textSecondary)
+      Text("Receipt review", tableName: "Receipts").foregroundStyle(ShadowColor.textSecondary).id(Self.anchor)
     } footer: {
-      suggestion.needsReview
-        ? Text("Read from the photo, nothing saved yet. The reading is unsure — check every value before you save.", tableName: "Receipts")
-        : Text("Read from the photo, nothing saved yet. Correct anything and save.", tableName: "Receipts")
+      ShadowSectionFooter(
+        suggestion.needsReview
+          ? Text("Read from the photo, nothing saved yet. The reading is unsure — check every value before you save.", tableName: "Receipts")
+          : Text("Read from the photo, nothing saved yet. Correct anything and save.", tableName: "Receipts"))
     }
   }
 
@@ -217,7 +223,7 @@ private struct ReceiptSuggestionSection: View {
   private func row(_ label: Text, _ value: String, identifier: String) -> some View {
     LabeledContent {
       HStack(spacing: Spacing.space1) {
-        Text(verbatim: value)
+        Text(verbatim: value).foregroundStyle(ShadowColor.textSecondary)
         if suggestion.needsReview { ShadowBadge(Text("check", tableName: "Receipts"), intent: .warning) }
       }
     } label: {
@@ -227,10 +233,18 @@ private struct ReceiptSuggestionSection: View {
   }
 }
 
+extension View {
+  /// Goes on the form, not on the receipt's section, whose rows change in the update that asks: a sheet attached to them is lost.
+  @ViewBuilder
+  func receiptConsentPrompt(for draft: ReceiptDraft?) -> some View {
+    if let draft { modifier(ReceiptConsentPrompt(draft: draft)) } else { self }
+  }
+}
+
 /// Asks for the receipt-text consent the structuring call is missing, then reads again; without AI services there is no reading to ask for.
 private struct ReceiptConsentPrompt: ViewModifier {
   @Bindable var draft: ReceiptDraft
-  let services: AIServices?
+  @Environment(AIServices.self) private var services: AIServices?
 
   func body(content: Content) -> some View {
     if let services, let store = draft.reader?.store {

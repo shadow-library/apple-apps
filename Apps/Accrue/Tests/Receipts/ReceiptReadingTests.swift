@@ -326,14 +326,18 @@ struct ReceiptReadingTests {
     #expect(try await ReceiptFixture.receipts(context).isEmpty, "the late load saved no receipt")
   }
 
-  @Test("should offer no receipt when editing, as a saved expense's receipt is fixed")
-  func offersNoReceiptWhenEditing() async throws {
+  @Test("should offer a receipt when editing only while the expense has none")
+  func offersAFirstReceiptWhenEditing() async throws {
     let context = try await MoneyFixture.context()
-    let expense = try await MoneyFixture.expense(context, 500)
-    let form = ExpenseForm(
-      mode: .edit(expense), options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english,
-      receipt: ReceiptDraft(blobs: FakeReceiptBlobs().blobs, reader: nil))
-    #expect(form.receipt == nil)
+    var expense = try await MoneyFixture.expense(context, 500)
+    let options = try await MoneyFixture.options(context)
+    func form(_ expense: ExpenseRecord) -> ExpenseForm {
+      ExpenseForm(
+        mode: .edit(expense), options: options, context: context, locale: MoneyFixture.english, receipt: ReceiptDraft(blobs: FakeReceiptBlobs().blobs, reader: nil))
+    }
+    #expect(form(expense).receipt != nil)
+    expense.receipt = UUID()
+    #expect(form(expense).receipt == nil)
   }
 
   @Test("should drop a photo's location and camera metadata and turn it upright")
