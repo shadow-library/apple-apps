@@ -51,8 +51,16 @@ nonisolated enum DatabaseLayoutsAccessibilityID {
   static let tableFilterEmpty = "folio.layouts.table.filter-empty"
   static let tableFilterNotEmpty = "folio.layouts.table.filter-not-empty"
 
+  static let boardColumnLeft = "folio.layouts.board.column-left"
+  static let boardColumnRight = "folio.layouts.board.column-right"
+  static let boardColumnHide = "folio.layouts.board.column-hide"
+
+  static let listSwipeTrash = "folio.layouts.list.swipe-trash"
+  static let listSwipeDuplicate = "folio.layouts.list.swipe-duplicate"
+
   static let fixed: [String] =
     [empty, emptySearch, emptyFilter, emptyNewRow, emptyClearSearch, emptyClearFilters] + menu + [groupNewRow, groupFoldAll, groupUnfoldAll] + table
+    + [boardColumnLeft, boardColumnRight, boardColumnHide, listSwipeTrash, listSwipeDuplicate]
 
   private static let menu = [menuRename, menuSelect, menuInsertAbove, menuInsertBelow, menuMoveUp, menuMoveDown, menuMoveTo, menuDates, menuDateToday]
   private static let table =
@@ -78,5 +86,19 @@ nonisolated enum DatabaseLayoutsAccessibilityID {
   static func tableNewRow(_ group: String) -> String { "folio.layouts.table.new-row.row.\(group)" }
   static func tableFilterOption(_ option: String) -> String { "folio.layouts.table.filter-option.row.\(option)" }
 
-  static func card(_ row: String) -> String { "folio.layouts.card.row.\(row)" }
+  static func boardColumnMenu(_ group: String) -> String { "folio.layouts.board.column-menu.row.\(group)" }
+  static func boardAdd(_ group: String) -> String { "folio.layouts.board.add.row.\(group)" }
+  static func boardNewRow(_ group: String) -> String { "folio.layouts.board.new-row.row.\(group)" }
+  static func boardStrip(_ group: String) -> String { "folio.layouts.board.strip.row.\(group)" }
+  static func boardShow(_ group: String) -> String { "folio.layouts.board.show.row.\(group)" }
+
+  static func listRow(_ row: String) -> String { "folio.layouts.list.item.row.\(row)" }
+  static func listOpen(_ row: String) -> String { "folio.layouts.list.open.row.\(row)" }
+  static func listGroup(_ group: String) -> String { "folio.layouts.list.group.row.\(group)" }
+  static func listNewRow(_ group: String) -> String { "folio.layouts.list.new-row.row.\(group)" }
+
+  static func galleryGroup(_ group: String) -> String { "folio.layouts.gallery.group.row.\(group)" }
+  static func galleryNewRow(_ group: String) -> String { "folio.layouts.gallery.new-row.row.\(group)" }
+
+  static func card(_ row: String) -> String { "folio.layouts.card.item.row.\(row)" }
 }

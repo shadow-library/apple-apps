@@ -1,7 +1,7 @@
 import FolioCore
 
 /// One line of a table.
-nonisolated struct GridItem: Identifiable, Equatable {
+nonisolated struct GridLine: Identifiable, Equatable {
   enum ID: Hashable, Sendable {
     case group(RowGroup.Key)
     case row(RowPlace)
@@ -37,23 +37,23 @@ nonisolated struct GridSelection: Equatable {
 
 /// A table as it lies on screen, line by line, and the ways the keyboard takes through its cells.
 nonisolated struct GridMap: Equatable {
-  let items: [GridItem]
+  let items: [GridLine]
   let places: [RowPlace]
   let fields: [FieldKey]
   private let positions: [RowPlace: Int]
-  private let lines: [GridItem.ID: Int]
+  private let lines: [GridLine.ID: Int]
 
   init(rows: [DatabaseRow], groups: [RowGroup], folded: Set<RowGroup.Key> = [], fields: [FieldKey], adds: Bool = true) {
-    var items = [GridItem]()
+    var items = [GridLine]()
     if groups.isEmpty {
-      items = rows.map { GridItem(id: .row(RowPlace(row: $0.id, group: nil)), row: $0) }
-      if adds { items.append(GridItem(id: .adder(nil))) }
+      items = rows.map { GridLine(id: .row(RowPlace(row: $0.id, group: nil)), row: $0) }
+      if adds { items.append(GridLine(id: .adder(nil))) }
     } else {
       for group in groups {
-        items.append(GridItem(id: .group(group.key), group: group))
+        items.append(GridLine(id: .group(group.key), group: group))
         guard !folded.contains(group.key) else { continue }
-        items += group.rows.map { GridItem(id: .row(RowPlace(row: $0.id, group: group.key)), row: $0) }
-        if adds { items.append(GridItem(id: .adder(group.key))) }
+        items += group.rows.map { GridLine(id: .row(RowPlace(row: $0.id, group: group.key)), row: $0) }
+        if adds { items.append(GridLine(id: .adder(group.key))) }
       }
     }
     self.items = items
@@ -64,7 +64,7 @@ nonisolated struct GridMap: Equatable {
   }
 
   /// The line of an item, counted from the top with the group headings.
-  func line(of id: GridItem.ID) -> Int? { lines[id] }
+  func line(of id: GridLine.ID) -> Int? { lines[id] }
 
   func position(of place: CellPlace) -> (row: Int, column: Int)? {
     guard let row = positions[RowPlace(row: place.row, group: place.group)], let column = fields.firstIndex(of: place.field) else { return nil }
@@ -121,11 +121,11 @@ nonisolated struct GridInsertion: Equatable {
   /// Nil when only the group changes, since the view keeps its rows in an order of its own.
   let spot: ListSpot<PageID>?
   /// The line the mark belongs to, and whether it stands above or below it. Nil marks the whole group.
-  let line: GridItem.ID?
+  let line: GridLine.ID?
   let isBelow: Bool
 
   /// What a drop on a line means. `arranges` is whether the owner’s own order shows.
-  init?(on item: GridItem, isLowerHalf: Bool, arranges: Bool) {
+  init?(on item: GridLine, isLowerHalf: Bool, arranges: Bool) {
     switch item.id {
     case .row(let place):
       group = place.group

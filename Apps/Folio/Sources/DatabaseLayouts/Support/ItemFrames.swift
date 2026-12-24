@@ -1,4 +1,5 @@
 import CoreGraphics
+import ShadowDesignSystem
 import SwiftUI
 
 /// Where the loaded items of a lazy list stand in its content. Only what is near the viewport is known, which is all that a drop and a drag ask about.
@@ -56,6 +57,24 @@ extension View {
       return content.offset(x: max(hidden ?? 0, 0))
     }
     .zIndex(1)
+  }
+}
+
+extension View {
+  /// Moves a view away from the leading edge. `offset` by itself always counts to the right.
+  func leadingOffset(x: CGFloat, y: CGFloat = 0, _ direction: LayoutDirection) -> some View { offset(x: direction == .rightToLeft ? -x : x, y: y) }
+}
+
+/// The line that marks where something dragged would go, in the content of a scroll view. Its frame counts from the left, as the frames of views do.
+struct DropLine: View {
+  let frame: CGRect
+
+  var body: some View {
+    Color.clear
+      .overlay(alignment: .topLeading) { ShadowColor.accent.frame(width: frame.width, height: frame.height).offset(x: frame.minX, y: frame.minY) }
+      .environment(\.layoutDirection, .leftToRight)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
   }
 }
 

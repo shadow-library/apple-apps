@@ -90,7 +90,8 @@ struct RowCard: View {
 
   private func tap() {
     guard !isEditing else { return }
-    choose()
+    // The keyboard goes on from the card that was clicked; a finger leaves no mark.
+    if ShadowDensity.current == .compact { choose() }
     actions.tap(row.id, extending: PointerModifiers.isExtending)
   }
 }
