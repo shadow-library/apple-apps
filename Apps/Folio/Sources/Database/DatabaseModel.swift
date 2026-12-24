@@ -200,21 +200,21 @@ final class DatabaseModel {
 
   func duplicate(_ rows: [PageID]) {
     let workspace = services.workspace
+    let turn = window.steps.turn
     window.perform(DatabaseErrors.headline) { [changes, database] in
       let copies = try await PageWrites(workspace).duplicateRows(rows, of: database, suffix: String(localized: " copy", table: "Database"))
-      changes.register(RowPatch(added: copies, at: workspace.moment().millis), named: LocalizedStringResource("Duplicate", table: "Database"))
+      changes.register(RowPatch(added: copies, at: workspace.moment().millis), named: LocalizedStringResource("Duplicate", table: "Database"), since: turn)
     }
   }
 
   func trash(_ rows: [PageID]) {
     selection.subtract(rows)
+    let turn = window.steps.turn
     window.perform(DatabaseErrors.headline) { [changes, window] in
       let patch = try await changes.writes.trashRows(rows)
       guard !patch.isEmpty else { return }
-      changes.register(patch, named: LocalizedStringResource("Move to Trash", table: "Database"))
-      let undo = ShadowToastButton(LocalizedStringResource("Undo", table: "Database"), identifier: DatabaseAccessibilityID.undo) {
-        window.perform(DatabaseErrors.headline) { try await changes.writes.undo(patch) }
-      }
+      let step = changes.register(patch, named: LocalizedStringResource("Move to Trash", table: "Database"), since: turn)
+      let undo = ShadowToastButton(LocalizedStringResource("Undo", table: "Database"), identifier: DatabaseAccessibilityID.undo) { changes.undo(patch, step: step) }
       window.say(LocalizedStringResource("\(patch.rows.count) rows moved to Trash", table: "Database"), systemImage: "trash", action: undo)
     }
   }

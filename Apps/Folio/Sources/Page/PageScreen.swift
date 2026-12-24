@@ -26,8 +26,9 @@ private struct OpenPage: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .shadowScreen(.pushed)
       .task(id: model.attempts) { await model.follow() }
-      .onChange(of: undoManager, initial: true) { model.undoManager = undoManager }
+      .onChange(of: undoManager, initial: true) { model.window.steps.manager = undoManager }
       .onChange(of: scenePhase) { _, phase in if phase != .active { model.rememberPlace() } }
+      .onAppear { model.window.steps.show(model.view) }
       .onDisappear { model.leave() }
   }
 

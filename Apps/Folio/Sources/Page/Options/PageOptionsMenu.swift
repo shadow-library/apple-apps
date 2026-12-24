@@ -16,7 +16,7 @@ struct PageOptionsMenu: View {
   var body: some View {
     Menu {
       #if !os(macOS)
-        if isPage, let editor = model.editor, editor.isEditable { history(editor) }
+        if header.isEditable || header.page.variant == .database && !header.standing.isTrashed { history }
       #endif
       if isPage { looks }
       if header.isEditable { decorations }
@@ -42,10 +42,12 @@ struct PageOptionsMenu: View {
     .accessibilityIdentifier(PageAccessibilityID.options)
   }
 
-  private func history(_ editor: PageEditorModel) -> some View {
-    ControlGroup {
-      item(Text("Undo", tableName: "Page"), "arrow.uturn.backward", PageAccessibilityID.optionsUndo) { editor.undo() }.disabled(!editor.canUndo)
-      item(Text("Redo", tableName: "Page"), "arrow.uturn.forward", PageAccessibilityID.optionsRedo) { editor.redo() }.disabled(!editor.canRedo)
+  /// The rows of a locked database can still change, so that it keeps both.
+  private var history: some View {
+    let turn = model.undoTurn
+    return ControlGroup {
+      item(Text("Undo", tableName: "Page"), "arrow.uturn.backward", PageAccessibilityID.optionsUndo) { model.undo() }.disabled(turn.undo == nil)
+      item(Text("Redo", tableName: "Page"), "arrow.uturn.forward", PageAccessibilityID.optionsRedo) { model.redo() }.disabled(turn.redo == nil)
     }
   }
 

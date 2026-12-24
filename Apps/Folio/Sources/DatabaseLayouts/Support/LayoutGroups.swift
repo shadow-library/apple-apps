@@ -85,16 +85,14 @@ struct LayoutAddRowButton: View {
   }
 }
 
-/// Gives a layout what each of them needs from its window: the Undo command for its changes, and a group for a row that was added without naming one.
+/// Gives a row that was added without naming a group the one it is in, so that its editor opens there.
 struct LayoutUpkeep: ViewModifier {
   let model: DatabaseModel
   let snapshot: DatabaseSnapshot
   var folds: GroupFolds?
-  @Environment(\.undoManager) private var undoManager
 
   func body(content: Content) -> some View {
     content
-      .onChange(of: undoManager.map(ObjectIdentifier.init), initial: true) { model.changes.undoManager = undoManager }
       .onChange(of: homeless, initial: true) { _, place in
         guard let place, let group = home(of: place) else { return }
         if isFolded(group) {

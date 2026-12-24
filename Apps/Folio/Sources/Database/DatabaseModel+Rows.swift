@@ -41,7 +41,7 @@ extension DatabaseModel {
   func makeRow(from template: TemplateSummary?, asksFirst: Bool, _ place: NewRowPlace) async throws {
     var place = place
     place.view = view?.id
-    let workspace = services.workspace
+    let (workspace, turn) = (services.workspace, window.steps.turn)
     let row: PageID
     if let template {
       let runner = TemplateRunner(workspace, language: Self.language)
@@ -58,7 +58,7 @@ extension DatabaseModel {
     } else {
       row = try await changes.writes.addRow(to: database, in: place.view, group: place.group, at: place.spot, cells: place.cells)
     }
-    changes.register(RowPatch(added: [row], at: workspace.moment().millis), named: LocalizedStringResource("Add Row", table: "Database"))
+    changes.register(RowPatch(added: [row], at: workspace.moment().millis), named: LocalizedStringResource("Add Row", table: "Database"), since: turn)
     startEditing(added: row, in: place.group)
     try? await Task.sleep(for: .seconds(2))
     guard !stopAwaiting(row), isObserving else { return }
@@ -92,9 +92,10 @@ extension DatabaseModel {
     guard let snapshot, let (cells, locale) = DatabaseClipboard.table,
       let target = GridTarget(snapshot, from: place?.row, place?.field ?? snapshot.columns.first?.key ?? .title, in: place?.group)
     else { return }
+    let turn = window.steps.turn
     window.perform(DatabaseErrors.headline) { [changes, window] in
       let pasted = try await changes.writes.paste(cells, into: target, locale: locale)
-      changes.register(pasted.patch, named: LocalizedStringResource("Paste", table: "Database"))
+      changes.register(pasted.patch, named: LocalizedStringResource("Paste", table: "Database"), since: turn)
       if !pasted.skipped.isEmpty {
         window.say(
           LocalizedStringResource("\(pasted.skipped.count) values didn’t fit and were left out", table: "Database"), systemImage: "exclamationmark.triangle", intent: .warning)

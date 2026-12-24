@@ -77,6 +77,8 @@ final class PageEditorModel {
   private(set) var folded: Set<BlockID> = []
   private(set) var canUndo = false
   private(set) var canRedo = false
+  /// How many steps had been made around the text when the ones that Undo and Redo take next were.
+  private(set) var steps = UndoTurn.Ends()
   private(set) var trigger: TypingTrigger?
   private(set) var isEditable = true
   /// The page view with the caret.
@@ -140,7 +142,9 @@ final class PageEditorModel {
   @discardableResult
   func perform(caret rule: CaretRule = .follows, _ command: (inout EditorState) -> EditorSelection?) -> Bool {
     let before = HeldSelection(editor)
-    guard isEditable, phase == .ready, command(&editor) != nil else { return false }
+    guard isEditable, phase == .ready else { return false }
+    editor.stepMark = PageSteps.made
+    guard command(&editor) != nil else { return false }
     if rule == .stays, let kept = before.selection(in: editor) { editor.select(kept) }
     publish()
     if rule == .enters || rule == .follows && (isWriting || editor.selection != before.selection) { placeCaret() }
@@ -151,6 +155,7 @@ final class PageEditorModel {
   /// Text as the owner left it in a text view, which had `old` before. `typed` is true for one character from the keyboard, which can complete a shortcut.
   func type(_ text: RichText, over old: RichText? = nil, at place: TextPlace, selection range: Range<Int>, typed: Bool) {
     guard isEditable, phase == .ready else { return }
+    editor.stepMark = PageSteps.made
     editor.setText(text, of: place, over: old, selection: range, at: .now)
     if typed, editor.applyShortcut() != nil {
       publish()
@@ -422,6 +427,8 @@ final class PageEditorModel {
     if editor.trigger != trigger { trigger = editor.trigger }
     if editor.canUndo != canUndo { canUndo = editor.canUndo }
     if editor.canRedo != canRedo { canRedo = editor.canRedo }
+    let ends = UndoTurn.Ends(done: editor.undoMark, undone: editor.redoMark)
+    if ends != steps { steps = ends }
   }
 
   private func isSelected(_ id: BlockID) -> Bool {
