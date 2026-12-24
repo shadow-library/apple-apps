@@ -144,11 +144,11 @@ private struct RowStretch<Rows: View>: View {
         Color.clear.frame(width: 1, height: height ?? CGFloat(count) * Self.usualRow)
       }
     }
-    .onGeometryChange(for: Bool.self, of: RowPlace.isNear) { isNear = $0 }
+    .onGeometryChange(for: Bool.self, of: RowNearness.isNear) { isNear = $0 }
   }
 }
 
-private nonisolated enum RowPlace {
+private nonisolated enum RowNearness {
   /// Less than a screen away.
   static func isNear(_ place: GeometryProxy) -> Bool {
     guard let seen = place.bounds(of: .scrollView(axis: .vertical)) else { return true }

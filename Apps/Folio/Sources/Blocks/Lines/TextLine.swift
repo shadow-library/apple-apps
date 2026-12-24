@@ -10,11 +10,12 @@ struct BlockWords: View {
   let style: BlockTextStyle
   var label: Text?
   var focused: (Bool) -> Void = { _ in }
+  @Environment(EditorCommands.self) private var commands: EditorCommands?
 
   var body: some View {
     BlockTextEditor(
-      block: block.id, text: block.block.text(at: place), style: style, focus: focus, isEditable: context.isEditable, undo: context.model.textUndo,
-      identifier: BlocksAccessibilityID.text(place), label: label
+      block: block.id, text: block.block.text(at: place), style: marked, focus: focus, isEditable: context.isEditable, undo: context.model.textUndo,
+      commands: commands?.target(for: context.model, in: context.view), identifier: BlocksAccessibilityID.text(place), label: label
     ) { event in
       switch event {
       case .focused: focused(true)
@@ -23,6 +24,12 @@ struct BlockWords: View {
       }
       context.handle(event, at: place)
     }
+  }
+
+  private var marked: BlockTextStyle {
+    var marked = style
+    marked.matches = block.matches(at: place, in: context.view)
+    return marked
   }
 
   /// Only in the window the owner works in; another one on the same page leaves its caret alone.

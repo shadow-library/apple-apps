@@ -1,13 +1,6 @@
 import FolioCore
 import Foundation
 
-nonisolated extension TemplateLanguage {
-  /// The device's way of writing dates, numbers and names of days, for everything templates fill in.
-  static var device: TemplateLanguage {
-    TemplateLanguage(.autoupdatingCurrent, yes: String(localized: "Yes", table: "Templates"), no: String(localized: "No", table: "Templates"))
-  }
-}
-
 nonisolated enum TemplateWords {
   /// The owner's name for a template, or what stands in for one that has none yet.
   static func name(_ name: String) -> String {

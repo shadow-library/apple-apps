@@ -5,11 +5,9 @@ import Testing
 @Suite("Folio accessibility ids", TestTimeLimit.quick)
 struct FolioAccessibilityIDTests {
   private static let areas: [(area: String, fixed: [String])] = [
-  private static let areas: [(area: String, fixed: [String])] = [
     ("app", AppAccessibilityID.fixed), ("shared", SharedAccessibilityID.fixed), ("page", PageAccessibilityID.fixed), ("blocks", BlocksAccessibilityID.fixed),
     ("text", TextBlockAccessibilityID.fixed), ("layouts", DatabaseLayoutsAccessibilityID.fixed), ("library", LibraryAccessibilityID.fixed),
     ("search", SearchAccessibilityID.fixed), ("history", HistoryAccessibilityID.fixed), ("templates", TemplatesAccessibilityID.fixed),
-  ]
   ]
 
   @Test("should keep every fixed id under its area and distinct, with at least four segments")

@@ -91,14 +91,9 @@ final class UpkeepRunner {
     return status
   }
 
-  /// The words and dates of this device's language, for what is made from a template.
-  static var language: TemplateLanguage {
-    TemplateLanguage(.current, yes: String(localized: "Yes", table: "History"), no: String(localized: "No", table: "History"))
-  }
-
   /// Made again when the owner's language or region changed, since recurring pages are filled in with its words.
   private func steps() -> WorkspaceUpkeep {
-    let language = Self.language
+    let language = TemplateLanguage.device
     if let upkeep, upkeep.language == language { return upkeep.steps }
     let steps = WorkspaceUpkeep(workspace, language: language)
     upkeep = (language, steps)

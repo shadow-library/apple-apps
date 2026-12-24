@@ -11,8 +11,6 @@ nonisolated enum BlockSheet: Hashable, Identifiable {
   case condition(BlockID?)
   case reusable
   case save([BlockID])
-  /// The address behind the selected words.
-  case textLink
 
   enum PagePurpose: Hashable {
     case link, database, mention

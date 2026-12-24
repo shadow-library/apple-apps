@@ -282,7 +282,7 @@ private struct CommandPalette: View {
       return
     }
     let (workspace, navigator) = (services.workspace, navigator)
-    window.perform { navigator.open(.page(try await TemplateRunner(workspace, language: UpkeepRunner.language).create(template))) }
+    window.perform { navigator.open(.page(try await TemplateRunner(workspace, language: .device).create(template))) }
   }
 
   private func run(_ action: PaletteAction) {

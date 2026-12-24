@@ -133,6 +133,7 @@ private struct LoadedPage: View {
           }
           .safeAreaBar(edge: .bottom, spacing: 0) { if model.find.isShown, isCompact { find } }
           .editorRequests(of: editor, in: model.view)
+          .environment(model.commands)
           .inspector(isPresented: isCompact ? .constant(false) : $isInspectorShown) {
             PageOutlinePanel(model: model, editor: editor) {}.shadowColumnWidth(.inspector)
           }

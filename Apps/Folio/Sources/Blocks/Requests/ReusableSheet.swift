@@ -102,8 +102,7 @@ struct ReusableSheet: View {
           let block = try await SyncedBlocks(services.workspace).block(template.id, for: model.page)
           model.show(block, at: model.editor.selection.blockIDs.last)
         } else {
-          let language = TemplateLanguage(.current, yes: String(localized: "Yes", table: "Blocks"), no: String(localized: "No", table: "Blocks"))
-          let blocks = try await TemplateRunner(services.workspace, language: language).blocks(of: template.id, for: model.page)
+          let blocks = try await TemplateRunner(services.workspace, language: .device).blocks(of: template.id, for: model.page)
           model.perform { $0.put(blocks, after: $0.selection.blockIDs.last) }
         }
         dismiss()

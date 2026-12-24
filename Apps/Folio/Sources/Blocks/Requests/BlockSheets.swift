@@ -9,7 +9,6 @@ struct BlockSheetView: View {
   var body: some View {
     switch sheet {
     case .address(let block): AddressSheet(context: context, block: block)
-    case .textLink: TextLinkSheet(context: context)
     case .page(let purpose): PageChoiceSheet(context: context, purpose: purpose)
     case .date: DateMentionSheet(context: context)
     case .icon(let block): CalloutIconSheet(context: context, block: block)
@@ -113,55 +112,6 @@ private struct AddressField: View {
         .textInputAutocapitalization(.never)
         .textContentType(.URL)
       #endif
-  }
-}
-
-/// The address behind the selected words, or behind the link the caret is in.
-private struct TextLinkSheet: View {
-  let context: BlockContext
-  @State private var address: String
-  @State private var hasLink: Bool
-  @FocusState private var isFocused: Bool
-  @Environment(\.dismiss) private var dismiss
-
-  init(context: BlockContext) {
-    self.context = context
-    let link = context.model.editor.link
-    _address = State(initialValue: link?.url ?? "")
-    _hasLink = State(initialValue: link != nil)
-  }
-
-  private var isValid: Bool { LinkAddress.normalized(address) != nil }
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.space4) {
-      AddressField(address: $address).focused($isFocused).onSubmit(save)
-        .shadowField(isFocused: isFocused, identifier: BlocksAccessibilityID.linkField)
-      if hasLink {
-        Button(role: .destructive) {
-          context.model.perform { $0.setLink(nil) }
-          dismiss()
-        } label: {
-          Text("Remove Link", tableName: "Blocks")
-        }
-        .buttonStyle(.shadowPlain)
-        .accessibilityIdentifier(BlocksAccessibilityID.linkRemove)
-      }
-    }
-    .smallForm()
-    .onAppear { isFocused = true }
-    .shadowSheetHeader(
-      hasLink ? Text("Edit Link", tableName: "Blocks") : Text("Add Link", tableName: "Blocks"),
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Blocks"), identifier: BlocksAccessibilityID.linkCancel) { dismiss() },
-      confirm: ShadowSheetConfirm(Text("Save", tableName: "Blocks"), isDisabled: !isValid, submitShortcut: true, identifier: BlocksAccessibilityID.linkSave, action: save)
-    )
-    .shadowSheetStyle(.form)
-  }
-
-  private func save() {
-    guard isValid else { return }
-    context.model.perform { $0.setLink(address) }
-    dismiss()
   }
 }
 
