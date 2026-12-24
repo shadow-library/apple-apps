@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 
 /// What the export sheet is asked for.
-nonisolated enum ExportScope: Hashable {
+nonisolated enum ExportRequest: Hashable {
   case pages([PageID])
   case workspace
 }
@@ -18,7 +18,7 @@ nonisolated enum FolioSheet: Identifiable, Hashable {
   case icon(PageID)
   case saveAsTemplate(PageID)
   case importFiles([URL])
-  case export(ExportScope)
+  case export(ExportRequest)
   case history(PageID)
   case conflicts(PageID)
 
