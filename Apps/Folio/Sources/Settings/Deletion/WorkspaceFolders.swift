@@ -10,12 +10,13 @@ nonisolated struct WorkspaceFolders: Sendable, Equatable {
 
   init(_ vault: FolioVault) {
     workspace = vault.databaseURL.deletingLastPathComponent()
+    backups = AutomaticBackups.directory(besideBlobs: workspace.appending(path: "blobs", directoryHint: .isDirectory))
   }
 
   private var parent: URL { workspace.deletingLastPathComponent() }
 
   /// The backups the app makes by itself are kept beside the workspace.
-  private var backups: URL { parent.appending(path: workspace.lastPathComponent + ".backups", directoryHint: .isDirectory) }
+  private let backups: URL
 
   /// Throws only when the workspace is still where it was.
   func setAside() throws {
@@ -39,6 +40,12 @@ nonisolated struct WorkspaceFolders: Sendable, Equatable {
   @discardableResult
   func clearAway() -> Bool {
     setAsideFolders().reduce(true) { cleared, folder in (try? FileManager.default.removeItem(at: folder)) != nil && cleared }
+  }
+
+  /// A backup that was being made as the workspace was set aside may have made their folder again.
+  func removeBackups() -> Bool {
+    guard FileManager.default.fileExists(atPath: backups.path(percentEncoded: false)) else { return true }
+    return (try? FileManager.default.removeItem(at: backups)) != nil
   }
 
   private func setAsideFolders() -> [URL] {

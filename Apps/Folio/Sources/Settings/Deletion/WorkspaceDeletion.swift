@@ -149,8 +149,10 @@ final class WorkspaceDeletion {
   @concurrent
   private nonisolated static func clearAway(_ folders: WorkspaceFolders) async -> Bool {
     AttachmentStore.clearLeftovers()
+    TransferFolder.clearLeftovers()
     DiagnosticsArchives.clearLeftovers(identity: .folio)
-    return folders.clearAway()
+    let isRidOfBackups = folders.removeBackups()
+    return folders.clearAway() && isRidOfBackups
   }
 
   /// At launch, before the workspace opens: ends a deletion that was stopped half way, and removes files it could not.

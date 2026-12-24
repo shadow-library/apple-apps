@@ -38,7 +38,9 @@ struct FolioWindow: View {
       guard phase == .active else { return }
       services.day.refresh()
       services.upkeep.runIfDue()
+      services.backups.runIfDue()
     }
+    .onChange(of: services.day.today) { services.backups.runIfDue() }
   }
 
   private var layout: FolioLayout { sizeClass == .compact ? .tabs : .columns }

@@ -8,6 +8,7 @@ struct FolioAccessibilityIDTests {
     ("app", AppAccessibilityID.fixed), ("shared", SharedAccessibilityID.fixed), ("page", PageAccessibilityID.fixed), ("blocks", BlocksAccessibilityID.fixed),
     ("text", TextBlockAccessibilityID.fixed), ("database", DatabaseAccessibilityID.fixed), ("layouts", DatabaseLayoutsAccessibilityID.fixed),
     ("library", LibraryAccessibilityID.fixed), ("search", SearchAccessibilityID.fixed), ("history", HistoryAccessibilityID.fixed), ("templates", TemplatesAccessibilityID.fixed),
+    ("transfer", TransferAccessibilityID.fixed),
     ("onboarding", OnboardingAccessibilityID.fixed), ("settings", SettingsAccessibilityID.fixed),
   ]
 
