@@ -7,6 +7,7 @@ struct ShadowFieldChrome<Leading: View, Trailing: View>: ViewModifier {
   var isInvalid = false
   var externalFocus: Bool?
   var identifier: String?
+  var accessoryRole = ShadowFieldAccessoryRole.affix
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.isEnabled) private var isEnabled
@@ -59,15 +60,16 @@ struct ShadowFieldChrome<Leading: View, Trailing: View>: ViewModifier {
   }
 
   private func accessoryLayout(_ content: Content, _ metrics: ShadowFieldMetrics) -> some View {
-    let isStacked = ShadowFieldAccessoryLayout.stacks(hasAccessories: hasAccessories, dynamicTypeSize: dynamicTypeSize)
+    let isStacked = ShadowFieldAccessoryLayout.stacks(accessoryRole, hasAccessories: hasAccessories, dynamicTypeSize: dynamicTypeSize)
+    let symbolSizes = accessoryRole == .symbol ? ...ShadowFieldAccessoryLayout.largestSymbolSize : ...DynamicTypeSize.accessibility5
     let layout =
       isStacked
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1))
       : AnyLayout(HStackLayout(alignment: kind == .multiline ? .top : .center, spacing: metrics.accessorySpacing))
     return layout {
-      leading.foregroundStyle(ShadowColor.textSecondary)
+      leading.foregroundStyle(ShadowColor.textSecondary).dynamicTypeSize(symbolSizes)
       editor(content).frame(maxWidth: .infinity, alignment: .leading)
-      trailing.foregroundStyle(ShadowColor.textSecondary).frame(maxWidth: isStacked ? .infinity : nil, alignment: .leading)
+      trailing.foregroundStyle(ShadowColor.textSecondary).frame(maxWidth: isStacked ? .infinity : nil, alignment: .leading).dynamicTypeSize(symbolSizes)
     }
   }
 
@@ -81,9 +83,18 @@ struct ShadowFieldChrome<Leading: View, Trailing: View>: ViewModifier {
   }
 }
 
+nonisolated enum ShadowFieldAccessoryRole: Hashable {
+  /// Words such as a unit, which move onto their own line when the text is large.
+  case affix
+  /// A magnifier or a button, which stays on the text's line and stops growing.
+  case symbol
+}
+
 nonisolated enum ShadowFieldAccessoryLayout {
-  static func stacks(hasAccessories: Bool, dynamicTypeSize: DynamicTypeSize) -> Bool {
-    hasAccessories && dynamicTypeSize.isAccessibilitySize
+  static let largestSymbolSize = DynamicTypeSize.accessibility1
+
+  static func stacks(_ role: ShadowFieldAccessoryRole = .affix, hasAccessories: Bool, dynamicTypeSize: DynamicTypeSize) -> Bool {
+    role == .affix && hasAccessories && dynamicTypeSize.isAccessibilitySize
   }
 }
 
@@ -119,7 +130,12 @@ extension View {
     modifier(ShadowFieldChrome(kind: .text, leading: leading(), trailing: trailing(), externalFocus: isFocused, identifier: identifier))
   }
 
-  func shadowFieldChrome<Leading: View, Trailing: View>(kind: ShadowFieldKind, leading: Leading, trailing: Trailing, isInvalid: Bool = false) -> some View {
-    modifier(ShadowFieldChrome(kind: kind, leading: leading, trailing: trailing, isInvalid: isInvalid))
+  func shadowFieldChrome<Leading: View, Trailing: View>(
+    kind: ShadowFieldKind, leading: Leading, trailing: Trailing, isInvalid: Bool = false, isFocused: Bool? = nil, identifier: String? = nil,
+    accessoryRole: ShadowFieldAccessoryRole = .affix
+  ) -> some View {
+    modifier(
+      ShadowFieldChrome(
+        kind: kind, leading: leading, trailing: trailing, isInvalid: isInvalid, externalFocus: isFocused, identifier: identifier, accessoryRole: accessoryRole))
   }
 }

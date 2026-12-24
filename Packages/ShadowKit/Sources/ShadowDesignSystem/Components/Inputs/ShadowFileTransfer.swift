@@ -33,6 +33,8 @@ public struct ShadowFileRow<Trailing: View>: View {
   private let state: ShadowTransferState
   private let trailing: Trailing
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   public init(title: Text, detail: Text, systemImage: String, state: ShadowTransferState, @ViewBuilder trailing: () -> Trailing) {
     self.title = title
     self.detail = detail
@@ -59,8 +61,9 @@ public struct ShadowFileRow<Trailing: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         stateAccessory
-        trailing
+        if !dynamicTypeSize.isAccessibilitySize { trailing }
       }
+      if dynamicTypeSize.isAccessibilitySize { trailing }
       if case .uploading(let progress) = state {
         ProgressView(value: min(max(progress, 0), 1))
           .tint(ShadowColor.accent)

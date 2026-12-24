@@ -90,4 +90,53 @@ struct ShadowOneTimeCodeTests {
     let fired = completion.update("482913")
     #expect(!fired)
   }
+
+  private func retryEntry(refused: String = "123456") -> ShadowOneTimeCodeEntry {
+    var entry = ShadowOneTimeCodeEntry(format: format, code: refused)
+    entry.setInvalid(true, code: refused)
+    return entry
+  }
+
+  @Test("should take every digit of a quick retry without the program rewriting the field while keys arrive")
+  func quickRetry() {
+    var entry = retryEntry()
+    var code = "123456"
+    #expect(entry.textChanged(from: code) == nil)
+    #expect(entry.replacesCode)
+    for digit in "482913" {
+      entry.text.append(digit)
+      let typed = entry.text
+      code = entry.textChanged(from: code) ?? code
+      #expect(entry.text == typed)
+      entry.setInvalid(false, code: code)
+      entry.show(code)
+      #expect(entry.text == typed)
+    }
+    #expect(code == "482913")
+  }
+
+  @Test("should clear a refused code on Backspace and take a pasted or filled one whole")
+  func retryEdits() {
+    var backspaced = retryEntry()
+    backspaced.text = ""
+    #expect(backspaced.textChanged(from: "123456") == "")
+
+    var pasted = retryEntry()
+    pasted.text += "482 913"
+    #expect(pasted.textChanged(from: "123456") == "482913")
+
+    var filled = retryEntry()
+    filled.text = "482913"
+    #expect(filled.textChanged(from: "123456") == "482913")
+  }
+
+  @Test("should show the code again when the error goes away without typing, and follow a code the program sets")
+  func retryAbandoned() {
+    var entry = retryEntry()
+    entry.setInvalid(false, code: "123456")
+    #expect(entry.text == "123456")
+    #expect(!entry.replacesCode)
+    entry.show("")
+    #expect(entry.text == "")
+  }
 }

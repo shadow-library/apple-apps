@@ -121,6 +121,34 @@ struct ShadowTextEditorHeightTests {
   }
 }
 
+@Suite("Text editor layout")
+struct ShadowTextEditorLayoutTests {
+  private let ruler = ShadowTextRuler(dynamicTypeSize: .large, legibilityWeight: nil, lineSpacing: Spacing.space05)
+
+  private func layout(maxHeight: CGFloat?) -> ShadowTextEditorLayout {
+    ShadowTextEditorLayout(text: "", ruler: ruler, insets: .zero, minHeight: 80, maxHeight: maxHeight)
+  }
+
+  @Test("should show every line when there is no cap, whatever height is offered")
+  func uncapped() {
+    #expect(layout(maxHeight: nil).height(fitting: 900, proposed: 300) == 900)
+    #expect(layout(maxHeight: nil).height(fitting: 20, proposed: nil) == 80)
+  }
+
+  @Test("should stay between the minimum and the cap, and shrink into a smaller offer since it scrolls")
+  func capped() {
+    #expect(layout(maxHeight: 200).height(fitting: 900, proposed: nil) == 200)
+    #expect(layout(maxHeight: 200).height(fitting: 900, proposed: 120) == 120)
+    #expect(layout(maxHeight: 200).height(fitting: 900, proposed: 40) == 80)
+    #expect(layout(maxHeight: 200).height(fitting: 100, proposed: nil) == 100)
+  }
+
+  @Test("should count the empty line after a trailing line break")
+  func trailingBreak() {
+    #expect(ruler.height(of: "one\n", width: 300) > ruler.height(of: "one", width: 300))
+  }
+}
+
 @Suite("Field accessory layout")
 struct ShadowFieldAccessoryLayoutTests {
   @Test("should keep affixes inline at every size that is not an accessibility size, whatever the value")
@@ -136,5 +164,10 @@ struct ShadowFieldAccessoryLayoutTests {
       #expect(ShadowFieldAccessoryLayout.stacks(hasAccessories: true, dynamicTypeSize: size))
       #expect(!ShadowFieldAccessoryLayout.stacks(hasAccessories: false, dynamicTypeSize: size))
     }
+  }
+
+  @Test("should keep symbols and buttons on the text's line at every size", arguments: DynamicTypeSize.allCases)
+  func symbols(size: DynamicTypeSize) {
+    #expect(!ShadowFieldAccessoryLayout.stacks(.symbol, hasAccessories: true, dynamicTypeSize: size))
   }
 }

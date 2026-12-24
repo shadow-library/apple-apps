@@ -26,9 +26,8 @@ public struct ShadowOneTimeCodeField: View {
   @Environment(\.shadowVerifyingLabel) private var verifyingLabel
   @Environment(\.shadowPreviewFieldFocus) private var previewFocus
   @FocusState private var isFocused: Bool
-  @State private var entry: String
+  @State private var entry: ShadowOneTimeCodeEntry
   @State private var completion: ShadowOneTimeCodeCompletion
-  @State private var replacesCode = false
   @State private var attempts = 0
   @ScaledMetric(relativeTo: .title2) private var boxWidth = Self.boxSize.width
   @ScaledMetric(relativeTo: .title2) private var boxHeight = Self.boxSize.height
@@ -49,7 +48,7 @@ public struct ShadowOneTimeCodeField: View {
     self.value = value
     self.onComplete = onComplete
     _code = code
-    _entry = State(initialValue: code.wrappedValue)
+    _entry = State(initialValue: ShadowOneTimeCodeEntry(format: format, code: code.wrappedValue))
     _completion = State(initialValue: ShadowOneTimeCodeCompletion(format: format, code: code.wrappedValue))
   }
 
@@ -60,7 +59,7 @@ public struct ShadowOneTimeCodeField: View {
   private var metrics: ShadowFieldMetrics { ShadowFieldMetrics(kind: .text) }
   private var isVerifying: Bool { verifyingLabel != nil }
   private var showsFocus: Bool { isEnabled && !isVerifying && (previewFocus ?? isFocused) }
-  private var showsSelection: Bool { showsFocus && replacesCode && !code.isEmpty }
+  private var showsSelection: Bool { showsFocus && entry.replacesCode && !code.isEmpty }
   private var characters: [Character] { Array(code) }
 
   public var body: some View {
@@ -90,16 +89,16 @@ public struct ShadowOneTimeCodeField: View {
     }
     .opacity(isEnabled ? 1 : ShadowOpacity.disabled)
     .sensoryFeedback(.error, trigger: attempts)
-    .onChange(of: entry) { _, newValue in apply(newValue) }
+    .onChange(of: entry.text) { textChanged() }
     .onChange(of: code) { _, newValue in codeChanged(newValue) }
     .onChange(of: message != nil, initial: true) { wasInvalid, isInvalid in
-      replacesCode = isInvalid
+      entry.setInvalid(isInvalid, code: code)
       if isInvalid && !wasInvalid { attempts += 1 }
     }
   }
 
   private var input: some View {
-    TextField(label, text: $entry, prompt: Text(verbatim: ""))
+    TextField(label, text: $entry.text, prompt: Text(verbatim: ""))
       .labelsHidden()
       .textFieldStyle(.plain)
       .font(.system(size: 1))
@@ -199,21 +198,16 @@ public struct ShadowOneTimeCodeField: View {
     }
   }
 
-  private func apply(_ newValue: String) {
-    guard newValue != code else { return }
+  private func textChanged() {
     guard !isVerifying else {
-      entry = code
+      entry.text = code
       return
     }
-    let next = format.edit(from: code, to: newValue, replacingCurrent: replacesCode && !code.isEmpty)
-    replacesCode = false
-    code = next
-    if entry != next { entry = next }
+    if let next = entry.textChanged(from: code) { code = next }
   }
 
   private func codeChanged(_ newValue: String) {
-    if entry != newValue { entry = newValue }
-    if newValue.isEmpty { replacesCode = false }
+    entry.show(newValue)
     if completion.update(newValue) { onComplete(newValue) }
   }
 }

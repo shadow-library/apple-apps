@@ -6,6 +6,7 @@ public struct ShadowStepper: View {
   private let range: ClosedRange<Int>
   private let step: Int
   @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   public init(_ title: LocalizedStringKey, value: Binding<Int>, in range: ClosedRange<Int>, step: Int = 1) {
     self.title = title
@@ -33,16 +34,24 @@ public struct ShadowStepper: View {
         }
       }
     #else
-      HStack(spacing: Spacing.space3) {
+      let layout =
+        dynamicTypeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2)) : AnyLayout(HStackLayout(spacing: Spacing.space3))
+      layout {
         Text(title)
           .frame(maxWidth: .infinity, alignment: .leading)
-        Text(value, format: .number)
-          .monospacedDigit()
-          .foregroundStyle(ShadowColor.textSecondary)
-        Stepper(title, value: $value, in: range, step: step)
-          .labelsHidden()
-          .fixedSize()
-          .opacity(isEnabled ? 1 : ShadowOpacity.disabled)
+        HStack(spacing: Spacing.space3) {
+          Text(value, format: .number)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .foregroundStyle(ShadowColor.textSecondary)
+          if dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
+          Stepper(title, value: $value, in: range, step: step)
+            .labelsHidden()
+            .fixedSize()
+            .opacity(isEnabled ? 1 : ShadowOpacity.disabled)
+        }
       }
       .accessibilityRepresentation {
         Stepper(title, value: $value, in: range, step: step)

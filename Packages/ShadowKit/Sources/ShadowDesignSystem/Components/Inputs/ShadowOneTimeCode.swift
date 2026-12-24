@@ -67,6 +67,47 @@ nonisolated public struct ShadowOneTimeCode: Hashable, Sendable {
   }
 }
 
+/// What the hidden field holds beside the code it shows. Text set by the program while keys arrive loses the keys typed meanwhile, so a refused code
+/// is taken out of the field when the error appears, not at the first key of the next one; `retryMark` keeps Backspace working in the emptied field.
+nonisolated struct ShadowOneTimeCodeEntry: Equatable, Sendable {
+  static let retryMark = "\u{200B}"
+
+  let format: ShadowOneTimeCode
+  var text: String
+  private(set) var replacesCode = false
+
+  init(format: ShadowOneTimeCode, code: String) {
+    self.format = format
+    text = code
+  }
+
+  private var typed: String { text.replacing(Self.retryMark, with: "") }
+
+  mutating func setInvalid(_ isInvalid: Bool, code: String) {
+    replacesCode = isInvalid && !code.isEmpty
+    if replacesCode {
+      text = Self.retryMark
+    } else {
+      show(code)
+    }
+  }
+
+  mutating func show(_ code: String) {
+    if code.isEmpty { replacesCode = false }
+    guard !replacesCode, typed != code else { return }
+    text = code
+  }
+
+  /// The code after the field's text changed, or nil when the program changed it.
+  mutating func textChanged(from code: String) -> String? {
+    guard !(replacesCode && text == Self.retryMark), typed != code else { return nil }
+    let next = format.edit(from: code, to: typed, replacingCurrent: replacesCode && !text.hasPrefix(Self.retryMark))
+    replacesCode = false
+    if typed != next { text = next }
+    return next
+  }
+}
+
 nonisolated public struct ShadowOneTimeCodeProgress: Hashable, Sendable {
   public let code: String
   public let length: Int

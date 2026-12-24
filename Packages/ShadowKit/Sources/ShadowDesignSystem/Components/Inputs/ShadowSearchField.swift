@@ -12,10 +12,10 @@ public struct ShadowSearchField: View {
   }
 
   public var body: some View {
-    TextField(prompt, text: $text)
+    TextField(prompt, text: $text, prompt: Text(prompt).shadowPrompt())
       .submitLabel(.search)
       .autocorrectionDisabled()
-      .shadowFieldChrome(kind: .search, leading: leading, trailing: trailing)
+      .shadowFieldChrome(kind: .search, leading: leading, trailing: trailing, accessoryRole: .symbol)
   }
 
   private var leading: some View {

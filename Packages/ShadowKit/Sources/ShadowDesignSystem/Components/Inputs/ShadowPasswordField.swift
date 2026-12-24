@@ -9,6 +9,7 @@ public struct ShadowPasswordField: View {
   private let revealIdentifier: String?
   @Binding private var text: String
   @State private var isRevealed = false
+  @State private var keepsText = false
   @FocusState private var ownFocus: Bool
   private let externalFocus: FocusState<Bool>.Binding?
 
@@ -33,23 +34,26 @@ public struct ShadowPasswordField: View {
   public var body: some View {
     field
       .focused(focus)
+      .modifier(ShadowPasswordCaret(isPending: $keepsText))
       .textContentType(.password)
       .autocorrectionDisabled()
       #if !os(macOS)
         .textInputAutocapitalization(.never)
       #endif
-      .shadowField(
-        isFocused: focus.wrappedValue, identifier: identifier,
-        trailing: {
-          Button(action: toggleReveal) {
-            Image(systemName: isRevealed ? "eye.slash" : "eye")
-              .frame(minWidth: Spacing.space6, minHeight: Spacing.space6)
-              .contentShape(.rect)
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel(isRevealed ? hideLabel : showLabel)
-          .shadowIdentifier(revealIdentifier)
-        })
+      .shadowFieldChrome(kind: .text, leading: EmptyView(), trailing: revealButton, isFocused: focus.wrappedValue, identifier: identifier, accessoryRole: .symbol)
+  }
+
+  private static var revealHitOutset: CGFloat { ShadowDensity.current == .touch ? (ShadowMetrics.tapTarget - Spacing.space6) / 2 : 0 }
+
+  private var revealButton: some View {
+    Button(action: toggleReveal) {
+      Image(systemName: isRevealed ? "eye.slash" : "eye")
+        .frame(minWidth: Spacing.space6, minHeight: Spacing.space6)
+        .contentShape(Rectangle().inset(by: -Self.revealHitOutset))
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(isRevealed ? hideLabel : showLabel)
+    .shadowIdentifier(revealIdentifier)
   }
 
   private var focus: FocusState<Bool>.Binding { externalFocus ?? $ownFocus }
@@ -57,9 +61,9 @@ public struct ShadowPasswordField: View {
   @ViewBuilder
   private var field: some View {
     if isRevealed {
-      TextField(text: $text, prompt: prompt) { label }
+      TextField(text: $text, prompt: (prompt ?? label).shadowPrompt()) { label }
     } else {
-      SecureField(text: $text, prompt: prompt) { label }
+      SecureField(text: $text, prompt: (prompt ?? label).shadowPrompt()) { label }
     }
   }
 
@@ -67,6 +71,11 @@ public struct ShadowPasswordField: View {
     let wasFocused = focus.wrappedValue
     isRevealed.toggle()
     guard wasFocused else { return }
-    Task { focus.wrappedValue = true }
+    keepsText = !text.isEmpty
+    Task {
+      focus.wrappedValue = true
+      try? await Task.sleep(for: .milliseconds(500))
+      keepsText = false
+    }
   }
 }

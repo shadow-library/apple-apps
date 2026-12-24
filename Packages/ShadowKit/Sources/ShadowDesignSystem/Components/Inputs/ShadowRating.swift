@@ -24,6 +24,7 @@ public struct ShadowRating: View {
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.controlSize) private var controlSize
   @Environment(\.layoutDirection) private var layoutDirection
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.shadowPreviewRatingHover) private var previewHover
   @State private var hover: Int?
 
@@ -79,8 +80,11 @@ public struct ShadowRating: View {
   }
 
   public var body: some View {
-    HStack(spacing: Spacing.space2) {
-      stars
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1)) : AnyLayout(HStackLayout(spacing: Spacing.space2))
+    layout {
+      stars.dynamicTypeSize(...DynamicTypeSize.accessibility1)
       summary
     }
     .opacity(isEnabled ? 1 : ShadowOpacity.disabled)

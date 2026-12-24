@@ -11,6 +11,9 @@ public struct ShadowTextEditor: View {
   let maxHeight: CGFloat?
   private let counter: (ShadowCharacterCount) -> Text
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.legibilityWeight) private var legibilityWeight
+
   /// `label` and `identifier` go on the text view alone: set on the editor from outside, they also reach the counter, which the Mac then finds first.
   public init(
     text: Binding<String>, selection: Binding<TextSelection?>? = nil, placeholder: Text, label: Text? = nil, identifier: String? = nil, limit: Int? = nil,
@@ -30,6 +33,8 @@ public struct ShadowTextEditor: View {
   private var count: ShadowCharacterCount { ShadowCharacterCount(text: text, limit: limit) }
   private var horizontalInset: CGFloat { 5 }
   private var verticalInset: CGFloat { ShadowDensity.current == .touch ? 8 : 0 }
+  private var lineSpacing: CGFloat { Spacing.space05 }
+  private var ruler: ShadowTextRuler { ShadowTextRuler(dynamicTypeSize: dynamicTypeSize, legibilityWeight: legibilityWeight, lineSpacing: lineSpacing) }
 
   public var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
@@ -40,36 +45,29 @@ public struct ShadowTextEditor: View {
   }
 
   private var editor: some View {
-    Text(text.isEmpty ? " " : text + "\n")
-      .shadowFont(.body)
-      .lineSpacing(Spacing.space05)
-      .padding(.horizontal, horizontalInset)
-      .padding(.vertical, verticalInset)
-      .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: maxHeight, alignment: .topLeading)
-      .hidden()
-      .accessibilityHidden(true)
-      .overlay {
-        textView
-          .scrollContentBackground(.hidden)
-          .scrollDisabled(maxHeight == nil)
-          .shadowFont(.body)
-          .lineSpacing(Spacing.space05)
-          .foregroundStyle(ShadowColor.textPrimary)
-          .accessibilityLabel(label ?? placeholder)
-          .shadowIdentifier(identifier)
-      }
-      .overlay(alignment: .topLeading) {
-        if text.isEmpty {
-          placeholder
-            .shadowFont(.body)
-            .foregroundStyle(ShadowColor.textPlaceholder)
-            .padding(.horizontal, horizontalInset)
-            .padding(.vertical, verticalInset)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+    ShadowTextEditorLayout(text: text, ruler: ruler, insets: CGSize(width: horizontalInset, height: verticalInset), minHeight: minHeight ?? 0, maxHeight: maxHeight) {
+      textView
+        .scrollContentBackground(.hidden)
+        .scrollDisabled(maxHeight == nil)
+        .shadowFont(.body)
+        .lineSpacing(lineSpacing)
+        .foregroundStyle(ShadowColor.textPrimary)
+        .accessibilityLabel(label ?? placeholder)
+        .shadowIdentifier(identifier)
+        .background {
+          if maxHeight == nil { ShadowCaretReveal(selection: selection?.wrappedValue).accessibilityHidden(true) }
         }
+      if text.isEmpty {
+        placeholder
+          .shadowFont(.body)
+          .foregroundStyle(ShadowColor.textPlaceholder)
+          .padding(.horizontal, horizontalInset)
+          .padding(.vertical, verticalInset)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
       }
-      .padding(.horizontal, -horizontalInset)
+    }
+    .padding(.horizontal, -horizontalInset)
   }
 
   @ViewBuilder

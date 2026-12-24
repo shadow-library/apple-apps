@@ -97,6 +97,7 @@ public struct ShadowTokenField<Value: Hashable & Sendable>: View {
       }
       input.shadowFlowFill()
     }
+    .environment(\.shadowParentShowsDisabled, true)
     .padding(.horizontal, metrics.density == .touch ? Spacing.space3 : Spacing.space1 + Spacing.space05)
     .padding(.vertical, Spacing.space1 + Spacing.space05)
     .frame(minHeight: metrics.minHeight)
