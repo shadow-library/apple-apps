@@ -222,6 +222,35 @@ struct SyncBlobTests {
     #expect(try await peers[1].fetched(id) == content)
   }
 
+  @Test("should put again, where a move leads, a blob put after the mover copied them, and no other")
+  func shouldPutAgainWhatTheNewStorageLacks() async throws {
+    let peers = try await BlobPeers.make(1)
+    let (early, late) = (BlobFixture.content(5_000, seed: 11), BlobFixture.content(9_000, seed: 12))
+    let (copied, missed) = (try await peers[0].blobs.put(early), try await peers[0].blobs.put(late))
+    try await peers[0].setImage("r1", copied)
+    try await peers[0].setImage("r2", missed)
+    _ = try await peers[0].uploaded()
+    let target = InMemoryStorageProvider(serverClock: { SyncFixture.start })
+    let parts = Set(try await peers.provider.listAll(prefix: VaultPath.blobPrefix(missed.description)).map(\.key))
+    for object in try await peers.provider.listAll(prefix: "") where !parts.contains(object.key) {
+      _ = try await target.put(object.key, data: try await peers.provider.get(object.key), condition: .ifAbsent)
+    }
+
+    try await peers[0].engine.queueBlobs(missingFrom: target)
+
+    #expect(try await peers[0].blobs.status(of: copied) == .stored)
+    #expect(try await peers[0].blobs.status(of: missed) == .waitingToUpload)
+    var moved = BlobPeers(
+      directory: peers.directory, provider: target, keychain: peers.keychain, clock: peers.clock, configuration: peers.configuration, registry: peers.registry,
+      sharesKeys: true, peers: [])
+    try await moved.join("peer0")
+    _ = try await moved[0].engine.upload()
+    #expect(Set(try await target.listAll(prefix: VaultPath.blobPrefix(missed.description)).map(\.key)) == parts)
+    let newcomer = try await moved.join("newcomer")
+    _ = try await newcomer.engine.sync()
+    #expect(try await newcomer.fetched(missed) == late)
+  }
+
   @Test("should keep no blobs for an in-memory store")
   func shouldRefuseInMemory() throws {
     let store = try SyncFixture.open(registry: BlobFixture.registry)

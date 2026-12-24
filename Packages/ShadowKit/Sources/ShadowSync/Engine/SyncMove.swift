@@ -107,6 +107,11 @@ enum SyncMoveNoticeTable {
     try db.execute(sql: "UPDATE sync_move_notice SET ignored = 1 WHERE vault = ?", arguments: [vault.rawValue])
   }
 
+  /// Those the owner chose to ignore stay.
+  static func forgetRead(_ db: Database) throws {
+    try db.execute(sql: "DELETE FROM sync_move_notice WHERE ignored = 0")
+  }
+
   static func clear(_ db: Database) throws {
     try db.execute(sql: "DELETE FROM sync_move_notice")
   }
