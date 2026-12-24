@@ -50,6 +50,21 @@ struct FolioNavigatorTests {
     #expect(navigator.place == .page(second))
   }
 
+  @Test("should go on with a page made anew wherever the old one was open", arguments: [FolioLayout.columns, .tabs])
+  func shouldReplaceAPage(_ layout: FolioLayout) {
+    let navigator = FolioNavigator(layout: layout)
+    let new = PageID(UUID.v7())
+    navigator.open(.page(first))
+    navigator.push(.page(second))
+    navigator.replace(first, with: new)
+    #expect(navigator.place == .page(second))
+    navigator.goBack()
+    #expect(navigator.place == .page(new))
+    navigator.replace(new, with: first)
+    navigator.goForward()
+    #expect(navigator.place == .page(second) && navigator.canGoBack)
+  }
+
   @Test("should go back and forward through what was shown")
   func shouldGoBackAndForward() {
     let navigator = FolioNavigator(layout: .columns)
