@@ -25,10 +25,12 @@ public struct ExportSidecar: Equatable, Sendable {
     /// The digest of the page's text as it was written: `sha256Hex` of the file's bytes.
     public var digest: String?
     public var database: DatabaseContent?
+    /// The page's blocks where its text does not say all of them. They are the page's only while the file has its `digest`; otherwise the file's words are.
+    public var blocks: [BlockBranch]?
 
     public init(
       _ page: PageRecord, path: String? = nil, folder: String? = nil, table: String? = nil, tags: [TagID] = [], cells: [PropertyID: CellValue] = [:],
-      written: [PropertyID: String] = [:], digest: String? = nil, database: DatabaseContent? = nil
+      written: [PropertyID: String] = [:], digest: String? = nil, database: DatabaseContent? = nil, blocks: [BlockBranch]? = nil
     ) {
       self.page = page
       self.path = path
@@ -39,6 +41,7 @@ public struct ExportSidecar: Equatable, Sendable {
       self.written = written
       self.digest = digest
       self.database = database
+      self.blocks = blocks
     }
   }
 
@@ -108,6 +111,7 @@ extension ExportSidecar.Item {
         "views": .array(database.views.map(ExportSidecar.json)),
       ])
     }
+    members["blocks"] = blocks.flatMap { try? CanonicalJSON.decode(BlockClipboard.data($0), mode: .lenient) }
     return .object(members)
   }
 
@@ -125,6 +129,7 @@ extension ExportSidecar.Item {
       DatabaseContent(
         properties: ExportSidecar.records(database["properties"]), options: ExportSidecar.records(database["options"]), views: ExportSidecar.records(database["views"]))
     }
+    blocks = stored["blocks"].flatMap { try? BlockClipboard.branches(in: CanonicalJSON.encode($0)) }
   }
 
   private static func byProperty<Value>(_ stored: JSONValue?, _ read: (JSONValue) -> Value?) -> [PropertyID: Value] {

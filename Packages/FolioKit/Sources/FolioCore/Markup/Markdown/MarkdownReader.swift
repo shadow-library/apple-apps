@@ -89,7 +89,7 @@ struct MarkdownConverter {
     case .code(let language): return [code(node.text, language)]
     case .math: return [code(node.text, "latex")]
     case .html: return html(node.text)
-    case .table: return [table(node)]
+    case .table: return table(node)
     case .quote: return [quote(index)]
     case .item(let isOrdered, _): return [item(index, isOrdered: isOrdered)]
     case .details: return [toggle(index, node)]
@@ -207,11 +207,18 @@ struct MarkdownConverter {
     return BlockBranch(block, blocks.map { BlockBranch($0) } + branches(in: index))
   }
 
-  private func table(_ node: MarkdownBlocks.Node) -> BlockBranch {
+  /// A table, and after it the pictures and files that stood in its cells, which hold only words.
+  private func table(_ node: MarkdownBlocks.Node) -> [BlockBranch] {
     var rows = [[RichText]]()
+    var files = [Block]()
     for (index, start) in node.lineStarts.enumerated() {
       let end = index + 1 < node.lineStarts.count ? node.lineStarts[index + 1] - 1 : node.text.count
-      rows.append(MarkdownTable.cells(of: node.text[start..<end]).map { context.content(of: $0).split().text })
+      rows.append(
+        MarkdownTable.cells(of: node.text[start..<end]).map { cell in
+          let (words, blocks) = context.content(of: cell).split()
+          files += blocks
+          return words
+        })
     }
     // GitHub's tables cannot be without a header, so one without words in it says that there is none.
     let hasHeader = rows.first?.contains { !$0.isEmpty } ?? false
@@ -220,7 +227,7 @@ struct MarkdownConverter {
       rows.removeFirst()
       if rows[0].count < width { rows[0] += [RichText](repeating: .empty, count: width - rows[0].count) }
     }
-    return maker.table(rows, hasHeaderRow: hasHeader)
+    return [maker.table(rows, hasHeaderRow: hasHeader)] + files.map { BlockBranch($0) }
   }
 
   private func columns(_ node: MarkdownBlocks.Node) -> [BlockBranch] {
