@@ -4,7 +4,7 @@ import ShadowDesignSystem
 
 /// What the palette can do beside opening pages, in the order it lists them.
 nonisolated enum PaletteAction: String, CaseIterable, Hashable {
-  case newPage, newFromTemplate, search
+  case newPage, quickNote, newFromTemplate, search
   case openInNewWindow, tags, move, history, exportPage
   case importFiles, exportWorkspace
   case home, templates, conflicts, trash, settings
@@ -20,6 +20,7 @@ nonisolated enum PaletteAction: String, CaseIterable, Hashable {
   var title: LocalizedStringResource {
     switch self {
     case .newPage: LocalizedStringResource("New Page", table: "Search")
+    case .quickNote: LocalizedStringResource("Quick Note", table: "Search")
     case .newFromTemplate: LocalizedStringResource("New from Template…", table: "Search")
     case .search: LocalizedStringResource("Search Workspace", table: "Search")
     case .openInNewWindow: LocalizedStringResource("Open in New Window", table: "Search")
@@ -41,6 +42,7 @@ nonisolated enum PaletteAction: String, CaseIterable, Hashable {
   var keywords: LocalizedStringResource? {
     switch self {
     case .newPage: LocalizedStringResource("create, add, note", table: "Search")
+    case .quickNote: LocalizedStringResource("jot, write down, new", table: "Search")
     case .search: LocalizedStringResource("find, look for", table: "Search")
     case .tags: LocalizedStringResource("label, category", table: "Search")
     case .history: LocalizedStringResource("restore, earlier, versions", table: "Search")
@@ -57,6 +59,7 @@ nonisolated enum PaletteAction: String, CaseIterable, Hashable {
   var systemImage: String {
     switch self {
     case .newPage: "square.and.pencil"
+    case .quickNote: "note.text.badge.plus"
     case .newFromTemplate, .templates: "square.on.square.dashed"
     case .search: "magnifyingglass"
     case .openInNewWindow: "macwindow.badge.plus"
@@ -76,6 +79,7 @@ nonisolated enum PaletteAction: String, CaseIterable, Hashable {
   var shortcut: String? {
     switch self {
     case .newPage: "⌘N"
+    case .quickNote: "⌃⌘N"
     case .newFromTemplate: "⌥⌘N"
     case .search: "⇧⌘F"
     case .exportPage: "⇧⌘E"

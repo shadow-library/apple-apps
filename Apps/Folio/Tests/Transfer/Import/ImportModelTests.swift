@@ -170,7 +170,7 @@ struct ImportModelTests {
   func shouldKeepTheAnswersThatWereRead() async throws {
     let bench = try ImportBench()
     let notes = try bench.notes()
-    let model = ImportModel(hold: .none)
+    let model = ImportModel()
     model.read([notes], in: bench.workspace)
     try await LibraryBench.until { model.phase == .review }
     try FileManager.default.removeItem(at: notes)
@@ -189,7 +189,7 @@ struct ImportModelTests {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let late = folder.appending(path: "Late.md", directoryHint: .notDirectory)
     try Data("# Late\n".utf8).write(to: late)
-    let model = ImportModel(hold: .none)
+    let model = ImportModel()
     model.close()
     model.read([late], in: bench.workspace)
     #expect(model.phase == .choosing && !model.isBusy)

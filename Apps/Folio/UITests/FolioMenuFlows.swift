@@ -31,6 +31,12 @@ nonisolated final class FolioMenuFlows: XCTestCase {
           try context.type("Boiler" + FlowContext.returnKey, into: LibraryAccessibilityID.newTitle)
           try context.requireValue(PageAccessibilityID.title, "Boiler", because: "File > New Page makes a page")
         },
+        Step("Take a quick note", expected: "Control-Command-N opens an empty page without a question.", audit: .skip) { context in
+          context.pressKey("n", [.command, .control])
+          try context.waitUntil("an empty page") { context.words(of: context.element(PageAccessibilityID.title)) != "Boiler" }
+          try context.type("Call the plumber", into: PageAccessibilityID.title)
+          try context.requireValue(PageAccessibilityID.title, "Call the plumber", because: "File > Quick Note makes a page and opens it")
+        },
         Step("Read the menus on a page", expected: "The page can be exported, searched and opened in a window of its own.", audit: .skip) { context in
           for (menu, titles) in Self.needsPage where menu != "Format" {
             for title in titles { XCTAssertEqual(context.isMenuItemEnabled(title, in: menu), true, "\(menu) > \(title) is enabled on a page") }
@@ -156,7 +162,7 @@ nonisolated final class FolioMenuFlows: XCTestCase {
     ("File", ["Open Page in New Window", "Export Page…", "Print…"]), ("Edit", ["Find in Page…", "Find Next", "Find Previous"]), ("Format", ["Bold", "Indent", "Duplicate"]),
   ]
   private static let always: [(String, [String])] = [
-    ("File", ["New Page", "New from Template…", "New Window", "Open Quickly…", "Import…", "Export Workspace…"]), ("Edit", ["Search Workspace"]),
+    ("File", ["New Page", "Quick Note", "New from Template…", "New Window", "Open Quickly…", "Import…", "Export Workspace…"]), ("Edit", ["Search Workspace"]),
     ("Go", ["Home", "Search", "Templates", "Trash"]),
   ]
 }

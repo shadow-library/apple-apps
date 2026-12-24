@@ -46,6 +46,11 @@ struct WorkspaceList: View {
     .onChange(of: library.revision, initial: true) { outline.refresh() }
     .onChange(of: window.navigator.root) { outline.refresh() }
     .toolbar {
+      #if os(iOS)
+        if let settings = library.settings, WorkspaceMark.isShown(for: settings) {
+          ToolbarItem(placement: .topBarLeading) { WorkspaceMark(settings: settings).shadowBarItem() }
+        }
+      #endif
       ToolbarItem(placement: .primaryAction) { NewMenu(container: .workspace, identifier: LibraryAccessibilityID.sidebarNew, actions: actions).shadowBarItem() }
     }
     .task { if kind == .screen { await recents.run { RecentPages(services.workspace).observeOpened(limit: Self.recentCount) } } }
@@ -59,6 +64,9 @@ struct WorkspaceList: View {
         if let failure = library.failure {
           LibraryFailureRow(failure: failure, identifier: LibraryAccessibilityID.sidebarRetry) { library.retry() }
         }
+        #if os(macOS)
+          if let settings = library.settings, WorkspaceMark.isShown(for: settings) { Section { WorkspaceMark(settings: settings) } }
+        #endif
         if kind == .sidebar { places }
         if !tree.favorites.isEmpty { favorites(tree.favorites) }
         if kind == .screen, let recent = recents.state.value, !recent.isEmpty { self.recent(recent) }

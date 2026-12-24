@@ -677,6 +677,16 @@
         }
       }
     },
+    "Quick Note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Note"
+          }
+        }
+      }
+    },
     "Recent": {
       "localizations": {
         "en": {
@@ -1013,6 +1023,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "find, look for"
+          }
+        }
+      }
+    },
+    "jot, write down, new": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jot, write down, new"
           }
         }
       }
