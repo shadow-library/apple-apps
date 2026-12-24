@@ -33,6 +33,8 @@ private struct CopyPlan: Sendable {
   let parts: [[PageID]]
   let pages: Int
   let trashed: Int
+  /// The outermost pages of the templates. No folder holds them, and nothing leads to them before their templates are written.
+  let templatePages: [PageID]
   let tags: [TagRecord]
   let ids: BundleIDs
 
@@ -42,6 +44,7 @@ private struct CopyPlan: Sendable {
     roots = forest.roots
     trashed = forest.trashed
     pages = forest.live.count
+    templatePages = forest.templated.filter { page in if case .template = page.place.container { true } else { false } }.map(\.id)
     tags = try reads.tags()
     let copied = forest.live + forest.templated
 
@@ -116,8 +119,9 @@ extension IndexReads {
   }
 }
 
-/// Writes a copy of an archive's pages into a workspace. A copy of more than one part is hidden in the trash until its last write, so that a stop leaves nothing half
-/// made in sight.
+/// Writes a copy of an archive's pages into a workspace. The attachments are put in place first, and nothing knows them before the last write names them, so that a disk
+/// without room for them is found before there are pages. A copy of more than one part is hidden in the trash until that write. What is there before it is noted in
+/// `UnfinishedCopies`, so that neither a stop nor the end of the process leaves anything behind.
 struct ContentCopier {
   private let archive: ArchiveReader
   private let scratch: FolioWorkspace
@@ -126,8 +130,11 @@ struct ContentCopier {
   private var finder: AttachmentFinder
   var partRecords = 2_000
 
+  /// The new ids of the attachments the workspace does not have.
   private var blobs: [BlobID: BlobID] = [:]
-  private var settled = Set<BlobID>()
+  private var staged = [StagedBlob]()
+  /// What `UnfinishedCopies` knows the new attachments by.
+  private var fileNotes = [String]()
   private var missing = [MissingAttachment]()
 
   init(_ archive: ArchiveReader, through scratch: FolioWorkspace, into target: FolioWorkspace, source: AttachmentSource?) {
@@ -161,11 +168,24 @@ struct ContentCopier {
     let places = Dictionary(uniqueKeysWithValues: zip(roots, ranks).map { ($0, PagePlace(folder.map { .page($0.id) } ?? container, rank: $1)) })
     let templates = plan.templates.asCopies(after: lastTemplate, copied: Set(plan.parts.joined()))
 
-    var written = [EntityRef]()
+    let isHidden = plan.parts.count > 1
+    let outermost = isHidden ? heads + plan.templatePages.map { plan.ids($0) } : []
+    let notes = outermost.map(\.text)
+    let last = plan.parts.count - 1
+    try await UnfinishedCopies.begin(notes)
+    defer { UnfinishedCopies.end(notes + fileNotes) }
     do {
+      var mentions = [BlobID: String]()
+      for (index, part) in plan.parts.enumerated() where !files.isEmpty {
+        var bundle = try await scratch.read { reads in try reads.bundle(of: part, scope: .only) }
+        if index == last { bundle.templates = templates }
+        mentions.merge(named(in: bundle)) { $0.isEmpty ? $1 : $0 }
+      }
+      try await settle(mentions, progress)
+      let (staged, fileNotes) = (staged, fileNotes)
       for (index, part) in plan.parts.enumerated() {
         try Task.checkCancellation()
-        let isLast = index == plan.parts.count - 1
+        let isLast = index == last
         var bundle = try await scratch.read { reads in try reads.bundle(of: part, scope: .only) }
         if isLast { bundle.templates = templates }
         for id in part {
@@ -173,22 +193,25 @@ struct ContentCopier {
           bundle.pages[id]?.page = page.page
           bundle.pages[id]?.blocks = page.blocks
         }
-        try await settle(bundle.mentions)
         bundle = bundle.replacing(blobs).renamed(plan.ids).asCopy(at: places, tags: tags)
         if index == 0, let folder { bundle.pages[folder.id] = PageContent(folder) }
         usedTags.formUnion(bundle.namedTags)
         bundle.tags = isLast ? tags.added.filter { usedTags.contains($0.key) } : [:]
         if !isLast { for head in heads { bundle.pages[head]?.page.trashedAt = moment.millis } }
         let copy = bundle
-        written += try await target.write { moment, transaction in
+        try await target.write { moment, transaction in
           try BundleWriter.write(copy, at: moment, in: &transaction)
-          if isLast { for head in heads where copy.pages[head] == nil { try PageRecord.edit(head, in: &transaction) { $0.trashedAt = nil } } }
-          return transaction.changes.map { EntityRef(kind: $0.entity, key: $0.key) }
+          if index == 0 { try UnfinishedCopies.note(notes, in: transaction.database) }
+          guard isLast else { return }
+          for head in heads where copy.pages[head] == nil { try PageRecord.edit(head, in: &transaction) { $0.trashedAt = nil } }
+          for blob in staged { try blob.record(in: transaction.database) }
+          try UnfinishedCopies.forget(notes + fileNotes, in: transaction.database)
         }
         progress(BackupProgress(.records, index + 1, of: plan.parts.count))
       }
     } catch {
-      await Self.takeBack(written, from: target)
+      for blob in staged { target.blobs?.discard(blob) }
+      await UnfinishedCopies(target).takeBack(outermost, files: fileNotes)
       throw error
     }
     var leftOut = CopiedContent.LeftOut()
@@ -198,41 +221,57 @@ struct ContentCopier {
     return CopiedContent(roots: heads, templates: templates.map { plan.ids($0.id) }, pages: plan.pages, missing: missing.sorted { $0.id < $1.id }, leftOut: leftOut)
   }
 
+  /// The attachments of some pages, each with its file name. A text that only looks like one counts when the archive has a file under it.
+  private func named(in bundle: ContentBundle) -> [BlobID: String] {
+    let mentions = bundle.mentions
+    return mentions.declared.merging(mentions.possible.filter { files[$0] != nil }.map { ($0, "") }) { name, _ in name }
+  }
+
   /// Sees that the workspace has the file of every attachment about to be named. One it already holds, byte for byte, is shared, as a duplicated page shares its files;
   /// any other gets a new id.
-  private mutating func settle(_ mentions: AttachmentMentions) async throws {
-    var named = mentions.declared
-    for blob in mentions.possible where named[blob] == nil && files[blob] != nil { named[blob] = "" }
-    for (blob, name) in named.sorted(by: { $0.key < $1.key }) where settled.insert(blob).inserted {
+  private mutating func settle(_ named: [BlobID: String], _ progress: BackupProgressHandler) async throws {
+    var absent = [(blob: BlobID, name: String)]()
+    for (blob, name) in named.sorted(by: { $0.key < $1.key }) {
       try Task.checkCancellation()
-      let file = files[blob].flatMap { $0.state == .included ? $0 : nil }
       if let held = try await target.localURL(of: blob) {
-        guard let digest = file?.digest, sha256Hex(try Data(contentsOf: held, options: .alwaysMapped)) != digest else { continue }
+        guard let digest = includedFile(blob)?.digest, sha256Hex(try Data(contentsOf: held, options: .alwaysMapped)) != digest else { continue }
       }
-      guard let store = target.blobs else {
-        missing.append(MissingAttachment(id: blob, name: name))
-        continue
-      }
-      if let file {
-        blobs[blob] = try await store.put(try archive.content(of: file))
-      } else if let url = try await finder.url(of: blob) {
-        // The source may have fetched the workspace's own file, which then needs no second copy.
-        if try await store.localURL(of: blob) == nil { blobs[blob] = try await store.put(contentsOf: url) }
-      } else {
-        missing.append(MissingAttachment(id: blob, name: name))
-      }
+      absent.append((blob, name))
+      if target.blobs != nil { blobs[blob] = BlobID.random() }
+    }
+    let notes = blobs.values.map(\.description)
+    try await UnfinishedCopies.begin(notes)
+    fileNotes = notes
+    if !notes.isEmpty { try await target.write { _, transaction in try UnfinishedCopies.note(notes, in: transaction.database) } }
+    let work = ArchiveScratch.newDirectory(for: target)
+    try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: work) }
+    for (index, (blob, name)) in absent.enumerated() {
+      try Task.checkCancellation()
+      if try await !stage(blob, in: work) { missing.append(MissingAttachment(id: blob, name: name)) }
+      progress(BackupProgress(.files, index + 1, of: absent.count))
     }
   }
 
-  /// Runs to its end even when the copy was cancelled. What cannot be taken back stays in the trash.
-  private static func takeBack(_ written: [EntityRef], from workspace: FolioWorkspace) async {
-    let refs = Array(Set(written))
-    let work = Task {
-      for start in stride(from: 0, to: refs.count, by: 2_000) {
-        try await workspace.write { _, transaction in for ref in refs[start..<min(start + 2_000, refs.count)] { try PageRecord.purge(ref, in: &transaction) } }
-      }
+  private func includedFile(_ blob: BlobID) -> ArchiveManifest.File? { files[blob].flatMap { $0.state == .included ? $0 : nil } }
+
+  /// False when the file is nowhere to be had. Its place then keeps the id it had, under which it may still turn up.
+  private mutating func stage(_ blob: BlobID, in work: URL) async throws -> Bool {
+    guard let store = target.blobs, let new = blobs[blob] else { return false }
+    let source: URL
+    if let file = includedFile(blob) {
+      source = work.appending(path: "attachment", directoryHint: .notDirectory)
+      try archive.content(of: file).write(to: source)
+    } else {
+      blobs[blob] = nil
+      guard let url = try await finder.url(of: blob) else { return false }
+      // The source may have fetched the workspace's own file, which then needs no second copy.
+      guard try await store.localURL(of: blob) == nil else { return true }
+      blobs[blob] = new
+      source = url
     }
-    _ = await work.result
+    staged.append(try await store.stage(contentsOf: source, as: new, spare: work.appending(path: "spare", directoryHint: .notDirectory)))
+    return true
   }
 }
 
