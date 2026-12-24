@@ -11,6 +11,7 @@ extension PageEditorModel {
     switch content {
     case .image(let data, let type): intake.take([.data(data, type: type, name: nil)], into: self, at: .after(anchor))
     case .files(let urls): intake.take(urls.map { .file($0) }, into: self, at: .after(anchor))
+    case .provided(let files): intake.take(files.sources, into: self, at: .after(anchor))
     case .blocks, .url, .plain: paste(content)
     }
   }

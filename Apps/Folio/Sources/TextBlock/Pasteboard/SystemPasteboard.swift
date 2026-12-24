@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
   enum SystemPasteboard {
     static var canPaste: Bool {
       let board = UIPasteboard.general
-      return board.hasStrings || board.hasURLs || board.hasImages || board.contains(pasteboardTypes: [BlockClipboard.format, UTType.html.identifier])
+      return board.hasStrings || board.hasURLs || board.hasImages || board.contains(pasteboardTypes: [BlockClipboard.format, UTType.html.identifier]) || board.offersFile
     }
 
     static func write(_ words: ClipboardWords) {
@@ -27,15 +27,26 @@ import UniformTypeIdentifiers
       contents.items.html = board.data(forPasteboardType: UTType.html.identifier) ?? board.data(forPasteboardType: UTType.rtf.identifier).flatMap(RichTextFormat.html)
       contents.items.markdown = board.data(forPasteboardType: ClipboardContents.markdownType).flatMap { String(bytes: $0, encoding: .utf8) }
       contents.items.text = board.hasStrings ? board.string : nil
-      if board.hasURLs, let url = board.url {
-        if url.isFileURL { contents.files = [url] } else { contents.items.url = url.absoluteString }
-      }
-      if board.hasImages {
+      if board.hasURLs, let url = board.url, !url.isFileURL { contents.items.url = url.absoluteString }
+      if contents.items.blocks == nil { contents.provided = board.providedFiles }
+      if contents.provided == nil, board.hasImages {
         contents.picture =
           ClipboardContents.pictureTypes.lazy.compactMap { type in board.data(forPasteboardType: type).map { ClipboardContents.Picture(data: $0, type: type) } }.first
       }
       return contents
     }
+  }
+
+  extension UIPasteboard {
+    /// Files another app copied, which come by what is in them. A single picture is on the clipboard itself, and with words beside it a file is only another form of them.
+    var providedFiles: ProvidedFiles? {
+      let providers = itemProviders
+      guard url?.isFileURL == true || (!hasStrings && (providers.count > 1 || !hasImages)) else { return nil }
+      return ProvidedFiles(providers.compactMap(ProvidedFile.source(of:)))
+    }
+
+    /// Whether Paste has a file to offer. Only the types are asked for, since reading more needs the owner's leave.
+    var offersFile: Bool { ProvidedFile.part(among: types.compactMap { UTType($0) }) != nil }
   }
 #else
   import AppKit
