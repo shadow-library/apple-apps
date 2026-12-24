@@ -97,6 +97,9 @@ struct PageHeaderView: View {
 
   private var picker: some View {
     IconPicker(selection: Binding(get: { model.contents.state.value??.header.page.icon }, set: { model.setIcon($0) }))
+      // On an iPhone it is a sheet, which the bar at its top closes.
+      .presentationDetents([.medium, .large])
+      .presentationDragIndicator(.visible)
   }
 
   // What can be added
@@ -105,7 +108,7 @@ struct PageHeaderView: View {
   private var additions: some View {
     let isShown = isHovering || isTitleFocused || isChoosingIcon
     if ShadowDensity.current == .compact || isShown {
-      HStack(spacing: Spacing.space1) {
+      ShadowFlowLayout(spacing: Spacing.space1, lineSpacing: Spacing.space1) {
         if page.icon == nil { addition(Text("Add Icon", tableName: "Page"), "face.smiling", PageAccessibilityID.addIcon) { isChoosingIcon = true } }
         if page.cover == nil { coverAddition }
         if !showsSummary { addition(Text("Add Summary", tableName: "Page"), "text.alignleft", PageAccessibilityID.addSummary, addSummary) }

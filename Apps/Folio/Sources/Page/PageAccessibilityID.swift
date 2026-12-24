@@ -42,6 +42,7 @@ nonisolated enum PageAccessibilityID {
   static let mentionsFailure = "folio.page.mentions.failure"
   static let mentionsTryAgain = "folio.page.mentions.try-again"
   static let backlinksFailure = "folio.page.backlinks.failure"
+  static let backlinksTryAgain = "folio.page.backlinks.try-again"
   static let folderAdd = "folio.page.folder.add"
   static let folderAddDatabase = "folio.page.folder.add-database"
   static let folderAddFolder = "folio.page.folder.add-folder"
@@ -105,7 +106,7 @@ nonisolated enum PageAccessibilityID {
     title, icon, summary, addIcon, addCover, addSummary, breadcrumbMore, trashBanner, trashDelete, trashDeleteCancel, trashDeleteConfirm,
     trashRestore, lockBanner, lockUnlock, templateBanner, templateOpen, coverBottom, coverColors, coverFile, coverMenu, coverMiddle, coverMove,
     coverMoveCancel, coverMoveDone, coverMover, coverPhotos, coverPosition, coverRemove, coverTop, startDatabase, startTemplate, startWriting,
-    textFailure, textTryAgain, writeOn, mentionUndo, mentions, mentionsEmpty, mentionsFailure, mentionsTryAgain, backlinksFailure, folderAdd,
+    textFailure, textTryAgain, writeOn, mentionUndo, mentions, mentionsEmpty, mentionsFailure, mentionsTryAgain, backlinksFailure, backlinksTryAgain, folderAdd,
     folderAddDatabase, folderAddFolder, folderAddPage, folderAddTemplate, folderEmpty, folderMoveDown, folderMoveUp, folderNewPage, findClose,
     findCount, findField, findMatchCase, findNext, findOptions, findPrevious, findReplace, findReplaceAll, findReplacement, findShowReplace,
     findWholeWords, saveCopyPage, saveFailure, saveTryAgain, favorite, options, optionsCopyLink, optionsCopyPage, optionsCover, optionsFind,

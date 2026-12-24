@@ -1031,6 +1031,26 @@
         }
       }
     },
+    "The links to this page could not be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The links to this page could not be read"
+          }
+        }
+      }
+    },
+    "The mentions could not be read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The mentions could not be read"
+          }
+        }
+      }
+    },
     "The page and everything inside it go from all your devices. This can’t be undone.": {
       "localizations": {
         "en": {

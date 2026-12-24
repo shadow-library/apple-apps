@@ -167,10 +167,19 @@ final class PageModel {
 
   func isShown(_ line: BlockID) -> Bool { shown.contains(line) }
 
-  /// The line with this view's caret, and how far down it is on a high one.
-  var caret: (line: BlockID, depth: Double?)? {
+  struct CaretLine {
+    let line: BlockID
+    /// How far down it the caret is, from 0 to 1, when the line is a high one.
+    let depth: Double?
+    /// Whether the whole line can be brought on screen for its caret.
+    let isShort: Bool
+  }
+
+  /// The line with this view's caret.
+  var caret: CaretLine? {
     guard let editor, editor.activeView == view, case .text(let caret) = editor.editor.selection, let line = editor.line(of: caret.place.block) else { return nil }
-    return (line, CaretFollower.depth(of: caret.place, at: caret.range.upperBound, on: line, in: editor.editor.tree))
+    let depth = CaretFollower.depth(of: caret.place, at: caret.range.upperBound, on: line, in: editor.editor.tree)
+    return CaretLine(line: line, depth: depth, isShort: depth == nil && line == caret.place.block)
   }
 
   /// Nothing was written yet.

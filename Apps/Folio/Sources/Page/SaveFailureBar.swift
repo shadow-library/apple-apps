@@ -9,6 +9,7 @@ struct SaveFailureBar: View {
   let editor: PageEditorModel
   @State private var failure: PresentedError?
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.horizontalSizeClass) private var sizeClass
 
   var body: some View {
     ZStack {
@@ -26,12 +27,15 @@ struct SaveFailureBar: View {
   }
 
   private func bar(_ failure: PresentedError) -> some View {
-    let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2)) : AnyLayout(HStackLayout(spacing: Spacing.space3))
+    let isStacked = sizeClass == .compact || typeSize.isAccessibilitySize
+    let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2)) : AnyLayout(HStackLayout(spacing: Spacing.space3))
     return layout {
-      Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(ShadowColor.warningText).accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: 0) {
-        Text("Your last changes are not saved", tableName: "Page").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
-        Text(verbatim: failure.headline).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+      HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
+        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(ShadowColor.warningText).accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 0) {
+          Text("Your last changes are not saved", tableName: "Page").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
+          Text(verbatim: failure.headline).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityElement(children: .combine)

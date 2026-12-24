@@ -10,20 +10,32 @@ struct BacklinksSection: View {
   let isBlank: Bool
   @State private var linked = ReadObserver<Backlinks>()
   @State private var isLooking = false
+  @State private var attempts = 0
+  @Environment(\.layoutDirection) private var direction
 
   private var groups: [Backlinks.Group] { linked.state.value?.groups ?? [] }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space5) {
       if case .failed(let failure) = linked.state {
-        ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .warning, identifier: PageAccessibilityID.backlinksFailure)
+        ShadowCallout(
+          Text("The links to this page could not be read", tableName: "Page"), message: Text(verbatim: failure.headline), intent: .warning,
+          identifier: PageAccessibilityID.backlinksFailure
+        ) {
+          Button {
+            attempts += 1
+          } label: {
+            Text("Try Again", tableName: "Page")
+          }
+          .accessibilityIdentifier(PageAccessibilityID.backlinksTryAgain)
+        }
       }
       if !groups.isEmpty { links }
       // A new page has no name that could stand anywhere yet.
       if !isBlank || !groups.isEmpty, title.count >= Self.shortestName { mentions }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .task {
+    .task(id: attempts) {
       await linked.run { [page = model.page] in model.services.workspace.observe(Backlinks.kinds) { try Backlinks.load(to: page, in: $0) } }
     }
   }
@@ -45,7 +57,7 @@ struct BacklinksSection: View {
         isLooking.toggle()
       } label: {
         HStack(spacing: Spacing.space1) {
-          Image(systemName: "chevron.forward").imageScale(.small).rotationEffect(.degrees(isLooking ? 90 : 0)).accessibilityHidden(true)
+          Image(systemName: "chevron.forward").imageScale(.small).rotationEffect(.degrees(isLooking ? direction == .rightToLeft ? -90 : 90 : 0)).accessibilityHidden(true)
           Text("Mentions without a link", tableName: "Page")
           Spacer(minLength: 0)
         }
@@ -78,7 +90,9 @@ private struct UnlinkedMentions: View {
       switch found.state {
       case .loading: ShadowLoading(Text("Looking for mentions", tableName: "Page"), extent: .inline)
       case .failed(let failure):
-        ShadowCallout(Text(verbatim: failure.headline), intent: .warning, identifier: PageAccessibilityID.mentionsFailure) {
+        ShadowCallout(
+          Text("The mentions could not be read", tableName: "Page"), message: Text(verbatim: failure.headline), intent: .warning, identifier: PageAccessibilityID.mentionsFailure
+        ) {
           Button {
             attempts += 1
           } label: {
@@ -121,7 +135,7 @@ private struct MentionGroup: View {
     }
   }
 
-  private var path: Text? { group.path.isEmpty ? nil : Text(verbatim: group.path.map { PageTitle.shown($0) }.formatted(.list(type: .and, width: .narrow))) }
+  private var path: Text? { group.path.isEmpty ? nil : Text(verbatim: group.path.map { PageTitle.shown($0) }.joined(separator: " / ")) }
 
   private func row(_ mention: Backlink) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
