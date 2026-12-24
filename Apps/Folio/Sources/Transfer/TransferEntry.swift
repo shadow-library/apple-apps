@@ -9,7 +9,7 @@ struct ImportSheet: View {
 }
 
 struct ExportSheet: View {
-  let scope: ExportScope
+  let scope: ExportRequest
 
   var body: some View { EmptyView() }
 }
