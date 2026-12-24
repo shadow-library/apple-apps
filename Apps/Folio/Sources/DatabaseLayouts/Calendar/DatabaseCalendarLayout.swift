@@ -43,6 +43,8 @@ struct DatabaseCalendarLayout: View {
     }
     .modifier(LayoutExtent(style: model.style, height: LayoutExtent.most))
     .modifier(LayoutUpkeep(model: model, snapshot: snapshot))
+    .onChange(of: snapshot.view.id) { state.reset() }
+    .onChange(of: snapshot.view.options.timelineScale) { state.mode = nil }
     .task { await state.week.observe(model.services.workspace) }
   }
 }

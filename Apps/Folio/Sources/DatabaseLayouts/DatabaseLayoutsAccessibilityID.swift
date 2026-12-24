@@ -71,9 +71,22 @@ nonisolated enum DatabaseLayoutsAccessibilityID {
   static let calendarMenuNewRow = "folio.layouts.calendar.menu-new-row"
   static let calendarMenuShowRows = "folio.layouts.calendar.menu-show-rows"
 
+  static let timelineScale = "folio.layouts.timeline.scale"
+  static let timelineOptions = "folio.layouts.timeline.options"
+  static let timelineOwnLines = "folio.layouts.timeline.own-lines"
+  static let timelineSharedLines = "folio.layouts.timeline.shared-lines"
+  static let timelinePrevious = "folio.layouts.timeline.previous"
+  static let timelineToday = "folio.layouts.timeline.today"
+  static let timelineNext = "folio.layouts.timeline.next"
+  static let timelineEarlier = "folio.layouts.timeline.earlier"
+  static let timelineLater = "folio.layouts.timeline.later"
+  static let timelineAdjustDone = "folio.layouts.timeline.adjust-done"
+  static let timelineMenuShow = "folio.layouts.timeline.menu-show"
+  static let timelineMenuAdjust = "folio.layouts.timeline.menu-adjust"
+
   static let fixed: [String] =
     [empty, emptySearch, emptyFilter, emptyNewRow, emptyClearSearch, emptyClearFilters] + menu + [groupNewRow, groupFoldAll, groupUnfoldAll] + table
-    + [boardColumnLeft, boardColumnRight, boardColumnHide, listSwipeTrash, listSwipeDuplicate] + calendar
+    + [boardColumnLeft, boardColumnRight, boardColumnHide, listSwipeTrash, listSwipeDuplicate] + calendar + timeline
 
   private static let menu = [menuRename, menuSelect, menuInsertAbove, menuInsertBelow, menuMoveUp, menuMoveDown, menuMoveTo, menuDates, menuDateToday]
   private static let table =
@@ -87,6 +100,11 @@ nonisolated enum DatabaseLayoutsAccessibilityID {
   private static let calendar = [
     calendarMode, calendarMonth, calendarWeek, calendarOptions, calendarPrevious, calendarToday, calendarNext, calendarUndated, calendarUndatedDone, calendarNewRow,
     calendarMenuNewRow, calendarMenuShowRows,
+  ]
+
+  private static let timeline = [
+    timelineScale, timelineOptions, timelineOwnLines, timelineSharedLines, timelinePrevious, timelineToday, timelineNext, timelineEarlier, timelineLater, timelineAdjustDone, timelineMenuShow,
+    timelineMenuAdjust,
   ]
 
   static func menuGroup(_ key: String) -> String { "folio.layouts.menu.group.row.\(key)" }
@@ -123,6 +141,13 @@ nonisolated enum DatabaseLayoutsAccessibilityID {
   static func calendarBar(_ row: String) -> String { "folio.layouts.calendar.bar.row.\(row)" }
   static func calendarListRow(_ row: String) -> String { "folio.layouts.calendar.item.row.\(row)" }
   static func calendarPlace(_ row: String) -> String { "folio.layouts.calendar.place.row.\(row)" }
+
+  static func timelineScale(_ scale: String) -> String { "folio.layouts.timeline.scale.row.\(scale)" }
+  static func timelineGroup(_ group: String) -> String { "folio.layouts.timeline.group.row.\(group)" }
+  static func timelineNewRow(_ group: String) -> String { "folio.layouts.timeline.new-row.row.\(group)" }
+  static func timelineRow(_ row: String) -> String { "folio.layouts.timeline.item.row.\(row)" }
+  static func timelineBar(_ row: String) -> String { "folio.layouts.timeline.bar.row.\(row)" }
+  static func timelineJump(_ row: String) -> String { "folio.layouts.timeline.jump.row.\(row)" }
 
   static func card(_ row: String) -> String { "folio.layouts.card.item.row.\(row)" }
 }
