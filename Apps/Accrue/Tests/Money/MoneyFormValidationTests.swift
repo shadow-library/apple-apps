@@ -224,4 +224,28 @@ struct MoneyFormValidationTests {
     try await TestClock.until("the detail") { detail.expense != nil && detail.book.state.value != nil }
     #expect(detail.refund == nil)
   }
+
+  @Test("should suggest the decimal separator for an amount that uses the grouping one for its decimals")
+  func suggestsTheDecimalSeparator() {
+    let english = AmountFormat(locale: MoneyFixture.english)
+    let issue = { (typed: String, currency: CurrencyCode) in MoneyLabels.amountIssue(.misplacedGrouping, typed: typed, currency: currency, format: english) }
+    #expect(issue("12,50", MoneyFixture.euro) == String(localized: "Use “\(".")” for decimals: \("12.50")", table: "Money"))
+    #expect(issue("0,01", MoneyFixture.euro).contains("0.01"))
+    let grouping = issue("1,2,3", MoneyFixture.euro)
+    #expect(issue("12,50", MoneyFixture.yen) == grouping, "the yen has no decimals")
+    #expect(issue("12,5000", MoneyFixture.euro) == grouping)
+  }
+
+  @Test("should refuse a budget limit of zero, as setup does, and keep a saved one editable")
+  func refusesAZeroLimit() async throws {
+    let context = try await MoneyFixture.context()
+    let form = try await BudgetFixture.form(context, editing: MoneyFixture.main)
+    form.limitText = "0"
+    #expect(form.limitIssue == String(localized: "Enter a limit above zero, or leave it empty.", table: "Money") && !form.canSave)
+
+    let zero = try await MoneyFixture.context(limitMinor: 0)
+    let saved = try await BudgetFixture.form(zero, editing: MoneyFixture.main)
+    saved.name = "Everyday"
+    #expect(saved.limitIssue == nil && saved.canSave)
+  }
 }

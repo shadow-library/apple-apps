@@ -57,16 +57,13 @@ struct SubscriptionFormScreen: View {
 
 private struct SubscriptionFormFields: View {
   @Bindable var form: SubscriptionForm
-  @State private var dismissGuard = ShadowDismissGuard()
   @State private var isConfirmingDelete = false
   @Environment(\.dismiss) private var dismiss
   @Environment(\.locale) private var locale
 
   var body: some View {
     Form {
-      if let failure = form.failure {
-        Section { ShadowValidationMessage(failure.text, identifier: MoneyAccessibilityID.subscriptionFormFailure) }
-      }
+      MoneyFormFailure(failure: form.failure, identifier: MoneyAccessibilityID.subscriptionFormFailure)
       if form.isReadOnly {
         Section {
           ShadowCallout(
@@ -78,7 +75,7 @@ private struct SubscriptionFormFields: View {
       Section {
         VStack(alignment: .leading, spacing: Spacing.space1) {
           MoneyFieldRow(label: Text("Name", tableName: "Money")) {
-            TextField(text: $form.name, prompt: Text("Streaming, gym, cloud storage…", tableName: "Money")) { Text("Name", tableName: "Money") }
+            TextField(text: $form.name, prompt: Text("Streaming, gym, cloud storage…", tableName: "Money").shadowPrompt()) { Text("Name", tableName: "Money") }
               .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormName)
           }
           if let issue = form.nameIssue { ShadowValidationMessage(Text(verbatim: issue), identifier: MoneyAccessibilityID.subscriptionFormNameIssue) }
@@ -135,7 +132,7 @@ private struct SubscriptionFormFields: View {
           .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormReminderLead)
         }
       } footer: {
-        Text("Nothing is ever charged for you — each cycle waits for your confirmation.", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
+        ShadowSectionFooter(Text("Nothing is ever charged for you — each cycle waits for your confirmation.", tableName: "Money"))
       }
       .disabled(form.isReadOnly)
       if form.isEditing {
@@ -152,63 +149,34 @@ private struct SubscriptionFormFields: View {
           Button(role: .destructive) {
             isConfirmingDelete = true
           } label: {
-            Text("Delete Subscription", tableName: "Money")
+            Text("Delete Subscription", tableName: "Money").dangerLabel()
           }
           .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormDelete)
+          .shadowConfirmationDialog(Text("Delete this subscription?", tableName: "Money"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+            Button(role: .destructive) {
+              Task { if await form.delete() { dismiss() } }
+            } label: {
+              Text("Delete Subscription", tableName: "Money")
+            }
+            .shadowDestructiveDialogAction()
+            .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormDeleteConfirm)
+            Button(role: .cancel) {
+            } label: {
+              Text("Cancel", tableName: "Money")
+            }
+            .shadowDialogCancelAction()
+            .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormDeleteCancel)
+          } message: {
+            Text("Its confirmed charges stay as expenses.", tableName: "Money")
+          }
         }
       }
     }
-    .formStyle(.grouped)
-    .disabled(form.isSaving)
-    .toolbar {
-      ToolbarItem(placement: .cancellationAction) {
-        Button {
-          requestDismiss()
-        } label: {
-          Text("Cancel", tableName: "Money")
-        }
-        .keyboardShortcut(.cancelAction)
-        .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormCancel)
-      }
-      ToolbarItem(placement: .confirmationAction) {
-        Button {
-          Task { if await form.save() != nil { dismiss() } }
-        } label: {
-          form.isEditing ? Text("Save Changes", tableName: "Money") : Text("Save Subscription", tableName: "Money")
-        }
-        .disabled(!form.canSave)
-        .keyboardShortcut(.defaultAction)
-        .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormSave)
-      }
-    }
-    .confirmationDialog(Text("Delete this subscription?", tableName: "Money"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
-      Button(role: .destructive) {
-        Task { if await form.delete() { dismiss() } }
-      } label: {
-        Text("Delete Subscription", tableName: "Money")
-      }
-      .shadowDestructiveDialogAction()
-      .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormDeleteConfirm)
-      Button(role: .cancel) {
-      } label: {
-        Text("Cancel", tableName: "Money")
-      }
-      .shadowDialogCancelAction()
-      .accessibilityIdentifier(MoneyAccessibilityID.subscriptionFormDeleteCancel)
-    } message: {
-      Text("Its confirmed charges stay as expenses.", tableName: "Money")
-    }
-    .navigationBarBackButtonHidden()
-    .shadowDismissGuard(
-      $dismissGuard, title: Text("Discard your changes?", tableName: "Money"), discardTitle: Text("Discard", tableName: "Money"),
-      keepEditingTitle: Text("Keep Editing", tableName: "Money"), onDiscard: { dismiss() }
-    )
-    .onChange(of: form.hasChanges, initial: true) { dismissGuard.hasUnsavedChanges = form.hasChanges }
-    .onChange(of: form.isSaving) { dismissGuard.isBusy = form.isSaving }
+    .moneyForm(
+      MoneyFormState(
+        discardTitle: Text("Discard your changes?", tableName: "Money"), hasChanges: form.hasChanges, isSaving: form.isSaving, canSave: form.canSave, failure: form.failure,
+        cancelIdentifier: MoneyAccessibilityID.subscriptionFormCancel, saveIdentifier: MoneyAccessibilityID.subscriptionFormSave)
+    ) { await form.save() != nil }
     .onChange(of: form.amountText) { form.edited() }
-  }
-
-  private func requestDismiss() {
-    if dismissGuard.requestDismiss() { dismiss() }
   }
 }

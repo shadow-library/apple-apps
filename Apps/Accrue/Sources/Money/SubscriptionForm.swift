@@ -115,7 +115,7 @@ final class SubscriptionForm {
 
   var amountIssue: String? {
     guard !amountText.trimmingCharacters(in: .whitespaces).isEmpty, case .failure(let refusal) = amount else { return nil }
-    return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
+    return MoneyLabels.amountIssue(refusal, typed: amountText, currency: currency, format: format, locale: locale)
   }
 
   var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }

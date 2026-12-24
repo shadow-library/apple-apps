@@ -141,14 +141,14 @@ final class BudgetForm {
   private var writtenName: String? { trimmedName.isEmpty ? nil : trimmedName }
 
   var nameIssue: String? {
-    guard kind == .trip, !name.isEmpty, trimmedName.isEmpty else { return nil }
+    guard kind == .trip, trimmedName.isEmpty, !name.isEmpty || !limitText.isEmpty else { return nil }
     return String(localized: "Enter a name", table: "Money")
   }
 
   /// Nil for a monthly budget left without one; a trip needs a limit, and one once saved is changed but never taken away.
   var limit: Result<Int64?, AmountInputRefusal> {
     if isLimitEmpty, kind == .monthly, opening?.limitMinor == nil { return .success(nil) }
-    return Self.amount(limitText, currency: currency, format: format).map(Optional.some)
+    return Self.amount(limitText, currency: currency, format: format, allowsZero: opening?.limitMinor == 0).map(Optional.some)
   }
 
   private var isLimitEmpty: Bool { limitText.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -156,7 +156,8 @@ final class BudgetForm {
   var limitIssue: String? {
     if isLimitEmpty { return opening?.limitMinor == nil ? nil : String(localized: "A budget keeps a limit once it has one. Enter the new one.", table: "Money") }
     guard case .failure(let refusal) = limit else { return nil }
-    return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
+    if refusal == .notAboveZero, kind == .monthly, opening?.limitMinor == nil { return String(localized: "Enter a limit above zero, or leave it empty.", table: "Money") }
+    return MoneyLabels.amountIssue(refusal, typed: limitText, currency: currency, format: format, locale: locale)
   }
 
   /// Empty is the automatic threshold.
@@ -447,9 +448,9 @@ final class BudgetForm {
     return from != start
   }
 
-  private static func amount(_ text: String, currency: CurrencyCode, format: AmountFormat) -> Result<Int64, AmountInputRefusal> {
+  private static func amount(_ text: String, currency: CurrencyCode, format: AmountFormat, allowsZero: Bool) -> Result<Int64, AmountInputRefusal> {
     do throws(AmountInputRefusal) {
-      return .success(try AmountInput.boundedMinorUnits(text, currency: currency, format: format, allowsZero: true))
+      return .success(try AmountInput.boundedMinorUnits(text, currency: currency, format: format, allowsZero: allowsZero))
     } catch {
       return .failure(error)
     }

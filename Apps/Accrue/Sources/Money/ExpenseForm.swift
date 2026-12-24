@@ -38,7 +38,7 @@ final class ExpenseForm {
   let goal: UUID?
   private(set) var isSaving = false
   private(set) var failure: PresentedError?
-  /// The receipt being added with a new expense; nil when editing, since a saved expense's receipt is fixed.
+  /// The receipt being added; nil once the expense has one, which is fixed.
   let receipt: ReceiptDraft?
   @ObservationIgnored private let writer: AccrueWriter
   @ObservationIgnored private let store: VaultStore
@@ -82,7 +82,7 @@ final class ExpenseForm {
       goal = mode.goal?.id
     case .edit(let expense):
       original = expense
-      self.receipt = nil
+      self.receipt = expense.receipt == nil ? receipt : nil
       opening = Opening()
       amountText = MoneyText.editable(expense.amountMinor, expense.currency, format: format)
       currency = expense.currency
@@ -152,7 +152,7 @@ final class ExpenseForm {
 
   var amountIssue: String? {
     guard !amountText.trimmingCharacters(in: .whitespaces).isEmpty, case .failure(let refusal) = amount else { return nil }
-    return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
+    return MoneyLabels.amountIssue(refusal, typed: amountText, currency: currency, format: format, locale: locale)
   }
 
   var hasChanges: Bool {
@@ -160,7 +160,7 @@ final class ExpenseForm {
       return amountText != opening.amountText || note != opening.note || merchant != opening.merchant || receipt?.hasPhoto == true
         || budget.override != nil || fromSavingsText != opening.fromSavingsText
     }
-    return edited(original).map { $0 != original } ?? true
+    return receipt?.hasPhoto == true || (edited(original).map { $0 != original } ?? true)
   }
 
   /// Why a saved expense cannot move where its date or budget now say: out of every budget, or into a budget period that has closed, as `ExpenseEdits`
@@ -181,9 +181,20 @@ final class ExpenseForm {
     }
   }
 
+  /// Said while the date and budget fall in a period that has closed, whose figures no expense changes any more.
+  var closedPeriodNote: String? {
+    guard periodIssue == nil else { return nil }
+    var placed = original ?? ExpenseRecord(id: UUID(), amountMinor: 0, currency: currency, occurredOn: occurredOn, category: category, loggedAtMillis: 0)
+    placed.occurredOn = occurredOn
+    placed.budget = original == nil ? budget.override : budget.written
+    let closed = ExpenseEdits.closedPeriod(of: placed, subscriptionOverride: subscriptionOverride, budgets: options.budgets, closed: options.closedPeriods)
+    guard let closed else { return nil }
+    return BudgetCopy.closedPeriod(closed, budget: options.budgets.budget(closed.budget), locale: locale)
+  }
+
   var canSave: Bool {
-    guard !isSaving, case .success = amount, case .success = fromSavings, occurredOn <= latestDate, receipt?.blocksSave != true,
-      periodIssue == nil
+    guard !isSaving, case .success = amount, case .success = fromSavings, fromSavingsIssue == nil, goalIssue == nil, occurredOn <= latestDate,
+      receipt?.blocksSave != true, periodIssue == nil
     else { return false }
     return original == nil ? assignedBudget != nil : hasChanges
   }
@@ -204,8 +215,28 @@ final class ExpenseForm {
   }
 
   var fromSavingsIssue: String? {
-    guard case .failure(let refusal) = fromSavings else { return nil }
-    return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
+    let part: Int64
+    switch fromSavings {
+    case .failure(let refusal): return MoneyLabels.amountIssue(refusal, typed: fromSavingsText, currency: currency, format: format, locale: locale)
+    case .success(nil): return nil
+    case .success(let minor?): part = minor
+    }
+    guard part > 0 else { return String(localized: "Enter an amount above zero, or leave it empty.", table: "Money") }
+    if case .success(let minor) = amount, part > minor {
+      return String(localized: "The part from savings can’t be more than the expense.", table: "Money")
+    }
+    let earlier = original?.fromSavingsMinor ?? 0
+    guard part > earlier, let pot = savingsPot else { return nil }
+    let available = Int64(clamping: Int128(pot.balance.availableMinor) + Int128(earlier))
+    guard part > available else { return nil }
+    return String(localized: "Your savings can cover up to \(MoneyText.formatted(available, currency, locale: locale)) right now.", table: "Money")
+  }
+
+  var goalIssue: String? {
+    guard original == nil, let goal, let created = options.savings.goal(goal)?.createdOn, let buyFrom = SavingsRules.buyFrom(createdOn: created),
+      min(occurredOn, options.today) < buyFrom
+    else { return nil }
+    return GoalCopy.buyFrom(buyFrom, locale: locale)
   }
 
   var goalName: String? {
@@ -221,7 +252,7 @@ final class ExpenseForm {
   func savingsNotes(locale: Locale) -> [SavingsNote] {
     guard let pot = savingsPot else { return [] }
     var notes = [SavingsNote]()
-    if goal != nil {
+    if goal != nil, goalIssue == nil {
       notes.append(SavingsNote(.goal, String(localized: "A goal can be bought from \(SavingsRules.coolingOffDays) days after it was made.", table: "Money")))
     }
     let available = SavingsCopy.available(pot.balance, locale: locale)
@@ -254,6 +285,11 @@ final class ExpenseForm {
       if let original {
         let id = original.id
         let fields = fields(minor: minor, fromSavings: fromSavings, budget: budget.written)
+        if let receipt, let photo = receipt.attachment {
+          return try await keepingPhoto { () async throws(ReceiptWriteError) in
+            try await ReceiptWrites.update(id, attaching: photo, requiringLive: moved, blobs: receipt.blobs, writer: writer) { fields.apply(to: &$0) }.id
+          }
+        }
         _ = try await writer.write { moment, transaction in
           try BudgetPick.requireLive(moved, in: transaction)
           return try ExpenseEdits.update(id, at: moment, in: &transaction) { expense in fields.apply(to: &expense) }
@@ -281,18 +317,26 @@ final class ExpenseForm {
           return try ExpenseEdits.create(expense, today: moment.today, in: &transaction).id
         }
       }
-      do throws(ReceiptWriteError) {
-        return try await ReceiptWrites.create(expense, attaching: receipt.attachment, requiringLive: moved, blobs: receipt.blobs, writer: writer).id
-      } catch .blob(let error) {
-        failure = ReceiptCopy.photoNotKept(error)
-        return nil
-      } catch .write(let error) {
-        throw error
+      return try await keepingPhoto { () async throws(ReceiptWriteError) in
+        try await ReceiptWrites.create(expense, attaching: receipt.attachment, requiringLive: moved, blobs: receipt.blobs, writer: writer).id
       }
     } catch {
       failure = WritingErrors.presented(error, savingsIn: currency)
       if BudgetPick.isAbsentBudget(error), let budgets = try? await MoneyOptions.budgets(in: store) { budget.refresh(budgets) }
       return nil
+    }
+  }
+
+  private func keepingPhoto(_ write: () async throws(ReceiptWriteError) -> UUID) async throws(AccrueWriteError) -> UUID? {
+    do throws(ReceiptWriteError) {
+      return try await write()
+    } catch {
+      switch error {
+      case .blob(let error):
+        failure = ReceiptCopy.photoNotKept(error)
+        return nil
+      case .write(let error): throw error
+      }
     }
   }
 
