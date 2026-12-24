@@ -139,6 +139,10 @@ Run 5.1 to 5.6 for iCloud, OneDrive and Google Drive. `folio-setup.md` says what
 | 5.23 | In onboarding connect a drive on a network that lets nothing through, and press Back while it says it is looking at the storage. | The cards are there at once. | |
 | 5.24 | In onboarding with VoiceOver, on an iPhone at the largest accessibility text size: go through every page, and wait for a workspace that needs a key. | Each new page is read from its start without a touch, and every button can be scrolled to. | |
 | 5.25 | Restore a page from the trash and write on it offline, delete it for good on the other device and sync that one, then go online. | The page is back as a new one on both. Only the device that was offline lists it under Conflicts, until it is opened or dismissed there. | |
+| 5.26 | Move from iCloud to a drive and back to iCloud while the second device is offline, then bring it online and follow. | Moving back is offered; the CloudKit console shows the zones `vault-default` and `vault-default-2`; the second device is led to the drive and on to iCloud; both hold everything. | |
+| 5.27 | As 5.26, but delete the app's folder on the drive before the second device is online. | Following says that the workspace is not there; after Disconnect and turning sync on with iCloud, both hold everything, an edit made offline on the second device too. | |
+| 5.28 | With the workspace on a drive, delete the app's iCloud data in the system settings, then move to iCloud. | The move goes through. | |
+| 5.29 | With iCloud sync on, sign out of iCloud, sign in again with the same account. | Sync goes on by itself. | |
 
 ## 6. Files
 
