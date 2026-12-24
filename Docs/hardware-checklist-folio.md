@@ -107,6 +107,7 @@ Run 5.1 to 5.6 for iCloud, OneDrive and Google Drive. `folio-setup.md` says what
 | 5.12 | Sign in to OneDrive from a Debug build, whose bundle id is `dev.shadow.apps.folio`. | The page returns to the app all the same. | |
 | 5.13 | Open the app offline with each drive. | The workspace opens and is not shown as signed out. | |
 | 5.14 | A work or school Microsoft account. | Uncertain: an administrator may have to approve it, and its change feed is untested. | |
+| 5.15 | Restore a page from the trash and write on it offline, delete it for good on the other device and sync that one, then go online. | The page is back as a new one on both. Only the device that was offline lists it under Conflicts, until it is opened or dismissed there. | |
 
 ## 6. Files
 

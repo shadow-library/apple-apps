@@ -104,6 +104,8 @@ Tables named `fo_local_*` belong to this device: they never sync, are created by
 | `fo_local_import` | The outermost pages of an import that is still being written, which stand in the trash until it is done | when it ends, or by the upkeep after the process ended first (`Importer.cleanUp`) |
 | `fo_local_upkeep` | When each upkeep step last ran | never; one row for each step |
 | `fo_local_lost_text` | Texts a sync replaced or removed that `ConflictKeeper` has not settled yet | once each is settled |
+| `fo_local_lost_page` | Pages and blocks a sync deleted for good although this device had not sent what was done to them | once `PageRecovery` has put them on new pages |
+| `fo_local_recovered` | The new pages it made, until the owner has seen them | when they are opened or dismissed in the list of conflicts, or deleted (`RecoveredPages`) |
 | `fo_local_expiry` | When this device first found something in the trash too old to keep | when it is deleted, or found young enough again (`TrashExpiry`) |
 
 ## Editing and conflicts
@@ -122,7 +124,7 @@ A block's removal says which texts the owner saw go: `removed` holds `{"seen": <
 
 The other attributes are last writer wins, as is everything that is not words: a color, an icon, the width of a picture or a column, the language of code, a table's columns and headers, the condition of a section. Two devices that change such a setting of one block at once keep the later one's attributes, and the earlier one's setting is gone without a notice, whether they changed the same setting or two different ones. So are a page's title, icon and cover and a row's values, each of which is a field or a record of its own and only competes with itself. No words of a block are lost silently.
 
-When another device deleted a page for good while this one had restored it or still held edits of it that were not sent, `PageRecovery` puts what this device has of its text into a new page. What was sent before went with the page.
+When another device deleted a page for good while this one had restored it or still held edits of it that were not sent, `PageRecovery` puts what this device has of its text into a new page. What was sent before went with the page. The device that made such a page lists it with the conflicts (`RecoveredPages`) until the owner has opened or dismissed it; the others only see a new page.
 
 ## Undo
 

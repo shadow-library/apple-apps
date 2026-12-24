@@ -79,7 +79,9 @@ final class PaletteModel {
   func load(from workspace: FolioWorkspace) async {
     do {
       contents = try await workspace.read { reads in
-        Contents(pages: try QuickOpen.load(in: reads), templates: try TemplateList.load(in: reads).pages, conflicts: try ConflictList.count(in: reads))
+        Contents(
+          pages: try QuickOpen.load(in: reads), templates: try TemplateList.load(in: reads).pages,
+          conflicts: try ConflictList.count(in: reads) + RecoveredPages.load(in: reads).count)
       }
     } catch {
       failure = FolioErrors.presented(error)

@@ -85,15 +85,15 @@ struct WorkspaceList: View {
       place(.home, Text("Home", tableName: "Workspace"), "house")
       place(.search, Text("Search", tableName: "Workspace"), "magnifyingglass")
       place(.templates, Text("Templates", tableName: "Workspace"), "square.on.square.dashed")
-      if library.conflictCount > 0 { conflicts }
+      if library.waitingCount > 0 { conflicts }
     }
   }
 
-  private var conflicts: some View { place(.conflicts, Text("Conflicts", tableName: "Workspace"), "exclamationmark.triangle", badge: .alert(library.conflictCount)) }
+  private var conflicts: some View { place(.conflicts, Text("Conflicts", tableName: "Workspace"), "exclamationmark.triangle", badge: .alert(library.waitingCount)) }
 
   private var end: some View {
     Section {
-      if kind == .screen, library.conflictCount > 0 { conflicts }
+      if kind == .screen, library.waitingCount > 0 { conflicts }
       place(.trash, Text("Trash", tableName: "Workspace"), "trash")
         .onDrop(of: [PageDrag.type], isTargeted: nil) { _ in
           actions.trash(PageDrag.pages)

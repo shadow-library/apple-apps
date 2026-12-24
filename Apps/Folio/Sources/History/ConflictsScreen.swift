@@ -4,7 +4,7 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// Every text that waits for the owner's choice, page by page.
+/// Every text that waits for the owner's choice, page by page, below the pages that came back without being asked for.
 struct ConflictsScreen: View {
   @Environment(FolioServices.self) private var services
 
@@ -30,7 +30,7 @@ private struct ConflictsContent: View {
   }
 
   var body: some View {
-    ConflictListView(model: model, showsPages: true, today: services.day.today) { item in
+    ConflictListView(model: model, recovered: services.library.recovered, today: services.day.today) { item in
       navigator.push(.page(item.page), focus: item.current == nil ? nil : item.block)
     } said: { toast, _ in
       window.toasts.show(toast)
@@ -57,7 +57,7 @@ private struct PageConflictsContent: View {
   }
 
   var body: some View {
-    ConflictListView(model: model, showsPages: false, today: services.day.today) { item in
+    ConflictListView(model: model, recovered: nil, today: services.day.today) { item in
       dismiss()
       navigator.push(.page(item.page), focus: item.current == nil ? nil : item.block)
     } said: { toast, remains in
@@ -86,11 +86,15 @@ private struct PageConflictsContent: View {
 
 private struct ConflictListView: View {
   let model: ConflictsModel
-  let showsPages: Bool
+  /// Nil for the conflicts of one page, which needs no name above them.
+  let recovered: [RecoveredPage]?
   let today: CivilDate
   let show: (ConflictItem) -> Void
   let said: @MainActor (ShadowToast, _ remains: Bool) -> Void
   @Environment(FolioWindowModel.self) private var window
+  @Environment(FolioServices.self) private var services
+
+  private var showsPages: Bool { recovered != nil }
 
   var body: some View {
     switch model.list.state {
@@ -109,7 +113,7 @@ private struct ConflictListView: View {
         .accessibilityIdentifier(HistoryAccessibilityID.conflictsTryAgain)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-    case .loaded(let list) where list.items.isEmpty:
+    case .loaded(let list) where list.items.isEmpty && recovered?.isEmpty ?? true:
       ShadowContentUnavailable(
         Text("No conflicts", tableName: "History"), systemImage: "checkmark.circle",
         message: Text("When two devices change the same text before they sync, both texts wait here until you choose.", tableName: "History"),
@@ -119,6 +123,7 @@ private struct ConflictListView: View {
     case .loaded:
       ScrollView {
         LazyVStack(alignment: .leading, spacing: Spacing.space4) {
+          if let recovered, !recovered.isEmpty { RecoveredPagesCard(pages: recovered, today: today, open: open, dismiss: dismiss) }
           ForEach(model.groups) { group in
             if showsPages || group.items.count > 1 { header(group) }
             ForEach(group.items) { item in
@@ -132,6 +137,17 @@ private struct ConflictListView: View {
       }
       .accessibilityIdentifier(HistoryAccessibilityID.conflictsList)
     }
+  }
+
+  /// Whoever opens a page from here knows what became of it.
+  private func open(_ page: RecoveredPage) {
+    dismiss(page)
+    window.navigator.push(.page(page.id))
+  }
+
+  private func dismiss(_ page: RecoveredPage) {
+    let recovered = RecoveredPages(services.workspace)
+    window.perform(HistoryErrors.headline) { try await recovered.dismiss([page.id]) }
   }
 
   private func header(_ group: ConflictGroup) -> some View {

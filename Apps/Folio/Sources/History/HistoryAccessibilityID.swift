@@ -43,6 +43,7 @@ nonisolated enum HistoryAccessibilityID {
   static let conflictsFailed = "folio.history.conflicts.failed"
   static let conflictsTryAgain = "folio.history.conflicts.try-again"
   static let conflictsUndo = "folio.history.conflicts.undo"
+  static let recovered = "folio.history.recovered.card"
   static let banner = "folio.history.conflict-banner.callout"
   static let bannerReview = "folio.history.conflict-banner.review"
 
@@ -51,6 +52,6 @@ nonisolated enum HistoryAccessibilityID {
   static let fixed: [String] = [
     done, list, save, empty, gone, failed, tryAgain, failureOK, locked, showChanges, comparison, restore, actions, same, changes, missingFiles, skippedBlocks, previewFailed,
     previewTryAgain, menuRestore, menuCopy, menuName, menuDelete, nameField, nameConfirm, nameCancel, restoreConfirm, restoreCancel, deleteConfirm, deleteCancel, undoRestore,
-    undoCopy, conflictsDone, conflictsList, conflictsEmpty, conflictsFailed, conflictsTryAgain, conflictsUndo, banner, bannerReview,
+    undoCopy, conflictsDone, conflictsList, conflictsEmpty, conflictsFailed, conflictsTryAgain, conflictsUndo, recovered, banner, bannerReview,
   ]
 }
