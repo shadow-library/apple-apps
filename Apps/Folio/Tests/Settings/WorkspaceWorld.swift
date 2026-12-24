@@ -18,6 +18,8 @@ final class WorkspaceWorld {
   let location: FolioVault
   let vault: FolioVaultModel
   let storage: InMemoryStorageProvider
+  /// Another storage of the same owner, which `otherSettings` lead to.
+  let otherStorage: InMemoryStorageProvider
   let keychain: InMemoryKeychain
   let locations: SyncLocationStore
   let sync: SyncRuntimes
@@ -36,6 +38,9 @@ final class WorkspaceWorld {
       open: { wallClock throws(VaultOpenError) in try await FolioVaultOpener.open(.vault(location), wallClock: wallClock) }, hasUnlockedSinceBoot: { true })
     let storage = other?.storage ?? InMemoryStorageProvider(classPolicy: .unrestricted)
     self.storage = storage
+    let otherStorage = other?.otherStorage ?? InMemoryStorageProvider(classPolicy: .unrestricted)
+    self.otherStorage = otherStorage
+    let otherSettings = Self.settings(directory, "Other Storage")
     keychain = other?.keychain ?? InMemoryKeychain()
     let name = other == nil ? "phone" : "mac"
     let keychain = keychain.device(name)
@@ -48,7 +53,7 @@ final class WorkspaceWorld {
       syncs
       ? SyncRuntimes(identity: .folio) { synced, trustedClock in
         let environment = SyncStartupEnvironment(
-          locationStore: locations, stores: secure, provider: { _ in storage }, hasUnlockedSinceBoot: { true }, awaitVaultConfirmation: {})
+          locationStore: locations, stores: secure, provider: { $0 == otherSettings ? otherStorage : storage }, hasUnlockedSinceBoot: { true }, awaitVaultConfirmation: {})
         return SyncRuntime(
           environment: environment, store: synced.store, device: ReplicaDevice(name: name, platform: "Test", appVersion: "1"), trustedClock: trustedClock,
           configuration: synced.configuration,
@@ -87,12 +92,18 @@ final class WorkspaceWorld {
     await sync.phaseChanged(.active)
     if withKey { keychain.deliver() }
     let runtime = try #require(sync.runtime)
-    let settings = SyncProviderSettings.localFolder(SyncLocalFolderSettings(url: directory.appending(path: "Storage", directoryHint: .isDirectory)))
+    let settings = Self.settings(directory, "Storage")
     let choice: VaultChoice = if case .found(let id) = try await runtime.discover(settings) { .join(id) } else { .create }
     #expect(try await runtime.attach(settings, choice: choice).canSync == withKey)
     guard withKey else { return }
     await runtime.changeNotice()
     try await LibraryBench.until { sync.status == .upToDate }
+  }
+
+  var otherSettings: SyncProviderSettings { Self.settings(directory, "Other Storage") }
+
+  private static func settings(_ directory: URL, _ name: String) -> SyncProviderSettings {
+    .localFolder(SyncLocalFolderSettings(url: directory.appending(path: name, directoryHint: .isDirectory)))
   }
 
   static func pages(_ workspace: FolioWorkspace) async throws -> [String] {
