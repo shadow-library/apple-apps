@@ -299,6 +299,7 @@ struct RollupSettings: View {
     case .created, .edited: .date
     case .tags: .tags
     case .title, nil: .text
+    case .unknown: .unknown
     }
   }
 

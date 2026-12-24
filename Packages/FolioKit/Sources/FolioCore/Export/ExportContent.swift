@@ -79,7 +79,7 @@ struct ExportContent: Sendable {
     let owned = "WHERE owner IN (SELECT value FROM json_each(?))"
     for (page, records) in Dictionary(grouping: try reads.fetch(BlockRecord.self, owned, [list]), by: \.place.page) {
       var tree = BlockTree(records: records, of: page)
-      tree.setVersions([:])
+      tree.setVersions([:], [:])
       pages[page]?.blocks = tree
     }
     for (page, found) in Dictionary(grouping: try reads.fetch(PageTagRecord.self, owned, [list]), by: \.page) {

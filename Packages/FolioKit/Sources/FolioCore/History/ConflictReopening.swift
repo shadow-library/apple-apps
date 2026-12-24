@@ -6,7 +6,7 @@ extension ConflictItem {
   public func canReopen(after choice: ConflictChoice) -> Bool {
     switch choice {
     case .keepCurrent: true
-    case .useKept: current == nil || type?.known?.hasText ?? true
+    case .useKept: type.map { BlockRecord.holdsText($0, at: place) } ?? true
     case .keepBoth: false
     }
   }
@@ -22,12 +22,12 @@ extension ConflictWrites {
       var reopened = 0
       for item in items {
         guard let conflict = try ConflictRecord.read(item.id, in: transaction).entry, conflict.isRemoved else { continue }
-        if var block = try BlockRecord.read(item.block, in: transaction).live, let text = block.text, text.text == item.kept {
+        if var block = try BlockRecord.read(item.block, in: transaction).live, conflict.record.isSettled(by: block) {
           if let current = item.current {
-            block.text = BlockText(current, version: text.version.advanced(by: moment.device))
+            block.setText(current, at: item.place, version: block.versions[item.place].advanced(by: moment.device))
             try block.save(in: &transaction)
           } else {
-            try BlockRecord.remove(block.id, seeing: text.version, in: &transaction)
+            try BlockRecord.remove(block.id, seeing: block.versions, in: &transaction)
           }
           touched.insert(block.place.page)
         }

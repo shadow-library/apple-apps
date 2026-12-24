@@ -37,7 +37,7 @@ struct ExportValues: Sendable {
     case .tags: words.tags
     case .created: words.created
     case .edited: words.edited
-    case .property: field.name
+    case .property, .unknown: field.name
     }
   }
 
