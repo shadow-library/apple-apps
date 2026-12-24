@@ -7,24 +7,38 @@ struct PagePicker: View {
   @Binding var selection: PageContainer
   /// Pages that cannot be chosen, with everything inside them.
   var excluding: Set<PageID> = []
-  var places = PagePlaces.pages
+  var places = PickerPlaces.pages
+  /// False while the list does not show the choice, which must not be taken then.
+  var isSettled = Binding.constant(true)
+  /// Called when the owner points at a place, which says more than moving the choice.
+  var onPick: () -> Void = {}
   @Environment(FolioServices.self) private var services
 
-  var body: some View { PagePickerList(selection: $selection, excluding: excluding, places: places, services: services) }
+  var body: some View {
+    PagePickerList(selection: $selection, isSettled: isSettled, excluding: excluding, places: places, onPick: onPick, services: services)
+      .padding(.horizontal, OutlineRow.isTouch ? Spacing.space4 : 0)
+      .padding(.vertical, OutlineRow.isTouch ? Spacing.space2 : 0)
+  }
 }
 
 private struct PagePickerList: View {
   @Binding var selection: PageContainer
+  @Binding var isSettled: Bool
   let excluding: Set<PageID>
-  let places: PagePlaces
+  let places: PickerPlaces
+  let onPick: () -> Void
   @State private var model: PagePickerModel
   @FocusState private var isFocused: Bool
   @Environment(\.layoutDirection) private var direction
 
-  init(selection: Binding<PageContainer>, excluding: Set<PageID>, places: PagePlaces, services: FolioServices) {
+  init(
+    selection: Binding<PageContainer>, isSettled: Binding<Bool>, excluding: Set<PageID>, places: PickerPlaces, onPick: @escaping () -> Void, services: FolioServices
+  ) {
     _selection = selection
+    _isSettled = isSettled
     self.excluding = excluding
     self.places = places
+    self.onPick = onPick
     _model = State(initialValue: PagePickerModel(services: services))
   }
 
@@ -51,16 +65,19 @@ private struct PagePickerList: View {
       }
     }
     .task(id: model.query) {
-      // A search that fails leaves the tree, which is still there to choose from.
-      try? await model.search(places, excluding: excluding)
-      if let first = model.found?.first, !Task.isCancelled { selection = first.container }
+      await model.search(places, excluding: excluding)
+      guard !Task.isCancelled else { return }
+      if let first = model.found?.first { selection = first.container } else { model.reveal(selection) }
     }
+    .onChange(of: model.isSettled, initial: true) { _, settled in isSettled = settled }
   }
 
-  private func field(_ lines: [PagePlace]) -> some View {
+  private func field(_ lines: [PickerPlace]) -> some View {
     TextField(text: $model.query) { Text("Find a page", tableName: "Workspace") }
       .focused($isFocused)
       .autocorrectionDisabled()
+      .submitLabel(.done)
+      .onSubmit { if model.isSettled { onPick() } }
       .onKeyPress(.downArrow) { move(by: 1, in: lines) }
       .onKeyPress(.upArrow) { move(by: -1, in: lines) }
       .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
@@ -86,7 +103,7 @@ private struct PagePickerList: View {
       .onAppear { isFocused = true }
   }
 
-  private func row(_ line: PagePlace) -> some View {
+  private func row(_ line: PickerPlace) -> some View {
     let isSelected = line.container == selection
     return HStack(spacing: Spacing.space1) {
       if model.found == nil {
@@ -95,6 +112,7 @@ private struct PagePickerList: View {
       }
       Button {
         selection = line.container
+        onPick()
       } label: {
         HStack(spacing: Spacing.space2) {
           icon(line)
@@ -117,7 +135,7 @@ private struct PagePickerList: View {
   }
 
   @ViewBuilder
-  private func chevron(_ line: PagePlace) -> some View {
+  private func chevron(_ line: PickerPlace) -> some View {
     let side = OutlineRow.isTouch ? ShadowMetrics.controlTouchSm : Spacing.space5
     if let page = line.page, line.hasChildren {
       Button {
@@ -143,7 +161,7 @@ private struct PagePickerList: View {
   }
 
   @ViewBuilder
-  private func icon(_ line: PagePlace) -> some View {
+  private func icon(_ line: PickerPlace) -> some View {
     if let page = line.page {
       PageIconView(icon: page.icon, variant: page.variant.known ?? .page, side: Spacing.space5)
     } else {
@@ -151,13 +169,13 @@ private struct PagePickerList: View {
     }
   }
 
-  private func title(_ line: PagePlace) -> Text {
+  private func title(_ line: PickerPlace) -> Text {
     guard let page = line.page else { return Text(verbatim: PageWords.workspace) }
     guard !page.title.isEmpty else { return Text(verbatim: PageWords.untitled) }
     return Text(MatchedText.attributed(page.title, matches: line.matches))
   }
 
-  private func move(by step: Int, in lines: [PagePlace]) -> KeyPress.Result {
+  private func move(by step: Int, in lines: [PickerPlace]) -> KeyPress.Result {
     guard !lines.isEmpty else { return .ignored }
     let index = lines.firstIndex { $0.container == selection }
     let next = index.map { min(max($0 + step, 0), lines.count - 1) } ?? 0

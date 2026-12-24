@@ -23,6 +23,7 @@ private struct NewPageForm: View {
   @State private var title = ""
   @State private var chosen: PageContainer
   @State private var isChoosingPlace = false
+  @State private var isPlaceSettled = true
   @State private var work = SheetWork()
   @FocusState private var isTitleFocused: Bool
   @Environment(FolioServices.self) private var services
@@ -63,15 +64,26 @@ private struct NewPageForm: View {
       }
     }
     .shadowAnimation(.fast, value: isChoosingPlace)
-    .frame(maxWidth: .infinity, alignment: .topLeading)
-    #if os(macOS)
-      .frame(width: Self.width)
-    #endif
+    .fieldsSheet()
     .shadowSheetHeader(
       heading, cancel: ShadowSheetCancel(Text("Cancel", tableName: "Workspace"), identifier: LibraryAccessibilityID.newCancel) { dismiss() },
-      confirm: ShadowSheetConfirm(Text("Create", tableName: "Workspace"), isDisabled: work.isBusy, identifier: LibraryAccessibilityID.newCreate, action: create)
+      confirm: ShadowSheetConfirm(Text("Create", tableName: "Workspace"), isDisabled: work.isBusy || !isPlaceSettled, identifier: LibraryAccessibilityID.newCreate, action: create)
     )
-    .shadowSheetStyle(.partial)
+    .shadowSheetStyle(LibraryMetrics.fieldsSheetStyle)
+    #if !os(macOS)
+      .sheet(isPresented: $isChoosingPlace, onDismiss: { isTitleFocused = true }) {
+        placePicker
+        .shadowSheetHeader(
+          Text("Location", tableName: "Workspace"), contentInsets: .none,
+          cancel: ShadowSheetCancel(Text("Done", tableName: "Workspace"), systemImage: "checkmark", identifier: LibraryAccessibilityID.newPlaceDone) {
+            isChoosingPlace = false
+          }
+        )
+        .shadowSheetStyle(.form)
+        .environment(services)
+        .shadowTheme()
+      }
+    #endif
     .failureAlert(work)
   }
 
@@ -93,8 +105,11 @@ private struct NewPageForm: View {
     } label: {
       HStack(spacing: Spacing.space2) {
         Text("Location", tableName: "Workspace").foregroundStyle(ShadowColor.textSecondary)
-        Text(verbatim: name(of: destination)).foregroundStyle(ShadowColor.textPrimary).lineLimit(1).truncationMode(.middle)
-        Image(systemName: isChoosingPlace ? "chevron.up" : "chevron.down").shadowFont(.caption).foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
+        Text(verbatim: name(of: destination)).foregroundStyle(ShadowColor.textPrimary).lineLimit(2).truncationMode(.middle).multilineTextAlignment(.leading)
+        Image(systemName: Self.expands && isChoosingPlace ? "chevron.up" : "chevron.down")
+          .shadowFont(.caption)
+          .foregroundStyle(ShadowColor.textTertiary)
+          .accessibilityHidden(true)
       }
       .shadowFont(.body)
       .frame(minHeight: ShadowDensity.current == .touch ? ShadowMetrics.tapTarget : ShadowMetrics.rowMac)
@@ -102,12 +117,24 @@ private struct NewPageForm: View {
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier(LibraryAccessibilityID.newPlace)
-    if isChoosingPlace {
-      PagePicker(
-        selection: Binding(get: { destination }, set: { chosen = $0 }), places: variant == .folder ? .folders : variant == .database ? .pages : .pagesAndDatabases)
-    }
+    if Self.expands, isChoosingPlace { placePicker }
   }
+
+  private var placePicker: some View {
+    PagePicker(
+      selection: Binding(get: { destination }, set: { chosen = $0 }), places: variant == .folder ? .folders : variant == .database ? .pages : .pagesAndDatabases,
+      isSettled: $isPlaceSettled
+    ) {
+      isChoosingPlace = false
+      isTitleFocused = true
+    }
+    .onDisappear { isPlaceSettled = true }
+  }
+
+  /// A sheet over the keyboard has no room for the tree, so there it opens in one of its own.
+  private static var expands: Bool { ShadowDensity.current != .touch }
 
   private func name(of container: PageContainer) -> String {
     guard let parent = container.parent else { return PageWords.workspace }
@@ -117,13 +144,11 @@ private struct NewPageForm: View {
 
   private func create() {
     let actions = PageActions(services: services, window: window)
-    work.run {
+    work.finish {
       let place = destination
       let made = try await actions.make(place.isDatabase ? .page : variant, titled: title, in: place)
       dismiss()
       actions.show(made, from: place.parent)
     }
   }
-
-  private static let width: CGFloat = 440
 }

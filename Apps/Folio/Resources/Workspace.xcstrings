@@ -93,6 +93,16 @@
         }
       }
     },
+    "Add it on a page, or drop a page on the tag in the list of tags.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add it on a page, or drop a page on the tag in the list of tags."
+          }
+        }
+      }
+    },
     "Add to Favorites": {
       "localizations": {
         "en": {
@@ -355,16 +365,6 @@
         }
       }
     },
-    "Drop a page on the tag in the sidebar, or add the tag on the page itself.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drop a page on the tag in the sidebar, or add the tag on the page itself."
-          }
-        }
-      }
-    },
     "Duplicate": {
       "localizations": {
         "en": {
@@ -521,6 +521,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Goes back to %@"
+          }
+        }
+      }
+    },
+    "Goes back to the top of your workspace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes back to the top of your workspace"
           }
         }
       }
@@ -1905,38 +1915,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "the top of your workspace"
-          }
-        }
-      }
-    },
-    "“%@” and the %lld pages inside it are deleted on all your devices. This can’t be undone.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%1$@” and %#@inside@ are deleted on all your devices. This can’t be undone."
-          },
-          "substitutions": {
-            "inside": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "the page inside it"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "the %arg pages inside it"
-                    }
-                  }
-                }
-              }
-            }
           }
         }
       }
