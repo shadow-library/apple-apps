@@ -123,6 +123,10 @@ The other attributes are last writer wins, as is everything that is not words: a
 
 When another device deleted a page for good while this one had restored it or still held edits of it that were not sent, `PageRecovery` puts what this device has of its text into a new page. What was sent before went with the page.
 
+## Undo
+
+The text of a page has a history of its own, in its `EditorState`. What else is done on a page (its title, a row, a cell, a card that moved) is a step of the window (`PageSteps`), registered with the window's `UndoManager` for the Mac's Edit menu, the shake and the gestures. The Undo and Redo of a page's options menu go through both in the order things were done: a text step carries how many page steps had been made before it (`EditorState.stepMark`), and `UndoTurn` picks the later. The settings of a database's view are not undone.
+
 ## Content bundles
 
 `ContentBundle` is pages with everything that belongs to them, out of the store. Duplicating, templates, import, export and restoring a copy all read or write bundles: an importer makes one from files, an exporter turns one into files, and `BundleIDs` gives a copy new ids and rewrites every reference inside it.

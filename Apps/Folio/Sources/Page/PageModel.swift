@@ -44,12 +44,6 @@ final class PageModel {
 
   @ObservationIgnored let services: FolioServices
   @ObservationIgnored let window: FolioWindowModel
-  @ObservationIgnored weak var undoManager: UndoManager? {
-    didSet {
-      title.undoManager = undoManager
-      summary.undoManager = undoManager
-    }
-  }
   /// The editor whose text was scrolled to where the page was left, which happens once for each.
   @ObservationIgnored private weak var arrived: PageEditorModel?
 
@@ -114,8 +108,7 @@ final class PageModel {
     find.close(selectsMatch: false)
     title.endEditing()
     summary.endEditing()
-    // Undo acts on what is on screen, and a page that has gone is no target for it.
-    for target in [self, title, summary] as [AnyObject] { undoManager?.removeAllActions(withTarget: target) }
+    window.steps.leave(view)
     rememberPlace()
     editor?.forget(view)
   }

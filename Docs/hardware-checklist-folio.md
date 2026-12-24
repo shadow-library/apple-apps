@@ -71,6 +71,7 @@ No run has been recorded yet.
 | 3.9 | Scroll and edit a table with several thousand rows, and an inline database in a long page. | It stays smooth. | |
 | 3.10 | Fill in a template's form by keyboard with a required answer missing. | The question scrolls into view and has the keyboard. | |
 | 3.11 | In a time zone far from GMT, set a repeating template's first day. | The chosen day is the one stored and the first of the next pages. | |
+| 3.12 | On iPhone and iPad, edit a cell, move a card, a calendar entry and a timeline bar, duplicate and delete a row; then use Undo and Redo in the page's options menu, on the database and on a row opened as a page. | The two are enabled only while there is something to take back or bring back, and go step by step, typing included. Shake and the three-finger gesture agree with them. The Undo in the message about a deleted row brings the row back even when a title was typed since. | |
 
 ## 4. Finding, moving and accessibility
 

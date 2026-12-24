@@ -75,11 +75,12 @@ struct GridEdits {
     _ count: Int, _ work: @escaping @MainActor (DatabaseWrites) async throws -> GridPaste, done: @escaping @MainActor (GridPaste) -> Void = { _ in }
   ) {
     let (changes, window) = (model.changes, model.window)
+    let turn = window.steps.turn
     window.perform(DatabaseErrors.headline) {
       if count > 400 { state.isPasting = true }
       defer { state.isPasting = false }
       let paste = try await work(changes.writes)
-      changes.register(paste.patch, named: LocalizedStringResource("Edit Cells", table: "DatabaseLayouts"))
+      changes.register(paste.patch, named: LocalizedStringResource("Edit Cells", table: "DatabaseLayouts"), since: turn)
       if !paste.skipped.isEmpty {
         window.say(LocalizedStringResource("\(paste.skipped.count) values didn’t fit their column and were left out.", table: "DatabaseLayouts"), intent: .warning)
       }

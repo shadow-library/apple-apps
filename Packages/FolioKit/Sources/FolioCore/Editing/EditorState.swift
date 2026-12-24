@@ -12,6 +12,9 @@ public struct EditorState: Sendable {
   public internal(set) var selection: EditorSelection = .none
   /// Blocks whose nested blocks are hidden on this device. A command that puts the selection inside one opens it.
   public private(set) var folded: Set<BlockID>
+  /// Marks each undo step made from now on, for a screen with a second history beside this one, which has to know what was done last. Undoing and redoing a step keep
+  /// its mark.
+  public var stepMark = 0
   /// The blocks that differ from what is stored.
   public internal(set) var dirtyBlocks: Set<BlockID> = []
 
@@ -41,6 +44,9 @@ public struct EditorState: Sendable {
   public var isDirty: Bool { !dirtyBlocks.isEmpty }
   public var canUndo: Bool { !past.isEmpty }
   public var canRedo: Bool { !future.isEmpty }
+  /// The marks of the steps that Undo and Redo would take next.
+  public var undoMark: Int? { past.last?.mark }
+  public var redoMark: Int? { future.last?.mark }
 
   /// The text with the caret or the selected range in it.
   public var focusedText: RichText? {
@@ -96,7 +102,7 @@ public struct EditorState: Sendable {
   public mutating func undo() -> EditorSelection? {
     while let step = past.popLast() {
       guard let taken = apply(step.patch.inverse) else { continue }
-      future.append(EditStep(patch: taken.inverse, before: step.before, after: step.after))
+      future.append(EditStep(patch: taken.inverse, before: step.before, after: step.after, mark: step.mark))
       return arrive(step.before)
     }
     return nil
@@ -106,7 +112,7 @@ public struct EditorState: Sendable {
   public mutating func redo() -> EditorSelection? {
     while let step = future.popLast() {
       guard let made = apply(step.patch) else { continue }
-      past.append(EditStep(patch: made, before: step.before, after: step.after))
+      past.append(EditStep(patch: made, before: step.before, after: step.after, mark: step.mark))
       return arrive(step.after)
     }
     return nil
@@ -143,7 +149,7 @@ public struct EditorState: Sendable {
     let patch = BlockPatch(from: tree, to: edited)
     guard !patch.isEmpty else { return target == selection ? nil : land(target) }
     tree = edited
-    record(EditStep(patch: patch, before: selection, after: target))
+    record(EditStep(patch: patch, before: selection, after: target, mark: stepMark))
     noteChange(of: patch.entries.keys)
     if !folded.isEmpty {
       for (id, entry) in patch.entries where entry.after.map({ $0.parent != entry.before?.parent }) ?? false { reveal(id) }
@@ -204,6 +210,7 @@ struct EditStep: Sendable {
   var patch: BlockPatch
   var before: EditorSelection
   var after: EditorSelection
+  let mark: Int
 }
 
 struct Comeback: Sendable {
