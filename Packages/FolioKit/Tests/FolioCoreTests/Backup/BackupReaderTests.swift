@@ -35,8 +35,6 @@ struct BackupReaderTests {
     #expect(Self.filesKept(by: desk).isEmpty, sourceLocation: sourceLocation)
     await expect(code: code, sourceLocation: sourceLocation) { _ = try await restorer.restoreAsCopy(from: url, folder: "Copy") }
     #expect(try await desk.workspace.read { try $0.all(PageRecord.self) }.isEmpty, sourceLocation: sourceLocation)
-    // A copy puts attachments under new ids like any other, so those of one that failed are let go with everything else nothing names.
-    _ = try await #require(desk.workspace.blobs).releaseUnnamed(olderThan: .zero)
     #expect(Self.filesKept(by: desk).isEmpty, sourceLocation: sourceLocation)
   }
 
@@ -75,6 +73,33 @@ struct BackupReaderTests {
   @Test func shouldIgnoreAMemberItDoesNotKnow() async throws {
     let url = try folder.rewritingManifest(archive, as: "more") { $0["later"] = ["a": 1] }
     #expect(try await BackupReader.inspect(url).counts.pages == 2)
+  }
+
+  /// The app adds the counts up to say what is in a file.
+  @Test func shouldNotBelieveCountsNoWorkspaceReaches() async throws {
+    let url = try folder.rewritingManifest(archive, as: "many") { members in
+      members["counts"] = .object(Dictionary(uniqueKeysWithValues: (members["counts"]?.objectValue ?? [:]).keys.map { ($0, .int(.max)) }))
+      members["newer_changes"] = .int(.min)
+    }
+    let summary = try await BackupReader.inspect(url)
+    #expect(summary.counts.pages == BackupCounts.maximum && summary.newerChanges == 0)
+    #expect(summary.counts.pages + summary.counts.databases + summary.counts.rows == 3 * BackupCounts.maximum)
+    let created = try folder.rewritingManifest(archive, as: "long ago") { $0["created_at"] = .int(.min) }
+    let desk = try TestDesk(seed: 9)
+    #expect(try await BackupRestorer(desk.workspace).restoreExactly(from: created).missing.isEmpty)
+  }
+
+  /// One is held whole in memory while it is checked, and a file can pack it a thousand times smaller.
+  @Test func shouldRefuseAnAttachmentLargerThanAWorkspaceHolds() async throws {
+    let blob = BlobID.random()
+    let content = Data(count: 64 * 1024 * 1024 + 1)
+    let digest = sha256Hex(content)
+    let packed = try folder.rewrite(archive, as: "packed", { $1 }, adding: [ArchiveManifest.fileName(of: blob): content])
+    let url = try folder.rewritingManifest(packed, as: "bomb") { members in
+      let file: JSONValue = ["blob": blob.stored, "name": "zeros.bin", "state": "included", "bytes": .int(Int64(content.count)), "sha256": .string(digest)]
+      members["files"] = .array((members["files"]?.arrayValue ?? []) + [file])
+    }
+    try await expectRefused(url, .backupTooLarge)
   }
 
   @Test func shouldRefuseAFileCutShortOrChanged() async throws {

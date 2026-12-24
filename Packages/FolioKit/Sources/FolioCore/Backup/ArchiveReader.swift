@@ -8,6 +8,8 @@ import ShadowSync
 struct ArchiveReader {
   private static let maximumManifestBytes = 64 * 1024 * 1024
   private static let maximumPartBytes = 64 * 1024 * 1024
+  /// As large as an attachment gets here. One is held whole in memory while it is checked, however small a file makes it look.
+  private static let maximumFileBytes = SyncConfiguration.defaultMaximumBlobBytes
 
   let manifest: ArchiveManifest
   private let zip: ZipArchive
@@ -42,7 +44,7 @@ struct ArchiveReader {
     guard manifest.parts.reduce(0, { $0 + $1.bytes }) <= ArchiveBuilder.maximumRecordBytes else {
       throw FolioError(.backupTooLarge, "The file holds more records than can be read.")
     }
-    for file in manifest.includedFiles { _ = try self.entry(ArchiveManifest.fileName(of: file.blob), bytes: file.bytes ?? 0, at: .max) }
+    for file in manifest.includedFiles { _ = try self.entry(ArchiveManifest.fileName(of: file.blob), bytes: file.bytes ?? 0, at: Self.maximumFileBytes) }
   }
 
   /// The records of a part, checked against the schema.
