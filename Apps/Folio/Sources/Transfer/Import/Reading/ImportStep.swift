@@ -8,6 +8,8 @@ nonisolated struct ImportStep: Equatable, Sendable {
     /// A file of this app is read through before anything of it is believed.
     case checking
     case reading
+    /// The workspace as it is goes into a backup.
+    case safeguarding
     case attachments
     case pages
   }

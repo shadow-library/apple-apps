@@ -49,6 +49,10 @@ nonisolated struct ImportRun: Sendable {
 
   private func write(_ result: inout ImportResult, _ progress: @escaping ImportStepHandler) async throws {
     result.totals = draft.totals
+    if ImportSafeguard.isNeeded(for: draft.totals) {
+      progress(ImportStep(.safeguarding))
+      try await ImportSafeguard.make(of: workspace)
+    }
     var target = container
     var title = folder
     // The importer makes the folder itself, in the write that brings the pages out. Files of pages know no folder, so it is there before them.

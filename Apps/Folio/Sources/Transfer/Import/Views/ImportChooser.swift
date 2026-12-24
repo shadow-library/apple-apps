@@ -12,6 +12,8 @@ struct ImportChooser: View {
   @State private var isPickingFiles = false
   @State private var isPickingFolder = false
   @State private var isTargeted = false
+  /// Another app is still handing over what was dropped.
+  @State private var isReceiving = false
 
   var body: some View {
     List {
@@ -19,7 +21,9 @@ struct ImportChooser: View {
       Section {
         kind(
           "square.and.arrow.down.on.square", Text("Notion", tableName: "Import"),
-          Text("Export your workspace there as Markdown & CSV with its subpages, and choose the archive as it is.", tableName: "Import"))
+          Text(
+            "Export your workspace there as HTML with its subpages, and choose the archive as it is. Markdown & CSV comes in without icons, covers and colors.",
+            tableName: "Import"))
         kind(
           "doc.richtext", Text("Notes and web pages", tableName: "Import"),
           Text("Markdown, HTML and plain text. A folder comes in with its links, pictures and subfolders.", tableName: "Import"))
@@ -38,10 +42,12 @@ struct ImportChooser: View {
     }
     .shadowAnimation(.fast, value: isTargeted)
     .onDrop(of: DroppedFiles.types, isTargeted: $isTargeted) { providers in
-      guard !providers.isEmpty else { return false }
+      guard !providers.isEmpty, !isReceiving else { return false }
+      isReceiving = true
       Task {
         let urls = await DroppedFiles.urls(from: providers)
-        if !urls.isEmpty { choose(urls) }
+        isReceiving = false
+        if urls.isEmpty { refuse(FolioError(.importFile, "Nothing that was dropped could be read.")) } else { choose(urls) }
       }
       return true
     }
@@ -61,6 +67,8 @@ struct ImportChooser: View {
         HStack(spacing: Spacing.space3) { buttons.fixedSize() }
         VStack(spacing: Spacing.space3) { buttons }
       }
+      .disabled(isReceiving)
+      if isReceiving { ProgressView().controlSize(.small).accessibilityLabel(Text("Opening the files…", tableName: "Import")) }
     }
     .frame(maxWidth: .infinity)
     .padding(.vertical, Spacing.space4)
