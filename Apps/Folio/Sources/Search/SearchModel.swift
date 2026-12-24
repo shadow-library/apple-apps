@@ -1,0 +1,165 @@
+import FolioCore
+import Foundation
+import Observation
+import ShadowAppShell
+import ShadowDesignSystem
+
+/// One window's search: the words, the choices beside them and what was found, kept while the window shows other places.
+@MainActor
+@Observable
+final class SearchModel {
+  nonisolated struct Request: Equatable {
+    var text: String
+    var choices: SearchChoices
+    var today: CivilDate
+
+    var query: SearchQuery { choices.query(text, today: today, in: .current) }
+  }
+
+  enum Outcome: Equatable {
+    /// Nothing is asked for.
+    case idle
+    /// The first answer is on its way.
+    case searching
+    case found
+    case failed(PresentedError)
+  }
+
+  enum More: Equatable {
+    case none, loading
+    case failed(PresentedError)
+  }
+
+  nonisolated static let pageSize = 50
+  nonisolated static let largestPage = 200
+  private nonisolated static let typingPause = Duration.milliseconds(150)
+
+  var text = ""
+  var choices = SearchChoices()
+  private(set) var outcome = Outcome.idle
+  /// Set while a newer answer is on its way and the last one still shows.
+  private(set) var isWorking = false
+  private(set) var hits: [SearchHit] = []
+  private(set) var total = 0
+  private(set) var isPartial = false
+  /// Where the next page of results begins.
+  private(set) var next: Int?
+  private(set) var more = More.none
+  /// The result the arrow keys stand on; nil until they are used.
+  private(set) var selection: String?
+  /// The last `FolioNavigator.searchRequests` this search put the caret in its field for.
+  @ObservationIgnored var answeredRequests = 0
+  @ObservationIgnored private var answered: Request?
+  @ObservationIgnored private var run = 0
+
+  /// Answers a request, or one asked again after a page was opened and changed, which keeps as many results as were shown.
+  func answer(_ request: Request, in workspace: FolioWorkspace) async {
+    run += 1
+    let run = run
+    let query = request.query
+    guard !query.isEmpty else { return clear() }
+    switch outcome {
+    case .idle, .failed: outcome = .searching
+    case .searching, .found: break
+    }
+    isWorking = true
+    defer { if run == self.run { isWorking = false } }
+    do {
+      if request.text != answered?.text { try await Task.sleep(for: Self.typingPause) }
+      let wanted = request == answered ? max(hits.count, Self.pageSize) : Self.pageSize
+      let found = try await Self.search(query, in: request.choices.scope, for: wanted, of: workspace)
+      guard run == self.run, !Task.isCancelled else { return }
+      show(found, for: request)
+    } catch {
+      guard run == self.run, !Self.isCancellation(error) else { return }
+      answered = nil
+      hits = []
+      selection = nil
+      outcome = .failed(FolioErrors.presented(error))
+    }
+  }
+
+  func loadMore(in workspace: FolioWorkspace) async {
+    guard let next, let answered, more != .loading else { return }
+    let run = run
+    more = .loading
+    do {
+      let found = try await WorkspaceSearch(workspace).search(answered.query, in: answered.choices.scope, offset: next, limit: Self.pageSize)
+      guard run == self.run else { return }
+      let known = Set(hits.map(\.id))
+      hits += found.hits.filter { !known.contains($0.id) }
+      self.next = found.nextOffset
+      more = .none
+    } catch {
+      guard run == self.run else { return }
+      more = Self.isCancellation(error) ? .none : .failed(FolioErrors.presented(error))
+    }
+  }
+
+  /// What Return opens.
+  var target: SearchTarget? { selection.flatMap { id in SearchTarget.all(in: hits).first { $0.id == id } } }
+
+  func moveSelection(by step: Int) {
+    let ids = SearchTarget.all(in: hits).map(\.id)
+    guard !ids.isEmpty else { return }
+    guard let selection, let index = ids.firstIndex(of: selection) else {
+      self.selection = step > 0 ? ids.first : ids.last
+      return
+    }
+    self.selection = ids[min(max(index + step, 0), ids.count - 1)]
+  }
+
+  func deselect() { selection = nil }
+
+  private func show(_ found: Found, for request: Request) {
+    let isSame = request == answered
+    answered = request
+    if hits != found.hits { hits = found.hits }
+    total = found.total
+    isPartial = found.isPartial
+    next = found.next
+    more = .none
+    outcome = .found
+    if !isSame { selection = nil }
+  }
+
+  private func clear() {
+    answered = nil
+    hits = []
+    total = 0
+    isPartial = false
+    next = nil
+    more = .none
+    selection = nil
+    outcome = .idle
+    isWorking = false
+  }
+
+  private struct Found {
+    var hits: [SearchHit]
+    var total: Int
+    var next: Int?
+    var isPartial: Bool
+
+    init(_ results: SearchResults) {
+      hits = results.hits
+      total = results.total
+      next = results.nextOffset
+      isPartial = results.isPartial
+    }
+  }
+
+  /// As many results as asked for, in as many pages as the core gives them.
+  private static func search(_ query: SearchQuery, in scope: SearchScope, for wanted: Int, of workspace: FolioWorkspace) async throws -> Found {
+    let search = WorkspaceSearch(workspace)
+    var found = Found(try await search.search(query, in: scope, limit: min(wanted, largestPage)))
+    while found.hits.count < wanted, let next = found.next {
+      var part = Found(try await search.search(query, in: scope, offset: next, limit: min(wanted - found.hits.count, largestPage)))
+      part.hits = found.hits + part.hits
+      found = part
+    }
+    return found
+  }
+
+  private static func isCancellation(_ error: any Error) -> Bool { error is CancellationError || (error as? FolioError)?.reason == .searchCancelled || Task.isCancelled }
+}
