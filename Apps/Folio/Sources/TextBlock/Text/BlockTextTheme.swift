@@ -81,6 +81,9 @@ nonisolated struct BlockTextTheme: Hashable {
     return inline.marks.contains(.code) && !isCode ? (.fillTrack, 1) : nil
   }
 
+  /// What find in page lays under the words it found. The one the owner is at is underlined as well, so that it does not differ by color alone.
+  func groundToken(for mark: BlockTextMatches.Mark) -> (token: ShadowColorToken, opacity: Double) { (FolioPalette.token(.yellow), mark == .current ? 0.5 : 0.28) }
+
   func isStruck(_ inline: InlineStyle) -> Bool { style.isDone || inline.marks.contains(.strikethrough) }
 
   func isUnderlined(_ inline: InlineStyle) -> Bool {

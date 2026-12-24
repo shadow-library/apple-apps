@@ -7,7 +7,17 @@ struct LabelRendering {
   let theme: BlockTextTheme
   let looks: [InlineSpan: MentionLook]
 
-  func attributed(_ text: RichText) -> AttributedString { text.spans.reduce(into: AttributedString()) { $0.append(attributed($1)) } }
+  func attributed(_ text: RichText) -> AttributedString {
+    theme.style.matches.pieces(of: text).reduce(into: AttributedString()) { result, piece in
+      var words = attributed(piece.span)
+      if let mark = piece.mark {
+        let ground = theme.groundToken(for: mark)
+        words.backgroundColor = ground.token.color.opacity(ground.opacity)
+        if mark == .current { words.underlineStyle = Text.LineStyle(pattern: .solid) }
+      }
+      result.append(words)
+    }
+  }
 
   private func attributed(_ span: InlineSpan) -> AttributedString {
     var result = AttributedString(words(of: span))

@@ -32,7 +32,11 @@ struct BlockTextRendering {
 
   func attributed(_ text: RichText) -> NSAttributedString {
     let result = NSMutableAttributedString()
-    for span in text.spans { result.append(attributed(span)) }
+    for piece in theme.style.matches.pieces(of: text) {
+      let words = attributed(piece.span)
+      if let mark = piece.mark { words.addAttributes(attributes(for: mark), range: NSRange(location: 0, length: words.length)) }
+      result.append(words)
+    }
     return result
   }
 
@@ -45,6 +49,13 @@ struct BlockTextRendering {
     if theme.isUnderlined(style) { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
     if theme.isStruck(style) { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
     if !isEditable, style.target != nil { markAsLink(&attributes) }
+    return attributes
+  }
+
+  private func attributes(for mark: BlockTextMatches.Mark) -> [NSAttributedString.Key: Any] {
+    let ground = theme.groundToken(for: mark)
+    var attributes: [NSAttributedString.Key: Any] = [.backgroundColor: theme.color(ground.token, opacity: ground.opacity)]
+    if mark == .current { attributes[.underlineStyle] = NSUnderlineStyle.thick.rawValue }
     return attributes
   }
 

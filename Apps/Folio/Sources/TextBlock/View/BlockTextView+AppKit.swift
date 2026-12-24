@@ -382,6 +382,6 @@
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView view: BlockTextView, context: Context) -> CGSize? { size(for: proposal, now: view.width, view.height(at:)) }
 
-    static func dismantleNSView(_ view: BlockTextView, coordinator: BlockTextView.Delegate) { view.controller?.detach() }
+    static func dismantleNSView(_ view: BlockTextView, coordinator: BlockTextView.Delegate) { view.controller?.detach(view) }
   }
 #endif

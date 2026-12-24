@@ -265,7 +265,10 @@
 
       func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
         guard let controller = controller(of: textView), let item = controller.item(at: textItem.range.location) else { return nil }
-        return UIAction { [weak controller] _ in controller?.follow(item.target, at: item.range) }
+        return UIAction { [weak controller] _ in
+          guard let controller else { return }
+          if controller.isEditable { controller.pick(item) } else { controller.follow(item.target, at: item.range) }
+        }
       }
 
       func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu) -> UITextItem.MenuConfiguration? { nil }
@@ -313,6 +316,6 @@
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView view: BlockTextView, context: Context) -> CGSize? { size(for: proposal, now: view.width, view.height(at:)) }
 
-    static func dismantleUIView(_ view: BlockTextView, coordinator: BlockTextView.Delegate) { view.controller?.detach() }
+    static func dismantleUIView(_ view: BlockTextView, coordinator: BlockTextView.Delegate) { view.controller?.detach(view) }
   }
 #endif
