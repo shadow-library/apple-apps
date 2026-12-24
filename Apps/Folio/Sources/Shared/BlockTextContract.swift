@@ -18,6 +18,15 @@ nonisolated struct BlockTextStyle: Hashable {
   /// A finished to-do: struck through and quiet.
   var isDone = false
   var placeholder: String?
+  /// What find in page marks here.
+  var matches = BlockTextMatches()
+}
+
+/// The places in one text that find in page found, in UTF-16 offsets, and the one the owner is at. They are worked out anew a moment after the text changes, so a view
+/// leaves out what is past its end.
+nonisolated struct BlockTextMatches: Hashable {
+  var ranges: [Range<Int>] = []
+  var current: Range<Int>?
 }
 
 /// Where the page wants the caret. A new token asks again, even for the same place.

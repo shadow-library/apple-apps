@@ -20,11 +20,20 @@ final class BlockModel: Identifiable {
   private(set) var isSelected = false
   /// Asks for the caret in the block's text, its caption or, for a table row, one of its cells.
   private(set) var caret: CaretRequest?
+  private var found: [UUID: [TextPlace: BlockTextMatches]] = [:]
 
   init(_ block: Block, isSelected: Bool) {
     id = block.id
     self.block = block
     self.isSelected = isSelected
+  }
+
+  /// What find in page marks in one of the block's texts, in the view that looks for it.
+  func matches(at place: TextPlace, in view: UUID) -> BlockTextMatches { found[view]?[place] ?? BlockTextMatches() }
+
+  func mark(_ matches: [TextPlace: BlockTextMatches], in view: UUID) {
+    let new = matches.isEmpty ? nil : matches
+    if found[view] != new { found[view] = new }
   }
 
   func show(_ new: Block) { if new != block { block = new } }
