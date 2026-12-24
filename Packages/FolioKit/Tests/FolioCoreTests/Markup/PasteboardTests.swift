@@ -137,6 +137,14 @@ struct BlockClipboardTests {
     #expect(try BlockClipboard.branches(in: BlockClipboard.data([branch])) == [branch])
   }
 
+  @Test func shouldNotNestWithoutEnd() throws {
+    var list = FlatBranches()
+    list.entries = (0..<50_000).map { FlatBranches.Entry(depth: $0, block: Block(.bulleted, "x")) }
+    let read = FlatBranches(list.branches).entries
+    #expect(read.map(\.block) == list.entries.map(\.block))
+    #expect(read.map(\.depth).max() == FlatBranches.deepest)
+  }
+
   @Test func shouldCopyAPartOfAText() throws {
     let words = SamplePage.text("a ", .bold) + SamplePage.text("b", [], .page(MarkupWorld.page))
     let branches = try BlockClipboard.branches(in: BlockClipboard.data(words))
