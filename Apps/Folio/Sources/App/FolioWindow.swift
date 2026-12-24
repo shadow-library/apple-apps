@@ -28,7 +28,9 @@ struct FolioWindow: View {
     .syncSettingsSection { MissingFilesSection(services: services) }
     .focusedSceneValue(\.folioWindow, model)
     .diagnostics(.folio(services))
-    .task(id: incoming.arrivals) {
+    // Files that arrive over another sheet wait until it has gone.
+    .task(id: IncomingTurn(arrivals: incoming.arrivals, isFree: navigator.sheet == nil)) {
+      guard navigator.sheet == nil else { return }
       let files = incoming.takeAll()
       if !files.isEmpty { navigator.sheet = .importFiles(files) }
     }
@@ -61,6 +63,11 @@ struct FolioWindow: View {
     if model.navigator.place != arrival.place { model.navigator.open(arrival.place) }
     model.navigator.point(to: arrival.focus.block, on: arrival.focus.page)
   }
+}
+
+private struct IncomingTurn: Equatable {
+  let arrivals: Int
+  let isFree: Bool
 }
 
 struct FolioTabShell: View {
