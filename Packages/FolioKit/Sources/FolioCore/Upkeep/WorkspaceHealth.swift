@@ -54,6 +54,13 @@ public struct WorkspaceHealth: Sendable {
       looseBlocks: counts.looseBlocks, missingFiles: missing.count, missingBytes: missing.reduce(0) { $0 + $1.bytes })
   }
 
+  /// The files that pages, blocks and rows show and this device does not hold, each once. The smallest come first, so that fetching them in this order soon has most of
+  /// them here.
+  public func missingFiles() async throws(FolioError) -> [FileReference] {
+    let named = try await read { transaction in try Self.namedFiles(in: IndexReads(transaction)) }
+    return try await workspace.missing(named).sorted { ($0.bytes, $0.blob.description) < ($1.bytes, $1.blob.description) }
+  }
+
   /// Builds the index again from the records, then puts pages that have lost their place at the end of the workspace, or in a new folder there when a title for one
   /// is given. A page keeps everything in it; a row becomes a page and keeps its values, which show again if it is moved back into a database that has their
   /// columns. Pages in the trash stay there.
