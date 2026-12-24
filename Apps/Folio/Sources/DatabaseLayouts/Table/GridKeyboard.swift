@@ -19,10 +19,10 @@ struct GridKeyboard: ViewModifier {
       .onChange(of: state.focusRequests) { isFocused = true }
       .onChange(of: model.editing) { old, new in if old != nil, new == nil { isFocused = true } }
       #if os(macOS)
-        .onCopyCommand { provider(GridEdits(model, state).text()) }
+        .onCopyCommand { provider(GridEdits(model, state).cells()) }
         .onCutCommand {
           let edits = GridEdits(model, state)
-          let copied = provider(edits.text())
+          let copied = provider(edits.cells())
           edits.clear()
           return copied
         }
@@ -31,10 +31,9 @@ struct GridKeyboard: ViewModifier {
   }
 
   #if os(macOS)
-    private func provider(_ text: String?) -> [NSItemProvider] {
-      guard let text else { return [] }
-      state.copied = text
-      return [NSItemProvider(object: text as NSString)]
+    private func provider(_ cells: [[GridCell]]?) -> [NSItemProvider] {
+      guard let cells else { return [] }
+      return [NSItemProvider(object: DatabaseClipboard.text(for: cells) as NSString)]
     }
   #endif
 

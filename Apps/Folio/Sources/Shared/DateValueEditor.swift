@@ -7,6 +7,8 @@ struct DateValueEditor: View {
   @Binding var value: DateValue?
   let today: CivilDate
   var allowsEnd = true
+  /// What Clear does where there can be dates to take away that `value` does not show.
+  var clear: (() -> Void)?
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
@@ -31,11 +33,11 @@ struct DateValueEditor: View {
         .accessibilityIdentifier(SharedAccessibilityID.dateToday)
         Spacer()
         Button(role: .destructive) {
-          value = nil
+          if let clear { clear() } else { value = nil }
         } label: {
           Text("Clear", tableName: "Shared")
         }
-        .disabled(value == nil)
+        .disabled(value == nil && clear == nil)
         .accessibilityIdentifier(SharedAccessibilityID.dateClear)
       }
     }

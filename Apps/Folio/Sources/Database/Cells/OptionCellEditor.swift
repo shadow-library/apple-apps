@@ -39,7 +39,8 @@ struct OptionCellEditor: View {
       if let option = cell.lookup.option(id) { ColorChip(title: option.name, color: option.color, showsDot: showsDot) }
     }
     .safeAreaInset(edge: .bottom) {
-      if !chosen.isEmpty {
+      // Several rows that differ show nothing as chosen.
+      if !chosen.isEmpty || cell.rows.count > 1 {
         Button {
           clear()
         } label: {
@@ -66,7 +67,7 @@ struct OptionCellEditor: View {
     let (property, rows, key) = (property, cell.rows, cell.field.key)
     let allowsSeveral = allowsSeveral
     cell.apply { writes in
-      if allowsSeveral { return try await writes.toggleOption(option, of: property, in: rows) }
+      if allowsSeveral { return try await writes.setOption(option, !wasChosen, of: property, in: rows) }
       return try await writes.set(.option(option), of: key, in: rows)
     }
   }
@@ -90,5 +91,6 @@ nonisolated extension ComputedValue {
   var chosenOptions: [OptionID] { if case .options(let ids) = self { ids } else { [] } }
   var linkedPages: [PageID] { if case .pages(let ids) = self { ids } else { [] } }
   var chosenTags: [TagID] { if case .tags(let ids) = self { ids } else { [] } }
+  var heldDate: DateValue? { if case .date(let date) = self { date } else { nil } }
   var heldFiles: [FileReference] { if case .files(let files) = self { files } else { [] } }
 }

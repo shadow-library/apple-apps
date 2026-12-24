@@ -15,13 +15,30 @@ struct LayoutActions {
   var canArrange: Bool { model.view?.sorts.isEmpty == true }
 
   /// Whether rows can be given another group by dragging. A value that is worked out cannot be written.
-  func canChangeGroup(_ snapshot: DatabaseSnapshot) -> Bool { snapshot.grouping.flatMap { snapshot.field($0.field) }?.isEditable == true }
+  func canChangeGroup(_ snapshot: DatabaseSnapshot) -> Bool {
+    guard let field = snapshot.grouping.flatMap({ snapshot.field($0.field) }) else { return false }
+    return field.isEditable && field.isGroupable
+  }
+
+  /// Whether rows would come into a group that not all of them are in. `source` tells it only of the one that was taken.
+  func canRegroup(_ rows: [PageID], from source: RowGroup.Key?, to group: RowGroup.Key?, _ snapshot: DatabaseSnapshot) -> Bool {
+    guard canChangeGroup(snapshot), !snapshot.groups.isEmpty else { return false }
+    guard group == source, rows.count > 1 else { return group != source }
+    let held = Set(snapshot.groups.first { $0.key == group }?.rows.map(\.id) ?? [])
+    return !rows.allSatisfy(held.contains)
+  }
+
+  /// Whether dropping rows into a group changes anything there.
+  func canDrop(_ rows: [PageID], from source: RowGroup.Key?, to group: RowGroup.Key?, _ snapshot: DatabaseSnapshot) -> Bool {
+    canRegroup(rows, from: source, to: group, snapshot) || canArrange && (group == source || snapshot.groups.isEmpty)
+  }
 
   /// Drops rows into a group or at a spot, or does nothing where they are already.
   func drop(_ rows: [PageID], from source: RowGroup.Key?, to group: RowGroup.Key?, at spot: ListSpot<PageID>?) {
-    if let group, let source, group != source {
-      model.move(rows, from: source, to: group, at: canArrange ? spot : nil)
-    } else if canArrange, let spot {
+    let spot = canArrange ? spot : nil
+    if let group, let snapshot = model.snapshot, canRegroup(rows, from: source, to: group, snapshot) {
+      model.move(rows, from: RowSources.groups(of: rows, takenFrom: source, to: group, in: snapshot.groups), to: group, at: spot)
+    } else if let spot {
       model.move(rows, to: spot)
     }
   }
@@ -178,26 +195,30 @@ struct LayoutActions {
 
   /// Gives rows a new first day, all in one step for Undo. Each keeps its times and its length.
   func move(_ moves: [RowMove], _ snapshot: DatabaseSnapshot) {
+    let days = Dictionary(moves.map { ($0.row, $0.day) }) { first, _ in first }
     let (field, end) = (snapshot.dateField, snapshot.endField)
-    changeDates(moves) { writes, move in try await writes.moveRow(move.row, to: move.day, of: field, endField: end) }
+    changeDates { writes in try await writes.moveRows(days, of: field, endField: end) }
   }
 
   func setDays(_ days: [(row: PageID, days: ClosedRange<CivilDate>)], _ snapshot: DatabaseSnapshot) {
+    let days = Dictionary(days.map { ($0.row, $0.days) }) { first, _ in first }
     let (field, end) = (snapshot.dateField, snapshot.endField)
-    changeDates(days) { writes, change in try await writes.setDays(change.days, of: field, endField: end, in: change.row) }
+    changeDates { writes in try await writes.setDays(days, of: field, endField: end) }
   }
 
-  private func changeDates<Change>(_ changes: [Change], _ write: @escaping @MainActor (DatabaseWrites, Change) async throws -> RowPatch) {
-    guard !changes.isEmpty else { return }
-    let rows = model.changes
-    model.window.perform(DatabaseErrors.headline) {
-      var patch = RowPatch()
-      // A row that is locked stops the rest, and what was moved before it can still be taken back.
-      defer { rows.register(patch, named: LocalizedStringResource("Change Dates", table: "DatabaseLayouts")) }
-      for change in changes { patch = patch + (try await write(rows.writes, change)) }
-    }
+  /// One step on from where the rows stand when it is written, which a key that is held asks for faster than the rows load again.
+  func shift(_ rows: [PageID], _ part: DatedRow.Part, by days: Int, _ snapshot: DatabaseSnapshot) {
+    let (field, end) = (snapshot.dateField, snapshot.endField)
+    changeDates { writes in try await writes.shiftRows(rows, part, by: days, of: field, endField: end) }
   }
 
-  /// Takes the days off a row, which then waits among those without a date.
-  func removeDates(of rows: [PageID], _ snapshot: DatabaseSnapshot) { model.set(nil, of: snapshot.dateField, in: rows) }
+  /// Takes the days off rows, which then wait among those without a date. An end that stayed behind would stretch a row as soon as it gets a day again.
+  func removeDates(of rows: [PageID], _ snapshot: DatabaseSnapshot) {
+    let fields = [snapshot.dateField, snapshot.endField].compactMap(\.self).filter { snapshot.field($0)?.isEditable == true }
+    changeDates { writes in try await writes.set(rows.flatMap { row in fields.map { CellEdit(row, $0, nil) } }) }
+  }
+
+  private func changeDates(_ work: @escaping @MainActor (DatabaseWrites) async throws -> RowPatch) {
+    model.changes.apply(LocalizedStringResource("Change Dates", table: "DatabaseLayouts"), work)
+  }
 }

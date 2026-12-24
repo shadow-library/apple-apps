@@ -26,6 +26,9 @@ public struct DatabaseRow: Sendable, Equatable, Identifiable {
 
   public subscript(field: FieldKey) -> ComputedValue { slots[field].map { cells[$0] } ?? .empty }
 
+  /// Whether the field's value was loaded, and an empty one is not just unknown here.
+  public func holds(_ field: FieldKey) -> Bool { slots[field] != nil }
+
   public var values: [FieldKey: ComputedValue] { slots.mapValues { cells[$0] } }
 }
 
@@ -50,6 +53,8 @@ public struct DatabaseSnapshot: Sendable, Equatable {
   public let groups: [RowGroup]
   /// The foot of each column over all of `rows`.
   public let calculations: [FieldKey: ComputedValue]
+  /// The field a calendar or a timeline places rows by: the view's own, or the database's first date when that names nothing any more.
+  public let dateField: FieldKey
   /// How many rows the database has, those the filter hides included.
   public let totalRows: Int
 
@@ -70,25 +75,26 @@ public struct DatabaseSnapshot: Sendable, Equatable {
   }
 
   /// Nil when the database is gone. A view that is gone gives way to the first one. `search` keeps the rows that hold each of its words in a field the view shows.
+  /// `more` names fields whose values are wanted although the view does not show them.
   public static func load(
-    _ database: PageID, view: ViewID? = nil, search: String = "", context: DatabaseContext, in reads: IndexReads
+    _ database: PageID, view: ViewID? = nil, search: String = "", more: Set<FieldKey> = [], context: DatabaseContext, in reads: IndexReads
   ) throws(FolioError) -> DatabaseSnapshot? {
     guard let page = try reads.page(database), page.variant == .database else { return nil }
     let views = try reads.views(of: database)
     let shown = views.first { $0.id == view } ?? views.first ?? .fallback(of: database)
-    return try load(page, as: shown, views: views, search: search, context: context, in: reads)
+    return try load(page, as: shown, views: views, search: search, more: more, context: context, in: reads)
   }
 
   /// Shows a view as given, saved or not, as while its settings are being tried out.
   public static func load(
-    _ database: PageID, as view: ViewRecord, search: String = "", context: DatabaseContext, in reads: IndexReads
+    _ database: PageID, as view: ViewRecord, search: String = "", more: Set<FieldKey> = [], context: DatabaseContext, in reads: IndexReads
   ) throws(FolioError) -> DatabaseSnapshot? {
     guard let page = try reads.page(database), page.variant == .database else { return nil }
-    return try load(page, as: view, views: try reads.views(of: database), search: search, context: context, in: reads)
+    return try load(page, as: view, views: try reads.views(of: database), search: search, more: more, context: context, in: reads)
   }
 
   private static func load(
-    _ page: PageRecord, as view: ViewRecord, views: [ViewRecord], search: String, context: DatabaseContext, in reads: IndexReads
+    _ page: PageRecord, as view: ViewRecord, views: [ViewRecord], search: String, more: Set<FieldKey>, context: DatabaseContext, in reads: IndexReads
   ) throws(FolioError) -> DatabaseSnapshot {
     let engine = try DatabaseEngine(page.id, reads: reads, context: context)
     let shape = engine.root.shape
@@ -100,11 +106,10 @@ public struct DatabaseSnapshot: Sendable, Equatable {
     let rule = view.grouping(in: shape)
     let conditions = view.filter?.conditions.filter { existing.contains($0.field) } ?? []
 
-    var shown = fields.filter(\.isVisible).map(\.key) + calculations.keys
-    if layout == .calendar || layout == .timeline {
-      let date = view.options.dateField.flatMap { existing.contains($0) ? $0 : nil } ?? ViewDefaults.dateField(shape.properties)
-      shown += [date, view.options.endField].compactMap(\.self)
-    }
+    let dateField = view.options.dateField.flatMap { existing.contains($0) ? $0 : nil } ?? ViewDefaults.dateField(shape.properties)
+
+    var shown = fields.filter(\.isVisible).map(\.key) + calculations.keys + more
+    if layout == .calendar || layout == .timeline { shown += [dateField, view.options.endField].compactMap(\.self) }
     if case .files(let property) = view.options.preview { shown.append(.property(property)) }
     if let rule { shown.append(rule.field) }
     shown = shown.filter(existing.contains)
@@ -162,7 +167,7 @@ public struct DatabaseSnapshot: Sendable, Equatable {
     }
     return DatabaseSnapshot(
       page: page, views: views, view: view, fields: fields, lookup: DatabaseLookup(engine), rows: built, grouping: rule, groups: groups,
-      calculations: work(over: built.indices), totalRows: engine.root.rows.count)
+      calculations: work(over: built.indices), dateField: dateField, totalRows: engine.root.rows.count)
   }
 }
 

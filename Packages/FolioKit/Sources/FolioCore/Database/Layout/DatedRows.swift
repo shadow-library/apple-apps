@@ -17,6 +17,20 @@ public struct DatedRow: Sendable, Equatable, Identifiable {
   }
 
   public var dayCount: Int { last.dayNumber - first.dayNumber + 1 }
+
+  /// What a step in time moves: all of a row, or one end of it.
+  public enum Part: Sendable {
+    case whole, first, last
+  }
+
+  /// The days it has after a step. A row never gets shorter than a day.
+  public func days(moving part: Part, by days: Int) -> ClosedRange<CivilDate> {
+    switch part {
+    case .whole: first.adding(days: days)...last.adding(days: days)
+    case .first: min(first.adding(days: days), last)...last
+    case .last: first...max(last.adding(days: days), first)
+    }
+  }
 }
 
 /// Rows split by whether they have a date, both in the view's order.
@@ -47,9 +61,6 @@ public struct DatedRows: Sendable, Equatable {
 }
 
 extension DatabaseSnapshot {
-  /// The field a calendar or a timeline places rows by: the view's own, or the first date when that names nothing any more. `load` reads the same one.
-  public var dateField: FieldKey { view.options.dateField.flatMap { field($0)?.key } ?? (fields.first { $0.form == .type(.date) }?.key ?? .created) }
-
   /// The view's rows on their days. For the rows of one group pass them.
   public func datedRows(_ rows: [DatabaseRow]? = nil) -> DatedRows {
     DatedRows(rows ?? self.rows, from: dateField, to: endField)

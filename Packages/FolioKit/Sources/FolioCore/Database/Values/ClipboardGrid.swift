@@ -2,6 +2,7 @@ import Foundation
 
 /// Rows of cells as spreadsheets put them on the clipboard: tabs between cells, a line for each row, and quotes around a cell that holds either.
 public enum ClipboardGrid {
+  /// A line break at the end closes the last row and adds none.
   public static func rows(in text: String) -> [[String]] {
     var rows = [[String]]()
     var row = [String]()
@@ -37,7 +38,6 @@ public enum ClipboardGrid {
       }
     }
     if !cell.isEmpty || !row.isEmpty { rows.append(row + [cell]) }
-    while let last = rows.last, last.allSatisfy(\.isEmpty) { rows.removeLast() }
     return rows
   }
 

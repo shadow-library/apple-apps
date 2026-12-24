@@ -336,10 +336,9 @@ struct PropertyTypePage: View {
   }
 
   private func change(to type: PropertyType, makingOptions: Bool) {
-    let (property, hasOptions) = (property, !snapshot.lookup.options(of: property).isEmpty)
+    let property = property
     model.configure { writes in
-      try await writes.changeType(of: property, to: type, makingOptions: makingOptions)
-      if type == .status, !hasOptions, !makingOptions { for option in DatabaseDefaults.statuses { _ = try await writes.addOption(option, to: property) } }
+      try await writes.changeType(of: property, to: type, makingOptions: makingOptions, statuses: DatabaseDefaults.statuses)
       path.leave(.type(property))
       if type == .relation, snapshot.field(.property(property))?.config.relatedDatabase == nil { path.push(.relatedDatabase(property)) }
       if type == .formula, snapshot.field(.property(property))?.config.formula.isEmpty == true { path.push(.formula(property)) }

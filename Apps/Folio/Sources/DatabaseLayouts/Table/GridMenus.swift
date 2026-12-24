@@ -148,7 +148,7 @@ struct GridColumnMenu: View {
       item(LocalizedStringResource("Stop Grouping", table: "DatabaseLayouts"), "rectangle.stack.badge.minus", DatabaseLayoutsAccessibilityID.tableColumnUngroup) {
         actions.group(by: nil)
       }
-    } else {
+    } else if field.isGroupable {
       item(LocalizedStringResource("Group by This Property", table: "DatabaseLayouts"), "rectangle.stack", DatabaseLayoutsAccessibilityID.tableColumnGroup) {
         actions.group(by: field.key)
       }

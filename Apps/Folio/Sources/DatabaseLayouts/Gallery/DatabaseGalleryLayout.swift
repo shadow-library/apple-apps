@@ -52,10 +52,10 @@ final class GalleryState {
   }
 
   func drag(at point: CGPoint, _ model: DatabaseModel, _ snapshot: DatabaseSnapshot) -> Bool {
-    guard let (_, source) = LayoutDrag.shared.rows(in: model.database) else { return false }
+    guard let (rows, source) = LayoutDrag.shared.rows(in: model.database) else { return false }
     let actions = LayoutActions(model)
     let update = { @MainActor [self] in
-      let new = place(at: scroll.frame(at: point), source, actions, snapshot)
+      let new = place(at: scroll.frame(at: point), rows, source, actions, snapshot)
       if new != insertion { insertion = new }
     }
     update()
@@ -63,15 +63,16 @@ final class GalleryState {
     return insertion != nil
   }
 
-  private func place(at point: CGPoint, _ source: RowGroup.Key?, _ actions: LayoutActions, _ snapshot: DatabaseSnapshot) -> GalleryInsertion? {
+  private func place(
+    at point: CGPoint, _ rows: [PageID], _ source: RowGroup.Key?, _ actions: LayoutActions, _ snapshot: DatabaseSnapshot
+  ) -> GalleryInsertion? {
     if let heading = headings.frames.first(where: { $0.value.contains(point) })?.key {
-      return heading == source || !actions.canChangeGroup(snapshot) ? nil : GalleryInsertion(group: heading)
+      return actions.canRegroup(rows, from: source, to: heading, snapshot) ? GalleryInsertion(group: heading) : nil
     }
     guard let insertion = GalleryInsertion(at: point, in: frames.frames, arranges: actions.canArrange, isReversed: scroll.axis.isReversed, spacing: Spacing.space3) else {
       return nil
     }
-    if insertion.group == source || snapshot.groups.isEmpty { return actions.canArrange ? insertion : nil }
-    return actions.canChangeGroup(snapshot) ? insertion : nil
+    return actions.canDrop(rows, from: source, to: insertion.group, snapshot) ? insertion : nil
   }
 
   func stopDragging() {

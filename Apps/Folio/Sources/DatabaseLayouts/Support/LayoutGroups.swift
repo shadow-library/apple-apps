@@ -96,16 +96,33 @@ struct LayoutUpkeep: ViewModifier {
     content
       .onChange(of: undoManager.map(ObjectIdentifier.init), initial: true) { model.changes.undoManager = undoManager }
       .onChange(of: homeless, initial: true) { _, place in
-        guard let place, let group = snapshot.groups.first(where: { group in group.rows.contains { $0.id == place.row } }) else { return }
-        if folds?.isFolded(group) == true { folds?.toggle(group, model) }
+        guard let place, let group = home(of: place) else { return }
+        if isFolded(group) {
+          // A column that the board hides cannot be opened for one row, and an edit that shows nowhere would keep the keyboard from the layout.
+          guard let folds else {
+            model.editing = nil
+            return
+          }
+          folds.toggle(group, model)
+        }
         model.editing = CellPlace(row: place.row, field: place.field, group: group.key)
       }
       .onChange(of: snapshot.groups.map(\.isHidden)) { folds?.settle(snapshot.groups) }
   }
 
-  /// The cell being edited, when its row is on screen in a group that the edit does not name.
-  private var homeless: CellPlace? {
-    guard let place = model.editing, place.group == nil, !snapshot.groups.isEmpty, snapshot.rows.contains(where: { $0.id == place.row }) else { return nil }
-    return place
+  /// The cell being edited, when it is not on screen in the group that the edit names.
+  private var homeless: CellPlace? { model.editing.flatMap { home(of: $0) == nil ? nil : $0 } }
+
+  private func home(of place: CellPlace) -> RowGroup? { EditHome.group(for: place, in: snapshot.groups, isFolded: isFolded) }
+  private func isFolded(_ group: RowGroup) -> Bool { folds?.isFolded(group) ?? (snapshot.layout == .board && group.isHidden) }
+}
+
+nonisolated enum EditHome {
+  /// The group that an edit has to go to: the one it names when that is folded, and another that has the row when it names none or one that the row is not in, as a
+  /// new row is not when its template or the view's filter gave it another value. Nil where the edit is on screen, or its row nowhere.
+  static func group(for place: CellPlace, in groups: [RowGroup], isFolded: (RowGroup) -> Bool) -> RowGroup? {
+    let holding = groups.filter { group in group.rows.contains { $0.id == place.row } }
+    if let named = holding.first(where: { $0.key == place.group }) { return isFolded(named) ? named : nil }
+    return holding.first { !isFolded($0) } ?? holding.first
   }
 }

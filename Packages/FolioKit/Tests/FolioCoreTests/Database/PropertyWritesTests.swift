@@ -65,6 +65,31 @@ struct PropertyWritesTests {
       rows.map { $0[.property(tasks.notes)] } == [.options([options[2].id, options[0].id]), .options([options[0].id]), .options([options[1].id]), .options([options[0].id])])
   }
 
+  @Test func shouldGiveEveryPartOfANewStatusAnOption() async throws {
+    let tasks = try await TaskDatabase.make()
+    let writes = tasks.desk.databases
+    let statuses = OptionDraft.statuses(todo: "To do", active: "In progress", done: "Done")
+    let row = try await tasks.add("One", [tasks.priority: .option(tasks.priorities[1])])
+    func parts(_ property: PropertyID) async throws -> [String] {
+      try await tasks.desk.optionRecords(of: property).map { "\($0.name): \(($0.group ?? .todo).rawValue)" }
+    }
+    try await writes.changeType(of: tasks.priority, to: .status, statuses: statuses)
+    #expect(try await parts(tasks.priority) == ["Low: todo", "Medium: todo", "High: todo", "In progress: active", "Done: done"])
+    let view = try await writes.addView("", .board, to: tasks.id)
+    try await writes.setGrouping(GroupingRule(.property(tasks.priority)), of: view)
+    try await writes.editOptions(of: view) { $0.groupsByStatus = true }
+    for part in StatusGroup.allCases { try await writes.moveRows([row], from: nil, to: .status(part), in: view) }
+    try await writes.changeType(of: tasks.priority, to: .select, statuses: statuses)
+    try await writes.changeType(of: tasks.priority, to: .status, statuses: statuses)
+    #expect(try await parts(tasks.priority).count == 5)
+    let known = try await writes.addProperty(PropertyDraft("Stage", .select, options: [OptionDraft("done"), OptionDraft("Now")]), to: tasks.id)
+    try await writes.changeType(of: known, to: .status, statuses: statuses)
+    #expect(try await parts(known) == ["done: done", "Now: todo", "In progress: active"], "an option of the name goes to its part")
+    try await writes.set(.words("DONE"), of: .property(tasks.notes), in: [row])
+    try await writes.changeType(of: tasks.notes, to: .status, makingOptions: true, statuses: statuses)
+    #expect(try await parts(tasks.notes) == ["DONE: done", "To do: todo", "In progress: active"])
+  }
+
   @Test func shouldMakeOnlyTheMostFrequentOfManyOptions() {
     let cells = (0..<300).flatMap { number in Array(repeating: CellValue.words("Value \(number)"), count: number < 250 ? 1 : 2) }
     let suggested = OptionSuggestions(for: cells, as: .select, .empty)
