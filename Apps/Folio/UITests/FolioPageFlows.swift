@@ -47,6 +47,29 @@ nonisolated final class FolioPageFlows: XCTestCase {
   }
 
   @MainActor
+  func testShouldTakeAQuickNote() throws {
+    try Flow(
+      id: "folio.pages.quick-note", title: "Quick Note opens an empty page without a question", app: FolioFlows.app, tags: ["pages"], launch: FolioFlows.workspace,
+      devices: [.phone], coverageExemptions: .folio,
+      steps: [
+        Step("Choose Quick Note", expected: "An empty page opens.") { context in
+          try context.waitForLaunch()
+          try context.openMenu(of: LibraryAccessibilityID.sidebarNew)
+          try context.chooseItem(LibraryAccessibilityID.newMenuQuickNote)
+          try context.type("Call the plumber", into: PageAccessibilityID.title)
+        } assertions: { context in
+          try context.requireValue(PageAccessibilityID.title, "Call the plumber", because: "the title is typed on the page itself")
+        },
+        Step("Go back", expected: "The note is at the top of the workspace.") { context in
+          try context.goBack()
+        } assertions: { context in
+          try context.waitUntil("the note among the pages") { context.row(withPrefix: FolioRow.outline, naming: "Call the plumber").exists }
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
   func testShouldFavoriteAndTagAPage() throws {
     let budget = Seeded.page("budget-notes")
     let someday = Seeded.tag("someday")

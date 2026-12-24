@@ -1279,6 +1279,16 @@
         }
       }
     },
+    "Quick Note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Note"
+          }
+        }
+      }
+    },
     "Recent": {
       "localizations": {
         "en": {
@@ -1915,6 +1925,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Workspace"
+          }
+        }
+      }
+    },
+    "Workspace Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workspace Settings"
           }
         }
       }

@@ -24,6 +24,8 @@ nonisolated final class FolioSettingsFlows: XCTestCase {
           try context.press(SettingsAccessibilityID.link("general"))
         } assertions: { context in
           try context.requireValue(SettingsAccessibilityID.generalName, "Willow House", because: "the workspace is called that")
+          try context.requirePresent(SettingsAccessibilityID.generalIcon, because: "the workspace has an icon beside its name")
+          try context.requirePresent(SettingsAccessibilityID.generalQuickNote, because: "Quick Note can start with a template")
           try context.requirePresent(SettingsAccessibilityID.generalWeekStart, because: "weeks can start on another day")
         },
         Step("Open Repeating Templates", expected: "The template that repeats is listed.") { context in

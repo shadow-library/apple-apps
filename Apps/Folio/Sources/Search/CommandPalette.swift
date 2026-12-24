@@ -272,7 +272,7 @@ private struct CommandPalette: View {
         if let focus { navigator.point(to: focus.block, on: focus.page) }
       }
     case .action(let action): run(action)
-    case .template(let template, let hasForm): use(template, hasForm: hasForm)
+    case .template(let template, let hasForm): actions.use(template, hasForm: hasForm)
     case .newPage(let title):
       let (workspace, navigator) = (services.workspace, navigator)
       window.perform { navigator.open(.page(try await PageWrites(workspace).createPage(PageDraft(title: title)).page)) }
@@ -282,18 +282,12 @@ private struct CommandPalette: View {
     }
   }
 
-  private func use(_ template: TemplateID, hasForm: Bool) {
-    guard !hasForm else {
-      navigator.sheet = .templatePicker(.newPage(.workspace), chosen: template)
-      return
-    }
-    let (workspace, navigator) = (services.workspace, navigator)
-    window.perform { navigator.open(.page(try await TemplateRunner(workspace, language: .device).create(template))) }
-  }
+  private var actions: PageActions { PageActions(services: services, window: window) }
 
   private func run(_ action: PaletteAction) {
     switch action {
     case .newPage: navigator.sheet = .newPage(.workspace)
+    case .quickNote: actions.quickNote()
     case .newFromTemplate: navigator.sheet = .templatePicker(.newPage(.workspace))
     case .search: navigator.open(.search)
     case .importFiles: navigator.sheet = .importFiles([])

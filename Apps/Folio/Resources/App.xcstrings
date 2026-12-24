@@ -481,6 +481,16 @@
         }
       }
     },
+    "Quick Note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Note"
+          }
+        }
+      }
+    },
     "Quote": {
       "localizations": {
         "en": {

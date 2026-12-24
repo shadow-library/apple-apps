@@ -3,10 +3,15 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// Shows and changes a page's icon; every choice is kept at once, as on the page itself.
-struct PageIconSheet: View {
-  let page: PageID
-  /// Nil in it is a page without an icon, or one that is gone.
+/// Shows and changes the icon of a page or of the workspace; every choice is kept at once, as on the page itself.
+struct IconSheet: View {
+  enum Owner: Hashable {
+    case page(PageID)
+    case workspace
+  }
+
+  let owner: Owner
+  /// Nil in it is an owner without an icon, or one that is gone.
   @State private var icon = ReadObserver<PageIcon?>()
   @State private var attempt = 0
   @State private var work = SheetWork()
@@ -28,8 +33,22 @@ struct PageIconSheet: View {
     )
     .shadowSheetStyle(.partial)
     .failureAlert(work)
-    .task(id: attempt) { await icon.run { [page] in services.workspace.observe([.page]) { try $0.page(page)?.icon } } }
+    .task(id: attempt) { await icon.run { observe() } }
   }
 
-  private func choose(_ chosen: PageIcon?) { work.add { try await PageWrites(services.workspace).setIcon(chosen, of: page) } }
+  private func observe() -> AsyncThrowingStream<PageIcon?, any Error> {
+    switch owner {
+    case .page(let page): services.workspace.observe([.page]) { try $0.page(page)?.icon }
+    case .workspace: services.workspace.observe([.settings]) { try $0.settings().icon }
+    }
+  }
+
+  private func choose(_ chosen: PageIcon?) {
+    work.add {
+      switch owner {
+      case .page(let page): try await PageWrites(services.workspace).setIcon(chosen, of: page)
+      case .workspace: try await WorkspaceSettings(services.workspace).setIcon(chosen)
+      }
+    }
+  }
 }

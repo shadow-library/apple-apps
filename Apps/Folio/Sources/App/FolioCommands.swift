@@ -31,6 +31,7 @@ extension FocusedValues {
 }
 
 struct FolioCommands: Commands {
+  let holder: FolioServicesHolder
   @FocusedValue(\.folioWindow) private var window
   @FocusedValue(\.folioEditor) private var editor
   @FocusedValue(\.folioPage) private var page
@@ -46,6 +47,13 @@ struct FolioCommands: Commands {
         Text("New Page", tableName: "App")
       }
       .keyboardShortcut("n")
+      .disabled(navigator == nil)
+      Button {
+        if let window, let services = holder.services { PageActions(services: services, window: window).quickNote() }
+      } label: {
+        Text("Quick Note", tableName: "App")
+      }
+      .keyboardShortcut("n", modifiers: [.command, .control])
       .disabled(navigator == nil)
       Button {
         navigator?.sheet = .templatePicker(.newPage(.workspace))
