@@ -186,9 +186,9 @@ struct ImportReview: View {
       Section {
         if asksForDates {
           Picker(selection: choice(\.dayOrder)) {
-            Text("Keep as Text", tableName: "Import").tag(ColumnTypeGuesser.DayOrder?.none)
-            Text("Month First", tableName: "Import").tag(ColumnTypeGuesser.DayOrder?.some(.monthFirst))
-            Text("Day First", tableName: "Import").tag(ColumnTypeGuesser.DayOrder?.some(.dayFirst))
+            Text("Keep as Text", tableName: "Import").tag(ColumnTypeGuesser.DayOrder?.none).accessibilityIdentifier(ImportAccessibilityID.dayOrderOption("text"))
+            Text("Month First", tableName: "Import").tag(ColumnTypeGuesser.DayOrder?.some(.monthFirst)).accessibilityIdentifier(ImportAccessibilityID.dayOrderOption("month-first"))
+            Text("Day First", tableName: "Import").tag(ColumnTypeGuesser.DayOrder?.some(.dayFirst)).accessibilityIdentifier(ImportAccessibilityID.dayOrderOption("day-first"))
           } label: {
             VStack(alignment: .leading, spacing: Spacing.space05) {
               Text("Dates such as 3/9/2026", tableName: "Import")

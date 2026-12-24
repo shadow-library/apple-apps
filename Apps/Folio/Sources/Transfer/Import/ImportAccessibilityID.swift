@@ -44,9 +44,13 @@ nonisolated enum ImportAccessibilityID {
   /// A line of the pages that are going to be imported, by its place among them.
   static func outline(_ line: Int) -> String { "folio.import.review.page.row.\(line)" }
 
-  static let fixed: [String] = [
-    chooseCancel, chooseFiles, chooseFolder, progress, readCancel, importStop, failed, failedAgain, failedOthers, failedCancel, reviewCancel, reviewImport, reviewSummary,
-    reviewOthers, reviewNothing, reviewNothingAdded, reviewSomeLeft, reviewFailure, place, placeDone, folder, folderTitle, dayOrder, headerRow, copyList, missing,
-    doneSummary, doneOpen, doneClose, undo, toastTakeBack, toastUndo,
-  ]
+  static let dayOrderKeys = ["text", "month-first", "day-first"]
+  static func dayOrderOption(_ order: String) -> String { "folio.import.review.day-order-option.row.\(order)" }
+
+  static let fixed: [String] =
+    [
+      chooseCancel, chooseFiles, chooseFolder, progress, readCancel, importStop, failed, failedAgain, failedOthers, failedCancel, reviewCancel, reviewImport, reviewSummary,
+      reviewOthers, reviewNothing, reviewNothingAdded, reviewSomeLeft, reviewFailure, place, placeDone, folder, folderTitle, dayOrder, headerRow, copyList, missing,
+      doneSummary, doneOpen, doneClose, undo, toastTakeBack, toastUndo,
+    ] + dayOrderKeys.map(dayOrderOption)
 }

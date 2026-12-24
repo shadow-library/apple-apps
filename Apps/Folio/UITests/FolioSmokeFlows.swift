@@ -113,7 +113,7 @@ enum FolioTour {
         try context.requirePresent(FolioRow.trashRestore(Seeded.page("old-ideas")), because: "a page in the trash can be restored")
       },
       Step("Open a tag", expected: "The pages with the tag are listed.") { context in
-        if context.isPhone { try context.open(.home) }
+        try context.showWorkspace()
         try context.press(FolioRow.tag(Seeded.tag("outdoors")))
       } assertions: { context in
         try context.requirePresent(FolioRow.taggedPage(Seeded.page("plant-list")), because: "Plant List is tagged Outdoors")

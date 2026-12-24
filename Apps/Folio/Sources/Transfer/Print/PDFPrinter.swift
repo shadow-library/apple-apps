@@ -29,6 +29,15 @@ enum PDFPrinter {
     #endif
   }
 
+  /// Under a UI test all is made ready but the panel, which a flow cannot leave again, stays closed, and the screen says how often it was asked for.
+  static var keepsPanelClosed: Bool {
+    #if DEBUG
+      FolioUITestMode.current != nil
+    #else
+      false
+    #endif
+  }
+
   /// False when the panel could not be shown. `failed` is called when the printer refuses later on.
   static func show(_ url: URL, title: String, isLandscape: Bool, from anchor: PrintAnchor, failed: @escaping @MainActor () -> Void) -> Bool {
     #if canImport(UIKit)
@@ -40,6 +49,7 @@ enum PDFPrinter {
       let controller = UIPrintInteractionController.shared
       controller.printInfo = info
       controller.printingItem = url
+      if keepsPanelClosed { return true }
       let ended: UIPrintInteractionController.CompletionHandler = { _, _, error in if error != nil { failed() } }
       if let view = anchor.view, view.traitCollection.userInterfaceIdiom == .pad {
         return controller.present(from: view.bounds, in: view, animated: true, completionHandler: ended)
@@ -52,6 +62,7 @@ enum PDFPrinter {
       operation.jobTitle = title
       operation.showsPrintPanel = true
       operation.showsProgressPanel = true
+      if keepsPanelClosed { return true }
       if let window = anchor.view?.window {
         operation.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
       } else {

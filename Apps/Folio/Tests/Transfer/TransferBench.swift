@@ -15,9 +15,10 @@ struct TransferBench {
     defaults = try LibraryBench.defaults()
   }
 
-  func workspace(_ name: String) throws -> FolioWorkspace {
-    let directory = root.url.appending(path: "Vaults/\(name)", directoryHint: .isDirectory)
-    return FolioWorkspace(try FolioStore.open(try FolioVaultOpener.vault(at: directory)))
+  func workspace(_ name: String, at now: Date? = nil) throws -> FolioWorkspace {
+    let vault = try FolioVaultOpener.vault(at: root.url.appending(path: "Vaults/\(name)", directoryHint: .isDirectory))
+    guard let now else { return FolioWorkspace(try FolioStore.open(vault)) }
+    return FolioWorkspace(try FolioStore.open(vault, wallClock: { now }), clock: { now })
   }
 
   func backups(of workspace: FolioWorkspace) -> AutomaticBackups { AutomaticBackups(workspace: workspace, defaults: defaults) }
