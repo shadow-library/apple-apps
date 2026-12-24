@@ -110,7 +110,7 @@ struct WorkspaceUpkeepTests {
     desk.advance(by: 2 * 86_400)
     let upkeep = WorkspaceUpkeep(desk.workspace, recurring: { _ in 0 }, trash: { _ in 0 })
     let outcomes = Self.outcomes(await upkeep.run())
-    #expect(outcomes == ["conflicts": .done(1), "recurring": .done(0), "trash": .done(0), "versions": .done(2), "attachments": .done(1)])
+    #expect(outcomes == ["conflicts": .done(1), "imports": .done(0), "recurring": .done(0), "trash": .done(0), "versions": .done(2), "attachments": .done(1)])
     #expect(try await desk.workspace.versions(of: page).count == 1)
   }
 
