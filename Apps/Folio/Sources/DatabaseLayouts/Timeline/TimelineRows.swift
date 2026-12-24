@@ -227,7 +227,9 @@ struct TimelineTrack: View {
       Color.clear.frame(width: geometry.width, height: height)
       ForEach(bars) { bar in
         if let row = data.rows[bar.row], let dated = data.dates[bar.row] {
-          TimelineBarView(row: row, dated: dated, group: group, color: data.colors[bar.row], data: data, geometry: geometry, model: model, state: state, snapshot: snapshot, speaks: showsTitles, height: height)
+          TimelineBarView(
+            row: row, dated: dated, group: group, color: data.colors[bar.row], data: data, geometry: geometry, model: model, state: state, snapshot: snapshot, speaks: showsTitles,
+            height: height)
         }
       }
     }

@@ -16,24 +16,15 @@ final class ItemFrames<ID: Hashable> {
   var ordered: [(id: ID, frame: CGRect)] { frames.map { ($0.key, $0.value) }.sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) } }
 }
 
-nonisolated enum FrameSearch {
-  /// The item a height falls on, and whether on its lower half. Above the first and below the last the nearest one answers.
-  static func item(at y: CGFloat, in frames: [(id: some Hashable, frame: CGRect)]) -> (index: Int, isLowerHalf: Bool)? {
-    guard !frames.isEmpty else { return nil }
-    var (low, high) = (0, frames.count - 1)
-    while low < high {
-      let middle = (low + high) / 2
-      if frames[middle].frame.maxY > y { high = middle } else { low = middle + 1 }
-    }
-    return (low, y > frames[low].frame.midY)
-  }
-}
-
 extension View {
   /// Reports where an item of a lazy list stands in the space its content names, for as long as it is loaded.
   func reportsFrame<ID: Hashable & Sendable>(of id: ID, to frames: ItemFrames<ID>, in space: String) -> some View {
-    onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { frames.set($0, for: id) }
-      .onDisappear { frames.remove(id) }
+    onGeometryChange(for: CGRect.self) {
+      $0.frame(in: .named(space))
+    } action: {
+      frames.set($0, for: id)
+    }
+    .onDisappear { frames.remove(id) }
   }
 
   /// Follows where a scroll view stands. `action` runs for each change.

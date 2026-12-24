@@ -90,7 +90,9 @@ struct GridColumnMenu: View {
   var body: some View {
     Group {
       if case .property(let property) = field.key {
-        item(LocalizedStringResource("Edit Property…", table: "DatabaseLayouts"), "slider.horizontal.3", DatabaseLayoutsAccessibilityID.tableColumnEdit) { state.editedProperty = property }
+        item(LocalizedStringResource("Edit Property…", table: "DatabaseLayouts"), "slider.horizontal.3", DatabaseLayoutsAccessibilityID.tableColumnEdit) {
+          state.editedProperty = property
+        }
         Divider()
       }
       sorting
@@ -100,8 +102,10 @@ struct GridColumnMenu: View {
       Divider()
       item(LocalizedStringResource("Insert Left", table: "DatabaseLayouts"), "arrow.left.to.line", DatabaseLayoutsAccessibilityID.tableColumnInsertLeft) { insert(.before) }
       item(LocalizedStringResource("Insert Right", table: "DatabaseLayouts"), "arrow.right.to.line", DatabaseLayoutsAccessibilityID.tableColumnInsertRight) { insert(.after) }
-      item(LocalizedStringResource("Move Left", table: "DatabaseLayouts"), "arrow.left", DatabaseLayoutsAccessibilityID.tableColumnMoveLeft) { move(-1) }.disabled(neighbor(-1) == nil)
-      item(LocalizedStringResource("Move Right", table: "DatabaseLayouts"), "arrow.right", DatabaseLayoutsAccessibilityID.tableColumnMoveRight) { move(1) }.disabled(neighbor(1) == nil)
+      item(LocalizedStringResource("Move Left", table: "DatabaseLayouts"), "arrow.left", DatabaseLayoutsAccessibilityID.tableColumnMoveLeft) { move(-1) }.disabled(
+        neighbor(-1) == nil)
+      item(LocalizedStringResource("Move Right", table: "DatabaseLayouts"), "arrow.right", DatabaseLayoutsAccessibilityID.tableColumnMoveRight) { move(1) }.disabled(
+        neighbor(1) == nil)
       widening
       ShadowMenuChoice(isSelected: model.view?.options.wrapsCells == true, identifier: DatabaseLayoutsAccessibilityID.tableColumnWrap) {
         actions.editOptions { $0.wrapsCells.toggle() }
@@ -133,15 +137,21 @@ struct GridColumnMenu: View {
     } title: {
       Text("Sort Descending", tableName: "DatabaseLayouts")
     }
-    if sort != nil { item(LocalizedStringResource("Remove Sort", table: "DatabaseLayouts"), "xmark", DatabaseLayoutsAccessibilityID.tableColumnSortRemove) { actions.removeSort(by: field.key) } }
+    if sort != nil {
+      item(LocalizedStringResource("Remove Sort", table: "DatabaseLayouts"), "xmark", DatabaseLayoutsAccessibilityID.tableColumnSortRemove) { actions.removeSort(by: field.key) }
+    }
   }
 
   @ViewBuilder
   private var grouping: some View {
     if model.snapshot?.grouping?.field == field.key {
-      item(LocalizedStringResource("Stop Grouping", table: "DatabaseLayouts"), "rectangle.stack.badge.minus", DatabaseLayoutsAccessibilityID.tableColumnUngroup) { actions.group(by: nil) }
+      item(LocalizedStringResource("Stop Grouping", table: "DatabaseLayouts"), "rectangle.stack.badge.minus", DatabaseLayoutsAccessibilityID.tableColumnUngroup) {
+        actions.group(by: nil)
+      }
     } else {
-      item(LocalizedStringResource("Group by This Property", table: "DatabaseLayouts"), "rectangle.stack", DatabaseLayoutsAccessibilityID.tableColumnGroup) { actions.group(by: field.key) }
+      item(LocalizedStringResource("Group by This Property", table: "DatabaseLayouts"), "rectangle.stack", DatabaseLayoutsAccessibilityID.tableColumnGroup) {
+        actions.group(by: field.key)
+      }
     }
   }
 
@@ -156,11 +166,16 @@ struct GridColumnMenu: View {
 
   private var widening: some View {
     Menu {
-      item(LocalizedStringResource("Wider", table: "DatabaseLayouts"), "arrow.left.and.right", DatabaseLayoutsAccessibilityID.tableColumnWider) { widen(by: Self.widthStep) }.disabled(field.width >= ViewDefaults.widths.upperBound)
-      item(LocalizedStringResource("Narrower", table: "DatabaseLayouts"), "arrow.right.and.line.vertical.and.arrow.left", DatabaseLayoutsAccessibilityID.tableColumnNarrower) { widen(by: -Self.widthStep) }
-        .disabled(field.width <= ViewDefaults.widths.lowerBound)
-      item(LocalizedStringResource("Reset Width", table: "DatabaseLayouts"), "arrow.uturn.backward", DatabaseLayoutsAccessibilityID.tableColumnResetWidth) { actions.setWidth(nil, of: field.key) }
-        .disabled(field.width == ViewDefaults.width(of: field.form))
+      item(LocalizedStringResource("Wider", table: "DatabaseLayouts"), "arrow.left.and.right", DatabaseLayoutsAccessibilityID.tableColumnWider) { widen(by: Self.widthStep) }
+        .disabled(field.width >= ViewDefaults.widths.upperBound)
+      item(LocalizedStringResource("Narrower", table: "DatabaseLayouts"), "arrow.right.and.line.vertical.and.arrow.left", DatabaseLayoutsAccessibilityID.tableColumnNarrower) {
+        widen(by: -Self.widthStep)
+      }
+      .disabled(field.width <= ViewDefaults.widths.lowerBound)
+      item(LocalizedStringResource("Reset Width", table: "DatabaseLayouts"), "arrow.uturn.backward", DatabaseLayoutsAccessibilityID.tableColumnResetWidth) {
+        actions.setWidth(nil, of: field.key)
+      }
+      .disabled(field.width == ViewDefaults.width(of: field.form))
     } label: {
       Label(title: { Text("Column Width", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "arrow.left.and.right") })
     }

@@ -42,7 +42,8 @@ private struct BoardView: View {
 
   var body: some View {
     let isNarrow = sizeClass == .compact || viewport.width < 480
-    let fit = BoardFit(board.columns, size: snapshot.view.options.cardSize, viewport: viewport.width, isNarrow: isNarrow, scale: scale, spacing: Spacing.space3, opened: state.opened)
+    let fit = BoardFit(
+      board.columns, size: snapshot.view.options.cardSize, viewport: viewport.width, isNarrow: isNarrow, scale: scale, spacing: Spacing.space3, opened: state.opened)
     scroller(fit)
       .modifier(BoardSnapping(isOn: isNarrow))
       .coordinateSpace(.named(BoardState.viewport))
@@ -71,7 +72,8 @@ private struct BoardView: View {
           .reportsFrame(of: column.key, to: state.frames, in: BoardState.space)
         }
         if !board.hidden.isEmpty {
-          BoardHiddenColumns(columns: board.hidden, model: model, snapshot: snapshot).frame(width: min(fit.width, 240), height: max(viewport.height - 2 * Spacing.space3, 0), alignment: .top)
+          BoardHiddenColumns(columns: board.hidden, model: model, snapshot: snapshot).frame(
+            width: min(fit.width, 240), height: max(viewport.height - 2 * Spacing.space3, 0), alignment: .top)
         }
       }
       .scrollTargetLayout()
@@ -87,7 +89,13 @@ private struct BoardView: View {
 
   private var map: CardMap { CardMap(board.columns.map { column in column.rows.map { RowPlace(row: $0.id, group: group(column.key)) } }) }
 
-  private var cursor: Binding<RowPlace?> { Binding { state.cursor } set: { state.cursor = $0 } }
+  private var cursor: Binding<RowPlace?> {
+    Binding {
+      state.cursor
+    } set: {
+      state.cursor = $0
+    }
+  }
 
   private func reveal(_ place: RowPlace) { if let key = place.group ?? board.columns.first?.key { state.reveal(place, in: key) } }
 

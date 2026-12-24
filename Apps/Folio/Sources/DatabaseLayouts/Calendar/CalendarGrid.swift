@@ -45,7 +45,8 @@ struct CalendarGrid: View {
     let isTouch = ShadowDensity.current == .touch
     let lane = (mode == .week ? 44 : isTouch ? 28 : 23) * min(scale, 1.8)
     let weeks = data.layout.weeks
-    let least = mode == .week ? CalendarGeometry.height(lanes: weeks.first?.laneCount ?? 0, head: head, lane: lane) + ShadowMetrics.tapTarget : head + 3 * lane + CalendarGeometry.margin
+    let least =
+      mode == .week ? CalendarGeometry.height(lanes: weeks.first?.laneCount ?? 0, head: head, lane: lane) + ShadowMetrics.tapTarget : head + 3 * lane + CalendarGeometry.margin
     let height = max((size.height / CGFloat(max(weeks.count, 1))).rounded(.down), least)
     return CalendarGeometry(width: size.width, weekHeight: height, head: head, lane: lane, weekCount: weeks.count)
   }
@@ -196,7 +197,13 @@ private struct CalendarDayCell: View {
     .accessibilityIdentifier(DatabaseLayoutsAccessibilityID.calendarDay(day))
   }
 
-  private var isOpened: Binding<Bool> { Binding { state.opened == day } set: { if !$0, state.opened == day { state.opened = nil } } }
+  private var isOpened: Binding<Bool> {
+    Binding {
+      state.opened == day
+    } set: {
+      if !$0, state.opened == day { state.opened = nil }
+    }
+  }
 
   private var background: Color {
     if state.target == day { return ShadowColor.accentSoft }
@@ -219,7 +226,8 @@ private struct CalendarDayCell: View {
     Button {
       LayoutActions(model).addRow(on: day, snapshot)
     } label: {
-      Label(title: { Text("New Row", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "plus") }).labelStyle(.iconOnly).frame(width: head, height: head).contentShape(Rectangle())
+      Label(title: { Text("New Row", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "plus") }).labelStyle(.iconOnly).frame(width: head, height: head).contentShape(
+        Rectangle())
     }
     .buttonStyle(.plain)
     .foregroundStyle(ShadowColor.textSecondary)
@@ -269,7 +277,9 @@ struct CalendarBarView: View {
     .padding(.vertical, 1)
     .accessibilityElement(children: isEditing ? .contain : .ignore)
     .accessibilityLabel(Text(verbatim: LayoutWords.title(of: row)))
-    .accessibilityValue(Text(verbatim: [dated.map(RowDays.text), RowSpeech.text(row, snapshot.cardFields(of: row), text)].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: ", ")))
+    .accessibilityValue(
+      Text(verbatim: [dated.map(RowDays.text), RowSpeech.text(row, snapshot.cardFields(of: row), text)].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: ", "))
+    )
     .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     .accessibilityAction { model.open(row.id) }
     .modifier(RowDateActions(row: row.id, dated: dated, model: model, snapshot: snapshot))
@@ -289,7 +299,9 @@ struct CalendarBarView: View {
         LayoutRowTitle(row: row, style: .footnote)
       }
       if isTall {
-        let line = ([time] + snapshot.cardFields(of: row).filter { $0.key != snapshot.dateField }.map { text.string(for: row[$0.key], in: $0) }).compactMap(\.self).filter { !$0.isEmpty }
+        let line = ([time] + snapshot.cardFields(of: row).filter { $0.key != snapshot.dateField }.map { text.string(for: row[$0.key], in: $0) }).compactMap(\.self).filter {
+          !$0.isEmpty
+        }
         if !line.isEmpty { Text(verbatim: line.joined(separator: " · ")).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary).lineLimit(1) }
       }
     }

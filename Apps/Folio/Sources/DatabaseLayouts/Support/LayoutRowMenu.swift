@@ -98,32 +98,6 @@ struct LayoutRowMenu: View {
   }
 }
 
-/// The rows a row stands among, which is where Move Up and Move Down move it.
-nonisolated struct RowSiblings {
-  let rows: [PageID]
-
-  init(rows: [PageID]) {
-    self.rows = rows
-  }
-
-  init(_ snapshot: DatabaseSnapshot, group: RowGroup.Key?) {
-    rows = (group.flatMap { key in snapshot.groups.first { $0.key == key }?.rows } ?? snapshot.rows).map(\.id)
-  }
-
-  /// Before the row above the first of the moved ones; nil at the top.
-  func up(_ moved: [PageID]) -> ListSpot<PageID>? {
-    let moved = Set(moved)
-    guard let first = rows.firstIndex(where: moved.contains), first > 0 else { return nil }
-    return .before(rows[first - 1])
-  }
-
-  func down(_ moved: [PageID]) -> ListSpot<PageID>? {
-    let moved = Set(moved)
-    guard let last = rows.lastIndex(where: moved.contains), last < rows.count - 1 else { return nil }
-    return .after(rows[last + 1])
-  }
-}
-
 /// Moves rows in time without a drag: by a day or a week, longer or shorter, or off the calendar.
 struct LayoutDateMenu: View {
   let rows: [PageID]
@@ -159,18 +133,7 @@ struct LayoutDateMenu: View {
   }
 }
 
-/// One step a row can take in time.
-nonisolated enum DateNudge: String, CaseIterable {
-  case dayEarlier = "day-earlier"
-  case dayLater = "day-later"
-  case weekEarlier = "week-earlier"
-  case weekLater = "week-later"
-  case startEarlier = "start-earlier"
-  case startLater = "start-later"
-  case endEarlier = "end-earlier"
-  case endLater = "end-later"
-  case removeDate = "remove"
-
+extension DateNudge {
   var title: LocalizedStringResource {
     switch self {
     case .dayEarlier: LocalizedStringResource("Move a Day Earlier", table: "DatabaseLayouts")
@@ -185,32 +148,6 @@ nonisolated enum DateNudge: String, CaseIterable {
     }
   }
 
-  /// The days a row has after the step; nil when it takes the row's date away. A row never gets shorter than a day.
-  func days(of row: DatedRow) -> ClosedRange<CivilDate>? {
-    switch self {
-    case .dayEarlier: row.first.adding(days: -1)...row.last.adding(days: -1)
-    case .dayLater: row.first.adding(days: 1)...row.last.adding(days: 1)
-    case .weekEarlier: row.first.adding(days: -7)...row.last.adding(days: -7)
-    case .weekLater: row.first.adding(days: 7)...row.last.adding(days: 7)
-    case .startEarlier: row.first.adding(days: -1)...row.last
-    case .startLater: min(row.first.adding(days: 1), row.last)...row.last
-    case .endEarlier: row.first...max(row.last.adding(days: -1), row.first)
-    case .endLater: row.first...row.last.adding(days: 1)
-    case .removeDate: nil
-    }
-  }
-
-  func changes(_ row: DatedRow) -> Bool { days(of: row) != row.first...row.last }
-
-  /// Whether the row keeps its length, which a move leaves to the dates it has.
-  private var isMove: Bool {
-    switch self {
-    case .dayEarlier, .dayLater, .weekEarlier, .weekLater: true
-    default: false
-    }
-  }
-
-  @MainActor
   func apply(to rows: [DatedRow], _ model: DatabaseModel, _ snapshot: DatabaseSnapshot) {
     let actions = LayoutActions(model)
     guard self != .removeDate else { return actions.removeDates(of: rows.map(\.id), snapshot) }

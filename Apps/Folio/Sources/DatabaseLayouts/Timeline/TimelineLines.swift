@@ -107,7 +107,9 @@ nonisolated enum TimelineInsertion {
     let index = min(max(Int((y - head) / line), 0), lines.count - 1)
     guard case .item(let id) = lines[index].id else { return nil }
     let top = head + CGFloat(index) * line
-    guard let insertion = GridInsertion(on: GridLine(id: id, row: lines[index].row, group: lines[index].group), isLowerHalf: y > top + line / 2, arranges: arranges) else { return nil }
+    guard let insertion = GridInsertion(on: GridLine(id: id, row: lines[index].row, group: lines[index].group), isLowerHalf: y > top + line / 2, arranges: arranges) else {
+      return nil
+    }
     return (insertion, insertion.line == nil ? nil : insertion.isBelow ? top + line : top)
   }
 }

@@ -44,7 +44,11 @@ final class GalleryState {
   private(set) var insertion: GalleryInsertion?
 
   func reveal(_ place: RowPlace) {
-    if let frame = frames[place] { scroll.reveal(CGRect(x: 0, y: frame.minY - Spacing.space3, width: 1, height: frame.height + 2 * Spacing.space3)) } else { scroll.position.scrollTo(id: place, anchor: .center) }
+    if let frame = frames[place] {
+      scroll.reveal(CGRect(x: 0, y: frame.minY - Spacing.space3, width: 1, height: frame.height + 2 * Spacing.space3))
+    } else {
+      scroll.position.scrollTo(id: place, anchor: .center)
+    }
   }
 
   func drag(at point: CGPoint, _ model: DatabaseModel, _ snapshot: DatabaseSnapshot) -> Bool {
@@ -63,7 +67,9 @@ final class GalleryState {
     if let heading = headings.frames.first(where: { $0.value.contains(point) })?.key {
       return heading == source || !actions.canChangeGroup(snapshot) ? nil : GalleryInsertion(group: heading)
     }
-    guard let insertion = GalleryInsertion(at: point, in: frames.frames, arranges: actions.canArrange, isReversed: scroll.axis.isReversed, spacing: Spacing.space3) else { return nil }
+    guard let insertion = GalleryInsertion(at: point, in: frames.frames, arranges: actions.canArrange, isReversed: scroll.axis.isReversed, spacing: Spacing.space3) else {
+      return nil
+    }
     if insertion.group == source || snapshot.groups.isEmpty { return actions.canArrange ? insertion : nil }
     return actions.canChangeGroup(snapshot) ? insertion : nil
   }
@@ -78,40 +84,6 @@ final class GalleryState {
     LayoutActions(model).drop(rows, from: source, to: insertion.group, at: insertion.spot)
     return true
   }
-}
-
-/// Where cards that are being dragged over a gallery would go.
-nonisolated struct GalleryInsertion: Equatable {
-  let group: RowGroup.Key?
-  var spot: ListSpot<PageID>?
-  /// The line beside a card that marks the spot, in the space of the content.
-  var line: CGRect?
-
-  init(group: RowGroup.Key?) {
-    self.group = group
-  }
-
-  /// Beside the nearest card: before it on its leading half and after it on the other. Nil where there are no cards.
-  init?(at point: CGPoint, in frames: [RowPlace: CGRect], arranges: Bool, isReversed: Bool, spacing: CGFloat) {
-    guard let (place, frame) = frames.min(by: { Self.distance($0.value, point) < Self.distance($1.value, point) }) else { return nil }
-    group = place.group
-    guard arranges else { return }
-    let isRight = point.x > frame.midX
-    spot = isRight != isReversed ? .after(place.row) : .before(place.row)
-    line = CGRect(x: (isRight ? frame.maxX + spacing / 2 : frame.minX - spacing / 2) - 1, y: frame.minY, width: 2, height: frame.height)
-  }
-
-  /// Lines count more than columns, so that a point beside the last card of a line still means that line.
-  private static func distance(_ frame: CGRect, _ point: CGPoint) -> CGFloat {
-    let across = max(frame.minX - point.x, point.x - frame.maxX, 0)
-    let down = max(frame.minY - point.y, point.y - frame.maxY, 0)
-    return across + down * 8
-  }
-}
-
-/// How many cards of a size stand on a line, as an adaptive grid counts them.
-nonisolated enum GalleryLines {
-  static func count(width: CGFloat, least: CGFloat, spacing: CGFloat) -> Int { max(Int((width + spacing) / (least + spacing)), 1) }
 }
 
 private struct GalleryView: View {
@@ -137,7 +109,16 @@ private struct GalleryView: View {
       .overlay { if let line = state.insertion?.line { DropLine(frame: line) } }
     }
     .driven(by: state.scroll, direction)
-    .modifier(CardKeyboard(model: model, snapshot: snapshot, map: map, axis: .horizontal, cursor: Binding { state.cursor } set: { state.cursor = $0 }) { state.reveal($0) })
+    .modifier(
+      CardKeyboard(
+        model: model, snapshot: snapshot, map: map, axis: .horizontal,
+        cursor: Binding {
+          state.cursor
+        } set: {
+          state.cursor = $0
+        }
+      ) { state.reveal($0) }
+    )
     .onDrop(
       of: [.folioRows],
       delegate: LayoutDrop(
@@ -167,7 +148,9 @@ private struct GalleryView: View {
       LayoutGroupHeading(
         group: group, isFolded: isFolded, model: model, folds: state.folds, snapshot: snapshot, identifier: DatabaseLayoutsAccessibilityID.galleryGroup(group.key)
       )
-      .background(state.insertion.map { $0.group == group.key && $0.spot == nil } == true ? ShadowColor.accentSoft : .clear, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+      .background(
+        state.insertion.map { $0.group == group.key && $0.spot == nil } == true ? ShadowColor.accentSoft : .clear, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+      )
       .reportsFrame(of: group.key, to: state.headings, in: GalleryState.space)
     }
   }

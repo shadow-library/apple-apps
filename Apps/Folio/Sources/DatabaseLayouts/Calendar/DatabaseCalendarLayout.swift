@@ -32,7 +32,13 @@ struct DatabaseCalendarLayout: View {
         }
       }
       .onChange(of: isCompact) { state.showsUndated = false }
-      .sheet(isPresented: Binding { state.showsUndated && isCompact } set: { if isCompact { state.showsUndated = $0 } }) {
+      .sheet(
+        isPresented: Binding {
+          state.showsUndated && isCompact
+        } set: {
+          if isCompact { state.showsUndated = $0 }
+        }
+      ) {
         UndatedDrawer(model: model, state: state, snapshot: snapshot, data: data)
           .shadowSheetHeader(
             Text("No Date", tableName: "DatabaseLayouts"), contentInsets: .none,
@@ -67,7 +73,13 @@ private struct CalendarBar: View {
         options
       } else {
         undated
-        Picker(selection: Binding { mode } set: { choose($0) }) {
+        Picker(
+          selection: Binding {
+            mode
+          } set: {
+            choose($0)
+          }
+        ) {
           Text("Month", tableName: "DatabaseLayouts").tag(CalendarMode.month)
           Text("Week", tableName: "DatabaseLayouts").tag(CalendarMode.week)
         } label: {
