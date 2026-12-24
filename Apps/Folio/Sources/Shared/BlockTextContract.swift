@@ -49,6 +49,8 @@ nonisolated enum BlockTextEvent {
   /// After each change, never while an input method is still composing.
   case changed(RichText, selection: Range<Int>)
   case selected(Range<Int>)
+  /// An input method starts and ends composing. The page takes up nothing from elsewhere meanwhile.
+  case composing(Bool)
   case focused
   case blurred
   case returned(Range<Int>)
