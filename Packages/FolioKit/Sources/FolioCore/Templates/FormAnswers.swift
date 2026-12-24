@@ -80,6 +80,9 @@ public enum TemplateForm {
   /// The answers a form starts with: every default, with its variables filled in.
   public static func defaults(of form: [FormField], in context: TemplateContext) -> FormAnswers { resolve(form, FormAnswers(), in: context).answers }
 
+  /// Every answer as it stands while a form is being filled in: what was given, and for the rest the defaults, which can use the answers before them.
+  public static func completed(_ answers: FormAnswers, for form: [FormField], in context: TemplateContext) -> FormAnswers { resolve(form, answers, in: context).answers }
+
   /// What keeps a page from being made with these answers.
   public static func problems(with answers: FormAnswers, for form: [FormField], in context: TemplateContext) -> [FormProblem] { resolve(form, answers, in: context).problems }
 
