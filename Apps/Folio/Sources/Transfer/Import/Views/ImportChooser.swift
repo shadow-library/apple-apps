@@ -68,7 +68,7 @@ struct ImportChooser: View {
         VStack(spacing: Spacing.space3) { buttons }
       }
       .disabled(isReceiving)
-      if isReceiving { ProgressView().controlSize(.small).accessibilityLabel(Text("Opening the files…", tableName: "Import")) }
+      if isReceiving { ProgressView().controlSize(.small).accessibilityLabel(Text("Opening the files", tableName: "Import")) }
     }
     .frame(maxWidth: .infinity)
     .padding(.vertical, Spacing.space4)

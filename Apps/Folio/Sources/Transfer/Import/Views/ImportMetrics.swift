@@ -10,6 +10,5 @@ nonisolated enum ImportMetrics {
     #endif
   }
 
-  static let progressWidth: CGFloat = 320
   static let picker = CGSize(width: 340, height: 380)
 }

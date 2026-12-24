@@ -203,7 +203,6 @@ final class RestoreModel {
   /// False when it could not be done, which ends the restore.
   private func keepWhatThereIs() async throws -> Bool {
     step = TransferStep(title: LocalizedStringResource("Making a backup of your workspace first", table: "Transfer"))
-    await UnsavedWork.shared.flushAll(within: .seconds(10))
     do {
       try await backups.make(.restore)
       return true

@@ -22,6 +22,7 @@ nonisolated enum ImportAccessibilityID {
   static let reviewNothingAdded = "folio.import.review.nothing-added"
   static let reviewSomeLeft = "folio.import.review.some-left"
   static let reviewFailure = "folio.import.review.failure"
+  static let reviewWithoutBackup = "folio.import.review.without-backup"
   static let place = "folio.import.review.place"
   static let placeDone = "folio.import.review.place-done"
   static let folder = "folio.import.review.folder"
@@ -46,7 +47,8 @@ nonisolated enum ImportAccessibilityID {
 
   static let fixed: [String] = [
     chooseCancel, chooseFiles, chooseFolder, progress, readCancel, importStop, failed, failedAgain, failedOthers, failedCancel, reviewCancel, reviewImport, reviewSummary,
-    reviewOthers, reviewNothing, reviewNothingAdded, reviewSomeLeft, reviewFailure, place, placeDone, folder, folderTitle, dayOrder, headerRow, copyList, missing,
+    reviewOthers, reviewNothing, reviewNothingAdded, reviewSomeLeft, reviewFailure, reviewWithoutBackup, place, placeDone, folder, folderTitle, dayOrder, headerRow, copyList,
+    missing,
     doneSummary, doneOpen, doneClose, undo, toastTakeBack, toastUndo,
   ]
 }
