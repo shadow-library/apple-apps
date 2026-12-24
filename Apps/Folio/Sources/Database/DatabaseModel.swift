@@ -2,6 +2,7 @@ import FolioCore
 import Foundation
 import Observation
 import ShadowAppShell
+import ShadowDesignSystem
 
 /// One database in one window: the view on screen with its rows, what is selected and edited in it, and everything the owner can do to it. The layouts, the toolbar
 /// and the editors all work on this.
@@ -29,11 +30,25 @@ final class DatabaseModel {
   private(set) var isLoading = true
   private(set) var isGone = false
   private(set) var failure: PresentedError?
+  /// The owner's, or the device's while the workspace names none; an ISO weekday.
+  private(set) var firstWeekday = DeviceWeek.start
 
   var query: Query
   var selection: Set<PageID> = []
   var editing: CellPlace?
+  /// How many rows a database in the text of a page shows until more are asked for. Nil shows all.
+  var rowLimit: Int?
+  /// Rows this window added that have not been loaded yet, so that one can be edited from the moment it shows.
+  private(set) var awaited: Set<PageID> = []
+  /// Two overlap for a moment when what is loaded changes.
+  private var observers = 0
+  var isObserving: Bool { observers > 0 }
   private var attempt = 0
+
+  /// Formulas left with a mistake in them, to go on with when their editor opens again.
+  @ObservationIgnored var unfinishedFormulas: [PropertyID: String] = [:]
+
+  static let inlineRows = 10
 
   init(database: PageID, style: DatabaseStyle, services: FolioServices, window: FolioWindowModel) {
     self.database = database
@@ -41,8 +56,12 @@ final class DatabaseModel {
     self.services = services
     self.window = window
     changes = RowChanges(workspace: services.workspace, window: window)
-    let view: ViewID? = if case .inline(let view) = style { view } else { nil }
-    query = Query(view: view, day: services.day.today)
+    switch style {
+    case .inline(let view):
+      query = Query(view: view, day: services.day.today)
+      rowLimit = Self.inlineRows
+    case .page: query = Query(view: ViewMemory(services.defaults).view(of: database), day: services.day.today)
+    }
   }
 
   struct Loading: Hashable {
@@ -56,16 +75,20 @@ final class DatabaseModel {
   func observe() async {
     let (database, query, workspace) = (database, query, services.workspace)
     isLoading = true
+    observers += 1
     failure = nil
+    defer { observers -= 1 }
     do {
       for try await loaded in workspace.observe(DatabaseContext.kinds.union([.settings]), { reads in try Self.load(database, query, workspace.moment(), reads) }) {
         isLoading = false
-        isGone = loaded == nil
-        guard loaded != snapshot else { continue }
-        snapshot = loaded
-        let rows = Set(loaded?.rows.map(\.id) ?? [])
+        isGone = loaded.snapshot == nil
+        if firstWeekday != loaded.firstWeekday { firstWeekday = loaded.firstWeekday }
+        guard loaded.snapshot != snapshot else { continue }
+        snapshot = loaded.snapshot
+        let rows = Set(loaded.snapshot?.rows.map(\.id) ?? [])
         if !selection.isSubset(of: rows) { selection.formIntersection(rows) }
-        if let editing, !rows.contains(editing.row) { self.editing = nil }
+        awaited.subtract(rows)
+        if let editing, !rows.contains(editing.row), !awaited.contains(editing.row) { self.editing = nil }
       }
     } catch is CancellationError {
       return
@@ -77,8 +100,18 @@ final class DatabaseModel {
 
   func tryAgain() { attempt += 1 }
 
-  nonisolated private static func load(_ database: PageID, _ query: Query, _ moment: EditMoment, _ reads: IndexReads) throws -> DatabaseSnapshot? {
-    let context = DatabaseContext(moment, firstWeekday: try reads.settings().weekStart ?? DeviceWeek.start, formulas: FormulaEngine.compile)
+  nonisolated private struct Loaded: Equatable {
+    let snapshot: DatabaseSnapshot?
+    let firstWeekday: Int
+  }
+
+  nonisolated private static func load(_ database: PageID, _ query: Query, _ moment: EditMoment, _ reads: IndexReads) throws -> Loaded {
+    let firstWeekday = try reads.settings().weekStart ?? DeviceWeek.start
+    let context = DatabaseContext(moment, firstWeekday: firstWeekday, formulas: FormulaEngine.compile)
+    return Loaded(snapshot: try snapshot(of: database, query, context, reads), firstWeekday: firstWeekday)
+  }
+
+  nonisolated private static func snapshot(of database: PageID, _ query: Query, _ context: DatabaseContext, _ reads: IndexReads) throws -> DatabaseSnapshot? {
     let views = try reads.views(of: database)
     guard let filter = query.quickFilter, var view = views.first(where: { $0.id == query.view }) ?? views.first else {
       return try DatabaseSnapshot.load(database, view: query.view, search: query.search, context: context, in: reads)
@@ -99,13 +132,26 @@ final class DatabaseModel {
 
   func open(_ row: PageID) { window.navigator.push(.page(row)) }
 
-  /// Adds a row where the owner asked for it and lets its title be typed at once.
+  /// Adds a row where the owner asked for it, from the database's default template when it has one, and lets its title be typed at once.
   func addRow(in group: RowGroup.Key? = nil, at spot: ListSpot<PageID> = .last, cells: [PropertyID: CellValue] = [:]) {
-    let view = view?.id
     window.perform(DatabaseErrors.headline) { [self] in
-      let row = try await changes.writes.addRow(to: database, in: view, group: group, at: spot, cells: cells)
-      editing = CellPlace(row: row, field: .title, group: group)
+      let templates = try await services.workspace.read { [database] in try RowTemplates.load(for: database, in: $0) }
+      let template = templates.templates.first { $0.id == templates.defaultTemplate && $0.variant != nil }
+      try await makeRow(from: template, asksFirst: false, NewRowPlace(group: group, spot: spot, cells: cells))
     }
+  }
+
+  func startEditing(added row: PageID, in group: RowGroup.Key?) {
+    awaited.insert(row)
+    if let rowLimit, let count = snapshot?.rows.count, count >= rowLimit { self.rowLimit = count + 1 }
+    editing = CellPlace(row: row, field: .title, group: group)
+  }
+
+  /// Whether a row that was just added has shown up; one that has not is no longer waited for.
+  func stopAwaiting(_ row: PageID) -> Bool {
+    guard awaited.remove(row) != nil else { return true }
+    if editing?.row == row { editing = nil }
+    return false
   }
 
   func set(_ value: CellValue?, of field: FieldKey, in rows: [PageID]) {
@@ -142,15 +188,25 @@ final class DatabaseModel {
 
   func duplicate(_ rows: [PageID]) {
     let workspace = services.workspace
-    window.perform(DatabaseErrors.headline) {
+    window.perform(DatabaseErrors.headline) { [changes] in
       let suffix = String(localized: " copy", table: "Database")
-      for row in rows { try await PageWrites(workspace).duplicate(row, suffix: suffix) }
+      var copies = [PageID]()
+      defer { changes.register(RowPatch(added: copies, at: workspace.moment().millis), named: LocalizedStringResource("Duplicate", table: "Database")) }
+      for row in rows { copies.append(try await PageWrites(workspace).duplicate(row, suffix: suffix)) }
     }
   }
 
   func trash(_ rows: [PageID]) {
     selection.subtract(rows)
-    changes.apply(LocalizedStringResource("Move to Trash", table: "Database")) { writes in try await writes.trashRows(rows) }
+    window.perform(DatabaseErrors.headline) { [changes, window] in
+      let patch = try await changes.writes.trashRows(rows)
+      guard !patch.isEmpty else { return }
+      changes.register(patch, named: LocalizedStringResource("Move to Trash", table: "Database"))
+      let undo = ShadowToastButton(LocalizedStringResource("Undo", table: "Database"), identifier: DatabaseAccessibilityID.undo) {
+        window.perform(DatabaseErrors.headline) { try await changes.writes.undo(patch) }
+      }
+      window.say(LocalizedStringResource("\(patch.rows.count) rows moved to Trash", table: "Database"), systemImage: "trash", action: undo)
+    }
   }
 
   /// Runs a change to how the database is set up. Undo does not cover it; a delete offers to take itself back.
@@ -159,6 +215,7 @@ final class DatabaseModel {
   }
 
   func show(_ view: ViewID) {
+    if style == .page { ViewMemory(services.defaults).remember(view, of: database) }
     guard view != self.view?.id else { return }
     query.view = view
     selection = []
@@ -173,7 +230,7 @@ nonisolated enum DeviceWeek {
 
 extension ValueText {
   /// Values in the owner's language, for screens and VoiceOver.
-  init(shown lookup: DatabaseLookup) {
+  nonisolated init(shown lookup: DatabaseLookup) {
     self.init(
       lookup, locale: .autoupdatingCurrent, yes: String(localized: "Yes", table: "Database"), no: String(localized: "No", table: "Database"),
       untitled: String(localized: "Untitled", table: "Database"))
