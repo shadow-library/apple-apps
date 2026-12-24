@@ -12,6 +12,8 @@ final class WorkspaceLibrary {
   private(set) var tags: TagList?
   private(set) var settings: SettingsRecord?
   private(set) var conflictCount = 0
+  /// Pages this device brought back, until the owner has seen them.
+  private(set) var recovered: [RecoveredPage] = []
   private(set) var failure: PresentedError?
   /// Pages whose subpages the sidebar shows, on this device.
   private(set) var openPages: Set<PageID>
@@ -19,6 +21,9 @@ final class WorkspaceLibrary {
   private(set) var revision = 0
   /// Pages the tree does not hold, such as rows, that a menu has asked for.
   private var others: [PageID: PageSummary] = [:]
+
+  /// What the list of conflicts holds.
+  var waitingCount: Int { conflictCount + recovered.count }
 
   @ObservationIgnored private let workspace: FolioWorkspace
   @ObservationIgnored private let defaults: UserDefaults
@@ -50,6 +55,11 @@ final class WorkspaceLibrary {
       try ConflictList.count(in: $0)
     } take: {
       $0.conflictCount = $1
+    }
+    follow {
+      RecoveredPages($0).observe()
+    } take: {
+      $0.recovered = $1
     }
     follow([.settings]) {
       try $0.settings()
@@ -108,10 +118,16 @@ final class WorkspaceLibrary {
   private func follow<Value: Sendable & Equatable>(
     _ kinds: Set<FolioKind>, read: @escaping @Sendable (IndexReads) throws -> Value, take: @escaping @MainActor (WorkspaceLibrary, Value) -> Void
   ) {
+    follow({ $0.observe(kinds, read) }, take: take)
+  }
+
+  private func follow<Value: Sendable & Equatable>(
+    _ values: @escaping @MainActor (FolioWorkspace) -> AsyncThrowingStream<Value, any Error>, take: @escaping @MainActor (WorkspaceLibrary, Value) -> Void
+  ) {
     following.append(
       Task { [weak self, workspace] in
         do {
-          for try await value in workspace.observe(kinds, read) {
+          for try await value in values(workspace) {
             guard let self else { return }
             take(self, value)
           }
