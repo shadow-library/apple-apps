@@ -54,6 +54,26 @@ struct ImportRunTests {
     }
   }
 
+  @Test("should keep a page the owner put among the new ones when they are taken back")
+  func shouldKeepWhatIsNotItsOwn() async throws {
+    let bench = try ImportBench()
+    let writes = PageWrites(bench.workspace)
+    let (mine, notes) = (try await writes.createPage(PageDraft(title: "Mine")).page, try await writes.createPage(PageDraft(title: "Notes")).page)
+    let draft = try await bench.draft(try await bench.pages(), try bench.write("# Loose\n", as: "Loose.md"))
+    let result = try await bench.run(draft, folder: "Together").start { _ in }
+    let folder = try #require(result.roots.first)
+    let inside = try await bench.workspace.read { try $0.pages(in: .page(folder)) }
+    let saved = try #require(inside.first { $0.title == "Saved" }).id
+    _ = try await writes.move([mine], to: .page(folder), at: .last)
+    _ = try await writes.move([notes], to: .page(saved), at: .last)
+    #expect(await !ImportRun.takeBack(result, from: bench.workspace), "the review has to say that some of it is left")
+    #expect(try await bench.titles() == ["Together"])
+    #expect(try await bench.titles(in: .page(folder)) == ["Saved", "Mine"])
+    #expect(try await bench.titles(in: .page(saved)) == ["Under it", "Notes"])
+    #expect(try await bench.trashed() == 0)
+    #expect(try await bench.templates() == 0)
+  }
+
   @Test("should add nothing when it is stopped")
   func shouldStop() async throws {
     let bench = try ImportBench()
@@ -76,12 +96,37 @@ struct ImportRunTests {
     let draft = try await bench.draft(try await bench.pages(), try bench.write("# Loose\n", as: "Loose.md"))
     let undo = ImportUndo(workspace: bench.workspace, result: try await bench.run(draft).start { _ in })
     #expect(try await bench.titles() == ["Mine", "Loose", "Saved"])
-    try await undo.undo()
+    let taken = try await undo.undo()
     #expect(try await bench.titles() == ["Mine"])
     #expect(try await bench.trashed() == 2)
     #expect(try await bench.templates() == 0)
-    try await undo.redo()
+    try await undo.redo(taken)
     #expect(try await bench.titles() == ["Mine", "Loose", "Saved"])
+    #expect(try await bench.templates() == 1)
+  }
+
+  @Test("should undo what is still there, and bring back only what that took away")
+  func shouldUndoAfterTheOwnerWentOn() async throws {
+    let bench = try ImportBench()
+    let writes = PageWrites(bench.workspace)
+    let draft = try await bench.draft(try await bench.pages(), try bench.write("# Loose\n", as: "Loose.md"))
+    let result = try await bench.run(draft).start { _ in }
+    let (loose, saved) = (try #require(result.roots.first), try #require(result.roots.last))
+    let undo = ImportUndo(workspace: bench.workspace, result: result)
+    try await writes.trash([loose])
+    let taken = try await undo.undo()
+    #expect(taken.pages == [saved])
+    #expect(try await bench.titles().isEmpty)
+    #expect(try await bench.templates() == 0)
+    try await undo.redo(taken)
+    #expect(try await bench.titles() == ["Saved"], "what the owner put in the trash stays there")
+
+    try await writes.trash([saved])
+    try await writes.deleteForever([loose, saved])
+    let rest = try await undo.undo()
+    #expect(rest.pages.isEmpty && !rest.isEmpty)
+    #expect(try await bench.templates() == 0)
+    try await undo.redo(rest)
     #expect(try await bench.templates() == 1)
   }
 
