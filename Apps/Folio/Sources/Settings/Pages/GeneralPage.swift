@@ -21,6 +21,10 @@ struct GeneralPage: View {
         Section { ShadowLoading(Text("Reading your settings", tableName: "Settings"), extent: .section) }
       }
       AppearanceSection()
+      #if os(macOS)
+        // The list of pages that iPhone and iPad begin with is the window's tabs here, and this is too little for one.
+        Section { SettingsPageLink(page: .schedule) }
+      #endif
     }
     .settingsForm()
     .scrollDismissesKeyboard(.interactively)

@@ -34,7 +34,7 @@ extension SettingsTabs.Tab {
           .syncSettingsSection { if let services { MissingFilesSection(services: services) } }
           .settingsPane()
         } label: {
-          Label(title: { Text("Sync", tableName: "Settings") }, icon: { Image(systemName: SettingsPage.sync.systemImage) })
+          Label(title: { Text(SettingsPage.sync.title) }, icon: { Image(systemName: SettingsPage.sync.systemImage) })
         }
         .accessibilityIdentifier(SettingsAccessibilityID.tab(SettingsTabs.Tab.sync.id))
         tab(.data, .data) { SettingsPageView(page: .data) }

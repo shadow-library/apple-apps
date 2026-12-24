@@ -3,6 +3,7 @@ import Foundation
 import ShadowAppShell
 import ShadowCore
 import ShadowStore
+import ShadowSync
 import ShadowSyncRuntime
 import ShadowTestSupport
 import Testing

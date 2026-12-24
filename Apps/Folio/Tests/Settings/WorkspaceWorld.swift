@@ -6,6 +6,7 @@ import ShadowStore
 import ShadowSync
 import ShadowSyncRuntime
 import ShadowTestSupport
+import SwiftUI
 import Testing
 
 @testable import Folio
@@ -81,12 +82,15 @@ final class WorkspaceWorld {
     await sync.launch(SyncedVault(primary: workspace.store, schemaFloor: FolioSchema.syncFloor), trustedClock: vault.trustedClock)
   }
 
-  func attach() async throws {
+  /// Connects the storage. Without its key, which the keychain has not brought yet, a second device can only wait.
+  func attach(withKey: Bool = true) async throws {
     await sync.phaseChanged(.active)
+    if withKey { keychain.deliver() }
     let runtime = try #require(sync.runtime)
     let settings = SyncProviderSettings.localFolder(SyncLocalFolderSettings(url: directory.appending(path: "Storage", directoryHint: .isDirectory)))
     let choice: VaultChoice = if case .found(let id) = try await runtime.discover(settings) { .join(id) } else { .create }
-    #expect(try await runtime.attach(settings, choice: choice).canSync)
+    #expect(try await runtime.attach(settings, choice: choice).canSync == withKey)
+    guard withKey else { return }
     await runtime.changeNotice()
     try await LibraryBench.until { sync.status == .upToDate }
   }
