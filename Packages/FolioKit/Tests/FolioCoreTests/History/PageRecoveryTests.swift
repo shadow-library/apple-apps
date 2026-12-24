@@ -73,6 +73,42 @@ struct PageRecoveryTests {
     #expect(try await away.texts(of: Self.recovered(page)) == ["never sent"])
   }
 
+  @Test func shouldTellWhichPagesCameBackUntilTheOwnerHasSeenThem() async throws {
+    let (desk, away, _, page, inner, lines) = try await Self.trashed()
+    func list(_ device: TestDesk) async throws -> [RecoveredPage] { try await device.workspace.read { try RecoveredPages.load(in: $0) } }
+    let other = try await away.addPage("Other", [BlockBranch(Block(.paragraph, "sent"))])
+    let line = try #require(try await away.blocks(of: other).roots.first)
+    try await Self.upload(away, to: desk)
+    #expect(try await list(away).isEmpty)
+    try await away.pages.restore([page])
+    try await away.edit(page) { $0.update(lines[0]) { $0.text = "written on the way" } }
+    try await away.edit(other) { $0.update(line) { $0.text = "never sent" } }
+    try await desk.pages.trash([other])
+    try await desk.pages.emptyTrash()
+    try await Self.upload(desk, to: away)
+    try await Self.keep(away)
+    let (copy, otherCopy) = (Self.recovered(page), Self.recovered(other))
+    let found = try await list(away)
+    #expect(Set(found.map(\.id)) == [copy, otherCopy], "the page inside is told with the one it is in")
+    #expect(found.allSatisfy { $0.recoveredAt == away.workspace.moment().millis && $0.path.isEmpty })
+    try await Self.upload(away, to: desk)
+    #expect(try await desk.outline() == ["Plan", " Details", "Other"])
+    #expect(try await list(desk).isEmpty, "only the device that brought them back tells of them")
+
+    let recovered = RecoveredPages(away.workspace)
+    try await away.pages.trash([otherCopy])
+    #expect(try await list(away).map(\.id) == [copy])
+    try await away.pages.restore([otherCopy])
+    #expect(try await list(away).count == 2)
+    try await recovered.dismiss([copy])
+    #expect(try await list(away).map(\.id) == [otherCopy])
+    try await away.pages.move([Self.recovered(inner)], to: .workspace)
+    #expect(try await list(away).map(\.id) == [otherCopy], "what was inside a page that was seen was seen too")
+    try await away.pages.trash([otherCopy])
+    try await away.pages.emptyTrash()
+    #expect(try await away.workspace.read { try RecoveredTable.times(in: $0) }.isEmpty)
+  }
+
   @Test func shouldLetGoOfWhatIsInTheTrashHereToo() async throws {
     let (desk, away, untouched, page, _, lines) = try await Self.trashed()
     try await away.pages.restore([page])

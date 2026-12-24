@@ -50,7 +50,11 @@ struct PageRecovery {
   /// A database comes back as a page, since its columns and views are gone, and what was inside a page that is not recovered goes to the top of the workspace.
   private static func create(_ lost: PageRecord, at moment: EditMoment, in transaction: inout WriteTransaction) throws(FolioError) {
     let id = recovered(lost.id)
-    guard case .absent = try PageRecord.read(id, in: transaction) else { return }
+    let found = try PageRecord.read(id, in: transaction)
+    if case .purged = found { return }
+    // Also when another device has made it already, since this one adds what it had.
+    try IndexReads(transaction).run { try RecoveredTable.note(id, at: moment.millis, in: $0) }
+    guard case .absent = found else { return }
     let container = lost.place.container.parent.map { PageContainer.page(recovered($0)) } ?? .workspace
     let page = PageRecord(
       id: id, variant: lost.variant.known == .folder ? .folder : .page, createdAt: lost.createdAt, title: lost.title, icon: lost.icon, cover: lost.cover,
