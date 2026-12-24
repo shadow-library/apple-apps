@@ -111,7 +111,8 @@ extension EditorState {
 }
 
 extension RichText {
-  func link(at range: Range<Int>) -> (url: String, range: Range<Int>)? {
+  /// The link a caret is in or at the edge of, or that a range touches first, with all of its text.
+  public func link(at range: Range<Int>) -> (url: String, range: Range<Int>)? {
     var start = 0
     var runs = [(url: String, range: Range<Int>)]()
     for span in spans {

@@ -89,7 +89,7 @@ extension RichText {
   var unstyled: RichText { spans.allSatisfy { $0.style == .plain } ? self : RichText(plain) }
 
   /// A range inside the text that cuts neither a character nor a mention, which are edited whole. A caret stays a caret.
-  func fitted(_ range: Range<Int>) -> Range<Int> {
+  public func fitted(_ range: Range<Int>) -> Range<Int> {
     let length = length
     let lower = min(max(range.lowerBound, 0), length)
     let upper = min(max(range.upperBound, lower), length)
@@ -121,7 +121,7 @@ extension RichText {
   }
 
   /// Where an offset is after the text became another one: it keeps its distance from the end it is nearer to unchanged, or goes to the end of what changed.
-  func offset(_ offset: Int, in changed: RichText) -> Int {
+  public func offset(_ offset: Int, in changed: RichText) -> Int {
     let change = Self.change(from: self, to: changed)
     let moved =
       if offset <= change.old.lowerBound {
