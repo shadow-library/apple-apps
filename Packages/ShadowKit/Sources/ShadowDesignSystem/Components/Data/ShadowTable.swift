@@ -7,10 +7,17 @@ nonisolated public enum ShadowTableLayout: Hashable, Sendable {
   public init(horizontalSizeClass: UserInterfaceSizeClass?, isAccessibilitySize: Bool = false) {
     self = horizontalSizeClass == .compact || isAccessibilitySize ? .list : .grid
   }
+
+  /// A touch table never scrolls sideways, so beside a sidebar its columns are cut off at both edges once they no longer fit.
+  public init(horizontalSizeClass: UserInterfaceSizeClass?, isAccessibilitySize: Bool, width: CGFloat?, density: ShadowDensity = .current) {
+    let isNarrow = density == .touch && (width ?? .infinity) < ShadowTableMetrics.minimumGridWidth
+    self = isNarrow ? .list : Self(horizontalSizeClass: horizontalSizeClass, isAccessibilitySize: isAccessibilitySize)
+  }
 }
 
 nonisolated public enum ShadowTableMetrics {
   public static let skeletonRowCount = 5
+  static let minimumGridWidth: CGFloat = 560
 
   static func headerHeight(density: ShadowDensity = .current) -> CGFloat {
     density == .touch ? ShadowMetrics.rowTouch : ShadowMetrics.rowMac
@@ -60,7 +67,7 @@ nonisolated public struct ShadowTableCompactSort<Value> {
 /// headers; pass placeholder rows for that, or none for generic skeleton bars shaped by `skeletonColumns`.
 /// Mac selection uses the system accent; selection-row applies to custom lists.
 /// Finish each column's cell with `.shadowTableCell(row:)` so every selected row's labels and badges invert on the iPad accent band.
-/// iPhone lists select only in edit mode, so give the screen an `EditButton`.
+/// The list form selects only in edit mode, so it carries its own `EditButton` and opens in edit mode when rows are already selected.
 /// Apply `.contextMenu(forSelectionType:menu:primaryAction:)` to the table for the context menu and the double-click, Return or tap action.
 public struct ShadowTable<Value: Identifiable, Columns: TableColumnContent, Compact: View, Empty: View>: View
 where Columns.TableRowValue == Value, Columns.TableColumnSortComparator == KeyPathComparator<Value> {
@@ -77,6 +84,11 @@ where Columns.TableRowValue == Value, Columns.TableColumnSortComparator == KeyPa
 
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @State private var width: CGFloat?
+  #if !os(macOS)
+    @State private var editMode: EditMode
+    @State private var hasOpened = false
+  #endif
 
   public init(
     _ rows: [Value],
@@ -100,14 +112,35 @@ where Columns.TableRowValue == Value, Columns.TableColumnSortComparator == KeyPa
     self.columns = columns()
     self.compact = compact
     self.empty = empty()
+    #if !os(macOS)
+      _editMode = State(initialValue: selection.wrappedValue.isEmpty ? .inactive : .active)
+    #endif
   }
 
+  #if !os(macOS)
+    // A navigation container clears the selection of every list on a page while it opens.
+    private var listSelection: Binding<Set<Value.ID>> {
+      Binding {
+        selection.wrappedValue
+      } set: {
+        if hasOpened { selection.wrappedValue = $0 }
+      }
+    }
+  #else
+    private var listSelection: Binding<Set<Value.ID>> { selection }
+  #endif
+
   private var layout: ShadowTableLayout {
-    ShadowTableLayout(horizontalSizeClass: horizontalSizeClass, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+    ShadowTableLayout(horizontalSizeClass: horizontalSizeClass, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize, width: width)
   }
 
   public var body: some View {
     content
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        width = $0
+      }
       .environment(\.defaultMinListRowHeight, ShadowMetrics.rowHeight)
       .environment(\.shadowMaterialLayer, .content)
       .background(ShadowColor.surfaceCard)
@@ -151,17 +184,46 @@ where Columns.TableRowValue == Value, Columns.TableColumnSortComparator == KeyPa
             .scrollDisabled(true)
             .modifier(ShadowTablePlaceholder(label: loadingLabel))
         } else {
-          List(rows, selection: selection) { row in compact(row) }
+          List(rows, selection: listSelection) { row in compact(row) }
             .shadowListStyle(.plain)
         }
       }
       .contentMargins(.top, 0, for: .scrollContent)
       .safeAreaInset(edge: .top, spacing: 0) {
-        if let compactSort { ShadowTableSortMenu(sort: compactSort, sortOrder: sortOrder).disabled(isLoading) }
+        ShadowTableListBar(sort: compactSort, sortOrder: sortOrder, showsEdit: !rows.isEmpty).disabled(isLoading)
       }
+      #if !os(macOS)
+        .environment(\.editMode, $editMode)
+        .task { hasOpened = true }
+      #endif
       .overlay {
         if rows.isEmpty && !isLoading { empty }
       }
+    }
+  }
+}
+
+private struct ShadowTableListBar<Value>: View {
+  let sort: ShadowTableCompactSort<Value>?
+  let sortOrder: Binding<[KeyPathComparator<Value>]>
+  let showsEdit: Bool
+
+  private var hasEdit: Bool { showsEdit && ShadowDensity.current == .touch }
+
+  var body: some View {
+    if sort != nil || hasEdit {
+      HStack {
+        #if !os(macOS)
+          if hasEdit { EditButton() }
+        #endif
+        Spacer()
+        if let sort { ShadowTableSortMenu(sort: sort, sortOrder: sortOrder) }
+      }
+      .buttonStyle(.shadowPlain)
+      .controlSize(.small)
+      .padding(.horizontal, ShadowListMetrics().horizontalPadding)
+      .padding(.vertical, Spacing.space1)
+      .background(ShadowColor.surfaceCard)
     }
   }
 }
@@ -171,40 +233,32 @@ private struct ShadowTableSortMenu<Value>: View {
   let sortOrder: Binding<[KeyPathComparator<Value>]>
 
   var body: some View {
-    HStack {
-      Spacer()
-      Menu {
-        ForEach(sort.options.indices, id: \.self) { index in
-          let option = sort.options[index]
-          let isActive = ShadowTableCompactSort.isActive(option.comparator, in: sortOrder.wrappedValue)
-          Button {
-            sortOrder.wrappedValue = ShadowTableCompactSort.selecting(option.comparator, from: sortOrder.wrappedValue)
-          } label: {
-            if isActive {
-              Label {
-                option.title
-              } icon: {
-                Image(systemName: sortOrder.wrappedValue.first?.order == .forward ? "chevron.up" : "chevron.down")
-              }
-            } else {
+    Menu {
+      ForEach(sort.options.indices, id: \.self) { index in
+        let option = sort.options[index]
+        let isActive = ShadowTableCompactSort.isActive(option.comparator, in: sortOrder.wrappedValue)
+        Button {
+          sortOrder.wrappedValue = ShadowTableCompactSort.selecting(option.comparator, from: sortOrder.wrappedValue)
+        } label: {
+          if isActive {
+            Label {
               option.title
+            } icon: {
+              Image(systemName: sortOrder.wrappedValue.first?.order == .forward ? "chevron.up" : "chevron.down")
             }
+          } else {
+            option.title
           }
         }
-      } label: {
-        Label {
-          sort.title
-        } icon: {
-          Image(systemName: "arrow.up.arrow.down")
-        }
-        .shadowFont(.subheadline)
       }
-      .buttonStyle(.shadowPlain)
-      .controlSize(.small)
+    } label: {
+      Label {
+        sort.title
+      } icon: {
+        Image(systemName: "arrow.up.arrow.down")
+      }
+      .shadowFont(.subheadline)
     }
-    .padding(.horizontal, ShadowListMetrics().horizontalPadding)
-    .padding(.vertical, Spacing.space1)
-    .background(ShadowColor.surfaceCard)
   }
 }
 

@@ -1,14 +1,29 @@
 import Charts
 import SwiftUI
 
+nonisolated struct ShadowChartAxisDensity: Hashable, Sendable {
+  let xMarks: Int
+  let yMarks: Int
+  let hidesCollidingLabels: Bool
+
+  init(isAccessibilitySize: Bool) {
+    xMarks = isAccessibilitySize ? 2 : 4
+    yMarks = isAccessibilitySize ? 3 : 5
+    hidesCollidingLabels = isAccessibilitySize
+  }
+}
+
 private struct ShadowChartAxesModifier: ViewModifier {
   let yLabel: ((Double) -> Text)?
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   func body(content: Content) -> some View {
+    let density = ShadowChartAxisDensity(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
     content
       .chartLegend(.hidden)
       .chartYAxis {
-        AxisMarks(position: .leading, values: .automatic(desiredCount: 5)) { value in
+        AxisMarks(position: .leading, values: .automatic(desiredCount: density.yMarks)) { value in
           AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(ShadowColor.borderSubtle)
           if let yLabel {
             AxisValueLabel {
@@ -23,10 +38,13 @@ private struct ShadowChartAxesModifier: ViewModifier {
       }
       .chartXAxis {
         // The default preset centres labels on their ticks and truncates the last one at the plot's trailing edge, even with room to spare.
-        AxisMarks(preset: .aligned, values: .automatic(desiredCount: 4)) { _ in
-          AxisValueLabel().font(Font.shadow(.caption)).foregroundStyle(ShadowColor.textSecondary)
+        AxisMarks(preset: .aligned, values: .automatic(desiredCount: density.xMarks)) { _ in
+          AxisValueLabel(collisionResolution: density.hidesCollidingLabels ? .greedy(minimumSpacing: Spacing.space2) : .automatic)
+            .font(Font.shadow(.caption))
+            .foregroundStyle(ShadowColor.textSecondary)
         }
       }
+      .dynamicTypeSize(...DynamicTypeSize.accessibility1)
   }
 }
 
@@ -116,6 +134,70 @@ public struct ShadowChartCallout: View {
   }
 }
 
+nonisolated enum ShadowChartLabelPlacement {
+  static func origin(for size: CGSize, above point: CGPoint, gap: CGFloat, alignment: HorizontalAlignment, in width: CGFloat) -> CGPoint {
+    let x = alignment == .trailing ? point.x - size.width : point.x - size.width / 2
+    return CGPoint(x: min(max(x, 0), max(width - size.width, 0)), y: point.y - gap - size.height)
+  }
+}
+
+private struct ShadowChartLabelLayout: Layout {
+  let point: CGPoint
+  let gap: CGFloat
+  let alignment: HorizontalAlignment
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    proposal.replacingUnspecifiedDimensions()
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    for subview in subviews {
+      let origin = ShadowChartLabelPlacement.origin(for: subview.sizeThatFits(.unspecified), above: point, gap: gap, alignment: alignment, in: bounds.width)
+      subview.place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), proposal: .unspecified)
+    }
+  }
+}
+
+extension View {
+  /// The value read at `x`, above the plot, drawn over the chart: Charts drops a mark's annotation when the page around it scrolls. Pair it with
+  /// `ShadowChartSelectionRule(x:)` and leave room above the chart.
+  public func shadowChartCallout<X: Plottable>(x: X?, @ViewBuilder callout: @escaping () -> some View) -> some View {
+    chartOverlay { proxy in
+      GeometryReader { geometry in
+        if let x, let plot = proxy.plotFrame.map({ geometry[$0] }), let center = proxy.shadowCenter(forX: x) {
+          ShadowChartLabelLayout(point: CGPoint(x: plot.minX + center, y: plot.minY), gap: 0, alignment: .center) { callout() }
+        }
+      }
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+    }
+  }
+
+  /// Names the value of a `ShadowChartLatestMark`, over the chart for the same reason as `shadowChartCallout`.
+  public func shadowChartLatestLabel<X: Plottable, Y: Plottable>(x: X?, y: Y?, label: Text) -> some View {
+    chartOverlay { proxy in
+      GeometryReader { geometry in
+        if let x, let y, let plot = proxy.plotFrame.map({ geometry[$0] }), let center = proxy.shadowCenter(forX: x), let top = proxy.position(forY: y) {
+          ShadowChartLabelLayout(point: CGPoint(x: plot.minX + center, y: plot.minY + top), gap: Spacing.space2, alignment: .trailing) {
+            label
+              .shadowFont(.caption)
+              .monospacedDigit()
+              .foregroundStyle(ShadowColor.textSecondary)
+          }
+        }
+      }
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+    }
+  }
+}
+
+extension ChartProxy {
+  fileprivate func shadowCenter<X: Plottable>(forX x: X) -> CGFloat? {
+    positionRange(forX: x).map { ($0.lowerBound + $0.upperBound) / 2 } ?? position(forX: x)
+  }
+}
+
 /// Emit after the data marks, or set `chartXScale(domain:)`: a categorical x value emitted earlier reorders the axis. Leave room above the plot for the callout.
 public struct ShadowChartSelectionRule<X: Plottable, Callout: View>: ChartContent {
   private let x: X
@@ -124,6 +206,11 @@ public struct ShadowChartSelectionRule<X: Plottable, Callout: View>: ChartConten
   public init(x: X, @ViewBuilder callout: () -> Callout) {
     self.x = x
     self.callout = callout()
+  }
+
+  /// The rule alone, for a chart that shows its value with `shadowChartCallout`.
+  public init(x: X) where Callout == EmptyView {
+    self.init(x: x) { EmptyView() }
   }
 
   public var body: some ChartContent {

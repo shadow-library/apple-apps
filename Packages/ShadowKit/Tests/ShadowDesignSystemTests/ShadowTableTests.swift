@@ -18,6 +18,17 @@ struct ShadowTableTests {
     #expect(ShadowTableLayout(horizontalSizeClass: nil, isAccessibilitySize: true) == .list)
   }
 
+  @Test("should fall back to the list on touch where the columns no longer fit, and keep the grid on the Mac")
+  func narrowWidth() {
+    func layout(_ width: CGFloat?, _ density: ShadowDensity) -> ShadowTableLayout {
+      ShadowTableLayout(horizontalSizeClass: .regular, isAccessibilitySize: false, width: width, density: density)
+    }
+    #expect(layout(474, .touch) == .list)
+    #expect(layout(794, .touch) == .grid)
+    #expect(layout(nil, .touch) == .grid)
+    #expect(layout(474, .compact) == .grid)
+  }
+
   @Test("should keep skeleton rows between one and twelve", arguments: [(-2, 1), (0, 1), (5, 5), (40, 12)])
   func skeletonRows(requested: Int, expected: Int) {
     #expect(ShadowTableMetrics.skeletonRows(requested) == expected)
