@@ -22,12 +22,6 @@ nonisolated enum BlocksAccessibilityID {
   static let addressSummary = "folio.blocks.address.summary"
   static let addressCancel = "folio.blocks.address.cancel"
   static let addressSave = "folio.blocks.address.save"
-
-  static let linkField = "folio.blocks.link.field"
-  static let linkCancel = "folio.blocks.link.cancel"
-  static let linkSave = "folio.blocks.link.save"
-  static let linkRemove = "folio.blocks.link.remove"
-
   static let pageField = "folio.blocks.page-choice.field"
   static let pageCancel = "folio.blocks.page-choice.cancel"
   static let pageEmpty = "folio.blocks.page-choice.empty"
@@ -49,9 +43,9 @@ nonisolated enum BlocksAccessibilityID {
 
   static let fixed: [String] = [
     insertAtEnd, progress, progressStop, problemOK, selectBar, selectCount, selectAll, selectCopy, selectDuplicate, selectMoveUp, selectMoveDown,
-    selectDelete, selectMore, selectDone, addressField, addressTitle, addressSummary, addressCancel, addressSave, linkField, linkCancel, linkSave, linkRemove, pageField,
-    pageCancel, pageEmpty,
-    pageFailure, pageTryAgain, dateCancel, dateInsert, iconCancel, iconSave, conditionCancel, conditionSave, conditionEmpty, reusableCancel, reusableMode, reusableEmpty,
+    selectDelete, selectMore, selectDone, addressField, addressTitle, addressSummary, addressCancel, addressSave, pageField,
+    pageCancel, pageEmpty, pageFailure, pageTryAgain, dateCancel, dateInsert, iconCancel, iconSave, conditionCancel, conditionSave, conditionEmpty, reusableCancel, reusableMode,
+    reusableEmpty,
     reusableFailure, reusableError, reusableTryAgain,
   ]
 

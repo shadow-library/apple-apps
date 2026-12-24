@@ -15,7 +15,7 @@ extension PageEditorModel {
     case .strikethrough: restyle(.toggle(.strikethrough))
     case .code: restyle(.toggle(.code))
     case .highlight: restyle(.highlight(editor.isHighlighted ? nil : FolioColor.yellow))
-    case .link: request = .link
+    case .link: ask(.link)
     case .text: perform { $0.turnInto(.paragraph, ids) }
     case .heading1: perform { $0.turnInto(.heading1, ids) }
     case .heading2: perform { $0.turnInto(.heading2, ids) }
@@ -39,7 +39,7 @@ extension PageEditorModel {
     case .insertDivider: perform { $0.insertBlock(BlockBranch(Block(.divider))) }
     case .insertPage: request = .need(.newPage)
     case .insertDatabase: request = .need(.newDatabase)
-    case .insertDate: request = .need(.mentionDate)
+    case .insertDate: ask(.date)
     case .insertTemplate: request = .template
     }
   }

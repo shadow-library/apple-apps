@@ -9,7 +9,6 @@ nonisolated enum EditorRequest: Hashable, Identifiable {
   /// Something from outside the page for the place of the caret: a picture, a page, a date.
   case need(SlashCommand.Need)
   case template
-  case link
 
   var id: Self { self }
 }
@@ -367,6 +366,12 @@ final class PageEditorModel {
   private func isSelected(_ id: BlockID) -> Bool {
     guard case .blocks(let ids) = editor.selection else { return false }
     return ids.contains(id)
+  }
+
+  /// Lets the text with the caret ask in a dialog of its own, beside the words.
+  func ask(_ dialog: BlockTextDialog) {
+    guard isEditable, case .text(let current) = editor.selection else { return }
+    placeCaret(.dialog(dialog, current.range))
   }
 
   private func placeCaret(_ place: BlockTextFocus.Place? = nil) {
