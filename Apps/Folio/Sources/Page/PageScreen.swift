@@ -66,6 +66,7 @@ private struct OpenPage: View {
       .buttonStyle(.shadowFilled)
       .accessibilityIdentifier(PageAccessibilityID.goneHome)
     }
+    .task { await model.goOnWithSuccessor() }
   }
 }
 

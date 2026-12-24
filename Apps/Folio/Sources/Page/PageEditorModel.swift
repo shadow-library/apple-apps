@@ -86,6 +86,8 @@ final class PageEditorModel {
   private(set) var topExit: TopExit?
   var request: EditorRequest?
 
+  /// The page as it was shown last. Another device can delete it for good while words are on their way to it, which then go into a page made anew.
+  @ObservationIgnored var record: PageRecord?
   /// Changed only through `perform` and the methods beside it, which publish. Reading it observes nothing.
   @ObservationIgnored private(set) var editor: EditorState
   @ObservationIgnored let workspace: FolioWorkspace
@@ -320,11 +322,12 @@ final class PageEditorModel {
           if isComposing { held = stored } else { adopt(stored) }
         }
         return
-      } catch let error as FolioError where error.reason == .absent {
-        phase = .gone
-        return
       } catch {
         if Task.isCancelled { return }
+        if FolioError.wrapping(error).reason == .absent {
+          await saving?.value
+          return await leaveGonePage()
+        }
         guard isOpen else {
           phase = .failed(FolioErrors.presented(error))
           following = nil
@@ -332,6 +335,23 @@ final class PageEditorModel {
         }
         try? await Task.sleep(for: .seconds(2))
       }
+    }
+  }
+
+  /// Nothing more is taken once the page is gone. What it still held goes where the page goes on.
+  private func leaveGonePage() async {
+    phase = .gone
+    timer?.cancel()
+    guard editor.isDirty else { return settled() }
+    do {
+      _ = try await saver.rescue(editor, of: record)
+      editor = EditorState(BlockTree(page, []))
+      saveState = .saved
+      settled()
+    } catch {
+      clock.failed(at: .now)
+      saveState = .failed(FolioErrors.presented(error))
+      schedule()
     }
   }
 
@@ -394,6 +414,7 @@ final class PageEditorModel {
       if !editor.isDirty { settled() }
     } catch {
       editor.commitFailed()
+      if FolioError.wrapping(error).reason == .absent { return await leaveGonePage() }
       clock.failed(at: .now)
       saveState = .failed(FolioErrors.presented(error))
     }

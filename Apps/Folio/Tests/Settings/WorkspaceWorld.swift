@@ -28,8 +28,8 @@ final class WorkspaceWorld {
   private(set) var reopenings = 0
   private let suite: String
 
-  /// With another world given, a second device of the same owner.
-  init(syncs: Bool = true, beside other: WorkspaceWorld? = nil) throws {
+  /// With another world given, a further device of the same owner.
+  init(syncs: Bool = true, beside other: WorkspaceWorld? = nil, named name: String = "mac") throws {
     directory = FileManager.default.temporaryDirectory.appending(path: "FolioWorldTests-\(UUID().uuidString)", directoryHint: .isDirectory)
     let vaults = directory.appending(path: "Vaults", directoryHint: .isDirectory)
     let location = try #require(FolioVault(directory: vaults))
@@ -42,7 +42,7 @@ final class WorkspaceWorld {
     self.otherStorage = otherStorage
     let otherSettings = Self.settings(directory, "Other Storage")
     keychain = other?.keychain ?? InMemoryKeychain()
-    let name = other == nil ? "phone" : "mac"
+    let name = other == nil ? "phone" : name
     let keychain = keychain.device(name)
     let secure = SyncSecureStores(
       ring: keychain.store(service: "com.shadow.apps.folio.sync", scope: .synced), credentials: keychain.store(service: "com.shadow.apps.folio.sync.credentials", scope: .synced),
