@@ -67,6 +67,15 @@ struct TemplateEngineTests {
     #expect(try Self.made(content, answers).blocks.isEmpty != holds)
   }
 
+  @Test func shouldKnowADaysNameInEnglishAndInTheOwnersLanguage() {
+    var context = TemplateContext.sample
+    context.language.weekdays[0] = "Montag"
+    let resolver = TemplateResolver(form: [], answers: [:], context: context)
+    for name in ["Montag", "monday"] { #expect(resolver.holds(TemplateCondition(key: "weekday", .equals, name))) }
+    #expect(!resolver.holds(TemplateCondition(key: "weekday", .equals, "Tuesday")) && !resolver.holds(TemplateCondition(key: "weekday", .notEquals, "Monday")))
+    #expect(!resolver.holds(TemplateCondition(key: "today", .equals, "Monday")))
+  }
+
   @Test func shouldKeepASectionWhoseConditionCannotBeRead() throws {
     var newer = Self.section(nil, Self.line("newer"))
     newer.block.attributes.members["condition"] = ["key": "a", "is": "smells_like"]
