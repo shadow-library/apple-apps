@@ -20,7 +20,7 @@ struct OnboardingArrival: View {
   var body: some View {
     page
       .task(id: attempt) { await model.look() }
-      .onChange(of: sync.status) { Task { await model.look() } }
+      .onChange(of: sync.status) { Task { await model.glance() } }
       .onChange(of: sync.runtime.map(ObjectIdentifier.init)) { Task { await model.look() } }
       .sheet(item: $sheet) {
         attempt += 1

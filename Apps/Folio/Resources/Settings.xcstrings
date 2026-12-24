@@ -1,0 +1,1546 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld attachments are not in your storage yet. The device that added them has to sync first.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachment is not in your storage yet. The device that added it has to sync first."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachments are not in your storage yet. The device that added them has to sync first."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld attachments are not on this device": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachment is not on this device"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachments are not on this device"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld blocks belong to pages that are gone": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld block belongs to a page that is gone"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld blocks belong to pages that are gone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld blocks have lost their place": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld block has lost its place"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld blocks have lost their place"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items can’t be read": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item can’t be read"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items can’t be read"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld downloaded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld downloaded"
+          }
+        }
+      }
+    },
+    "%lld pages have been in the trash longer than that. They are deleted for good soon after.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld page has been in the trash longer than that. It is deleted for good soon after."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pages have been in the trash longer than that. They are deleted for good soon after."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld pages have lost their place": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld page has lost its place"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pages have lost their place"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A backup comes in as a copy beside what you have now, and replaces nothing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A backup comes in as a copy beside what you have now, and replaces nothing."
+          }
+        }
+      }
+    },
+    "A full backup holds everything, attachments too, and an empty workspace becomes exactly what it was.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A full backup holds everything, attachments too, and an empty workspace becomes exactly what it was."
+          }
+        }
+      }
+    },
+    "A newer version of Shadow Folio wrote them, or they have only partly arrived. They are kept as they are. Update the app on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A newer version of Shadow Folio wrote them, or they have only partly arrived. They are kept as they are. Update the app on this device."
+          }
+        }
+      }
+    },
+    "A page keeps up to 100 of them. Versions you name are kept until you delete them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A page keeps up to 100 of them. Versions you name are kept until you delete them."
+          }
+        }
+      }
+    },
+    "About Shadow Folio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About Shadow Folio"
+          }
+        }
+      }
+    },
+    "After %lld Days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "After %lld Day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "After %lld Days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "An attachment counts once, however many pages show it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An attachment counts once, however many pages show it."
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        }
+      }
+    },
+    "As on This Device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As on This Device"
+          }
+        }
+      }
+    },
+    "Attachments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attachments"
+          }
+        }
+      }
+    },
+    "Backups": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backups"
+          }
+        }
+      }
+    },
+    "Backups and exported files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backups and exported files"
+          }
+        }
+      }
+    },
+    "Builds the index of your workspace again, which helps when a list or the search leaves something out, and brings back pages that have lost their place. Nothing you wrote is changed or deleted.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Builds the index of your workspace again, which helps when a list or the search leaves something out, and brings back pages that have lost their place. Nothing you wrote is changed or deleted."
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check"
+          }
+        }
+      }
+    },
+    "Check Workspace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Workspace"
+          }
+        }
+      }
+    },
+    "Choose in the main window where to keep it and how to begin.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose in the main window where to keep it and how to begin."
+          }
+        }
+      }
+    },
+    "Confirm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm"
+          }
+        }
+      }
+    },
+    "Counting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counting"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark"
+          }
+        }
+      }
+    },
+    "Data Recovery": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data Recovery"
+          }
+        }
+      }
+    },
+    "Databases": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Databases"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "Delete After %lld Days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete After %lld Day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete After %lld Days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Delete Pages in the Trash": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Pages in the Trash"
+          }
+        }
+      }
+    },
+    "Delete Workspace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Workspace"
+          }
+        }
+      }
+    },
+    "Delete Workspace…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Workspace…"
+          }
+        }
+      }
+    },
+    "Delete pages from the trash sooner?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete pages from the trash sooner?"
+          }
+        }
+      }
+    },
+    "Delete this workspace now?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this workspace now?"
+          }
+        }
+      }
+    },
+    "Deletes everything on this device and begins again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes everything on this device and begins again."
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Done by itself": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done by itself"
+          }
+        }
+      }
+    },
+    "Download All": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download All"
+          }
+        }
+      }
+    },
+    "Each hour while it is open, Shadow Folio makes the pages that are due, deletes what has been in the trash too long and thins out old versions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each hour while it is open, Shadow Folio makes the pages that are due, deletes what has been in the trash too long and thins out old versions."
+          }
+        }
+      }
+    },
+    "Emptying the trash": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emptying the trash"
+          }
+        }
+      }
+    },
+    "Every attachment is on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every attachment is on this device."
+          }
+        }
+      }
+    },
+    "Everything in your workspace is deleted from this device: every page, database, attachment, template and version, the trash and the automatic backups.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything in your workspace is deleted from this device: every page, database, attachment, template and version, the trash and the automatic backups."
+          }
+        }
+      }
+    },
+    "Everything is in order.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything is in order."
+          }
+        }
+      }
+    },
+    "Everything on this device will be gone for good.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything on this device will be gone for good."
+          }
+        }
+      }
+    },
+    "Export saves your whole workspace as Markdown, HTML, PDF or a backup.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export saves your whole workspace as Markdown, HTML, PDF or a backup."
+          }
+        }
+      }
+    },
+    "Export…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export…"
+          }
+        }
+      }
+    },
+    "Folders": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folders"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
+          }
+        }
+      }
+    },
+    "Go back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go back"
+          }
+        }
+      }
+    },
+    "If you lose your devices": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you lose your devices"
+          }
+        }
+      }
+    },
+    "Import…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import…"
+          }
+        }
+      }
+    },
+    "In the trash": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the trash"
+          }
+        }
+      }
+    },
+    "It starts at once and can’t be stopped or undone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It starts at once and can’t be stopped or undone."
+          }
+        }
+      }
+    },
+    "It stays, encrypted. Connect the same storage again and the workspace comes back. To be rid of it, delete it with the storage’s own tools after you are done on every device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It stays, encrypted. Connect the same storage again and the workspace comes back. To be rid of it, delete it with the storage’s own tools after you are done on every device."
+          }
+        }
+      }
+    },
+    "Its files could not be moved, so everything is still here. Sync is off now. Turn it on again in the settings, or restart the app and delete again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its files could not be moved, so everything is still here. Sync is off now. Turn it on again in the settings, or restart the app and delete again."
+          }
+        }
+      }
+    },
+    "Keep Workspace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Workspace"
+          }
+        }
+      }
+    },
+    "Keeping both sides of a conflict": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeping both sides of a conflict"
+          }
+        }
+      }
+    },
+    "Last done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last done"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
+          }
+        }
+      }
+    },
+    "Looking for attachments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for attachments"
+          }
+        }
+      }
+    },
+    "Looking through your workspace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking through your workspace"
+          }
+        }
+      }
+    },
+    "Looks for pages that have lost their place, content this version can’t read and missing attachments. Nothing is changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looks for pages that have lost their place, content this version can’t read and missing attachments. Nothing is changed."
+          }
+        }
+      }
+    },
+    "Making pages from templates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making pages from templates"
+          }
+        }
+      }
+    },
+    "Never": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never"
+          }
+        }
+      }
+    },
+    "No template repeats. Open one and choose when it should make a page by itself, such as a journal page every morning.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No template repeats. Open one and choose when it should make a page by itself, such as a journal page every morning."
+          }
+        }
+      }
+    },
+    "Not everything is in your storage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not everything is in your storage"
+          }
+        }
+      }
+    },
+    "Nothing of it is left on this device. You can begin again now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing of it is left on this device. You can begin again now."
+          }
+        }
+      }
+    },
+    "Nothing was deleted, since sync could not be turned off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was deleted, since sync could not be turned off."
+          }
+        }
+      }
+    },
+    "Nothing was deleted, since your workspace is not open.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was deleted, since your workspace is not open."
+          }
+        }
+      }
+    },
+    "Nothing was deleted. Sync is still getting ready, so try again in a moment.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was deleted. Sync is still getting ready, so try again in a moment."
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Older versions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Older versions"
+          }
+        }
+      }
+    },
+    "Only on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only on this device."
+          }
+        }
+      }
+    },
+    "Open Shadow Folio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Shadow Folio"
+          }
+        }
+      }
+    },
+    "Opening your workspace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening your workspace"
+          }
+        }
+      }
+    },
+    "Other upkeep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other upkeep"
+          }
+        }
+      }
+    },
+    "Pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages"
+          }
+        }
+      }
+    },
+    "Pages are made when Shadow Folio is open, also for days it was closed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages are made when Shadow Folio is open, also for days it was closed."
+          }
+        }
+      }
+    },
+    "Pages may still be on their way from your other devices. Wait until sync is up to date.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages may still be on their way from your other devices. Wait until sync is up to date."
+          }
+        }
+      }
+    },
+    "Pages, databases and rows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages, databases and rows"
+          }
+        }
+      }
+    },
+    "Pictures and files come to this device when a page first shows them. Download them all to have them without a connection.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pictures and files come to this device when a page first shows them. Download them all to have them without a connection."
+          }
+        }
+      }
+    },
+    "Reading your settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading your settings"
+          }
+        }
+      }
+    },
+    "Reading your templates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading your templates"
+          }
+        }
+      }
+    },
+    "Recovered Pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovered Pages"
+          }
+        }
+      }
+    },
+    "Recovery Phrase and Keys…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery Phrase and Keys…"
+          }
+        }
+      }
+    },
+    "Removing unused files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removing unused files"
+          }
+        }
+      }
+    },
+    "Repair": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repair"
+          }
+        }
+      }
+    },
+    "Repair Workspace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repair Workspace"
+          }
+        }
+      }
+    },
+    "Repairing your workspace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repairing your workspace"
+          }
+        }
+      }
+    },
+    "Repeating Templates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeating Templates"
+          }
+        }
+      }
+    },
+    "Restore a Backup…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore a Backup…"
+          }
+        }
+      }
+    },
+    "Rows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows"
+          }
+        }
+      }
+    },
+    "Save a Backup First…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save a Backup First…"
+          }
+        }
+      }
+    },
+    "Set up your workspace first": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up your workspace first"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "Shadow Folio keeps a version of a page before it changes: all from the last day, then the newest of each day for a month, then of each week.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow Folio keeps a version of a page before it changes: all from the last day, then the newest of each day for a month, then of each week."
+          }
+        }
+      }
+    },
+    "Show Recovered Pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Recovered Pages"
+          }
+        }
+      }
+    },
+    "Some attachments could not be downloaded. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some attachments could not be downloaded. %@"
+          }
+        }
+      }
+    },
+    "Some of it could not be done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some of it could not be done"
+          }
+        }
+      }
+    },
+    "Stop Downloading": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Downloading"
+          }
+        }
+      }
+    },
+    "Storage & Sync": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storage & Sync"
+          }
+        }
+      }
+    },
+    "Sync": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync"
+          }
+        }
+      }
+    },
+    "Sync is still sending changes from this device. Wait until it is up to date, or they are lost.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync is still sending changes from this device. Wait until it is up to date, or they are lost."
+          }
+        }
+      }
+    },
+    "Sync needs your attention. Changes made on this device may not have been sent, and would be lost.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync needs your attention. Changes made on this device may not have been sent, and would be lost."
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        }
+      }
+    },
+    "Tags": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags"
+          }
+        }
+      }
+    },
+    "The copy in my storage and on my other devices stays.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The copy in my storage and on my other devices stays."
+          }
+        }
+      }
+    },
+    "The copy in your storage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The copy in your storage"
+          }
+        }
+      }
+    },
+    "The index is new, and %lld pages are back.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The index is new, and %lld page is back."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The index is new, and %lld pages are back."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The index is new. No page had lost its place.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The index is new. No page had lost its place."
+          }
+        }
+      }
+    },
+    "The keys in your keychain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The keys in your keychain"
+          }
+        }
+      }
+    },
+    "Their pages were deleted on another device, or have not arrived yet. They take up little space and do no harm.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Their pages were deleted on another device, or have not arrived yet. They take up little space and do no harm."
+          }
+        }
+      }
+    },
+    "There is no copy of it unless I saved one.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no copy of it unless I saved one."
+          }
+        }
+      }
+    },
+    "These are the same on all your devices.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These are the same on all your devices."
+          }
+        }
+      }
+    },
+    "They are shown at the end of their pages, where you can move them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They are shown at the end of their pages, where you can move them."
+          }
+        }
+      }
+    },
+    "They keep the workspace and go on syncing. Sync is turned off on this device first, so the deletion never reaches them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They keep the workspace and go on syncing. Sync is turned off on this device first, so the deletion never reaches them."
+          }
+        }
+      }
+    },
+    "They need %@. Sync brings each one when its page shows it, or all of them from Storage & Sync.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They need %@. Sync brings each one when its page shows it, or all of them from Storage & Sync."
+          }
+        }
+      }
+    },
+    "Thinning out old versions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thinning out old versions"
+          }
+        }
+      }
+    },
+    "This is the same on all your devices.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the same on all your devices."
+          }
+        }
+      }
+    },
+    "Trash": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trash"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        }
+      }
+    },
+    "Type %@ to confirm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type %@ to confirm"
+          }
+        }
+      }
+    },
+    "Weeks Start On": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weeks Start On"
+          }
+        }
+      }
+    },
+    "What goes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What goes"
+          }
+        }
+      }
+    },
+    "What it holds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it holds"
+          }
+        }
+      }
+    },
+    "What leaves this device is listed there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What leaves this device is listed there."
+          }
+        }
+      }
+    },
+    "What stays": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What stays"
+          }
+        }
+      }
+    },
+    "What they were in is gone, so no list shows them. Repair puts them into a new folder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What they were in is gone, so no list shows them. Repair puts them into a new folder."
+          }
+        }
+      }
+    },
+    "What you saved or shared stays where you put it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you saved or shared stays where you put it."
+          }
+        }
+      }
+    },
+    "With a recovery phrase you can open the copy in your storage on a new device. Without one, only a device that still has the workspace can.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With a recovery phrase you can open the copy in your storage on a new device. Without one, only a device that still has the workspace can."
+          }
+        }
+      }
+    },
+    "Working": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working"
+          }
+        }
+      }
+    },
+    "Workspace Name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workspace Name"
+          }
+        }
+      }
+    },
+    "You can begin again now. Some of its files could not be removed yet, and go when you next open Shadow Folio.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can begin again now. Some of its files could not be removed yet, and go when you next open Shadow Folio."
+          }
+        }
+      }
+    },
+    "Your Data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Data"
+          }
+        }
+      }
+    },
+    "Your other devices": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your other devices"
+          }
+        }
+      }
+    },
+    "Your other devices need them to read the storage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your other devices need them to read the storage."
+          }
+        }
+      }
+    },
+    "Your storage can’t be reached now. Try again once sync is up to date.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your storage can’t be reached now. Try again once sync is up to date."
+          }
+        }
+      }
+    },
+    "Your workspace was deleted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace was deleted"
+          }
+        }
+      }
+    },
+    "Your workspace was not deleted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workspace was not deleted"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -12,7 +12,11 @@ struct GeneralPage: View {
       if let settings = services.library.settings {
         WorkspaceSection(settings: settings)
       } else if let failure = services.library.failure {
-        Section { SettingsFailure(failure: failure, identifier: SettingsAccessibilityID.generalFailure, retryIdentifier: SettingsAccessibilityID.generalTryAgain) { services.library.retry() } }
+        Section {
+          SettingsFailure(failure: failure, identifier: SettingsAccessibilityID.generalFailure, retryIdentifier: SettingsAccessibilityID.generalTryAgain) {
+            services.library.retry()
+          }
+        }
       } else {
         Section { ShadowLoading(Text("Reading your settings", tableName: "Settings"), extent: .section) }
       }

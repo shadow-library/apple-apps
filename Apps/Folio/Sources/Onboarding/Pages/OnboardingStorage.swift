@@ -11,7 +11,8 @@ struct OnboardingStorage: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if let failure = model.failure {
-          ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger, identifier: OnboardingAccessibilityID.storageFailure) {
+          ShadowCallout(Text(verbatim: failure.headline), message: failure.detail.map { Text(verbatim: $0) }, intent: .danger, identifier: OnboardingAccessibilityID.storageFailure)
+          {
             Button {
               Task { await model.goOn() }
             } label: {

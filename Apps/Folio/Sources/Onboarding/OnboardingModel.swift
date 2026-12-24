@@ -65,10 +65,21 @@ final class OnboardingModel {
     }
   }
 
-  /// After the page that waits for the storage appeared, and whenever sync has news.
+  /// After the page that waits for the storage appeared, and when the owner did something about what is in the way.
   func look() async {
     guard stage == .arriving else { return }
     let reading = await sync.look()
+    await arrive(reading)
+  }
+
+  /// Whenever sync has news. What would end the waiting is looked at once more first.
+  func glance() async {
+    guard stage == .arriving else { return }
+    let reading = await sync.glance()
+    if reading == .settled || reading == .off { await look() } else { await arrive(reading) }
+  }
+
+  private func arrive(_ reading: OnboardingSync.Reading) async {
     guard stage == .arriving else { return }
     switch reading {
     case .settled: await goOn()

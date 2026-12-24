@@ -9,7 +9,7 @@ nonisolated struct DeletionDraft: Equatable {
   private(set) var agreed: Set<Statement> = []
   var typed = ""
 
-  static var word: String { String(localized: "DELETE", table: "Settings") }
+  static var word: String { String(localized: "Delete", table: "Settings").localizedUppercase }
 
   mutating func set(_ statement: Statement, _ isAgreed: Bool) {
     if isAgreed { agreed.insert(statement) } else { agreed.remove(statement) }

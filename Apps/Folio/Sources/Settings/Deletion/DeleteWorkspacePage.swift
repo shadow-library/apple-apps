@@ -51,8 +51,11 @@ struct DeleteWorkspacePage: View {
 
   private var contents: some View {
     Section {
-      Text("Everything in your workspace is deleted from this device: every page, database, attachment, template and version, the trash and the automatic backups.", tableName: "Settings")
-        .accessibilityIdentifier(SettingsAccessibilityID.deleteTerms)
+      Text(
+        "Everything in your workspace is deleted from this device: every page, database, attachment, template and version, the trash and the automatic backups.",
+        tableName: "Settings"
+      )
+      .accessibilityIdentifier(SettingsAccessibilityID.deleteTerms)
       if let statistics {
         LabeledContent {
           Text(statistics.pages + statistics.folders + statistics.databases + statistics.rows, format: .number)

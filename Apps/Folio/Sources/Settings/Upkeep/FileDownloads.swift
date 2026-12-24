@@ -42,7 +42,11 @@ final class FileDownloads {
   private static let atOnce = 3
 
   convenience init(workspace: FolioWorkspace, attachments: AttachmentStore) {
-    self.init { try await WorkspaceHealth(workspace).missingFiles() } fetch: { [weak attachments] file in _ = try await attachments?.url(of: file) }
+    self.init {
+      try await WorkspaceHealth(workspace).missingFiles()
+    } fetch: { [weak attachments] file in
+      _ = try await attachments?.url(of: file)
+    }
   }
 
   init(find: @escaping @Sendable () async throws -> [FileReference], fetch: @escaping Fetch) {

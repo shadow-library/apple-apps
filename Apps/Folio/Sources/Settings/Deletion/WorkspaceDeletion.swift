@@ -68,7 +68,8 @@ final class WorkspaceDeletion {
   @ObservationIgnored private var running: Task<Result<Void, WorkspaceDeletionError>, Never>?
 
   init(
-    vault: FolioVaultModel, sync: SyncRuntimes, holder: FolioServicesHolder, location: @escaping () throws(VaultOpenError) -> FolioVaultLocation = FolioVaultOpener.ownerLocation,
+    vault: FolioVaultModel, sync: SyncRuntimes, holder: FolioServicesHolder,
+    location: @escaping () throws(VaultOpenError) -> FolioVaultLocation = WorkspaceDeletion.offeredLocation,
     defaults: UserDefaults = AppDefaults.suite(for: .folio), setAside: @escaping @Sendable (WorkspaceFolders) throws -> Void = { try $0.setAside() },
     reopened: @escaping () async -> Void
   ) {
@@ -79,6 +80,14 @@ final class WorkspaceDeletion {
     self.defaults = defaults
     self.setAside = setAside
     self.reopened = reopened
+  }
+
+  /// The owner's workspace, and under a UI test none at all, since that run has one of its own.
+  nonisolated static func offeredLocation() throws(VaultOpenError) -> FolioVaultLocation {
+    #if DEBUG
+      if FolioUITestMode.current != nil { return .temporary }
+    #endif
+    return try FolioVaultOpener.ownerLocation()
   }
 
   /// Never for a workspace that is not the owner's, as in a test.
@@ -155,9 +164,9 @@ final class WorkspaceDeletion {
     return folders.clearAway() && isRidOfBackups
   }
 
-  /// At launch, before the workspace opens: ends a deletion that was stopped half way, and removes files it could not.
-  static func endInterrupted(at location: () throws(VaultOpenError) -> FolioVaultLocation = FolioVaultOpener.ownerLocation, defaults: UserDefaults = AppDefaults.suite(for: .folio)) {
-    guard case .vault(let vault)? = try? location() else { return }
+  /// Before the workspace opens, which makes its folder: ends a deletion that was stopped half way, and removes files it could not.
+  nonisolated static func endInterrupted(at location: FolioVaultLocation, defaults: UserDefaults = AppDefaults.suite(for: .folio)) {
+    guard case .vault(let vault) = location else { return }
     let folders = WorkspaceFolders(vault)
     if folders.wasInterrupted { DeviceChoices.forget(in: defaults) }
     Task.detached(priority: .utility) { folders.clearAway() }

@@ -7,9 +7,10 @@ import Testing
 
 @Suite("FolioPlace", TestTimeLimit.quick)
 struct FolioPlaceTests {
-  nonisolated private static let places: [FolioPlace] = [
-    .home, .page(PageID(UUID.v7())), .tag(TagID(UUID.v7())), .search, .templates, .template(TemplateID(UUID.v7())), .conflicts, .trash, .settings,
-  ] + SettingsPage.allCases.map(FolioPlace.settingsPage)
+  nonisolated private static let places: [FolioPlace] =
+    [
+      .home, .page(PageID(UUID.v7())), .tag(TagID(UUID.v7())), .search, .templates, .template(TemplateID(UUID.v7())), .conflicts, .trash, .settings,
+    ] + SettingsPage.allCases.map(FolioPlace.settingsPage)
 
   @Test("should read back every place it writes", arguments: places)
   func shouldReadBackEveryPlace(place: FolioPlace) throws {
