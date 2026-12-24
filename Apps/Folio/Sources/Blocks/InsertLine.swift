@@ -16,9 +16,7 @@ struct InsertLine: View {
 
   var body: some View {
     HStack(spacing: 0) {
-      InsertMenu(context: context, identifier: identifier) { command in
-        InsertCommand.run(command, in: context, at: anchor)
-      } label: {
+      InsertMenu(context: context, identifier: identifier, anchor: anchor) {
         Image(systemName: "plus").foregroundStyle(ShadowColor.textTertiary).frame(minWidth: side, minHeight: side, alignment: .leading).contentShape(Rectangle())
       }
       Spacer(minLength: 0)
@@ -52,7 +50,7 @@ struct InsertLine: View {
 struct InsertMenu<Label: View>: View {
   let context: BlockContext
   let identifier: String
-  let perform: (SlashCommand) -> Void
+  let anchor: InsertCommand.Anchor
   @ViewBuilder let label: Label
 
   var body: some View {
@@ -61,12 +59,22 @@ struct InsertMenu<Label: View>: View {
         Section(BlockNames.title(of: group.group)) {
           ForEach(group.commands) { command in
             Button {
-              perform(command)
+              InsertCommand.run(command, in: context, at: anchor)
             } label: {
               SwiftUI.Label(BlockNames.title(of: command), systemImage: BlockNames.systemImage(of: command))
             }
             .accessibilityIdentifier(BlocksAccessibilityID.insert(command.id))
           }
+        }
+      }
+      if context.surface.template == nil {
+        Section {
+          Button {
+            InsertCommand.runTemplate(in: context, at: anchor)
+          } label: {
+            SwiftUI.Label(String(localized: "From Template…", table: "Blocks"), systemImage: "doc.on.doc")
+          }
+          .accessibilityIdentifier(BlocksAccessibilityID.insert("template"))
         }
       }
     } label: {
@@ -103,18 +111,28 @@ enum InsertCommand {
     }
   }
 
-  static func run(_ command: SlashCommand, in context: BlockContext, at anchor: Anchor) {
+  /// The blocks of a template, chosen in a sheet, go after the block.
+  static func runTemplate(in context: BlockContext, at anchor: Anchor) {
+    if let block = block(at: anchor, in: context) { context.model.select(.blocks([block]), in: context.view) }
+    context.model.request = .template
+  }
+
+  private static func block(at anchor: Anchor, in context: BlockContext) -> BlockID? {
     let model = context.model
     model.activate(context.view)
-    let block: BlockID?
     switch anchor {
-    case .block(let id): block = id
-    case .end: block = model.editor.tree.roots.last
+    case .block(let id): return id
+    case .end: return model.editor.tree.roots.last
     case .inside(let column):
       // An empty line is made first, and the command turns it into what was chosen.
       model.perform { $0.insert([BlockBranch(Block())], at: BlockPosition(parent: column, index: 0)) }
-      block = model.editor.tree.children(of: column).first
+      return model.editor.tree.children(of: column).first
     }
+  }
+
+  static func run(_ command: SlashCommand, in context: BlockContext, at anchor: Anchor) {
+    let model = context.model
+    let block = block(at: anchor, in: context)
     switch command.action {
     case .insert(let type, let isToggleable), .turnInto(let type, let isToggleable):
       var new = Block(type)
