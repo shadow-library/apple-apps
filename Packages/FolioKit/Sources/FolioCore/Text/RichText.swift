@@ -199,7 +199,7 @@ public struct RichText: Hashable, Sendable {
   private static func normalized(_ spans: [InlineSpan]) -> [InlineSpan] {
     var result = [InlineSpan]()
     for span in spans where !span.text.isEmpty {
-      if let last = result.last, last.style == span.style, !span.style.isMention {
+      if result.last?.style == span.style, !span.style.isMention {
         result[result.count - 1].text += span.text
       } else {
         result.append(span)
