@@ -13,6 +13,8 @@ nonisolated struct LinkDraft: Hashable {
 /// A date being mentioned or changed.
 nonisolated struct DateDraft: Hashable {
   let range: Range<Int>
+  /// What stands there, empty for a new one.
+  var words = ""
   let value: DateValue
 }
 
@@ -158,7 +160,7 @@ extension BlockTextController {
     hideBar()
     switch item.target {
     case .url(let address): dialog = .link(LinkDraft(range: item.range, title: item.words, address: address, isLinked: true))
-    case .date(let value): dialog = .date(DateDraft(range: item.range, value: value))
+    case .date(let value): dialog = .date(DateDraft(range: item.range, words: item.words, value: value))
     case .page, .block: dialog = .link(LinkDraft(range: item.range, title: item.words, address: "", isLinked: false))
     }
   }
@@ -166,7 +168,7 @@ extension BlockTextController {
   func open(_ asked: BlockTextDialog, at range: Range<Int>) {
     switch asked {
     case .link: openLinkEditor()
-    case .date: dialog = .date(DateDraft(range: range, value: DateValue(today)))
+    case .date: dialog = .date(DateDraft(range: range, words: text.slice(range).plain, value: DateValue(today)))
     case .page:
       replace(range, with: RichText("@", text.typingStyle(over: range)))
       followTrigger(typed: true)
@@ -178,7 +180,7 @@ extension BlockTextController {
     hideBar()
     switch target {
     case .page, .block: emit(.open(target))
-    case .date(let value): if isEditable { dialog = .date(DateDraft(range: range, value: value)) }
+    case .date(let value): if isEditable { dialog = .date(DateDraft(range: range, words: text.slice(range).plain, value: value)) }
     case .url(let address): if let url = LinkOpening.url(address) { dialog = .open(url) }
     }
   }
@@ -224,27 +226,35 @@ extension BlockTextController {
 
   /// Puts a link in place of its draft. Words that were not changed keep their style.
   func apply(_ draft: LinkDraft, address typed: String, title: String) {
-    guard isEditable, draft.range.upperBound <= text.length, let address = LinkAddress.normalized(typed) else { return }
-    let old = text.slice(draft.range)
+    guard isEditable, let address = LinkAddress.normalized(typed) else { return }
+    let range = place(of: draft.range, with: draft.title)
+    let old = text.slice(range)
     let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
     guard title.isEmpty || title != old.plain || old.spans.contains(where: \.style.isMention) else {
-      select(draft.range)
-      return emit(.restyle(draft.range, .link(.url(address))))
+      select(range)
+      return emit(.restyle(range, .link(.url(address))))
     }
-    var style = old.spans.first?.style ?? text.typingStyle(over: draft.range)
+    var style = old.spans.first?.style ?? text.typingStyle(over: range)
     style.target = .url(address)
-    replace(draft.range, with: RichText(title.isEmpty ? typed.trimmingCharacters(in: .whitespacesAndNewlines) : title, style))
+    replace(range, with: RichText(title.isEmpty ? typed.trimmingCharacters(in: .whitespacesAndNewlines) : title, style))
   }
 
   func apply(_ draft: LinkDraft, page: PageID, title: String) {
-    guard isEditable, draft.range.upperBound <= text.length else { return }
-    mention(.page(page), label: title, over: draft.range)
+    guard isEditable else { return }
+    mention(.page(page), label: title, over: place(of: draft.range, with: draft.title))
   }
 
   /// Without a date the mention goes away.
   func apply(_ draft: DateDraft, _ value: DateValue?) {
-    guard isEditable, draft.range.upperBound <= text.length else { return }
-    guard let value else { return draft.range.isEmpty ? () : replace(draft.range, with: .empty) }
-    mention(.date(value), label: DateText.string(value), over: draft.range)
+    guard isEditable else { return }
+    let range = place(of: draft.range, with: draft.words)
+    guard let value else { return range.isEmpty ? () : replace(range, with: .empty) }
+    mention(.date(value), label: DateText.string(value), over: range)
+  }
+
+  /// Where the answer of a dialog goes. The words can have changed behind it, from another device for one; then it goes to the caret and writes over nothing.
+  private func place(of range: Range<Int>, with words: String) -> Range<Int> {
+    let stands = range.upperBound <= text.length && text.slice(range).plain == words
+    return stands ? range : selection.upperBound..<selection.upperBound
   }
 }
