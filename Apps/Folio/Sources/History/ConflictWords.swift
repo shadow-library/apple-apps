@@ -19,7 +19,7 @@ nonisolated enum ConflictSubject: Equatable {
     switch self {
     case .text(let type): HistoryWords.name(of: type ?? .paragraph)
     case .caption(let type): String(localized: "Caption of: \(HistoryWords.name(of: type))", table: "History")
-    case .cell: String(localized: "Table cell", table: "History")
+    case .cell: String(localized: "Table Cell", table: "History")
     }
   }
 

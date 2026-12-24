@@ -26,7 +26,7 @@ private struct ConflictsContent: View {
   @Environment(FolioServices.self) private var services
 
   init(services: FolioServices) {
-    _model = State(initialValue: ConflictsModel(services: services))
+    _model = State(initialValue: ConflictsModel(workspace: services.workspace, editors: services.editors))
   }
 
   var body: some View {
@@ -53,7 +53,7 @@ private struct PageConflictsContent: View {
   @Environment(\.dismiss) private var dismiss
 
   init(page: PageID, services: FolioServices) {
-    _model = State(initialValue: ConflictsModel(page: page, services: services))
+    _model = State(initialValue: ConflictsModel(page: page, workspace: services.workspace, editors: services.editors))
   }
 
   var body: some View {
