@@ -1,6 +1,7 @@
 import Foundation
 import ShadowKeychain
 import ShadowNetworking
+import ShadowSync
 import ShadowSyncRuntime
 import ShadowSyncS3
 import ShadowTestSupport
@@ -134,6 +135,39 @@ struct SyncCredentialStoreTests {
     #expect(unreadable == .tokenStorage("the stored tokens are unreadable"))
     #expect(locked == .tokenStorage("secure_store.unexpected_status -25308"))
     Self.expectNoSecret(String(describing: unreadable) + (unreadable.errorDescription ?? ""))
+  }
+
+  @Test("should keep an account per drive and client beside its tokens, on this device only, and remove it")
+  func accountRoundTrips() throws {
+    let keychain = InMemoryKeychain()
+    let stores = RuntimeFixture.stores(keychain.device("phone"))
+    let account = try #require(StorageAccount(id: "drive-1", label: "ada@example.com"))
+
+    try stores.accounts.save(account, kind: .oneDrive, clientID: "client-one")
+
+    #expect(try stores.accounts.load(kind: .oneDrive, clientID: "client-one") == account)
+    #expect(try stores.accounts.load(kind: .oneDrive, clientID: "client-two") == nil)
+    #expect(try stores.accounts.load(kind: .googleDrive, clientID: "client-one") == nil)
+    #expect(try stores.tokens.allKeys() == ["oauth-account/oneDrive/client-one"])
+    keychain.deliver()
+    #expect(try RuntimeFixture.stores(keychain.device("tablet")).accounts.load(kind: .oneDrive, clientID: "client-one") == nil)
+    try stores.accounts.remove(kind: .oneDrive, clientID: "client-one")
+    #expect(try stores.accounts.load(kind: .oneDrive, clientID: "client-one") == nil)
+  }
+
+  @Test("should report an unreadable account, a locked keychain and one that refuses the build")
+  func accountFailures() throws {
+    let raw = InMemorySecureStore()
+    let account = try #require(StorageAccount(id: "drive-1", label: nil))
+    for stored in ["?", #"{"id":""}"#] {
+      try raw.setData(Data(stored.utf8), forKey: SyncAccountStore.itemName(kind: .googleDrive, clientID: "c"))
+      #expect(throws: SyncCredentialError.unreadable) { try SyncAccountStore(store: raw).load(kind: .googleDrive, clientID: "c") }
+    }
+
+    #expect(throws: SyncCredentialError.deviceLocked) { try SyncAccountStore(store: LockedSecureStore()).load(kind: .googleDrive, clientID: "c") }
+    #expect(throws: SyncCredentialError.keychainUnavailable) {
+      try SyncAccountStore(store: MissingEntitlementSecureStore()).save(account, kind: .googleDrive, clientID: "c")
+    }
   }
 
   @Test("should show no secret in any description of the stores")

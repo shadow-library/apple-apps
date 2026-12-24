@@ -12,6 +12,12 @@ struct SyncProviderKindTests {
     #expect(try JSONDecoder().decode([SyncProviderKind].self, from: encoded) == SyncProviderKind.allCases)
   }
 
+  @Test("should ask for a sign-in inside the app only for the drives, which all tell accounts apart")
+  func needsSignIn() {
+    #expect(SyncProviderKind.allCases.filter(\.needsSignIn) == [.oneDrive, .googleDrive])
+    #expect(SyncProviderKind.allCases.filter { $0.needsSignIn && !$0.distinguishesAccounts } == [])
+  }
+
   @Test("should refuse a kind it does not know")
   func refusesUnknown() {
     #expect(throws: DecodingError.self) { try JSONDecoder().decode(SyncProviderKind.self, from: Data(#""dropbox""#.utf8)) }

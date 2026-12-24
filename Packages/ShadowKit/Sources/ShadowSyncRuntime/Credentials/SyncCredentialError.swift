@@ -1,11 +1,20 @@
 import Foundation
 import ShadowCore
+import ShadowKeychain
 
 public enum SyncCredentialError: ShadowError, Equatable {
   case deviceLocked
   case keychainUnavailable
   case keychain(String)
   case unreadable
+
+  init(_ error: SecureStoreError) {
+    if error.isInteractionNotAllowed {
+      self = .deviceLocked
+    } else {
+      self = error.isMissingEntitlement ? .keychainUnavailable : .keychain(error.reason)
+    }
+  }
 
   public var code: String {
     switch self {

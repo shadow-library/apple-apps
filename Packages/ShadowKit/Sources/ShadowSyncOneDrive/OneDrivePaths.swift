@@ -3,6 +3,7 @@ import ShadowSync
 
 /// Graph paths relative to the API version root. Files are addressed by path under the app folder, so a recreated vault folder needs no cached id.
 struct OneDrivePaths: Sendable {
+  static let appFolder = "/me/drive/special/approot?$select=id,parentReference,createdBy"
   static let appFolderChildren = "/me/drive/special/approot/children"
   static let batch = "/$batch"
 

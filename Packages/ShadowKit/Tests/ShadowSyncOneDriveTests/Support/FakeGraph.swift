@@ -74,6 +74,8 @@ final class FakeGraph: HTTPTransport {
     var faults: [Fault] = []
     var requests: [Recorded] = []
     var createsParentsOnUpload = false
+    var driveID: String? = "b!Fake-Drive"
+    var owner: String?
   }
 
   private let state = Mutex(State())
@@ -112,6 +114,11 @@ final class FakeGraph: HTTPTransport {
 
   func inject(_ error: URLError, when matches: @escaping @Sendable (Recorded) -> Bool) {
     state.withLock { $0.faults.append(Fault(matches: matches, status: 0, headers: [:], body: Data(), transportError: error)) }
+  }
+
+  /// The drive the app folder is in, and the name Graph gives for the folder's creator.
+  func setDrive(_ id: String?, owner: String? = nil) {
+    state.withLock { ($0.driveID, $0.owner) = (id, owner) }
   }
 
   func revokeAccessTokens() {
@@ -240,6 +247,7 @@ final class FakeGraph: HTTPTransport {
 
   private static func dispatch(method: String, path: String, query: [String: String], body: Data, in state: inout State) -> Reply {
     if path == "/$batch", method == "POST" { return batch(body, in: &state) }
+    if path == "/me/drive/special/approot", method == "GET" { return appFolder(query, in: state) }
     if path == "/me/drive/special/approot/children", method == "POST" { return createFolder(body, in: &state) }
     if path.hasPrefix("/me/drive/items/") { return byID(method: method, path: path, query: query, in: &state) }
     let prefix = "/me/drive/special/approot:/"
@@ -265,6 +273,13 @@ final class FakeGraph: HTTPTransport {
     default:
       return .error(400, "invalidRequest")
     }
+  }
+
+  private static func appFolder(_ query: [String: String], in state: State) -> Reply {
+    guard query["$select"] == "id,parentReference,createdBy" else { return .error(400, "invalidRequest") }
+    var body: [String: Any] = ["id": appFolderID, "parentReference": state.driveID.map { ["driveId": $0, "driveType": "personal", "id": "root"] } ?? [:]]
+    if let owner = state.owner { body["createdBy"] = ["user": ["displayName": owner]] }
+    return .json(200, body)
   }
 
   private static func byID(method: String, path: String, query: [String: String], in state: inout State) -> Reply {

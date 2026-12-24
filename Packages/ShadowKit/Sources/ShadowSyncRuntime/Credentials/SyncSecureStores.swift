@@ -33,6 +33,9 @@ public struct SyncSecureStores: Sendable, CustomStringConvertible, CustomDebugSt
     KeychainOAuthTokenStore(store: tokens, kind: kind, clientID: clientID)
   }
 
+  /// Who the tokens beside them belong to.
+  public var accounts: SyncAccountStore { SyncAccountStore(store: tokens) }
+
   public var description: String { "SyncSecureStores" }
 
   public var debugDescription: String { description }

@@ -21,6 +21,8 @@ public actor SyncStartup {
   private struct CachedProvider {
     let id: Int
     let settings: SyncProviderSettings
+    /// Only for a kind the owner signs in to, whose provider keeps to the account it was made for.
+    let account: SyncAccountBinding?
     let provider: any StorageProvider
   }
 
@@ -87,7 +89,7 @@ public actor SyncStartup {
     case .temporarilyUnavailable: throw .accountUnavailable
     }
     let target = settings == location.settings ? location : SyncLocation(settings: settings, vault: location.vault, account: binding)
-    return SyncMoveContext(source: attachment, target: target, targetProvider: try provider(for: settings).provider, locations: environment.locationStore)
+    return SyncMoveContext(source: attachment, target: target, targetProvider: try provider(for: settings, account: binding).provider, locations: environment.locationStore)
   }
 
   /// An unreadable journal counts as a move in progress: running the old engine under a half-moved replica is what the journal prevents.
@@ -109,7 +111,9 @@ public actor SyncStartup {
   public func discover(_ settings: SyncProviderSettings) async throws(SyncStartupError) -> VaultDiscovery {
     await acquire()
     defer { release() }
-    let setup = try setup(for: settings)
+    var account: SyncAccountBinding?
+    if settings.kind.needsSignIn, case .available(let binding) = await environment.account(settings) { account = binding }
+    let setup = try setup(for: settings, account: account)
     do {
       return try await setup.discover()
     } catch {
@@ -138,7 +142,7 @@ public actor SyncStartup {
     case .temporarilyUnavailable: throw .accountUnavailable
     }
     try probeKeychain()
-    let setup = try setup(for: settings)
+    let setup = try setup(for: settings, account: binding)
     let vault: VaultID
     do {
       switch choice {
@@ -204,7 +208,7 @@ public actor SyncStartup {
     case .temporarilyUnavailable: return SyncStartupResult(phase: .accountUnavailable)
     }
     if let refused = try keychainRefusal() { return SyncStartupResult(phase: refused) }
-    let setup = try setup(for: settings)
+    let setup = try setup(for: settings, account: binding)
     let vault: VaultID
     do {
       switch try await setup.discover() {
@@ -242,7 +246,7 @@ public actor SyncStartup {
       }
     }
     if let refused = try keychainRefusal() { return SyncStartupResult(phase: refused, location: location) }
-    let cached = try provider(for: location.settings)
+    let cached = try provider(for: location.settings, account: location.account)
     if attachedProvider?.id != cached.id {
       attachedProvider = cached
       if discoveryProvider?.id == cached.id { discoveryProvider = nil }
@@ -338,8 +342,8 @@ public actor SyncStartup {
     return await environment.hasUnlockedSinceBoot() ? .location(error) : .deviceLocked
   }
 
-  private func setup(for settings: SyncProviderSettings) throws(SyncStartupError) -> VaultSetup {
-    setup(with: try provider(for: settings).provider)
+  private func setup(for settings: SyncProviderSettings, account: SyncAccountBinding?) throws(SyncStartupError) -> VaultSetup {
+    setup(with: try provider(for: settings, account: account).provider)
   }
 
   private func setup(with provider: any StorageProvider) -> VaultSetup {
@@ -350,12 +354,14 @@ public actor SyncStartup {
 
   /// One provider for the attached location and one for the latest discovery elsewhere, so looking at another location never makes a second
   /// provider for the attached one; two CloudKit providers of one container would share its index state.
-  private func provider(for settings: SyncProviderSettings) throws(SyncStartupError) -> CachedProvider {
-    if let attachedProvider, attachedProvider.settings == settings { return attachedProvider }
-    if let discoveryProvider, discoveryProvider.settings == settings { return discoveryProvider }
+  private func provider(for settings: SyncProviderSettings, account: SyncAccountBinding?) throws(SyncStartupError) -> CachedProvider {
+    let account = settings.kind.needsSignIn ? account : nil
+    for made in [attachedProvider, discoveryProvider] {
+      if let made, made.settings == settings, made.account == account { return made }
+    }
     do {
       providerCount += 1
-      let made = CachedProvider(id: providerCount, settings: settings, provider: try environment.provider(settings))
+      let made = CachedProvider(id: providerCount, settings: settings, account: account, provider: try environment.provider(settings))
       discoveryProvider = made
       return made
     } catch {

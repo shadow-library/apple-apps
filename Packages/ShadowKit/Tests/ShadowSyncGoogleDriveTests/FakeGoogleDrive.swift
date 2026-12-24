@@ -11,6 +11,7 @@ final class FakeGoogleDrive: HTTPTransport {
   static let initialAccessToken = "access-0"
 
   enum Route: Sendable, Equatable {
+    case about
     case startPageToken
     case changes
     case list
@@ -91,6 +92,7 @@ final class FakeGoogleDrive: HTTPTransport {
     var requests: [Recorded] = []
     var hooks: [(Route, @Sendable () -> Void)] = []
     var pauses: [(Route, @Sendable () async -> Void)] = []
+    var user = ["permissionId": "0123456789", "displayName": "Ada Example", "emailAddress": "ada@example.com"]
   }
 
   private struct Reply {
@@ -153,6 +155,10 @@ final class FakeGoogleDrive: HTTPTransport {
 
   func showInSearch(_ id: String) {
     state.withLock { _ = $0.hiddenFromSearch.remove(id) }
+  }
+
+  func setUser(_ user: [String: String]) {
+    state.withLock { $0.user = user }
   }
 
   func revokeAccessTokens() {
@@ -234,6 +240,7 @@ final class FakeGoogleDrive: HTTPTransport {
     let query = parameters(url)
     if query["upload_id"] != nil { return .chunk }
     switch (method, path) {
+    case ("GET", "/drive/v3/about"): return .about
     case ("GET", "/drive/v3/changes/startPageToken"): return .startPageToken
     case ("GET", "/drive/v3/changes"): return .changes
     case ("GET", "/drive/v3/files"): return .list
@@ -277,6 +284,9 @@ final class FakeGoogleDrive: HTTPTransport {
     guard let url = request.url else { return errorReply(400, reason: "badRequest") }
     let query = parameters(url)
     switch route {
+    case .about:
+      guard query["fields"] == "user(permissionId,displayName,emailAddress)" else { return errorReply(400, reason: "badRequest") }
+      return json(["user": state.user])
     case .startPageToken: return json(["startPageToken": String(state.log.count)])
     case .changes: return changes(query, &state)
     case .list: return list(query, &state)

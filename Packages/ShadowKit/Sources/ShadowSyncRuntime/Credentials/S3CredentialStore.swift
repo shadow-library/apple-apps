@@ -33,7 +33,7 @@ public struct S3CredentialStore: Sendable, CustomStringConvertible, CustomDebugS
     do {
       data = try store.data(forKey: Self.itemName(for: settings))
     } catch {
-      throw Self.failure(error)
+      throw SyncCredentialError(error)
     }
     guard let data else { return nil }
     guard let stored = try? JSONDecoder().decode(Stored.self, from: data) else { throw .unreadable }
@@ -50,7 +50,7 @@ public struct S3CredentialStore: Sendable, CustomStringConvertible, CustomDebugS
     do {
       try store.setData(data, forKey: Self.itemName(for: settings))
     } catch {
-      throw Self.failure(error)
+      throw SyncCredentialError(error)
     }
   }
 
@@ -58,7 +58,7 @@ public struct S3CredentialStore: Sendable, CustomStringConvertible, CustomDebugS
     do {
       try store.removeValue(forKey: Self.itemName(for: settings))
     } catch {
-      throw Self.failure(error)
+      throw SyncCredentialError(error)
     }
   }
 
@@ -67,10 +67,4 @@ public struct S3CredentialStore: Sendable, CustomStringConvertible, CustomDebugS
   public var debugDescription: String { description }
 
   public var customMirror: Mirror { Mirror(self, children: [], displayStyle: .struct) }
-
-  private static func failure(_ error: SecureStoreError) -> SyncCredentialError {
-    if error.isInteractionNotAllowed { return .deviceLocked }
-    if error.isMissingEntitlement { return .keychainUnavailable }
-    return .keychain(error.reason)
-  }
 }
