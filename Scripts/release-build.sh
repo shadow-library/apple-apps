@@ -6,7 +6,7 @@ readonly REPO_ROOT
 readonly WORKSPACE="$REPO_ROOT/ShadowLibrary.xcworkspace"
 readonly OUTPUT_ROOT="$REPO_ROOT/release-builds"
 readonly ARCHIVES_ROOT="$HOME/Library/Developer/Xcode/Archives"
-readonly SHIPPING_APPS="Reader Accrue NovelForge"
+readonly SHIPPING_APPS="Reader Accrue NovelForge Folio"
 readonly DEFAULT_TEAM=FT4G63DT7K
 readonly TEAM_PATTERN='^[A-Z0-9]{10}$'
 readonly VERSION_PATTERN='^[0-9]+(\.[0-9]+){0,2}$'
@@ -34,7 +34,7 @@ environment you started with, so the development build comes back. The archive g
 exported .ipa goes to release-builds/<App>/<version>-<build>/.
 
 Options:
-  --app <App>                  Reader, Accrue or NovelForge
+  --app <App>                  Reader, Accrue, NovelForge or Folio
   --team <TEAM_ID>             The team that signs the build (default: $DEFAULT_TEAM; TUIST_DEVELOPMENT_TEAM is not read, so a team
                                exported for development builds never signs a store build)
   --version <x.y.z>            Marketing version App Store Connect shows (default: TUIST_MARKETING_VERSION, else 1.0.0)
