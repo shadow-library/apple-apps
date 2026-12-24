@@ -119,7 +119,8 @@ nonisolated enum HealthFinding: Hashable {
   var message: Text {
     switch self {
     case .lost: Text("What they were in is gone, so no list shows them. Repair puts them into a new folder.", tableName: "Settings")
-    case .unreadable: Text("A newer version of Shadow Folio wrote them, or they have only partly arrived. They are kept as they are. Update the app on this device.", tableName: "Settings")
+    case .unreadable:
+      Text("A newer version of Shadow Folio wrote them, or they have only partly arrived. They are kept as they are. Update the app on this device.", tableName: "Settings")
     case .unseenBlocks: Text("Their pages were deleted on another device, or have not arrived yet. They take up little space and do no harm.", tableName: "Settings")
     case .looseBlocks: Text("They are shown at the end of their pages, where you can move them.", tableName: "Settings")
     case .missingFiles(_, let bytes):
@@ -153,7 +154,7 @@ private struct RebuildSection: View {
       .accessibilityIdentifier(SettingsAccessibilityID.recoveryRepair)
       if !mayMend {
         ShadowValidationMessage(
-          Text("Pages are still arriving from your other devices. Wait until sync is up to date.", tableName: "Settings"), identifier: SettingsAccessibilityID.recoveryWait)
+          Text("Pages may still be on their way from your other devices. Wait until sync is up to date.", tableName: "Settings"), identifier: SettingsAccessibilityID.recoveryWait)
       }
     } header: {
       Text("Repair", tableName: "Settings")
@@ -206,7 +207,11 @@ private struct RestoreSection: View {
     } footer: {
       Text("A backup comes in as a copy beside what you have now, and replaces nothing.", tableName: "Settings")
     }
-    .picksBackup(isPresented: $isPicking) { backup = $0 } onFailure: { window.failure = $0 }
+    .picksBackup(isPresented: $isPicking) {
+      backup = $0
+    } onFailure: {
+      window.failure = $0
+    }
     .restoresBackup($backup)
   }
 }

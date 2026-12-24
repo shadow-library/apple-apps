@@ -51,7 +51,11 @@ struct OnboardingBeginning: View {
       .accessibilityIdentifier(OnboardingAccessibilityID.beginningBack)
     }
     .disabled(model.isWorking)
-    .picksBackup(isPresented: $isPickingBackup) { backup = $0 } onFailure: { window.failure = $0 }
+    .picksBackup(isPresented: $isPickingBackup) {
+      backup = $0
+    } onFailure: {
+      window.failure = $0
+    }
     .restoresBackup($backup) { Task { await model.restored() } }
     // An import that has ended, and pages a storage brings, are found here; a sheet that is still open is never taken away.
     .task(id: Watched(pages: services.library.tree?.count ?? 0, isCovered: window.navigator.sheet != nil || backup != nil || isPickingBackup)) {

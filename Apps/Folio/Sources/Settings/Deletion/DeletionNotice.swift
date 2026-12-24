@@ -2,7 +2,7 @@ import ShadowDesignSystem
 import SwiftUI
 
 extension View {
-  /// Says how a deletion ended. The screen that asked for it is gone by then.
+  /// Says how a deletion ended, in the window it was asked for in: on the Mac that is the settings. The screen that asked is gone by then.
   func deletionNotice(_ deletion: WorkspaceDeletion) -> some View { modifier(DeletionNotice(deletion: deletion)) }
 }
 
@@ -38,7 +38,8 @@ extension WorkspaceDeletion.Notice {
     case .leftovers:
       Text("You can begin again now. Some of its files could not be removed yet, and go when you next open Shadow Folio.", tableName: "Settings")
     case .kept:
-      Text("Its files could not be moved, so everything is still here. Sync is off now. Turn it on again in the settings, or restart the app and delete again.", tableName: "Settings")
+      Text(
+        "Its files could not be moved, so everything is still here. Sync is off now. Turn it on again in the settings, or restart the app and delete again.", tableName: "Settings")
     }
   }
 }

@@ -33,7 +33,7 @@ struct DataPage: View {
         Text("Shadow Folio keeps a version of a page before it changes: all from the last day, then the newest of each day for a month, then of each week.", tableName: "Settings")
           .accessibilityIdentifier(SettingsAccessibilityID.dataVersions)
       } header: {
-        Text("Version history", tableName: "Settings")
+        Text("Older versions", tableName: "Settings")
       } footer: {
         Text("A page keeps up to 100 of them. Versions you name are kept until you delete them.", tableName: "Settings")
       }
@@ -119,7 +119,8 @@ private struct TrashSection: View {
     guard chosen != days else { return }
     let workspace = services.workspace
     window.perform {
-      let pages = try await TrashReach.pages(in: workspace, olderThan: chosen)
+      let isSooner = days == 0 || chosen < days
+      let pages = isSooner ? try await TrashReach.pages(in: workspace, olderThan: chosen) : 0
       if pages > 0 { change = Change(days: chosen, pages: pages) } else { save(chosen) }
     }
   }
@@ -131,7 +132,7 @@ private struct TrashSection: View {
 }
 
 nonisolated enum TrashReach {
-  /// How many of the pages in the trash would go at once if it kept them for this many days, and do not go anyway.
+  /// How many of the pages in the trash would go at once if it kept them for this many days.
   static func pages(in workspace: FolioWorkspace, olderThan days: Int, now: Date = Date()) async throws -> Int {
     guard days > 0 else { return 0 }
     let limit = Int64(now.timeIntervalSince1970 * 1000) - Int64(days) * 86_400_000
@@ -176,6 +177,10 @@ private struct UsageSection: View {
   }
 
   private func count(_ number: Int, _ label: Text) -> some View {
-    LabeledContent { Text(number, format: .number) } label: { label }
+    LabeledContent {
+      Text(number, format: .number)
+    } label: {
+      label
+    }
   }
 }
