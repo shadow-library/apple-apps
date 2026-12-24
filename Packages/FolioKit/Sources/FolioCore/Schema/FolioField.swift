@@ -2,7 +2,7 @@ public protocol FolioField: RawRepresentable, CaseIterable, Hashable, Sendable w
 
 public enum CommonField: String, FolioField {
   case naturalKey = "natural_key"
-  /// Absent while the record was never removed.
+  /// Absent while the record was never removed. A removed block may say here which of its texts was seen going (`BlockRecord.remove(_:seeing:in:)`).
   case removed
 }
 

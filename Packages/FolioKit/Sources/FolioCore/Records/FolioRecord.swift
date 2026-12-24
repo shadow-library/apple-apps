@@ -112,7 +112,7 @@ extension FolioRecord {
     case .revisioned, .appended: return .unreadable(.wrongShape)
     }
     do throws(FolioUnreadable) {
-      let removed = reader.common(.removed)?.boolValue ?? false
+      let removed = CommonField.isRemoved(reader.common(.removed))
       return .readable(FolioEntry(record: try Self(ref: ref, reading: reader), isRemoved: removed))
     } catch {
       return .unreadable(error)

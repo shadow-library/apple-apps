@@ -60,6 +60,7 @@ extension BlockTree {
     for (id, entry) in BlockPatch(from: base, to: self).entries {
       guard let after = entry.after else {
         changed[id] = .some(nil)
+        if let seen = self.versions[id] { versions[id] = seen }
         continue
       }
       if let before = entry.before, let current = stored.placed[id] {
