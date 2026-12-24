@@ -1,9 +1,9 @@
-import Foundation
 import GRDB
 import ShadowCore
 import ShadowStore
 
-/// Turns the lost texts a sync noted into conflict records, which every device then shows until the owner settles them.
+/// Settles the lost texts a sync noted. A text only one device had changed is put back as it was, with the version it had, so that every device writes the same and
+/// has nothing left to write once it sees it. One that two devices changed becomes a conflict record, which every device then shows until the owner settles it.
 public struct ConflictKeeper: Sendable {
   private static let batch = 200
 
@@ -16,7 +16,7 @@ public struct ConflictKeeper: Sendable {
   /// Follows the store and keeps what each sync lost, until its task is cancelled or the store fails. Run one for each open workspace.
   public func follow() async throws(FolioError) {
     // The noted ids rather than how many there are: one that leaves as another comes would not change the number.
-    let changes = workspace.store.observeReads(writingTo: [LostTextTable.name]) { transaction in try Self.noted(in: transaction.database).map(\.id) }
+    let changes = workspace.store.observeReads(writingTo: [LostTextTable.name]) { transaction in try LostTextTable.ids(in: transaction.database) }
     do {
       for try await noted in changes where !noted.isEmpty { try await keep() }
     } catch {
@@ -24,52 +24,82 @@ public struct ConflictKeeper: Sendable {
     }
   }
 
-  /// Makes a record of every noted text that has none, and lets go of conflicts whose kept text is the block's text again. Returns how many records it made. A text
+  /// Puts back or makes a record of every noted text, and lets go of conflicts whose kept text is the block's text again. Returns how many records it made. A text
   /// whose page has not arrived yet stays noted.
   @discardableResult
   public func keep() async throws(FolioError) -> Int {
-    var made = 0
-    var after = ""
-    while true {
-      let (count, last) = try await workspace.write { [after] moment, transaction in
-        let texts = try Self.noted(after: after, limit: Self.batch, in: transaction.database)
-        var made = 0
-        for text in texts where try Self.keep(text, at: moment, in: &transaction, made: &made) {
-          try transaction.database.execute(sql: "DELETE FROM \(LostTextTable.name) WHERE id = ?", arguments: [text.id])
-        }
-        return (made, texts.last?.id)
-      }
-      made += count
-      guard let last else { break }
-      after = last
-    }
+    let made = try await settle(keepingConflicts: true)
     try await letGoOfSettled()
     return made
   }
 
-  private struct Noted {
-    let id: String
-    let block: String
-    let page: String
-    let text: String
+  /// Puts back the texts only one device had changed and leaves the others noted.
+  func putBack() async throws(FolioError) { _ = try await settle(keepingConflicts: false) }
+
+  private enum Outcome {
+    case done
+    case kept
+    case waiting
   }
 
-  /// Whether the note is done with.
-  private static func keep(_ noted: Noted, at moment: EditMoment, in transaction: inout WriteTransaction, made: inout Int) throws(FolioError) -> Bool {
-    guard let id = ConflictID(noted.id), let block = BlockID(noted.block), let page = PageID(noted.page),
-      let json = try? CanonicalJSON.decode(Data(noted.text.utf8), mode: .lenient), let text = RichText(stored: json)
-    else { return true }
-    guard case .absent = try ConflictRecord.read(id, in: transaction) else { return true }
-    let reading = try BlockRecord.read(block, in: transaction)
-    if case .purged = reading { return true }
-    let current = reading.entry?.record.place.page ?? page
-    switch try PageRecord.read(current, in: transaction) {
-    case .purged: return true
-    case .absent: return false
+  private func settle(keepingConflicts: Bool) async throws(FolioError) -> Int {
+    let ids = try await workspace.read { reads in try reads.run { database in try LostTextTable.ids(in: database) } }
+    var made = 0
+    for start in stride(from: 0, to: ids.count, by: Self.batch) {
+      let batch = ids[start..<min(start + Self.batch, ids.count)]
+      made += try await workspace.write { moment, transaction in
+        var made = 0
+        // One that cannot be read any more is forgotten with the rest.
+        var settled = Set(batch)
+        for note in try LostTextTable.notes(batch, in: transaction.database) {
+          switch try Self.settle(note, keepingConflicts: keepingConflicts, at: moment, in: &transaction) {
+          case .done: break
+          case .kept: made += 1
+          case .waiting: settled.remove(note.id)
+          }
+        }
+        try LostTextTable.forget(settled, in: transaction.database)
+        return made
+      }
+    }
+    return made
+  }
+
+  private static func settle(_ note: LostTextTable.Note, keepingConflicts: Bool, at moment: EditMoment, in transaction: inout WriteTransaction) throws(FolioError) -> Outcome {
+    guard let id = ConflictID(note.id) else { return .done }
+    let lost = note.lost
+    guard case .absent = try ConflictRecord.read(id, in: transaction) else { return .done }
+    let state = try state(of: note.block, in: transaction)
+    let reading = BlockRecord.reading(state, of: note.block.ref)
+    if case .purged = reading { return .done }
+    if var block = reading.live {
+      let current = block.versionedText(at: lost.place)
+      if current.version.covers(lost.version) || current.text == lost.text { return .done }
+      if lost.version.covers(current.version) {
+        block.setText(lost.text, at: lost.place, version: lost.version)
+        try block.save(in: &transaction)
+        return .done
+      }
+    } else if BlockRecord.versionsSeenGoing(state)?[lost.place].covers(lost.version) ?? false {
+      return .done
+    }
+    guard !lost.text.isEmpty else { return .done }
+    guard keepingConflicts else { return .waiting }
+    let page = reading.entry?.record.place.page ?? note.page
+    switch try PageRecord.read(page, in: transaction) {
+    case .purged: return .done
+    case .absent: return .waiting
     case .readable, .unreadable:
-      try ConflictRecord(id: id, page: current, block: block, text: text, keptAt: moment.millis).create(in: &transaction)
-      made += 1
-      return true
+      try ConflictRecord(id: id, page: page, block: note.block, place: lost.place, text: lost.text, keptAt: moment.millis).create(in: &transaction)
+      return .kept
+    }
+  }
+
+  private static func state(of block: BlockID, in transaction: borrowing WriteTransaction) throws(FolioError) -> EntityState? {
+    do throws(StoreError) {
+      return try transaction.state(of: block.ref)
+    } catch {
+      throw .wrapping(error)
     }
   }
 
@@ -78,23 +108,25 @@ public struct ConflictKeeper: Sendable {
     let settled = try await workspace.read { reads in
       let conflicts = try reads.all(ConflictRecord.self)
       let blocks = try reads.blocks(conflicts.map(\.block))
-      return conflicts.filter { blocks[$0.block]?.text?.text == $0.text }.map(\.id)
+      return conflicts.filter { $0.isSettled(by: blocks[$0.block]) }.map(\.id)
     }
     guard !settled.isEmpty else { return }
     try await workspace.write { _, transaction in
       for id in settled {
         guard let conflict = try ConflictRecord.read(id, in: transaction).live else { continue }
         // The block may have been typed in since it was read.
-        if try BlockRecord.read(conflict.block, in: transaction).live?.text?.text == conflict.text { try ConflictRecord.remove(id, in: &transaction) }
+        if conflict.isSettled(by: try BlockRecord.read(conflict.block, in: transaction).live) { try ConflictRecord.remove(id, in: &transaction) }
       }
     }
   }
+}
 
-  private static func noted(after id: String = "", limit: Int = batch, in database: Database) throws -> [Noted] {
-    guard try database.tableExists(LostTextTable.name) else { return [] }
-    return try Row.fetchAll(database, sql: "SELECT id, block, page, text FROM \(LostTextTable.name) WHERE id > ? ORDER BY id LIMIT ?", arguments: [id, limit]).map { row in
-      Noted(id: row["id"], block: row["block"], page: row["page"], text: row["text"])
-    }
+extension ConflictRecord {
+  /// Whether the text it is about says what was kept. No block is one that is gone.
+  func isSettled(by block: BlockRecord?) -> Bool {
+    guard let block else { return false }
+    if case .unknown = place { return false }
+    return (place != nil || block.text != nil) && block.text(at: place) == text
   }
 }
 

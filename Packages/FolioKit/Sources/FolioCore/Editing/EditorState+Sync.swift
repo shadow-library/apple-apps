@@ -20,7 +20,9 @@ public struct StoredBlocks: Sendable, Equatable {
     self.mark = mark
   }
 
-  public static func == (lhs: StoredBlocks, rhs: StoredBlocks) -> Bool { lhs.mark == rhs.mark && lhs.tree == rhs.tree && lhs.tree.versions == rhs.tree.versions }
+  public static func == (lhs: StoredBlocks, rhs: StoredBlocks) -> Bool {
+    lhs.mark == rhs.mark && lhs.tree == rhs.tree && lhs.tree.versions == rhs.tree.versions && lhs.tree.attributeVersions == rhs.tree.attributeVersions
+  }
 }
 
 /// What a save writes: the page as it was edited when the save began.
@@ -32,10 +34,12 @@ public struct PendingCommit: Sendable {
 /// What a save wrote.
 public struct CommitReceipt: Sendable, Equatable {
   /// The versions of the written texts.
-  public let versions: [BlockID: TextVersion]
-  public let mark: ReadingMark?
+  public internal(set) var versions: [BlockID: TextVersion]
+  /// Those of the written captions and cells.
+  var attributeVersions: [BlockID: AttributeVersions] = [:]
+  public internal(set) var mark: ReadingMark?
 
-  public init(versions: [BlockID: TextVersion], mark: ReadingMark? = nil) {
+  public init(versions: [BlockID: TextVersion] = [:], mark: ReadingMark? = nil) {
     self.versions = versions
     self.mark = mark
   }
@@ -65,8 +69,8 @@ extension EditorState {
     sync.pending = nil
     sync.last = receipt.mark ?? sync.last
     base = pending.edited
-    base.setVersions(pending.edited.versions.merging(receipt.versions) { $1 })
-    tree.setVersions(tree.versions.merging(receipt.versions) { $1 })
+    base.take(receipt)
+    tree.take(receipt)
     dirtyBlocks = Set(BlockPatch(from: base, to: tree).entries.keys)
     guard let waiting = sync.waiting else { return }
     sync.waiting = nil
@@ -76,7 +80,7 @@ extension EditorState {
     }
     // Read before the save, which wrote over it what the editor had changed.
     var stored = pending.edited.rebased(from: pending.base, onto: waiting.tree)
-    stored.setVersions(stored.versions.merging(receipt.versions) { $1 })
+    stored.take(receipt)
     rebase(onto: StoredBlocks(stored, mark: written))
   }
 

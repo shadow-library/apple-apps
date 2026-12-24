@@ -23,7 +23,8 @@ public struct BlockPlace: Hashable, Sendable, StoredValue {
   }
 }
 
-/// How often each device changed a text. A version that does not cover another was written without having seen it, so one of the two texts was lost.
+/// How often each device changed a text. A version that does not cover another was written without having seen it, so where it takes the other's place, a text is
+/// lost.
 public struct TextVersion: Hashable, Sendable, StoredValue {
   public private(set) var counts: [String: Int]
 
@@ -74,6 +75,8 @@ public struct BlockRecord: IdentifiedFolioRecord, RemovableFolioRecord {
   public var text: BlockText?
   public var attributes: BlockAttributes
   public var isChecked: Bool
+  /// Of the texts in `attributes`.
+  var attributeVersions = AttributeVersions()
 
   public init(id: BlockID, place: BlockPlace, type: StoredChoice<BlockType>, text: BlockText? = nil, attributes: BlockAttributes = BlockAttributes(), isChecked: Bool = false) {
     self.id = id
@@ -88,6 +91,8 @@ public struct BlockRecord: IdentifiedFolioRecord, RemovableFolioRecord {
     self.init(
       id: id, place: try reader.required(.place), type: try reader.required(.type), text: try reader.optional(.text),
       attributes: try reader.optional(.attributes) ?? BlockAttributes(), isChecked: try reader.optional(.checked) ?? false)
+    let stored: JSONValue? = try reader.optional(.attributes)
+    attributeVersions = stored?[AttributeMember.versions].flatMap(AttributeVersions.init(stored:)) ?? AttributeVersions()
   }
 
   public var members: FolioMembers<BlockField> {
@@ -95,7 +100,9 @@ public struct BlockRecord: IdentifiedFolioRecord, RemovableFolioRecord {
     members.put(.place, place)
     members.put(.type, type)
     members.put(.text, text)
-    members.put(.attributes, unlessEmpty: attributes)
+    var stored = attributes
+    if !attributeVersions.isEmpty { stored.members[AttributeMember.versions] = attributeVersions.stored }
+    members.put(.attributes, unlessEmpty: stored)
     members.put(.checked, isChecked ? true : nil)
     return members
   }
