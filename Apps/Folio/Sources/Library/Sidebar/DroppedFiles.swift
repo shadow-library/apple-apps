@@ -12,7 +12,7 @@ enum DroppedFiles {
       var urls = [URL]()
       for provider in providers {
         let url: URL? = await withCheckedContinuation { continuation in
-          _ = provider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
+          _ = provider.loadObject(ofClass: URL.self) { @Sendable url, _ in continuation.resume(returning: url) }
         }
         if let url, url.isFileURL { urls.append(url) }
       }
@@ -28,9 +28,9 @@ enum DroppedFiles {
     static func urls(from providers: [NSItemProvider]) async -> [URL] {
       var urls = [URL]()
       for provider in providers {
-        guard let type = types.first(where: { provider.hasRepresentationConforming(to: $0) }) else { continue }
+        guard let type = types.first(where: { provider.hasItemConformingToTypeIdentifier($0.identifier) }) else { continue }
         let url: URL? = await withCheckedContinuation { continuation in
-          _ = provider.loadFileRepresentation(for: type) { file, _, _ in continuation.resume(returning: file.flatMap(kept)) }
+          _ = provider.loadFileRepresentation(for: type, openInPlace: false) { @Sendable file, _, _ in continuation.resume(returning: file.flatMap(kept)) }
         }
         if let url { urls.append(url) }
       }
