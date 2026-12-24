@@ -69,11 +69,12 @@ private struct OpenPage: View {
 }
 
 /// A page is there in a moment, so that it is loading is said only when it takes longer.
-private struct PageLoading: View {
+struct PageLoading: View {
+  var extent = ShadowLoading.Extent.fill
   @State private var isLong = false
 
   var body: some View {
-    ZStack { if isLong { ShadowLoading(Text("Opening the page", tableName: "Page")) } }
+    ZStack { if isLong { ShadowLoading(Text("Opening the page", tableName: "Page"), extent: extent) } }
       .task {
         try? await Task.sleep(for: .milliseconds(400))
         if !Task.isCancelled { isLong = true }
