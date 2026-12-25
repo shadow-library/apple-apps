@@ -167,11 +167,11 @@ struct PageHistoryTests {
     window.set(1)
     window.manager?.register("Typing", for: field) { typed -= 1 }
     window.steps.undo()
-    #expect(window.value == 0 && typed == 0 && window.names.done == ["", "Typing"])
+    #expect(window.value == 0 && typed == 0 && window.names.done == ["", "Turn", "Typing"], "what lies under the words of the field waits there")
     window.steps.redo()
-    #expect(window.value == 1 && window.names.done == ["", "Typing", "Turn"], "redone past the manager, the step is a new one for it")
+    #expect(window.value == 1 && window.names.done == ["", "Turn", "Typing", "Turn"], "redone past the manager, the step is a new one for it")
     window.steps.undo()
-    window.manager?.removeAllActions(withTarget: field)
+    (window.manager as? OpenUndoManager)?.removeAllActions(withTarget: field)
     window.steps.undo()
     #expect(words(bench) == "" && window.manager?.canUndo == false && window.names.undone == ["Turn", ""])
   }
@@ -184,7 +184,8 @@ struct PageHistoryTests {
     window.write("one", in: line.id)
     window.steps.register("Title", since: window.steps.turn) {}
     window.steps.undo()
-    #expect(words(bench) == "" && window.steps.next.undo == nil && window.manager?.canUndo != true)
+    #expect(words(bench) == "" && window.steps.next.undo == nil)
+    #expect(window.manager?.canUndo != true)
     window.steps.redo()
     #expect(words(bench) == "one" && window.steps.next.redo == nil)
   }
@@ -207,10 +208,11 @@ struct PageHistoryTests {
     undo()
     #expect(window.value == 0 && words(bench) == "one" && window.steps.next.undo == .text)
     undo()
-    #expect(words(bench) == "" && window.steps.next.undo == nil && window.manager?.canUndo != true)
+    #expect(words(bench) == "" && window.steps.next.undo == nil)
     redo()
     redo()
-    #expect(words(bench) == "one" && window.value == 1 && window.steps.next.redo == nil && window.manager?.canRedo != true)
+    #expect(words(bench) == "one" && window.value == 1 && window.steps.next.redo == nil)
+    try await bench.until { window.manager?.canRedo != true }
   }
 
   @Test(
@@ -229,7 +231,24 @@ struct PageHistoryTests {
     if usesMenu { window.redoFromMenu() } else { window.steps.redo() }
     #expect(window.value == 1 && words(bench) == "" && window.steps.next.redo == .text && window.steps.next.undo == .page)
     if usesMenu { window.redoFromMenu() } else { window.steps.redo() }
-    #expect(words(bench) == "one" && window.steps.next.redo == nil && window.manager?.canRedo != true)
+    #expect(words(bench) == "one" && window.steps.next.redo == nil)
+    try await bench.until { window.manager?.canRedo != true }
+  }
+
+  @Test("should leave the manager nothing to undo once all that is left of the page's steps is taken back", arguments: await StepManagers.present, [false, true])
+  func shouldLeaveNothingToUndo(_ kind: StepManagers, _ usesMenu: Bool) async throws {
+    let bench = try await EditorBench([line, todo])
+    try await bench.open()
+    let window = Window(bench.model, kind)
+    window.write("one", in: line.id)
+    window.set(1)
+    window.tick(todo.id)
+    await bench.model.flush()
+    try await bench.elsewhere { [todo] in $0.delete([todo.id]) }
+    try await bench.until { !bench.model.editor.tree.contains(todo.id) }
+    for _ in 0..<2 { if usesMenu { window.undoFromMenu() } else { window.steps.undo() } }
+    #expect(words(bench) == "" && window.value == 0)
+    try await bench.until { window.manager?.canUndo != true }
   }
 
   @Test("should offer the steps of a text only while it can be changed")
@@ -248,7 +267,7 @@ struct PageHistoryTests {
     #expect(words(bench) == "")
   }
 
-  @Test("should keep only as many steps of the text for the manager as the text keeps")
+  @Test("should go back from the menu only as far as the text does, which keeps so many steps")
   func shouldKeepTheLimit() async throws {
     let bench = try await EditorBench([todo])
     try await bench.open()
@@ -256,7 +275,9 @@ struct PageHistoryTests {
     window.tick(todo.id)
     window.set(1)
     for _ in 0..<EditorState.undoLimit { window.tick(todo.id) }
-    #expect(window.names.done == ["Turn"] + Array(repeating: "", count: EditorState.undoLimit))
+    for _ in 0...EditorState.undoLimit { window.undoFromMenu() }
+    #expect(window.value == 0 && window.steps.next.undo == nil)
+    try await bench.until { window.manager?.canUndo == false }
   }
 
   // Two windows
@@ -277,6 +298,16 @@ struct PageHistoryTests {
     #expect(one.manager?.canUndo == false, "the other window took back what was done here")
     one.steps.redo()
     #expect(words(bench) == "word" && other.steps.next.undo == .text && other.steps.next.redo == .page)
+  }
+
+  @Test("should leave the menu of a window nothing to undo once the other window took back what was done in it", .enabled { await StepManagers.present.contains(.system) })
+  func shouldLeaveNothingForTheOtherWindow() async throws {
+    let bench = try await EditorBench([line])
+    try await bench.open()
+    let (one, other) = (Window(bench.model, .system), Window(bench.model, .system))
+    one.write("word", in: line.id)
+    other.steps.undo()
+    #expect(one.manager?.canUndo == false)
   }
 
   @Test("should forget what was undone only in the window where something new is done, and undone words everywhere once something is typed")

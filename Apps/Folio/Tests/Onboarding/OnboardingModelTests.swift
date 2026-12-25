@@ -15,6 +15,8 @@ struct OnboardingModelTests {
   /// A storage that says what the test wants.
   private final class Storage {
     var reading = OnboardingSync.Reading.settled
+    /// What a glance sees, where that is not what a look finds.
+    var glanced: OnboardingSync.Reading?
     var lacksPhrase = false
     private(set) var looks = 0
 
@@ -23,7 +25,7 @@ struct OnboardingModelTests {
         self.looks += 1
         return self.reading
       } glance: {
-        self.reading
+        self.glanced ?? self.reading
       } lacksPhrase: {
         self.lacksPhrase
       }
@@ -116,33 +118,25 @@ struct OnboardingModelTests {
 
   @Test("should not read the storage over and over while files are missing in it, but as soon as something was in the way")
   func shouldNotLookAgainBecauseItLooked() async throws {
-    var glanced = OnboardingSync.Reading.settled
-    var looks = 0
-    let sync = OnboardingSync {
-      looks += 1
-      return .looking
-    } glance: {
-      glanced
-    } lacksPhrase: {
-      false
-    }
-    let model = OnboardingModel(workspace: try workspace(), sync: sync)
+    storage.reading = .looking
+    storage.glanced = .settled
+    let model = model(try workspace())
     model.start()
     await model.stored(.connected(.localFolder))
     await model.look()
     // Each look has sync say that it is busy, and then that it is up to date.
     for reading in [OnboardingSync.Reading.looking, .settled, .looking, .settled] {
-      glanced = reading
+      storage.glanced = reading
       await model.glance()
     }
-    #expect(looks == 1 && model.stage == .arriving && model.arrival == .looking)
+    #expect(storage.looks == 1 && model.stage == .arriving && model.arrival == .looking)
 
-    glanced = .stuck
+    storage.glanced = .stuck
     await model.glance()
     #expect(model.arrival == .stuck)
-    glanced = .settled
+    storage.glanced = .settled
     await model.glance()
-    #expect(looks == 2 && model.arrival == .looking)
+    #expect(storage.looks == 2 && model.arrival == .looking)
   }
 
   @Test("should skip the ways to begin when a workspace has arrived")

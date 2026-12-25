@@ -36,8 +36,8 @@ final class OpenUndoManager: StepManager {
 
   private var done: [Action] = []
   private var undone: [Action] = []
-  private var isUndoing = false
-  private var isRedoing = false
+  private(set) var isUndoing = false
+  private(set) var isRedoing = false
 
   /// The names of what can be undone and redone, the next one last.
   var names: (done: [String], undone: [String]) { (done.map(\.name), undone.map(\.name)) }
@@ -46,6 +46,8 @@ final class OpenUndoManager: StepManager {
   var canRedo: Bool { !undone.isEmpty }
   var undoActionName: String { done.last?.name ?? "" }
   var redoActionName: String { undone.last?.name ?? "" }
+
+  func holds(_ count: Int, isUndo: Bool) -> Bool { (isUndo ? done : undone).count == count }
 
   func undo() {
     guard let action = done.popLast() else { return }
@@ -67,8 +69,8 @@ final class OpenUndoManager: StepManager {
     if !isUndoing, !isRedoing { undone = [] }
   }
 
-  func removeAllActions(withTarget target: Any) {
-    let target = target as AnyObject
+  /// As a field does with the words typed into it once it is left.
+  func removeAllActions(withTarget target: AnyObject) {
     done.removeAll { $0.target === target }
     undone.removeAll { $0.target === target }
   }
