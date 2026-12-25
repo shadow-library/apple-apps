@@ -13,6 +13,7 @@ struct CellEditor: View {
   var typed: String?
   let onExit: (CellExit) -> Void
   @State private var isReplacing = false
+  @State private var turn: PageSteps.Turn?
 
   var body: some View {
     Group {
@@ -23,10 +24,11 @@ struct CellEditor: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+    .onAppear { turn = changes.window.steps.turn }
   }
 
   private func editor(_ value: ComputedValue) -> some View {
-    let cell = EditedCell(rows: rows, field: field, value: value, lookup: lookup, changes: changes, typed: typed, exit: onExit)
+    let cell = EditedCell(rows: rows, field: field, value: value, lookup: lookup, changes: changes, typed: typed, turn: turn, exit: onExit)
     return Group {
       switch CellEditorKind(field) {
       case .text(let input): TextCellEditor(cell: cell, input: input)
@@ -83,11 +85,13 @@ struct EditedCell {
   let lookup: DatabaseLookup
   let changes: RowChanges
   let typed: String?
+  /// The page the editor was opened on, which can have gone when the editor hears that it has.
+  let turn: PageSteps.Turn?
   let exit: (CellExit) -> Void
 
   var title: Text { Text(verbatim: DatabaseWords.name(of: field)) }
 
   func apply(_ work: @escaping @MainActor (DatabaseWrites) async throws -> RowPatch) {
-    changes.apply(LocalizedStringResource("Edit Value", table: "Database"), work)
+    changes.apply(LocalizedStringResource("Edit Value", table: "Database"), since: turn, work)
   }
 }
