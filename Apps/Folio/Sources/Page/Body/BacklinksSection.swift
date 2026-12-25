@@ -8,14 +8,17 @@ struct BacklinksSection: View {
   let model: PageModel
   let title: String
   let isBlank: Bool
+  /// Above a body that scrolls by itself, the links stand under their heading only once it is opened.
+  var isFolded = false
   @State private var linked = ReadObserver<Backlinks>()
+  @State private var isOpen = false
   @State private var isLooking = false
   @State private var attempts = 0
-  @Environment(\.layoutDirection) private var direction
 
   private var groups: [Backlinks.Group] { linked.state.value?.groups ?? [] }
 
   var body: some View {
+    let parts = BacklinksParts(isLinked: !groups.isEmpty, title: title, isBlank: isBlank, isClosed: isFolded && !isOpen)
     VStack(alignment: .leading, spacing: Spacing.space5) {
       if case .failed(let failure) = linked.state {
         ShadowCallout(
@@ -30,9 +33,8 @@ struct BacklinksSection: View {
           .accessibilityIdentifier(PageAccessibilityID.backlinksTryAgain)
         }
       }
-      if !groups.isEmpty { links }
-      // A new page has no name that could stand anywhere yet.
-      if !isBlank || !groups.isEmpty, title.count >= Self.shortestName { mentions }
+      if parts.contains(.heading) { links(isShown: parts.contains(.links)) }
+      if parts.contains(.mentions) { mentions }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .task(id: attempts) {
@@ -40,42 +42,78 @@ struct BacklinksSection: View {
     }
   }
 
-  private var links: some View {
-    VStack(alignment: .leading, spacing: Spacing.space3) {
-      Text("Linked from \(linked.state.value?.pageCount ?? 0) pages", tableName: "Page").shadowFont(.sectionHeader).foregroundStyle(ShadowColor.textSecondary)
-        .accessibilityAddTraits(.isHeader)
-      ForEach(groups) { MentionGroup(group: $0, link: nil) }
-      if let count = linked.state.value?.pageCount, count > groups.count {
-        Text("The \(groups.count) pages edited last are shown.", tableName: "Page").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+  private func links(isShown: Bool) -> some View {
+    let title = Text("Linked from \(linked.state.value?.pageCount ?? 0) pages", tableName: "Page")
+    return VStack(alignment: .leading, spacing: Spacing.space3) {
+      if isFolded {
+        FoldingHeading(title: title, isOpen: $isOpen, identifier: PageAccessibilityID.backlinks)
+      } else {
+        title.shadowFont(.sectionHeader).foregroundStyle(ShadowColor.textSecondary).accessibilityAddTraits(.isHeader)
+      }
+      if isShown {
+        ForEach(groups) { MentionGroup(group: $0, link: nil) }
+        if let count = linked.state.value?.pageCount, count > groups.count {
+          Text("The \(groups.count) pages edited last are shown.", tableName: "Page").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        }
       }
     }
+    .shadowAnimation(.fast, value: isOpen)
   }
 
   private var mentions: some View {
     VStack(alignment: .leading, spacing: Spacing.space3) {
-      Button {
-        isLooking.toggle()
-      } label: {
-        HStack(spacing: Spacing.space1) {
-          Image(systemName: "chevron.forward").imageScale(.small).rotationEffect(.degrees(isLooking ? direction == .rightToLeft ? -90 : 90 : 0)).accessibilityHidden(true)
-          Text("Mentions without a link", tableName: "Page")
-          Spacer(minLength: 0)
-        }
-        .shadowFont(.sectionHeader)
-        .foregroundStyle(ShadowColor.textSecondary)
-        .frame(minHeight: IconButton.side)
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityAddTraits(.isHeader)
-      .accessibilityValue(isLooking ? Text("Expanded", tableName: "Page") : Text("Collapsed", tableName: "Page"))
-      .accessibilityIdentifier(PageAccessibilityID.mentions)
+      FoldingHeading(title: Text("Mentions without a link", tableName: "Page"), isOpen: $isLooking, identifier: PageAccessibilityID.mentions)
       if isLooking { UnlinkedMentions(model: model, title: title) }
     }
     .shadowAnimation(.fast, value: isLooking)
   }
+}
 
+/// What the section shows, which is nothing at all on a page that says nothing yet and that nothing links to.
+nonisolated struct BacklinksParts: OptionSet {
+  static let heading = BacklinksParts(rawValue: 1)
+  static let links = BacklinksParts(rawValue: 2)
+  static let mentions = BacklinksParts(rawValue: 4)
+
+  let rawValue: Int
+}
+
+nonisolated extension BacklinksParts {
   private static let shortestName = 3
+
+  init(isLinked: Bool, title: String, isBlank: Bool, isClosed: Bool) {
+    self = isLinked ? isClosed ? [.heading] : [.heading, .links] : []
+    // A new page has no name that could stand anywhere yet.
+    if !isClosed, isLinked || !isBlank, title.count >= Self.shortestName { insert(.mentions) }
+  }
+}
+
+/// A heading that shows what is below it once it is opened.
+private struct FoldingHeading: View {
+  let title: Text
+  @Binding var isOpen: Bool
+  let identifier: String
+  @Environment(\.layoutDirection) private var direction
+
+  var body: some View {
+    Button {
+      isOpen.toggle()
+    } label: {
+      HStack(spacing: Spacing.space1) {
+        Image(systemName: "chevron.forward").imageScale(.small).rotationEffect(.degrees(isOpen ? direction == .rightToLeft ? -90 : 90 : 0)).accessibilityHidden(true)
+        title
+        Spacer(minLength: 0)
+      }
+      .shadowFont(.sectionHeader)
+      .foregroundStyle(ShadowColor.textSecondary)
+      .frame(minHeight: IconButton.side)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(.isHeader)
+    .accessibilityValue(isOpen ? Text("Expanded", tableName: "Page") : Text("Collapsed", tableName: "Page"))
+    .accessibilityIdentifier(identifier)
+  }
 }
 
 /// The mentions are looked for only once the owner asks for them, since every text of the workspace is searched.
