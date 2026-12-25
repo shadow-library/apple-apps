@@ -22,7 +22,8 @@ a mistake and not against a lost device.
 ## Import
 
 Files or a folder are chosen, dropped on the window or opened from another app. They are read first and shown as a list of pages, counts and warnings; nothing is
-written until Import is pressed, and Undo Import takes the pages back. Before a large import a backup is made.
+written until Import is pressed, and Undo Import puts the pages into the trash. The tags it made stay, since those pages can be taken out again. Before a large
+import a backup is made.
 
 | From | Comes along | Is lost |
 | ---- | ----------- | ------- |
