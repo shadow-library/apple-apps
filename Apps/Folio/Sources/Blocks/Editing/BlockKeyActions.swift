@@ -61,12 +61,12 @@ nonisolated final class BlockUndoManager: UndoManager {
 
   override func undo() {
     let page = page
-    MainActor.assumeIsolated { page.model?.undo() }
+    MainActor.assumeIsolated { _ = page.model?.undo() }
   }
 
   override func redo() {
     let page = page
-    MainActor.assumeIsolated { page.model?.redo() }
+    MainActor.assumeIsolated { _ = page.model?.redo() }
   }
 
   override func undoNestedGroup() { undo() }
