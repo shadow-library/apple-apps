@@ -70,24 +70,10 @@ extension PageWrites {
     bundle.pages[id]?.page.place = PagePlace(placement.container, rank: rank)
     bundle.pages[id]?.page.isLocked = false
     if !original.title.isEmpty { bundle.pages[id]?.page.title = PageTitle.oneLine(original.title + suffix) }
-    let sides = try reads.twoWayRelations(of: placement.container)
-    for near in sides.near { bundle.pages[id]?.cells[near.id] = nil }
+    for relation in try reads.relationsKeptByOneRow(of: placement.container) { bundle.pages[id]?.cells[relation.id] = nil }
     try BundleWriter.write(bundle, at: moment, in: &transaction)
-    for near in sides.far { try linkRow(id, like: original.id, through: near, in: reads, &transaction) }
     try linkCopy(id, of: original, ids, on: placement.parent, moment, in: reads, &transaction)
     return id
-  }
-
-  /// The links a row shows from the far side of a two-way relation are in the cells of the rows it is linked to, so those get the copy too, but for a locked one.
-  private static func linkRow(_ copy: PageID, like original: PageID, through near: PropertyRecord, in reads: IndexReads, _ transaction: inout WriteTransaction) throws(FolioError) {
-    for row in try reads.rows(linking: original, through: near) where row != original {
-      guard try reads.page(row)?.isLocked == false else { continue }
-      // Another copy of the same write may have been added, which the index does not show yet.
-      let cell = FolioKey.cell(row: row, near.id)
-      guard case .relation(var pages)? = try CellRecord.read(cell, in: transaction).entry?.record.value, !pages.contains(copy) else { continue }
-      pages.insert(copy, at: pages.firstIndex(of: original).map { $0 + 1 } ?? pages.endIndex)
-      try CellRecord(row: row, property: near.id, value: .relation(pages)).save(in: &transaction)
-    }
   }
 
   /// A page whose parent is gone is shown at the top, so its copy goes there too.
