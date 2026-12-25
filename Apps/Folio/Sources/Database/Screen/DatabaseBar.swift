@@ -366,6 +366,7 @@ struct NewRowButton: View {
           model.addRow(from: template)
         } label: {
           Label(title: { Text(verbatim: template.name) }, icon: { Image(systemName: template.id == list?.defaultTemplate ? "star.fill" : "doc.text") })
+            .labelStyle(.titleAndIcon)
         }
         .accessibilityIdentifier(DatabaseAccessibilityID.newFromTemplate(RowKey.make(template.id.uuid)))
       }
