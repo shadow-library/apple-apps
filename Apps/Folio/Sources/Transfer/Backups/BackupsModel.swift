@@ -24,6 +24,8 @@ final class BackupsModel {
   /// Nil until the list was read for the first time.
   private(set) var entries: [SafetyBackups.Entry]?
   private(set) var listFailure: PresentedError?
+  /// Copies of the backups in the list under names for the owner, made with the list since the share sheet cannot wait for them.
+  private var copies: [SafetyBackups.Entry.ID: FinishedFile] = [:]
   /// Rises to read the list again.
   private(set) var attempt = 0
   /// Said in an alert.
@@ -65,6 +67,7 @@ final class BackupsModel {
   /// The screen has gone, and whatever was not saved goes with it.
   func leave() {
     work?.cancel()
+    for copy in copies.values { copy.folder?.remain() }
     guard case .ready(let finished) = making else { return }
     finished.file.folder?.remain()
     making = .idle
@@ -73,6 +76,7 @@ final class BackupsModel {
   func load() async {
     do {
       let entries = try await backups.entries()
+      copies = await copies(of: entries)
       self.entries = entries
       listFailure = nil
     } catch {
@@ -82,10 +86,27 @@ final class BackupsModel {
 
   func loadAgain() { attempt += 1 }
 
+  /// What the share sheet gets of a backup: its copy, or the file itself where none could be made.
+  func shared(_ entry: SafetyBackups.Entry) -> URL { copies[entry.id]?.url ?? entry.url }
+
+  private func copies(of entries: [SafetyBackups.Entry]) async -> [SafetyBackups.Entry.ID: FinishedFile] {
+    var made = [SafetyBackups.Entry.ID: FinishedFile]()
+    for entry in entries {
+      guard case .usable(let summary) = entry.state else { continue }
+      if let copy = copies[entry.id] {
+        made[entry.id] = copy
+      } else {
+        made[entry.id] = try? await FinishedFile.copy(of: entry.url, named: BackupWords.name(of: entry, summary), bytes: entry.bytes)
+      }
+    }
+    return made
+  }
+
   func delete(_ entry: SafetyBackups.Entry) {
     do {
       try backups.delete(entry)
       entries?.removeAll { $0.id == entry.id }
+      copies[entry.id] = nil
     } catch {
       failure = TransferErrors.presented(error, during: .backingUp)
     }

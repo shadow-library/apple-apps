@@ -961,6 +961,16 @@
         }
       }
     },
+    "Nothing was pasted, because Shadow Folio was not allowed to read the clipboard. Paste again and choose Allow Paste, or allow it in the Settings app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was pasted, because Shadow Folio was not allowed to read the clipboard. Paste again and choose Allow Paste, or allow it in the Settings app."
+          }
+        }
+      }
+    },
     "One Row per Line": {
       "localizations": {
         "en": {

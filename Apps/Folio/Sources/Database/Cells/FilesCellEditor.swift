@@ -53,9 +53,11 @@ struct FilesCellEditor: View {
   private var isChoosing: Bool { isChoosingFiles || isChoosingPhotos }
 
   private var sources: FileSources {
-    FileSources(isChoosingFiles: $isChoosingFiles, isChoosingPhotos: $isChoosingPhotos, onFiles: add, onPhotos: add) { _ in
-      window.say(LocalizedStringResource("The files could not be read.", table: "Database"), systemImage: "exclamationmark.triangle", intent: .warning)
-    }
+    FileSources(isChoosingFiles: $isChoosingFiles, isChoosingPhotos: $isChoosingPhotos, onFiles: add, onPhotos: add) { _ in sayUnreadable() }
+  }
+
+  private func sayUnreadable() {
+    window.say(LocalizedStringResource("The files could not be read.", table: "Database"), systemImage: "exclamationmark.triangle", intent: .warning)
   }
 
   private var panel: some View {
@@ -93,12 +95,10 @@ struct FilesCellEditor: View {
     }
     .shadowFont(.body)
     .background(isTargeted ? ShadowColor.accentSoft : .clear)
-    .dropDestination(for: URL.self) { urls, _ in
-      let local = urls.filter(\.isFileURL)
-      add(local)
-      return !local.isEmpty
-    } isTargeted: {
-      isTargeted = $0
+    .onDrop(of: DroppedFiles.types, isTargeted: $isTargeted) { providers in
+      guard let dropped = DroppedFiles(providers) else { return false }
+      add(dropped)
+      return true
     }
   }
 
@@ -193,6 +193,17 @@ struct FilesCellEditor: View {
       var added = [FileReference]()
       for url in urls { added.append(try await FileIntake.add(url, to: workspace)) }
       return added
+    }
+  }
+
+  private func add(_ dropped: DroppedFiles) {
+    take(dropped.count) { workspace in
+      do {
+        return try await FileIntake.add(dropped, to: workspace)
+      } catch is CocoaError {
+        sayUnreadable()
+        return []
+      }
     }
   }
 

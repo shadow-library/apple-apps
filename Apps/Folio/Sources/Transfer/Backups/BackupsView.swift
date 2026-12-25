@@ -153,7 +153,7 @@ private struct BackupsContent: View {
       if !entries.isEmpty {
         Section {
           ForEach(entries) { entry in
-            BackupRow(entry: entry, today: services.day.today) {
+            BackupRow(entry: entry, shared: model.shared(entry), today: services.day.today) {
               restoring = PickedBackup(file: entry.url)
             } delete: {
               deleting = entry
@@ -190,6 +190,7 @@ private struct BackupsContent: View {
 
 private struct BackupRow: View {
   let entry: SafetyBackups.Entry
+  let shared: URL
   let today: CivilDate
   let restore: () -> Void
   let delete: () -> Void
@@ -232,10 +233,10 @@ private struct BackupRow: View {
 
   @ViewBuilder
   private var actions: some View {
-    if case .usable(let summary) = entry.state {
+    if case .usable = entry.state {
       Button(action: restore) { Label(title: { Text("Restore…", tableName: "Transfer") }, icon: { Image(systemName: "arrow.counterclockwise") }) }
         .accessibilityIdentifier(TransferAccessibilityID.backupRestore(entry.id))
-      ShareLink(item: BackupWords.file(of: entry, summary), preview: SharePreview(Text(verbatim: BackupWords.name(of: entry, summary)))) {
+      ShareLink(item: shared, preview: SharePreview(Text(verbatim: shared.lastPathComponent))) {
         Label(title: { Text("Share…", tableName: "Transfer") }, icon: { Image(systemName: "square.and.arrow.up") })
       }
       .accessibilityIdentifier(TransferAccessibilityID.backupShare(entry.id))
@@ -333,10 +334,6 @@ nonisolated enum BackupWords {
 
   static func name(of entry: SafetyBackups.Entry, _ summary: BackupSummary, zone: TimeZone = .current) -> String {
     BackupExporter.fileName(for: summary.workspaceName.isEmpty ? PageWords.workspace : summary.workspaceName, on: CivilDate(entry.created, in: zone))
-  }
-
-  static func file(of entry: SafetyBackups.Entry, _ summary: BackupSummary) -> TypedFile<FinishedFileTypes.Backup> {
-    TypedFile(file: FinishedFile(url: entry.url, name: name(of: entry, summary), bytes: entry.bytes, in: nil))
   }
 
   private static func pages(_ state: SafetyBackups.State) -> String? {

@@ -1,6 +1,6 @@
 import Foundation
 
-/// A folder of its own for one import, export or restore. It goes with its last holder, and what a killed run left goes at the next launch.
+/// A folder of its own for one import, export, restore or copy to share. It goes with its last holder, and what a killed run left goes at the next launch.
 nonisolated final class TransferFolder: Sendable {
   private static let parent = "com.shadow.apps.folio.transfer"
   /// The core's own working folders.

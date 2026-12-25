@@ -14,23 +14,32 @@ nonisolated struct FinishedFile: Sendable, Equatable {
     case backup = "foliobackup"
   }
 
+  /// Named as the owner should see it, since the share sheet hands on the file itself.
   let url: URL
-  /// What it is called where it goes; the file here may be named for the app.
-  let name: String
   let bytes: Int
   let kind: Kind
   /// Holds the folder the file is in, for as long as the file is wanted.
   let folder: TransferFolder?
 
-  init(url: URL, name: String? = nil, bytes: Int, in folder: TransferFolder?) {
+  init(url: URL, bytes: Int, in folder: TransferFolder?) {
     self.url = url
-    self.name = name ?? url.lastPathComponent
     self.bytes = bytes
     self.folder = folder
     kind = Kind(rawValue: url.pathExtension.lowercased()) ?? .zip
   }
 
-  static func == (first: FinishedFile, second: FinishedFile) -> Bool { first.url == second.url && first.name == second.name && first.bytes == second.bytes }
+  var name: String { url.lastPathComponent }
+
+  /// A file that is named for the app, copied under a name for the owner. On the same volume a copy takes no space.
+  @concurrent
+  static func copy(of url: URL, named name: String, bytes: Int) async throws -> FinishedFile {
+    let folder = try TransferFolder()
+    let copy = folder.file(name)
+    try FileManager.default.copyItem(at: url, to: copy)
+    return FinishedFile(url: copy, bytes: bytes, in: folder)
+  }
+
+  static func == (first: FinishedFile, second: FinishedFile) -> Bool { first.url == second.url && first.bytes == second.bytes }
 }
 
 /// The system asks for a file’s type when the app is built, so each kind of file is a type of its own.
@@ -50,6 +59,7 @@ nonisolated enum FinishedFileTypes {
   enum Backup: FinishedFileType { static var contentType: UTType { UTType(exportedAs: BackupExporter.typeIdentifier) } }
 }
 
+/// For the save panel alone. From the share sheet, Save to Files is reported to close without saving when it is offered nothing but a file representation.
 nonisolated struct TypedFile<FileType: FinishedFileType>: Transferable, Sendable {
   let file: FinishedFile
 
@@ -136,7 +146,7 @@ private struct TypedFileActions<FileType: FinishedFileType>: View {
     }
     .buttonStyle(.shadowFilled)
     .accessibilityIdentifier(identifiers.save)
-    ShareLink(item: file, preview: SharePreview(Text(verbatim: file.file.name))) {
+    ShareLink(item: file.file.url, preview: SharePreview(Text(verbatim: file.file.name))) {
       Label(title: { Text("Share…", tableName: "Transfer") }, icon: { Image(systemName: "square.and.arrow.up") })
     }
     .buttonStyle(.shadowBordered)
