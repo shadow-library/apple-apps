@@ -80,19 +80,13 @@ extension PageModel {
   }
 
   func undo() {
-    switch undoTurn.undo {
-    case .text?: editor?.undo()
-    case .page?: window.steps.undo()
-    case nil: break
-    }
+    if undoTurn.undo == .text, editor?.undo() == true { return }
+    if undoTurn.undo == .page { window.steps.undo() }
   }
 
   func redo() {
-    switch undoTurn.redo {
-    case .text?: editor?.redo()
-    case .page?: window.steps.redo()
-    case nil: break
-    }
+    if undoTurn.redo == .text, editor?.redo() == true { return }
+    if undoTurn.redo == .page { window.steps.redo() }
   }
 
   func showFind() { if let editor, editor.phase == .ready { find.show(on: editor) } }
