@@ -106,6 +106,44 @@ nonisolated final class AccrueCloseFlows: XCTestCase {
   }
 
   @MainActor
+  func testShouldSayALateExpenseChangesNoClosedMonth() throws {
+    let standing = Captured()
+    try Flow(
+      id: "accrue.close.late-expense", title: "An expense dated in a closed month is saved, and the form says what it leaves unchanged", app: "Accrue", tags: Self.tags,
+      launch: try CloseLaunch.periodDue(at: "2026-06-07T10:00:00Z"), devices: .calendarDevices, coverageExemptions: .datePickerParts,
+      steps: [
+        Step("Let May close", expected: "May is closed with its deposit.") { context in
+          try context.waitForOverview()
+          try context.open(.savings)
+        } assertions: { context in
+          try context.expectLabel(Self.may, contains: [Self.mayDeposit])
+          standing.text = try context.labelText(of: MoneyAccessibilityID.savingsStanding("EUR"))
+        },
+        Step("Date an expense in May", expected: "No day after today can be chosen, and the form says that May has closed.", coverageExemptions: .systemCalendar) { context in
+          try context.openExpenseForm()
+          try context.requireAbsent(MoneyAccessibilityID.expenseFormClosedNote, because: "June is open")
+          try context.enter("50", into: MoneyAccessibilityID.expenseFormAmount)
+          try context.openCalendar(MoneyAccessibilityID.expenseFormDate, showing: "June 2026")
+          try context.expectDayDisabled("June 8")
+          try context.closeCalendar()
+          try context.openCalendar(MoneyAccessibilityID.expenseFormDate, showing: "May 2026")
+          try context.chooseDay("May 20")
+          try context.closeCalendar()
+        } assertions: { context in
+          try context.reveal(MoneyAccessibilityID.expenseFormClosedNote)
+        },
+        Step("Save it and read savings", expected: "It is saved, and May's deposit and savings do not change.") { context in
+          try context.saveExpenseForm()
+          try context.open(.savings)
+        } assertions: { context in
+          try context.expectLabel(Self.may, contains: [Self.mayDeposit])
+          try context.expectChange(of: MoneyAccessibilityID.savingsStanding("EUR"), from: standing.text, by: 0)
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
   func testShouldCloseEachDueMonthOnceAfterAQuit() throws {
     let standing = Captured()
     try Flow(

@@ -148,7 +148,7 @@ nonisolated final class AccrueGoalFlows: XCTestCase {
   func testShouldWaitOutTheCoolingOff() throws {
     try Flow(
       id: "accrue.goals.cooling-off", title: "A goal created today cannot be bought before its cooling-off ends", app: "Accrue",
-      tags: ["money", "goals"], launch: AccrueLaunch.moneyHistory, devices: .calendarDevices, coverageExemptions: .datePickerParts,
+      tags: ["money", "goals"], launch: AccrueLaunch.moneyHistory, coverageExemptions: .datePickerParts,
       steps: [
         Step("Create a goal today", expected: "The goal is saved.") { context in
           try context.open(.savings)
@@ -156,19 +156,11 @@ nonisolated final class AccrueGoalFlows: XCTestCase {
         } assertions: { context in
           _ = try context.row(named: "Camera", prefix: MoneyRowPrefix.goal)
         },
-        Step("Try to date its purchase ahead", expected: "A purchase cannot be dated after today.", coverageExemptions: .systemCalendar) { context in
+        Step("Open the goal", expected: "Its purchase cannot be logged yet, and the page says from which day, three days after the goal was made.") { context in
           try context.press(MoneyAccessibilityID.goalRow(try context.row(named: "Camera", prefix: MoneyRowPrefix.goal)))
-          try context.press(MoneyAccessibilityID.goalLogPurchase)
-          try context.openCalendar(MoneyAccessibilityID.expenseFormDate, showing: "June 2026")
         } assertions: { context in
-          try context.expectDayEnabled("June 15")
-          try context.expectDayDisabled("June 16")
-        },
-        Step("Buy the goal today", expected: "Refused with the date it can be bought from, three days after it was made.") { context in
-          try context.closeCalendar()
-          try context.tap(MoneyAccessibilityID.expenseFormSave)
-        } assertions: { context in
-          try context.expectLabel(MoneyAccessibilityID.expenseFormFailure, contains: [FinanceCode.coolingOffNotMet, "Jun 18, 2026"])
+          try context.expectLabel(MoneyAccessibilityID.goalBuyFrom, contains: ["Jun 18, 2026"])
+          try context.expectDisabled(MoneyAccessibilityID.goalLogPurchase)
         },
       ]
     ).run(in: self)

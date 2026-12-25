@@ -68,7 +68,6 @@ enum MoneyRowPrefix {
 /// The error codes `PresentedError` shows under a refusal, which flows match instead of its words.
 enum FinanceCode {
   static let goalNotPurchased = "accrue_finance.goal_not_purchased"
-  static let coolingOffNotMet = "accrue_finance.cooling_off_not_met"
 }
 
 final class Captured {

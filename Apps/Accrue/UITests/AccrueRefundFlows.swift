@@ -66,6 +66,50 @@ nonisolated final class AccrueRefundFlows: XCTestCase {
   }
 
   @MainActor
+  func testShouldBringBackARefundedExpense() throws {
+    let expense = Captured()
+    let spent = Captured()
+    try Flow(
+      id: "accrue.refunds.undo-delete", title: "Undoing the deletion of a refunded expense brings its refund and history back", app: "Accrue", tags: ["money", "refunds"],
+      launch: AccrueLaunch.everythingDefault, coverageExemptions: .datePickerParts,
+      steps: [
+        Step("Add an expense and refund part of it", expected: "It shows its refund.") { context in
+          try context.open(.overview)
+          try context.addExpense(amount: "100", note: "Shoes")
+          expense.text = try context.expenseRow(named: "Shoes").uuidString
+          try context.press(MoneyAccessibilityID.expenseRow(try expense.id()))
+          try context.tap(MoneyAccessibilityID.expenseRefund)
+          try context.tapSegment("Partial refund", of: MoneyAccessibilityID.refundMode)
+          try context.enter("30", into: MoneyAccessibilityID.refundAmount)
+          try context.tap(MoneyAccessibilityID.refundSave)
+        } assertions: { context in
+          try context.expectLabel(MoneyAccessibilityID.expenseRefundedBadgePartial, contains: ["€30.00"])
+          try context.expectRefundLines(1)
+        },
+        Step("Read the month's total, then delete the expense", expected: "The page offers to undo it.") { context in
+          try context.goBack()
+          spent.text = try context.labelText(of: MoneyAccessibilityID.overviewSpentTotal("EUR"))
+          try context.press(MoneyAccessibilityID.expenseRow(try expense.id()))
+          try context.tap(MoneyAccessibilityID.expenseDelete)
+          try context.tap(MoneyAccessibilityID.expenseDeleteConfirm)
+        } assertions: { context in
+          try context.waitFor(MoneyAccessibilityID.expenseUndo)
+        },
+        Step("Undo", expected: "The expense is back with its refund and its refund line, and the total is what it was.") { context in
+          try context.tap(MoneyAccessibilityID.expenseUndo)
+          try context.waitForAbsence(MoneyAccessibilityID.expenseUndo)
+        } assertions: { context in
+          try context.expectLabel(MoneyAccessibilityID.expenseRefundedBadgePartial, contains: ["€30.00"])
+          try context.expectLabel(MoneyAccessibilityID.expenseRefundNote, contains: ["€100.00", "€70.00"])
+          try context.expectRefundLines(1)
+          try context.goBack()
+          try context.expectChange(of: MoneyAccessibilityID.overviewSpentTotal("EUR"), from: spent.text, by: 0)
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
   func testShouldReturnARefundedDrawToSavings() throws {
     let purchase = ScenarioRecord.id(.expense, "goal-ready", "bike-shop")
     let savings = Captured()

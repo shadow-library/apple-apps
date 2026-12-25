@@ -51,6 +51,8 @@ type (see `release-checklist.md`), and two devices on one Apple Account.
 | 3.5 | Change the device's time zone. | Today follows the device; expenses already logged keep their dates. | |
 | 3.6 | On the Mac, use ⌘1 to ⌘5 and ⌥⌘E, ⌥⌘B, ⌥⌘U, ⌥⌘G with two windows open. | Only the front window moves; adds open in it. | |
 | 3.7 | Rotate and resize the iPad between a wide and a narrow window while a detail is open. | The place is kept between the sidebar and the tabs. | |
+| 3.8 | Delete an expense that has a refund, then undo. Confirm a subscription's charge, then undo. | The expense returns with its refund and history; the charge's expense is gone and the charge is due again. | |
+| 3.9 | On the iPad, open an expense, then choose each other section in the sidebar. | Every section shows its content at once, never a lasting spinner. | |
 
 ## 4. Sync (two devices)
 
@@ -69,6 +71,7 @@ type (see `release-checklist.md`), and two devices on one Apple Account.
 | 5.2 | Ask a question, deny consent, then ask again and allow it. | Nothing is sent before consent; the answer then arrives. | |
 | 5.3 | Set a nightly question and open the app the next day. | One answer for the night, on one device only. | |
 | 5.4 | Turn on reminders and set one on a subscription due tomorrow. | One notification at 9 in the morning, and none on a device where reminders are off. | |
+| 5.5 | On a new install, save a subscription due within a week with Remind Me on. | No system prompt appears by itself; Overview shows a card, and the system asks only from its button. | |
 
 ## 6. Data
 

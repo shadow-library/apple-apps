@@ -12,6 +12,73 @@ nonisolated final class AccruePadFlows: XCTestCase {
     try Self.sidebar(.landscape).run(in: self)
   }
 
+  @MainActor
+  func testShouldShowEachSectionAfterADetailPage() throws {
+    let coffee = ScenarioRecord.id(.preset, "money-history", "coffee")
+    try Flow(
+      id: "accrue.pad.section-after-detail", title: "Choosing a section while a page is open shows that section's data, never a spinner", app: "Accrue", tags: ["pad", "money"],
+      launch: AccrueLaunch.moneyHistory, devices: [.pad], orientation: .landscape, coverageExemptions: .menuButtons + Self.systemSidebarToggle,
+      steps: [
+        Step("Open a budget, then choose Overview", expected: "Overview shows its budgets.") { context in
+          try context.waitFor(AccrueScreen.overview.anchor)
+          try Self.openSidebarRow(.budgets, context: context)
+          try context.press(MoneyAccessibilityID.budgetRow(ScenarioRecord.main))
+          try context.waitFor(MoneyAccessibilityID.budgetFormLimit)
+          try Self.openSidebarRow(.overview, context: context)
+        } assertions: { context in
+          try context.waitFor(MoneyAccessibilityID.overviewBudget(ScenarioRecord.main))
+        },
+        Step("Open a budget from Overview, then choose Budgets", expected: "Budgets shows its rows.") { context in
+          try context.press(MoneyAccessibilityID.overviewBudget(ScenarioRecord.main))
+          try context.waitFor(MoneyAccessibilityID.budgetFormLimit)
+          try Self.openSidebarRow(.budgets, context: context)
+        } assertions: { context in
+          try context.waitFor(MoneyAccessibilityID.budgetRow(ScenarioRecord.main))
+        },
+        Step("Open a preset, then choose Overview and Budgets in turn", expected: "Each shows its data.") { context in
+          try Self.openSidebarRow(.presets, context: context)
+          try context.press(MoneyAccessibilityID.presetRow(coffee))
+          try context.waitFor(MoneyAccessibilityID.presetFormSave)
+          try Self.openSidebarRow(.overview, context: context)
+          try context.waitFor(MoneyAccessibilityID.overviewBudget(ScenarioRecord.main))
+          try Self.openSidebarRow(.budgets, context: context)
+        } assertions: { context in
+          try context.waitFor(MoneyAccessibilityID.budgetRow(ScenarioRecord.main))
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
+  func testShouldAskBeforeLeavingAHalfFilledForm() throws {
+    try Flow(
+      id: "accrue.pad.section-from-unsaved-form", title: "Choosing a section over a half-filled form asks first", app: "Accrue", tags: ["pad", "money"],
+      launch: AccrueLaunch.moneyHistory, devices: [.pad], orientation: .landscape, coverageExemptions: .menuButtons + Self.systemSidebarToggle,
+      steps: [
+        Step("Fill in part of an expense and choose Budgets", expected: "The app asks whether to discard it.") { context in
+          try context.openExpenseForm()
+          try context.enter("42", into: MoneyAccessibilityID.expenseFormAmount)
+          try Self.openSidebarRow(.budgets, context: context)
+        } assertions: { context in
+          try context.waitFor(MoneyAccessibilityID.formDiscard)
+        },
+        Step("Keep editing", expected: "The form stays with what was typed.") { context in
+          try context.tap(MoneyAccessibilityID.formKeepEditing)
+          try context.waitForAbsence(MoneyAccessibilityID.formDiscard)
+        } assertions: { context in
+          try context.requireValue(MoneyAccessibilityID.expenseFormAmount, "42", because: "nothing was discarded")
+        },
+        Step("Choose Budgets again and discard", expected: "Budgets opens with its rows.") { context in
+          try Self.openSidebarRow(.budgets, context: context)
+          try context.tap(MoneyAccessibilityID.formDiscard)
+        } assertions: { context in
+          try context.waitFor(MoneyAccessibilityID.budgetRow(ScenarioRecord.main))
+          try context.requireAbsent(MoneyAccessibilityID.expenseFormAmount, because: "the form was discarded")
+        },
+      ]
+    ).run(in: self)
+  }
+
   /// The split view's own toggle carries no identifier.
   private static let systemSidebarToggle: [CoverageExemption] = [.label("Hide Sidebar"), .label("Show Sidebar")]
 
