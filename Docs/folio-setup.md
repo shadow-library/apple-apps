@@ -88,7 +88,8 @@ The app then says that you need to sign in again; that is Google's rule and not 
   refreshes (`AppCapability.backgroundRefresh`). iOS decides when those run, from how the app is used, the battery and the network: seldom sooner than 15 minutes
   after the last look, often hours later. It starts none with Background App Refresh turned off in the system settings, in Low Power Mode, or after the owner has
   closed the app in the app switcher. The Simulator refuses to schedule any. No account or team is needed, and Sync Settings says that the system decides.
-- **Mac.** The app goes on running when its last window is closed, and goes on syncing as it does with a window open. Quitting ends that after a last upload.
+- **Mac.** The app goes on running when its last window is closed, and goes on syncing as it does with a window open, though macOS slows the
+  timers of an app that shows nothing (App Nap), so a change can take some minutes. Quitting ends that after a last upload.
 - **iPad windows.** The app takes several windows (`multipleWindows: true` in `Project.swift`). iPhone has one, and shows none of the controls that open another.
 
 Row 5.31 of `hardware-checklist-folio.md` says how to start a refresh from Xcode.
