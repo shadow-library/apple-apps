@@ -132,6 +132,15 @@ struct TextPartsTests {
     #expect(style.changed(.toggle(.italic)).marks == [.bold, .italic])
     #expect(style.changed(.color(nil)) == InlineStyle(marks: .bold))
     #expect(style.changed(.highlight(.blue)).highlight == .blue)
+    let link = InlineTarget.url("https://example.com")
+    #expect(InlineStyle(marks: [.bold, .code], color: .red, highlight: .blue, target: link).changed(.clear) == InlineStyle(target: link))
+  }
+
+  @Test func shouldKnowWhereThereIsFormattingToClear() {
+    let text = "a " + RichText("bold", InlineStyle(marks: .bold)) + " " + RichText("red", InlineStyle(color: .red)) + .link("site", "https://example.com")
+    func isFormatted(_ range: Range<Int>, typing: InlineStyle = .plain) -> Bool { SelectionStyle(text, range, typing: typing).isFormatted }
+    #expect(!isFormatted(0..<2) && isFormatted(0..<3) && isFormatted(7..<10) && !isFormatted(10..<14), "a link is no formatting")
+    #expect(!isFormatted(4..<4) && isFormatted(0..<0, typing: InlineStyle(highlight: .green)))
   }
 
   // Code
