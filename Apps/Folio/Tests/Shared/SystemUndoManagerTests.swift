@@ -14,10 +14,17 @@ struct SystemUndoManagerTests {
     private(set) var taken: [String] = []
     private(set) var wasUndoing = false
     private(set) var wasRedoing = false
+    private var targets: [String: NSObject] = [:]
+
+    func target(_ name: String) -> NSObject {
+      let target = targets[name] ?? NSObject()
+      targets[name] = target
+      return target
+    }
 
     func add(_ names: String...) {
       for name in names {
-        manager.register(name, for: self) { [weak self] in
+        manager.register(name, for: target(name)) { [weak self] in
           guard let self else { return }
           taken.append(name)
           (wasUndoing, wasRedoing) = (manager.isUndoing, manager.isRedoing)
@@ -27,7 +34,7 @@ struct SystemUndoManagerTests {
     }
 
     /// One that nothing is left of.
-    func addSilent() { manager.register("Silent", for: self) {} }
+    func addSilent() { manager.register("Silent", for: target("Silent")) {} }
 
     func undo(_ count: Int = 1) { for _ in 0..<count { manager.undo() } }
   }
@@ -36,29 +43,51 @@ struct SystemUndoManagerTests {
   private var manager: UndoManager { steps.manager }
 
   @Test("should count steps made at one moment as so many")
-  func shouldCountWhatCanBeUndone() {
+  func shouldKeepStepsApart() {
     steps.add("A", "B", "C")
     #expect(manager.undoCount == 3)
-  }
-
-  @Test("should count what can be redone")
-  func shouldCountWhatCanBeRedone() {
-    steps.add("A", "B", "C")
-    steps.undo(2)
-    #expect(manager.redoCount == 2)
-  }
-
-  @Test("should count one step less for Undo after an undo")
-  func shouldCountWhatIsLeft() {
-    steps.add("A", "B", "C")
-    steps.undo(2)
-    #expect(manager.undoCount == 1)
   }
 
   @Test("should have no group open once a step is made")
   func shouldCloseItsGroup() {
     steps.add("A")
     #expect(manager.groupingLevel == 0)
+  }
+
+  @Test("should know whose step it undoes next")
+  func shouldOfferTheLastStep() {
+    steps.add("A", "B")
+    #expect(manager.offers(steps.target("B"), isUndo: true))
+  }
+
+  @Test("should not take the step before the last for the next one")
+  func shouldNotOfferAnEarlierStep() {
+    steps.add("A", "B")
+    #expect(manager.offers(steps.target("A"), isUndo: true) == false)
+  }
+
+  @Test("should know whose step it undoes once the one after it is undone")
+  func shouldOfferTheStepBefore() {
+    steps.add("A", "B")
+    steps.undo()
+    #expect(manager.offers(steps.target("A"), isUndo: true))
+  }
+
+  @Test("should know whose step it redoes next")
+  func shouldOfferWhatWasUndone() {
+    steps.add("A", "B")
+    steps.undo(2)
+    #expect(manager.offers(steps.target("A"), isUndo: false))
+  }
+
+  @Test("should not take what somebody else registered for a step of the page")
+  func shouldNotOfferAStepOfSomebodyElse() {
+    steps.add("A")
+    manager.groupsByEvent = false
+    manager.beginUndoGrouping()
+    manager.registerUndo(withTarget: steps) { _ in }
+    manager.endUndoGrouping()
+    #expect(manager.offers(steps.target("A"), isUndo: true) == false)
   }
 
   @Test("should have nothing to redo once something new is done")
@@ -92,21 +121,12 @@ struct SystemUndoManagerTests {
     #expect(steps.taken == ["A", "A"])
   }
 
-  @Test("should count only the step that was undone before a silent one")
-  func shouldCountBesideASilentStep() {
+  @Test("should offer the step that was undone before a silent one")
+  func shouldOfferBesideASilentStep() {
     steps.addSilent()
     steps.add("A")
     steps.undo(2)
-    #expect(manager.redoCount == 1)
-  }
-
-  @Test("should keep what can be undone when a silent step is redone")
-  func shouldKeepWhatIsLeftOnRedo() {
-    steps.add("A")
-    manager.register("B", for: steps) { [steps] in steps.addSilent() }
-    steps.undo()
-    manager.redo()
-    #expect(manager.undoCount == 1)
+    #expect(manager.offers(steps.target("A"), isUndo: false))
   }
 
   @Test("should say that it undoes while it does")

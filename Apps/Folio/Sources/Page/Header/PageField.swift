@@ -58,6 +58,7 @@ final class PageField {
     before = nil
     saveSoon(after: .zero)
     if let old, old.words != draft.text { registerUndo(to: old.words, since: old.turn) }
+    window.steps.fieldLeft()
   }
 
   func flush() async {

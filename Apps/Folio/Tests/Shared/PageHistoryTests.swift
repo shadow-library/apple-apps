@@ -30,7 +30,7 @@ struct PageHistoryTests {
     func undoFromMenu() { if let manager { manager.undo() } else { steps.undo() } }
     func redoFromMenu() { if let manager { manager.redo() } else { steps.redo() } }
 
-    var names: (done: [String], undone: [String]) { (manager as? OpenUndoManager)?.names ?? ([], []) }
+    var names: (done: [String], undone: [String]) { (manager as? OpenUndoManager)?.held ?? ([], []) }
 
     func set(_ new: Int) {
       let old = value
@@ -140,12 +140,12 @@ struct PageHistoryTests {
     window.tick(todo.id)
     let manager = try #require(window.manager)
     let text = window.steps.textUndo
-    #expect(manager.undoActionName == "" && text.undoName() == nil)
+    #expect(manager.names.undo == "" && text.undoName() == nil)
     manager.undo()
-    #expect(bench.model.editor.tree[todo.id]?.isChecked == false && manager.undoActionName == "Turn")
+    #expect(bench.model.editor.tree[todo.id]?.isChecked == false && manager.names.undo == "Turn")
     #expect(text.undoName().map { String(localized: $0) } == "Turn" && window.steps.next.undo == .page)
     text.undo()
-    #expect(window.value == 0 && manager.redoActionName == "Turn" && manager.canUndo && text.undoName() == nil)
+    #expect(window.value == 0 && manager.names.redo == "Turn" && manager.canUndo && text.undoName() == nil)
     #expect(text.redoName().map { String(localized: $0) } == "Turn")
     manager.undo()
     #expect(words(bench) == "" && !manager.canUndo && window.steps.next.undo == nil)
@@ -174,6 +174,58 @@ struct PageHistoryTests {
     (window.manager as? OpenUndoManager)?.removeAllActions(withTarget: field)
     window.steps.undo()
     #expect(words(bench) == "" && window.manager?.canUndo == false && window.names.undone == ["Turn", ""])
+  }
+
+  @Test("should not type words into a field again that were undone there, once a step beside them is redone")
+  func shouldLeaveUndoneWordsOfAField() async throws {
+    let bench = try await EditorBench([line])
+    try await bench.open()
+    let window = Window(bench.model)
+    let field = NSObject()
+    var isTyped = true
+    window.set(1)
+    window.steps.undo()
+    window.manager?.register("Typing", for: field) {
+      isTyped = false
+      window.manager?.register("Typing", for: field) { isTyped = true }
+    }
+    window.undoFromMenu()
+    #expect(!isTyped)
+    window.steps.redo()
+    #expect(window.value == 1)
+    #expect(!isTyped)
+  }
+
+  @Test("should not take back the words of a field with a step that was made while they were typed")
+  func shouldLeaveTheWordsBesideAStep() async throws {
+    let bench = try await EditorBench([line])
+    try await bench.open()
+    let window = Window(bench.model)
+    let field = NSObject()
+    var isTyped = true
+    window.manager?.register("Typing", for: field) { isTyped = false }
+    (window.manager as? OpenUndoManager)?.isHeldOpen = true
+    window.set(1)
+    (window.manager as? OpenUndoManager)?.isHeldOpen = false
+    window.steps.undo()
+    #expect(window.value == 0)
+    window.steps.leave(window.view)
+    #expect(isTyped)
+  }
+
+  @Test("should leave nothing in the menu once the words of a field are gone that lay over a step already taken back")
+  func shouldTidyUpAfterAField() async throws {
+    let bench = try await EditorBench([line])
+    try await bench.open()
+    let window = Window(bench.model)
+    let field = NSObject()
+    window.set(1)
+    window.manager?.register("Typing", for: field) {}
+    window.steps.undo()
+    #expect(window.value == 0 && window.names.done == ["Turn", "Typing"])
+    (window.manager as? OpenUndoManager)?.removeAllActions(withTarget: field)
+    window.steps.fieldLeft()
+    try await bench.until { window.manager?.canUndo == false }
   }
 
   @Test("should pass over a step that has nothing to take back any more", arguments: await StepManagers.present)

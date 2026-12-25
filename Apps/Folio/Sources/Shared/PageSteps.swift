@@ -112,11 +112,15 @@ final class PageSteps {
   func undo() { go(isUndo: true) }
   func redo() { go(isUndo: false) }
 
+  /// The words typed into a field go from the manager once it is left, and what is gone can have been under them.
+  func fieldLeft() { Task { [weak self] in self?.sweep() } }
+
   /// Takes one step back while it is what Undo would take next, so that it is not left to be undone again. False when something else was done since, which may be known
   /// only to the manager, such as the words typed into a field.
   func undo(step number: Int) -> Bool {
+    sweep()
     guard next.undo == .page, let last = done.last, last.number == number else { return false }
-    if let manager, manager.canUndo, manager.undoActionName != String(localized: last.name) { return false }
+    if manager?.canUndo == true, entries[true].last.map({ offers($0, isUndo: true) }) != true { return false }
     undo()
     return true
   }
@@ -127,7 +131,7 @@ final class PageSteps {
     sweep()
     while let history = isUndo ? next.undo : next.redo {
       let before = (taken, next)
-      if let manager, let entry = entries[isUndo].last, !entry.isGone, entry.history == history, manager.offers(entry.name, isUndo: isUndo) {
+      if let manager, let entry = entries[isUndo].last, !entry.isGone, entry.history == history, offers(entry, isUndo: isUndo) {
         if isUndo { manager.undo() } else { manager.redo() }
         drop([entry])
         if taken != before.0 { return }
@@ -182,12 +186,15 @@ final class PageSteps {
   private final class Entry {
     let history: UndoTurn.History
     let name: String
+    /// False for a step that the manager made one with the words typed into a field at the same moment.
+    var isAlone: Bool
     /// Its step is gone, but the manager still holds it.
     var isGone = false
 
-    init(_ history: UndoTurn.History, _ name: LocalizedStringResource?) {
+    init(_ history: UndoTurn.History, _ name: LocalizedStringResource?, isAlone: Bool = true) {
       self.history = history
       self.name = name.map { String(localized: $0) } ?? ""
+      self.isAlone = isAlone
     }
   }
 
@@ -209,20 +216,21 @@ final class PageSteps {
   private func add(_ entry: Entry, isUndo: Bool) {
     guard let manager else { return }
     entries[isUndo].append(entry)
-    manager.register(entry.name, for: entry) { [weak self] in self?.answer(entry) }
+    if !manager.register(entry.name, for: entry, { [weak self] in self?.answer(entry) }) { entry.isAlone = false }
   }
+
+  private func offers(_ entry: Entry, isUndo: Bool) -> Bool { entry.isAlone && manager?.offers(entry, isUndo: isUndo) == true }
 
   /// The manager undoes or redoes, and passes over a step that nothing is left of as well. What is registered meanwhile becomes what it takes next the other way. An
   /// entry that is gone stands for whichever step is next, so that no press does nothing.
   private func answer(_ entry: Entry) {
-    guard let isUndo = [true, false].first(where: { side in entries[side].contains { $0 === entry } }) else { return }
+    guard !isSweeping, let isUndo = [true, false].first(where: { side in entries[side].contains { $0 === entry } }) else { return }
     entries[isUndo].removeAll { $0 === entry }
-    if isSweeping { return }
     var history: UndoTurn.History? = entry.isGone ? (isUndo ? next.undo : next.redo) : entry.history
     while let current = history, !run(current, isUndo: isUndo) { history = isUndo ? next.undo : next.redo }
     trim(.page, isUndo: isUndo, to: isUndo ? done.count : undone.count)
     guard let history else { return }
-    add(Entry(history, history == .page ? (isUndo ? undone : done).last?.name : nil), isUndo: !isUndo)
+    add(Entry(history, history == .page ? (isUndo ? undone : done).last?.name : nil, isAlone: entry.isAlone), isUndo: !isUndo)
   }
 
   private func trim(_ history: UndoTurn.History, isUndo: Bool, to count: Int, fromStart: Bool = false) {
@@ -238,7 +246,10 @@ final class PageSteps {
 
   private func empty(_ manager: (any StepManager)?) {
     for entry in entries[true] + entries[false] { entry.isGone = true }
-    if manager === self.manager { return sweep() }
+    if manager === self.manager {
+      sweep()
+      return fieldLeft()
+    }
     if let manager { sweep(manager) }
     entries = Entries()
   }
@@ -254,10 +265,12 @@ final class PageSteps {
   private func sweep(_ manager: any StepManager) {
     isSweeping = true
     for isUndo in [true, false] {
-      while let entry = entries[isUndo].last, entry.isGone, manager.holds(entries[isUndo].count, isUndo: isUndo) {
+      var held = entries[isUndo]
+      while let entry = held.last, entry.isGone, entry.isAlone, manager.offers(entry, isUndo: isUndo) {
         if isUndo { manager.undo() } else { manager.redo() }
-        entries[isUndo].removeAll { $0 === entry }
+        held.removeLast()
       }
+      entries[isUndo] = held
     }
     isSweeping = false
   }
