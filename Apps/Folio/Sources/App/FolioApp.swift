@@ -36,10 +36,12 @@ struct FolioApp: App {
         #endif
     }
     .onChange(of: scenePhase, initial: true) { _, phase in
+      delegate.scenePhase = phase
       Task {
         if phase == .background { Compositions.shared.endAll() }
         if phase != .active { await UnsavedWork.shared.flushBeforeSuspending() }
-        await delegate.sync.phaseChanged(phase)
+        // Saving takes a while, and sync must not stop for a phase the app has left meanwhile.
+        if delegate.scenePhase == phase { await delegate.sync.phaseChanged(phase) }
       }
     }
     .commands { FolioCommands(holder: delegate.holder) }
