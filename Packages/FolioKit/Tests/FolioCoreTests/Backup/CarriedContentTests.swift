@@ -178,13 +178,19 @@ struct CarriedContentTests {
 
   // Random workspaces.
 
-  /// Random pages, and between them what this suite is about: tags that views name, templates of rows, two-way relations, and reusable blocks that show one another.
+  /// Random pages, and between them what this suite is about.
   private static func grown(_ seed: UInt64) async throws -> TestDesk {
     var generator = SeededGenerator(seed: seed)
     let desk = try TestDesk(seed: seed + 100)
     try await desk.addPage("Page")
     _ = try await RandomWorkspace.grow(desk, using: &generator, steps: 30)
     try await desk.addPage("Another page")
+    try await addBelongings(to: desk, using: &generator)
+    return desk
+  }
+
+  /// Tags that views name, templates of rows, two-way relations, and reusable blocks that show one another.
+  static func addBelongings(to desk: TestDesk, using generator: inout SeededGenerator) async throws {
     let writes = PageWrites(desk.workspace)
     let tags = try await desk.workspace.write { moment, transaction in
       try (0..<4).map { index in
@@ -224,7 +230,6 @@ struct CarriedContentTests {
       _ = try await desk.synced.insert(template.id, into: generator.pick(from: try await pages()))
     }
     for template in shown where generator.chance(0.4) { try await desk.templates.delete(template.id) }
-    return desk
   }
 
   @Test(arguments: 0..<10, [Way.backup, .pages]) func shouldBringARandomWorkspaceWhole(seed: Int, way: Way) async throws {
