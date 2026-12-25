@@ -23,7 +23,19 @@ struct IncomingFilesTests {
     var closed: WindowMark? = WindowMark()
     if let closed { incoming.receive(first, in: closed) }
     closed = nil
+    #expect(incoming.arrivals == 2, "beside it another window may be in front all the time, and nothing else would make that one look")
     #expect(incoming.take(in: WindowMark()) == [first])
+  }
+
+  @Test func shouldNotWakeTheWindowsForOneThatClosedWithNothingLeft() {
+    let incoming = IncomingFiles()
+    var closed: WindowMark? = WindowMark()
+    if let closed {
+      incoming.receive(first, in: closed)
+      #expect(incoming.take(in: closed) == [first])
+    }
+    closed = nil
+    #expect(incoming.arrivals == 1)
   }
 
   @Test func shouldFollowAFileThatIsOpenedAgainElsewhere() {
