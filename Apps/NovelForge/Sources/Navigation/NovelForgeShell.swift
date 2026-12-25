@@ -25,6 +25,7 @@ struct NovelForgeShell: View {
     @Bindable var library = library
     root
       .environment(library)
+      .environment(navigators.current(for: library.selection))
       .focusedSceneValue(\.newNovel, library.presenting == nil ? { startNovel() } : nil)
       .focusedSceneValue(\.novelNavigator, library.selection.map { navigators.navigator(for: $0) })
       .onChange(of: NovelLayout(sizeClass: sizeClass), initial: true) { _, layout in navigators.layout = layout }
@@ -53,7 +54,7 @@ struct NovelForgeShell: View {
         }
       }
       .sheet(item: $library.presenting) { sheet in sheetContent(sheet) }
-      .alert(
+      .shadowAlert(
         Text("Something went wrong", tableName: "Navigation"), isPresented: Binding(get: { library.failure != nil }, set: { if !$0 { library.failure = nil } }),
         presenting: library.failure
       ) { _ in
@@ -126,6 +127,7 @@ struct NovelForgeShell: View {
       LibrarySidebar(library: library, layout: .regular)
     } else {
       ShadowContentUnavailable(Text("Choose a novel", tableName: "Navigation"), systemImage: "book.closed").fillingSurface()
+        .shadowColumnWidth(.sidebar)
     }
   }
 

@@ -37,7 +37,7 @@ struct DevicesAndWorkerView: View {
     .task(id: engine.map(ObjectIdentifier.init)) { await model.followWorker(engine) }
     #if os(macOS)
       .task { worker.refreshLoginItem() }
-      .alert(
+      .shadowAlert(
         Text("Something went wrong", tableName: "Worker"), isPresented: Binding(get: { worker.failure != nil }, set: { if !$0 { worker.failure = nil } }),
         presenting: worker.failure
       ) { _ in

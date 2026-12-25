@@ -29,7 +29,20 @@ nonisolated enum ChatAccessibilityID {
 
   static func planStartCard(_ proposal: UUID) -> String { "novelforge.chat.plan-start.card.row.\(proposal.uuidString.lowercased())" }
 
+  static let deleteConfirm = "novelforge.chat.delete.confirm"
+  static let deleteCancel = "novelforge.chat.delete.cancel"
+  static let discardConfirm = "novelforge.chat.discard.confirm"
+  static let discardCancel = "novelforge.chat.discard.cancel"
+  static let planDiscardConfirm = "novelforge.chat.plan-discard.confirm"
+  static let planOpenChapter = "novelforge.chat.plan-card.open-chapter"
+  static let planDiscardCancel = "novelforge.chat.plan-discard.cancel"
+
+  static func trayOpenCard(_ proposal: UUID) -> String { "novelforge.chat.tray.open.row.\(proposal.uuidString.lowercased())" }
+
+  static let composerOptions = "novelforge.chat.composer.options"
+
   static let fixed: [String] = [
+    composerOptions,
     inspectorClose,
     historyClose,
     changesClose,
@@ -55,5 +68,12 @@ nonisolated enum ChatAccessibilityID {
     planStartChip,
     planStartMake,
     planStartNotNow,
+    deleteConfirm,
+    deleteCancel,
+    discardConfirm,
+    discardCancel,
+    planDiscardConfirm,
+    planDiscardCancel,
+    planOpenChapter,
   ]
 }

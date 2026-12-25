@@ -122,17 +122,6 @@
         }
       }
     },
-    "Reader": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reader"
-          }
-        }
-      }
-    },
     "Something went wrong": {
       "extractionState": "manual",
       "localizations": {

@@ -23,6 +23,7 @@ nonisolated enum LibraryAccessibilityID {
     case clone
     case archive
     case restore
+    case delete
   }
 
   static let novelFormCancel = "novelforge.library.novel-form.cancel"
@@ -42,6 +43,9 @@ nonisolated enum LibraryAccessibilityID {
   static let welcomeTryDemo = "novelforge.library.welcome.try-demo"
   static let welcomeContinue = "novelforge.library.welcome.continue"
   static let overviewRestore = "novelforge.library.overview.restore"
+  static let overviewDelete = "novelforge.library.overview.delete"
+  static let deleteNovelConfirm = "novelforge.library.delete-novel.confirm"
+  static let deleteNovelCancel = "novelforge.library.delete-novel.cancel"
   static let overviewRetry = "novelforge.library.overview.retry"
   static let vaultFailureUnavailable = "novelforge.library.vault-failure.unavailable"
   static let vaultFailureDetail = "novelforge.library.vault-failure.detail"
@@ -63,8 +67,13 @@ nonisolated enum LibraryAccessibilityID {
 
   static func action(_ action: NovelAction, in placement: ActionPlacement) -> String { "novelforge.library.\(placement.rawValue).\(action.rawValue)" }
 
+  static let novelFormCopied = "novelforge.library.novel-form.copied"
+  static let sidebarSettings = "novelforge.library.sidebar.settings"
+
   static let fixed: [String] =
     [
+      novelFormCopied,
+      sidebarSettings,
       novelFormCancel,
       novelFormConfirm,
       novelFormTitle,
@@ -82,6 +91,9 @@ nonisolated enum LibraryAccessibilityID {
       welcomeTryDemo,
       welcomeContinue,
       overviewRestore,
+      overviewDelete,
+      deleteNovelConfirm,
+      deleteNovelCancel,
       overviewRetry,
       vaultFailureUnavailable,
       vaultFailureDetail,

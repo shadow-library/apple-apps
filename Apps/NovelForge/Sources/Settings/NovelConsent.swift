@@ -8,7 +8,7 @@ extension ConsentDisclosure {
     explanation: { provider in
       String(
         localized:
-          "To answer a request, Novel Forge sends the parts of your novel it needs, such as chapter text, story bible entries and notes, together with your message, the earlier conversation in that chat (your messages, its replies and summaries of older turns) and, when the model asks for them, your AI usage and spending figures, to \(provider). \(provider) processes them under its own terms.",
+          "To answer a request, Novel Forge sends the parts of your novel it needs, such as chapter text, Story Bible entries and notes, together with your message, the earlier conversation in that chat (your messages, its replies and summaries of older turns) and, when the model asks for them, your AI usage and spending figures, to \(provider). \(provider) processes them under its own terms.",
         table: "Settings")
     })
 

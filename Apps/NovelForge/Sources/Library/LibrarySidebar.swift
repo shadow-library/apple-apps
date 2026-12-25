@@ -12,6 +12,9 @@ struct LibrarySidebar: View {
 
   @Bindable var library: LibraryModel
   let layout: NovelLayout
+  #if !os(macOS)
+    @State private var showsSettings = false
+  #endif
 
   var body: some View {
     content
@@ -21,6 +24,17 @@ struct LibrarySidebar: View {
         ToolbarItem(placement: Self.syncPlacement) {
           SyncStatusIndicator().shadowBarItem()
         }
+        #if !os(macOS)
+          ToolbarItem(placement: Self.syncPlacement) {
+            Button {
+              showsSettings = true
+            } label: {
+              Label(title: { Text("Settings", tableName: "Library") }, icon: { Image(systemName: "gearshape") })
+            }
+            .shadowBarItem()
+            .accessibilityIdentifier(LibraryAccessibilityID.sidebarSettings)
+          }
+        #endif
         ToolbarItem {
           Button {
             library.present(.create)
@@ -42,6 +56,9 @@ struct LibrarySidebar: View {
         }
       }
       .projectImporter(library.projectImport) { library.selection = $0 }
+      #if !os(macOS)
+        .sheet(isPresented: $showsSettings) { NovelForgeSettingsSheet(store: library.store) }
+      #endif
   }
 
   @ViewBuilder
@@ -73,7 +90,7 @@ struct LibrarySidebar: View {
           Text("No active novels", tableName: "Library").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         }
       } header: {
-        ShadowSidebarHeader(Text("Novels", tableName: "Library"))
+        if !list.novels.isEmpty || !list.archived.isEmpty { ShadowSidebarHeader(Text("Novels", tableName: "Library")) }
       }
       if !list.archived.isEmpty {
         Section {
@@ -91,6 +108,9 @@ struct LibrarySidebar: View {
       }
     }
     .listStyle(.sidebar)
+    .tint(ShadowColor.accent)
+    .scrollContentBackground(layout == .compact ? .hidden : .automatic)
+    .background { if layout == .compact { ShadowColor.surfaceApp.ignoresSafeArea() } }
     .overlay {
       if list.novels.isEmpty && list.archived.isEmpty {
         ShadowContentUnavailable(
@@ -103,7 +123,7 @@ struct LibrarySidebar: View {
             Text("New Novel", tableName: "Library")
           }
           .accessibilityIdentifier(LibraryAccessibilityID.emptyNewNovel)
-          TryDemoButton()
+          TryDemoButton().buttonStyle(.borderless)
         }
       }
     }
@@ -117,6 +137,6 @@ struct LibrarySidebar: View {
       }
     }
     .tag(entry.novel.id)
-    .contextMenu { NovelActions(library: library, novel: entry.novel, placement: .contextMenu) }
+    .contextMenu { NovelActions(library: library, novel: entry.novel, placement: .contextMenu).shadowMenuContent() }
   }
 }

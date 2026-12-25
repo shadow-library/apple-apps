@@ -14,15 +14,14 @@ struct CompactNovelView: View {
     ChatView(context: context)
       .toolbar { CompactToolbar(navigator: navigator, waiting: pending.list(replica: context.store.replica, standing: standing).count) }
       .navigationDestination(for: CompactStop.self) { stop in destination(stop, pending: pending) }
-      .environment(navigator)
       .pendingObservation(pending, context: context)
   }
 
   @ViewBuilder
   private func destination(_ stop: CompactStop, pending: PendingModel) -> some View {
     switch stop {
-    case .section(let section): NovelSectionContent(section: section, readers: readers, context: context).environment(navigator)
-    case .pending: PendingView(context: context, model: pending).environment(navigator)
+    case .section(let section): NovelSectionContent(section: section, readers: readers, context: context)
+    case .pending: PendingView(context: context, model: pending)
     }
   }
 }
@@ -75,6 +74,7 @@ private struct CompactToolbar: ToolbarContent {
           }
           .accessibilityIdentifier(item.id)
         }
+        .shadowMenuContent()
       } label: {
         Label(title: { Text("More", tableName: "Navigation") }, icon: { Image(systemName: "ellipsis.circle") })
       }

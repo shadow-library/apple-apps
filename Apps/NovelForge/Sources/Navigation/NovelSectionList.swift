@@ -3,6 +3,7 @@ import SwiftUI
 
 struct NovelSectionList: View {
   @Bindable var navigator: NovelNavigator
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     List(NovelSection.allCases, selection: $navigator.section) { section in
@@ -10,6 +11,8 @@ struct NovelSectionList: View {
         .accessibilityIdentifier(NavigationAccessibilityID.sectionRow(section.accessibilityKey))
     }
     .listStyle(.sidebar)
-    .navigationSplitViewColumnWidth(min: 160, ideal: 190, max: 260)
+    .tint(ShadowColor.accent)
+    .navigationSplitViewColumnWidth(
+      min: typeSize.isAccessibilitySize ? 300 : 160, ideal: typeSize.isAccessibilitySize ? 340 : 190, max: typeSize.isAccessibilitySize ? 420 : 260)
   }
 }

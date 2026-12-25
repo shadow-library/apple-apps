@@ -6,7 +6,10 @@ import SwiftUI
 @Observable
 final class NovelNavigator {
   var section: NovelSection? = .overview {
-    didSet { chosen = true }
+    didSet {
+      chosen = true
+      sectionChanged(from: oldValue)
+    }
   }
   var layout: NovelLayout {
     didSet { layoutChanged(from: oldValue) }
@@ -16,14 +19,16 @@ final class NovelNavigator {
   let compactRoot: CompactNovel
   /// Compact Waiting on you; not the novel view's `@State`, which the shared stack reads fresh when it rebuilds that view to resolve a pushed stop.
   let pending = PendingModel()
+  let roots: SectionRoots
   @ObservationIgnored private var chosen = false
   /// In compact, how many stops sit below the current section's own: the novel's own stop, and more after `openAbove`.
   @ObservationIgnored private var sectionDepth = 1
   /// What each `openAbove` covered, so Back to that prefix shows its section again.
   @ObservationIgnored private var covered: [(depth: Int, section: NovelSection, sectionDepth: Int)] = []
 
-  init(novel: UUID, layout: NovelLayout = .regular) {
+  init(novel: UUID, layout: NovelLayout = .regular, roots: SectionRoots = SectionRoots()) {
     self.layout = layout
+    self.roots = roots
     compactRoot = CompactNovel(novel: novel)
     if layout == .compact { enterCompact() }
   }
@@ -105,6 +110,11 @@ final class NovelNavigator {
     Binding(get: { self.paths[section] ?? NavigationPath() }, set: { self.paths[section] = $0 })
   }
 
+  private func sectionChanged(from old: NovelSection?) {
+    guard layout == .regular, let section, let old, old != section, !isAtRoot(old) else { return }
+    roots.watch(section) { [weak self] in self?.layout == .regular && self?.section == section && self?.isAtRoot(section) == true }
+  }
+
   private func layoutChanged(from old: NovelLayout) {
     guard layout != old else { return }
     if layout == .compact { enterCompact() } else { replaceCompactPath(NavigationPath()) }
@@ -139,6 +149,13 @@ final class NovelNavigators {
     didSet { for navigator in navigators.values { navigator.layout = layout } }
   }
   private var navigators: [UUID: NovelNavigator] = [:]
+  private var shown = NovelNavigator(novel: UUID())
+
+  /// Never nil: a screen still leaving after the selection was cleared keeps the navigator it had.
+  func current(for selection: UUID?) -> NovelNavigator {
+    if let selection { shown = navigator(for: selection) }
+    return shown
+  }
 
   func navigator(for novel: UUID) -> NovelNavigator {
     if let existing = navigators[novel] { return existing }

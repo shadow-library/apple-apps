@@ -20,6 +20,7 @@ struct AccessibilityIDTests {
     ("navigation", NavigationAccessibilityID.fixed),
     ("export", ExportAccessibilityID.fixed),
     ("images", ImagesAccessibilityID.fixed),
+    ("pending", PendingAccessibilityID.fixed),
   ]
 
   private static func isWellFormed(_ id: String) -> Bool { id.wholeMatch(of: /novelforge(\.[a-z0-9]+(-[a-z0-9]+)*){3,}/) != nil }

@@ -8,15 +8,16 @@ struct NovelDetailView: View {
 
   var body: some View {
     NavigationStack(path: navigator.path(for: section)) {
-      root
+      NovelSectionContent(section: section, readers: readers, context: context)
+        .task { await navigator.roots.run(section) }
     }
-    .environment(navigator)
-    .id(section)
+    .id(SectionStack(section: section, number: navigator.roots.stacks[section, default: 0]))
   }
+}
 
-  private var root: some View {
-    NovelSectionContent(section: section, readers: readers, context: context)
-  }
+private struct SectionStack: Hashable {
+  let section: NovelSection
+  let number: Int
 }
 
 struct NovelSectionContent: View {

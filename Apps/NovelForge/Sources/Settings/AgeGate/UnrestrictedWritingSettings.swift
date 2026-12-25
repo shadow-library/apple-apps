@@ -23,12 +23,20 @@ struct UnrestrictedWritingSettings: View {
     }
     .background(ShadowColor.surfaceApp)
     .sheet(isPresented: $confirming) { AdultConfirmationSheet(adult: adult) {} }
-    .confirmationDialog(Text("Withdraw your age confirmation?", tableName: "AgeGate"), isPresented: $withdrawing, titleVisibility: .visible) {
+    .shadowAlert(Text("Withdraw your age confirmation?", tableName: "AgeGate"), isPresented: $withdrawing) {
       Button(role: .destructive) {
         adult.withdraw()
       } label: {
         Text("Withdraw", tableName: "AgeGate")
       }
+      .shadowDestructiveDialogAction()
+      .accessibilityIdentifier(SettingsAccessibilityID.adultWithdrawConfirm)
+      Button(role: .cancel) {
+      } label: {
+        Text("Cancel", tableName: "AgeGate")
+      }
+      .shadowDialogCancelAction()
+      .accessibilityIdentifier(SettingsAccessibilityID.adultWithdrawCancel)
     } message: {
       Text(
         "Unrestricted writing turns off on this device. Chapters and replies already written stay as they are, but this device writes no more unrestricted text until you confirm again.",

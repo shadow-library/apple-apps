@@ -8,6 +8,8 @@ nonisolated enum ChapterAccessibilityID {
   static let summarizeConfirm = "novelforge.chapters.summarize.confirm"
   static let amendCancel = "novelforge.chapters.amend.cancel"
   static let amendConfirm = "novelforge.chapters.amend.confirm"
+  static let amendReplaceConfirm = "novelforge.chapters.amend.replace-confirm"
+  static let amendReplaceCancel = "novelforge.chapters.amend.replace-cancel"
   static let finalizeCancel = "novelforge.chapters.finalize.cancel"
   static let finalizeConfirm = "novelforge.chapters.finalize.confirm"
   static let generationCancel = "novelforge.chapters.generation.cancel"
@@ -19,6 +21,8 @@ nonisolated enum ChapterAccessibilityID {
   static let checksRun = "novelforge.chapters.checks.run"
   static let checksPace = "novelforge.chapters.checks.pace"
   static let checksKindBase = "novelforge.chapters.checks.kind"
+  static let finalizeOpen = "novelforge.chapters.finalize.open"
+  static let finalizeOpenUpdates = "novelforge.chapters.finalize.open-updates"
   static let finalizeReadAgain = "novelforge.chapters.finalize.read-again"
   static let finalizeWaitingRead = "novelforge.chapters.finalize.waiting-read"
   static let summarizeRun = "novelforge.chapters.summarize.run"
@@ -59,6 +63,20 @@ nonisolated enum ChapterAccessibilityID {
   static let editorInsertMenu = "novelforge.chapters.editor.insert"
   static let editorFormatBase = "novelforge.chapters.editor.format"
   static let editorInsertBase = "novelforge.chapters.editor.insert-block"
+  static let compareOlder = "novelforge.chapters.compare.older"
+  static let compareNewer = "novelforge.chapters.compare.newer"
+  static let planDone = "novelforge.chapters.plan.done"
+  static let chapterPlan = "novelforge.chapters.chapter.plan"
+  static let chapterDeleteDraft = "novelforge.chapters.chapter.delete-draft"
+  static let replaceConfirm = "novelforge.chapters.chapter.replace-confirm"
+  static let replaceCancel = "novelforge.chapters.chapter.replace-cancel"
+  static let deleteDraftConfirm = "novelforge.chapters.delete-draft.confirm"
+  static let deleteDraftCancel = "novelforge.chapters.delete-draft.cancel"
+  static let readerStartRow = "novelforge.chapters.reader.start-row"
+  static let versionsRestoreConfirm = "novelforge.chapters.versions.restore-confirm"
+  static let versionsRestoreCancel = "novelforge.chapters.versions.restore-cancel"
+  static let generationNoPlan = "novelforge.chapters.generation.no-plan"
+  static let generationPlan = "novelforge.chapters.generation.plan"
   static let chapterRowBase = "novelforge.chapters.reader.chapter"
   static let volumeRowBase = "novelforge.chapters.reader.volume"
 
@@ -69,6 +87,14 @@ nonisolated enum ChapterAccessibilityID {
   static func editorInsert(_ format: String) -> String { "\(editorInsertBase).row.\(normalized(format))" }
 
   static func chapterRow(_ chapter: Int) -> String { "\(chapterRowBase).row.\(chapter)" }
+
+  static func deleteDraftRow(_ chapter: Int) -> String { "novelforge.chapters.reader.delete-draft.row.\(chapter)" }
+
+  static func versionsCompareRow(_ revision: String) -> String { "novelforge.chapters.versions.compare.row.\(normalized(revision))" }
+
+  static let versionsRestoreRowPrefix = "novelforge.chapters.versions.restore.row."
+
+  static func versionsRestoreRow(_ revision: String) -> String { versionsRestoreRowPrefix + normalized(revision) }
 
   static func volumeRow(_ key: String) -> String { "\(volumeRowBase).row.\(normalized(key))" }
 
@@ -102,6 +128,8 @@ nonisolated enum ChapterAccessibilityID {
     summarizeConfirm,
     amendCancel,
     amendConfirm,
+    amendReplaceConfirm,
+    amendReplaceCancel,
     finalizeCancel,
     finalizeConfirm,
     generationCancel,
@@ -112,6 +140,8 @@ nonisolated enum ChapterAccessibilityID {
     checksStopKeep,
     checksRun,
     checksPace,
+    finalizeOpen,
+    finalizeOpenUpdates,
     finalizeReadAgain,
     finalizeWaitingRead,
     summarizeRun,
@@ -149,6 +179,20 @@ nonisolated enum ChapterAccessibilityID {
     editorLeaveStay,
     editorPlaceImage,
     editorInsertMenu,
+    compareOlder,
+    compareNewer,
+    planDone,
+    chapterPlan,
+    chapterDeleteDraft,
+    replaceConfirm,
+    replaceCancel,
+    deleteDraftConfirm,
+    deleteDraftCancel,
+    readerStartRow,
+    versionsRestoreConfirm,
+    versionsRestoreCancel,
+    generationNoPlan,
+    generationPlan,
   ]
 
   /// A chapter has at most one job line per job kind and review kind, so the two name its row.

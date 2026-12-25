@@ -13,7 +13,7 @@ enum NovelSection: String, CaseIterable, Hashable, Identifiable {
   var title: LocalizedStringResource {
     switch self {
     case .overview: LocalizedStringResource("Overview", table: "Navigation")
-    case .reader: LocalizedStringResource("Reader", table: "Navigation")
+    case .reader: LocalizedStringResource("Chapters", table: "Navigation")
     case .story: LocalizedStringResource("Story", table: "Navigation")
     case .storyBible: LocalizedStringResource("Story Bible", table: "Navigation")
     case .notebook: LocalizedStringResource("Notebook", table: "Navigation")
