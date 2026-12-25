@@ -33,6 +33,7 @@ No run has been recorded yet.
 | 1.6 | With `TUIST_DEVELOPMENT_TEAM` set, install on each device. | Signs and installs without manual entitlement edits; the name is Shadow Folio Dev. | |
 | 1.7 | Look first at the tests that never ran against the real frameworks and that the stand-ins cannot answer for: `BlockTextViewTests` and `BlockTextThemeTests`, which need real text views, `PDFRendererTests`, which needs Core Graphics, and in ShadowKit `DiagnosticsTests`, `ShellEntryButtonTests`, `SyncKeysTests` and `SyncSettingsTests`. | All pass. | |
 | 1.8 | Open Accrue, Reader and Novel Forge with data made by a build from before Shadow Folio. | Each opens as before. Opening adds a column to its store, so do not go back to the older build with the same data. | |
+| 1.9 | Inspect the iPhone app's `Info.plist` (`plutil -p` on the built `.app`). | `UIBackgroundModes` holds `remote-notification` and `fetch`, `BGTaskSchedulerPermittedIdentifiers` holds `dev.shadow.apps.folio.refresh` (Release: `com.…`), and `UIApplicationSupportsMultipleScenes` is true. | |
 
 ## 2. Writing
 
@@ -111,6 +112,11 @@ No run has been recorded yet.
 | 4.12 | Go through onboarding, settings, import, export and backups with VoiceOver, with the largest text, at 320 points and in a right-to-left language. | Nothing is clipped or unnamed. | |
 | 4.13 | On the Mac, use the Settings window with the main window open and closed. | Pages open and go back, the window fits each tab, and a notice always has a window to show in. With a workspace that cannot be opened, Settings says so and offers Try Again. | |
 | 4.14 | Give the workspace an emoji, a symbol and a picture as its icon in Settings > General. | It shows beside the workspace's name in the sidebar and on an iPhone's first screen, on the other device too; pressing it opens General. | |
+| 4.15 | On an iPhone, hold Command on a hardware keyboard, and open the menus of a page, of a database row and of a link to a page. | None of them offers a new window. | |
+| 4.16 | On an iPad open New Window (Shift-Command-N), Open Page in New Window (from the menu bar or by holding Command), and Open in New Window from the menu of a link to a page. Close the app, end it in the app switcher and open it again. | Each opens a second window; each window comes back to its own place. | |
+| 4.17 | On an iPad with two windows side by side: type in both, once with an input method composing in the one that stays, and send the other to the background or close it; then watch the other device. | The window that stays goes on composing without a break, what was typed in the other one is saved at once, and sync goes on as long as one window is in front. | |
+| 4.18 | On an iPad with two windows open a `.foliopages` file from Files, once with a sheet open in the window that gets it, which is then closed. | The import shows once, in the window that got the file or in the one that is left. | |
+| 4.19 | On an iPad with a main window and a page window side by side, delete the workspace, press OK in one of them, and go through onboarding in either. | Both say what happened, OK in one closes both, both show the same page of onboarding, and both open the new workspace, the page window at home. | |
 
 ## 5. Sync (two devices)
 
@@ -148,6 +154,10 @@ Run 5.1 to 5.6 for iCloud, OneDrive and Google Drive. `folio-setup.md` says what
 | 5.28 | With the workspace on a drive, delete the app's iCloud data in the system settings, then move to iCloud. | The move goes through. | |
 | 5.29 | With iCloud sync on, sign out of iCloud, sign in again with the same account. | Sync goes on by itself. | |
 | 5.30 | Keep a page open on one device and type in it offline, while the other device deletes it for good. Then go online. | The page is back with every word, the open window goes on with it and a message says why; the other device shows it again too. With the page in two windows, both go on with it, and Back never leads to the deleted one. | |
+| 5.31 | On an iPhone run a Debug build from Xcode with each storage in turn. Go to the Home Screen, change a page on the other device, pause in the debugger and enter `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"dev.shadow.apps.folio.refresh"]`, then continue. After half a minute turn the network off and open the app. | The change is there although the app was not in front, and a change made in two places is listed under Conflicts. The console shows no crash and no complaint about a task that was not registered or not completed. | |
+| 5.32 | As 5.31 with a slow network, and while the refresh runs pause again and enter `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateExpirationForTaskWithIdentifier:@"dev.shadow.apps.folio.refresh"]`; then once more, but open the app while the refresh runs. | The refresh ends at once and the app is not killed; opened again, it syncs as usual and nothing is missing or there twice. | |
+| 5.33 | Leave the app in the background for a day without Xcode, with Background App Refresh on, then off, and once with sync turned off. | With it on, some changes arrive without the app being opened, at times iOS chooses. With it off, or with sync off, nothing runs, and opening the app syncs at once. Sync Settings says that the system decides. | |
+| 5.34 | On the Mac close every window but leave the app running, wait ten minutes, and change a page on the other device; once with iCloud and once with a drive. Then quit. | The change arrives without a window (in Settings, Sync shows a recent time once it is opened), and quitting takes at most a few seconds. | |
 
 ## 6. Files
 
