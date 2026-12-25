@@ -4,7 +4,7 @@ import ShadowCore
 
 struct StateLoader {
   private struct Parts {
-    var tombstone: HLCTimestamp?
+    var tombstone: PurgedState?
     var fields: [ExactString: FieldState] = [:]
     var head: FieldState?
     var marks: [ExactString: FieldState] = [:]
@@ -79,7 +79,7 @@ struct StateLoader {
         try body(row, &parts[try Self.ref(row), default: Parts()])
       }
     }
-    try rows("clock", "tombstone") { row, parts in parts.tombstone = try Stored.clock(row.stored("clock")) }
+    try rows("clock, seen", "tombstone") { row, parts in parts.tombstone = try Stored.purge(row) }
     try rows("item, clock", "appended_item") { row, parts in
       parts.appended = AppendedState(item: try Stored.object(row.stored("item")), clock: try Stored.clock(row.stored("clock")))
     }
@@ -107,7 +107,7 @@ struct StateLoader {
   private func entity(_ ref: EntityRef, _ parts: Parts) throws(StoreError) -> EntityState {
     if let tombstone = parts.tombstone {
       guard parts.isEmptyBesideTombstone else { throw .corruptStore("\(ref.kind)/\(ref.key) holds state beside its tombstone") }
-      return .purged(PurgedState(clock: tombstone))
+      return .purged(tombstone)
     }
     guard let schema = registry[ref.kind] else { throw .corruptStore("state is stored for the undeclared kind \(ref.kind)") }
     var fields = [ExactString: FieldState]()

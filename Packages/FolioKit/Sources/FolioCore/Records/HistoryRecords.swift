@@ -18,8 +18,8 @@ public struct VersionRecord: IdentifiedFolioRecord {
     case blob(BlobID)
   }
 
-  public let id: VersionID
-  public let page: PageID
+  public internal(set) var id: VersionID
+  public internal(set) var page: PageID
   public let createdAt: Int64
   public let reason: StoredChoice<VersionReason>
   /// Set when the owner names the version, which keeps it from being thinned out.

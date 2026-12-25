@@ -103,6 +103,16 @@ final class FolioNavigator {
     future.removeAll { $0.names(page) }
   }
 
+  /// Goes on with a page made anew of one that has gone, wherever that was open.
+  func replace(_ page: PageID, with new: PageID) {
+    let renamed = { (place: FolioPlace) in place.page == page ? .page(new) : place }
+    root = renamed(root)
+    path = path.map(renamed)
+    paths = paths.mapValues { $0.map(renamed) }
+    past = past.map { Visit(root: renamed($0.root), path: $0.path.map(renamed)) }
+    future = future.map { Visit(root: renamed($0.root), path: $0.path.map(renamed)) }
+  }
+
   /// Marks a block of a page that shows inside another place, such as the content of a template, without going anywhere.
   func point(to block: BlockID, on page: PageID) { focus = BlockFocus(page: page, block: block) }
 

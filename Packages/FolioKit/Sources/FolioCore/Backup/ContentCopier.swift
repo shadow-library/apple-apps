@@ -15,6 +15,8 @@ public struct CopiedContent: Sendable, Equatable {
   public let missing: [MissingAttachment]
   /// What a copy never takes along.
   public let leftOut: LeftOut
+  /// The tags the workspace lacked.
+  public let tags: [TagID]
 
   public struct LeftOut: Sendable, Equatable {
     public var versions = 0
@@ -218,7 +220,9 @@ struct ContentCopier {
     leftOut.versions = archive.manifest.counts.versions
     leftOut.conflicts = archive.manifest.counts.conflicts
     leftOut.trashed = plan.trashed
-    return CopiedContent(roots: heads, templates: templates.map { plan.ids($0.id) }, pages: plan.pages, missing: missing.sorted { $0.id < $1.id }, leftOut: leftOut)
+    return CopiedContent(
+      roots: heads, templates: templates.map { plan.ids($0.id) }, pages: plan.pages, missing: missing.sorted { $0.id < $1.id }, leftOut: leftOut,
+      tags: tags.added.keys.filter(usedTags.contains).sorted())
   }
 
   /// The attachments of some pages, each with its file name. A text that only looks like one counts when the archive has a file under it.
@@ -282,9 +286,9 @@ private struct TagMatch: Sendable {
   private(set) var added: [TagID: TagRecord] = [:]
 
   init(_ tags: [TagRecord], with known: [TagRecord], _ makeID: () -> TagID) {
-    var names = Dictionary(known.map { (Self.folded($0.name), $0.id) }) { min($0, $1) }
+    var names = Dictionary(known.map { (TagName.folded($0.name), $0.id) }) { min($0, $1) }
     for tag in tags.sorted(by: { $0.id < $1.id }) {
-      let name = Self.folded(tag.name)
+      let name = TagName.folded(tag.name)
       let id = names[name] ?? makeID()
       if names[name] == nil {
         added[id] = tag
@@ -303,8 +307,6 @@ private struct TagMatch: Sendable {
 
   /// Follows tags in what a newer build wrote.
   func callAsFunction(_ json: JSONValue) -> JSONValue { json.mappingStrings { text in TagID(text).flatMap { ids[$0]?.text } ?? text } }
-
-  private static func folded(_ name: String) -> String { name.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping.lowercased() }
 }
 
 extension ContentBundle {

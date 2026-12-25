@@ -83,7 +83,18 @@ public struct RevisionedState: Sendable, Equatable {
 
 public struct PurgedState: Sendable, Equatable {
   public let clock: HLCTimestamp
+  let sight: PurgeSight?
 
+  init(clock: HLCTimestamp, sight: PurgeSight? = nil) {
+    self.clock = clock
+    self.sight = sight
+  }
+
+  /// What either of two purging devices had seen was deleted by one that knew of it.
+  func joined(with other: PurgedState) -> PurgedState {
+    let joined: PurgeSight? = if let sight, let theirs = other.sight { sight.joined(with: theirs) } else { sight ?? other.sight }
+    return PurgedState(clock: min(clock, other.clock), sight: joined)
+  }
 }
 
 public enum EntityState: Sendable, Equatable {
@@ -94,7 +105,7 @@ public enum EntityState: Sendable, Equatable {
 
   public func joined(with other: EntityState) -> EntityState {
     switch (self, other) {
-    case (.purged(let mine), .purged(let theirs)): return .purged(PurgedState(clock: min(mine.clock, theirs.clock)))
+    case (.purged(let mine), .purged(let theirs)): return .purged(mine.joined(with: theirs))
     case (.purged, _): return self
     case (_, .purged): return other
     case (.record(let mine), .record(let theirs)): return .record(mine.joined(with: theirs))
@@ -107,6 +118,16 @@ public enum EntityState: Sendable, Equatable {
   var isPurged: Bool {
     guard case .purged = self else { return false }
     return true
+  }
+
+  /// Of everything the entity holds.
+  var clocks: [HLCTimestamp] {
+    switch self {
+    case .record(let state): state.fields.values.map(\.clock)
+    case .appended(let state): [state.clock]
+    case .revisioned(let state): (Array(state.fields.values) + [state.head].compactMap(\.self) + Array(state.marks.values)).map(\.clock) + state.revisions.values.map(\.created)
+    case .purged: []
+    }
   }
 
   var shapeName: String {

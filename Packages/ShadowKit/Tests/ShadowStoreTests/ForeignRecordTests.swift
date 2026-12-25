@@ -10,7 +10,7 @@ private func sortedByBytes(_ records: [ChangeRecord]) -> [ChangeRecord] {
 }
 
 private func expectedForeign(_ changes: [ChangeRecord], _ registry: SchemaRegistry) -> [ChangeRecord] {
-  let purged = Set(changes.filter { $0.kind == .purge && $0.fields.isEmpty }.map(\.ref))
+  let purged = Set(changes.filter(\.isPlainPurge).map(\.ref))
   return sortedByBytes(changes.compactMap(registry.foreignPart(of:)).filter { $0.kind == .purge || !purged.contains($0.ref) })
 }
 

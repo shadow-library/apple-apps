@@ -47,7 +47,8 @@ struct SnapshotStorage: Sendable {
   }
 
   func snapshot(of version: VersionRecord) async throws(FolioError) -> PageSnapshot {
-    try PageSnapshot(stored: try await body(of: version), of: version.id, page: version.page)
+    let snapshot = try PageSnapshot(stored: try await body(of: version), of: version.id, page: version.page)
+    return try await workspace.read { reads in snapshot.renamed(try PageRecovery.ids(in: snapshot, reads)) }
   }
 
   private func body(of version: VersionRecord) async throws(FolioError) -> JSONValue {

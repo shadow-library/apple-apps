@@ -138,12 +138,7 @@ struct SnapshotRestorer {
         isRenewed = true
       }
     }
-    guard isRenewed else { return target.blocks }
-    var entries = [BlockID: PlacedBlock?]()
-    for (id, entry) in target.blocks.placed { entries[ids(id)] = .some(PlacedBlock(entry.block.renamed(ids), parent: entry.parent.map { ids($0) }, rank: entry.rank)) }
-    var tree = BlockTree(page)
-    tree.replace(entries)
-    return tree
+    return isRenewed ? target.blocks.renamedInPlace(ids) : target.blocks
   }
 
   private func writeTags(_ target: [TagID], over current: [TagID], in transaction: inout WriteTransaction) throws(FolioError) {

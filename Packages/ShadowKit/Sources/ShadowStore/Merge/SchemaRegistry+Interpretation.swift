@@ -24,8 +24,8 @@ extension SchemaRegistry {
     guard let schema = self[change.entity] else { return .wholly(change) }
     switch (change.kind, schema.shape) {
     case (.purge, _):
-      guard change.fields.isEmpty else { return .wholly(change) }
-      return Interpretation(state: .purged(PurgedState(clock: change.clock)), foreign: nil)
+      guard change.isPlainPurge else { return .wholly(change) }
+      return Interpretation(state: .purged(PurgedState(clock: change.clock, sight: PurgeSight(fields: change.fields))), foreign: nil)
     case (.set, .record), (.set, .revisioned):
       return split(change, schema: schema)
     case (.append, .appended):
@@ -96,9 +96,9 @@ extension SchemaRegistry {
 }
 
 extension ChangeRecord {
-  /// A field-less purge of an undeclared kind still drops its entity's other foreign records, so purged content is not re-uploaded.
+  /// A plain purge of an undeclared kind still drops its entity's other foreign records, so purged content is not re-uploaded.
   var absorbsForeign: Bool {
-    kind == .purge && fields.isEmpty
+    isPlainPurge
   }
 
   func restricted(to fields: [String: JSONValue]) -> ChangeRecord {

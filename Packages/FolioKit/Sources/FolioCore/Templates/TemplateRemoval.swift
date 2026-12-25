@@ -41,7 +41,9 @@ extension TemplateWrites {
     return try await workspace.write { _, transaction in
       let reads = IndexReads(transaction)
       guard let record = try DeletedTemplates.record(template, deletedAt: deletedAt, reads) else { return false }
-      for ref in try TemplateRefs.all(of: record, reads) { _ = try transaction.purge(ref) }
+      // A large deletion reaches another device in parts, and the first of them has to say that the rest is coming.
+      try TemplateRecord.remove(template, in: &transaction)
+      for ref in try TemplateRefs.all(of: record, reads) { try TemplateRecord.purge(ref, in: &transaction) }
       return true
     }
   }
@@ -134,7 +136,7 @@ public struct SyncedUses: Sendable, Equatable {
   }
 }
 
-/// Everything a template consists of.
+/// Everything a template consists of, in the order to delete it in: a page after what is on it and in it, and the template last.
 enum TemplateRefs {
   static func all(of template: TemplateRecord, _ reads: IndexReads) throws(FolioError) -> [EntityRef] {
     let deleted = try DeletedTemplates.load(in: reads).templates.map(\.template)
@@ -153,7 +155,7 @@ enum TemplateRefs {
         pages += try (reads.pages(in: .page(page)) + reads.pages(in: .database(page))).map(\.id)
         templates += try reads.records(TemplateRecord.self, owner: page.text) + deleted.filter { $0.database == page }
       } else {
-        return refs
+        return refs.reversed()
       }
     }
   }

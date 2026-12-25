@@ -90,9 +90,11 @@ public struct WriteTransaction: ~Copyable {
     return try commit(record(.set, ref, fields))
   }
 
-  public mutating func purge(_ ref: EntityRef) throws(StoreError) -> ChangeRecord {
+  /// `statingSeen` writes down what of the entity was here, so that another device that holds a change this one had not seen learns of that (`RemotePurge`). An older
+  /// build keeps such a purge without applying it, so only a product no older build has data of may ask for it.
+  public mutating func purge(_ ref: EntityRef, statingSeen: Bool = false) throws(StoreError) -> ChangeRecord {
     _ = try schema(of: ref)
-    return try commit(record(.purge, ref, [:]))
+    return try commit(record(.purge, ref, statingSeen ? PurgeSight(try state(of: ref)?.clocks ?? []).fields : [:]))
   }
 
   public mutating func append(_ ref: EntityRef, item: [String: JSONValue]) throws(StoreError) -> ChangeRecord {

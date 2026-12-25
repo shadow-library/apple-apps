@@ -143,6 +143,7 @@ Run 5.1 to 5.6 for iCloud, OneDrive and Google Drive. `folio-setup.md` says what
 | 5.27 | As 5.26, but delete the app's folder on the drive before the second device is online. | Following says that the workspace is not there; after Disconnect and turning sync on with iCloud, both hold everything, an edit made offline on the second device too. | |
 | 5.28 | With the workspace on a drive, delete the app's iCloud data in the system settings, then move to iCloud. | The move goes through. | |
 | 5.29 | With iCloud sync on, sign out of iCloud, sign in again with the same account. | Sync goes on by itself. | |
+| 5.30 | Keep a page open on one device and type in it offline, while the other device deletes it for good. Then go online. | The page is back with every word, the open window goes on with it and a message says why; the other device shows it again too. | |
 
 ## 6. Files
 

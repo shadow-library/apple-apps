@@ -85,8 +85,21 @@ final class PageModel {
       guard let header = found?.header else { return }
       title.hear(header.page.title)
       summary.hear(header.page.summary)
+      editor?.record = header.page
       editor?.setEditable(header.isEditable)
     }
+  }
+
+  /// Another device can have deleted the page without having seen what was done to it. Then it is made anew, and this window goes on with that one.
+  func goOnWithSuccessor() async {
+    do {
+      for try await found in services.workspace.observe([.page], { [page] reads in try reads.successor(of: page) }) {
+        guard let found else { continue }
+        navigator.replace(page, with: found)
+        window.say(LocalizedStringResource("Another device deleted this page. It’s back because it had changed.", table: "Page"), systemImage: "arrow.uturn.backward")
+        return
+      }
+    } catch { return }
   }
 
   func tryAgain() { attempts += 1 }
@@ -96,6 +109,7 @@ final class PageModel {
   func openText(isEditable: Bool) async {
     // An editor that was let go of while another page covered this one is made anew.
     let editor = services.editors.model(for: page)
+    editor.record = contents.state.value??.header.page ?? editor.record
     editor.setEditable(isEditable)
     self.editor = editor
     await services.editors.show(page)

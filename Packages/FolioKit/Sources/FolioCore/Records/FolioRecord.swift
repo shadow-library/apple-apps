@@ -174,12 +174,33 @@ extension FolioRecord {
     }
   }
 
+  /// Says what was seen of the record, so that a device where the owner did something to it since can keep that (`LostPages`).
   public static func purge(_ ref: EntityRef, in transaction: inout WriteTransaction) throws(FolioError) {
     do throws(StoreError) {
-      _ = try transaction.purge(ref)
+      _ = try transaction.purge(ref, statingSeen: true)
     } catch {
       throw .wrapping(error)
     }
+  }
+
+  /// Writes a record that several devices each make under one stamp: only what nobody has written since, and not what is there already. Nothing for one that was
+  /// deleted for good.
+  func fill(removed: JSONValue?, as stamp: WriteStamp, in transaction: inout WriteTransaction) throws(FolioError) {
+    var fields = members.values.merging(identityMembers) { $1 }
+    fields[CommonField.removed.rawValue] = removed
+    do throws(StoreError) {
+      switch try transaction.state(of: ref) {
+      case .record(let held):
+        fields = fields.filter { name, value in held.fields[ExactString(name)].map { $0.clock.isStamped && !sameJSON($0.value, value) } ?? true }
+      case nil: break
+      case .purged, .revisioned, .appended: return
+      }
+    } catch {
+      throw .wrapping(error)
+    }
+    guard !fields.isEmpty else { return }
+    let written = fields
+    try transaction.stamped(as: stamp) { transaction throws(FolioError) in _ = try Self.set(ref, written, in: &transaction) }
   }
 
   private static func write(_ updated: Self, over current: Self, in transaction: inout WriteTransaction) throws(FolioError) -> ChangeRecord? {

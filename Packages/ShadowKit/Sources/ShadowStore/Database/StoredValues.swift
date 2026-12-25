@@ -45,6 +45,16 @@ enum Stored {
     return clock
   }
 
+  /// From the columns `clock` and `seen` of a tombstone.
+  static func purge(_ row: Row) throws(StoreError) -> PurgedState {
+    let clock = try clock(row.stored("clock"))
+    guard let bytes: Data = try row.stored("seen") else { return PurgedState(clock: clock) }
+    guard let sight = PurgeSight(json: try json(bytes)) else { throw .corruptStore("a stored purge does not say what was seen") }
+    return PurgedState(clock: clock, sight: sight)
+  }
+
+  static func sight(_ purge: PurgedState) -> Data? { purge.sight.map { CanonicalJSON.encode($0.json) } }
+
   static func object(_ bytes: Data) throws(StoreError) -> [String: JSONValue] {
     guard case .object(let members) = try json(bytes) else { throw .corruptStore("a stored item is not a JSON object") }
     return members

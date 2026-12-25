@@ -92,6 +92,12 @@ extension IndexReads {
   public func views(of database: PageID) throws(FolioError) -> [ViewRecord] { try records(ViewRecord.self, owner: database.text) }
   public func view(_ id: ViewID) throws(FolioError) -> ViewRecord? { try record(ViewRecord.self, id.ref) }
 
+  /// The page that was made anew of one another device deleted for good without having seen what was done to it (`PageRecovery`).
+  public func successor(of page: PageID) throws(FolioError) -> PageID? {
+    let new = try run { database in try PageRecovery.reborn(page.ref, in: ReadTransaction(database: database, registry: FolioSchema.registry)) }
+    return try new.flatMap { id throws(FolioError) in try self.page(PageID(id))?.id }
+  }
+
   /// A row's cells, emptied ones left out.
   public func cells(of row: PageID) throws(FolioError) -> [PropertyID: CellValue] {
     Dictionary(try records(CellRecord.self, owner: row.text).compactMap { cell in cell.value.map { (cell.property, $0) } }) { first, _ in first }

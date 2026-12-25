@@ -79,6 +79,12 @@ struct AttributeVersions: AttributeTexts {
     set { setValue(newValue.counts.isEmpty ? nil : newValue, at: place) }
   }
 
+  func joined(with other: AttributeVersions) -> AttributeVersions {
+    var joined = self
+    for place in other.places { joined[place] = self[place].joined(with: other[place]) }
+    return joined
+  }
+
   mutating func merge(_ newer: AttributeVersions) { merge(newer, at: newer.places) }
   mutating func merge(_ newer: AttributeVersions, at places: [AttributePlace]) { for place in places { self[place] = newer[place] } }
 }
