@@ -217,20 +217,25 @@ extension DatabaseWrites {
     }
   }
 
-  /// Brings a deleted property back with its values, and with it the other side of a two-way relation when that is deleted too.
-  public func restoreProperty(_ id: PropertyID) async throws(FolioError) {
+  /// Brings a deleted property back with its values and choices, and the places it had in the views. The other side of a two-way relation comes with it when that is
+  /// deleted too and holds the links this one shows; `withOtherSide` also brings back one that showed the links this one holds. Returns what came back, the property
+  /// first, under the names they have now.
+  @discardableResult
+  public func restoreProperty(_ id: PropertyID, withOtherSide: Bool = false) async throws(FolioError) -> [PropertyRecord] {
     try await edit { editing, transaction in
-      let property = try PropertyRecord.present(id.ref, in: transaction).record
+      let property = try PropertyRecord.present(id, in: transaction)
       var restored = [property]
-      if property.type == .relation, let near = property.config.mirrors, let entry = try PropertyRecord.read(near, in: transaction).entry, entry.isRemoved {
-        restored.append(entry.record)
-      }
-      for property in restored {
+      if let other = try editing.reads.deletedOtherSide(of: property)?.record, withOtherSide || property.config.mirrors == other.id { restored.append(other) }
+      for index in restored.indices {
+        let property = restored[index]
         try editing.requireUnlocked(property.database)
-        let names = try editing.reads.properties(of: property.database).filter { $0.id != property.id }.map(\.name)
-        try PropertyRecord.edit(property.id, in: &transaction) { if !$0.name.isEmpty { $0.name = DatabaseNames.free($0.name, among: names) } }
+        let others = try editing.reads.properties(of: property.database).filter { $0.id != property.id } + restored[..<index].filter { $0.database == property.database }
+        if !property.name.isEmpty { restored[index].name = DatabaseNames.free(property.name, among: others.map(\.name)) }
+        let name = restored[index].name
+        try PropertyRecord.edit(property.id, in: &transaction) { $0.name = name }
         try PropertyRecord.restore(property.id, in: &transaction)
       }
+      return restored
     }
   }
 

@@ -117,14 +117,18 @@ extension DatabaseWrites {
     }
   }
 
-  public func restoreOption(_ id: OptionID) async throws(FolioError) {
+  /// Returns the option under the name it has now.
+  @discardableResult
+  public func restoreOption(_ id: OptionID) async throws(FolioError) -> OptionRecord {
     try await edit { editing, transaction in
-      let property = try editing.property(try OptionRecord.present(id, in: transaction).property)
+      var restored = try OptionRecord.present(id, in: transaction)
+      let property = try editing.property(restored.property)
       let options = OptionList(try editing.reads.options(of: property.id))
-      try OptionRecord.edit(id, in: &transaction) { option in
-        if let other = options.id(named: option.name), other != id { option.name = DatabaseNames.free(option.name, among: options.records.map(\.name)) }
-      }
+      if let other = options.id(named: restored.name), other != id { restored.name = DatabaseNames.free(restored.name, among: options.records.map(\.name)) }
+      let name = restored.name
+      try OptionRecord.edit(id, in: &transaction) { $0.name = name }
       try OptionRecord.restore(id, in: &transaction)
+      return restored
     }
   }
 
