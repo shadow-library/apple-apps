@@ -83,6 +83,14 @@ actor CloudKitIndex {
   /// When the owner chooses this storage anew: what was read under another account says nothing of the one signed in now.
   func rebindAccount() async throws(StorageError) {
     try await loadIfNeeded()
+    // It may have changed while the app was not running.
+    if accountChange == nil {
+      do {
+        try await ensureAccountBound()
+      } catch {
+        guard accountChange != nil else { throw error }
+      }
+    }
     guard accountChange != nil else { return }
     _ = await running?.value
     let current: String
@@ -257,7 +265,7 @@ actor CloudKitIndex {
     } catch {
       return .failure(Self.storageError(error))
     }
-    if let condition { return .failure(condition.error) }
+    if let accountChange { return .failure(CloudKitStorageCondition.accountChanged(accountChange).error) }
     accountChecked = true
     guard let bound = userRecordName else {
       userRecordName = current
