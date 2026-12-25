@@ -64,6 +64,8 @@ nonisolated final class FolioPageFlows: XCTestCase {
         Step("Go back", expected: "The note is at the top of the workspace.") { context in
           try context.goBack()
         } assertions: { context in
+          // The note is the last page, and a list on iOS has only the rows near the screen.
+          try context.reveal(FolioRow.outline(Seeded.page("people")))
           try context.waitUntil("the note among the pages") { context.row(withPrefix: FolioRow.outline, naming: "Call the plumber").exists }
         },
       ]

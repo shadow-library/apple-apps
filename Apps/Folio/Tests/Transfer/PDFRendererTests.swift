@@ -22,6 +22,17 @@ struct PDFRendererTests {
     return (file, document)
   }
 
+  private struct Difference: Error {
+    let found: String
+    let expected: String
+  }
+
+  /// The log of the apps' tests shows an error in full and of an expectation only its source.
+  private func compare<Value: Equatable>(_ found: Value, _ expected: Value) throws {
+    guard found != expected else { return }
+    throw Difference(found: "\(found)", expected: "\(expected)")
+  }
+
   @Test("should hold its words, its title and the paper chosen")
   func shouldHoldWords() async throws {
     let (file, _) = try await made(PrintBench.sample, in: try TransferBench(), setup: SheetSetup(paper: .letter, isLandscape: true))
@@ -52,14 +63,14 @@ struct PDFRendererTests {
   @Test("should name every page and heading in its outline, in order")
   func shouldNameWhatIsInTheOutline() async throws {
     let (file, document) = try await longPlan()
-    #expect(entries(of: file).compactMap(\.label) == document.contents.map(\.title))
+    try compare(entries(of: file).compactMap(\.label), document.contents.map(\.title))
   }
 
   @Test("should lead each entry of its outline to the first sheet after the contents with its words")
   func shouldLeadToTheSheetsOfTheOutline() async throws {
     let (file, document) = try await longPlan()
     let sheets = document.contents.map { entry in (1..<file.pageCount).first { file.page(at: $0)?.string?.contains(entry.title) == true } }
-    #expect(entries(of: file).map { $0.destination?.page.map(file.index(for:)) } == sheets)
+    try compare(entries(of: file).map { $0.destination?.page.map(file.index(for:)) }, sheets)
   }
 
   @Test("should have links to the web and to its own sheets")
@@ -74,7 +85,10 @@ struct PDFRendererTests {
   func shouldLeadLinksToSheets() async throws {
     let (file, document) = try await made(PrintBench.sample, in: try TransferBench())
     let links = (0..<file.pageCount).compactMap { file.page(at: $0) }.flatMap(\.annotations).filter { $0.type == "Link" && $0.url == nil }
-    let sheets = links.compactMap { ($0.action as? PDFActionGoTo)?.destination.page ?? $0.destination?.page }
-    #expect(sheets.count == document.contents.count)
+    let ways = links.map { link -> String in
+      if ((link.action as? PDFActionGoTo)?.destination.page ?? link.destination?.page) != nil { return "sheet" }
+      return "\(link.action.map { "\(type(of: $0))" } ?? "no action"), \(link.destination == nil ? "no destination" : "a destination without a sheet")"
+    }
+    try compare(ways, document.contents.map { _ in "sheet" })
   }
 }
