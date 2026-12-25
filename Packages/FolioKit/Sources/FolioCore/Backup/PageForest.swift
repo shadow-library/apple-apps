@@ -6,7 +6,7 @@ struct PageForest {
   private(set) var live = [PageRecord]()
   /// The outermost of `live`.
   private(set) var roots = [PageID]()
-  /// The pages of the templates that are there, without what is in the trash.
+  /// The pages of the templates that are there, without what is in the trash, each before what is inside it.
   private(set) var templated = [PageRecord]()
   private(set) var trashed = 0
 
@@ -39,14 +39,12 @@ struct PageForest {
       if found.kept.first?.id == root.id { roots.append(root.id) }
     }
 
-    for (container, pages) in inside {
-      guard case .template(let id) = container else { continue }
-      for page in pages {
+    for id in inside.keys.compactMap({ if case .template(let id) = $0 { id } else { nil } }).sorted() {
+      for page in inside[.template(id)] ?? [] {
         let found = walk(page).kept
         if templates.contains(id) { templated += found }
       }
     }
-    templated.sort { $0.id < $1.id }
     for page in inside[.workspace] ?? [] { add(page) }
     let rest = known.values.sorted { $0.id < $1.id }
     for page in rest where page.place.container.parent.map({ known[$0] == nil }) ?? false { add(page) }

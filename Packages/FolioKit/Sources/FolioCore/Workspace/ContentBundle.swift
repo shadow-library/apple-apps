@@ -73,6 +73,13 @@ public struct ContentBundle: Equatable, Sendable {
 
   public func rows(of database: PageID) -> [PageContent] { pages(in: .database(database)) }
 
+  /// Refuses pages inside one that is gone. What is written in parts stands in the trash meanwhile, which can be emptied between two of them.
+  func checkParents(in reads: IndexReads) throws(FolioError) {
+    for parent in Set(pages.values.compactMap(\.page.place.container.parent)).sorted() where pages[parent] == nil {
+      guard try reads.page(parent) != nil else { throw .absent(parent.ref) }
+    }
+  }
+
   /// Every file the bundle names, each once.
   public var files: [FileReference] {
     var seen = Set<BlobID>()

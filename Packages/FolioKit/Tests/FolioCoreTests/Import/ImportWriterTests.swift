@@ -182,6 +182,27 @@ struct ImportWriterTests {
 
   // Attachments.
 
+  /// Its pages stand in the trash meanwhile, which the owner can empty.
+  @Test func shouldLeaveNothingWhenTheTrashIsEmptiedMeanwhile() async throws {
+    var desk = try ImportDesk()
+    desk.importer.partRecords = 40
+    let root = try desk.place(Self.notes(40), in: "Notes")
+    let (importer, workspace) = (desk.importer, desk.desk.workspace)
+    let plan = try await importer.plan([root])
+    await expect(code: .absent) {
+      _ = try await importer.apply(plan, folder: "Notes") { step in
+        guard step.stage == .pages, step.completed > 10, step.completed < 20 else { return }
+        let emptied = DispatchSemaphore(value: 0)
+        Task.detached {
+          _ = try? await PageWrites(workspace).emptyTrash()
+          emptied.signal()
+        }
+        emptied.wait()
+      }
+    }
+    #expect(try await Self.pages(desk.desk).isEmpty)
+  }
+
   @Test func shouldStopWhenTheFilesAreGone() async throws {
     let desk = try ImportDesk()
     let folder = try desk.place(["A.md": "a ![](one.png) ![](two.png)", "one.png": "1", "two.png": "2"], in: "Files")

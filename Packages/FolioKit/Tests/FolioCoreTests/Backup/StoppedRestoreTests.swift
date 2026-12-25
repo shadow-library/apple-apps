@@ -7,7 +7,7 @@ import Testing
 
 @testable import FolioCore
 
-@Suite("Stopped restores", TestTimeLimit.standard)
+@Suite("Stopped restores", TestTimeLimit.property)
 struct StoppedRestoreTests {
   private let folder: ArchiveFolder
   private let sample: SampleWorkspace
@@ -74,6 +74,69 @@ struct StoppedRestoreTests {
     } catch {
       return (error as? FolioError)?.reason ?? .unreadable
     }
+  }
+
+  /// The app ends, or a write fails, after any of them. A page inside a template can have a lower id than the template's own.
+  @Test func shouldLeaveNothingBehindWhereverACopyStops() async throws {
+    let desk = try TestDesk()
+    let inside = try await desk.addPage("Enclosure", [BlockBranch(Block(.paragraph, "words"))])
+    try await desk.addPage("Deeper", in: .page(inside))
+    var template = try await desk.templates.create(.page, named: "Letter")
+    while template.root < inside { template = try await desk.templates.create(.page, named: "Letter") }
+    try await desk.workspace.write { [template] _, transaction in try PageRecord.edit(inside, in: &transaction) { $0.place = PagePlace(.page(template.root), rank: .first) } }
+    let database = try await desk.addPage("Tasks", variant: .database)
+    _ = try await desk.addTemplate("Row", [BlockBranch(Block(.paragraph, "Steps"))], for: database)
+    try await desk.addPage("One", in: .database(database))
+    let url = try await BackupExporter(desk.workspace, appVersion: "1").export(to: folder.file("a.foliobackup")).url
+
+    let other = try TestDesk(seed: 2)
+    try await other.addPage("Kept")
+    let before = try await other.workspace.state()
+    let directory = other.directory
+    let stops = Mutex([URL]())
+    _ = try await ArchiveScratch.using(url, as: .backup, for: other.workspace) { reader, scratch in
+      var copier = ContentCopier(reader, through: scratch, into: other.workspace, source: nil)
+      copier.partRecords = 1
+      return try await copier.copy(into: .workspace, folder: "Copy") { step in
+        guard step.completed < step.total else { return }
+        let copy = folder.file("stopped \(step.completed)")
+        if (try? FileManager.default.copyItem(at: directory, to: copy)) != nil { stops.withLock { $0.append(copy) } }
+      }
+    }
+    #expect(stops.withLock { $0 }.count > 5)
+    for directory in stops.withLock({ $0 }) {
+      let workspace = FolioWorkspace(try FolioStore.open(try #require(FolioVault(directory: directory))))
+      #expect(try await workspace.read { reads in try PageForest(in: reads).live.map(\.title) } == ["Kept"], "\(directory.lastPathComponent)")
+      _ = await WorkspaceUpkeep(workspace, steps: [.copies]).run()
+      #expect(try await workspace.state() == before, "\(directory.lastPathComponent)")
+    }
+  }
+
+  /// The trash can be emptied while a copy stands in it, here or on another device.
+  @Test func shouldStopWhenItsPagesAreDeletedMeanwhile() async throws {
+    let desk = try TestDesk()
+    for index in 0..<8 { try await desk.addPage("Page \(index)") }
+    let url = try await BackupExporter(desk.workspace, appVersion: "1").export(to: folder.file("a.foliobackup")).url
+    let other = try TestDesk(seed: 2)
+    try await other.addPage("Kept")
+    let workspace = other.workspace
+    await expect(code: .absent) {
+      _ = try await ArchiveScratch.using(url, as: .backup, for: workspace) { reader, scratch in
+        var copier = ContentCopier(reader, through: scratch, into: workspace, source: nil)
+        copier.partRecords = 1
+        return try await copier.copy(into: .workspace, folder: "Copy") { step in
+          guard step.completed == 3 else { return }
+          let emptied = DispatchSemaphore(value: 0)
+          Task.detached {
+            _ = try? await PageWrites(workspace).emptyTrash()
+            emptied.signal()
+          }
+          emptied.wait()
+        }
+      }
+    }
+    #expect(try await workspace.read { try $0.all(PageRecord.self) }.map(\.title) == ["Kept"])
+    #expect(try await UnfinishedCopies(workspace).cleanUp() == 0)
   }
 
   @Test func shouldSayThatTheDiskIsFullWhoeverFindsOut() async throws {
