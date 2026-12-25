@@ -35,7 +35,6 @@ struct FolioCommands: Commands {
   @FocusedValue(\.folioWindow) private var window
   @FocusedValue(\.folioEditor) private var editor
   @FocusedValue(\.folioPage) private var page
-  @Environment(\.openWindow) private var openWindow
 
   private var navigator: FolioNavigator? { window?.navigator }
 
@@ -62,18 +61,7 @@ struct FolioCommands: Commands {
       }
       .keyboardShortcut("n", modifiers: [.command, .option])
       .disabled(navigator == nil)
-      Button {
-        openWindow(id: FolioApp.mainWindow)
-      } label: {
-        Text("New Window", tableName: "App")
-      }
-      .keyboardShortcut("n", modifiers: [.command, .shift])
-      Button {
-        if let place = navigator?.place { openWindow(id: FolioApp.pageWindow, value: place) }
-      } label: {
-        Text("Open Page in New Window", tableName: "App")
-      }
-      .disabled(navigator?.page == nil)
+      WindowCommands(navigator: navigator)
       Divider()
       Button {
         navigator?.isPaletteShown = true
@@ -151,6 +139,30 @@ struct FolioCommands: Commands {
     #endif
     GoCommands(navigator: navigator)
     CommandGroup(replacing: .help) {}
+  }
+}
+
+/// What opens another window, which an iPhone has none of.
+private struct WindowCommands: View {
+  let navigator: FolioNavigator?
+  @Environment(\.openWindow) private var openWindow
+  @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
+
+  var body: some View {
+    if supportsMultipleWindows {
+      Button {
+        openWindow(id: FolioApp.mainWindow)
+      } label: {
+        Text("New Window", tableName: "App")
+      }
+      .keyboardShortcut("n", modifiers: [.command, .shift])
+      Button {
+        if let place = navigator?.place { openWindow(id: FolioApp.pageWindow, value: place) }
+      } label: {
+        Text("Open Page in New Window", tableName: "App")
+      }
+      .disabled(navigator?.page == nil)
+    }
   }
 }
 

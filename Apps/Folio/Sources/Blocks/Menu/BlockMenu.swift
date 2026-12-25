@@ -199,10 +199,11 @@ struct BlockMenu {
   }
 
   private func pageLink(_ page: PageID) -> [BlockMenuItem] {
-    [
-      item("open", String(localized: "Open", table: "Blocks"), "arrow.up.right.square") { [surface] in surface.open(.page(page)) },
-      item("open-window", String(localized: "Open in New Window", table: "Blocks"), "macwindow.badge.plus") { [surface] in surface.openInNewWindow(page) },
-    ]
+    var items = [item("open", String(localized: "Open", table: "Blocks"), "arrow.up.right.square") { [surface] in surface.open(.page(page)) }]
+    if let openWindow = surface.openWindow {
+      items.append(item("open-window", String(localized: "Open in New Window", table: "Blocks"), "macwindow.badge.plus") { openWindow(.page(page)) })
+    }
+    return items
   }
 
   private func database(_ page: PageID, _ view: ViewID?) -> [BlockMenuItem] {

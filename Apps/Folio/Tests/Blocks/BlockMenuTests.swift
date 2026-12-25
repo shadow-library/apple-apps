@@ -63,6 +63,23 @@ struct BlockMenuTests {
     #expect(bench.ids == [blocks[0].id])
   }
 
+  @Test func shouldOfferAnotherWindowOnlyWhereThereCanBeOne() async throws {
+    var link = Block(.pageLink)
+    let page = PageID.new()
+    link.attributes.page = page
+    let bench = try await EditorBench([link])
+    try await bench.open()
+    let surface = BlockSurface()
+    let context = BlockContext(model: bench.model, surface: surface, view: bench.view, layout: PageLayout(), isCompact: false)
+    let menu = BlockMenu(context: context, id: link.id)
+    #expect(menu.sections.flatMap(\.items).contains { $0.id == "open" })
+    #expect(!menu.sections.flatMap(\.items).contains { $0.id == "open-window" })
+    var opened = [FolioPlace]()
+    surface.openWindow = { opened.append($0) }
+    try run("open-window", in: menu.sections.flatMap(\.items))
+    #expect(opened == [.page(page)])
+  }
+
   @Test func shouldSetHowAPictureStands() async throws {
     var image = Block(.image)
     image.attributes.file = BlockFiles.picture()
