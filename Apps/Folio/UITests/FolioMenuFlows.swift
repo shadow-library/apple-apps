@@ -55,6 +55,21 @@ nonisolated final class FolioMenuFlows: XCTestCase {
           context.pressKey("4", [.command, .option])
           try context.requirePresent(BlocksAccessibilityID.part(.check, saturday), because: "Option-Command-4 makes a to-do of the line")
         },
+        Step("Clear formatting", expected: "It is offered once a selected line is bold, and takes that away.", audit: .skip) { context in
+          context.placeCaret(atEndOf: context.element(FolioRow.text(saturday)))
+          context.pressKey(XCUIKeyboardKey.leftArrow.rawValue, [.command, .shift])
+          try context.waitUntil("a plain line to have nothing to clear") { context.isMenuItemEnabled("Clear Formatting", in: "Format") == false }
+          context.pressKey("b")
+          try context.waitUntil("a bold line to have something to clear") { context.isMenuItemEnabled("Clear Formatting", in: "Format") == true }
+          context.chooseMenuItem("Clear Formatting", in: "Format")
+          try context.waitUntil("the line to be plain") { context.isMenuItemEnabled("Clear Formatting", in: "Format") == false }
+          context.pressKey("z")
+          try context.waitUntil("undo to bring the bold back") { context.isMenuItemEnabled("Clear Formatting", in: "Format") == true }
+          context.pressKey("\\")
+          try context.waitUntil("Command-Backslash to clear it as well") { context.isMenuItemEnabled("Clear Formatting", in: "Format") == false }
+        } assertions: { context in
+          try context.requirePresent(BlocksAccessibilityID.part(.check, saturday), because: "the line is still a to-do")
+        },
         Step("Find in the page", expected: "Command-F opens the find bar.", audit: .skip) { context in
           context.pressKey("f")
           try context.requirePresent(PageAccessibilityID.findField, because: "Command-F looks for words in the page")
@@ -159,7 +174,8 @@ nonisolated final class FolioMenuFlows: XCTestCase {
   }
 
   private static let needsPage: [(String, [String])] = [
-    ("File", ["Open Page in New Window", "Export Page…", "Print…"]), ("Edit", ["Find in Page…", "Find Next", "Find Previous"]), ("Format", ["Bold", "Indent", "Duplicate"]),
+    ("File", ["Open Page in New Window", "Export Page…", "Print…"]), ("Edit", ["Find in Page…", "Find Next", "Find Previous"]),
+    ("Format", ["Bold", "Clear Formatting", "Indent", "Duplicate"]),
   ]
   private static let always: [(String, [String])] = [
     ("File", ["New Page", "Quick Note", "New from Template…", "New Window", "Open Quickly…", "Import…", "Export Workspace…"]), ("Edit", ["Search Workspace"]),

@@ -49,6 +49,7 @@ extension PageEditorModel {
     case .highlight(let color): perform { $0.setHighlight(color) }
     case .link(.url(let address)): perform { $0.setLink(address) }
     case .link(nil): perform { $0.setLink(nil) }
+    case .clear: perform { $0.clearFormatting() }
     case .link(let target?):
       guard case .text(let current) = editor.selection, let words = editor.tree.text(at: current.place)?.slice(current.range).plain, !words.isEmpty else { return }
       perform { $0.insertMention(target, label: words) }

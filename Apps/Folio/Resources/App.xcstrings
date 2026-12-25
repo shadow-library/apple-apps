@@ -81,6 +81,16 @@
         }
       }
     },
+    "Clear Formatting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Formatting"
+          }
+        }
+      }
+    },
     "Code Block": {
       "localizations": {
         "en": {

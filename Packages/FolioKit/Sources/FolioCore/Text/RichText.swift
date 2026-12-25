@@ -73,6 +73,15 @@ public struct InlineStyle: Hashable, Sendable {
     case .url, nil: false
     }
   }
+
+  /// Without marks and colors, those of newer builds too, but with its link and with what else a newer build says of the words.
+  public var unformatted: InlineStyle {
+    var style = InlineStyle(target: target)
+    style.rest = rest.without("m", "c", "h")
+    return style
+  }
+
+  public var isFormatted: Bool { self != unformatted }
 }
 
 public struct InlineSpan: Hashable, Sendable {

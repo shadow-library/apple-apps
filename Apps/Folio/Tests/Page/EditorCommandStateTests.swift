@@ -42,6 +42,27 @@ nonisolated struct EditorCommandStateTests {
     #expect(state.possible.isDisjoint(with: [.bold, .code, .highlight, .link, .insertDate]) && state.possible.contains(.text) && state.active == [.codeBlock])
   }
 
+  @Test func shouldClearFormattingOnlyWhereThereIsSome() {
+    let (plain, bold) = (Block(.paragraph, "One"), Block(.todo, "Two " + RichText("bold", InlineStyle(marks: .bold))))
+    let link = Block(.paragraph, RichText("site", InlineStyle(target: .url("https://example.com"))))
+    var image = Block(.image)
+    image.attributes.caption = RichText("A lake", InlineStyle(color: .blue))
+    var row = Block(.tableRow)
+    row.attributes.cells = ["a": RichText("Cell", InlineStyle(highlight: .green))]
+    var table = Block(.table)
+    table.attributes.tableColumns = [TableColumn(id: "a")]
+    var editor = Self.editor([plain, bold, link, image].map { BlockBranch($0) } + [BlockBranch(table, [BlockBranch(row)])])
+    func isOffered(_ selection: EditorSelection) -> Bool {
+      editor.select(selection)
+      return EditorCommandState(editor).possible.contains(.clearFormatting)
+    }
+    #expect(!isOffered(.none) && !isOffered(.caret(plain.id, 1)) && !isOffered(.blocks([plain.id, link.id])))
+    #expect(!isOffered(.text(TextSelection(.text(bold.id), 0..<4))) && isOffered(.text(TextSelection(.text(bold.id), 0..<5))))
+    #expect(isOffered(.caret(bold.id, 8)), "what is typed there would be bold")
+    #expect(isOffered(.blocks([plain.id, bold.id])))
+    #expect(isOffered(.text(TextSelection(.caption(image.id), 0..<1))) && isOffered(.text(TextSelection(.cell(row.id, column: "a"), 0..<4))))
+  }
+
   /// What the menu allows is what the editor then does, for every block of a page with some of everything.
   @Test func shouldAllowWhatTheEditorDoes() {
     let row = BlockBranch(Block(.tableRow))

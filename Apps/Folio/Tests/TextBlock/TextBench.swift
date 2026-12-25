@@ -171,6 +171,7 @@ final class TextBench {
     case .link(.url(let address)): "link \(address)"
     case .link(nil): "no link"
     case .link: "link"
+    case .clear: "clear"
     }
   }
 

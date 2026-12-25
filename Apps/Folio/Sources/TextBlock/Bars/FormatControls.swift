@@ -164,6 +164,20 @@ struct LinkButton: View {
   }
 }
 
+struct ClearFormattingButton: View {
+  let controller: BlockTextController
+  let place: TextBlockAccessibilityID.Bar
+
+  var body: some View {
+    FormatButton(
+      title: Text("Clear Formatting", tableName: "TextBlock"), systemImage: "eraser", identifier: place.id("clear-formatting"),
+      isEnabled: controller.selectionStyle.isFormatted
+    ) {
+      controller.restyle(.clear)
+    }
+  }
+}
+
 extension View {
   fileprivate func formatMenu(_ title: Text, identifier: String) -> some View {
     menuStyle(.button)

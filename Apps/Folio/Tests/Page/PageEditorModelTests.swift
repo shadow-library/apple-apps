@@ -225,6 +225,38 @@ struct PageEditorModelTests {
     #expect(bench.model.block(first.id)?.caret?.focus.typing?.marks == .bold)
   }
 
+  @Test func shouldClearFormattingFromTheTextAndFromTheMenu() async throws {
+    let bold = Block(.heading2, RichText("Bold", InlineStyle(marks: .bold, color: .red)))
+    let mixed = Block(.paragraph, "See " + RichText("this", InlineStyle(marks: .code, highlight: .green, target: .url("https://example.com"))))
+    let bench = try await EditorBench([bold, mixed])
+    try await bench.open()
+    let (model, commands) = (bench.model, EditorCommands())
+    func text(_ block: Block) -> RichText? { model.editor.tree[block.id]?.text }
+    func canClear() -> Bool {
+      commands.refresh(from: model)
+      return commands.target(for: model, in: bench.view).canPerform(.clearFormatting)
+    }
+
+    model.handle(.restyle(0..<2, .clear), at: .text(bold.id), in: bench.view)
+    #expect(text(bold) == "Bo" + RichText("ld", InlineStyle(marks: .bold, color: .red)) && !canClear())
+    model.undo()
+    #expect(text(bold) == bold.text && canClear())
+
+    model.select(.blocks([bold.id, mixed.id]), in: bench.view)
+    #expect(canClear())
+    commands.target(for: model, in: bench.view).perform(.clearFormatting)
+    #expect(text(bold) == "Bold" && text(mixed) == "See " + RichText("this", InlineStyle(target: .url("https://example.com"))) && !canClear())
+    #expect(model.editor.tree[bold.id]?.type == .known(.heading2) && model.selection == .blocks([bold.id, mixed.id]))
+    model.undo()
+    #expect(text(bold) == bold.text && text(mixed) == mixed.text, "both blocks at once")
+
+    model.handle(.focused, at: .text(bold.id), in: bench.view)
+    model.handle(.selected(4..<4), at: .text(bold.id), in: bench.view)
+    #expect(canClear())
+    model.run(.clearFormatting)
+    #expect(model.block(bold.id)?.caret?.focus.typing == .plain && !canClear() && text(bold) == bold.text)
+  }
+
   @Test func shouldHandTheCaretToTheTitleAtTheTop() async throws {
     let bench = try await EditorBench([Block(.paragraph, "One"), Block(.divider), Block(.paragraph, "Two")])
     try await bench.open()
