@@ -46,14 +46,16 @@ struct OutlineRow: View {
 
   private var place: OutlineDropPlace { OutlineDropPlace(page: line.id, outline: outline, isMirrored: direction == .rightToLeft) }
 
+  @ViewBuilder
   private var chevron: some View {
-    toggle
-      .labelStyle(.iconOnly)
-      .buttonStyle(.plain)
-      .opacity(line.hasChildren ? 1 : 0)
-      .disabled(!line.hasChildren)
-      .accessibilityHidden(!line.hasChildren)
-      .accessibilityIdentifier(LibraryAccessibilityID.outlineExpand(line.id))
+    if line.hasChildren {
+      toggle
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(LibraryAccessibilityID.outlineExpand(line.id))
+    } else {
+      Color.clear.frame(width: Self.chevronSize.width, height: Self.chevronSize.height)
+    }
   }
 
   private var toggle: some View {
@@ -67,7 +69,7 @@ struct OutlineRow: View {
           .shadowFont(.caption)
           .shadowSidebarRowForeground(.textSecondary)
           .rotationEffect(.degrees(line.isOpen ? (direction == .rightToLeft ? -90 : 90) : 0))
-          .frame(width: Self.isTouch ? ShadowMetrics.tapTarget : Spacing.space4, height: Self.isTouch ? ShadowMetrics.tapTarget : ShadowMetrics.controlMacSm)
+          .frame(width: Self.chevronSize.width, height: Self.chevronSize.height)
           .contentShape(Rectangle())
       }
     }
@@ -96,6 +98,10 @@ struct OutlineRow: View {
   }
 
   static var isTouch: Bool { ShadowDensity.current == .touch }
+
+  private static var chevronSize: CGSize {
+    isTouch ? CGSize(width: ShadowMetrics.tapTarget, height: ShadowMetrics.tapTarget) : CGSize(width: Spacing.space4, height: ShadowMetrics.controlMacSm)
+  }
 
   /// Deep branches stop moving in, so that their titles keep some room.
   static func indent(_ depth: Int) -> CGFloat { CGFloat(min(depth, deepest)) * step }

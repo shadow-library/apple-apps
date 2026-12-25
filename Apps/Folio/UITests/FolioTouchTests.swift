@@ -9,14 +9,19 @@
     private static let timeout: TimeInterval = 20
     private static let launchTimeout: TimeInterval = 90
 
-    @MainActor
-    override func setUp() async throws {
+    // Synchronous, both of them: after a failure in a test whose setup is not, XCTest starts the runner anew.
+
+    override func setUpWithError() throws {
       continueAfterFailure = false
-      try UITestEnvironment.current.requireDefaultContentSize()
-      // Held upright an iPad lays its sidebar over the page.
-      guard UITestDevice.current.kind == .pad else { return }
-      addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
-      XCUIDevice.shared.orientation = .landscapeLeft
+      try MainActor.assumeIsolated {
+        try UITestEnvironment.current.requireDefaultContentSize()
+        // Held upright an iPad lays its sidebar over the page.
+        if UITestDevice.current.kind == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+      }
+    }
+
+    override func tearDownWithError() throws {
+      MainActor.assumeIsolated { if UITestDevice.current.kind == .pad { XCUIDevice.shared.orientation = .portrait } }
     }
 
     // A page's title
@@ -56,7 +61,7 @@
       XCTAssertTrue(isMoved, "Shopping List was let go above Trip Plan; \(places(of: shopping, and: trip, in: app))")
     }
 
-    /// Only a page with subpages has the arrow.
+    /// Only a page with subpages has the arrow, and only a page inside another goes when that one is closed.
     @MainActor
     func testShouldMoveADraggedPageIntoAnother() throws {
       let (trip, shopping) = (FolioRow.outline(Seeded.page("trip-plan")), FolioRow.outline(Seeded.page("shopping-list")))
@@ -65,6 +70,9 @@
       XCTAssertFalse(element(app, arrow).exists, "Trip Plan has no subpages yet")
       let isMoved = drag(shopping, to: .middle, of: trip, in: app) { element(app, arrow).exists }
       XCTAssertTrue(isMoved, "Shopping List was let go on Trip Plan; \(places(of: shopping, and: trip, in: app))")
+      XCTAssertTrue(seen({ isOnScreen(app, shopping) }, until: { $0 }), "Trip Plan opens to show what was put into it")
+      tap(app, arrow)
+      XCTAssertFalse(seen({ element(app, shopping).exists }, until: { !$0 }), "Trip Plan was closed over Shopping List; \(places(of: shopping, and: trip, in: app))")
     }
 
     @MainActor
@@ -92,21 +100,16 @@
     func testShouldShowAHeadingFarDownAtTheTopWhenItIsChosenInTheOutline() throws {
       let app = try openLongPage()
       let heading = Self.longPageBlock("roof")
-      if UITestDevice.current.kind == .pad {
-        // The page may still have it open from the last time.
-        if !seen(timeout: 3, { isOnScreen(app, FolioRow.heading(heading)) }, until: { $0 }) { tap(app, PageAccessibilityID.outlineToggle) }
-      } else {
-        tap(app, PageAccessibilityID.options)
-        // A menu higher than the screen scrolls inside itself.
-        for _ in 0..<4 where !seen(timeout: 3, { isOnScreen(app, PageAccessibilityID.optionsOutline) }, until: { $0 }) {
-          app.collectionViews.allElementsBoundByIndex.last?.swipeUp()
-        }
-        tap(app, PageAccessibilityID.optionsOutline)
-      }
+      // The page may still have it open from the last time.
+      if !seen(timeout: 3, { isOnScreen(app, FolioRow.heading(heading)) }, until: { $0 }) { openOutline(app) }
       tap(app, FolioRow.heading(heading))
       let top = app.windows.firstMatch.frame.height / 4
       let isAtTheTop = seen({ isTextInSight(app, FolioRow.text(heading)) && (frame(app, FolioRow.text(heading))?.minY ?? .infinity) < top }, until: { $0 })
       XCTAssertTrue(isAtTheTop, "“Roof” was chosen and belongs above \(Int(top)); \(whereabouts(of: FolioRow.text(heading), in: app))")
+      placeCaret(atEndOf: element(app, FolioRow.text(heading)))
+      app.typeText("s")
+      let text = seen({ words(app, FolioRow.text(heading)) }, until: { $0 == "Roofs" })
+      XCTAssertEqual(text, "Roofs", "nothing lies over the heading, so a tap reaches it; \(whereabouts(of: FolioRow.text(heading), in: app))")
     }
 
     @MainActor
@@ -135,6 +138,18 @@
 
     // Getting there
 
+    /// A narrow window has it in the page's menu, a wide one in the bar.
+    @MainActor
+    private func openOutline(_ app: XCUIApplication) {
+      guard !element(app, PageAccessibilityID.outlineToggle).exists else { return tap(app, PageAccessibilityID.outlineToggle) }
+      tap(app, PageAccessibilityID.options)
+      // A menu higher than the screen scrolls inside itself.
+      for _ in 0..<4 where !seen(timeout: 3, { isOnScreen(app, PageAccessibilityID.optionsOutline) }, until: { $0 }) {
+        app.collectionViews.allElementsBoundByIndex.last?.swipeUp()
+      }
+      tap(app, PageAccessibilityID.optionsOutline)
+    }
+
     @MainActor
     private func launch(_ launch: UITestLaunch, showing row: String) throws -> XCUIApplication {
       let app = try launch.application(runID: nil)
@@ -143,7 +158,11 @@
       let (sidebar, back) = (app.buttons["Show Sidebar"].firstMatch, app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch)
       _ = seen(timeout: Self.launchTimeout, { isOnScreen(app, row) || sidebar.exists || back.exists }, until: { $0 })
       if !isOnScreen(app, row), sidebar.exists { sidebar.tap() }
-      if !isOnScreen(app, row), UITestDevice.current.kind == .phone, back.exists { back.tap() }
+      if !isOnScreen(app, row), UITestDevice.current.kind == .phone, back.exists {
+        back.tap()
+        // The page it was brought back to is now among the recent ones, which stand above the others.
+        for _ in 0..<4 where !seen(timeout: 3, { isOnScreen(app, row) }, until: { $0 }) { app.swipeUp() }
+      }
       XCTAssertTrue(seen({ isOnScreen(app, row) }, until: { $0 }), "the workspace does not list “\(row)”: \(app.debugDescription)")
       return app
     }
@@ -274,17 +293,18 @@
     @MainActor
     private func isTextInSight(_ app: XCUIApplication, _ id: String) -> Bool {
       guard let text = frame(app, id), !text.isInfinite, !text.isEmpty else { return false }
-      return pageArea(of: app, around: text).contains(CGPoint(x: text.minX + 1, y: text.minY + min(text.height / 2, 12)))
+      return pageArea(of: app).contains(CGPoint(x: text.minX + 1, y: text.minY + min(text.height / 2, 12)))
     }
 
-    /// The window below the bar over this text and above the keyboard. The sidebar has a bar of its own, which may be higher.
+    /// The window below the buttons of the page's bar and above the keyboard, and nothing when the page has no such button. The frames of the bars do not tell: on an
+    /// iPad one of those over the texts ends lower than the page begins.
     @MainActor
-    private func pageArea(of app: XCUIApplication, around text: CGRect) -> CGRect {
+    private func pageArea(of app: XCUIApplication) -> CGRect {
+      guard let button = frame(app, PageAccessibilityID.options) else { return .null }
       let window = app.windows.firstMatch.frame
-      let bars = app.navigationBars.allElementsBoundByIndex.compactMap { try? $0.snapshot().frame }
-        .filter { $0.minY < window.height / 4 && $0.minX <= text.minX && text.minX < $0.maxX }
       let keys = try? app.keyboards.firstMatch.snapshot().frame
-      let top = bars.map(\.maxY).max() ?? window.minY
+      // An iPhone can have its bars beside the page.
+      let top = button.maxY < window.height / 4 ? button.maxY : window.minY
       let bottom = keys.flatMap { $0.isEmpty ? nil : $0.minY } ?? window.maxY
       return CGRect(x: window.minX, y: top, width: window.width, height: max(bottom - top, 0))
     }
@@ -318,9 +338,11 @@
     private func whereabouts(of id: String, in app: XCUIApplication) -> String {
       let texts = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", FolioRow.texts)).allElementsBoundByIndex
         .prefix(12).compactMap { try? $0.snapshot() }.map { "“\(($0.value as? String ?? "").prefix(24))” at \($0.frame.minY)" }
-      let place = frame(app, id).map { "at \($0) of \(pageArea(of: app, around: $0))" } ?? "nowhere"
+      let area = pageArea(of: app)
+      let place = frame(app, id).map { "at \($0) of \(area.isNull ? "a page whose bar has no options button" : "\(area)")" } ?? "nowhere"
+      let bars = app.navigationBars.allElementsBoundByIndex.compactMap { try? $0.snapshot() }.map { "“\($0.identifier)” \($0.frame)" }.joined(separator: ", ")
       let failure = element(app, PageAccessibilityID.textFailure).exists ? "; the page says that its text could not be loaded" : ""
-      return "it is \(place), and the page's texts are \(texts.isEmpty ? "none" : texts.joined(separator: ", "))\(failure)"
+      return "it is \(place), the bars are \(bars), and the page's texts are \(texts.isEmpty ? "none" : texts.joined(separator: ", "))\(failure)"
     }
   }
 #endif
