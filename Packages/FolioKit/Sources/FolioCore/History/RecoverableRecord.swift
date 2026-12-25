@@ -50,9 +50,20 @@ extension ViewRecord: RecoverableRecord {
 }
 
 extension CellRecord: RecoverableRecord {
-  var holders: [EntityRef] { [row.ref, property.ref] }
+  var holders: [EntityRef] { [row.ref, property.ref] + (value?.choices ?? []) }
 
   func renamed(_ ids: BundleIDs) -> CellRecord { CellRecord(row: ids(row), property: ids(property), value: value?.renamed(ids)) }
+}
+
+extension CellValue {
+  /// The options it names.
+  var choices: [EntityRef] {
+    switch self {
+    case .option(let id): [id.ref]
+    case .options(let ids): ids.map(\.ref)
+    default: []
+    }
+  }
 }
 
 extension PageTagRecord: RecoverableRecord {
