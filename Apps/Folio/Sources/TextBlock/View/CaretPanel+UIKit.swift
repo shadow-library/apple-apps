@@ -18,7 +18,9 @@
 
     /// Shows what the controller has to show beside the anchor, or moves it there.
     func show(_ controller: BlockTextController, anchor: CGRect, of surface: any BlockTextSurface, isMenu: Bool) {
-      guard let surface = surface as? BlockTextView, let window = surface.window, PopupPlacement.isShown(surface.convert(anchor, to: window), in: area(of: window)) else {
+      guard let surface = surface as? BlockTextView, let window = surface.window,
+        PopupPlacement.isShown(surface.convert(anchor, to: window), in: area(of: window, beside: surface))
+      else {
         return hide(keepingSide: true)
       }
       if isMenu != self.isMenu || self.surface !== surface { side = nil }
@@ -59,7 +61,7 @@
 
     private func place() {
       guard let host, let surface, let window = surface.window else { return }
-      let area = area(of: window)
+      let area = area(of: window, beside: surface)
       let words = surface.convert(anchor, to: window)
       let wanted = isMenu ? CaretPanelContent.menuHeight : content.height
       let side = side ?? PopupPlacement.side(for: wanted, beside: words, in: area, preferring: isMenu ? .below : .above)
@@ -70,10 +72,13 @@
       host.view.frame = content == .zero ? area : PopupPlacement(content, on: side, of: words, in: area, isRightToLeft: surface.isRightToLeft).frame
     }
 
-    /// What neither the keyboard nor the edges of the screen take.
-    private func area(of window: UIWindow) -> CGRect {
+    /// What neither the keyboard with its bar nor the edges of the screen take.
+    private func area(of window: UIWindow, beside surface: BlockTextView) -> CGRect {
       var area = window.bounds.inset(by: window.safeAreaInsets)
-      area.size.height = max(min(window.keyboardLayoutGuide.layoutFrame.minY, area.maxY) - area.minY, 0)
+      // The bar is in the window of the keyboard.
+      let bar = surface.inputAccessoryView.flatMap { bar in bar.window.map { window.convert(bar.convert(bar.bounds, to: nil), from: $0) } }
+      let top = PopupPlacement.top(ofKeyboard: window.keyboardLayoutGuide.layoutFrame, with: bar, in: window.bounds)
+      area.size.height = max(min(top, area.maxY) - area.minY, 0)
       return area.insetBy(dx: Spacing.space2, dy: Spacing.space1)
     }
 

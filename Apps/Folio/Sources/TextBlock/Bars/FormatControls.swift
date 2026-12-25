@@ -135,6 +135,7 @@ struct TextColorMenu: View {
         } icon: {
           Self.swatch(color, isSelected: current == color)
         }
+        .labelStyle(.titleAndIcon)
       }
       .accessibilityAddTraits(current == color ? .isSelected : [])
       .accessibilityIdentifier(place.id("\(key).row.\(color?.rawValue ?? "none")"))

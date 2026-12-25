@@ -45,10 +45,10 @@ No run has been recorded yet.
 | 2.4 | Dictate a paragraph, and rewrite a selection with Writing Tools. | The words land in the block they were meant for, once. | |
 | 2.5 | Drag blocks within a page, beside a block, into a toggle, and to a second window; drop a photo and a PDF from Finder or Files. | The line shows where they will land; nothing is lost, and Undo takes each back. | |
 | 2.6 | Paste from a web page, from Notes, from Numbers and from a Markdown file. | Headings, lists, tables and links arrive as blocks. | |
-| 2.7 | On an iPhone, use the bar above the keyboard, the slash menu and the mention menu near the bottom of the screen. | Menus stay above the keyboard, and the caret stays in view. | |
+| 2.7 | On an iPhone, use the bar above the keyboard, the slash menu and the mention menu near the bottom of the screen; once more with a keyboard from the App Store. | Menus stay above the keyboard and its bar, and the caret stays in view. | |
 | 2.8 | Paste 5,000 paragraphs, then type at the top and scroll. | Typing and scrolling stay smooth. | |
 | 2.9 | Type fast through several blocks with Return and Backspace, and right after a Markdown shortcut such as "- ". | No letter is lost or lands in the wrong block. | |
-| 2.10 | Look at the caret in an empty block, on a trailing empty line, in a long wrapped paragraph, and while resizing the window. | It sits on the right line, and no line is cut or leaves a gap. | |
+| 2.10 | Look at the caret in an empty block, on a trailing empty line, in a long wrapped paragraph, and while making the window narrower and wider. | It sits on the right line, and no line is cut or leaves a gap. | |
 | 2.11 | Ordinary clicks and text selection on the Mac, next to handles, in tables and in columns; then drag a handle over text. | Text takes the clicks; only a drag of a block shows drop lines. A click on a handle opens its menu. | |
 | 2.12 | Escape from text, then arrows, Shift-arrows, Delete, copy, cut and paste; click into the title afterwards. | Whole blocks are selected and handled; the click ends the selection. | |
 | 2.13 | The slash, @ and [[ menus, the floating format bar, the link editor and the date editor, near every edge of the window. | They stay on screen and never take the keyboard from the text; closing them gives it back. | |
@@ -69,6 +69,9 @@ No run has been recorded yet.
 | 2.28 | On the Mac press Command-Q while typing into a table cell, a date, a property’s name, a template’s name and the workspace’s name, without leaving the field; on an iPhone, swipe the app away. | What was typed is there after opening again. | |
 | 2.29 | Change the icon, undo that, type a word, undo it and use Redo as often as it is offered; then the other way round: a word first, then the icon. | Only what was undone last comes back. What was given up for something new does not. | |
 | 2.30 | Clear Formatting with Command-Backslash, from the Format menu, the floating bar and the bar above the keyboard (scroll it on an iPhone): on a few words, at a caret after bold words, in a caption, in a table cell, and on several selected blocks. | Marks and colors go in one step to undo; links and the kinds of the blocks stay. It is gray where there is nothing to clear. | |
+| 2.31 | On an iPad with a hardware keyboard, press Shift-Command-Up and Shift-Command-Down with the caret in a text, in the middle of a page and in its first block. | The block moves, as from the Format menu. In the first block Shift-Command-Up selects text instead. | |
+| 2.32 | On the Mac and on an iPad, open Color and Turn Into in the format bar, the menu of a block, the font of a page, and the templates beside New Row. | Every color shows its swatch, what is chosen its checkmark and the default template its star; the titles of the choices line up. | |
+| 2.33 | On an iPhone or iPad with Apple Intelligence, hold a block’s handle and ask Apple Intelligence from the menu where it is offered. Close it, tap into a text, type, and drag the block. | The page takes the tap and the words at once, and the drag still shows where the block lands. | |
 
 ## 3. Databases and templates
 

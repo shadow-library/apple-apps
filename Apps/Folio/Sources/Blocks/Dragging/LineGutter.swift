@@ -204,6 +204,8 @@ struct BlockHandle: View {
     var id: BlockID?
     var isChoosing = false
     private var drag: UUID?
+    /// The one `drag` was begun for.
+    private weak var session: (any UIDragSession)?
 
     override init(frame: CGRect) {
       super.init(frame: frame)
@@ -291,8 +293,10 @@ struct BlockHandle: View {
       return UITargetedDragPreview(view: view, parameters: parameters, target: target)
     }
 
-    func dragInteraction(_ interaction: UIDragInteraction, sessionWillBegin session: any UIDragSession) {
-      guard let block, let id else { return }
+    /// Not before the owner moves the blocks: the system also begins a session without a finger, when Apple Intelligence is asked from the menu.
+    func dragInteraction(_ interaction: UIDragInteraction, sessionDidMove session: any UIDragSession) {
+      guard session !== self.session, let block, let id else { return }
+      self.session = session
       let started = BlockDrags.shared.begin(block.model.dragged(from: id, in: block.view), of: block.model, from: self)
       drag = started.id
       var parent = superview
@@ -318,7 +322,8 @@ struct BlockHandle: View {
     }
 
     func dragInteraction(_ interaction: UIDragInteraction, session: any UIDragSession, didEndWith operation: UIDropOperation) {
-      BlockDrags.shared.end(drag)
+      // Without a drag of its own it would end whichever is going on.
+      if let drag { BlockDrags.shared.end(drag) }
       drag = nil
       block?.surface.show(drop: nil)
     }

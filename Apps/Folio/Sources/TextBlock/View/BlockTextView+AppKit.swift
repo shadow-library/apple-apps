@@ -133,20 +133,36 @@
       invalidateIntrinsicContentSize()
     }
 
-    /// The height its words need at a width.
+    /// The height its words need at a width. Another width than its own is asked of a copy, since its own layout is what the owner sees and types in.
     func height(at width: CGFloat) -> CGFloat {
       if let measured, measured.width == width { return measured.height }
-      setContainerWidth(width)
-      defer { if bounds.width > 0 { setContainerWidth(bounds.width) } }
-      textLayout.ensureLayout(for: textLayout.documentRange)
+      let isOwn = textLayout.textContainer?.size.width == width
+      let height = max(ceil(isOwn ? Self.end(of: textLayout) : endOfCopy(at: width)), lineHeight)
+      measured = CGSize(width: width, height: height)
+      return height
+    }
+
+    private func endOfCopy(at width: CGFloat) -> CGFloat {
+      let (words, layout) = (NSTextContentStorage(), NSTextLayoutManager())
+      let container = NSTextContainer(size: CGSize(width: width, height: .greatestFiniteMagnitude))
+      container.lineFragmentPadding = 0
+      layout.textContainer = container
+      layout.usesFontLeading = textLayout.usesFontLeading
+      layout.usesHyphenation = textLayout.usesHyphenation
+      words.addTextLayoutManager(layout)
+      words.attributedString = NSAttributedString(attributedString: attributedString())
+      // A layout holds its words only weakly.
+      return withExtendedLifetime(words) { Self.end(of: layout) }
+    }
+
+    private static func end(of layout: NSTextLayoutManager) -> CGFloat {
+      layout.ensureLayout(for: layout.documentRange)
       var end: CGFloat = 0
-      textLayout.enumerateTextLayoutFragments(from: textLayout.documentRange.endLocation, options: [.reverse, .ensuresLayout, .ensuresExtraLineFragment]) { fragment in
+      layout.enumerateTextLayoutFragments(from: layout.documentRange.endLocation, options: [.reverse, .ensuresLayout, .ensuresExtraLineFragment]) { fragment in
         end = fragment.layoutFragmentFrame.maxY
         return false
       }
-      let height = max(ceil(end), lineHeight)
-      measured = CGSize(width: width, height: height)
-      return height
+      return end
     }
 
     private func segments(in range: NSTextRange, type: NSTextLayoutManager.SegmentType) -> [CGRect] {
@@ -159,9 +175,13 @@
       return found
     }
 
+    /// Only for a change of its own size.
     private func setContainerWidth(_ width: CGFloat) {
       guard let container = textLayout.textContainer, container.size.width != width else { return }
       container.size = CGSize(width: width, height: .greatestFiniteMagnitude)
+      // Nothing promises that the size alone wraps lines anew that are laid out already.
+      textLayout.invalidateLayout(for: textLayout.documentRange)
+      needsLayout = true
     }
 
     // The system's side

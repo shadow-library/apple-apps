@@ -33,6 +33,13 @@ nonisolated struct PopupPlacement: Equatable {
     frame = CGRect(x: x, y: side == .above ? anchor.minY - Self.gap - height : anchor.maxY + Self.gap, width: width, height: height)
   }
 
+  /// Where the keyboard begins. Its frame is zero until the window was laid out with it, and with a keyboard of another maker it can leave out the bar above the keys.
+  static func top(ofKeyboard keyboard: CGRect, with bar: CGRect?, in window: CGRect) -> CGFloat {
+    // One that is put away has a place and no height.
+    let top = keyboard == .zero ? window.maxY : keyboard.minY
+    return min(top, bar?.minY ?? top)
+  }
+
   /// Words that were scrolled out of sight take their menu with them.
   static func isShown(_ anchor: CGRect, in area: CGRect) -> Bool { anchor.maxY > area.minY && anchor.minY < area.maxY }
 }

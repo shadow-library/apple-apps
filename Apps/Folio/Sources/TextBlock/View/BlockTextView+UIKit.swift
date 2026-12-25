@@ -144,10 +144,12 @@
 
     override func didMoveToWindow() {
       super.didMoveToWindow()
-      guard window != nil else {
+      guard let window else {
         revealing?.cancel()
         return
       }
+      // Asked for only once a menu opens, the guide might not have a frame yet.
+      _ = window.keyboardLayoutGuide
       Task { controller?.settle() }
     }
 
@@ -200,7 +202,19 @@
       }
       let link = UIKeyCommand(input: "k", modifierFlags: .command, action: #selector(askForLink))
       link.wantsPriorityOverSystemBehavior = true
-      return (super.keyCommands ?? []) + commands + [link]
+      return (super.keyCommands ?? []) + commands + [link] + moves(controller)
+    }
+
+    /// The shortcuts of the Format menu, which would select text here. They still do where the block cannot move.
+    private func moves(_ controller: BlockTextController) -> [UIKeyCommand] {
+      let keys: [(input: String, command: EditorCommand, action: Selector)] = [
+        (UIKeyCommand.inputUpArrow, .moveUp, #selector(moveBlockUp)), (UIKeyCommand.inputDownArrow, .moveDown, #selector(moveBlockDown)),
+      ]
+      return keys.filter { key in controller.input.commands?.canPerform(key.command) == true }.map { key in
+        let command = UIKeyCommand(input: key.input, modifierFlags: [.command, .shift], action: key.action)
+        command.wantsPriorityOverSystemBehavior = true
+        return command
+      }
     }
 
     private static let keys: [(input: String, modifiers: UIKeyModifierFlags, key: TextKey)] = [
@@ -223,6 +237,8 @@
     }
 
     @objc private func askForLink() { controller?.run(.link) }
+    @objc private func moveBlockUp() { controller?.run(.moveUp) }
+    @objc private func moveBlockDown() { controller?.run(.moveDown) }
 
     override func deleteBackward() { if controller?.press(.backspace) != true { super.deleteBackward() } }
     override func selectAll(_ sender: Any?) { if controller?.press(.selectAll) != true { super.selectAll(sender) } }
