@@ -236,7 +236,7 @@ final class PageSteps {
     while let current = history, !run(current, isUndo: isUndo) { history = isUndo ? next.undo : next.redo }
     trim(.page, isUndo: isUndo, to: isUndo ? done.count : undone.count)
     guard let history else {
-      if let manager { mark(manager) }
+      if let manager { mark(manager, isAlone: entry.isAlone) }
       return sweep()
     }
     add(Entry(history, history == .page ? (isUndo ? undone : done).last?.name : nil, isAlone: entry.isAlone), isUndo: !isUndo, to: manager)
@@ -244,9 +244,9 @@ final class PageSteps {
 
   /// After a redo for which nothing is registered the system's manager has an empty step to undo, which nobody could tell from another. So it gets one of ours, which is
   /// gone from the start. After such an undo it has none.
-  private func mark(_ manager: any StepManager) {
+  private func mark(_ manager: any StepManager, isAlone: Bool = true) {
     guard manager.isRedoing else { return }
-    let mark = Entry(.page, nil)
+    let mark = Entry(.page, nil, isAlone: isAlone)
     mark.isGone = true
     add(mark, isUndo: true, to: manager)
   }
