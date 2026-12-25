@@ -175,26 +175,45 @@ struct SyncBackgroundRefreshTests {
     await device.close()
   }
 
-  @Test func shouldLookOnlyOnceWhenTheRefreshOpensTheVaultItself() async throws {
+  /// The app as the system starts it for a refresh: the vault synced before, and only the refresh opens it.
+  private static func startedByTheSystem(policy: SyncSchedulePolicy = .init(), settling: @escaping @MainActor (SyncRuntimes) async -> Void = { _ in }) async throws
+    -> (world: SyncWorld, runtimes: SyncRuntimes, scheduler: FakeRefreshScheduler)
+  {
     let earlier = try await Device()
     try await earlier.leave()
     await earlier.runtimes.shutDown()
     let (world, store) = (earlier.world, earlier.store)
-    let runtimes = world.runtimes(policy: SyncSchedulePolicy(pollInterval: .milliseconds(100)))
+    let runtimes = world.runtimes(policy: policy)
     let scheduler = FakeRefreshScheduler()
-    var runs: [Int] = []
     runtimes.refreshInBackground(
-      Self.identifier, through: scheduler, opening: { await runtimes.launch(store, trustedClock: TrustedClock()) },
-      settling: { if let runtime = runtimes.runtime { runs.append(await runtime.runRecord.runs) } })
+      identifier, through: scheduler, opening: { await runtimes.launch(store, trustedClock: TrustedClock()) }, settling: { await settling(runtimes) })
+    return (world, runtimes, scheduler)
+  }
+
+  @Test func shouldLookOnlyOnceWhenTheRefreshOpensTheVaultItself() async throws {
+    var runs: [Int] = []
+    let (world, runtimes, scheduler) = try await Self.startedByTheSystem { runtimes in
+      if let runtime = runtimes.runtime { runs.append(await runtime.runRecord.runs) }
+    }
 
     let task = scheduler.start()
     try await Self.ended(task)
 
     #expect(task.completions == [true] && runs == [1])
     #expect(scheduler.calls == [.submit, .submit], "asked for by the refresh, and again once the launch found a storage")
+    await runtimes.shutDown()
+    world.remove()
+  }
+
+  @Test func shouldLeaveAVaultItOpenedItselfInTheBackground() async throws {
+    let (world, runtimes, scheduler) = try await Self.startedByTheSystem(policy: SyncSchedulePolicy(pollInterval: .milliseconds(100)))
+
+    let task = scheduler.start()
+    try await Self.ended(task)
+
     let listed = world.provider.listings
     try await Task.sleep(for: .milliseconds(400))
-    #expect(world.provider.listings == listed)
+    #expect(world.provider.listings == listed, "no timer goes on in the background")
     await runtimes.shutDown()
     world.remove()
   }
