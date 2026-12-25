@@ -35,6 +35,9 @@ nonisolated enum DatabaseAccessibilityID {
   static let chipSort = "folio.database.chip.sort"
   static let choiceCreate = "folio.database.choice.create"
   static let choiceSearch = "folio.database.choice.search"
+  static let deletedEmpty = "folio.database.deleted.empty"
+  static let deletedFailed = "folio.database.deleted.failed"
+  static let deletedTryAgain = "folio.database.deleted.tryagain"
   static let failed = "folio.database.screen.failed"
   static let failureOK = "folio.database.screen.failureok"
   static let filterAddGroup = "folio.database.filter.addgroup"
@@ -86,6 +89,7 @@ nonisolated enum DatabaseAccessibilityID {
   static let optionName = "folio.database.option.name"
   static let optionUp = "folio.database.option.up"
   static let optionsDeleteView = "folio.database.viewoptions.deleteview"
+  static let optionsDeleted = "folio.database.viewoptions.deleted"
   static let optionsDuplicateView = "folio.database.viewoptions.duplicateview"
   static let optionsFilter = "folio.database.viewoptions.filter"
   static let optionsGroup = "folio.database.viewoptions.group"
@@ -184,6 +188,7 @@ nonisolated enum DatabaseAccessibilityID {
   static func chipRemoveTrial(_ key: String) -> String { "folio.database.chip.removetrial.row.\(key)" }
   static func chipTrial(_ key: String) -> String { "folio.database.chip.trial.row.\(key)" }
   static func choice(_ key: String) -> String { "folio.database.choices.row.\(key)" }
+  static func deletedRestore(_ key: String) -> String { "folio.database.deleted.restore.row.\(key)" }
   static func filterAdd(_ key: String) -> String { "folio.database.filter.add.row.\(key)" }
   static func filterChoose(_ key: String) -> String { "folio.database.filter.choose.row.\(key)" }
   static func filterClear(_ key: String) -> String { "folio.database.filter.clear.row.\(key)" }
@@ -227,20 +232,19 @@ nonisolated enum DatabaseAccessibilityID {
 
   static let fixed: [String] = [
     addView, barFilter, barGroup, barOptions, barProperties, barSearch, barSort, barViews, cellCheck, cellCheckDone, cellClear, cellDateDone, cellExpand, cellFileDown,
-    cellFileRemove, cellFileUp, cellFilesChoose, cellFilesDone, cellFilesPhotos, cellLink, cellLongText, cellOptionsDone, cellRelationDone, cellReplace,
-    cellReplaceCancel, cellTagsDone, cellText, chipNewer, chipRemoveSort,
-    cellTextDone, cellUncheck, chipSort, choiceCreate, choiceSearch, failed, failureOK, filterAddGroup, filterDown, filterDuplicate, filterExactDay, filterKeep,
-    filterRemove, filterUp, formulaHelp, formulaHelpSearch, formulaNextRow, formulaPreviousRow, formulaSave, formulaText, gone, groupAll, groupField, groupGranularity,
-    groupHidesEmpty, groupStatusParts, kitHide, layoutCardSize, layoutDate, layoutEnd, layoutFits, layoutPreview, layoutScale, layoutSharedLines, layoutWeekStart,
-    layoutWraps, mergeCancel, mergeConfirm, newEmpty, newMenu, newPropertyName, newRow, newTemplates, numberCurrency, numberDecimals, numberStyle, openAsPage, openHidden,
-    optionDelete, optionDown, optionGroup, optionMenuDelete, optionMerge, optionName, optionUp, optionsDeleteView, optionsDuplicateView, optionsFilter, optionsGroup,
-    optionsIcon, optionsLayout, optionsLock, optionsProperties, optionsSort, optionsTemplates, panelBack, panelDone, propertiesAll, propertyCalculation, propertyDelete,
-    propertyDeleteBoth, propertyDeleteCancel, propertyDeleteOne, propertyDown, propertyDuplicate, propertyFormula, propertyName, propertyNew, propertyOptions,
-    propertyShown, propertyTime, propertyType, propertyUp, propertyWidth, relationDatabase, relationOne, relationSeparate, relationTwoWay, renameCancel, renameConfirm,
-    renameField, rollupField, rollupFunction, rollupRelation, rowCopy, rowDuplicate, rowExport, rowMove, rowOpen, rowOpenWindow, rowPanel, rowPanelAdd, rowPanelClear,
-    rowPanelDown, rowPanelEdit, rowPanelFailed, rowPanelHidden, rowPanelUp, rowTrash, screen, searchDone, searchField, selection, selectionAll, selectionCancel,
-    selectionClear, selectionCopy, selectionDuplicate, selectionExport, selectionMore, selectionMove, selectionSet, selectionTrash, showMore, sortAdd, sortDown,
-    sortRemove, sortUp, templateDefault, templateNew, tryAgain, typeCancel, typeMakeOptions, typeOnly, undo, unlock, viewDelete, viewDuplicate, viewIcon, viewLayout,
-    viewLeft, viewName, viewRename, viewRight,
+    cellFileRemove, cellFileUp, cellFilesChoose, cellFilesDone, cellFilesPhotos, cellLink, cellLongText, cellOptionsDone, cellRelationDone, cellReplace, cellReplaceCancel,
+    cellTagsDone, cellText, cellTextDone, cellUncheck, chipNewer, chipRemoveSort, chipSort, choiceCreate, choiceSearch, deletedEmpty, deletedFailed, deletedTryAgain,
+    failed, failureOK, filterAddGroup, filterDown, filterDuplicate, filterExactDay, filterKeep, filterRemove, filterUp, formulaHelp, formulaHelpSearch, formulaNextRow,
+    formulaPreviousRow, formulaSave, formulaText, gone, groupAll, groupField, groupGranularity, groupHidesEmpty, groupStatusParts, kitHide, layoutCardSize, layoutDate,
+    layoutEnd, layoutFits, layoutPreview, layoutScale, layoutSharedLines, layoutWeekStart, layoutWraps, mergeCancel, mergeConfirm, newEmpty, newMenu, newPropertyName,
+    newRow, newTemplates, numberCurrency, numberDecimals, numberStyle, openAsPage, openHidden, optionDelete, optionDown, optionGroup, optionMenuDelete, optionMerge,
+    optionName, optionUp, optionsDeleteView, optionsDeleted, optionsDuplicateView, optionsFilter, optionsGroup, optionsIcon, optionsLayout, optionsLock, optionsProperties,
+    optionsSort, optionsTemplates, panelBack, panelDone, propertiesAll, propertyCalculation, propertyDelete, propertyDeleteBoth, propertyDeleteCancel, propertyDeleteOne,
+    propertyDown, propertyDuplicate, propertyFormula, propertyName, propertyNew, propertyOptions, propertyShown, propertyTime, propertyType, propertyUp, propertyWidth,
+    relationDatabase, relationOne, relationSeparate, relationTwoWay, renameCancel, renameConfirm, renameField, rollupField, rollupFunction, rollupRelation, rowCopy,
+    rowDuplicate, rowExport, rowMove, rowOpen, rowOpenWindow, rowPanel, rowPanelAdd, rowPanelClear, rowPanelDown, rowPanelEdit, rowPanelFailed, rowPanelHidden, rowPanelUp,
+    rowTrash, screen, searchDone, searchField, selection, selectionAll, selectionCancel, selectionClear, selectionCopy, selectionDuplicate, selectionExport, selectionMore,
+    selectionMove, selectionSet, selectionTrash, showMore, sortAdd, sortDown, sortRemove, sortUp, templateDefault, templateNew, tryAgain, typeCancel, typeMakeOptions,
+    typeOnly, undo, unlock, viewDelete, viewDuplicate, viewIcon, viewLayout, viewLeft, viewName, viewRename, viewRight,
   ]
 }

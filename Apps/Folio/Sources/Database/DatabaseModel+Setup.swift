@@ -50,6 +50,34 @@ extension DatabaseModel {
     }
   }
 
+  /// Brings back what was deleted, both sides of a relation together, and shows a view like one that was added.
+  func restore(_ item: DeletedDatabaseParts.Item) {
+    let name = DeletedPartWords.name(of: item.part)
+    switch item.part {
+    case .property(let property):
+      configure { [self] writes in
+        let restored = try await writes.restoreProperty(property.id, withOtherSide: true)
+        sayRestored(name, as: restored.first?.name) { writes in try await writes.deleteProperty(property.id, withOtherSide: restored.count > 1) }
+      }
+    case .option(let option, _):
+      configure { [self] writes in
+        let restored = try await writes.restoreOption(option.id)
+        sayRestored(name, as: restored.name) { writes in try await writes.deleteOption(option.id) }
+      }
+    case .view(let view):
+      let shown = snapshot?.views.isEmpty == false ? self.view?.id : nil
+      configure { [self] writes in
+        try await writes.restoreView(view.id)
+        show(view.id)
+        guard let shown else { return sayRestored(name, undo: nil) }
+        sayRestored(name) { [self] writes in
+          try await writes.deleteView(view.id)
+          show(shown)
+        }
+      }
+    }
+  }
+
   func setLocked(_ isLocked: Bool) {
     let (database, workspace) = (database, services.workspace)
     window.perform(DatabaseErrors.headline) { try await PageWrites(workspace).setLocked(isLocked, database) }
@@ -125,7 +153,24 @@ extension DatabaseModel {
   }
 
   private func sayDeleted(_ name: String, _ restore: @escaping @MainActor (DatabaseWrites) async throws -> Void) {
-    let undo = ShadowToastButton(LocalizedStringResource("Undo", table: "Database"), identifier: DatabaseAccessibilityID.undo) { [self] in configure(restore) }
-    window.say(LocalizedStringResource("“\(name)” deleted", table: "Database"), systemImage: "trash", action: undo)
+    window.say(LocalizedStringResource("“\(name)” deleted", table: "Database"), systemImage: "trash", action: undoButton(restore))
+  }
+
+  /// A name that another part has taken meanwhile comes back with a number.
+  private func sayRestored(_ name: String, as new: String? = nil, undo: (@MainActor (DatabaseWrites) async throws -> Void)?) {
+    let message =
+      if let new, !new.isEmpty, new != name { LocalizedStringResource("“\(name)” restored as “\(new)”", table: "Database") } else {
+        LocalizedStringResource("“\(name)” restored", table: "Database")
+      }
+    window.say(message, systemImage: "arrow.uturn.backward", action: undo.map(undoButton))
+  }
+
+  /// What another device deleted meanwhile, or what went with it, needs no more undoing.
+  private func undoButton(_ undo: @escaping @MainActor (DatabaseWrites) async throws -> Void) -> ShadowToastButton {
+    ShadowToastButton(LocalizedStringResource("Undo", table: "Database"), identifier: DatabaseAccessibilityID.undo) { [self] in
+      configure { writes in
+        do { try await undo(writes) } catch let error as FolioError where error.reason == .absent { return }
+      }
+    }
   }
 }

@@ -50,7 +50,7 @@ public struct DeletedDatabaseParts: Sendable, Equatable {
   /// Last deleted first, then those without a date by name. The two sides of a relation inside one database are one item, the side deleted last.
   public let items: [Item]
 
-  /// Nil once the page is no database any more. Options of a deleted property are left out: they come back with it.
+  /// Nil once the page is no database any more. The options of a deleted property are left out: those it had come back with it, and one deleted before is listed then.
   public static func load(of database: PageID, in reads: IndexReads) throws(FolioError) -> DeletedDatabaseParts? {
     guard let page = try reads.page(database), page.variant == .database else { return nil }
     let live = try reads.liveRows(of: database)
