@@ -144,7 +144,9 @@ struct LostPages {
       for template in try IndexReads(transaction).records(TemplateRecord.self, owner: page.id.text) { changes += try changesLeft(on: template.ref) }
     }
     let waited: Fate? = try LostRecordTable.has(.edited, on: page.id, in: database) ? .live : LostRecordTable.has(.discarded, on: page.id, in: database) ? .trashed : nil
-    let losing: Fate? = try LostTextTable.holdsAny(of: page.id, in: database) ? (standing.isThrownAwayHere ? .trashed : .live) : nil
+    // Lines can be about to come back on the page, which was not in the trash when they went.
+    let isLosing = try LostTextTable.holdsAny(of: page.id, in: database) || LostRecordTable.has(.lost, on: page.id, in: database)
+    let losing: Fate? = isLosing ? (standing.isThrownAwayHere ? .trashed : .live) : nil
     return [standing.fate(changes), waited, losing].compactMap(\.self).max()
   }
 
