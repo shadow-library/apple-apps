@@ -191,6 +191,23 @@ struct DeviceDeletionTests {
     try await Self.expect(["Plan", "- first", "- two", "- second", "- one"], in: world)
   }
 
+  /// Both make the same line anew, and the device that deletes the page again has seen the words of only one of them.
+  @Test(arguments: [["one", "two"], ["two", "one"]]) func shouldKeepWhatTheSecondDeviceSaysOfALineBothBroughtBack(_ texts: [String]) async throws {
+    let (world, page) = try await Self.shared(3)
+    for (device, text) in zip([world[1], world[2]], texts) { try await device.setText(text, ofLine: 0, on: page) }
+    try await world[0].deleteForever(page)
+    for device in [0, 2, 1, 1, 0] { try await world[device].sync() }
+    try await world[0].deleteForever(PageRecovery.recovered(page))
+    for device in [0, 2] { try await world[device].sync() }
+    try await world.settle()
+    for device in world.devices {
+      let (outline, conflicts) = (try await device.outline(), try await device.conflicts())
+      #expect(outline.contains("- \(texts[1])") || conflicts.contains(texts[1]), "\(outline) \(conflicts)")
+    }
+    #expect(try await DeviceAgreement.faults(among: world.devices).isEmpty)
+    await world.end()
+  }
+
   @Test func shouldLetGoOfUnsavedWordsOnAPageThatCameBackAndWasDeletedOnTheSameDevice() async throws {
     let (world, page) = try await Self.shared()
     let saver = EditorSaver(world[1].workspace)
