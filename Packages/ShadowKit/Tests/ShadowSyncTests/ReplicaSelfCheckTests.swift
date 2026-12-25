@@ -67,6 +67,19 @@ struct ReplicaSelfCheckTests {
     for (input, verdict) in cases { #expect(ReplicaSelfCheck.evaluate(input) == verdict) }
   }
 
+  @Test("should continue as a new replica at another copy of the vault, whatever else is wrong, once it can read its marker")
+  func shouldLeaveForAnotherCopy() {
+    let dirty = [Self.manifest, Self.unknown]
+    for marker in [DeviceMarkerStatus.matches, .missing, .other(Self.other)] {
+      var input = Self.input(marker: marker, isRetired: true, listed: dirty)
+      input.isAtAnotherCopy = true
+      #expect(ReplicaSelfCheck.evaluate(input) == .remint(.vaultMoved))
+    }
+    var unreadable = Self.input(marker: .unreadable)
+    unreadable.isAtAnotherCopy = true
+    #expect(ReplicaSelfCheck.evaluate(unreadable) == .postpone)
+  }
+
   @Test("should not fail on remembered files the listing does not show")
   func shouldIgnoreStaleListing() {
     #expect(ReplicaSelfCheck.evaluate(Self.input(listed: [Self.manifest])) == .pass)

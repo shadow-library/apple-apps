@@ -51,6 +51,7 @@ actor CloudKitIndex {
   /// Throws the condition's error, after checking once that the signed-in account is the one the index was read from.
   func usable(allowingLostZone: Bool = false) async throws(StorageError) {
     try await loadIfNeeded()
+    try await resumeIfAccountReturned()
     try refuse(allowingLostZone: allowingLostZone)
     try await ensureAccountBound()
     try refuse(allowingLostZone: allowingLostZone)
@@ -64,10 +65,38 @@ actor CloudKitIndex {
     }
   }
 
-  /// After a sign-in event: the account may not be the one the index belongs to, as when the engine lost its state.
+  /// After a sign-in event: the account may not be the one the index belongs to, as when the engine lost its state, or be that one again after a sign-out.
   func recheckAccount() async {
     accountChecked = false
     try? await usable()
+  }
+
+  /// Asked once after a launch and after each sign-in, since the account may have come back while the app was not running.
+  private func resumeIfAccountReturned() async throws(StorageError) {
+    guard accountChange != nil, !accountChecked, let bound = userRecordName, let current = try? await client.currentUserRecordName() else { return }
+    accountChecked = true
+    guard current == bound else { return }
+    accountChange = nil
+    try await persist()
+  }
+
+  /// When the owner chooses this storage anew: what was read under another account says nothing of the one signed in now.
+  func rebindAccount() async throws(StorageError) {
+    try await loadIfNeeded()
+    guard accountChange != nil else { return }
+    _ = await running?.value
+    let current: String
+    do throws(CloudKitZoneError) {
+      current = try await client.currentUserRecordName()
+    } catch {
+      throw Self.storageError(error)
+    }
+    if current != userRecordName { zoneStatus = .unknown }
+    accountChange = nil
+    userRecordName = current
+    accountChecked = true
+    clearTable()
+    try await persist()
   }
 
   var knowsZone: Bool { zoneStatus == .present }

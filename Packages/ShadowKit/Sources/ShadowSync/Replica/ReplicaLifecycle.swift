@@ -37,7 +37,8 @@ public struct ReplicaLifecycle: Sendable {
   /// What the new replica of a re-mint has to send.
   private enum Carrying: Sendable {
     case unsent(RemintMode)
-    case vault(admitting: @Sendable (SyncClass?) -> Bool)
+    /// `isAnother` leaves behind what belongs to the vault the database comes from.
+    case vault(isAnother: Bool, admitting: @Sendable (SyncClass?) -> Bool)
   }
 
   private let store: VaultStore
@@ -78,7 +79,7 @@ public struct ReplicaLifecycle: Sendable {
   }
 
   public static var migrations: [StoreMigration] {
-    [ReplicaHistory.migration, ReplicaLifecyclePhase.migration, ReplicaHistory.completionMigration, ReplicaVaultTable.migration]
+    [ReplicaHistory.migration, ReplicaLifecyclePhase.migration, ReplicaHistory.completionMigration, ReplicaVaultTable.migration, ReplicaAttachTable.migration]
   }
 
   /// In another vault than this database last synced with, it continues as a new replica that sends everything the database holds of the classes `admits`
@@ -101,7 +102,7 @@ public struct ReplicaLifecycle: Sendable {
     case .claimed(let replica), .preparing(let replica, _, _, _), .moving(let replica, _, _, _):
       if try await belongsHere(phase, status) { return try await resume(phase, status) }
       let vault = vault
-      _ = try await move(reason: .vaultChanged, carrying: .vault(admitting: admits), from: phase) { db in
+      _ = try await move(reason: .vaultChanged, carrying: .vault(isAnother: true, admitting: admits), from: phase) { db in
         try ReplicaVaultTable.enter(vault, in: db)
         try leaving(db)
       }
@@ -143,17 +144,25 @@ public struct ReplicaLifecycle: Sendable {
   }
 
   public func selfCheck(listing: [ObjectKey]) async throws(ReplicaLifecycleError) -> ReplicaSelfCheckVerdict {
+    try await selfCheck(listing: listing, attached: nil)
+  }
+
+  /// `attached` is the replica the database was attached as and what the storage lists of it, while that is still to be settled.
+  func selfCheck(listing: [ObjectKey], attached: (replica: ReplicaID, listing: [ObjectKey])?) async throws(ReplicaLifecycleError) -> ReplicaSelfCheckVerdict {
     let replica = store.replica
-    let (phase, retired, history) = try await read { transaction in
-      (
-        try ReplicaLifecyclePhase.load(transaction.database), ReplicaDirectory.isRetired(try transaction.state(of: SyncKernelSchema.replicaRef(replica))),
-        try ReplicaHistory.uploads(of: replica, in: transaction.database)
+    let (phase, retired, history, missesUploads) = try await read { transaction in
+      let db = transaction.database
+      return (
+        try ReplicaLifecyclePhase.load(db), ReplicaDirectory.isRetired(try transaction.state(of: SyncKernelSchema.replicaRef(replica))),
+        try ReplicaHistory.uploads(of: replica, in: db),
+        try attached.map { !ReplicaUploadHistory(listed: $0.listing).contains(try ReplicaHistory.kept(of: $0.replica, in: db)) } ?? false
       )
     }
     try requireMatching(phase, replica)
     guard case .claimed = phase else { throw .bootstrapRequired }
     let status = marker.status(vault: vault, replica: replica)
-    return ReplicaSelfCheck.evaluate(ReplicaSelfCheckInput(replica: replica, marker: status, isRetired: retired, listed: listing, history: history))
+    return ReplicaSelfCheck.evaluate(
+      ReplicaSelfCheckInput(replica: replica, marker: status, isRetired: retired, listed: listing, history: history, isAtAnotherCopy: missesUploads))
   }
 
   /// `also` runs in the transaction that moves the store to the new id.
@@ -163,6 +172,16 @@ public struct ReplicaLifecycle: Sendable {
     let phase = try await currentPhase()
     guard case .claimed = phase else { throw .bootstrapRequired }
     return try await move(reason: reason, carrying: .unsent(mode), from: phase, also: also)
+  }
+
+  /// At another copy of the same vault, which lacks what this database sent: it continues as a new replica that sends everything the database holds of the classes
+  /// `admits` accepts, as after a change of vault, but forgets nothing.
+  func remintRelayingVault(
+    admitting admits: @escaping @Sendable (SyncClass?) -> Bool, also: @escaping @Sendable (Database) throws -> Void = { _ in }
+  ) async throws(ReplicaLifecycleError) -> ReplicaID {
+    let phase = try await currentPhase()
+    guard case .claimed = phase else { throw .bootstrapRequired }
+    return try await move(reason: .vaultMoved, carrying: .vault(isAnother: false, admitting: admits), from: phase, also: also)
   }
 
   public func retire(_ other: ReplicaID, successor: ReplicaID? = nil) async throws(ReplicaLifecycleError) {
@@ -285,7 +304,9 @@ public struct ReplicaLifecycle: Sendable {
     do {
       switch carrying {
       case .unsent(let mode): try await store.remint(to: replica, mode: mode, also: record)
-      case .vault(let admits):
+      case .vault(isAnother: false, let admits):
+        try await store.remintRelayingVault(to: replica, forgetting: { _ in false }, admitting: admits, also: record)
+      case .vault(isAnother: true, let admits):
         let current = store.replica
         let own = try await store.read { transaction in
           let claimed = try ReplicaVaultTable.claimed(in: transaction.database).values

@@ -91,7 +91,7 @@ final class SyncConnectModel {
     guard case .follow(let target) = purpose else { return }
     switch target {
     case .iCloud(let settings):
-      guard wiring.cloudKit?.settings == settings else {
+      guard wiring.cloudKit?.places.contains(settings) == true else {
         failure = PresentedError(headline: SyncProviderOption(kind: .iCloud, unavailability: .notSignedForICloud).reason(app: wiring.identity) ?? "", detail: nil)
         return
       }
@@ -303,15 +303,18 @@ final class SyncConnectModel {
       await follow(storage)
       return
     }
-    let (settings, discovery): (SyncProviderSettings, VaultDiscovery)
-    switch await checking({ () async throws(SyncStartupError) in try await self.look(in: storage) }) {
+    let place: VaultPlace?
+    switch await checking({ [runtime, wiring, purpose] () async throws(SyncStartupError) in
+      try await runtime.look(in: wiring.places(in: storage), for: purpose == .move ? .moving : .joining)
+    }) {
     case nil: return
-    case .success(let found): (settings, discovery) = found
+    case .success(let found): place = found
     case .failure(let error):
       ask(again: storage)
       failure = errors.presented(error, kind: storage.kind)
       return
     }
+    let (settings, discovery) = (place?.settings ?? storage, place?.discovery ?? .unrecognized)
     switch (purpose, discovery, settings.kind) {
     case (.move, .empty, _): step = .confirmingMove(settings)
     case (.move, _, _):
@@ -334,21 +337,6 @@ final class SyncConnectModel {
     guard !looking.isCancelled else { return nil }
     stopLooking = nil
     return result
-  }
-
-  /// Which place of the storage to use, and what it holds. What the vault left behind stays there, the copy of a move given up too, so a move passes over that to the first empty
-  /// place, and a device new to the storage takes the last place with a vault. A move never settles beside another vault.
-  private func look(in storage: SyncProviderSettings) async throws(SyncStartupError) -> (SyncProviderSettings, VaultDiscovery) {
-    let own = wiring.attachedLocation.map { VaultDiscovery.found($0.vault) }
-    var used: (SyncProviderSettings, VaultDiscovery)?
-    for place in wiring.places(in: storage) {
-      let discovery = try await runtime.discover(place)
-      let isLeftBehind = discovery == own || discovery == .unrecognized
-      if purpose == .move, !isLeftBehind { return (place, discovery) }
-      if discovery == .empty { return used ?? (place, discovery) }
-      if used == nil || discovery != .unrecognized { used = (place, discovery) }
-    }
-    return used ?? (storage, .unrecognized)
   }
 
   private func attach(_ settings: SyncProviderSettings, choice: VaultChoice) async {

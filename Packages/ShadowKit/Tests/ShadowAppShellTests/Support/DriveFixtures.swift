@@ -162,10 +162,10 @@ struct DriveDevice {
 
   static func launch(
     server: FakeSignIn = FakeSignIn(), files: DriveFiles = DriveFiles(), keychain: InMemoryKeychain.Device = InMemoryKeychain().device("mac"), directory: URL? = nil,
-    stored: (VaultStore, TrustedClock)? = nil, registrations: SyncProviderRegistrations = DriveFixture.registrations()
+    stored: (VaultStore, TrustedClock)? = nil, registrations: SyncProviderRegistrations = DriveFixture.registrations(), cloudKit: CloudKitAccess? = nil
   ) async throws -> DriveDevice {
     let world = try SyncWorld(
-      attachesICloudOnFirstUse: false, keychain: keychain, directory: directory, registrations: registrations, signIn: server)
+      cloudKit: cloudKit, attachesICloudOnFirstUse: false, keychain: keychain, directory: directory, registrations: registrations, signIn: server)
     return DriveDevice(settings: try await SettingsDevice.launch(world, stored: stored, override: files.override(for: world.wiring)), server: server, files: files)
   }
 

@@ -41,6 +41,19 @@ struct SyncBlobContext: Sendable {
     return Set(parts.filter { $0.value.contains { $0.value.count == $0.key } }.keys)
   }
 
+  /// Has the next upload put the blobs of `rows` again.
+  func queue(_ rows: [SyncBlobRow]) async throws(SyncError) {
+    guard !rows.isEmpty else { return }
+    try await write { db in
+      for var row in rows {
+        row.state = .pending
+        row.hold()
+        row.deleted = nil
+        try SyncBlobTable.save(row, in: db)
+      }
+    }
+  }
+
   func read<T: Sendable>(_ body: @Sendable (Database) throws -> T) async throws(SyncError) -> T {
     do {
       return try await store.read { try body($0.database) }
@@ -111,16 +124,7 @@ struct SyncBlobUploader {
     let matcher = BlobIDMatcher(held.map(\.id))
     var named = Set<BlobID>()
     for change in lines where matcher.scan(change.line, into: &named) {}
-    let restored = try await missingFromStorage(held.filter { named.contains($0.id) })
-    guard !restored.isEmpty else { return }
-    try await context.write { db in
-      for var row in restored {
-        row.state = .pending
-        row.hold()
-        row.deleted = nil
-        try SyncBlobTable.save(row, in: db)
-      }
-    }
+    try await context.queue(try await missingFromStorage(held.filter { named.contains($0.id) }))
   }
 
   private func missingFromStorage(_ rows: [SyncBlobRow]) async throws(SyncError) -> [SyncBlobRow] {

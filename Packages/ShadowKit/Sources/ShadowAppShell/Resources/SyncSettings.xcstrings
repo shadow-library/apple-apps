@@ -911,12 +911,12 @@
         }
       }
     },
-    "Your %@ is not at that location yet. Check that it is where your other device moved it, or try again later.": {
+    "Your %@ is not at that location yet. Check that it is where your other device moved it, or try again later. If it has moved on since, disconnect, then turn sync on again where it is now.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your %@ is not at that location yet. Check that it is where your other device moved it, or try again later."
+            "value": "Your %@ is not at that location yet. Check that it is where your other device moved it, or try again later. If it has moved on since, disconnect, then turn sync on again where it is now."
           }
         }
       }

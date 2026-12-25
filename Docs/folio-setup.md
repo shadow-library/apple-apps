@@ -37,6 +37,10 @@ changes.
 
 Both devices need the same Apple Account with iCloud Drive and iCloud Keychain on, or the recovery phrase to join.
 
+The workspace is in the zone `vault-default` of the private database. One that moved away and came back is in `vault-default-2` (then `-3`, and so on), since
+the old zone keeps the earlier copy. The app never deletes that copy; the CloudKit console shows it, and deleting the app's data in the iCloud settings removes
+every zone, the one in use too.
+
 ## 3. OneDrive
 
 The app signs in as a public client with PKCE. There is no client secret, and none may be created: a secret in an app is not a secret. The client id is public.

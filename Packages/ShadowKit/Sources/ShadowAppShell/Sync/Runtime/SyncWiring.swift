@@ -143,10 +143,13 @@ nonisolated struct SyncWiring: Sendable {
     drives.registrations.settings(for: kind, vaultFolder: Self.driveFolders[0])
   }
 
-  /// Every place of the storage a vault can be in, in the order they are used: the folders of a drive, and otherwise the one the settings name.
+  /// Every place of the storage a vault can be in, in the order they are used: iCloud's zones, the folders of a drive, and otherwise the one the settings name.
   func places(in settings: SyncProviderSettings) -> [SyncProviderSettings] {
-    guard settings.kind.needsSignIn else { return [settings] }
-    return Self.driveFolders.compactMap { drives.registrations.settings(for: settings.kind, vaultFolder: $0) }
+    switch settings.kind {
+    case .iCloud: cloudKit?.places.map(SyncProviderSettings.iCloud) ?? [settings]
+    case .localFolder, .s3: [settings]
+    case .oneDrive, .googleDrive: Self.driveFolders.compactMap { drives.registrations.settings(for: settings.kind, vaultFolder: $0) }
+    }
   }
 
   /// This build's way to the folder of a drive that another device moved the vault to; nil when it has none, being registered under another client id or not at all.

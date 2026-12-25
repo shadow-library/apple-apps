@@ -203,6 +203,16 @@ public actor SyncEngine {
     try await write(as: replica) { try SyncMoveNoticeTable.ignore(vault, in: $0.database) }
   }
 
+  /// Call before the owner attaches the database somewhere, at the same storage again or at another copy of its vault. The next self-check then compares the listing
+  /// with what was sent, and a move notice read at an earlier storage no longer keeps uploads back; one that is where the database goes now is read again there.
+  public static func prepareAttach(of store: VaultStore) async throws(StoreError) {
+    let replica = store.replica
+    try await store.write { transaction in
+      try ReplicaAttachTable.note(replica, in: transaction.database)
+      try SyncMoveNoticeTable.forgetRead(transaction.database)
+    }
+  }
+
   /// The move re-mint `moveOut(from:)` or `followMove(_:from:admitting:)` made for `origin`, if it made one.
   public func moveRemint(of origin: ReplicaID) async throws(SyncError) -> SyncMoveRemint? {
     await acquire()
@@ -287,6 +297,17 @@ public actor SyncEngine {
     return try await remintForMove(replica, origin: origin, role: .follow)
   }
 
+  /// For a follow, before the database goes on at `target`: a blob it put here after the mover had copied them all is not there, and waits to be put again.
+  public func queueBlobs(missingFrom target: any StorageProvider) async throws(SyncError) {
+    await acquire()
+    defer { release() }
+    guard let blobs = blobContext(at: target) else { return }
+    let put = try await blobs.rows([.uploaded]).filter { blobs.files.exists($0.id) }
+    guard !put.isEmpty else { return }
+    let stored = try await blobs.storedBlobs()
+    try await blobs.queue(put.filter { !stored.contains($0.id) })
+  }
+
   private func claimedForMove() async throws(SyncError) -> ReplicaID {
     guard try await resume() else { throw .lifecycle(.markerUnavailable) }
     let replica = store.replica
@@ -328,7 +349,7 @@ public actor SyncEngine {
       key: settled.key, now: preferredNow, checkpoint: compactionCheckpoint
     ) { key, replica async throws(SyncError) in try await self.putManifest(sealedWith: key, as: replica) }
     let outcome = try await SyncCompactor(context: context).run(force: force, listing: settled.listing)
-    if let blobs = blobContext { try await SyncBlobCollector(context: blobs, replica: settled.replica, lifecycle: lifecycle).run() }
+    if let blobs = blobContext(at: provider) { try await SyncBlobCollector(context: blobs, replica: settled.replica, lifecycle: lifecycle).run() }
     return outcome
   }
 
@@ -341,11 +362,11 @@ public actor SyncEngine {
 
   /// The blob's local file, fetched from storage, verified and kept here when this device does not hold it yet. It does not wait for a running sync call.
   public func fetchBlob(_ id: BlobID) async throws(BlobError) -> URL {
-    guard let blobs = blobContext else { throw .noDirectory }
+    guard let blobs = blobContext(at: provider) else { throw .noDirectory }
     return try await SyncBlobFetcher(context: blobs).fetch(id)
   }
 
-  private var blobContext: SyncBlobContext? {
+  private func blobContext(at provider: any StorageProvider) -> SyncBlobContext? {
     guard let directory = store.blobDirectory else { return nil }
     return SyncBlobContext(
       store: store, provider: provider, vault: vault, ring: ring, configuration: configuration, trustedClock: trustedClock, files: BlobFiles(directory: directory),
@@ -404,11 +425,11 @@ public actor SyncEngine {
       case .postpone:
         return .postponed
       case .remint(let reason):
-        guard let next = try await remint(replica, reason: reason, mode: .keepState, count: &remints) else { return .postponed }
+        guard let next = try await remint(replica, reason: reason, mode: .keepState, count: &remints, relaysVault: reason == .vaultMoved) else { return .postponed }
         replica = next
         continue
       case .pass:
-        break
+        if try await attachedReplica() != nil { try await write(as: replica) { try ReplicaAttachTable.clear($0.database) } }
       }
       if provider.capabilities.reportsServerTime { try await putManifest(sealedWith: key, as: replica) }
       if try await isClockCorrectionNeeded(), !corrected {
@@ -417,7 +438,7 @@ public actor SyncEngine {
         replica = next
         continue
       }
-      if let blobs = blobContext { try await SyncBlobUploader(context: blobs).run(sealedWith: key) }
+      if let blobs = blobContext(at: provider) { try await SyncBlobUploader(context: blobs).run(sealedWith: key) }
       uploaded += try await sendPending(sealedWith: key, as: replica)
       return .settled(SyncSettledUploads(replica: replica, key: key, listing: listing, uploaded: uploaded, reminted: remints > 0))
     }
@@ -557,8 +578,13 @@ public actor SyncEngine {
   private func bootstrap() async throws(SyncError) -> ReplicaBootstrap {
     let result: ReplicaBootstrap
     let (policy, configuration) = (provider.capabilities.classPolicy, configuration)
+    let leaving: @Sendable (Database) throws -> Void = { db in
+      try Self.leaveStorage(db)
+      try SyncFloorTable.forgetKey(db)
+      try ReplicaAttachTable.clear(db)
+    }
     do {
-      result = try await lifecycle.bootstrap(admitting: { policy.admits($0, under: configuration) }, leaving: Self.leaveStorage)
+      result = try await lifecycle.bootstrap(admitting: { policy.admits($0, under: configuration) }, leaving: leaving)
     } catch {
       throw SyncError(converting: error)
     }
@@ -575,7 +601,6 @@ public actor SyncEngine {
     try SyncHeldTable.replace(with: [], in: db)
     try SyncCompactionTable.clear(db)
     try SyncAdoptionTable.clear(db)
-    try SyncFloorTable.forgetKey(db)
     try SyncBlobTable.leaveStorage(in: db)
   }
 
@@ -597,6 +622,8 @@ public actor SyncEngine {
       return nil
     }
     guard !isHalted else { return nil }
+    // At another copy of the vault the stream would have a gap; the re-mint that the self-check asks for there sends the change again.
+    if try await attachedReplica() != nil, case .remint(.vaultMoved) = try await selfCheck(of: replica).0 { return nil }
     try await refuseUnstorable(inFlight: entry)
     return try await finish(entry)
   }
@@ -667,20 +694,32 @@ public actor SyncEngine {
   }
 
   private func selfCheck(of replica: ReplicaID) async throws(SyncError) -> (ReplicaSelfCheckVerdict, [StorageObject]) {
-    let listing: [StorageObject]
-    do {
-      listing = try await provider.listAll(prefix: VaultPath.replicaPrefix(replica))
-    } catch {
-      throw .storage(error)
+    let listing = try await files(of: replica)
+    var attached: (replica: ReplicaID, listing: [ObjectKey])?
+    if let earlier = try await attachedReplica() { attached = (earlier, try await (earlier == replica ? listing : files(of: earlier)).map(\.key)) }
+    let verdict = try await lifecycleCall { [attached] () async throws(ReplicaLifecycleError) in
+      try await lifecycle.selfCheck(listing: listing.map(\.key), attached: attached)
     }
-    let verdict = try await lifecycleCall { () async throws(ReplicaLifecycleError) in try await lifecycle.selfCheck(listing: listing.map(\.key)) }
     guard store.replica == replica else { throw .replicaChanged }
     return (verdict, listing)
   }
 
+  private func files(of replica: ReplicaID) async throws(SyncError) -> [StorageObject] {
+    do {
+      return try await provider.listAll(prefix: VaultPath.replicaPrefix(replica))
+    } catch {
+      throw .storage(error)
+    }
+  }
+
+  private func attachedReplica() async throws(SyncError) -> ReplicaID? {
+    try await read { try ReplicaAttachTable.attached(in: $0.database) }
+  }
+
   /// Returns nil when the device marker cannot be read; the lifecycle checks it before changing anything.
   private func remint(
-    _ replica: ReplicaID, reason: RemintReason, mode: RemintMode, count: inout Int, recording move: (origin: ReplicaID, role: SyncMoveRole)? = nil
+    _ replica: ReplicaID, reason: RemintReason, mode: RemintMode, count: inout Int, relaysVault: Bool = false,
+    recording move: (origin: ReplicaID, role: SyncMoveRole)? = nil
   ) async throws(SyncError) -> ReplicaID? {
     guard count < Self.maximumRemintsPerUpload else { throw .remintLimitReached(count) }
     count += 1
@@ -698,13 +737,19 @@ public actor SyncEngine {
         try SyncAppliedTable.clear(db)
         try SyncPublishedTable.clear(db)
       }
-      if reason == .vaultMoved {
+      if relaysVault {
+        // The notice an owner chose to ignore here stays ignored.
+        try Self.leaveStorage(db)
+        try ReplicaAttachTable.clear(db)
+      } else if reason == .vaultMoved {
         try SyncHeldTable.replace(with: [], in: db)
         try SyncMoveNoticeTable.clear(db)
       }
     }
+    let (policy, configuration) = (provider.capabilities.classPolicy, configuration)
     do {
-      return try await lifecycle.remint(reason: reason, mode: mode, also: also)
+      guard relaysVault else { return try await lifecycle.remint(reason: reason, mode: mode, also: also) }
+      return try await lifecycle.remintRelayingVault(admitting: { policy.admits($0, under: configuration) }, also: also)
     } catch {
       let current = store.replica
       let phase = try? await read { try ReplicaLifecyclePhase.load($0.database) }

@@ -263,4 +263,83 @@ struct CloudKitFailureTests {
     #expect(try await waiting.condition() == nil)
     _ = try await waiting.put(try CloudKitFixture.key("a"), data: Data([1]), condition: .overwrite)
   }
+
+  @Test("should take a lost zone for what it is now when its owner looks again, and create nothing")
+  func shouldLookAgainAtALostZone() async throws {
+    let fake = FakeCloudKitZone()
+    let provider = CloudKitFixture.provider(fake)
+    #expect(try await provider.lookAgain() == nil)
+    _ = try await provider.put(try CloudKitFixture.key("a"), data: Data([1]), condition: .overwrite)
+    let conditions = provider.conditionChanges()
+    fake.deleteZone(.purged)
+    #expect(await CloudKitFixture.first(conditions) == .zoneLost(.purged))
+
+    #expect(try await provider.lookAgain() == .purged)
+    #expect(!fake.zoneExists)
+    await #expect(throws: StorageError.self) { try await provider.put(try CloudKitFixture.key("b"), data: Data([1]), condition: .overwrite) }
+
+    try await fake.ensureZone()
+    fake.seed(try CloudKitFixture.record(path: "theirs", data: Data([2])))
+    #expect(try await provider.lookAgain() == nil)
+    #expect(try await CloudKitFixture.keys(provider) == ["theirs"])
+  }
+
+  @Test("should go on in the account signed in now only when its owner looks again, and never with another account's index")
+  func shouldLookAgainAfterAnAccountChange() async throws {
+    let fake = FakeCloudKitZone()
+    let store = InMemoryCloudKitStateStore()
+    let provider = CloudKitFixture.provider(fake, store: store)
+    let conditions = provider.conditionChanges()
+    _ = try await provider.put(try CloudKitFixture.key("a"), data: Data([1]), condition: .overwrite)
+    fake.signIn("user-2")
+    _ = await CloudKitFixture.first(conditions)
+    await #expect(throws: StorageError.self) { try await provider.listAll(prefix: "") }
+
+    #expect(try await provider.lookAgain() == nil)
+
+    #expect(try await CloudKitFixture.keys(provider).isEmpty)
+    _ = try await provider.put(try CloudKitFixture.key("b"), data: Data([1]), condition: .ifAbsent)
+    #expect(try await CloudKitFixture.keys(CloudKitFixture.provider(fake, store: store)) == ["b"])
+    fake.signIn("user-1", notify: false)
+    #expect(try await CloudKitFixture.keys(CloudKitFixture.provider(fake)) == ["a"])
+  }
+
+  @Test("should go on by itself once the account that signed out is back, and not for another one")
+  func shouldGoOnWhenTheAccountReturns() async throws {
+    let fake = FakeCloudKitZone()
+    let provider = CloudKitFixture.provider(fake)
+    let conditions = provider.conditionChanges()
+    _ = try await provider.put(try CloudKitFixture.key("a"), data: Data([1]), condition: .overwrite)
+    fake.signOut()
+    _ = await CloudKitFixture.first(conditions)
+    await #expect(throws: StorageError.unauthenticated) { try await provider.listAll(prefix: "") }
+
+    fake.signIn("user-2")
+    try await Task.sleep(for: .milliseconds(50))
+    await #expect(throws: StorageError.self) { try await provider.listAll(prefix: "") }
+    fake.signOut()
+    fake.signIn("user-1")
+
+    for _ in 0..<500 where try await provider.condition() != nil { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(try await CloudKitFixture.keys(provider) == ["a"])
+  }
+
+  @Test("should go on after a launch when the account that signed out came back meanwhile, and not for another one")
+  func shouldGoOnWhenTheAccountReturnedBetweenLaunches() async throws {
+    let fake = FakeCloudKitZone()
+    let store = InMemoryCloudKitStateStore()
+    let provider = CloudKitFixture.provider(fake, store: store)
+    let conditions = provider.conditionChanges()
+    _ = try await provider.put(try CloudKitFixture.key("a"), data: Data([1]), condition: .overwrite)
+    fake.signOut()
+    _ = await CloudKitFixture.first(conditions)
+    await #expect(throws: StorageError.unauthenticated) { try await provider.listAll(prefix: "") }
+
+    fake.signIn("user-2", notify: false)
+    let elsewhere = CloudKitFixture.provider(fake, store: store)
+    await #expect(throws: StorageError.self) { try await elsewhere.listAll(prefix: "") }
+    fake.signIn("user-1", notify: false)
+
+    #expect(try await CloudKitFixture.keys(CloudKitFixture.provider(fake, store: store)) == ["a"])
+  }
 }

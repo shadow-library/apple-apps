@@ -112,6 +112,12 @@ public enum ReplicaHistory {
     return history
   }
 
+  /// What storage still lists where the replica put it.
+  static func kept(of replica: ReplicaID, in database: Database) throws -> ReplicaUploadHistory {
+    let kept = try entries(of: replica, in: database).filter { $0.isLive && (!$0.isBase || $0.isCompleteBase) }
+    return ReplicaUploadHistory(segments: Set(kept.filter { !$0.isBase }.map(\.point)), bases: Set(kept.filter(\.isBase).map(\.point)))
+  }
+
   public static func head(of replica: ReplicaID, in database: Database) throws -> StreamPoint? {
     let row = try Row.fetchOne(
       database, sql: "SELECT last, tag FROM sync_replica_upload WHERE replica = ? AND role = ? ORDER BY last DESC, tag DESC LIMIT 1",

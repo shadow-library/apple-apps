@@ -55,6 +55,28 @@ public struct VaultSetup: Sendable {
     }
   }
 
+  func use(of discovery: VaultDiscovery) async throws(VaultSetupError) -> VaultPlace.Use {
+    switch discovery {
+    case .empty, .unrecognized: return .unrecognized
+    case .newerFormat: return .inUse
+    case .found: break
+    }
+    let files: [ObjectKey]
+    do {
+      files = try await provider.listAll(prefix: VaultPath.replicasPrefix).map(\.key)
+    } catch {
+      throw .storage(error)
+    }
+    guard !files.contains(VaultPath.moveNotice) else { return .left }
+    let isSyncedAt = files.contains { file in
+      switch VaultPath.classify(file) {
+      case .manifest, .segment: true
+      default: false
+      }
+    }
+    return isSyncedAt ? .inUse : .unused
+  }
+
   /// Joins the vault already here instead of creating one; a lost put-if-absent race joins the winner and leaves this device's new key unused. Without
   /// atomic put-if-absent the hint is read back only after `awaitConfirmation`, and a hint that is not this device's wins: that closes the window of S3
   /// without conditional writes, where the later of two puts replaces the earlier at once. On Google Drive the read-back finds this device's own file,

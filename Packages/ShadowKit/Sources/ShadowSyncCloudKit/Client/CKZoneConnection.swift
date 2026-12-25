@@ -6,35 +6,23 @@ import ShadowSync
 
 /// The CloudKit calls behind `CKZoneClient`, which is the only way to them. Record writes, reads and deletes go straight to `CKDatabase` so each call
 /// returns its own per-record outcome; the zone's change feed is read with `recordZoneChanges(desiredKeys:)`, so listing never downloads assets and an
-/// expired token surfaces as `changeTokenExpired`. A `CKSyncEngine` owns the database subscription, push-driven and scheduled fetches of database changes
-/// and account events, and its state is saved at `engineStateURL`; it is told to skip this zone's records, which this client fetches itself.
+/// expired token surfaces as `changeTokenExpired`.
 final class CKZoneConnection: CloudKitZoneClient {
   private static let logger = Logger(category: "ShadowSyncCloudKit.Zone")
 
   let configuration: CloudKitConfiguration
 
-  private let container: CKContainer
-  private let database: CKDatabase
+  private let connection: CKDatabaseConnection
   private let zoneID: CKRecordZone.ID
   private let scratchDirectory: URL
-  private let bridge: CKSyncEngineBridge
-  private let engine: CKSyncEngine
-  private let claim: CloudKitEngineClaim
 
-  init(configuration: CloudKitConfiguration, engineStateURL: URL, scratchDirectory: URL) throws(CloudKitConfigurationError) {
-    guard let claim = CloudKitEngineClaim.claim(configuration.containerIdentifier) else { throw .engineAlreadyRunning(configuration.containerIdentifier) }
-    self.claim = claim
-    let container = CKContainer(identifier: configuration.containerIdentifier)
-    let database = container.privateCloudDatabase
-    let zoneID = CKRecordZone.ID(zoneName: configuration.zoneName, ownerName: CKCurrentUserDefaultName)
-    let bridge = CKSyncEngineBridge(zoneID: zoneID, stateURL: engineStateURL)
+  private var database: CKDatabase { connection.database }
+
+  init(configuration: CloudKitConfiguration, connection: CKDatabaseConnection, scratchDirectory: URL) {
     self.configuration = configuration
-    self.container = container
-    self.database = database
-    self.zoneID = zoneID
+    self.connection = connection
+    zoneID = CKDatabaseConnection.zoneID(of: configuration)
     self.scratchDirectory = scratchDirectory
-    self.bridge = bridge
-    engine = CKSyncEngine(CKSyncEngine.Configuration(database: database, stateSerialization: bridge.savedState(), delegate: bridge))
   }
 
   func ensureZone() async throws(CloudKitZoneError) {
@@ -148,7 +136,7 @@ final class CKZoneConnection: CloudKitZoneClient {
   func accountStatus() async throws(CloudKitZoneError) -> CloudKitAccountStatus {
     let status: CKAccountStatus
     do {
-      status = try await container.accountStatus()
+      status = try await connection.container.accountStatus()
     } catch {
       throw Self.mapped(error, in: "account")
     }
@@ -164,18 +152,14 @@ final class CKZoneConnection: CloudKitZoneClient {
 
   func currentUserRecordName() async throws(CloudKitZoneError) -> String {
     do {
-      return try await container.userRecordID().recordName
+      return try await connection.container.userRecordID().recordName
     } catch {
       throw Self.mapped(error, in: "user")
     }
   }
 
   func events() -> AsyncStream<CloudKitZoneEvent> {
-    bridge.events.stream()
-  }
-
-  func refresh() async {
-    try? await engine.fetchChanges(CKSyncEngine.FetchChangesOptions(scope: CKSyncEngineBridge.fetchScope(excluding: zoneID)))
+    connection.events(of: zoneID)
   }
 
   private func recordID(_ name: CloudKitRecordName) -> CKRecord.ID {
