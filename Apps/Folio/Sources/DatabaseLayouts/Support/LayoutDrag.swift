@@ -25,18 +25,43 @@ final class LayoutDrag {
   private(set) var content: Content?
   /// Tells one drag from the next, for a layout that remembers where the pointer came in.
   private(set) var number = 0
+  /// What the rows were last asked for, for `settle(on:)`.
+  private var offers: [Offer] = []
+  private var count = 0
+
+  private struct Offer {
+    let number: Int
+    let database: PageID
+    let content: Content
+
+    var name: String { "rows.\(number)" }
+  }
 
   /// Starts a drag. The names are what another app gets.
   func begin(_ content: Content, of database: PageID, names: [String]) -> NSItemProvider {
     self.database = database
     self.content = content
-    number += 1
+    count += 1
+    number = count
     let provider = NSItemProvider(object: names.joined(separator: "\n") as NSString)
     provider.registerDataRepresentation(forTypeIdentifier: UTType.folioRows.identifier, visibility: .all) { @Sendable completion in
       completion(Data(), nil)
       return nil
     }
+    let offer = Offer(number: number, database: database, content: content)
+    offers = offers.suffix(Self.mostOffers - 1) + [offer]
+    DragName.put(offer.name, on: provider)
     return provider
+  }
+
+  /// Goes by what the finger holds instead of by the row that was asked last, which on iOS can be another. False when it is no drag that still goes on.
+  @discardableResult
+  func settle(on names: [String]) -> Bool {
+    guard let offer = offers.last(where: { names.contains($0.name) }) else { return false }
+    number = offer.number
+    database = offer.database
+    content = offer.content
+    return true
   }
 
   /// Starts a drag of a row, with the rest of the selection when it is part of one. Other apps get the titles of all of them unless some are `named`.
@@ -59,7 +84,11 @@ final class LayoutDrag {
   func end() {
     database = nil
     content = nil
+    offers = []
   }
+
+  /// More than there are rows on a screen.
+  private static let mostOffers = 128
 }
 
 /// A drop over a whole layout: the layout says what a point means, and gets the end of it.
@@ -70,7 +99,13 @@ struct LayoutDrop: DropDelegate {
   let left: () -> Void
   let dropped: (CGPoint) -> Bool
 
-  func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [.folioRows]) && accepts() }
+  func validateDrop(info: DropInfo) -> Bool {
+    guard info.hasItemsConforming(to: [.folioRows]) else { return false }
+    #if os(iOS)
+      LayoutDrag.shared.settle(on: DragName.names(in: info.itemProviders(for: [.folioRows])))
+    #endif
+    return accepts()
+  }
 
   func dropEntered(info: DropInfo) { _ = moved(info.location) }
 
@@ -101,8 +136,8 @@ struct LayoutRowDrag: ViewModifier {
   }
 }
 
-/// Lets a row of a `List` be dragged. On the Mac the list drags it by itself: `onDrag` would take the click that selects a row and the second one that opens it. The
-/// list asks each row that is dragged for what it carries, so there a row names only itself.
+/// Lets a row of a `List` be dragged, which the list does by itself: on the Mac `onDrag` would take the click that selects a row and the second one that opens it. The
+/// Mac's list asks each row that is dragged for what it carries, so there a row names only itself.
 struct LayoutListRowDrag: ViewModifier {
   let row: DatabaseRow
   let group: RowGroup.Key?
@@ -112,7 +147,7 @@ struct LayoutListRowDrag: ViewModifier {
     #if os(macOS)
       content.itemProvider { LayoutDrag.shared.begin(row, from: group, in: model, named: [row.id]) }
     #else
-      content.modifier(LayoutRowDrag(row: row, group: group, model: model))
+      content.itemProvider { LayoutDrag.shared.begin(row, from: group, in: model) }
     #endif
   }
 }

@@ -24,7 +24,7 @@ nonisolated final class FolioSearchFlows: XCTestCase {
           try context.press(FolioRow.match(garden, sunny))
           try context.requireValue(PageAccessibilityID.title, "Garden Redesign", because: "the line is on this page")
         } assertions: { context in
-          try context.waitUntil("the line that was found to be in sight") { context.element(FolioRow.text(sunny)).isHittable }
+          try context.reveal(FolioRow.text(sunny), maximumScrolls: 0)
         },
         Step("Look for what is not there", expected: "Search says that it found nothing.") { context in
           try context.goBack()
