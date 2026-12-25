@@ -32,7 +32,7 @@ struct AccrueWelcome<Actions: View>: View {
           message: Text("Budgets show your pace, and subscriptions say what is due next.", tableName: "Onboarding")),
         ShadowWelcomeFeature(
           id: "savings", systemImage: "target", title: Text("Save toward something", tableName: "Onboarding"),
-          message: Text("What a budget leaves unspent fills the goals you name.", tableName: "Onboarding")),
+          message: Text("What you spend below your usual month fills the goals you name.", tableName: "Onboarding")),
       ],
       note: Text("No account, no ads and no tracking.", tableName: "Onboarding"),
       identifier: OnboardingAccessibilityID.welcomeTitle
@@ -88,7 +88,7 @@ struct OnboardingWelcome: View {
         Button {
           restore.isPicking = true
         } label: {
-          Text("Restore from an Export…", tableName: "Onboarding")
+          Text("Restore from an Export…", tableName: "Onboarding").frame(minHeight: ShadowMetrics.tapTarget).contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
         .shadowLoading(restore.stage == .reading)

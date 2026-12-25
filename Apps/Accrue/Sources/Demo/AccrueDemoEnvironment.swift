@@ -17,7 +17,7 @@ final class AccrueDemoEnvironment {
   let insights: AccrueInsights
 
   init(directory: URL, deviceZone: @escaping @Sendable () -> TimeZone = { TimeZone.current }, locale: Locale = .current, pace: Duration = DemoModelProvider.readingPace) {
-    let currency = SettingsCurrencies.standard(for: locale)
+    let currency = Self.currency(for: locale)
     vault = AccrueVaultModel { wallClock throws(VaultOpenError) in
       do throws(AccrueVaultOpenError) {
         return try await Self.open(directory, clock: .launch(wallClock: wallClock, deviceZone: deviceZone), currency: currency)
@@ -28,6 +28,13 @@ final class AccrueDemoEnvironment {
     ai = .accrueDemo(pace: pace)
     sync = SyncRuntimes(identity: .accrue, factory: nil)
     insights = AccrueInsights(ai: ai, trustedClock: vault.trustedClock)
+  }
+
+  /// The sample amounts are the size of prices in euros, so a currency whose prices are far larger or smaller gives way to it.
+  nonisolated static func currency(for locale: Locale) -> CurrencyCode {
+    let standard = SettingsCurrencies.standard(for: locale)
+    guard !["EUR", "GBP", "USD", "CAD", "AUD", "NZD", "CHF", "SGD"].contains(standard.code) else { return standard }
+    return CurrencyCode("EUR") ?? standard
   }
 
   var runtimes: AccrueRuntimeSet { AccrueRuntimeSet(vault: vault, ai: ai, sync: sync, insights: insights) }

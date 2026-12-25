@@ -45,45 +45,6 @@ struct DeleteVaultView: View {
     .navigationTitle(Text("Delete Your Data", tableName: "Data"))
     .shadowScreen(.pushed)
     .task { await model.load() }
-    .confirmationDialog(Text("Delete all your data now?", tableName: "Data"), isPresented: $model.isAskingToDelete, titleVisibility: .visible) {
-      Button(role: .destructive) {
-        guard let deletion else { return }
-        Task { await model.delete { () throws(VaultDeletionError) in try await deletion.delete() } }
-      } label: {
-        Text("Delete Everything", tableName: "Data")
-      }
-      .shadowDestructiveDialogAction()
-      .accessibilityIdentifier(DataAccessibilityID.deleteDialogDelete)
-      Button(role: .cancel) {
-        model.isAskingToDelete = false
-      } label: {
-        Text("Keep My Data", tableName: "Data")
-      }
-      .shadowDialogCancelAction()
-      .accessibilityIdentifier(DataAccessibilityID.deleteDialogKeep)
-    } message: {
-      Text(
-        "This erases your expenses and receipts, your budgets and savings, your subscriptions and your answers from this device, and turns sync off. It starts the moment you confirm, and it cannot be stopped or undone.",
-        tableName: "Data")
-    }
-    .confirmationDialog(Text("Stop deleting your data?", tableName: "Data"), isPresented: $model.isAskingToStop, titleVisibility: .visible) {
-      Button {
-        model.stop()
-      } label: {
-        Text("Stop Here", tableName: "Data")
-      }
-      .accessibilityIdentifier(DataAccessibilityID.deleteStopDialogStop)
-      Button(role: .cancel) {
-        model.isAskingToStop = false
-      } label: {
-        Text("Keep Going", tableName: "Data")
-      }
-      .shadowDialogCancelAction()
-      .accessibilityIdentifier(DataAccessibilityID.deleteStopDialogKeepGoing)
-    } message: {
-      Text(
-        "Nothing has started and nothing is erased. The two statements you ticked are cleared, so starting again begins from the top.", tableName: "Data")
-    }
   }
 
   @ViewBuilder
@@ -101,7 +62,7 @@ struct DeleteVaultView: View {
       Button(role: .destructive) {
         model.continueToConfirmation()
       } label: {
-        Text("Continue to Confirmation", tableName: "Data")
+        Text("Continue to Confirmation", tableName: "Data").dangerLabel()
       }
       .disabled(!model.canContinue)
       .accessibilityIdentifier(DataAccessibilityID.deleteContinue)
@@ -125,7 +86,7 @@ struct DeleteVaultView: View {
     Section {
       Text("What is left is your own confirmation.", tableName: "Data")
       Text(verbatim: DataCopy.terms).foregroundStyle(ShadowColor.textSecondary)
-      TextField(text: $model.typed, prompt: Text("Type \(DataCopy.typedConfirmation) to confirm", tableName: "Data")) {
+      TextField(text: $model.typed, prompt: Text("Type \(DataCopy.typedConfirmation) to confirm", tableName: "Data").shadowPrompt()) {
         Text("Type \(DataCopy.typedConfirmation) to confirm", tableName: "Data")
       }
       .focused($typing)
@@ -140,16 +101,55 @@ struct DeleteVaultView: View {
         typing = false
         model.askToDelete()
       } label: {
-        Text("Delete Everything…", tableName: "Data")
+        Text("Delete Everything…", tableName: "Data").dangerLabel()
       }
       .disabled(!model.canDelete || deletion == nil)
       .accessibilityIdentifier(DataAccessibilityID.deleteConfirm)
+      .shadowConfirmationDialog(Text("Delete all your data now?", tableName: "Data"), isPresented: $model.isAskingToDelete, titleVisibility: .visible) {
+        Button(role: .destructive) {
+          guard let deletion else { return }
+          Task { await model.delete { () throws(VaultDeletionError) in try await deletion.delete() } }
+        } label: {
+          Text("Delete Everything", tableName: "Data")
+        }
+        .shadowDestructiveDialogAction()
+        .accessibilityIdentifier(DataAccessibilityID.deleteDialogDelete)
+        Button(role: .cancel) {
+          model.isAskingToDelete = false
+        } label: {
+          Text("Keep My Data", tableName: "Data")
+        }
+        .shadowDialogCancelAction()
+        .accessibilityIdentifier(DataAccessibilityID.deleteDialogKeep)
+      } message: {
+        Text(
+          "This erases your expenses and receipts, your budgets and savings, your subscriptions and your answers from this device, and turns sync off. It starts the moment you confirm, and it cannot be stopped or undone.",
+          tableName: "Data")
+      }
       Button {
         model.askToStop()
       } label: {
         Text("Stop Here", tableName: "Data")
       }
       .accessibilityIdentifier(DataAccessibilityID.deleteStop)
+      .shadowConfirmationDialog(Text("Stop deleting your data?", tableName: "Data"), isPresented: $model.isAskingToStop, titleVisibility: .visible) {
+        Button {
+          model.stop()
+        } label: {
+          Text("Stop Here", tableName: "Data")
+        }
+        .accessibilityIdentifier(DataAccessibilityID.deleteStopDialogStop)
+        Button(role: .cancel) {
+          model.isAskingToStop = false
+        } label: {
+          Text("Keep Going", tableName: "Data")
+        }
+        .shadowDialogCancelAction()
+        .accessibilityIdentifier(DataAccessibilityID.deleteStopDialogKeepGoing)
+      } message: {
+        Text(
+          "Nothing has started and nothing is erased. The two statements you ticked are cleared, so starting again begins from the top.", tableName: "Data")
+      }
     } header: {
       Text("Confirm the deletion", tableName: "Data").foregroundStyle(ShadowColor.textSecondary)
     }

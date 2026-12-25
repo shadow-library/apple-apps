@@ -28,7 +28,7 @@ struct RestoreConfirmation: View {
           EmptyView()
         }
       }
-      .navigationTitle(Text("Restore from an Export", tableName: "Data"))
+      .navigationTitle(Text("Restore", tableName: "Data"))
       .shadowScreen(.pushed)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -37,6 +37,7 @@ struct RestoreConfirmation: View {
           } label: {
             if case .failed = model.stage { Text("Close", tableName: "Data") } else { Text("Cancel", tableName: "Data") }
           }
+          .shadowBarItem()
           .disabled(model.stage == .restoring)
           .accessibilityIdentifier(DataAccessibilityID.restoreCancel)
         }
@@ -71,18 +72,20 @@ private struct PreviewSections: View {
         message: Text(
           "Everything restored is written now. If you later turn sync on to storage that still holds this vault from another device, what you restore here wins over anything changed there after the export was made. Turn sync on to new storage instead.",
           tableName: "Data"),
-        intent: .warning, systemImage: "exclamationmark.arrow.triangle.2.circlepath", identifier: DataAccessibilityID.restoreSyncNote)
+        intent: .warning, systemImage: "exclamationmark.arrow.triangle.2.circlepath", identifier: DataAccessibilityID.restoreSyncNote
+      )
+      .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
       LabeledContent {
         if let generatedAt = preview.generatedAt {
-          Text(generatedAt, format: .dateTime.year().month().day().hour().minute())
+          Text(generatedAt, format: .dateTime.year().month().day().hour().minute()).foregroundStyle(ShadowColor.textSecondary)
         } else {
-          Text("Unknown", tableName: "Data")
+          Text("Unknown", tableName: "Data").foregroundStyle(ShadowColor.textSecondary)
         }
       } label: {
         Text("Exported", tableName: "Data")
       }
       LabeledContent {
-        Text(verbatim: preview.appVersion)
+        Text(verbatim: preview.appVersion).foregroundStyle(ShadowColor.textSecondary)
       } label: {
         Text("By Shadow Accrue", tableName: "Data")
       }
@@ -91,13 +94,13 @@ private struct PreviewSections: View {
     }
     Section {
       LabeledContent {
-        Text(preview.receiptImages, format: .number)
+        Text(preview.receiptImages, format: .number).foregroundStyle(ShadowColor.textSecondary)
       } label: {
         Text("Receipt images", tableName: "Data")
       }
       if preview.receiptsWithoutImage > 0 {
         LabeledContent {
-          Text(preview.receiptsWithoutImage, format: .number)
+          Text(preview.receiptsWithoutImage, format: .number).foregroundStyle(ShadowColor.textSecondary)
         } label: {
           VStack(alignment: .leading, spacing: Spacing.space1) {
             Text("Receipts without their image", tableName: "Data")

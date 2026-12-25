@@ -12,7 +12,7 @@ private struct VaultDeletionNotice: ViewModifier {
   let deletion: AccrueVaultDeletion
 
   func body(content: Content) -> some View {
-    content.alert(title, isPresented: Binding(get: { deletion.notice != nil }, set: { if !$0 { deletion.notice = nil } })) {
+    content.shadowAlert(title, isPresented: Binding(get: { deletion.notice != nil }, set: { if !$0 { deletion.notice = nil } })) {
       Button(role: .cancel) {
         deletion.notice = nil
       } label: {

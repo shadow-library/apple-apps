@@ -293,4 +293,9 @@ struct AccrueWindowRuntimesTests {
     await session.leave()
     #expect(!AccrueWelcomeRecord(defaults: suite).isSeen)
   }
+
+  @Test("should show the samples in a currency their prices fit", arguments: [("en_GB", "GBP"), ("en_US", "USD"), ("en_IN", "EUR"), ("ja_JP", "EUR")])
+  func shouldFitTheDemoCurrency(locale: String, currency: String) {
+    #expect(AccrueDemoEnvironment.currency(for: Locale(identifier: locale)).code == currency)
+  }
 }

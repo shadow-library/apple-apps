@@ -20,7 +20,7 @@ struct VaultContentsSections: View {
       Section {
         ForEach(VaultContents.Item.allCases, id: \.self) { item in
           LabeledContent {
-            Text(contents.count(item), format: .number)
+            Text(contents.count(item), format: .number).foregroundStyle(ShadowColor.textSecondary)
           } label: {
             Text(verbatim: DataCopy.item(item))
           }

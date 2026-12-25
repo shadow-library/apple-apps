@@ -7,6 +7,7 @@ import SwiftUI
 struct AccrueSettingsLinks: View {
   let store: VaultStore
   @Environment(ReminderScheduler.self) private var reminders: ReminderScheduler?
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   #if os(macOS)
     @Environment(SettingsTabs.self) private var tabs
     @Environment(\.openSettings) private var openSettings
@@ -16,6 +17,14 @@ struct AccrueSettingsLinks: View {
   #endif
 
   var body: some View {
+    if dynamicTypeSize.isAccessibilitySize {
+      links.labelStyle(.titleOnly)
+    } else {
+      links
+    }
+  }
+
+  @ViewBuilder private var links: some View {
     #if os(macOS)
       Button {
         open(.sync)

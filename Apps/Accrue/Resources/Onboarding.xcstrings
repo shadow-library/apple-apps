@@ -580,13 +580,13 @@
         }
       }
     },
-    "What a budget leaves unspent fills the goals you name.": {
+    "What you spend below your usual month fills the goals you name.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What a budget leaves unspent fills the goals you name."
+            "value": "What you spend below your usual month fills the goals you name."
           }
         }
       }

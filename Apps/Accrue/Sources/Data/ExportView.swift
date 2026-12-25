@@ -36,7 +36,7 @@ struct ExportView: View {
         Text("Where the archive goes", tableName: "Data").foregroundStyle(ShadowColor.textSecondary)
       }
     }
-    .navigationTitle(Text("Data Export", tableName: "Data"))
+    .navigationTitle(Text("Export Your Data", tableName: "Data"))
     .shadowScreen(.pushed)
     .task { await model.load() }
     .onAppear { model.appeared() }
@@ -79,7 +79,7 @@ struct ExportView: View {
     }
     if archive.missingImages > 0 {
       LabeledContent {
-        Text(archive.missingImages, format: .number)
+        Text(archive.missingImages, format: .number).foregroundStyle(ShadowColor.textSecondary)
       } label: {
         VStack(alignment: .leading, spacing: Spacing.space1) {
           Text("Receipt images not on this device", tableName: "Data")
@@ -96,6 +96,7 @@ struct ExportView: View {
       Text("Save the Archive…", tableName: "Data")
     }
     .buttonStyle(.shadowFilled)
+    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
     .accessibilityIdentifier(DataAccessibilityID.exportSave)
     if let file = model.file {
       ShareLink(item: file, preview: SharePreview(Text(verbatim: archive.fileName))) {
@@ -107,7 +108,7 @@ struct ExportView: View {
     Button(role: .destructive) {
       model.clear()
     } label: {
-      Text("Clear", tableName: "Data")
+      Text("Clear", tableName: "Data").dangerLabel()
     }
     .accessibilityIdentifier(DataAccessibilityID.exportClear)
   }
@@ -119,6 +120,7 @@ struct ExportView: View {
       title
     }
     .buttonStyle(.shadowFilled)
+    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
     .accessibilityIdentifier(id)
   }
 }

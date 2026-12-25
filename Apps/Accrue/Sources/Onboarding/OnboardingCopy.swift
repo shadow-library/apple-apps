@@ -21,7 +21,7 @@ enum OnboardingCopy {
 
   static func problem(_ problem: OnboardingProblem, in draft: OnboardingDraft) -> String {
     switch problem {
-    case .budgetAmount(let refusal): MoneyLabels.amountIssue(refusal, currency: draft.currency, format: draft.format)
+    case .budgetAmount(let refusal): MoneyLabels.amountIssue(refusal, typed: draft.budgetText, currency: draft.currency, format: draft.format)
     case .budgetZero: String(localized: "Enter a limit above zero, or leave it empty for no limit yet.", table: "Onboarding")
     }
   }

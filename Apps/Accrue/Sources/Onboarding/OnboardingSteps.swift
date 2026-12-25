@@ -46,7 +46,7 @@ struct OnboardingBudgetStep: View {
         HStack(spacing: Spacing.space2) {
           TextField(
             text: Binding(get: { model.draft.budgetText }, set: { model.setBudgetText($0) }),
-            prompt: Text(verbatim: MoneyText.example(currency, format: model.draft.format))
+            prompt: Text(verbatim: MoneyText.limitExample(model.draft.format)).shadowPrompt()
           ) {
             Text("Monthly limit", tableName: "Onboarding")
           }
@@ -73,11 +73,9 @@ struct OnboardingReadyStep: View {
   var body: some View {
     let draft = model.draft
     VStack(alignment: .leading, spacing: Spacing.space4) {
-      VStack(alignment: .leading, spacing: Spacing.space3) {
-        row(
-          Text("Currency", tableName: "Onboarding"),
-          Text(verbatim: SettingsCurrencies.label(draft.currency)), id: OnboardingAccessibilityID.readyCurrency)
-        row(Text("Monthly budget", tableName: "Onboarding"), budget, id: OnboardingAccessibilityID.readyBudget)
+      ViewThatFits(in: .horizontal) {
+        summary(draft, isStacked: false)
+        summary(draft, isStacked: true)
       }
       Text("Subscriptions, trips, savings goals and receipts are all there whenever you first reach for them.", tableName: "Onboarding")
         .shadowFont(.footnote)
@@ -110,16 +108,23 @@ struct OnboardingReadyStep: View {
     return Text("\(MoneyText.formatted(limit, model.draft.currency, locale: locale)) a month", tableName: "Onboarding")
   }
 
-  private func row(_ term: Text, _ value: Text, id: String) -> some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
-        term.shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary).frame(width: termWidth, alignment: .leading)
-        value.shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary).frame(maxWidth: .infinity, alignment: .leading)
-      }
-      VStack(alignment: .leading, spacing: Spacing.space1) {
-        term.shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
-        value.shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
-      }
+  /// Every row in one layout, so the values share a column or all stand under their terms.
+  private func summary(_ draft: OnboardingDraft, isStacked: Bool) -> some View {
+    VStack(alignment: .leading, spacing: Spacing.space3) {
+      row(
+        Text("Currency", tableName: "Onboarding"), Text(verbatim: SettingsCurrencies.label(draft.currency)), isStacked: isStacked,
+        id: OnboardingAccessibilityID.readyCurrency)
+      row(Text("Monthly budget", tableName: "Onboarding"), budget, isStacked: isStacked, id: OnboardingAccessibilityID.readyBudget)
+    }
+  }
+
+  private func row(_ term: Text, _ value: Text, isStacked: Bool, id: String) -> some View {
+    let layout =
+      isStacked
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.space3))
+    return layout {
+      term.shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary).frame(width: isStacked ? nil : termWidth, alignment: .leading)
+      value.shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
     }
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier(id)
@@ -224,7 +229,7 @@ struct OnboardingSyncButton: View {
       }
     #else
       NavigationLink {
-        SyncSettingsView(sync: sync).navigationTitle(Text("Sync", tableName: "Onboarding"))
+        SyncSettingsView(sync: sync, opensChoices: true).navigationTitle(Text("Sync", tableName: "Onboarding"))
       } label: {
         title.frame(maxWidth: .infinity)
       }

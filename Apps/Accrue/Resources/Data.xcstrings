@@ -133,17 +133,6 @@
         }
       }
     },
-    "Data Export": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Data Export"
-          }
-        }
-      }
-    },
     "Delete all your data now?": {
       "extractionState": "manual",
       "localizations": {
@@ -569,17 +558,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restore"
-          }
-        }
-      }
-    },
-    "Restore from an Export": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore from an Export"
           }
         }
       }

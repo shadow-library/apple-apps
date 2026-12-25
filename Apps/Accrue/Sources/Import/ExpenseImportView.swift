@@ -137,7 +137,7 @@ private struct ImportReviewSections: View {
       }
       ForEach(review.totals) { total in
         LabeledContent {
-          Text(verbatim: MoneyText.formatted(total.totalMinor, total.currency, locale: locale)).monospacedDigit()
+          Text(verbatim: MoneyText.formatted(total.totalMinor, total.currency, locale: locale)).monospacedDigit().foregroundStyle(ShadowColor.textSecondary)
         } label: {
           Text("\(total.count) expenses", tableName: "Import")
         }
@@ -146,7 +146,7 @@ private struct ImportReviewSections: View {
       }
       if let days = review.days {
         LabeledContent {
-          Text(verbatim: ImportCopy.days(days, locale: locale))
+          Text(verbatim: ImportCopy.days(days, locale: locale)).foregroundStyle(ShadowColor.textSecondary)
         } label: {
           Text("Dates", tableName: "Import")
         }
@@ -303,11 +303,11 @@ private struct ImportDoneSection: View {
       Button(role: .destructive) {
         isConfirmingUndo = true
       } label: {
-        Text("Undo Import", tableName: "Import")
+        Text("Undo Import", tableName: "Import").dangerLabel()
       }
       .disabled(model.isWriting)
       .accessibilityIdentifier(ImportAccessibilityID.doneUndo)
-      .confirmationDialog(Text("Undo this import?", tableName: "Import"), isPresented: $isConfirmingUndo, titleVisibility: .visible) {
+      .shadowConfirmationDialog(Text("Undo this import?", tableName: "Import"), isPresented: $isConfirmingUndo, titleVisibility: .visible) {
         Button(role: .destructive) {
           Task { await model.undo(result) }
         } label: {
