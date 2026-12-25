@@ -68,6 +68,26 @@ struct NewerBlockTests {
       try await future.field("attributes", of: callout.id.ref) == ["icon": PageIcon.emoji("🌱").stored, "align": "middle", "condition": ["key": "place", "is": "near"], "orbit": 7])
   }
 
+  @Test func shouldTakeAwayWhatTheOwnerRemoves() async throws {
+    let callout = Block(.callout, "Remember")
+    let bench = try await EditorBench([callout])
+    let future = Future(bench.workspace)
+    try await future.write(["attributes": Self.attributes], to: callout.id.ref)
+    try await bench.open()
+    let shown = try #require(bench.model.editor.tree[callout.id]?.attributes)
+    var (icon, condition) = (shown.iconDraft, shown.conditionDraft)
+    icon.value = nil
+    condition.value = nil
+    bench.model.perform { [icon, condition] editor in
+      editor.updateAttributes(of: [callout.id]) { attributes in
+        attributes.take(icon)
+        attributes.take(condition)
+      }
+    }
+    await bench.model.flush()
+    #expect(try await future.field("attributes", of: callout.id.ref) == ["color": "ultraviolet", "align": "middle", "orbit": 7])
+  }
+
   @Test func shouldKeepABlockOfAnUnknownType() async throws {
     let (first, strange) = (Block(.paragraph, "One"), Block(.paragraph, "Words"))
     let bench = try await EditorBench([first, strange])
