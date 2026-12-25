@@ -54,6 +54,7 @@ nonisolated final class FolioPageFlows: XCTestCase {
       steps: [
         Step("Choose Quick Note", expected: "An empty page opens.") { context in
           try context.waitForLaunch()
+          try context.open(.home)
           try context.openMenu(of: LibraryAccessibilityID.sidebarNew)
           try context.chooseItem(LibraryAccessibilityID.newMenuQuickNote)
           try context.type("Call the plumber", into: PageAccessibilityID.title)

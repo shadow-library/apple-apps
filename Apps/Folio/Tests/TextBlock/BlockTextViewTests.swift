@@ -112,6 +112,27 @@ struct BlockTextViewTests {
     #expect(asked.height(at: 150) == shown.height(at: 150))
   }
 
+  @Test("should be as high where an empty heading is shown as it was measured elsewhere")
+  func shouldMeasureAnEmptyHeadingAsItIsShown() {
+    let (asked, _) = view(.empty, role: .heading(1), width: 0)
+    let (shown, _) = view(.empty, role: .heading(1), width: 150)
+    #expect(asked.height(at: 150) == shown.height(at: 150))
+  }
+
+  @Test("should be as high where the empty last line of a heading is shown as it was measured elsewhere")
+  func shouldMeasureAnEmptyLastLineOfAHeadingAsItIsShown() {
+    let (asked, _) = view(emptyLineBelow, role: .heading(1), width: 400)
+    let (shown, _) = view(emptyLineBelow, role: .heading(1), width: 150)
+    #expect(asked.height(at: 150) == shown.height(at: 150))
+  }
+
+  @Test("should not grow by its first letter")
+  func shouldNotGrowByItsFirstLetter() {
+    let (empty, _) = view(.empty, width: 0)
+    let (one, _) = view("O", width: 200)
+    #expect(empty.height(at: 200) == one.height(at: 200))
+  }
+
   @Test("should be as high where a mention is shown as it was measured elsewhere")
   func shouldMeasureAMentionAsItIsShown() {
     let (asked, _) = view(words, width: 400)
@@ -162,6 +183,16 @@ struct BlockTextViewTests {
 
   #if !canImport(UIKit)
     // Nothing promises that UIKit's rectangles are up to date before a layout pass.
+
+    /// Higher than any window, with lines that wrap: only their real heights say where the last one is.
+    @Test("should know where the caret at the end of a long text is before anything was typed")
+    func shouldKnowTheEndOfALongTextInItsPlace() {
+      let code = (0..<300).map { "line \($0) " + String(repeating: "word ", count: $0 % 7 * 9) }.joined(separator: "\n")
+      let (placed, _) = view(RichText(code), width: 0)
+      let height = placed.height(at: 300)
+      placed.frame.size.width = 300
+      #expect(abs(placed.caretRect(at: placed.content.length).maxY - height) <= 8)
+    }
 
     @Test("should keep the lines on the screen when it is asked about another width")
     func shouldKeepItsLinesWhenAskedAboutAnotherWidth() {

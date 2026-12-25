@@ -210,6 +210,17 @@ struct TextPartsTests {
     #expect(PopupPlacement.top(ofKeyboard: .zero, with: CGRect(x: 0, y: 482, width: 390, height: 68), in: window) == 482)
   }
 
+  @Test("should have the whole window beside a keyboard that floats with its format bar")
+  func shouldIgnoreABarThatFloats() {
+    let (keyboard, bar) = (CGRect(x: 0, y: 824, width: 390, height: 20), CGRect(x: 0, y: 380, width: 390, height: 68))
+    #expect(PopupPlacement.top(ofKeyboard: keyboard, with: bar, in: window) == 824)
+  }
+
+  @Test("should have the whole window before the format bar has a place")
+  func shouldIgnoreABarWithoutAPlace() {
+    #expect(PopupPlacement.top(ofKeyboard: .zero, with: CGRect(x: 0, y: 0, width: 390, height: 68), in: window) == 844)
+  }
+
   @Test("should end where the keyboard begins when its frame holds the format bar")
   func shouldEndAboveAKeyboardWithItsBar() {
     let (keyboard, bar) = (CGRect(x: 0, y: 480, width: 390, height: 364), CGRect(x: 0, y: 482, width: 390, height: 68))
