@@ -84,4 +84,28 @@ struct ConflictsTests {
     try await bench.until { runner.status.lastRun != nil }
     #expect(asked.withLock { $0 } == 1 && runner.status.failures.isEmpty)
   }
+
+  @Test func shouldSettleWhatASyncLeftBeforeTheAppIsStoppedAgain() async throws {
+    let bench = try await HistoryBench()
+    // The block says that already, which the lists of conflicts leave out and only the record shows.
+    try await bench.addConflict("One", keptAt: 1)
+    let page = bench.page
+    let left = { try await bench.workspace.read { reads in try reads.conflicts(on: page).count } }
+    let runner = UpkeepRunner(workspace: bench.workspace) {
+      try? await Task.sleep(for: .milliseconds(200))
+      return nil
+    }
+    await runner.settle()
+    #expect(try await left() == 1, "a workspace that is closed is left alone")
+
+    runner.start()
+    defer { runner.stop() }
+    await runner.settle()
+    #expect(try await left() == 0)
+
+    runner.beginSteps()
+    try await bench.until { runner.status.isRunning }
+    await runner.settle()
+    #expect(!runner.status.isRunning && runner.status.lastRun != nil)
+  }
 }

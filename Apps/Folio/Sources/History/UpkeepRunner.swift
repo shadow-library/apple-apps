@@ -77,6 +77,14 @@ final class UpkeepRunner {
     }
   }
 
+  /// For a sync in the background, before the app is stopped again: what it lost is kept now, and steps that go on meanwhile come to their end. A text that could
+  /// not be kept stays noted for the next time.
+  func settle() async {
+    guard keeper != nil else { return }
+    _ = try? await ConflictKeeper(workspace).keep()
+    await running?.value
+  }
+
   private func finish(_ report: UpkeepReport?) {
     running = nil
     status = Self.status(status, after: report, at: Date())
