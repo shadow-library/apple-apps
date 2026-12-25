@@ -257,8 +257,18 @@ final class PageEditorModel {
     trigger = editor.trigger
   }
 
-  func undo() { perform { $0.undo() } }
-  func redo() { perform { $0.redo() } }
+  /// False when other devices left nothing of the last steps to take back, which are then forgotten.
+  @discardableResult
+  func undo() -> Bool { take { $0.undo() } }
+
+  @discardableResult
+  func redo() -> Bool { take { $0.redo() } }
+
+  private func take(_ step: (inout EditorState) -> EditorSelection?) -> Bool {
+    if perform(step) { return true }
+    publishSelection()
+    return false
+  }
 
   /// A text view that is composing characters keeps what other devices write out of its page until it is done.
   func setComposing(_ composing: Bool) {
