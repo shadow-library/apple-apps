@@ -132,6 +132,7 @@ extension Importer {
           let places = index == 0 ? try Self.places(for: heads, in: container, &transaction) : known
           for (head, place) in places { content.pages[head]?.page.place = place }
           if !isLast { for head in heads { content.pages[head]?.page.trashedAt = moment.millis } }
+          try content.checkParents(in: IndexReads(transaction))
           try content.write(at: moment, &transaction)
           if index == 0, isHidden { try UnfinishedImports.note(heads, in: transaction.database) }
           guard isLast else { return places }

@@ -202,6 +202,7 @@ struct ContentCopier {
         if !isLast { for head in heads { bundle.pages[head]?.page.trashedAt = moment.millis } }
         let copy = bundle
         try await target.write { moment, transaction in
+          try copy.checkParents(in: IndexReads(transaction))
           try BundleWriter.write(copy, at: moment, in: &transaction)
           if index == 0 { try UnfinishedCopies.note(notes, in: transaction.database) }
           guard isLast else { return }
