@@ -13,13 +13,13 @@ final class TestDesk: Sendable {
   let directory: URL
   private let clock: SharedTime
 
-  init(seed: UInt64 = 1, start: Date = TestDesk.start) throws {
+  init(seed: UInt64 = 1, start: Date = TestDesk.start, beforeWrite: @escaping @Sendable () -> Void = {}) throws {
     let time = SharedTime(start)
     directory = FileManager.default.temporaryDirectory.appending(path: "folio-\(UUID().uuidString)", directoryHint: .isDirectory)
     guard let vault = FolioVault(directory: directory) else { throw CocoaError(.fileNoSuchFile) }
     let ids = SharedIDs(seed: seed)
     workspace = FolioWorkspace(
-      try FolioStore.open(vault, wallClock: { time.now }), clock: { time.now }, zone: { .gmt }, makeID: { ids.next() })
+      try FolioStore.open(vault, wallClock: { time.now }), clock: { beforeWrite(); return time.now }, zone: { .gmt }, makeID: { ids.next() })
     clock = time
   }
 
