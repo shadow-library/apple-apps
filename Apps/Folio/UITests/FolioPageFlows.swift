@@ -74,7 +74,7 @@ nonisolated final class FolioPageFlows: XCTestCase {
         },
         Step("Add it to the favorites", expected: "The star puts it into the list of favorites.") { context in
           try context.tap(PageAccessibilityID.favorite)
-          if context.isPhone { try context.open(.home) }
+          try context.showWorkspace()
           try context.reveal(FolioRow.favorite(budget))
         },
         Step("Open the tag", expected: "The page is among the tag's pages.") { context in

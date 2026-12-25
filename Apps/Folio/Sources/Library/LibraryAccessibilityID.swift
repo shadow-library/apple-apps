@@ -102,6 +102,8 @@ nonisolated enum LibraryAccessibilityID {
   static let manageTagsDone = "folio.library.tags.done"
 
   static let trashRetry = "folio.library.trash.retry"
+  /// The trash has no pages.
+  static let trashNothing = "folio.library.trash.nothing"
   static let trashEmpty = "folio.library.trash.empty"
   static let trashEmptyConfirm = "folio.library.trash.empty-confirm"
   static let trashEmptyCancel = "folio.library.trash.empty-cancel"
@@ -133,7 +135,8 @@ nonisolated enum LibraryAccessibilityID {
     iconPalette,
     iconPhotos, iconFiles, iconRemove, iconDone, chipOpen, chipColors, chipRemove, tagsAdd, tagsField, tagsDone, tagRetry, tagActions, tagGoHome, tagSortMenu,
     taggedPageRemove, tagMenuRename, tagMenuColors, tagMenuMerge, tagMenuDelete, renameTagName, renameTagConfirm, renameTagCancel, mergeTagConfirm, mergeTagCancel,
-    deleteTagConfirm, deleteTagCancel, mergeSheetCancel, mergeSheetConfirm, manageTagsField, manageTagsAdd, manageTagsDone, trashRetry, trashEmpty, trashEmptyConfirm,
-    trashEmptyCancel, trashDeleteConfirm, trashDeleteCancel, trashMenuOpen, trashMenuRestore, trashMenuDelete, trashSwipeRestore, trashSwipeDelete, toastOpen, toastUndo, failureOK,
+    deleteTagConfirm, deleteTagCancel, mergeSheetCancel, mergeSheetConfirm, manageTagsField, manageTagsAdd, manageTagsDone, trashRetry, trashNothing, trashEmpty,
+    trashEmptyConfirm, trashEmptyCancel, trashDeleteConfirm, trashDeleteCancel, trashMenuOpen, trashMenuRestore, trashMenuDelete, trashSwipeRestore, trashSwipeDelete, toastOpen,
+    toastUndo, failureOK,
   ]
 }

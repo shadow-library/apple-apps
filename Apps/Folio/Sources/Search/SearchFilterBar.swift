@@ -250,7 +250,7 @@ struct TagFilterList: View {
         } label: {
           Text("Try Again", tableName: "Search")
         }
-        .accessibilityIdentifier(SearchAccessibilityID.tryAgain)
+        .accessibilityIdentifier(SearchAccessibilityID.tagTryAgain)
       }
     case .loaded(let list):
       let found = list.matching(text)

@@ -81,8 +81,8 @@ nonisolated final class FolioTemplateFlows: XCTestCase {
           try context.open(.templates)
           try context.press(FolioRow.template(template))
           try context.waitFor(TemplatesAccessibilityID.editorUse)
-          // Where there is width the setup is beside the content; a phone switches to it.
-          if context.isPhone { try context.chooseSegment(1, of: TemplatesAccessibilityID.editorMode) }
+          // Where there is width the setup is beside the content, with a button that puts it away; elsewhere the flow switches to it.
+          if !context.element(TemplatesAccessibilityID.editorPanel).waitForExistence(timeout: 2) { try context.chooseSegment(1, of: TemplatesAccessibilityID.editorMode) }
           try context.reveal(TemplatesAccessibilityID.repeatPaused)
         },
         Step("Let it go on", expected: "The next Mondays are listed, the first a week from today.") { context in

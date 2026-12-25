@@ -12,6 +12,26 @@ nonisolated final class FolioPadFlows: XCTestCase {
     try Self.sidebar(.landscape).run(in: self)
   }
 
+  @MainActor
+  func testShouldMovePagesInAndOutInPortrait() throws {
+    try Self.transfer(.portrait).run(in: self)
+  }
+
+  @MainActor
+  func testShouldMovePagesInAndOutInLandscape() throws {
+    try Self.transfer(.landscape).run(in: self)
+  }
+
+  @MainActor
+  func testShouldBackUpRestoreAndEmptyTheTrashInPortrait() throws {
+    try Self.upkeep(.portrait).run(in: self)
+  }
+
+  @MainActor
+  func testShouldBackUpRestoreAndEmptyTheTrashInLandscape() throws {
+    try Self.upkeep(.landscape).run(in: self)
+  }
+
   /// The split view's own toggle carries no identifier.
   private static let systemSidebarToggle: [CoverageExemption] = [.label("Hide Sidebar"), .label("Show Sidebar")]
 
@@ -36,14 +56,62 @@ nonisolated final class FolioPadFlows: XCTestCase {
         },
       ])
   }
-}
 
-extension FlowContext {
-  fileprivate func requireInsideWindow(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) throws {
-    let frame = try waitFor(identifier, file: file, line: line).frame
-    let window = app.windows.firstMatch.frame
-    guard frame.minX >= window.minX, frame.maxX <= window.maxX else {
-      throw FlowExpectationFailure("“\(identifier)” runs past the window's sides", file: file, line: line)
-    }
+  @MainActor
+  private static func transfer(_ orientation: UITestOrientation) -> Flow {
+    Flow(
+      id: "folio.pad.transfer-\(orientation.rawValue)", title: "Pages come in and go out beside the iPad's sidebar (\(orientation.rawValue))", app: FolioFlows.app,
+      tags: ["pad", "transfer"], launch: FolioFlows.workspace, devices: [.pad], orientation: orientation, coverageExemptions: .folio + systemSidebarToggle,
+      steps: [
+        Step("Import a folder from the start page", expected: "The review fits its sheet, and says where the pages go and how they are read.") { context in
+          try context.waitForLaunch()
+          try context.openImport()
+          try context.press(ImportAccessibilityID.chooseFolder)
+          try context.waitFor(ImportAccessibilityID.reviewSummary)
+        } assertions: { context in
+          for control in [ImportAccessibilityID.reviewSummary, ImportAccessibilityID.place, ImportAccessibilityID.reviewImport, ImportAccessibilityID.reviewCancel] {
+            try context.requireInsideWindow(control)
+          }
+        },
+        Step("Import and open it", expected: "The folder opens in the detail, and the sidebar lists it.") { context in
+          try context.pressEnabled(ImportAccessibilityID.reviewImport)
+          try context.waitFor(ImportAccessibilityID.doneSummary)
+          try context.tap(ImportAccessibilityID.doneOpen)
+          try context.requireValue(PageAccessibilityID.title, "Travel Notes", because: "the folder keeps its name")
+        } assertions: { context in
+          try context.requireInsideWindow(PageAccessibilityID.title)
+          try context.showSidebar()
+          let row = context.row(withPrefix: FolioRow.outline(""), naming: "Travel Notes")
+          XCTAssertTrue(row.waitForExistence(timeout: FlowContext.defaultTimeout), "the folder is in the sidebar")
+        },
+        Step("Export a database as a table", expected: "The format is chosen from a menu, and the file fits the sheet.") { context in
+          try context.openTasks()
+          try context.choosePageOption(LibraryAccessibilityID.menuExport)
+          try context.chooseFormat("csv", among: FolioExports.Subject.database.kinds)
+          try context.makeFile("csv", named: "Tasks.csv")
+        } assertions: { context in
+          try context.requireFinishedFile(canBeShown: true)
+          for control in [TransferAccessibilityID.exportSave, TransferAccessibilityID.exportShare, TransferAccessibilityID.exportPreview, TransferAccessibilityID.exportDone] {
+            try context.requireInsideWindow(control)
+          }
+        },
+        Step("Save it, then cancel", expected: "The system asks where, and after a Cancel the file still waits.") { context in
+          try context.tap(TransferAccessibilityID.exportSave)
+          try context.cancelSavePanel()
+        } assertions: { context in
+          try context.requirePresent(TransferAccessibilityID.exportReady("csv"), because: "the file is kept until the sheet closes")
+        },
+        FolioExports.close { context in
+          try context.requireInsideWindow(FolioRow.cell("order-plants"))
+        },
+      ])
+  }
+
+  @MainActor
+  private static func upkeep(_ orientation: UITestOrientation) -> Flow {
+    Flow(
+      id: "folio.pad.upkeep-\(orientation.rawValue)", title: "Backups, a restore and the trash beside the iPad's sidebar (\(orientation.rawValue))", app: FolioFlows.app,
+      tags: ["pad", "transfer"], launch: FolioFlows.workspace, devices: [.pad], orientation: orientation, coverageExemptions: .folio + systemSidebarToggle,
+      steps: FolioBackups.restoringACopy + FolioTrash.emptying)
   }
 }

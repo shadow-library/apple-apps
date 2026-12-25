@@ -207,7 +207,7 @@ private struct RestoreForm: View {
         Image(systemName: placement == .exactly ? "arrow.counterclockwise" : "folder.badge.plus").foregroundStyle(.tint)
       }
       .accessibilityElement(children: .combine)
-      .accessibilityIdentifier(TransferAccessibilityID.restoreDestination)
+      .accessibilityIdentifier(TransferAccessibilityID.restoreDestination(placement.key))
     }
   }
 
@@ -298,7 +298,7 @@ private struct RestoredView: View {
           Image(systemName: "checkmark.circle.fill").foregroundStyle(ShadowColor.successText)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(TransferAccessibilityID.restoreOutcome)
+        .accessibilityIdentifier(TransferAccessibilityID.restoreOutcome(outcome.key))
         if case .copied(let content) = outcome { CountRow(content.pages, Text("Pages", tableName: "Transfer")) }
       }
       if !missing.isEmpty {

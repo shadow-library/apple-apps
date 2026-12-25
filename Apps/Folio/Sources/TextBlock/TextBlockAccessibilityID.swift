@@ -34,15 +34,12 @@ nonisolated enum TextBlockAccessibilityID {
   static let openLinkCancel = "folio.text.open-link.cancel"
 
   /// A line of the menu at the caret: the id of a block command, `date.today`, `create`, or `page.` and the page's own id.
-  static func menuRow(_ key: String) -> String { "folio.text.menu.item.row.\(rowKey(key))" }
-  static func linkEditorPage(_ key: String) -> String { "folio.text.link-editor.page.row.\(rowKey(key))" }
+  static func menuRow(_ key: String) -> String { "folio.text.menu.item.row.\(RowKey.name(key))" }
+  static func linkEditorPage(_ key: String) -> String { "folio.text.link-editor.page.row.\(RowKey.name(key))" }
 
   static let fixed: [String] =
     [
       linkEditorAddress, linkEditorTitle, linkEditorProblem, linkEditorOpen, linkEditorCopy, linkEditorRemove, linkEditorCancel, linkEditorDone, dateEditorCancel, dateEditorDone,
       openLinkConfirm, openLinkCancel,
     ] + Bar.allCases.flatMap { bar in bar.elements.map(bar.id) }
-
-  /// The keys are words of this app and never the owner's.
-  private static func rowKey(_ key: String) -> String { key.lowercased().replacing("_", with: "-").replacing(".", with: "-") }
 }

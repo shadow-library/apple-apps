@@ -31,11 +31,21 @@ nonisolated enum SyncStanding: Equatable, Sendable {
 @MainActor
 @Observable
 final class RestoreModel {
-  enum Placement: Equatable {
+  enum Placement: CaseIterable {
     case exactly
     case copy
     /// The workspace is empty, but only as far as this device knows.
     case copyWhileSyncLooks, copyWhileSyncIsStuck
+
+    /// `TransferAccessibilityID.restorePlacementKeys`.
+    nonisolated var key: String {
+      switch self {
+      case .exactly: "exactly"
+      case .copy: "copy"
+      case .copyWhileSyncLooks: "copy-while-sync-looks"
+      case .copyWhileSyncIsStuck: "copy-while-sync-is-stuck"
+      }
+    }
   }
 
   struct Failure: Equatable {
@@ -51,6 +61,14 @@ final class RestoreModel {
   enum Outcome: Equatable {
     case exactly(RestoredBackup)
     case copied(CopiedContent)
+
+    /// `TransferAccessibilityID.restoreOutcomeKeys`.
+    nonisolated var key: String {
+      switch self {
+      case .exactly: "exactly"
+      case .copied: "copied"
+      }
+    }
   }
 
   enum Phase: Equatable {
