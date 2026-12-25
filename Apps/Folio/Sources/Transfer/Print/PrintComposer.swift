@@ -16,12 +16,20 @@ nonisolated struct PrintWords: Hashable, Sendable {
 nonisolated struct PrintComposer {
   /// The room something has across the sheet.
   struct Room: Hashable {
+    /// What is nested in much else still has room for a word or two.
+    private static let least: CGFloat = 24
+
     var x: CGFloat
     var width: CGFloat
 
     func inset(_ distance: CGFloat, atRight: Bool) -> Room {
-      let distance = min(distance, max(width - 24, 0))
+      let distance = min(distance, max(width - Self.least, 0))
       return Room(x: atRight ? x : x + distance, width: width - distance)
+    }
+
+    func padded(_ padding: CGFloat) -> Room {
+      let padding = min(padding, max((width - Self.least) / 2, 0))
+      return Room(x: x + padding, width: width - padding * 2)
     }
 
     /// A band at one end of the room.
@@ -179,7 +187,7 @@ nonisolated struct PrintComposer {
 
   private func callout(_ words: PrintText, _ icon: PageIcon?, _ color: FolioColor?, _ inside: [PrintBlock], in room: Room, _ type: PrintType, isRight: Bool) -> any PrintPiece {
     let padding = type.size * 0.85
-    let inner = Room(x: room.x + padding, width: room.width - padding * 2)
+    let inner = room.padded(padding)
     let side = type.size * 1.35
     let held = holder(words, inside, type.body, in: inner.inset(side + type.size * 0.65, atRight: isRight), type, isRight: isRight)
     let mark = self.icon(icon ?? .symbol("lightbulb", nil), side: side, in: inner, atRight: isRight, y: 0)
@@ -189,7 +197,7 @@ nonisolated struct PrintComposer {
 
   private func code(_ code: String, _ language: String?, _ caption: PrintText, in room: Room, _ type: PrintType) -> any PrintPiece {
     let padding = type.size * 0.8
-    let inner = Room(x: room.x + padding, width: room.width - padding * 2)
+    let inner = room.padded(padding)
     var stack = StackPiece()
     if let language, !language.isEmpty { stack.add(text(language, type.caption, in: inner, isRight: false), holds: true) }
     let look = type.code
@@ -229,7 +237,7 @@ nonisolated struct PrintComposer {
 
   private func bookmark(_ url: String, _ title: String, _ summary: String, _ caption: PrintText, in room: Room, _ type: PrintType) -> any PrintPiece {
     let padding = type.size * 0.8
-    let inner = Room(x: room.x + padding, width: room.width - padding * 2)
+    let inner = room.padded(padding)
     let link = PrintLink.address(url)
     var stack = StackPiece()
     if !title.isEmpty {
@@ -247,7 +255,7 @@ nonisolated struct PrintComposer {
   private func card(symbol: String, name: String, detail: String?, link: PrintLink?, in room: Room, _ type: PrintType) -> any PrintPiece {
     let padding = type.size * 0.7
     let isRight = isRightToLeft(name)
-    let inner = Room(x: room.x + padding, width: room.width - padding * 2)
+    let inner = room.padded(padding)
     var stack = StackPiece()
     var run = type.body.run(name)
     run.link = link

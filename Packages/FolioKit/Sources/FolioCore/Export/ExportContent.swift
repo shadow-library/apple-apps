@@ -346,10 +346,11 @@ struct ShownBlocks: Sendable {
 
   init(_ branches: [BlockBranch], _ synced: SyncedContent?) {
     self.synced = synced
-    self.branches = expand(branches, inside: [])
+    self.branches = expand(branches, 0, inside: [])
   }
 
-  private mutating func expand(_ branches: [BlockBranch], inside path: [TemplateID]) -> [BlockBranch] {
+  /// What a synced block shows goes no deeper than anything else does.
+  private mutating func expand(_ branches: [BlockBranch], _ depth: Int, inside path: [TemplateID]) -> [BlockBranch] {
     var result = [BlockBranch]()
     result.reserveCapacity(branches.count)
     for branch in branches {
@@ -358,22 +359,22 @@ struct ShownBlocks: Sendable {
       case .synced:
         if path.count < Self.deepest, let template = block.attributes.template, case .shown(let source) = synced?.state(of: template, inside: path) {
           copies += 1
-          result += expand(source.blocks.branches, inside: path + [template])
+          result += expand(source.blocks.branches(atMost: FlatBranches.deepest - depth), depth, inside: path + [template])
         } else if branch.children.isEmpty {
           empty += 1
         }
-        result += expand(branch.children, inside: path)
+        result += expand(branch.children, depth, inside: path)
       case .table:
         let rows = branch.children.filter { $0.block.type == .tableRow }
         result.append(Self.table(block, rows.map(\.block)))
-        result += expand(rows.flatMap(\.children) + branch.children.filter { $0.block.type != .tableRow }, inside: path)
+        result += expand(rows.flatMap(\.children) + branch.children.filter { $0.block.type != .tableRow }, depth, inside: path)
       case .tableRow:
         result.append(Self.table(Block(id: block.id, .table), [block]))
-        result += expand(branch.children, inside: path)
+        result += expand(branch.children, depth, inside: path)
       case let type? where !type.acceptsChildren && type != .columns:
         result.append(BlockBranch(block))
-        result += expand(branch.children, inside: path)
-      default: result.append(BlockBranch(block, branch.children.isEmpty ? [] : expand(branch.children, inside: path)))
+        result += expand(branch.children, depth, inside: path)
+      default: result.append(BlockBranch(block, branch.children.isEmpty ? [] : expand(branch.children, depth + 1, inside: path)))
       }
     }
     return result

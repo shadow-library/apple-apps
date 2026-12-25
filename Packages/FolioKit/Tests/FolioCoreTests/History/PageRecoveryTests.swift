@@ -74,6 +74,25 @@ struct PageRecoveryTests {
     #expect(try await away.texts(of: Self.recovered(page)) == ["never sent"])
   }
 
+  /// Pages can be in pages in any number, and are deleted all at once.
+  @Test func shouldRecoverAPageInsideManyOthers() async throws {
+    let (desk, away) = (try TestDesk(), try TestDesk(seed: 2))
+    var pages = [PageID]()
+    for level in 0..<120 {
+      pages.append(try await desk.addPage("\(level)", [BlockBranch(Block(.paragraph, RichText("line \(level)")))], in: pages.last.map { .page($0) } ?? .workspace))
+    }
+    try await Self.upload(desk, to: away)
+    let inner = try #require(pages.last)
+    let line = try #require(try await away.blocks(of: inner).roots.first)
+    try await away.edit(inner) { $0.update(line) { $0.text = "never sent" } }
+    try await desk.pages.trash([pages[0]])
+    try await desk.pages.emptyTrash()
+    try await Self.upload(desk, to: away)
+    try await Self.keep(away)
+    #expect(try await away.outline() == ["119"])
+    #expect(try await away.texts(of: Self.recovered(inner)) == ["never sent"])
+  }
+
   @Test func shouldTellWhichPagesCameBackUntilTheOwnerHasSeenThem() async throws {
     let (desk, away, _, page, inner, lines) = try await Self.trashed()
     func list(_ device: TestDesk) async throws -> [RecoveredPage] { try await device.workspace.read { try RecoveredPages.load(in: $0) } }

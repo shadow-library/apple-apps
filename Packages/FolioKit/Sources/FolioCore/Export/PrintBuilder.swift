@@ -135,6 +135,10 @@ struct PrintBuilder {
     var indent = 0
     var bullets = 0
     var numbers = 0
+
+    func inside(_ block: Block) -> Depth {
+      Depth(indent: indent + 1, bullets: bullets + (block.type == .bulleted ? 1 : 0), numbers: numbers + (block.type == .numbered ? 1 : 0))
+    }
   }
 
   private mutating func blocks(_ branches: [BlockBranch]) -> [PrintBlock] {
@@ -147,36 +151,58 @@ struct PrintBuilder {
     return blocks
   }
 
+  // What goes from a block to those in it does little else, since a build without optimization keeps room on the stack for all that a function names.
+
   private mutating func add(_ branches: [BlockBranch], _ depth: Depth, to blocks: inout [PrintBlock]) {
     var ordinal = 0
     for branch in branches {
-      let block = branch.block
-      ordinal = block.type == .numbered ? ordinal + 1 : 0
-      var inner = depth
-      inner.indent += 1
-      switch block.type.known {
-      case .conditional, .column, .synced:
-        add(branch.children, depth, to: &blocks)
-        continue
-      case .bulleted: inner.bullets += 1
-      case .numbered: inner.numbers += 1
-      case .databaseView:
-        guard let view = block.viewKey.flatMap({ content.views[$0] }) else { continue }
-        blocks.append(make(block, .pageLink(title: words.title(view.title), icon: nil, link: link(to: view.database)), depth, keepsWithNext: true))
-        blocks.append(make(nil, .table(table(view)), depth))
-        continue
-      default: break
-      }
-      guard Self.isDrawn(block, content) else {
-        add(branch.children, depth, to: &blocks)
-        continue
-      }
-      let id = next()
-      guard let (content, holdsChildren) = content(of: branch, depth, ordinal) else { continue }
-      let hasNested = !holdsChildren && !branch.children.isEmpty
-      blocks.append(make(block, content, depth, id: id, keepsWithNext: block.type.known?.isHeading ?? false || (block.type == .toggle && hasNested)))
-      if hasNested { add(branch.children, inner, to: &blocks) }
+      ordinal = branch.block.type == .numbered ? ordinal + 1 : 0
+      add(branch, ordinal, depth, to: &blocks)
     }
+  }
+
+  private mutating func add(_ branch: BlockBranch, _ ordinal: Int, _ depth: Depth, to blocks: inout [PrintBlock]) {
+    switch branch.block.type.known {
+    case .databaseView: return addView(branch.block, depth, to: &blocks)
+    case .conditional, .column, .synced: return add(branch.children, depth, to: &blocks)
+    case .quote, .callout, .columns: return addHolder(branch, depth, to: &blocks)
+    default: break
+    }
+    guard Self.isDrawn(branch.block, content) else { return add(branch.children, depth, to: &blocks) }
+    if addLine(branch, depth, ordinal, to: &blocks) { add(branch.children, depth.inside(branch.block), to: &blocks) }
+  }
+
+  private mutating func addView(_ block: Block, _ depth: Depth, to blocks: inout [PrintBlock]) {
+    guard let view = block.viewKey.flatMap({ content.views[$0] }) else { return }
+    blocks.append(make(block, .pageLink(title: words.title(view.title), icon: nil, link: link(to: view.database)), depth, keepsWithNext: true))
+    blocks.append(make(nil, .table(table(view)), depth))
+  }
+
+  /// Adds a block that what is nested in it follows; false when nothing does.
+  private mutating func addLine(_ branch: BlockBranch, _ depth: Depth, _ ordinal: Int, to blocks: inout [PrintBlock]) -> Bool {
+    let block = branch.block
+    let id = next()
+    guard let content = content(of: branch, depth, ordinal) else { return false }
+    let hasNested = block.type != .table && !branch.children.isEmpty
+    blocks.append(make(block, content, depth, id: id, keepsWithNext: block.type.known?.isHeading ?? false || (block.type == .toggle && hasNested)))
+    return hasNested
+  }
+
+  /// Adds a block that holds what is nested in it.
+  private mutating func addHolder(_ branch: BlockBranch, _ depth: Depth, to blocks: inout [PrintBlock]) {
+    let id = next()
+    if branch.block.type == .columns {
+      let columns = columns(branch)
+      blocks.append(make(branch.block, .columns(columns), depth, id: id))
+    } else {
+      let inner = self.blocks(branch.children)
+      blocks.append(make(branch.block, held(inner, by: branch.block), depth, id: id))
+    }
+  }
+
+  private func held(_ blocks: [PrintBlock], by block: Block) -> PrintBlock.Content {
+    if block.type == .quote { return .quote(text(block.text), blocks) }
+    return .callout(text(block.text), icon: block.attributes.icon, color: block.attributes.color, blocks)
   }
 
   private mutating func next() -> Int {
@@ -191,38 +217,33 @@ struct PrintBuilder {
   }
 
   /// Nil for a block that leaves nothing on the paper.
-  private mutating func content(of branch: BlockBranch, _ depth: Depth, _ ordinal: Int) -> (PrintBlock.Content, holdsChildren: Bool)? {
+  private func content(of branch: BlockBranch, _ depth: Depth, _ ordinal: Int) -> PrintBlock.Content? {
     let block = branch.block
     let attributes = block.attributes
     switch block.type.known {
-    case .heading1, .heading2, .heading3: return (.heading(text(block.text), level: block.type.known?.headingLevel ?? 1), false)
-    case .bulleted: return (.item(text(block.text), .bullet(level: depth.bullets)), false)
-    case .numbered: return (.item(text(block.text), .number(ListNumber.text(ordinal, depth: depth.numbers))), false)
-    case .todo: return (.item(text(block.text), .checkbox(isOn: block.isChecked)), false)
-    case .toggle: return (.item(text(block.text), .toggle), false)
-    case .quote: return (.quote(text(block.text), blocks(branch.children)), true)
-    case .callout: return (.callout(text(block.text), icon: attributes.icon, color: attributes.color, blocks(branch.children)), true)
-    case .code: return (.code(block.text.plain.withPlainBreaks, language: attributes.language, caption: text(attributes.caption)), false)
-    case .divider: return (.divider, false)
+    case .heading1, .heading2, .heading3: return .heading(text(block.text), level: block.type.known?.headingLevel ?? 1)
+    case .bulleted: return .item(text(block.text), .bullet(level: depth.bullets))
+    case .numbered: return .item(text(block.text), .number(ListNumber.text(ordinal, depth: depth.numbers)))
+    case .todo: return .item(text(block.text), .checkbox(isOn: block.isChecked))
+    case .toggle: return .item(text(block.text), .toggle)
+    case .code: return .code(block.text.plain.withPlainBreaks, language: attributes.language, caption: text(attributes.caption))
+    case .divider: return .divider
     case .image, .file:
-      guard let file = attributes.file else { return (.paragraph(text(attributes.caption)), false) }
-      guard block.type == .image, options.includesAttachments else { return (.file(file, caption: text(attributes.caption)), false) }
+      guard let file = attributes.file else { return .paragraph(text(attributes.caption)) }
+      guard block.type == .image, options.includesAttachments else { return .file(file, caption: text(attributes.caption)) }
       let width = attributes.widthPermille.map { min(max($0, 1), 1000) }
-      return (
-        .picture(file, width: width, alignment: attributes.alignment, caption: text(attributes.caption), link: attributes.url.flatMap(Self.link)), false
-      )
+      return .picture(file, width: width, alignment: attributes.alignment, caption: text(attributes.caption), link: attributes.url.flatMap(Self.link))
     case .bookmark:
-      guard let url = attributes.url, Self.link(url) != nil else { return (.paragraph(text(Self.words(of: attributes))), false) }
-      return (.bookmark(url: url, title: attributes.linkTitle ?? "", summary: attributes.linkSummary ?? "", caption: text(attributes.caption)), false)
+      guard let url = attributes.url, Self.link(url) != nil else { return .paragraph(text(Self.words(of: attributes))) }
+      return .bookmark(url: url, title: attributes.linkTitle ?? "", summary: attributes.linkSummary ?? "", caption: text(attributes.caption))
     case .pageLink:
       guard let page = attributes.page else { return nil }
       let title = content.pages[page]?.record.title ?? content.outside[page] ?? ""
-      return (.pageLink(title: words.title(title), icon: content.pages[page]?.record.icon, link: link(to: page)), false)
-    case .table: return (.table(table(branch)), true)
-    case .columns: return (.columns(columns(branch)), true)
-    case .contents: return (.contents(headings), false)
-    case .paragraph, nil: return (.paragraph(text(block.text)), false)
-    case .databaseView, .synced, .conditional, .column, .tableRow: return nil
+      return .pageLink(title: words.title(title), icon: content.pages[page]?.record.icon, link: link(to: page))
+    case .table: return .table(table(branch))
+    case .contents: return .contents(headings)
+    case .paragraph, nil: return .paragraph(text(block.text))
+    case .quote, .callout, .columns, .databaseView, .synced, .conditional, .column, .tableRow: return nil
     }
   }
 

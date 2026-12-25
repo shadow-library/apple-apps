@@ -197,47 +197,57 @@ struct LostPages {
 
   // Where a page was
 
-  private mutating func standing(of page: PageID) throws -> Standing {
-    if let known = standings[page.ref] { return known }
-    // Pages that are inside one another count as being at the top.
-    standings[page.ref] = Standing()
-    let purge = purges[page.ref]
-    guard let state = try purge?.before ?? transaction.state(of: page.ref), try purge != nil || isHere(page.ref) else {
-      // Gone before what is in it.
-      standings[page.ref]?.isInTrash = try !LostRecordTable.holds(page.ref, in: database)
-      return standings[page.ref] ?? Standing()
+  private mutating func standing(of page: PageID) throws -> Standing { try standing(of: page.ref) }
+  private mutating func standing(of template: TemplateID) throws -> Standing { try standing(of: template.ref) }
+
+  /// Where a page or a template was: first up to what is known already, then down again, since pages can be in pages in any number.
+  private mutating func standing(of ref: EntityRef) throws -> Standing {
+    var path = [(ref: EntityRef, holder: EntityRef?)]()
+    var next = Optional(ref)
+    while let ref = next, standings[ref] == nil {
+      // Pages that are inside one another count as being at the top.
+      standings[ref] = Standing()
+      next = try holder(of: ref)
+      path.append((ref, next))
     }
-    let record = PageRecord.reading(state, of: page.ref).entry?.record
-    let holder: (standing: Standing, isPurged: Bool)? =
-      switch record?.place.container {
-      case nil, .workspace: nil
-      case .page(let parent), .database(let parent): (try standing(of: parent), purges[parent.ref] != nil)
-      case .template(let template): (try standing(of: template), purges[template.ref] != nil)
-      }
-    var standing = holder?.standing ?? Standing()
-    if record?.trashedAt != nil { standing.isInTrash = true }
+    for (ref, holder) in path.reversed() { standings[ref] = try ref.kind == FolioKind.template.entityKind ? template(ref, in: holder) : page(ref, in: holder) }
+    return standings[ref] ?? Standing()
+  }
+
+  /// The page, database or template that a page is right inside of, and the database of a template.
+  private func holder(of ref: EntityRef) throws -> EntityRef? {
+    if ref.kind == FolioKind.template.entityKind { return try record(TemplateRecord.self, ref)?.database?.ref }
+    guard try purges[ref] != nil || isHere(ref) else { return nil }
+    return try record(PageRecord.self, ref)?.place.container.holder
+  }
+
+  private func page(_ ref: EntityRef, in holder: EntityRef?) throws -> Standing {
+    let purge = purges[ref]
+    guard let state = try purge?.before ?? transaction.state(of: ref), try purge != nil || isHere(ref) else {
+      // Gone before what is in it.
+      return Standing(isInTrash: try !LostRecordTable.holds(ref, in: database))
+    }
+    var standing = holder.flatMap { standings[$0] } ?? Standing()
+    if PageRecord.reading(state, of: ref).entry?.record.trashedAt != nil { standing.isInTrash = true }
     if let purge {
       let hasLeft = [PageField.trashed, .place].contains { field in clock(of: field.rawValue, in: state).map { purge.unseen.contains($0) && !$0.isStamped } ?? false }
       // The deleting device found the page in the trash, so without a sign of it having left since, it still is there.
-      if !hasLeft, holder.map({ !$0.isPurged && !purge.isWhole }) ?? true { standing.isInTrash = true }
+      if !hasLeft, holder.map({ purges[$0] == nil && !purge.isWhole }) ?? true { standing.isInTrash = true }
     }
     // The page can have been thrown away here before another device did so too.
     for scope in StateScope.allCases {
-      guard let state = scope == .vault ? state : try transaction.state(of: page.ref, scope: scope), case .record(let fields) = state else { continue }
+      guard let state = scope == .vault ? state : try transaction.state(of: ref, scope: scope), case .record(let fields) = state else { continue }
       guard let trashed = fields[field: PageField.trashed.rawValue], !trashed.value.isNull else { continue }
       standing.trashings.append(trashed.clock)
       if scope == .own { standing.isThrownAwayHere = true }
     }
-    standings[page.ref] = standing
     return standing
   }
 
-  private mutating func standing(of template: TemplateID) throws -> Standing {
-    if let known = standings[template.ref] { return known }
-    var standing = Standing()
-    let purge = purges[template.ref]
-    if let state = try purge?.before ?? transaction.state(of: template.ref), let entry = TemplateRecord.reading(state, of: template.ref).entry {
-      if let database = entry.record.database { standing = try self.standing(of: database) }
+  private func template(_ ref: EntityRef, in holder: EntityRef?) throws -> Standing {
+    let purge = purges[ref]
+    var standing = holder.flatMap { standings[$0] } ?? Standing()
+    if let state = try purge?.before ?? transaction.state(of: ref), let entry = TemplateRecord.reading(state, of: ref).entry {
       let removed = clock(of: CommonField.removed.rawValue, in: state)
       if entry.isRemoved {
         standing.isInTrash = true
@@ -249,9 +259,8 @@ struct LostPages {
         standing.isInTrash = standing.fate(changes(purge.unseen, to: .template).filter { $0 != removed || !entry.isRemoved }) != .live
       }
     } else {
-      standing.isInTrash = try !LostRecordTable.holds(template.ref, in: database)
+      standing.isInTrash = try !LostRecordTable.holds(ref, in: database)
     }
-    standings[template.ref] = standing
     return standing
   }
 

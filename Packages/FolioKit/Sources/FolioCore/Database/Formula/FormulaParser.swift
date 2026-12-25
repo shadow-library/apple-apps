@@ -124,7 +124,6 @@ struct FormulaParser {
     case comparison
     case sum
     case product
-    case operand
 
     init?(_ symbol: FormulaSymbol) {
       switch symbol {
@@ -136,30 +135,46 @@ struct FormulaParser {
       default: return nil
       }
     }
-
-    var next: Level { Level(rawValue: rawValue + 1) ?? .operand }
   }
 
   private var level: Level? { position < tokens.count ? tokens[position].symbol.flatMap(Level.init) : nil }
 
-  private mutating func binary(_ lowest: Level) throws(FormulaSyntaxError) -> FormulaNode {
-    let start = start
-    var left = try operand()
-    while let level, level.rawValue >= lowest.rawValue { left = try row(level, left, from: start) }
-    return left
+  /// Operators of one level that follow one another, still without their last operand.
+  private struct Row {
+    let level: Level
+    let start: Int
+    var operands: [FormulaNode]
+    var symbols: [FormulaSymbol]
   }
 
-  /// All operators of one level that follow one another.
-  private mutating func row(_ level: Level, _ first: FormulaNode, from start: Int) throws(FormulaSyntaxError) -> FormulaNode {
-    var operands = [first]
-    var symbols = [FormulaSymbol]()
-    while self.level == level {
-      if level == .comparison, !symbols.isEmpty { throw unexpected(.chainedComparison) }
-      if let symbol = tokens[position].symbol { symbols.append(symbol) }
-      position += 1
-      operands.append(try binary(level.next))
+  /// Rows wait on a list, not in calls, so that only what is in brackets takes from the stack.
+  private mutating func binary(_ lowest: Level) throws(FormulaSyntaxError) -> FormulaNode {
+    var rows = [Row]()
+    while true {
+      let start = start
+      if let whole = try close(&rows, with: try operand(), from: start, lowest) { return whole }
     }
-    return try joined(operands, by: symbols, of: level, from: start)
+  }
+
+  /// Ends the rows that the next operator binds less than, the tightest first, each being an operand of the one before it, and has that operator wait for its own
+  /// operand. Without another operator it returns the whole.
+  private mutating func close(_ rows: inout [Row], with operand: FormulaNode, from start: Int, _ lowest: Level) throws(FormulaSyntaxError) -> FormulaNode? {
+    let next = level.flatMap { $0.rawValue >= lowest.rawValue ? $0 : nil }
+    var (operand, start) = (operand, start)
+    while let row = rows.last, next.map({ $0.rawValue < row.level.rawValue }) ?? true {
+      rows.removeLast()
+      (operand, start) = (try joined(row.operands + [operand], by: row.symbols, of: row.level, from: row.start), row.start)
+    }
+    guard let next, let symbol = tokens[position].symbol else { return operand }
+    if rows.last?.level == next {
+      if next == .comparison { throw unexpected(.chainedComparison) }
+      rows[rows.count - 1].operands.append(operand)
+      rows[rows.count - 1].symbols.append(symbol)
+    } else {
+      rows.append(Row(level: next, start: start, operands: [operand], symbols: [symbol]))
+    }
+    position += 1
+    return nil
   }
 
   private func joined(_ operands: [FormulaNode], by symbols: [FormulaSymbol], of level: Level, from start: Int) throws(FormulaSyntaxError) -> FormulaNode {
@@ -169,7 +184,7 @@ struct FormulaParser {
     case .comparison:
       guard let comparison = symbols.first.flatMap(FormulaComparison.init) else { return operands[0] }
       return try node(.comparison(comparison, operands[0], operands[1]), from: start)
-    case .sum, .product, .operand:
+    case .sum, .product:
       let rest = zip(symbols, operands.dropFirst()).map { (term: Self.term($0), operand: $1) }
       return try node(.chain(operands[0], rest), from: start)
     }
@@ -189,8 +204,12 @@ struct FormulaParser {
   private mutating func operand() throws(FormulaSyntaxError) -> FormulaNode {
     if isNext(.not) || isNext(.minus) { return try prefixed() }
     let start = start
-    var value = try primary()
-    if isNext(.dot) { value = try methods(of: value, from: start) }
+    let value = try primary()
+    return isNext(.dot) || isNext(.power) ? try followed(value, from: start) : value
+  }
+
+  private mutating func followed(_ first: FormulaNode, from start: Int) throws(FormulaSyntaxError) -> FormulaNode {
+    let value = isNext(.dot) ? try methods(of: first, from: start) : first
     return isNext(.power) ? try power(of: value, from: start) : value
   }
 
@@ -228,9 +247,12 @@ struct FormulaParser {
   private mutating func primary() throws(FormulaSyntaxError) -> FormulaNode {
     if isNext(.open) { return try bracketed() }
     if isNext(.openList) { return try list() }
-    guard position < tokens.count, tokens[position].name != nil else { return try literal() }
-    return isNext(.open, after: 1) ? try called() : named()
+    return isCall ? try called() : try single()
   }
+
+  private var isCall: Bool { position < tokens.count && tokens[position].name != nil && isNext(.open, after: 1) }
+
+  private mutating func single() throws(FormulaSyntaxError) -> FormulaNode { token?.name == nil ? try literal() : named() }
 
   private mutating func bracketed() throws(FormulaSyntaxError) -> FormulaNode {
     position += 1
@@ -369,13 +391,20 @@ struct FormulaParser {
     let outer = scope.count
     defer { scope.removeLast(scope.count - outer) }
     var values = [FormulaNode]()
-    while values.count < limit, let name = try variableName() {
-      values.append(try expression())
-      try expect(.comma)
-      scope.append(name)
-    }
-    if values.isEmpty { throw unexpected(.expectsName) }
+    while values.count < limit, let name = try variableName() { values.append(try bound(to: name)) }
+    guard !values.isEmpty else { throw unexpected(.expectsName) }
     let result = try expression()
+    return try finished(values, result, named: range)
+  }
+
+  private mutating func bound(to name: String) throws(FormulaSyntaxError) -> FormulaNode {
+    let value = try expression()
+    try expect(.comma)
+    scope.append(name)
+    return value
+  }
+
+  private mutating func finished(_ values: [FormulaNode], _ result: FormulaNode, named range: Range<Int>) throws(FormulaSyntaxError) -> FormulaNode {
     try finish(range)
     return try node(.bindings(values, result: result), from: range.lowerBound)
   }
