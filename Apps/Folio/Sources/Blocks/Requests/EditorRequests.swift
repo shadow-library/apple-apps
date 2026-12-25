@@ -128,12 +128,12 @@ struct EditorAnswer {
   }
 
   private func makePage() {
-    window.perform { [model, window, anchor] in
+    window.perform { [context, model, window, anchor] in
       await model.flush()
       let made = try await PageWrites(model.workspace).createPage(PageDraft(), in: .page(model.page))
       var link = Block(.pageLink)
       link.attributes.page = made.page
-      model.show(link, at: anchor)
+      context.activated().show(link, at: anchor)
       window.navigator.push(.page(made.page))
     }
   }
@@ -143,13 +143,13 @@ struct EditorAnswer {
       status: String(localized: "Status", table: "Blocks"), todo: String(localized: "To do", table: "Blocks"), active: String(localized: "In progress", table: "Blocks"),
       done: String(localized: "Done", table: "Blocks"), date: String(localized: "Date", table: "Blocks"))
     let draft = DatabaseDraft(viewName: String(localized: "Table", table: "Blocks"), starter: starter)
-    window.perform { [model, anchor] in
+    window.perform { [context, model, anchor] in
       await model.flush()
       let made = try await PageWrites(model.workspace).createDatabase(draft, in: .page(model.page))
       var shown = Block(.databaseView)
       shown.attributes.page = made.page
       shown.attributes.view = made.view
-      model.show(shown, at: anchor)
+      context.activated().show(shown, at: anchor)
     }
   }
 }
