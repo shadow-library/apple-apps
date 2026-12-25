@@ -155,6 +155,34 @@ struct PageStepsTests {
     await editor.flush()
   }
 
+  @Test("should leave no step on the next page for a value or a cover that is saved once its own page has gone")
+  func shouldKeepAStepWithItsPage() async throws {
+    let open = try await OpenDatabase()
+    let (priority, high) = (open.bench.priority, open.bench.priorities[1])
+    let row = try await open.bench.add("Row", option: 0)
+    let snapshot = try await open.load()
+    let (window, steps) = (open.window, open.window.steps)
+    let field = try #require(snapshot.field(.property(priority)))
+    func cell(since turn: PageSteps.Turn) -> EditedCell {
+      EditedCell(rows: [row], field: field, value: .empty, lookup: snapshot.lookup, changes: open.model.changes, typed: nil, turn: turn) { _ in }
+    }
+    let model = PageModel(page: row, services: open.services, window: window)
+    let following = Task { await model.follow() }
+    defer { following.cancel() }
+    try await LibraryBench.until { model.contents.state.value != nil }
+
+    let begun = steps.turn
+    steps.show(UUID())
+    cell(since: begun).apply { writes in try await writes.set(.option(high), of: .property(priority), in: [row]) }
+    model.setCover(.color(.green), since: begun)
+    try await open.until(priority, of: row, is: .option(high))
+    try await LibraryBench.until { try await open.bench.workspace.read { try $0.page(row)?.cover } == .color(.green) }
+    cell(since: steps.turn).apply { writes in try await writes.set(nil, of: .property(priority), in: [row]) }
+    try await open.until(priority, of: row, is: nil)
+    try await LibraryBench.until { !steps.done.isEmpty }
+    #expect(steps.done.count == 1, "only the value that was set on this page")
+  }
+
   @Test("should undo and redo the cells of a database, and let a toast take back the last step itself")
   func shouldUndoCells() async throws {
     let open = try await OpenDatabase()
