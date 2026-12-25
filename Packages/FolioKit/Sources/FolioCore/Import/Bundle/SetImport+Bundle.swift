@@ -62,11 +62,15 @@ extension SetImport {
   /// Rows as their table has them; other pages as the app's own record has them, then as the page they are in names them, then by name.
   private func ranks(of shown: [Bool]) -> [Int: Rank] {
     var ranks = [Int: Rank]()
+    let listed = Dictionary(contents.enumerated().map { ($1, $0) }) { first, _ in first }
     for (parent, children) in Dictionary(grouping: nodes.indices.filter { shown[$0] }, by: { nodes[$0].parent }) {
-      let mentions = Dictionary(((parent.map { nodes[$0].content.mentions } ?? []) + contents).enumerated().map { ($1, $0) }) { first, _ in first }
+      let mentions = parent.map { nodes[$0].content.mentions } ?? []
+      let mentioned = Dictionary(mentions.enumerated().map { ($1, $0) }) { first, _ in first }
       let names = Dictionary(uniqueKeysWithValues: children.map { ($0, title(of: $0)) })
       let isDatabase = parent.map { nodes[$0].variant == .database } ?? false
-      func turn(_ node: Int) -> (Int, Int) { isDatabase ? (nodes[node].row ?? .max, 0) : (nodes[node].item ?? .max, mentions[node] ?? .max) }
+      func turn(_ node: Int) -> (Int, Int) {
+        isDatabase ? (nodes[node].row ?? .max, 0) : (nodes[node].item ?? .max, mentioned[node] ?? listed[node].map { mentions.count + $0 } ?? .max)
+      }
       let sorted = children.sorted { first, second in
         let (left, right) = (turn(first), turn(second))
         if left != right { return left < right }
