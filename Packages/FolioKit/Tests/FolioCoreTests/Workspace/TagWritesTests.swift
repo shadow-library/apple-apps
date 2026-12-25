@@ -115,4 +115,18 @@ struct TagWritesTests {
     #expect(await desk.refusal { try await desk.tags.restore(again) } == .tagNameTaken)
     try await FolioReconcilerTests.expectEqualToRebuild(desk.workspace.store)
   }
+
+  @Test func shouldDeleteOnlyTagsThatNoPageHas() async throws {
+    let desk = try TestDesk()
+    let (live, trashed) = (try await desk.make("live"), try await desk.make("trashed"))
+    var tags = [TagID]()
+    for name in ["used", "in the trash", "unused", "gone"] { tags.append(try await desk.tags.create(name)) }
+    try await desk.tags.setTags([tags[0]], of: live)
+    try await desk.tags.setTags([tags[1]], of: trashed)
+    try await desk.pages.trash([trashed])
+    try await desk.tags.delete(tags[3])
+    try await desk.tags.deleteUnused(tags)
+    #expect(try await desk.workspace.read { try $0.tags() }.map(\.id).sorted() == [tags[0], tags[1]].sorted())
+    try await FolioReconcilerTests.expectEqualToRebuild(desk.workspace.store)
+  }
 }

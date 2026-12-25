@@ -89,6 +89,26 @@ struct ImportRunTests {
     #expect(try await bench.trashed() == 0)
   }
 
+  @Test("should take the tags it made back when it is given up, and leave them with the pages in the trash when it is undone")
+  func shouldKeepTagsWithTheirPages() async throws {
+    let bench = try ImportBench()
+    try await TagWrites(bench.workspace).create("mine")
+    func tags() async throws -> [String] { try await bench.workspace.read { try $0.tags() }.map(\.name).sorted() }
+    let draft = try await bench.draft(try bench.write("---\ntags: [Mine, new]\n---\n# Tagged\n", as: "Tagged.md"))
+    let first = try await bench.run(draft).start { _ in }
+    #expect(first.tags.count == 1)
+    #expect(try await tags() == ["mine", "new"])
+    _ = try await ImportUndo(workspace: bench.workspace, result: first).undo()
+    #expect(try await tags() == ["mine", "new"])
+    try await PageWrites(bench.workspace).deleteForever(first.roots)
+    try await TagWrites(bench.workspace).deleteUnused(first.tags)
+
+    let second = try await bench.run(draft).start { _ in }
+    #expect(try await tags() == ["mine", "new"])
+    #expect(await ImportRun.takeBack(second, from: bench.workspace))
+    #expect(try await tags() == ["mine"])
+  }
+
   @Test("should undo a whole import into the trash and bring it back again")
   func shouldUndo() async throws {
     let bench = try ImportBench()

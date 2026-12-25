@@ -286,9 +286,9 @@ private struct TagMatch: Sendable {
   private(set) var added: [TagID: TagRecord] = [:]
 
   init(_ tags: [TagRecord], with known: [TagRecord], _ makeID: () -> TagID) {
-    var names = Dictionary(known.map { (TagName.folded($0.name), $0.id) }) { min($0, $1) }
+    var names = Dictionary(known.map { (Self.folded($0.name), $0.id) }) { min($0, $1) }
     for tag in tags.sorted(by: { $0.id < $1.id }) {
-      let name = TagName.folded(tag.name)
+      let name = Self.folded(tag.name)
       let id = names[name] ?? makeID()
       if names[name] == nil {
         added[id] = tag
@@ -307,6 +307,8 @@ private struct TagMatch: Sendable {
 
   /// Follows tags in what a newer build wrote.
   func callAsFunction(_ json: JSONValue) -> JSONValue { json.mappingStrings { text in TagID(text).flatMap { ids[$0]?.text } ?? text } }
+
+  private static func folded(_ name: String) -> String { TagName.folded(name.trimmingCharacters(in: .whitespacesAndNewlines)) }
 }
 
 extension ContentBundle {

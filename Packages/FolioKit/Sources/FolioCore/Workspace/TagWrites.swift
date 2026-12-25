@@ -125,6 +125,17 @@ public struct TagWrites: Sendable {
     }
   }
 
+  /// Deletes tags that something which was given up had made, once its pages are gone for good. One that a page has by now, the trash included, is in use and stays.
+  public func deleteUnused(_ tags: [TagID]) async throws(FolioError) {
+    guard !tags.isEmpty else { return }
+    try await workspace.write { _, transaction in
+      for tag in tags where try IndexReads(transaction).pageTags(with: tag).isEmpty {
+        guard try TagRecord.read(tag, in: transaction).live != nil else { continue }
+        try TagRecord.remove(tag, in: &transaction)
+      }
+    }
+  }
+
   /// Makes these the page's tags, new ones in the order given. Only what differs is written, so a tag another device adds meanwhile stays.
   public func setTags(_ tags: [TagID], of page: PageID) async throws(FolioError) {
     try await workspace.write { moment, transaction in
