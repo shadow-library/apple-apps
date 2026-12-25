@@ -45,9 +45,11 @@ struct GridEdits {
     clear()
   }
 
-  func paste() {
+  func paste(_ contents: @autoclosure () -> DatabaseClipboard.Contents = DatabaseClipboard.contents) {
     guard let snapshot = model.snapshot, let block = state.block, let corner = state.map.cell(row: block.rows.lowerBound, column: block.columns.lowerBound) else { return }
-    guard let (cells, locale) = DatabaseClipboard.table, let first = cells.first?.first else { return }
+    let contents = contents()
+    if contents == .refused { return sayPasteWasRefused() }
+    guard case .table(let cells, let locale) = contents, let first = cells.first?.first else { return }
     if cells.count == 1, cells[0].count == 1, !block.isSingle { return fill(block, with: first, locale) }
     guard let target = GridTarget(snapshot, from: corner.row, corner.field, in: corner.group) else { return }
     let columns = cells.map(\.count).max() ?? 1
@@ -59,6 +61,13 @@ struct GridEdits {
         row: min(end.row + cells.count, state.map.places.count) - 1, column: min(end.column + columns, state.map.fields.count) - 1)
       if let last { state.select(from: corner, to: last) }
     }
+  }
+
+  private func sayPasteWasRefused() {
+    let message = LocalizedStringResource(
+      "Nothing was pasted, because Shadow Folio was not allowed to read the clipboard. Paste again and choose Allow Paste, or allow it in the Settings app.",
+      table: "DatabaseLayouts")
+    model.window.say(message, systemImage: "exclamationmark.triangle", intent: .warning)
   }
 
   /// Empties the selected cells. What is worked out stays.
