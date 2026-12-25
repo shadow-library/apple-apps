@@ -148,6 +148,7 @@ struct GridCellView: View {
         CellEditor(rows: state.rows(editedAt: place), field: column.field, value: edited, lookup: lookup, changes: model.changes, typed: state.typed) { exit in
           state.finishEditing(place, exit, model)
         }
+        .onDisappear { state.editorHasGone(from: place, model) }
         .padding(.horizontal, Spacing.space2)
         .frame(width: column.width, alignment: .leading)
         .frame(minHeight: height)
